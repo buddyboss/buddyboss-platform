@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.7.2\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-11-12 10:46:59+00:00\n"
+"POT-Creation-Date: 2026-11-21 11:50:11+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -1584,7 +1584,7 @@ msgstr ""
 #: bp-core/classes/class-bb-rest-subscriptions-endpoint.php:887
 #: bp-groups/classes/class-bp-rest-group-invites-endpoint.php:1231
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1717
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1160
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1181
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1795
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:1532
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:809
@@ -4744,7 +4744,7 @@ msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:3442
 #: bp-core/classes/class-bb-rest-subscriptions-endpoint.php:869
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1218
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1239
 #: bp-members/classes/class-bp-rest-members-endpoint.php:1567
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:836
 msgid "Ensure result set excludes specific IDs."
@@ -4753,7 +4753,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:3451
 #: bp-blogs/classes/class-bp-rest-blogs-endpoint.php:531
 #: bp-core/classes/class-bb-rest-subscriptions-endpoint.php:878
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1209
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1230
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1871
 #: bp-members/classes/class-bp-rest-members-endpoint.php:1558
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:1523
@@ -25119,9 +25119,9 @@ msgstr ""
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:68
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1296
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1338
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:944
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1069
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1193
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:965
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1090
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1214
 #: bp-media/classes/class-bp-rest-media-details-endpoint.php:337
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1405
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1646
@@ -26850,17 +26850,17 @@ msgid "There is no media."
 msgstr ""
 
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:76
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:900
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:934
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:918
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:952
 msgid "A unique numeric ID for the album."
 msgstr ""
 
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:300
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:372
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:580
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:673
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:750
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:822
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:588
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:682
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:768
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:840
 #: bp-media/classes/class-bp-rest-media-details-endpoint.php:282
 #: bp-media/classes/class-bp-rest-media-endpoint.php:617
 msgid "Invalid Album ID."
@@ -26870,69 +26870,73 @@ msgstr ""
 msgid "Sorry, Restrict access to view this Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:436
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:443
 msgid "Sorry, you are not allowed to create a Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:502
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:509
 #: bp-media/classes/class-bp-rest-media-details-endpoint.php:242
 #: bp-media/classes/class-bp-rest-media-endpoint.php:577
 msgid "Sorry, you are not allowed to create a media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:522
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:529
 msgid "You don't have a permission to create an album inside this group."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:536
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:543
 msgid "You don't have a permission to create an album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:660
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:669
 msgid "Sorry, you need to be logged in to update this album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:693
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:691
+msgid "Sorry, you are not allowed to update this album."
+msgstr ""
+
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:711
 msgid "You don't have a permission to edit this album inside this group."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:707
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:725
 msgid "You don't have a permission to update an album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:767
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:830
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:785
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:848
 msgid "Sorry, you are not allowed to delete this album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:809
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:827
 msgid "Sorry, you need to be logged in to delete this album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:882
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:900
 msgid "New Album Title."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:889
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:907
 #: bp-media/classes/class-bp-rest-media-details-endpoint.php:344
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1412
 msgid "A unique numeric ID for the Media Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:905
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:923
 msgid "Current page of Album Medias."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:914
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:932
 msgid "Maximum number of medias to be returned in result set."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:951
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1063
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:972
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1084
 msgid "The ID for the author of the Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:959
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:980
 #: bp-media/classes/class-bp-rest-media-details-endpoint.php:327
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1387
 #: bp-media/classes/class-bp-rest-media-endpoint.php:2870
@@ -26941,84 +26945,84 @@ msgstr ""
 msgid "Media specific IDs."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1057
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1078
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1640
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1828
 msgid "A unique numeric ID for the Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1075
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1096
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1683
 msgid "The date the media was created, in the site's timezone."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1082
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1103
 msgid "The Album title."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1088
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1109
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1419
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1670
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1849
 msgid "Privacy of the media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1095
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1116
 msgid "Album's media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1101
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1122
 msgid "The Album's Media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1109
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1130
 msgid "Group name associate with the Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1115
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1136
 msgid "Visibility of the Album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1121
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1142
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1734
 msgid "The User's nice name to create a media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1127
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1148
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1740
 msgid "The User's login name to create a media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1133
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1154
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1746
 msgid "The User's display name to create a media."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1169
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1190
 msgid "Order albums by which attribute."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1178
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1199
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1821
 msgid "Maximum number of results to return"
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1185
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1206
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1813
 #: bp-members/classes/class-bp-rest-members-endpoint.php:1541
 msgid "Limit results to friends of a user."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1200
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1221
 msgid "The privacy of album."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1227
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1248
 #: bp-media/classes/class-bp-rest-media-endpoint.php:1889
 msgid "Show total count or not."
 msgstr ""
 
-#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1270
+#: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1291
 msgid "There is an error while creating album."
 msgstr ""
 
