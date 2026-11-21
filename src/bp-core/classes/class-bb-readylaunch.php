@@ -1090,23 +1090,35 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				'bb-document-preview',
 				'bb-document-player',
 				'document-attachment-id',
-				'activity-feature-image-attachment-id',
-				'bb-activity-post-feature-image-attachment-id',
+				// Pro feature image previews are only served when the hash vars are present too.
+				array( 'activity-feature-image-attachment-id', 'attachment_hash' ),
+				array( 'bb-activity-id', 'bb-activity-post-feature-image-attachment-id', 'activity_hash' ),
 			);
 
 			/**
 			 * Filters the query vars that mark a request as a file preview.
 			 *
+			 * Each entry is a query var name, or an array of query var names that must all be set.
+			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
-			 * @param array $query_vars Query var names.
+			 * @param array $query_vars Query var names, or arrays of query var names.
 			 */
 			$query_vars = (array) apply_filters( 'bb_rl_file_preview_query_vars', $query_vars );
 
 			foreach ( $query_vars as $query_var ) {
-				if ( ! empty( get_query_var( $query_var ) ) ) {
-					return true;
+				$required_vars = (array) $query_var;
+				if ( empty( $required_vars ) ) {
+					continue;
 				}
+
+				foreach ( $required_vars as $required_var ) {
+					if ( ! is_string( $required_var ) || empty( get_query_var( $required_var ) ) ) {
+						continue 2;
+					}
+				}
+
+				return true;
 			}
 
 			return false;
