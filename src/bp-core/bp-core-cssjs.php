@@ -113,11 +113,6 @@ function bp_core_register_common_scripts() {
 			'footer'       => true,
 		),
 		'bp-exif'                       => array( 'file' => "{$url}vendor/exif.js" ),
-		'bb-heic2any'                   => array(
-			'file'         => "{$url}vendor/heic2any{$min}.js",
-			'dependencies' => array(),
-			'footer'       => true,
-		),
 		'bb-heic-converter'             => array(
 			'file'         => "{$url}bb-heic-converter{$min}.js",
 			'dependencies' => array( 'jquery' ),
