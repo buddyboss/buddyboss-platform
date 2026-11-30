@@ -495,6 +495,7 @@ function bp_notifications_check_notification_access( $user_id, $notification_id 
  * Get a count of unread notification items for a user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.1 No longer keeps its own cache; relies on BP_Notifications_Notification::get_total_count().
  *
  * @param int $user_id ID of the user whose unread notifications are being
  *                     counted.
@@ -505,16 +506,15 @@ function bp_notifications_get_unread_notification_count( $user_id = 0 ) {
 		$user_id = ( bp_displayed_user_id() ) ? bp_displayed_user_id() : bp_loggedin_user_id();
 	}
 
-	$count = wp_cache_get( $user_id, 'bp_notifications_unread_count' );
-	if ( false === $count ) {
-		$count = BP_Notifications_Notification::get_total_count(
-			array(
-				'user_id' => $user_id,
-				'is_new'  => true,
-			)
-		);
-		wp_cache_set( $user_id, $count, 'bp_notifications_unread_count' );
-	}
+	// get_total_count() already caches this under a hash of the final count
+	// SQL plus the user's count incrementor (see bp_notifications_get_count_cache_key()),
+	// so a second cache layer isn't needed here.
+	$count = BP_Notifications_Notification::get_total_count(
+		array(
+			'user_id' => $user_id,
+			'is_new'  => true,
+		)
+	);
 
 	/**
 	 * Filters the count of unread notification items for a user.
@@ -1881,7 +1881,7 @@ function bb_notifications_on_screen_get_where_conditions( $where_sql, $tbl_alias
  * then this notification will only for read purpose.
  *
  * @since BuddyBoss 2.2.7
- * @since BuddyBoss [BBVERSION] Resolve the triggering user from item_id for the legacy
+ * @since BuddyBoss 3.8.1 Resolve the triggering user from item_id for the legacy
  *                              'friendship_request' and 'friendship_accepted' actions.
  *
  * @param object $notification Notification item.
