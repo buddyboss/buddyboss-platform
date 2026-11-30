@@ -4,7 +4,8 @@
  * comment query with the Moderation component (PROD-10346).
  *
  * - A cached comment tree is only served to a request for the same spam status, order and
- *   kind of tree (REST full tree or single activity page), and a REST full tree is cached.
+ *   kind of tree (REST full tree or single activity page). A REST full tree is cached while
+ *   the Moderation component is inactive; with it, the tree depends on the viewer.
  * - Specific-activity queries (`include`, the single activity page) list comments without
  *   spam, for every viewer, while the queried activity itself keeps every status.
  * - The opt-in legacy comment query works with the Moderation component filters.
@@ -99,6 +100,7 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 		remove_all_filters( 'bp_activity_comments_get_misc_sql' );
 		remove_all_filters( 'bb_get_activity_comment_loading' );
 		remove_all_filters( 'bb_activity_get_comments_spam_status' );
+		remove_filter( 'bp_is_active', array( $this, 'filter_moderation_inactive' ), 10 );
 
 		foreach ( $this->removed_hooks as $hook => $callbacks ) {
 			$wp_filter[ $hook ] = $callbacks; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
@@ -554,9 +556,44 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 	}
 
 	/**
-	 * A REST request for the full tree caches it, and the next one is served from the cache.
+	 * Report the Moderation component as inactive and take its comment filters off.
+	 */
+	protected function moderation_inactive() {
+		$this->without_moderation();
+		add_filter( 'bp_is_active', array( $this, 'filter_moderation_inactive' ), 10, 2 );
+	}
+
+	/**
+	 * Undo moderation_inactive().
+	 */
+	protected function moderation_active_again() {
+		global $wp_filter;
+
+		remove_filter( 'bp_is_active', array( $this, 'filter_moderation_inactive' ), 10 );
+		foreach ( $this->removed_hooks as $hook => $callbacks ) {
+			$wp_filter[ $hook ] = $callbacks; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
+		$this->removed_hooks = array();
+	}
+
+	/**
+	 * Filter callback: the Moderation component is not active.
+	 *
+	 * @param bool   $retval    Whether the component is active.
+	 * @param string $component Component name.
+	 *
+	 * @return bool
+	 */
+	public function filter_moderation_inactive( $retval, $component ) {
+		return 'moderation' === $component ? false : $retval;
+	}
+
+	/**
+	 * Without the Moderation component, a REST request for the full tree caches it, and the
+	 * next one is served from the cache.
 	 */
 	public function test_rest_full_tree_is_cached() {
+		$this->moderation_inactive();
 		$this->create_tree();
 		$i = $this->ids;
 		$this->go_rest();
@@ -573,6 +610,88 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 
 		$this->assertSame( array(), $queries, 'The REST full tree is not cached.' );
 		$this->assertSame( $this->flat_ids( $first ), $this->flat_ids( $again ) );
+	}
+
+	/**
+	 * With the Moderation component, the REST full tree depends on the viewer's blocked
+	 * members, so it is neither read from nor written to the shared tree cache: a viewer
+	 * who blocked a member is not served a tree cached for someone else, and their own tree
+	 * is not cached for the next viewer.
+	 */
+	public function test_rest_full_tree_is_not_shared_between_viewers_with_moderation() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		update_option( 'bpm_blocking_member_blocking', 1 );
+
+		$owner   = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$bob     = self::factory()->user->create();
+		$alice   = self::factory()->user->create();
+		$this->create_tree( $owner );
+		$i = $this->ids;
+
+		$x1 = bp_activity_new_comment(
+			array(
+				'user_id'     => $blocked,
+				'activity_id' => $i['a'],
+				'content'     => 'blocked top',
+			)
+		);
+		$x2 = bp_activity_new_comment(
+			array(
+				'user_id'     => $blocked,
+				'activity_id' => $i['a'],
+				'parent_id'   => $i['c4'],
+				'content'     => 'blocked reply',
+			)
+		);
+
+		// Bob blocked the member.
+		self::set_current_user( $bob );
+		bp_moderation_add(
+			array(
+				'content_id'   => $blocked,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+				'note'         => 'PROD-10346',
+			)
+		);
+		$this->assertTrue( bp_moderation_is_user_blocked( $blocked ) );
+		wp_cache_delete( $i['a'], 'bp_activity_comments' );
+
+		$this->go_rest();
+
+		$tree_of = function ( $user_id ) {
+			self::set_current_user( $user_id );
+
+			return $this->flat_ids( $this->tree( 'ham_only', true ) );
+		};
+
+		// Alice's tree, cached while the Moderation component was inactive.
+		$this->moderation_inactive();
+		$alice_tree = $tree_of( $alice );
+		$this->assertContains( $x1, $alice_tree );
+		$this->assertContains( $x2, $alice_tree );
+		$cached = wp_cache_get( $i['a'], 'bp_activity_comments' );
+		$this->assertNotEmpty( $cached['trees'], 'Without moderation the REST full tree is cached.' );
+		$this->moderation_active_again();
+
+		// With it active, Bob gets his own tree, not the cached one.
+		$bob_tree = array();
+		$queries  = $this->comment_queries_of(
+			function () use ( $tree_of, $bob, &$bob_tree ) {
+				$bob_tree = $tree_of( $bob );
+			}
+		);
+		$this->assertNotEmpty( $queries, 'Bob was served the cached tree.' );
+		$this->assertNotContains( $x1, $bob_tree, 'Bob was served the tree built for Alice.' );
+		$this->assertNotContains( $x2, $bob_tree, 'Bob was served the tree built for Alice.' );
+
+		// And his tree is not written to the shared cache for the next viewer.
+		wp_cache_delete( $i['a'], 'bp_activity_comments' );
+		$tree_of( $bob );
+		$this->assertFalse( wp_cache_get( $i['a'], 'bp_activity_comments' ), 'The REST full tree built for Bob was written to the shared cache.' );
 	}
 
 	/**

@@ -1441,14 +1441,22 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Hook: user reactions were removed in bulk (for example all reactions of a member).
 		 *
+		 * Only a removal for given activity comments forgets just those comments. Any other
+		 * removal (no item type, no item, or a reaction of every item) can touch any comment,
+		 * so everything loaded in bulk is read again.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @param int|false $deleted Rows deleted.
 		 * @param array     $r       Arguments of the removal.
 		 */
 		public function bb_forget_primed_reactions_on_bulk_remove( $deleted = 0, $r = array() ) {
-			if ( isset( $r['item_type'], $r['item_id'] ) && is_numeric( $r['item_id'] ) ) {
-				$this->bb_forget_primed_activity_comment( $r['item_type'], $r['item_id'] );
+			$item_ids = ! empty( $r['item_id'] ) ? array_filter( wp_parse_id_list( $r['item_id'] ) ) : array();
+
+			if ( isset( $r['item_type'] ) && 'activity_comment' === $r['item_type'] && ! empty( $item_ids ) ) {
+				foreach ( $item_ids as $item_id ) {
+					$this->bb_forget_primed_activity_comment( 'activity_comment', $item_id );
+				}
 
 				return;
 			}
@@ -1594,16 +1602,30 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				);
 				$where_conditions = array_filter( $where_conditions );
 
-				$sql = 'SELECT DISTINCT ur.id FROM ' . self::$user_reaction_table . ' ur WHERE ' . join( ' AND ', $where_conditions ) . ' ORDER BY ur.id DESC'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				// Per comment: the count, as COUNT(DISTINCT ur.id) of the per-comment query, and
+				// the newest reaction, the first row of its ORDER BY ur.id DESC. Only these are
+				// read, not every reaction of the comments.
+				$sql = 'SELECT ur.item_id, COUNT(DISTINCT ur.id) AS total, MAX(ur.id) AS newest_id FROM ' . self::$user_reaction_table . ' ur WHERE ' . join( ' AND ', $where_conditions ) . ' GROUP BY ur.item_id'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
-				$user_reaction_ids = bp_core_get_incremented_cache( $sql, self::$cache_group );
-				if ( false === $user_reaction_ids ) {
-					$user_reaction_ids = $wpdb->get_col( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					bp_core_set_incremented_cache( $sql, self::$cache_group, $user_reaction_ids );
+				$rows = bp_core_get_incremented_cache( $sql, self::$cache_group );
+				if ( false === $rows ) {
+					$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					bp_core_set_incremented_cache( $sql, self::$cache_group, $rows );
 				}
 
-				// The rows, from the same cache as bb_get_user_reactions().
-				$uncached_ids = bp_get_non_cached_ids( $user_reaction_ids, self::$cache_group );
+				$newest_ids = array();
+				foreach ( (array) $rows as $row ) {
+					$item_id = ! empty( $row->item_id ) ? (int) $row->item_id : 0;
+					if ( empty( $item_id ) || ! isset( $result[ $item_id ] ) ) {
+						continue;
+					}
+
+					$result[ $item_id ]['count'] = (int) $row->total;
+					$newest_ids[ $item_id ]      = (int) $row->newest_id;
+				}
+
+				// The newest rows, from the same cache as bb_get_user_reactions().
+				$uncached_ids = bp_get_non_cached_ids( array_values( $newest_ids ), self::$cache_group );
 				if ( ! empty( $uncached_ids ) ) {
 					$uncached_ids_sql = implode( ',', wp_parse_id_list( $uncached_ids ) );
 					$queried_data     = $wpdb->get_results( 'SELECT * FROM ' . self::$user_reaction_table . " WHERE id IN ({$uncached_ids_sql})" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -1613,20 +1635,11 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 					}
 				}
 
-				// Newest first, so the first reaction of a comment is the one a per-comment
-				// query (ORDER BY ur.id DESC) returns first. The count is the number of IDs,
-				// as COUNT(DISTINCT ur.id).
-				foreach ( (array) $user_reaction_ids as $user_reaction_id ) {
-					$user_reaction = wp_cache_get( $user_reaction_id, self::$cache_group );
-					$item_id       = ! empty( $user_reaction->item_id ) ? (int) $user_reaction->item_id : 0;
-					if ( empty( $item_id ) || ! isset( $result[ $item_id ] ) ) {
-						continue;
-					}
-
-					if ( 0 === $result[ $item_id ]['count'] ) {
+				foreach ( $newest_ids as $item_id => $newest_id ) {
+					$user_reaction = wp_cache_get( $newest_id, self::$cache_group );
+					if ( ! empty( $user_reaction ) ) {
 						$result[ $item_id ]['reaction_id'] = (int) $user_reaction->reaction_id;
 					}
-					++$result[ $item_id ]['count'];
 				}
 			}
 

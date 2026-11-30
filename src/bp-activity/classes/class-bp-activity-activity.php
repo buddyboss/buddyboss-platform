@@ -1792,7 +1792,7 @@ class BP_Activity_Activity {
 		$function_args = func_get_args();
 
 		// The single activity page and a REST request without `apply_limit` load the whole
-		// tree: every comment, nested, with no limit or cursor. Only such a tree is cached.
+		// tree: every comment, nested, with no limit or cursor. Only such a tree can be cached.
 		$is_full_tree = (
 			bp_is_single_activity() ||
 			(
@@ -1804,6 +1804,11 @@ class BP_Activity_Activity {
 		if ( $is_full_tree ) {
 			$exclude_childrens = false;
 		}
+
+		// With the Moderation component active, the tree query hides comments per viewer (the
+		// members they blocked or are blocked by), so a REST full tree is built for each
+		// request and kept out of the shared cache. The single activity page keeps its cache.
+		$use_tree_cache = $is_full_tree && ( bp_is_single_activity() || ! bp_is_active( 'moderation' ) );
 
 		if ( empty( $top_level_parent_id ) ) {
 			$top_level_parent_id = $activity_id;
@@ -1868,7 +1873,7 @@ class BP_Activity_Activity {
 			)
 		);
 
-		if ( $is_full_tree ) {
+		if ( $use_tree_cache ) {
 			$tree_variant = self::bb_get_comment_tree_cache_variant( $spam, $order_sql, $with_child_counts, $use_legacy_query, $activity_id );
 			$cached       = wp_cache_get( $activity_id, 'bp_activity_comments' );
 
@@ -2181,7 +2186,7 @@ class BP_Activity_Activity {
 				$cache_value = $comments;
 			}
 
-			if ( $is_full_tree ) {
+			if ( $use_tree_cache ) {
 				// Keep the trees of the other variants: they share the activity's cache key, so
 				// every existing `wp_cache_delete( $activity_id, 'bp_activity_comments' )`
 				// clears them all.
@@ -3189,8 +3194,9 @@ class BP_Activity_Activity {
 	 * - It reads the same rows: the comments without spam of the same item, through the same
 	 *   `bb_activity_comments_count_get_where_conditions` and
 	 *   `bb_activity_comments_count_get_join_sql` filters (moderation removes the comments of
-	 *   suspended and blocked members there, row by row). Only the mptt bounds are left out
-	 *   of the query and applied per comment afterwards.
+	 *   suspended and blocked members there, row by row). The query is bounded to the mptt
+	 *   range that holds every counted comment, and each comment's own bounds are applied
+	 *   afterwards.
 	 * - The top level count also counts the replies to a spam comment whose item is the
 	 *   comment, as get_spam_comment_ids() does.
 	 *
@@ -3270,11 +3276,19 @@ class BP_Activity_Activity {
 		}
 
 		foreach ( $targets_by_item as $item_id => $item_targets ) {
-			// The same conditions as the per-comment count, without the mptt bounds.
-			$where_conditions              = array();
-			$where_conditions[]            = 'a.item_id = ' . $item_id;
-			$where_conditions['a.type']    = "a.type = 'activity_comment'";
-			$where_conditions['a.is_spam'] = 'a.is_spam = 0';
+			// The rows inside any counted comment are inside the range from the lowest left
+			// bound to the highest right bound of the counted comments. Read only that range,
+			// so a page of comments does not read the whole thread.
+			$range_left  = min( array_map( 'intval', wp_list_pluck( $item_targets, 'mptt_left' ) ) );
+			$range_right = max( array_map( 'intval', wp_list_pluck( $item_targets, 'mptt_right' ) ) );
+
+			// The same conditions as the per-comment count, with the bounds of that range.
+			$where_conditions                 = array();
+			$where_conditions[]               = 'a.item_id = ' . $item_id;
+			$where_conditions['a.type']       = "a.type = 'activity_comment'";
+			$where_conditions['a.is_spam']    = 'a.is_spam = 0';
+			$where_conditions['a.mptt_left']  = "a.mptt_left > {$range_left}";
+			$where_conditions['a.mptt_right'] = "a.mptt_left < {$range_right}";
 
 			/** This filter is documented in bb_get_all_activity_comment_children_count() */
 			$where_conditions = apply_filters( 'bb_activity_comments_count_get_where_conditions', $where_conditions, '' );

@@ -1048,4 +1048,258 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 
 		remove_filter( 'bb_is_reaction_activity_comments_enabled', '__return_false' );
 	}
+
+	/**
+	 * Counted for a page of comments ("View more comments", a feed page), the bulk child
+	 * count reads only the mptt range of the counted comments, and the Moderation
+	 * component's blocked-comment check gets the same range; the counts stay the same as
+	 * the per-comment counts.
+	 *
+	 * @param bool $moderation Whether the Moderation component filters run.
+	 * @dataProvider data_moderation_state
+	 */
+	public function test_bulk_child_counts_of_a_page_read_only_its_range( $moderation ) {
+		$this->moderation_state( $moderation );
+		$this->create_tree( $moderation );
+		self::set_current_user( $this->ids['v'] );
+
+		$single = $this->child_counts( false );
+
+		$pages = array(
+			array( 'c8', 'c9', 'c10' ),
+			array( 'c4', 'c9' ),
+			array( 'c5', 'c11' ),
+			array( 'c11' ),
+		);
+		foreach ( $pages as $page ) {
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			wp_cache_flush();
+
+			$objects = array_intersect_key( $this->comment_objects(), array_flip( $page ) );
+			$this->register( $objects );
+
+			$counts  = array();
+			$queries = $this->queries_of(
+				function () use ( $objects, &$counts ) {
+					foreach ( $objects as $key => $comment ) {
+						$counts[ $key ] = BP_Activity_Activity::bb_get_all_activity_comment_children_count(
+							array(
+								'spam'     => 'ham_only',
+								'activity' => $comment,
+							)
+						);
+					}
+				}
+			);
+
+			foreach ( $page as $key ) {
+				$this->assertSame( $single[ $key ], $counts[ $key ], 'Comment ' . $key . ' of page ' . implode( ',', $page ) );
+			}
+
+			$low  = min( array_map( 'intval', wp_list_pluck( $objects, 'mptt_left' ) ) );
+			$high = max( array_map( 'intval', wp_list_pluck( $objects, 'mptt_right' ) ) );
+
+			$bulk = array_values(
+				array_filter(
+					$queries,
+					function ( $query ) {
+						return false !== strpos( $query, 'SELECT a.id, a.mptt_left, a.secondary_item_id' );
+					}
+				)
+			);
+			$this->assertCount( 1, $bulk, 'One count query for the page.' );
+			$this->assertStringContainsString( "a.mptt_left > {$low}", $bulk[0], 'The count query reads the whole thread.' );
+			$this->assertStringContainsString( "a.mptt_left < {$high}", $bulk[0], 'The count query reads the whole thread.' );
+
+			// The blocked-comment check of the Moderation component reads the same range.
+			$blocked = array_filter(
+				$queries,
+				function ( $query ) {
+					return false !== strpos( $query, 'SELECT DISTINCT a.id , a.user_id' );
+				}
+			);
+			foreach ( $blocked as $query ) {
+				$this->assertStringContainsString( 'a.mptt_left >', $query, 'The blocked-comment check reads the whole thread.' );
+			}
+		}
+	}
+
+	/**
+	 * Removing reactions in bulk without one activity comment (all reactions of a member,
+	 * one reaction type, or a comment without the item type) is seen at once by the
+	 * comments loaded earlier in the request.
+	 */
+	public function test_bulk_reaction_removal_without_a_comment_is_seen() {
+		$like_id = $this->enable_reactions();
+		$this->create_tree( false );
+		$this->react( $like_id );
+		self::set_current_user( $this->ids['m'] );
+
+		wp_cache_flush();
+		$this->load_tree();
+		$this->register( $this->comment_objects() );
+
+		$count_of = function ( $key ) {
+			return bb_load_reaction()->bb_get_user_reactions_count(
+				array(
+					'item_type' => 'activity_comment',
+					'item_id'   => $this->ids[ $key ],
+					'user_id'   => 0,
+				)
+			);
+		};
+
+		$this->assertTrue( bb_activity_is_item_favorite( $this->ids['c1'], 'activity_comment', $this->ids['m'] ) );
+		$this->assertTrue( bb_activity_is_item_favorite( $this->ids['c4'], 'activity_comment', $this->ids['m'] ) );
+		$this->assertTrue( bb_activity_is_item_favorite( $this->ids['c1'], 'activity_comment', $this->ids['u'] ) );
+		$this->assertSame( 3, $count_of( 'c1' ) );
+
+		// Every reaction of a member: no item type, no item.
+		bb_load_reaction()->bb_remove_user_item_reactions( array( 'user_id' => $this->ids['m'] ) );
+		$this->assertFalse( bb_activity_is_item_favorite( $this->ids['c1'], 'activity_comment', $this->ids['m'] ), 'Removed reaction still primed.' );
+		$this->assertFalse( bb_activity_is_item_favorite( $this->ids['c4'], 'activity_comment', $this->ids['m'] ), 'Removed reaction still primed.' );
+		$this->assertSame( 2, $count_of( 'c1' ), 'Removed reaction still counted.' );
+
+		// One comment without the item type.
+		bb_load_reaction()->bb_remove_user_item_reactions(
+			array(
+				'item_id' => $this->ids['c1'],
+				'user_id' => $this->ids['u'],
+			)
+		);
+		$this->assertFalse( bb_activity_is_item_favorite( $this->ids['c1'], 'activity_comment', $this->ids['u'] ), 'Removed reaction still primed.' );
+		$this->assertSame( 1, $count_of( 'c1' ), 'Removed reaction still counted.' );
+
+		// One reaction type, of every member.
+		$this->assertTrue( bb_activity_is_item_favorite( $this->ids['c8'], 'activity_comment', $this->ids['u'] ) );
+		bb_load_reaction()->bb_remove_user_item_reactions(
+			array(
+				'reaction_id' => $like_id,
+				'user_id'     => 0,
+			)
+		);
+		$this->assertFalse( bb_activity_is_item_favorite( $this->ids['c8'], 'activity_comment', $this->ids['u'] ), 'Removed reaction still primed.' );
+		$this->assertSame( 0, $count_of( 'c1' ), 'Removed reaction still counted.' );
+
+		$this->disable_reactions();
+	}
+
+	/**
+	 * The reaction count of every member is read with one grouped query, not by loading
+	 * every reaction of the thread, and it gives the same count and the same newest
+	 * reaction as the per-comment query.
+	 */
+	public function test_all_members_reaction_count_is_read_grouped() {
+		$like_id = $this->enable_reactions();
+		$this->create_tree( false );
+		$this->react( $like_id );
+
+		// More reactions on c1 and c9.
+		foreach ( self::factory()->user->create_many( 4 ) as $user_id ) {
+			foreach ( array( 'c1', 'c9' ) as $key ) {
+				bb_load_reaction()->bb_add_user_item_reaction(
+					array(
+						'item_type'   => 'activity_comment',
+						'item_id'     => $this->ids[ $key ],
+						'user_id'     => $user_id,
+						'reaction_id' => $like_id,
+					)
+				);
+			}
+		}
+		self::set_current_user( $this->ids['m'] );
+
+		$read = function ( $bulk ) {
+			$pass = function ( $value ) {
+				return $value;
+			};
+			if ( ! $bulk ) {
+				add_filter( 'bb_get_user_reactions_where_conditions', $pass );
+			}
+
+			wp_cache_flush();
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			bb_load_reaction()->bb_reset_primed_activity_comment_reactions();
+			$this->load_tree();
+			$this->register( $this->comment_objects() );
+
+			$out = array();
+			foreach ( $this->ids as $key => $id ) {
+				if ( 0 !== strpos( $key, 'c' ) ) {
+					continue;
+				}
+				foreach ( array( 0, $this->ids['m'], $this->ids['u'] ) as $user_id ) {
+					$reactions = bb_load_reaction()->bb_get_user_reactions(
+						array(
+							'item_type'   => 'activity_comment',
+							'item_id'     => $id,
+							'user_id'     => $user_id,
+							'per_page'    => 1,
+							'count_total' => true,
+						)
+					);
+
+					$out[ $key ][ $user_id ] = array(
+						'count'   => bb_load_reaction()->bb_get_user_reactions_count(
+							array(
+								'item_type' => 'activity_comment',
+								'item_id'   => $id,
+								'user_id'   => $user_id,
+							)
+						),
+						'newest'  => ! empty( $reactions['reactions'] ) ? (int) current( $reactions['reactions'] )->id : 0,
+						'by_item' => bb_activity_get_user_reaction_by_item( $id, 'activity_comment', $user_id ),
+					);
+
+					if ( $bulk ) {
+						$primed = bb_load_reaction()->bb_get_activity_comment_user_reaction( $id, $user_id );
+						$this->assertNotNull( $primed );
+						$this->assertSame( $out[ $key ][ $user_id ]['count'], $primed['count'], 'Count of ' . $key . ' for user ' . $user_id );
+						$newest = $out[ $key ][ $user_id ]['newest'] ? bb_load_reaction()->bb_get_user_reaction( $out[ $key ][ $user_id ]['newest'] ) : null;
+						$this->assertSame( $newest ? (int) $newest->reaction_id : 0, $primed['reaction_id'], 'Newest reaction of ' . $key . ' for user ' . $user_id );
+					}
+				}
+				$out[ $key ]['names'] = bb_activity_reaction_names_and_count( $id, 'activity_comment', 1 );
+			}
+
+			remove_filter( 'bb_get_user_reactions_where_conditions', $pass );
+
+			return $out;
+		};
+
+		$single = $read( false );
+		$bulk   = $read( true );
+		$this->assertSame( $single, $bulk );
+		$this->assertSame( 7, $bulk['c1'][0]['count'] );
+		$this->assertSame( 4, $bulk['c9'][0]['count'] );
+
+		// The count of every member is one grouped query, without every reaction ID.
+		wp_cache_flush();
+		BP_Activity_Activity::bb_reset_loaded_comments();
+		bb_load_reaction()->bb_reset_primed_activity_comment_reactions();
+		$this->load_tree();
+		$this->register( $this->comment_objects() );
+
+		$queries = $this->queries_of(
+			function () {
+				bb_activity_reaction_names_and_count( $this->ids['c1'], 'activity_comment', 1 );
+			}
+		);
+		$this->disable_reactions();
+
+		$id_lists = array_filter(
+			$queries,
+			function ( $query ) {
+				return false !== strpos( $query, 'SELECT DISTINCT ur.id' );
+			}
+		);
+		$grouped  = array_filter(
+			$queries,
+			function ( $query ) {
+				return false !== strpos( $query, 'COUNT(DISTINCT ur.id)' ) && false !== strpos( $query, 'GROUP BY ur.item_id' );
+			}
+		);
+		$this->assertCount( 0, $id_lists, 'Every reaction ID of the thread is loaded: ' . implode( "\n", $id_lists ) );
+		$this->assertCount( 1, $grouped, 'One grouped count query.' );
+	}
 }
