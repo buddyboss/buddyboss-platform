@@ -974,6 +974,39 @@ class BP_Activity_Activity {
 	}
 
 	/**
+	 * Load activity items that are not in the object cache yet, in one query.
+	 *
+	 * Each raw table row is stored in the `bp_activity` cache group, the same value that
+	 * populate() and get_activity_data() store, so a later `new BP_Activity_Activity( $id )`
+	 * reads it from the cache instead of running its own query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[] $activity_ids Activity IDs.
+	 */
+	public static function bb_prime_activity_cache( $activity_ids ) {
+		global $wpdb;
+
+		$activity_ids = array_filter( wp_parse_id_list( $activity_ids ) );
+		if ( empty( $activity_ids ) ) {
+			return;
+		}
+
+		$uncached_ids = bp_get_non_cached_ids( $activity_ids, 'bp_activity' );
+		if ( empty( $uncached_ids ) ) {
+			return;
+		}
+
+		$bp               = buddypress();
+		$uncached_ids_sql = implode( ',', wp_parse_id_list( $uncached_ids ) );
+		$queried_adata    = $wpdb->get_results( "SELECT * FROM {$bp->activity->table_name} WHERE id IN ({$uncached_ids_sql})" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		foreach ( (array) $queried_adata as $adata ) {
+			wp_cache_set( $adata->id, $adata, 'bp_activity' );
+		}
+	}
+
+	/**
 	 * Convert activity IDs to activity objects, as expected in template loop.
 	 *
 	 * @since BuddyPress 2.0.0
@@ -982,7 +1015,6 @@ class BP_Activity_Activity {
 	 * @return array
 	 */
 	protected static function get_activity_data( $activity_ids = array() ) {
-		global $wpdb;
 		static $user_query_cache = array();
 
 		// Bail if no activity ID's passed.
@@ -990,26 +1022,10 @@ class BP_Activity_Activity {
 			return array();
 		}
 
-		// Get BuddyPress.
-		$bp = buddypress();
-
-		$activities   = array();
-		$uncached_ids = bp_get_non_cached_ids( $activity_ids, 'bp_activity' );
+		$activities = array();
 
 		// Prime caches as necessary.
-		if ( ! empty( $uncached_ids ) ) {
-			// Format the activity ID's for use in the query below.
-			$uncached_ids_sql = implode( ',', wp_parse_id_list( $uncached_ids ) );
-
-			// Fetch data from activity table, preserving order.
-			$queried_adata = $wpdb->get_results( "SELECT * FROM {$bp->activity->table_name} WHERE id IN ({$uncached_ids_sql})" );
-
-			// Put that data into the placeholders created earlier,
-			// and add it to the cache.
-			foreach ( (array) $queried_adata as $adata ) {
-				wp_cache_set( $adata->id, $adata, 'bp_activity' );
-			}
-		}
+		self::bb_prime_activity_cache( $activity_ids );
 
 		// Now fetch data from the cache.
 		foreach ( $activity_ids as $activity_id ) {
@@ -1983,6 +1999,12 @@ class BP_Activity_Activity {
 				$descendant_ids = $wpdb->get_col( $sql );
 				$descendants    = self::get_activity_data( $descendant_ids );
 				$descendants    = self::append_user_fullnames( $descendants );
+			}
+
+			// Load the meta of every comment in one query, so rendering (edit data, media,
+			// reactions) does not read it one comment at a time.
+			if ( ! empty( $descendants ) ) {
+				bp_activity_update_meta_cache( wp_list_pluck( $descendants, 'id' ) );
 			}
 
 			$ref = array();

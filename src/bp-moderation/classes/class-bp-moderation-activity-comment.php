@@ -360,7 +360,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		}
 
 		global $wpdb, $bp;
-		$sql['select'] = "SELECT DISTINCT a.id , a.user_id FROM {$bp->activity->table_name} a inner join {$bp->activity->table_name} ac ON ac.id = a.item_id inner join {$bp->activity->table_name} acs ON acs.id = a.secondary_item_id";
+		$sql['select'] = "SELECT DISTINCT a.id , a.user_id, a.item_id, a.secondary_item_id FROM {$bp->activity->table_name} a inner join {$bp->activity->table_name} ac ON ac.id = a.item_id inner join {$bp->activity->table_name} acs ON acs.id = a.secondary_item_id";
 		$sql['where']  = 'WHERE ' . join( ' AND ', $where_conditions );
 		$sql           = "{$sql['select']} {$sql['where']}";
 		if ( ! empty( $search_term ) ) {
@@ -370,6 +370,18 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		$results          = $wpdb->get_results( $sql );
 		$blocked_item_ids = array();
 		if ( ! empty( $results ) ) {
+
+			// The checks below load each comment, its parent and the parent activity with
+			// `new BP_Activity_Activity()`. Load those rows in one query first, so populate()
+			// reads them from the cache instead of querying them one at a time.
+			BP_Activity_Activity::bb_prime_activity_cache(
+				array_merge(
+					wp_list_pluck( $results, 'id' ),
+					wp_list_pluck( $results, 'item_id' ),
+					wp_list_pluck( $results, 'secondary_item_id' )
+				)
+			);
+
 			foreach ( $results as $ac_id ) {
 				$current_comment_data      = $ac_id;
 				$current_comment_author_id = $current_comment_data->user_id;
