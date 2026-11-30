@@ -1889,14 +1889,21 @@ class BP_Activity_Activity {
 				 * Filters the MySQL From query for order by activity comment.
 				 *
 				 * The sort direction of the first ORDER BY column also sets the direction of the
-				 * "View more comments" paging, see bb_get_activity_comments_order().
+				 * "View more comments" paging, see bb_get_activity_comments_order(). A clause that
+				 * does not sort by an `id` column gets an `a.id` tie-breaker appended in the paging
+				 * direction, so comments recorded in the same second page correctly.
 				 *
 				 * @since BuddyBoss 2.4.20
-				 * @since BuddyBoss [BBVERSION] The default clause has an `a.id` tie-breaker.
+				 * @since BuddyBoss [BBVERSION] The default clause has an `a.id` tie-breaker, and one is
+				 *                              appended to a filtered clause that has none.
 				 *
 				 * @param string $misc Activity Comment from query
 				 */
 				$sql['misc'] = apply_filters( 'bp_activity_comments_get_misc_sql', $sql['misc'] );
+				$sql['misc'] = self::bb_add_comments_order_tiebreaker(
+					$sql['misc'],
+					! empty( $args['comment_order_by'] ) ? $args['comment_order_by'] : ''
+				);
 
 				$sql['limit'] = '';
 				if (
@@ -2109,6 +2116,49 @@ class BP_Activity_Activity {
 		}
 
 		return $comments;
+	}
+
+	/**
+	 * Add an `a.id` tie-breaker to a comment ORDER BY clause that has none.
+	 *
+	 * The "View more comments" cursor pages by comment ID within the same second, so the
+	 * query must sort comments recorded in the same second by ID in the paging direction.
+	 * A `bp_activity_comments_get_misc_sql` filter that replaces the clause with only
+	 * `ORDER BY a.date_recorded DESC` drops the default tie-breaker, and such comments
+	 * would be repeated or never reached.
+	 *
+	 * Clauses that already sort by an `id` column, or that have no ORDER BY, are returned
+	 * unchanged.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $misc      ORDER BY (and optional LIMIT) clause.
+	 * @param string $direction Paging direction, 'ASC' or 'DESC'. Empty uses the direction
+	 *                          of the first ORDER BY column.
+	 *
+	 * @return string The clause, with `a.id <direction>` appended to the ORDER BY when needed.
+	 */
+	public static function bb_add_comments_order_tiebreaker( $misc, $direction = '' ) {
+		if ( ! is_string( $misc ) || ! preg_match( '/^(.*?\bORDER\s+BY\s+)(.+?)(\s+LIMIT\s+.*)?$/is', $misc, $matches ) ) {
+			return $misc;
+		}
+
+		$order_by = rtrim( $matches[2], " \t\n\r\0\x0B;" );
+
+		// Already sorted by an ID column (a.id, `id`, id), so the order is stable.
+		if ( preg_match( '/(^|[^\w$])`?id`?(\s|,|\)|$)/i', $order_by ) ) {
+			return $misc;
+		}
+
+		$direction = strtoupper( (string) $direction );
+		if ( 'ASC' !== $direction && 'DESC' !== $direction ) {
+			$first     = explode( ',', $order_by, 2 );
+			$direction = preg_match( '/\bDESC\b/i', $first[0] ) ? 'DESC' : 'ASC';
+		}
+
+		$limit = isset( $matches[3] ) ? $matches[3] : '';
+
+		return $matches[1] . $order_by . ', a.id ' . $direction . $limit;
 	}
 
 	/**
