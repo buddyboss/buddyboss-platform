@@ -141,7 +141,10 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 			bp_is_active( 'groups' ) &&
 			function_exists( 'did_action' ) && ! did_action( 'get_template_part_activity/widget' )
 		) {
-			$exclude_group_sql = ' OR ( a.component = "groups" AND a.type = "activity_comment" )';
+			$bp = buddypress();
+			// Activity comments are always saved with component "activity" (see bp_activity_new_comment()),
+			// never "groups", so match on the parent (root) activity's component instead.
+			$exclude_group_sql = ' OR ( a.type = "activity_comment" AND a.item_id IN ( SELECT id FROM ' . $bp->activity->table_name . ' WHERE component = "groups" ) )';
 		}
 
 		$sql = $this->exclude_where_query();
