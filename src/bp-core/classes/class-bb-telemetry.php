@@ -209,6 +209,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'is_multisite'  => is_multisite(),
 			);
 
+			// Date this site switched from the WordPress.org edition. Sent on every report, empty when it never ran that edition.
+			$bb_telemetry_data['bb_wporg_origin'] = (string) get_site_option( 'bb_wporg_origin', '' );
+
 			if ( 'complete' === self::$bb_telemetry_option ) {
 				$bb_telemetry_data['admin_email'] = get_option( 'admin_email' );
 			}
