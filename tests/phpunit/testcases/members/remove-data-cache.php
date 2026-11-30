@@ -173,6 +173,155 @@ class BP_Tests_Members_Remove_Data_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Deleting a member must clear the cached comment trees of the activities the
+	 * member commented on, and leave the trees of other activities alone.
+	 *
+	 * @group activity
+	 * @group bb_activity_clear_comment_tree_cache_on_delete
+	 */
+	public function test_comment_trees_are_cleared_when_commenter_is_deleted() {
+		if ( ! bp_is_active( 'activity' ) ) {
+			$this->markTestSkipped( 'The Activity component is not active.' );
+		}
+
+		$fixture = $this->create_comment_tree_fixture();
+
+		$this->delete_member( $fixture['commenter'] );
+
+		$this->assertFalse( wp_cache_get( $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertFalse( wp_cache_get( 'bp_get_child_comments_' . $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertSame( 'tree', wp_cache_get( $fixture['untouched'], 'bp_activity_comments' ) );
+		$this->assertSame( 'children', wp_cache_get( 'bp_get_child_comments_' . $fixture['untouched'], 'bp_activity_comments' ) );
+	}
+
+	/**
+	 * Marking a member as spam must clear the cached comment trees of the activities
+	 * the member commented on and the member's cached activity rows, and leave the
+	 * trees of other activities alone.
+	 *
+	 * @group activity
+	 * @group bb_activity_clear_cache_on_user_spam_status_change
+	 */
+	public function test_comment_trees_and_rows_are_cleared_when_commenter_is_spammed() {
+		if ( ! bp_is_active( 'activity' ) ) {
+			$this->markTestSkipped( 'The Activity component is not active.' );
+		}
+
+		$fixture = $this->create_comment_tree_fixture();
+
+		// `bp_activity_spam_all_user_data()` only runs for a logged-in user.
+		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		// Prime the commenter's row cache with the not-spam status.
+		$comment = new BP_Activity_Activity( $fixture['comment'] );
+		$this->assertSame( 0, (int) $comment->is_spam );
+		$this->assertNotFalse( wp_cache_get( $fixture['comment'], 'bp_activity' ) );
+
+		do_action( 'bp_make_spam_user', $fixture['commenter'] );
+
+		$this->assertFalse( wp_cache_get( $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertFalse( wp_cache_get( 'bp_get_child_comments_' . $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertSame( 'tree', wp_cache_get( $fixture['untouched'], 'bp_activity_comments' ) );
+		$this->assertSame( 'children', wp_cache_get( 'bp_get_child_comments_' . $fixture['untouched'], 'bp_activity_comments' ) );
+
+		$comment = new BP_Activity_Activity( $fixture['comment'] );
+		$this->assertSame( 1, (int) $comment->is_spam );
+	}
+
+	/**
+	 * Marking a member as ham again must clear the same caches, so the trees cached
+	 * while the member was a spammer do not keep hiding the member's comments.
+	 *
+	 * @group activity
+	 * @group bb_activity_clear_cache_on_user_spam_status_change
+	 */
+	public function test_comment_trees_are_cleared_when_commenter_is_hammed() {
+		if ( ! bp_is_active( 'activity' ) ) {
+			$this->markTestSkipped( 'The Activity component is not active.' );
+		}
+
+		$fixture = $this->create_comment_tree_fixture();
+
+		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		bp_activity_spam_all_user_data( $fixture['commenter'] );
+
+		// Trees cached while the member was a spammer.
+		wp_cache_set( $fixture['commented'], 'tree', 'bp_activity_comments' );
+		wp_cache_set( 'bp_get_child_comments_' . $fixture['commented'], 'children', 'bp_activity_comments' );
+
+		bp_activity_ham_all_user_data( $fixture['commenter'] );
+
+		$this->assertFalse( wp_cache_get( $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertFalse( wp_cache_get( 'bp_get_child_comments_' . $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertSame( 'tree', wp_cache_get( $fixture['untouched'], 'bp_activity_comments' ) );
+
+		$comment = new BP_Activity_Activity( $fixture['comment'] );
+		$this->assertSame( 0, (int) $comment->is_spam );
+	}
+
+	/**
+	 * Deleting a single comment keeps clearing its own root tree only.
+	 *
+	 * @group activity
+	 * @group bb_activity_clear_comment_tree_cache_on_delete
+	 */
+	public function test_single_comment_delete_clears_only_its_root_tree() {
+		if ( ! bp_is_active( 'activity' ) ) {
+			$this->markTestSkipped( 'The Activity component is not active.' );
+		}
+
+		$fixture = $this->create_comment_tree_fixture();
+
+		$this->assertTrue( bp_activity_delete_comment( $fixture['commented'], $fixture['comment'] ) );
+
+		$this->assertFalse( wp_cache_get( $fixture['commented'], 'bp_activity_comments' ) );
+		$this->assertSame( 'tree', wp_cache_get( $fixture['untouched'], 'bp_activity_comments' ) );
+		$this->assertSame( 'children', wp_cache_get( 'bp_get_child_comments_' . $fixture['untouched'], 'bp_activity_comments' ) );
+	}
+
+	/**
+	 * Create two root activities by another member, a comment by the commenter on
+	 * the first one, and cached comment trees for both roots.
+	 *
+	 * @return array {
+	 *     @type int $commenter ID of the commenting member.
+	 *     @type int $commented ID of the activity the member commented on.
+	 *     @type int $untouched ID of an activity the member never touched.
+	 *     @type int $comment   ID of the member's comment.
+	 * }
+	 */
+	protected function create_comment_tree_fixture() {
+		$author    = self::factory()->user->create();
+		$commenter = self::factory()->user->create();
+
+		$commented = self::factory()->activity->create( array( 'user_id' => $author ) );
+		$untouched = self::factory()->activity->create( array( 'user_id' => $author ) );
+
+		$comment = bp_activity_new_comment(
+			array(
+				'user_id'     => $commenter,
+				'activity_id' => $commented,
+				'content'     => 'Comment by the member under test.',
+			)
+		);
+		$this->assertNotEmpty( $comment );
+
+		// Cached trees, as primed by a single activity page or a REST read.
+		foreach ( array( $commented, $untouched ) as $root_id ) {
+			wp_cache_set( $root_id, 'tree', 'bp_activity_comments' );
+			wp_cache_set( 'bp_get_child_comments_' . $root_id, 'children', 'bp_activity_comments' );
+		}
+
+		return array(
+			'commenter' => $commenter,
+			'commented' => $commented,
+			'untouched' => $untouched,
+			'comment'   => (int) $comment,
+		);
+	}
+
+	/**
 	 * Delete a member through the regular `delete_user` hook chain.
 	 *
 	 * Avatar removal is unhooked because, in the test environment, it runs the
