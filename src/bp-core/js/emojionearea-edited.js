@@ -1160,7 +1160,7 @@ document = window.document || {};
 		// must not be used to overwrite the element's content, since jQuery's .text() setter
 		// replaces all child markup (paragraphs, bold, lists, etc.) with a single flattened
 		// text node, destroying any formatting already present in the element.
-		if (source.is( "TEXTAREA" ) || source.is( "INPUT" )) {
+		if ('val' === sourceValFunc) {
 			source[sourceValFunc](self.getText());
 		}
 		calcButtonPosition.apply( self );
