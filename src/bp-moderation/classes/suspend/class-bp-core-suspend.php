@@ -17,6 +17,14 @@ defined( 'ABSPATH' ) || exit;
 class BP_Core_Suspend {
 
 	/**
+	 * Suspended state of content read from the database in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array Item type => array( item ID => bool ).
+	 */
+	protected static $bb_request_suspended_content = array();
+
+	/**
 	 * Core function
 	 */
 
@@ -161,6 +169,8 @@ class BP_Core_Suspend {
 				);
 			}
 		}
+
+		self::bb_reset_request_suspended_content();
 
 		/**
 		 * Hook fire when item suspended
@@ -332,6 +342,8 @@ class BP_Core_Suspend {
 			}
 
 			$flag = $wpdb->update( $table_name, $args, $where ); // phpcs:ignore
+
+			self::bb_reset_request_suspended_content();
 
 			// Remove suspend record if item is not hidden.
 			// self::maybe_delete( $where['item_id'], $where['item_type'] );
@@ -526,6 +538,76 @@ class BP_Core_Suspend {
 	}
 
 	/**
+	 * Check whether content is suspended, reading many items in one query per request.
+	 *
+	 * Same answer as check_suspended_content( $item_id, $item_type, true ): the state is read
+	 * from the database and never from the persistent object cache, which can hold a stale
+	 * value. The items in `$prime_ids` are read in the same query and kept for this request,
+	 * so a template that checks every rendered item runs one query instead of one per item.
+	 * Adding, removing or deleting a suspension clears what was read.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 * @param int[]  $prime_ids Optional. Other items of the same type to read in the same query.
+	 *
+	 * @return bool
+	 */
+	public static function bb_check_suspended_content_in_request( $item_id, $item_type, $prime_ids = array() ) {
+		global $wpdb;
+
+		$item_id = (int) $item_id;
+		if ( empty( $item_id ) || empty( $item_type ) ) {
+			return false;
+		}
+
+		if ( ! isset( self::$bb_request_suspended_content[ $item_type ][ $item_id ] ) ) {
+			$item_ids = array( $item_id );
+			foreach ( wp_parse_id_list( $prime_ids ) as $prime_id ) {
+				if ( ! empty( $prime_id ) && ! isset( self::$bb_request_suspended_content[ $item_type ][ $prime_id ] ) ) {
+					$item_ids[] = $prime_id;
+				}
+			}
+			$item_ids = array_unique( $item_ids );
+
+			$bp           = buddypress();
+			$item_ids_sql = implode( ',', array_map( 'intval', $item_ids ) );
+			$suspended    = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT item_id FROM {$bp->moderation->table_name} WHERE item_type = %s AND user_suspended = 1 AND item_id IN ({$item_ids_sql})", $item_type ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$suspended    = array_flip( array_map( 'intval', (array) $suspended ) );
+
+			foreach ( $item_ids as $id ) {
+				self::$bb_request_suspended_content[ $item_type ][ $id ] = isset( $suspended[ $id ] );
+			}
+		}
+
+		return self::$bb_request_suspended_content[ $item_type ][ $item_id ];
+	}
+
+	/**
+	 * Whether the suspended state of an item was already read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 *
+	 * @return bool
+	 */
+	public static function bb_has_request_suspended_content( $item_id, $item_type ) {
+		return isset( self::$bb_request_suspended_content[ $item_type ][ (int) $item_id ] );
+	}
+
+	/**
+	 * Forget the suspended states read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	public static function bb_reset_request_suspended_content() {
+		self::$bb_request_suspended_content = array();
+	}
+
+	/**
 	 * Function to check whether user is suspend or not.
 	 *
 	 * @since BuddyBoss 1.5.6
@@ -590,6 +672,8 @@ class BP_Core_Suspend {
 					'item_type' => $item_type,
 				)
 			);
+
+			self::bb_reset_request_suspended_content();
 
 			/**
 			 * Hook to fire after the suspend record delete.

@@ -43,6 +43,40 @@ class BP_Activity_Activity {
 	 */
 	const COMMENT_TREE_CACHE_VERSION = 3;
 
+	/**
+	 * Most comments kept in the loaded-comments list of a request, see bb_get_loaded_comment_ids().
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	const LOADED_COMMENTS_LIMIT = 10000;
+
+	/**
+	 * Comments loaded by get_activity_comments() in this request, grouped by root activity.
+	 *
+	 * Per-comment lookups made while the comments are rendered (child counts, reactions,
+	 * suspended content) use it to load the data of every loaded comment in one query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array Root activity ID => array( comment ID => comment object ).
+	 */
+	protected static $bb_loaded_comments = array();
+
+	/**
+	 * Root activity ID of each comment in self::$bb_loaded_comments.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var int[] Comment ID => root activity ID.
+	 */
+	protected static $bb_loaded_comment_roots = array();
+
+	/**
+	 * Comments whose child counts were already looked up in bulk in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var bool[] Comment ID => true.
+	 */
+	protected static $bb_children_count_primed = array();
+
 	/** Properties ************************************************************/
 
 	/**
@@ -1779,11 +1813,12 @@ class BP_Activity_Activity {
 			bb_is_rest() &&
 			isset( $_GET['apply_limit'] ) &&
 			! empty( (bool) $_GET['apply_limit'] ) &&
-			! empty( $_GET['last_comment_id'] ) &&
-			! empty( $_GET['last_comment_timestamp'] )
+			! empty( $_GET['last_comment_id'] )
 		) {
+			// The cursor is the last comment of the previous page. Its date is looked up on the
+			// server, the timestamp the client sends is only used when that comment is gone.
 			$args['last_comment_id']        = intval( $_GET['last_comment_id'] );
-			$args['last_comment_timestamp'] = sanitize_text_field( $_GET['last_comment_timestamp'] );
+			$args['last_comment_timestamp'] = ! empty( $_GET['last_comment_timestamp'] ) ? sanitize_text_field( wp_unslash( $_GET['last_comment_timestamp'] ) ) : '';
 			/** This filter is documented in bp-activity/bp-activity-template.php */
 			$args['comment_order_by'] = apply_filters( 'bb_activity_recurse_comments_order_by', bb_get_activity_comments_order() );
 		}
@@ -1995,43 +2030,14 @@ class BP_Activity_Activity {
 				) {
 					if (
 						! empty( $args['last_comment_id'] ) &&
-						! empty( $args['last_comment_timestamp'] ) &&
 						! empty( $args['comment_order_by'] )
 					) {
-						$comparison_op = ( 'DESC' === strtoupper( $args['comment_order_by'] ) ) ? '<' : '>';
-
-						// Condition to handle other random order of ID if any.
-						$comparison_eq_op = ( 'DESC' === strtoupper( $args['comment_order_by'] ) ) ? '>=' : '<=';
-
-						// Handle timestamp conversion with proper validation.
-						$last_timestamp = $args['last_comment_timestamp'];
-						if ( is_numeric( $last_timestamp ) ) {
-							// Validate Unix timestamp is positive and not impossibly far in future.
-							$timestamp = (int) $last_timestamp;
-							if ( $timestamp <= 0 ) {
-								$timestamp = time(); // Fallback to current time for invalid timestamps.
-							}
-							$last_timestamp_formatted = date_i18n( 'Y-m-d H:i:s', $timestamp );
-						} else {
-							// Sanitize and validate date string.
-							$timestamp = strtotime( sanitize_text_field( $last_timestamp ) );
-							if ( false === $timestamp || $timestamp <= 0 ) {
-								$timestamp = time(); // Fallback for invalid date strings.
-							}
-							$last_timestamp_formatted = date_i18n( 'Y-m-d H:i:s', $timestamp );
-						}
-
-						$sql['where'] .= $wpdb->prepare(
-							" AND (
-								a.id {$comparison_op} %d
-								OR (
-									a.id {$comparison_eq_op} %d
-									AND a.date_recorded {$comparison_op} '%s'
-								)
-							) ",
+						$sql['where'] .= self::bb_get_comments_cursor_sql(
 							$args['last_comment_id'],
-							$args['last_comment_id'],
-							$last_timestamp_formatted
+							! empty( $args['last_comment_timestamp'] ) ? $args['last_comment_timestamp'] : '',
+							$args['comment_order_by'],
+							$order_sql,
+							$top_level_parent_id
 						);
 					}
 
@@ -2095,6 +2101,10 @@ class BP_Activity_Activity {
 					$comments[ $d->id ] = $d;
 				}
 			}
+
+			// Remember the loaded comments, so the child counts below and the per-comment
+			// lookups made while rendering them are loaded for all of them at once.
+			self::bb_register_loaded_comments( $comments, $top_level_parent_id );
 
 			// Child counts come from SQL and do not depend on the tree.
 			if ( $with_child_counts ) {
@@ -2201,9 +2211,82 @@ class BP_Activity_Activity {
 			// visibility), so re-resolve them for this request instead of serving another
 			// viewer's names.
 			$comments = self::bb_refresh_comment_tree_viewer_fields( $comments );
+
+			self::bb_register_loaded_comments( $comments, $top_level_parent_id );
 		}
 
 		return $comments;
+	}
+
+	/**
+	 * Remember comments loaded in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $comments Comment tree (comments with nested `children`) or flat list.
+	 * @param int   $root_id  ID of the root activity the comments belong to.
+	 */
+	protected static function bb_register_loaded_comments( $comments, $root_id ) {
+		$root_id = (int) $root_id;
+		if ( empty( $root_id ) || empty( $comments ) || ! is_array( $comments ) ) {
+			return;
+		}
+
+		$nodes = array();
+		self::bb_flatten_comment_tree( $comments, $nodes );
+
+		// Keep the list bounded in long requests (CLI, background jobs).
+		if ( count( self::$bb_loaded_comment_roots ) + count( $nodes ) > self::LOADED_COMMENTS_LIMIT ) {
+			self::bb_reset_loaded_comments();
+		}
+
+		foreach ( $nodes as $node ) {
+			if ( empty( $node->id ) ) {
+				continue;
+			}
+
+			$node_id = (int) $node->id;
+
+			// A comment loaded again (for example a cached tree after the built one) replaces
+			// the older object, and its lookups are made again.
+			self::$bb_loaded_comments[ $root_id ][ $node_id ] = $node;
+			self::$bb_loaded_comment_roots[ $node_id ]        = $root_id;
+			unset( self::$bb_children_count_primed[ $node_id ] );
+		}
+	}
+
+	/**
+	 * Get the IDs of the comments loaded in this request together with a comment.
+	 *
+	 * These are the comments of the same root activity that get_activity_comments() returned
+	 * in this request, so code that runs once per rendered comment can load its data for all
+	 * of them in one query. A comment that was not loaded that way is returned alone.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $comment_id Comment ID.
+	 *
+	 * @return int[] Comment IDs, including `$comment_id`.
+	 */
+	public static function bb_get_loaded_comment_ids( $comment_id ) {
+		$comment_id = (int) $comment_id;
+
+		if ( empty( self::$bb_loaded_comment_roots[ $comment_id ] ) ) {
+			return empty( $comment_id ) ? array() : array( $comment_id );
+		}
+
+		return array_keys( self::$bb_loaded_comments[ self::$bb_loaded_comment_roots[ $comment_id ] ] );
+	}
+
+	/**
+	 * Forget the comments loaded in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	public static function bb_reset_loaded_comments() {
+		self::$bb_loaded_comments       = array();
+		self::$bb_loaded_comment_roots  = array();
+		self::$bb_children_count_primed = array();
 	}
 
 	/**
@@ -2252,6 +2335,115 @@ class BP_Activity_Activity {
 		 * @param string $order_sql   ORDER BY clause of the comment query.
 		 */
 		return (string) apply_filters( 'bb_activity_comment_tree_cache_variant', $variant, $activity_id, $spam, $order_sql );
+	}
+
+	/**
+	 * Get the SQL condition that selects the comments after the "View more comments" cursor.
+	 *
+	 * Comments are listed by date, then by ID (see COMMENTS_ORDER_SQL and its tie-breaker), so
+	 * the next page starts after the cursor comment in that same order:
+	 * `a.date_recorded < t OR ( a.date_recorded = t AND a.id < x )` for a newest-first list,
+	 * with `>` for an oldest-first list. `x` is the cursor comment and `t` its own date, read
+	 * on the server. The timestamp the client sends is only used when the cursor comment no
+	 * longer exists (for example it was deleted), because it is not always the recorded date
+	 * (the REST `date` of an edited comment is the edit time). Dates are GMT, as stored.
+	 *
+	 * A `bp_activity_comments_get_misc_sql` filter that does not sort by date first keeps the
+	 * cursor used before, which compares the ID first.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int        $last_comment_id        ID of the last comment of the previous page.
+	 * @param int|string $last_comment_timestamp Its timestamp sent by the client: a Unix time or a date.
+	 * @param string     $direction              Paging direction, 'ASC' or 'DESC'.
+	 * @param string     $order_sql              ORDER BY clause of the comment query.
+	 * @param int        $root_id                ID of the root activity of the comments.
+	 *
+	 * @return string SQL condition, starting with ' AND ', or an empty string.
+	 */
+	protected static function bb_get_comments_cursor_sql( $last_comment_id, $last_comment_timestamp, $direction, $order_sql, $root_id ) {
+		global $wpdb;
+
+		$last_comment_id = (int) $last_comment_id;
+		if ( empty( $last_comment_id ) ) {
+			return '';
+		}
+
+		$last_date = self::bb_get_comment_cursor_date( $last_comment_id, $root_id );
+
+		// The cursor comment is gone: use the timestamp the client sent, as GMT.
+		if ( empty( $last_date ) && ! empty( $last_comment_timestamp ) ) {
+			if ( is_numeric( $last_comment_timestamp ) ) {
+				$timestamp = (int) $last_comment_timestamp;
+			} else {
+				$timestamp = strtotime( sanitize_text_field( $last_comment_timestamp ) );
+			}
+
+			if ( ! empty( $timestamp ) && $timestamp > 0 ) {
+				$last_date = gmdate( 'Y-m-d H:i:s', $timestamp );
+			}
+		}
+
+		// No position to page from: list from the start, as without a cursor.
+		if ( empty( $last_date ) ) {
+			return '';
+		}
+
+		$comparison_op = ( 'DESC' === strtoupper( (string) $direction ) ) ? '<' : '>';
+
+		// The list is sorted by date first: page by date, then by ID within the same date.
+		if ( is_string( $order_sql ) && preg_match( '/\bORDER\s+BY\s+(`?a`?\.)?`?date_recorded`?(\s|,|$)/i', $order_sql ) ) {
+			return $wpdb->prepare(
+				" AND ( a.date_recorded {$comparison_op} %s OR ( a.date_recorded = %s AND a.id {$comparison_op} %d ) ) ", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$last_date,
+				$last_date,
+				$last_comment_id
+			);
+		}
+
+		// Any other order: the ID-first cursor used before.
+		$comparison_eq_op = ( 'DESC' === strtoupper( (string) $direction ) ) ? '>=' : '<=';
+
+		return $wpdb->prepare(
+			" AND ( a.id {$comparison_op} %d OR ( a.id {$comparison_eq_op} %d AND a.date_recorded {$comparison_op} %s ) ) ", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$last_comment_id,
+			$last_comment_id,
+			$last_date
+		);
+	}
+
+	/**
+	 * Get the recorded date (GMT) of the comment a "View more comments" page starts after.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $comment_id Comment ID.
+	 * @param int $root_id    ID of the root activity the comment must belong to.
+	 *
+	 * @return string Date as stored, or an empty string when the comment is not in that thread.
+	 */
+	protected static function bb_get_comment_cursor_date( $comment_id, $root_id ) {
+		global $wpdb;
+
+		$comment_id = (int) $comment_id;
+		$root_id    = (int) $root_id;
+
+		$row = wp_cache_get( $comment_id, 'bp_activity' );
+		if ( empty( $row ) || ! isset( $row->date_recorded, $row->item_id, $row->type ) ) {
+			$bp  = buddypress();
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, item_id, type, date_recorded FROM {$bp->activity->table_name} WHERE id = %d", $comment_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		}
+
+		if (
+			empty( $row ) ||
+			'activity_comment' !== $row->type ||
+			( ! empty( $root_id ) && $root_id !== (int) $row->item_id ) ||
+			empty( $row->date_recorded )
+		) {
+			return '';
+		}
+
+		return (string) $row->date_recorded;
 	}
 
 	/**
@@ -2831,6 +3023,8 @@ class BP_Activity_Activity {
 	 * Get all activity children comments count and top level comment count based on id.
 	 *
 	 * @since BuddyBoss 2.5.80
+	 * @since BuddyBoss [BBVERSION] Reads the cache before building the query, and counts all
+	 *                              comments loaded in the same request in one query.
 	 *
 	 * @param array $args Array of arguments.
 	 *
@@ -2860,28 +3054,29 @@ class BP_Activity_Activity {
 
 		global $wpdb, $bp;
 
-		if ( 'activity' === $activity->component && 0 === $activity->item_id && 0 === $activity->secondary_item_id ) {
-			// Condition for activity feed comments.
-			$all_child_count_condition = "a.item_id = $comment_id";
-		} elseif (
-			'activity' === $activity->component &&
-			'activity_update' === $activity->type &&
-			in_array( $activity->privacy, array( 'media', 'video', 'document' ), true ) &&
-			0 === $activity->item_id &&
-			0 !== $activity->secondary_item_id
-		) {
-			// Condition for individual media, video, document activity comments.
-			$all_child_count_condition = "a.item_id = $comment_id";
-		} elseif ( 'activity' !== $activity->component ) {
-			// Condition for blogs, groups, etc feed comments.
-			$all_child_count_condition = "a.item_id = $comment_id";
-		} elseif ( 'activity_comment' === $activity->type && 0 === $activity->mptt_left && 0 === $activity->mptt_right ) {
-			// The Condition for new added comment mptt_left and mptt_right will be 0 at that time.
-			$all_child_count_condition = "a.item_id = $comment_id";
-		} else {
-			// Condition for child of activity comments.
-			$all_child_count_condition = "a.item_id = $activity->item_id";
+		// The cache key has no spam status, so only the counts without spam (what every
+		// template and the REST comment endpoint ask for) are cached. Other statuses are
+		// counted on each call, so they are never served to a request without spam.
+		$use_cache   = isset( $args['spam'] ) && 'ham_only' === $args['spam'];
+		$cache_group = 'bp_activity_comment_count_' . $comment_id;
+
+		if ( $use_cache ) {
+			$cached = wp_cache_get( $cache_group, 'bp_activity_comments' );
+
+			// A comment loaded with others in this request: count all of them in one query.
+			if ( false === $cached && self::bb_prime_loaded_comment_children_counts( $comment_id ) ) {
+				$cached = wp_cache_get( $cache_group, 'bp_activity_comments' );
+			}
+
+			if ( false !== $cached ) {
+				return array(
+					'all_child_count' => isset( $cached['all_child_count'] ) ? intval( $cached['all_child_count'] ) : 0,
+					'top_level_count' => isset( $cached['top_level_count'] ) ? intval( $cached['top_level_count'] ) : 0,
+				);
+			}
 		}
+
+		$all_child_count_condition = 'a.item_id = ' . self::bb_get_children_count_item_id( $activity );
 
 		// Select conditions.
 		// When filtering spam (ham_only), also count orphaned comments in top_level_count.
@@ -2933,29 +3128,255 @@ class BP_Activity_Activity {
 
 		$total_comment_sql = "{$select_sql} {$from_sql} {$join_sql} {$where_sql}";
 
-		// The cache key has no spam status, so only the counts without spam (what every
-		// template and the REST comment endpoint ask for) are cached. Other statuses are
-		// counted on each call, so they are never served to a request without spam.
-		$use_cache   = isset( $args['spam'] ) && 'ham_only' === $args['spam'];
-		$cache_group = 'bp_activity_comment_count_' . $comment_id;
-		$cached      = $use_cache ? wp_cache_get( $cache_group, 'bp_activity_comments' ) : false;
-		if ( false === $cached ) {
-			$counts          = $wpdb->get_row( $total_comment_sql, ARRAY_A );
-			$all_child_count = isset( $counts['all_child_count'] ) ? intval( $counts['all_child_count'] ) : 0;
-			$top_level_count = isset( $counts['top_level_count'] ) ? intval( $counts['top_level_count'] ) : 0;
+		$counts          = $wpdb->get_row( $total_comment_sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$all_child_count = isset( $counts['all_child_count'] ) ? intval( $counts['all_child_count'] ) : 0;
+		$top_level_count = isset( $counts['top_level_count'] ) ? intval( $counts['top_level_count'] ) : 0;
 
-			if ( $use_cache ) {
-				wp_cache_set( $cache_group, $counts, 'bp_activity_comments' );
-			}
-		} else {
-			$all_child_count = isset( $cached['all_child_count'] ) ? intval( $cached['all_child_count'] ) : 0;
-			$top_level_count = isset( $cached['top_level_count'] ) ? intval( $cached['top_level_count'] ) : 0;
+		if ( $use_cache ) {
+			wp_cache_set( $cache_group, $counts, 'bp_activity_comments' );
 		}
 
 		return array(
 			'all_child_count' => $all_child_count,
 			'top_level_count' => $top_level_count,
 		);
+	}
+
+	/**
+	 * Get the item ID whose comments bb_get_all_activity_comment_children_count() counts.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param object $activity Activity or activity comment.
+	 *
+	 * @return int|string Value compared with `a.item_id`.
+	 */
+	protected static function bb_get_children_count_item_id( $activity ) {
+		if ( 'activity' === $activity->component && 0 === $activity->item_id && 0 === $activity->secondary_item_id ) {
+			// Condition for activity feed comments.
+			return $activity->id;
+		} elseif (
+			'activity' === $activity->component &&
+			'activity_update' === $activity->type &&
+			in_array( $activity->privacy, array( 'media', 'video', 'document' ), true ) &&
+			0 === $activity->item_id &&
+			0 !== $activity->secondary_item_id
+		) {
+			// Condition for individual media, video, document activity comments.
+			return $activity->id;
+		} elseif ( 'activity' !== $activity->component ) {
+			// Condition for blogs, groups, etc feed comments.
+			return $activity->id;
+		} elseif ( 'activity_comment' === $activity->type && 0 === $activity->mptt_left && 0 === $activity->mptt_right ) {
+			// The Condition for new added comment mptt_left and mptt_right will be 0 at that time.
+			return $activity->id;
+		}
+
+		// Condition for child of activity comments.
+		return $activity->item_id;
+	}
+
+	/**
+	 * Count the children of every comment loaded together with a comment, in one query.
+	 *
+	 * Rendering a comment asks for its child count (the `has-child-comments` class, the
+	 * ReadyLaunch replies count, the REST child counts). Counted one by one, that is one
+	 * query, plus one moderation lookup, per comment. This counts the comments that
+	 * get_activity_comments() loaded with `$comment_id` in this request all at once and
+	 * stores each result in the same cache entry, with the same value, that
+	 * bb_get_all_activity_comment_children_count() stores for 'ham_only':
+	 *
+	 * - It reads the same rows: the comments without spam of the same item, through the same
+	 *   `bb_activity_comments_count_get_where_conditions` and
+	 *   `bb_activity_comments_count_get_join_sql` filters (moderation removes the comments of
+	 *   suspended and blocked members there, row by row). Only the mptt bounds are left out
+	 *   of the query and applied per comment afterwards.
+	 * - The top level count also counts the replies to a spam comment whose item is the
+	 *   comment, as get_spam_comment_ids() does.
+	 *
+	 * Comments whose count is cached already, comments without mptt bounds and comments that
+	 * were not loaded with others are left to the per-comment query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $comment_id Comment ID.
+	 *
+	 * @return bool True when the counts of the comments loaded with `$comment_id` were looked up.
+	 */
+	protected static function bb_prime_loaded_comment_children_counts( $comment_id ) {
+		global $wpdb;
+
+		$comment_id = (int) $comment_id;
+
+		if (
+			empty( self::$bb_loaded_comment_roots[ $comment_id ] ) ||
+			isset( self::$bb_children_count_primed[ $comment_id ] )
+		) {
+			return false;
+		}
+
+		$loaded = self::$bb_loaded_comments[ self::$bb_loaded_comment_roots[ $comment_id ] ];
+
+		$targets = array();
+		foreach ( $loaded as $id => $comment ) {
+			if ( isset( self::$bb_children_count_primed[ $id ] ) ) {
+				continue;
+			}
+
+			self::$bb_children_count_primed[ $id ] = true;
+
+			if ( empty( $comment->mptt_left ) || empty( $comment->mptt_right ) ) {
+				continue;
+			}
+
+			$targets[ $id ] = $comment;
+		}
+
+		if ( empty( $targets ) ) {
+			return true;
+		}
+
+		// Leave the counts that are cached already.
+		$cache_keys = array();
+		foreach ( array_keys( $targets ) as $id ) {
+			$cache_keys[ $id ] = 'bp_activity_comment_count_' . $id;
+		}
+
+		$cached = wp_cache_get_multiple( array_values( $cache_keys ), 'bp_activity_comments' );
+		foreach ( $cache_keys as $id => $cache_key ) {
+			if ( isset( $cached[ $cache_key ] ) && false !== $cached[ $cache_key ] ) {
+				unset( $targets[ $id ] );
+			}
+		}
+
+		if ( empty( $targets ) ) {
+			return true;
+		}
+
+		$bp = buddypress();
+
+		// Replies to a spam comment whose item is the comment itself are top level too.
+		$spam_parent_ids = array();
+		$target_ids_sql  = implode( ',', array_map( 'intval', array_keys( $targets ) ) );
+		$spam_rows       = $wpdb->get_results( "SELECT id, item_id FROM {$bp->activity->table_name} WHERE type = 'activity_comment' AND is_spam = 1 AND item_id IN ({$target_ids_sql})" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		foreach ( (array) $spam_rows as $spam_row ) {
+			$spam_parent_ids[ (int) $spam_row->item_id ][ (int) $spam_row->id ] = true;
+		}
+
+		// One query per counted item (the root activity for comments in a tree).
+		$targets_by_item = array();
+		foreach ( $targets as $id => $comment ) {
+			$targets_by_item[ (string) self::bb_get_children_count_item_id( $comment ) ][ $id ] = $comment;
+		}
+
+		foreach ( $targets_by_item as $item_id => $item_targets ) {
+			// The same conditions as the per-comment count, without the mptt bounds.
+			$where_conditions              = array();
+			$where_conditions[]            = 'a.item_id = ' . $item_id;
+			$where_conditions['a.type']    = "a.type = 'activity_comment'";
+			$where_conditions['a.is_spam'] = 'a.is_spam = 0';
+
+			/** This filter is documented in bb_get_all_activity_comment_children_count() */
+			$where_conditions = apply_filters( 'bb_activity_comments_count_get_where_conditions', $where_conditions, '' );
+			$where_sql        = 'WHERE ' . join( ' AND ', $where_conditions );
+
+			/** This filter is documented in bb_get_all_activity_comment_children_count() */
+			$join_sql = apply_filters( 'bb_activity_comments_count_get_join_sql', '', '' );
+
+			$rows = $wpdb->get_results( "SELECT a.id, a.mptt_left, a.secondary_item_id FROM {$bp->activity->table_name} a {$join_sql} {$where_sql}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+			$lefts           = array();
+			$lefts_by_parent = array();
+			foreach ( (array) $rows as $row ) {
+				$lefts[] = (int) $row->mptt_left;
+
+				$lefts_by_parent[ (int) $row->secondary_item_id ][] = (int) $row->mptt_left;
+			}
+			sort( $lefts );
+
+			foreach ( $item_targets as $id => $comment ) {
+				$left  = (int) $comment->mptt_left;
+				$right = (int) $comment->mptt_right;
+
+				// Rows strictly inside the comment's bounds.
+				$all_child_count = self::bb_count_sorted_between( $lefts, $left, $right );
+
+				// Direct replies, and replies to spam comments whose item is the comment.
+				$parent_ids      = array( $id => true ) + ( isset( $spam_parent_ids[ $id ] ) ? $spam_parent_ids[ $id ] : array() );
+				$top_level_count = 0;
+				foreach ( array_keys( $parent_ids ) as $parent_id ) {
+					if ( empty( $lefts_by_parent[ $parent_id ] ) ) {
+						continue;
+					}
+					foreach ( $lefts_by_parent[ $parent_id ] as $child_left ) {
+						if ( $child_left > $left && $child_left < $right ) {
+							++$top_level_count;
+						}
+					}
+				}
+
+				wp_cache_set(
+					'bp_activity_comment_count_' . $id,
+					array(
+						'all_child_count' => $all_child_count,
+						'top_level_count' => $top_level_count,
+					),
+					'bp_activity_comments'
+				);
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Count the values of a sorted list that are strictly between two bounds.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[] $sorted Sorted integers.
+	 * @param int   $low    Lower bound, excluded.
+	 * @param int   $high   Upper bound, excluded.
+	 *
+	 * @return int
+	 */
+	private static function bb_count_sorted_between( $sorted, $low, $high ) {
+		if ( $high <= $low ) {
+			return 0;
+		}
+
+		// First index with a value > $low, and first index with a value >= $high.
+		$from = self::bb_sorted_first_index( $sorted, $low, false );
+		$to   = self::bb_sorted_first_index( $sorted, $high, true );
+
+		return max( 0, $to - $from );
+	}
+
+	/**
+	 * Get the first index of a sorted list whose value is above (or at) a bound.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[] $sorted    Sorted integers.
+	 * @param int   $bound     Bound.
+	 * @param bool  $inclusive True for the first value >= $bound, false for the first > $bound.
+	 *
+	 * @return int
+	 */
+	private static function bb_sorted_first_index( $sorted, $bound, $inclusive ) {
+		$low  = 0;
+		$high = count( $sorted );
+
+		while ( $low < $high ) {
+			$mid = (int) ( ( $low + $high ) / 2 );
+			if ( $inclusive ? $sorted[ $mid ] < $bound : $sorted[ $mid ] <= $bound ) {
+				$low = $mid + 1;
+			} else {
+				$high = $mid;
+			}
+		}
+
+		return $low;
 	}
 
 	/**

@@ -318,6 +318,7 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 	 * Update blocked comment template
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Reads the suspended state of all loaded comments in one query.
 	 *
 	 * @param string $template_names Template name.
 	 *
@@ -332,7 +333,15 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 			}
 		}
 
-		if ( BP_Core_Suspend::check_suspended_content( $activities_template->activity->current_comment->id, self::$type, true ) ) {
+		// Read from the database like check_suspended_content( …, true ), but for all the
+		// comments loaded with this one at once, instead of one query per rendered comment.
+		$comment_id = (int) $activities_template->activity->current_comment->id;
+		$prime_ids  = array();
+		if ( ! BP_Core_Suspend::bb_has_request_suspended_content( $comment_id, self::$type ) ) {
+			$prime_ids = BP_Activity_Activity::bb_get_loaded_comment_ids( $comment_id );
+		}
+
+		if ( BP_Core_Suspend::bb_check_suspended_content_in_request( $comment_id, self::$type, $prime_ids ) ) {
 			return 'activity/blocked-comment.php';
 		}
 
