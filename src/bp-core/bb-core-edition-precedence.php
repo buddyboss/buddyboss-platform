@@ -69,6 +69,17 @@ return ( static function () {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
+		// Record, once, the date this site switched from the WordPress.org edition. Telemetry
+		// reports it as `bb_wporg_origin`, so a site that moved to this edition can be counted.
+		foreach ( $other as $plugin ) {
+			if ( 'buddyboss-community-social-network-groups-forums-messaging' === dirname( $plugin ) ) {
+				if ( '' === (string) get_site_option( 'bb_wporg_origin', '' ) ) {
+					update_site_option( 'bb_wporg_origin', gmdate( 'Y-m-d' ) );
+				}
+				break;
+			}
+		}
+
 		// Silent: Platform itself stays active, so its deactivation routine must not run.
 		deactivate_plugins( array_unique( $other ), true );
 	}
