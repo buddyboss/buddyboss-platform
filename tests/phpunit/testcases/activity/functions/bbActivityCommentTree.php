@@ -455,7 +455,8 @@ class BB_Tests_Activity_Comment_Tree extends BP_UnitTestCase {
 		$cached = wp_cache_get( $i['a'], 'bp_activity_comments' );
 		$this->assertIsArray( $cached );
 		$this->assertSame( BP_Activity_Activity::COMMENT_TREE_CACHE_VERSION, $cached['tree_version'] );
-		$this->assertSame( $this->expected_asc_shape(), $this->shape( $cached['tree'] ) );
+		$this->assertCount( 1, $cached['trees'] );
+		$this->assertSame( $this->expected_asc_shape(), $this->shape( reset( $cached['trees'] ) ) );
 
 		// The next request is served from the new entry.
 		$queries = array();

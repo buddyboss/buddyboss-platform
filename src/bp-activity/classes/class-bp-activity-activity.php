@@ -36,9 +36,12 @@ class BP_Activity_Activity {
 	 * Bump it whenever the shape of the cached tree changes, so trees cached by an older
 	 * builder are rebuilt instead of served.
 	 *
+	 * The cached value is `array( 'tree_version' => N, 'trees' => array( variant => tree ) )`,
+	 * one tree per variant, see bb_get_comment_tree_cache_variant().
+	 *
 	 * @since BuddyBoss [BBVERSION]
 	 */
-	const COMMENT_TREE_CACHE_VERSION = 2;
+	const COMMENT_TREE_CACHE_VERSION = 3;
 
 	/** Properties ************************************************************/
 
@@ -928,7 +931,7 @@ class BP_Activity_Activity {
 			}
 
 			if ( $activities && $r['display_comments'] ) {
-				$activities = self::append_comments( $activities, $r['spam'], true );
+				$activities = self::append_comments( $activities, self::bb_get_comments_spam_status( $r ), true );
 			}
 
 			// Pre-fetch data associated with activity users and other objects.
@@ -971,6 +974,36 @@ class BP_Activity_Activity {
 		}
 
 		return $retval;
+	}
+
+	/**
+	 * Get the spam status used for the comments of the activities a query returns.
+	 *
+	 * The spam status of a query applies to the activities it returns. Their comments are
+	 * listed without spam, as the feed and "View more comments" list them, unless the query
+	 * asks for spam only (the admin Spam view). For example bp_has_activities() asks for
+	 * every status when it fetches specific activities (`include`, as the single activity
+	 * page does), so a spammed activity can still be shown to who may read it, but spam
+	 * comments under it must not be listed.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $r Arguments of the activity query.
+	 *
+	 * @return string 'ham_only' or 'spam_only'.
+	 */
+	protected static function bb_get_comments_spam_status( $r ) {
+		$spam = ( isset( $r['spam'] ) && 'spam_only' === $r['spam'] ) ? 'spam_only' : 'ham_only';
+
+		/**
+		 * Filters the spam status used for the comments of queried activities.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $spam Spam status of the comments: 'ham_only', 'spam_only' or 'all'.
+		 * @param array  $r    Arguments of the activity query.
+		 */
+		return apply_filters( 'bb_activity_get_comments_spam_status', $spam, $r );
 	}
 
 	/**
@@ -1724,13 +1757,17 @@ class BP_Activity_Activity {
 		global $wpdb;
 		$function_args = func_get_args();
 
-		if (
+		// The single activity page and a REST request without `apply_limit` load the whole
+		// tree: every comment, nested, with no limit or cursor. Only such a tree is cached.
+		$is_full_tree = (
 			bp_is_single_activity() ||
 			(
 				bb_is_rest() &&
 				! isset( $_GET['apply_limit'] )
 			)
-		) {
+		);
+
+		if ( $is_full_tree ) {
 			$exclude_childrens = false;
 		}
 
@@ -1751,17 +1788,66 @@ class BP_Activity_Activity {
 			$args['comment_order_by'] = apply_filters( 'bb_activity_recurse_comments_order_by', bb_get_activity_comments_order() );
 		}
 
-		if ( bp_is_single_activity() || ( bb_is_rest() && empty( $_GET['apply_limit'] ) ) ) {
-			$cached = wp_cache_get( $activity_id, 'bp_activity_comments' );
+		/**
+		 * Filters if BuddyPress should use the legacy activity query.
+		 *
+		 * It is read before the cache lookup, because the comment tree is cached per query.
+		 *
+		 * @since BuddyPress 2.0.0
+		 *
+		 * @param bool                 $value     Whether or not to use the legacy query.
+		 * @param BP_Activity_Activity $value     Magic method referring to currently called method.
+		 * @param array                $func_args Array of the method's argument list.
+		 */
+		$use_legacy_query = apply_filters( 'bp_use_legacy_activity_query', false, __METHOD__, $function_args );
 
-			// Only use a tree written by the current builder. Anything else, such as a tree
-			// cached before an update, counts as a miss and is rebuilt below.
+		if ( $use_legacy_query ) {
+			$order_sql = self::COMMENTS_ORDER_SQL;
+		} else {
+			/**
+			 * Filters the MySQL From query for order by activity comment.
+			 *
+			 * The sort direction of the first ORDER BY column also sets the direction of the
+			 * "View more comments" paging, see bb_get_activity_comments_order(). A clause that
+			 * does not sort by an `id` column gets an `a.id` tie-breaker appended in the paging
+			 * direction, so comments recorded in the same second page correctly.
+			 *
+			 * @since BuddyBoss 2.4.20
+			 * @since BuddyBoss [BBVERSION] The default clause has an `a.id` tie-breaker, and one is
+			 *                              appended to a filtered clause that has none.
+			 *
+			 * @param string $misc Activity Comment from query
+			 */
+			$order_sql = apply_filters( 'bp_activity_comments_get_misc_sql', self::COMMENTS_ORDER_SQL );
+			$order_sql = self::bb_add_comments_order_tiebreaker(
+				$order_sql,
+				! empty( $args['comment_order_by'] ) ? $args['comment_order_by'] : ''
+			);
+		}
+
+		// Child counts are added to every comment of a REST full tree and of a top-level page.
+		$with_child_counts = (
+			true === $exclude_childrens ||
+			(
+				bb_is_rest() && ! isset( $_GET['apply_limit'] )
+			)
+		);
+
+		if ( $is_full_tree ) {
+			$tree_variant = self::bb_get_comment_tree_cache_variant( $spam, $order_sql, $with_child_counts, $use_legacy_query, $activity_id );
+			$cached       = wp_cache_get( $activity_id, 'bp_activity_comments' );
+
+			// Only use a tree written by the current builder for the same variant. Anything
+			// else, such as a tree cached before an update or for another spam status or
+			// order, counts as a miss and is rebuilt below.
 			$comments = (
 				is_array( $cached ) &&
 				isset( $cached['tree_version'] ) &&
 				self::COMMENT_TREE_CACHE_VERSION === $cached['tree_version'] &&
-				array_key_exists( 'tree', $cached )
-			) ? $cached['tree'] : array();
+				isset( $cached['trees'] ) &&
+				is_array( $cached['trees'] ) &&
+				array_key_exists( $tree_variant, $cached['trees'] )
+			) ? $cached['trees'][ $tree_variant ] : array();
 		} else {
 			// No caching for paginated comments.
 			$comments = array();
@@ -1780,12 +1866,12 @@ class BP_Activity_Activity {
 			// Select the user's fullname with the query.
 			if ( bp_is_active( 'xprofile' ) ) {
 				$fullname_select = ', pd.value as user_fullname';
-				$fullname_from   = ", {$bp->profile->table_name_data} pd ";
-				$fullname_where  = 'AND pd.user_id = a.user_id AND pd.field_id = 1';
+				$fullname_from   = " INNER JOIN {$bp->profile->table_name_data} pd ON pd.user_id = a.user_id AND pd.field_id = 1";
 
 				// Prevent debug errors.
 			} else {
-				$fullname_select = $fullname_from = $fullname_where = '';
+				$fullname_select = '';
+				$fullname_from   = '';
 			}
 
 			// Don't retrieve activity comments marked as spam.
@@ -1797,23 +1883,18 @@ class BP_Activity_Activity {
 				$spam_sql = '';
 			}
 
-			// Legacy query - not recommended.
+			// Legacy query - not recommended. See the `bp_use_legacy_activity_query` filter above.
+			if ( $use_legacy_query ) {
 
-			/**
-			 * Filters if BuddyPress should use the legacy activity query.
-			 *
-			 * @since BuddyPress 2.0.0
-			 *
-			 * @param bool                 $value     Whether or not to use the legacy query.
-			 * @param BP_Activity_Activity $value     Magic method referring to currently called method.
-			 * @param array                $func_args Array of the method's argument list.
-			 */
-			if ( apply_filters( 'bp_use_legacy_activity_query', false, __METHOD__, $function_args ) ) {
-
+				// The users and xprofile tables are joined explicitly, so a join added by the
+				// `bp_activity_comments_get_join_sql` filter (moderation adds one on `a.id`)
+				// attaches to the activity table. The WHERE clause only uses the activity
+				// table and is prepared here, so filters can split it and reuse its conditions
+				// in their own queries.
 				$sql['select'] = "SELECT a.*, u.user_email, u.user_nicename, u.user_login, u.display_name{$fullname_select} ";
-				$sql['from']   = "FROM {$bp->activity->table_name} a, {$wpdb->users} u{$fullname_from} ";
-				$sql['where']  = "WHERE u.ID = a.user_id {$fullname_where} AND a.type = 'activity_comment' {$spam_sql} AND a.item_id = %d AND a.mptt_left > %d AND a.mptt_left < %d";
-				$sql['misc']   = self::COMMENTS_ORDER_SQL;
+				$sql['from']   = "FROM {$bp->activity->table_name} a INNER JOIN {$wpdb->users} u ON u.ID = a.user_id{$fullname_from} ";
+				$sql['where']  = $wpdb->prepare( "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = %d AND a.mptt_left > %d AND a.mptt_left < %d", $top_level_parent_id, $left, $right ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$sql['misc']   = $order_sql;
 
 				/**
 				 * Filters the MySQL From query for legacy activity comment.
@@ -1832,6 +1913,9 @@ class BP_Activity_Activity {
 				 * @param string $where Activity Comment from query
 				 */
 				$sql['where'] = apply_filters( 'bp_activity_comments_get_where_conditions', $sql['where'] );
+				if ( is_array( $sql['where'] ) ) {
+					$sql['where'] = 'WHERE ' . join( ' AND ', $sql['where'] );
+				}
 
 				$sql = "{$sql['select']} {$sql['from']} {$sql['where']} {$sql['misc']}";
 
@@ -1846,7 +1930,7 @@ class BP_Activity_Activity {
 				 * @param int    $right       Right-most node boundary.
 				 * @param string $spam_sql    SQL Statement portion to differentiate between ham or spam.
 				 */
-				$sql = apply_filters( 'bp_activity_comments_user_join_filter', $wpdb->prepare( $sql, $top_level_parent_id, $left, $right ), $activity_id, $left, $right, $spam_sql );
+				$sql = apply_filters( 'bp_activity_comments_user_join_filter', $sql, $activity_id, $left, $right, $spam_sql );
 
 				$descendants = $wpdb->get_results( $sql );
 
@@ -1879,7 +1963,7 @@ class BP_Activity_Activity {
 				} else {
 					$sql['where'] = "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = $top_level_parent_id and a.mptt_left > $left AND a.mptt_left < $right";
 				}
-				$sql['misc'] = self::COMMENTS_ORDER_SQL;
+				$sql['misc'] = $order_sql;
 
 				/**
 				 * Filters the MySQL From query for legacy activity comment.
@@ -1901,26 +1985,6 @@ class BP_Activity_Activity {
 				if ( is_array( $sql['where'] ) ) {
 					$sql['where'] = 'WHERE ' . join( ' AND ', $sql['where'] );
 				}
-				/**
-				 * Filters the MySQL From query for order by activity comment.
-				 *
-				 * The sort direction of the first ORDER BY column also sets the direction of the
-				 * "View more comments" paging, see bb_get_activity_comments_order(). A clause that
-				 * does not sort by an `id` column gets an `a.id` tie-breaker appended in the paging
-				 * direction, so comments recorded in the same second page correctly.
-				 *
-				 * @since BuddyBoss 2.4.20
-				 * @since BuddyBoss [BBVERSION] The default clause has an `a.id` tie-breaker, and one is
-				 *                              appended to a filtered clause that has none.
-				 *
-				 * @param string $misc Activity Comment from query
-				 */
-				$sql['misc'] = apply_filters( 'bp_activity_comments_get_misc_sql', $sql['misc'] );
-				$sql['misc'] = self::bb_add_comments_order_tiebreaker(
-					$sql['misc'],
-					! empty( $args['comment_order_by'] ) ? $args['comment_order_by'] : ''
-				);
-
 				$sql['limit'] = '';
 				if (
 					! bp_is_single_activity() ||
@@ -2033,12 +2097,7 @@ class BP_Activity_Activity {
 			}
 
 			// Child counts come from SQL and do not depend on the tree.
-			if (
-				true === $exclude_childrens ||
-				(
-					bb_is_rest() && ! isset( $_GET['apply_limit'] )
-				)
-			) {
+			if ( $with_child_counts ) {
 				foreach ( (array) $descendants as $d ) {
 					$comments_count = self::bb_get_all_activity_comment_children_count(
 						array(
@@ -2112,19 +2171,26 @@ class BP_Activity_Activity {
 				$cache_value = $comments;
 			}
 
-			if (
-				bp_is_single_activity() ||
-				(
-					bb_is_rest() &&
-					isset( $_GET['apply_limit'] ) &&
-					empty( (bool) $_GET['apply_limit'] )
-				)
-			) {
+			if ( $is_full_tree ) {
+				// Keep the trees of the other variants: they share the activity's cache key, so
+				// every existing `wp_cache_delete( $activity_id, 'bp_activity_comments' )`
+				// clears them all.
+				$cached = wp_cache_get( $activity_id, 'bp_activity_comments' );
+				$trees  = (
+					is_array( $cached ) &&
+					isset( $cached['tree_version'] ) &&
+					self::COMMENT_TREE_CACHE_VERSION === $cached['tree_version'] &&
+					isset( $cached['trees'] ) &&
+					is_array( $cached['trees'] )
+				) ? $cached['trees'] : array();
+
+				$trees[ $tree_variant ] = $cache_value;
+
 				wp_cache_set(
 					$activity_id,
 					array(
 						'tree_version' => self::COMMENT_TREE_CACHE_VERSION,
-						'tree'         => $cache_value,
+						'trees'        => $trees,
 					),
 					'bp_activity_comments'
 				);
@@ -2138,6 +2204,54 @@ class BP_Activity_Activity {
 		}
 
 		return $comments;
+	}
+
+	/**
+	 * Get the variant of a cached comment tree.
+	 *
+	 * All trees of an activity share one cache key, so every existing cache delete clears
+	 * them, and each tree is stored under its variant. The variant holds everything the
+	 * request can change in the tree: the spam status, the ORDER BY clause (after the
+	 * `bp_activity_comments_get_misc_sql` filter), whether child counts are added to every
+	 * comment, and whether the legacy query built it. A tree is then never served to a
+	 * request that asks for another spam status or order.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $spam              Spam status: 'ham_only', 'spam_only' or 'all'.
+	 * @param string $order_sql         ORDER BY clause of the comment query.
+	 * @param bool   $with_child_counts Whether child counts are added to every comment.
+	 * @param bool   $use_legacy_query  Whether the legacy query builds the tree.
+	 * @param int    $activity_id       Activity ID the tree belongs to.
+	 *
+	 * @return string Variant key.
+	 */
+	protected static function bb_get_comment_tree_cache_variant( $spam, $order_sql, $with_child_counts, $use_legacy_query, $activity_id ) {
+		$variant = implode(
+			'|',
+			array(
+				is_string( $spam ) && '' !== $spam ? $spam : 'all',
+				md5( (string) $order_sql ),
+				$with_child_counts ? 'counts' : 'tree',
+				$use_legacy_query ? 'legacy' : 'query',
+			)
+		);
+
+		/**
+		 * Filters the variant a comment tree is cached under.
+		 *
+		 * Add anything else that changes the tree for a request, so such trees are cached
+		 * apart. Trees are cached for every viewer, so do not add per-viewer data unless
+		 * the tree really differs per viewer.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $variant     Variant key.
+		 * @param int    $activity_id Activity ID the tree belongs to.
+		 * @param string $spam        Spam status.
+		 * @param string $order_sql   ORDER BY clause of the comment query.
+		 */
+		return (string) apply_filters( 'bb_activity_comment_tree_cache_variant', $variant, $activity_id, $spam, $order_sql );
 	}
 
 	/**
@@ -2819,14 +2933,20 @@ class BP_Activity_Activity {
 
 		$total_comment_sql = "{$select_sql} {$from_sql} {$join_sql} {$where_sql}";
 
+		// The cache key has no spam status, so only the counts without spam (what every
+		// template and the REST comment endpoint ask for) are cached. Other statuses are
+		// counted on each call, so they are never served to a request without spam.
+		$use_cache   = isset( $args['spam'] ) && 'ham_only' === $args['spam'];
 		$cache_group = 'bp_activity_comment_count_' . $comment_id;
-		$cached      = wp_cache_get( $cache_group, 'bp_activity_comments' );
+		$cached      = $use_cache ? wp_cache_get( $cache_group, 'bp_activity_comments' ) : false;
 		if ( false === $cached ) {
 			$counts          = $wpdb->get_row( $total_comment_sql, ARRAY_A );
 			$all_child_count = isset( $counts['all_child_count'] ) ? intval( $counts['all_child_count'] ) : 0;
 			$top_level_count = isset( $counts['top_level_count'] ) ? intval( $counts['top_level_count'] ) : 0;
 
-			wp_cache_set( $cache_group, $counts, 'bp_activity_comments' );
+			if ( $use_cache ) {
+				wp_cache_set( $cache_group, $counts, 'bp_activity_comments' );
+			}
 		} else {
 			$all_child_count = isset( $cached['all_child_count'] ) ? intval( $cached['all_child_count'] ) : 0;
 			$top_level_count = isset( $cached['top_level_count'] ) ? intval( $cached['top_level_count'] ) : 0;

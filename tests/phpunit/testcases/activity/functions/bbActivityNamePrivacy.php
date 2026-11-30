@@ -1117,10 +1117,11 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 			$cached = wp_cache_get( $activity_id, 'bp_activity_comments' );
 			$this->assertIsArray( $cached, 'The tree must be cached for the single-activity request.' );
-			$this->assertIsArray( $cached['tree'], 'The cache entry wraps the tree with its builder version.' );
+			$this->assertIsArray( $cached['trees'], 'The cache entry wraps the trees with their builder version.' );
+			$cached_tree = reset( $cached['trees'] );
 			$this->assertStringContainsString(
 				'Quillfeather',
-				$cached['tree'][ $comment_id ]->action,
+				$cached_tree[ $comment_id ]->action,
 				'Fixture: the cached node really does carry the priming viewer\'s name in its action string.'
 			);
 
