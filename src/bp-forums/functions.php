@@ -882,6 +882,7 @@ function bbp_forum_recursive_group_id( $forum_id ) {
  * visitor can only read a published forum with no private or hidden parent, and a member needs
  * read_private_forums or read_hidden_forums. bbp_user_can_view_forum() is still applied on top, so its filter
  * can refuse access, but it is not enough on its own: it lets anyone read private and hidden forums outside groups.
+ * A logged-in member who cannot spectate (Forums role "Blocked") reads no forum, as on forum pages.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -900,6 +901,14 @@ function bb_forums_user_can_read_forum( $forum_id, $user_id = null ) {
 		$retval = false;
 	} elseif ( ! empty( $user_id ) && ( bbp_is_user_keymaster( $user_id ) || bp_user_can( $user_id, 'bp_moderate' ) ) ) {
 		$retval = true;
+	} elseif (
+		! empty( $user_id ) &&
+		! ( (int) bbp_get_current_user_id() === $user_id ? current_user_can( 'spectate' ) : user_can( $user_id, 'spectate' ) )
+	) {
+		// A logged-in member who cannot spectate (Forums role "Blocked") is refused, as bbp_forum_enforce_blocked()
+		// does on forum pages. The current user is checked with current_user_can(), which includes the forum role
+		// bbp_set_current_user_default_role() can grant without saving it. Logged-out visitors are not affected.
+		$retval = false;
 	} else {
 		$group_id = bp_is_active( 'groups' ) ? (int) bbp_forum_recursive_group_id( $forum_id ) : 0;
 

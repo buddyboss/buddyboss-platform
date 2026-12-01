@@ -63,11 +63,27 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 	 */
 	protected $keymaster;
 
+	/**
+	 * Member with the Forums role "Blocked" (no spectate capability).
+	 *
+	 * @var int
+	 */
+	protected $blocked;
+
 	public function setUp(): void {
 		parent::setUp();
 
 		if ( ! bp_is_active( 'forums' ) || ! function_exists( 'bb_media_user_can_access' ) ) {
 			$this->markTestSkipped( 'The forums and media components are needed.' );
+		}
+
+		/*
+		 * bp_activity_media_add() runs on bp_media_add and reads these request globals. An earlier test that
+		 * posted an activity comment leaves $bp_new_activity_comment set, which would turn the forum photos
+		 * created here into comment photos.
+		 */
+		foreach ( array( 'bp_media_upload_count', 'bp_new_activity_comment', 'bp_activity_post_update_id', 'bp_activity_post_update', 'bb_activity_comment_edit', 'bb_activity_comment_edit_id' ) as $global ) {
+			$GLOBALS[ $global ] = null;
 		}
 
 		$this->uploader  = self::factory()->user->create();
@@ -77,12 +93,14 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 		$this->organizer = self::factory()->user->create();
 		$this->forum_mod = self::factory()->user->create();
 		$this->keymaster = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->blocked   = self::factory()->user->create();
 
 		foreach ( array( $this->uploader, $this->member, $this->outsider, $this->group_mod, $this->organizer ) as $user_id ) {
 			bbp_set_user_role( $user_id, bbp_get_participant_role() );
 		}
 		bbp_set_user_role( $this->forum_mod, bbp_get_moderator_role() );
 		bbp_set_user_role( $this->keymaster, bbp_get_keymaster_role() );
+		bbp_set_user_role( $this->blocked, bbp_get_blocked_role() );
 
 		if ( is_multisite() ) {
 			grant_super_admin( $this->keymaster );
@@ -116,7 +134,7 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 			update_post_meta( $forum_id, '_bbp_group_ids', array( $group_id ) );
 			groups_update_groupmeta( $group_id, 'forum_id', array( $forum_id ) );
 
-			foreach ( array( $this->uploader, $this->member, $this->group_mod ) as $user_id ) {
+			foreach ( array( $this->uploader, $this->member, $this->group_mod, $this->blocked ) as $user_id ) {
 				self::add_user_to_group( $user_id, $group_id );
 			}
 
@@ -344,16 +362,45 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 		$topic_id = $this->topic( $forum_id );
 		$held_id  = $this->reply( $forum_id, $topic_id, bbp_get_pending_status_id() );
 
-		update_post_meta( $topic_id, 'bp_video_ids', '777001' );
-		update_post_meta( $held_id, 'bp_document_ids', '777002,777003' );
+		// IDs not used before in this process, so a match remembered by an earlier test cannot answer for them.
+		list( $video_id, $other_id, $document_id, $unused_id ) = $this->unused_item_ids( 4 );
 
-		$this->assertSame( $topic_id, bb_media_get_forum_post_id( 777001, 'video' ) );
-		$this->assertSame( $held_id, bb_media_get_forum_post_id( 777003, 'document' ) );
-		$this->assertSame( 0, bb_media_get_forum_post_id( 777001, 'document' ) );
-		$this->assertSame( 0, bb_media_get_forum_post_id( 777001, 'unknown' ) );
-		$this->assertSame( $forum_id, bb_media_get_item_forum_id( 777001, 'video' ) );
-		$this->assertSame( $forum_id, bb_media_get_item_forum_id( 777003, 'document' ) );
-		$this->assertSame( 0, bb_media_get_item_forum_id( 777004, 'document' ) );
+		update_post_meta( $topic_id, 'bp_video_ids', (string) $video_id );
+		update_post_meta( $held_id, 'bp_document_ids', $other_id . ',' . $document_id );
+
+		$this->assertSame( $topic_id, bb_media_get_forum_post_id( $video_id, 'video' ) );
+		$this->assertSame( $held_id, bb_media_get_forum_post_id( $document_id, 'document' ) );
+		$this->assertSame( 0, bb_media_get_forum_post_id( $video_id, 'document' ) );
+		$this->assertSame( 0, bb_media_get_forum_post_id( $video_id, 'unknown' ) );
+		$this->assertSame( $forum_id, bb_media_get_item_forum_id( $video_id, 'video' ) );
+		$this->assertSame( $forum_id, bb_media_get_item_forum_id( $document_id, 'document' ) );
+		$this->assertSame( 0, bb_media_get_item_forum_id( $unused_id, 'document' ) );
+	}
+
+	/**
+	 * Item IDs that no forum post lists yet and that bb_media_get_forum_post_id() has not remembered.
+	 *
+	 * The static cache in bb_media_get_forum_post_id() keeps its matches past the database rollback of each
+	 * test, so fixed IDs would get the post of an earlier run when the tests run twice in one process. Post IDs are
+	 * never handed out twice, even after a rollback, so they are used as fresh item IDs.
+	 *
+	 * @param int $count Number of IDs.
+	 * @return int[]
+	 */
+	protected function unused_item_ids( $count ) {
+		$ids = array();
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$id = self::factory()->post->create();
+
+			foreach ( array( 'photo', 'video', 'document' ) as $type ) {
+				$this->assertSame( 0, bb_media_get_forum_post_id( $id, $type ), "{$type} {$id} is not attached yet" );
+			}
+
+			$ids[] = $id;
+		}
+
+		return $ids;
 	}
 
 	/**
@@ -434,6 +481,37 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 				'member'   => true,
 			)
 		);
+	}
+
+	/**
+	 * Members with the Forums role "Blocked" cannot open forum attachments, as forum pages refuse them too.
+	 */
+	public function test_blocked_member_is_refused() {
+		$forum_id = $this->forum();
+		$this->assertViewers(
+			$this->photo( $this->reply( $forum_id, $this->topic( $forum_id ) ) ),
+			array(
+				'guest'     => true,
+				'member'    => true,
+				'blocked'   => false,
+				'keymaster' => true,
+			)
+		);
+
+		// Also in a public group forum, and in a private group forum, where the blocked user is a group member.
+		foreach ( array( 'public', 'private' ) as $group_status ) {
+			$forum_status = 'public' === $group_status ? bbp_get_public_status_id() : bbp_get_private_status_id();
+			$group_forum  = $this->forum( $forum_status, $group_status );
+
+			$this->assertViewers(
+				$this->photo( $this->reply( $group_forum, $this->topic( $group_forum ) ) ),
+				array(
+					'guest'   => 'public' === $group_status,
+					'member'  => true,
+					'blocked' => false,
+				)
+			);
+		}
 	}
 
 	/**
@@ -525,6 +603,16 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 		$this->assertFalse( bb_forums_user_can_read_forum( $group_id, $this->forum_mod ) );
 		$this->assertTrue( bb_forums_user_can_read_forum( $group_id, $this->member ) );
 		$this->assertTrue( bb_forums_user_can_read_forum( $group_id, $this->keymaster ) );
+
+		// A member with the Forums role "Blocked" is refused, as on forum pages; a normal member and a guest are not.
+		$this->assertTrue( bb_forums_user_can_read_forum( $public_id, $this->member ) );
+		$this->assertFalse( bb_forums_user_can_read_forum( $public_id, $this->blocked ) );
+		$this->assertFalse( bb_forums_user_can_read_forum( $private_id, $this->blocked ) );
+		$this->assertFalse( bb_forums_user_can_read_forum( $group_id, $this->blocked ) );
+		self::set_current_user( $this->blocked );
+		$this->assertFalse( bb_forums_user_can_read_forum( $public_id ) );
+		self::set_current_user( 0 );
+		$this->assertTrue( bb_forums_user_can_read_forum( $public_id ) );
 
 		// Not a forum.
 		$this->assertFalse( bb_forums_user_can_read_forum( 0, $this->keymaster ) );
