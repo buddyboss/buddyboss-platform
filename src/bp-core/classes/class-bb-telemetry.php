@@ -622,6 +622,17 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bb_activity_topic_required',
 					'bb_media_photos_support',
 					'bb_media_emoji_support',
+					'bpm_blocking_member_blocking',
+					'bb_blocking_member_reporting',
+					'bp_restrict_group_creation',
+					'bp-enable-group-hierarchies',
+					'bb-enable-private-rest-apis',
+					'_bp_enable_relevant_feed',
+					'bb_activity_post_title_enabled',
+					'_bp_enable_heartbeat_refresh',
+					'_bbp_allow_threaded_replies',
+					'_bbp_allow_anonymous',
+					'bp-enable-profile-search',
 				)
 			);
 
@@ -636,6 +647,26 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 
 			// Where reactions are switched on, as a plain comma-separated list (for example "activity,activity_comment"). Empty when off everywhere.
 			$bb_telemetry_data['bb_all_reactions'] = implode( ',', array_keys( array_filter( (array) bp_get_option( 'bb_all_reactions', array() ) ) ) );
+
+			// Whether these are set up, as '1' or '0' only. The saved domains, email addresses, page and URL are never sent.
+			$bb_telemetry_data['bb_domain_restrictions_enabled'] = ! empty( bp_get_option( 'bb-domain-restrictions', array() ) ) ? '1' : '0';
+			$bb_telemetry_data['bb_email_restrictions_enabled']  = ! empty( bp_get_option( 'bb-email-restrictions', array() ) ) ? '1' : '0';
+			$bb_telemetry_data['bb_login_redirection_enabled']   = '' !== (string) bp_get_option( 'bb-login-redirection', '' ) ? '1' : '0';
+
+			// Whether API caching is on for at least one component, as '1' or '0'.
+			$bb_api_cache_enabled = '0';
+			foreach ( (array) get_option( '_bb_performance_settings', array() ) as $bb_api_cache_group ) {
+				if ( ! is_array( $bb_api_cache_group ) || empty( $bb_api_cache_group['cache_component'] ) ) {
+					continue;
+				}
+				unset( $bb_api_cache_group['cache_component'] );
+				if ( array_filter( $bb_api_cache_group ) ) {
+					$bb_api_cache_enabled = '1';
+					break;
+				}
+			}
+			$bb_telemetry_data['bb_api_cache_enabled'] = $bb_api_cache_enabled;
+			unset( $bb_api_cache_enabled, $bb_api_cache_group );
 
 			if (
 				function_exists( 'bb_topics_manager_instance' ) &&
@@ -839,6 +870,15 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'bb_activity_topic_required'              => false,
 				'bb_media_photos_support'                 => 1,
 				'bb_media_emoji_support'                  => 1,
+				'bpm_blocking_member_blocking'            => false,
+				'bb_blocking_member_reporting'            => false,
+				'bp_restrict_group_creation'              => false,
+				'bp-enable-group-hierarchies'             => false,
+				'bb-enable-private-rest-apis'             => false,
+				'_bp_enable_relevant_feed'                => false,
+				'bb_activity_post_title_enabled'          => false,
+				'_bp_enable_heartbeat_refresh'            => true,
+				'bp-enable-profile-search'                => false,
 				'bb_rl_enabled'                           => false,
 				'bb_rl_onboarding_completed'              => false,
 			);
