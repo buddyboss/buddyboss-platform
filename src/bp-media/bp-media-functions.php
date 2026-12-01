@@ -2768,6 +2768,16 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
 	return $headers;
 }
 
+/**
+ * Return the forum id if media belongs to a forum, topic or reply.
+ *
+ * @since BuddyBoss 1.4.4
+ * @since BuddyBoss [BBVERSION] Matches the exact media ID in reply attachments.
+ *
+ * @param int|string $media_id Media id to fetch the forum id.
+ *
+ * @return mixed|void
+ */
 function bp_media_get_forum_id( $media_id ) {
 
 	if ( ! bp_is_active( 'forums' ) ) {

@@ -260,8 +260,15 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				array_filter(
 					wp_parse_id_list( $args['media_ids'] ),
 					function ( $media_id ) {
+						$media = new BP_Media( $media_id );
+
+						// The uploader keeps their own message, forum or comment attachment, as in a single GET.
+						if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
+							return true;
+						}
+
 						$access = bb_media_user_can_access( $media_id, 'photo' );
-						$media  = new BP_Media( $media_id );
+
 						// Single-item rule as well, so forum attachments follow the forums endpoint rule here too.
 						return ! empty( $access['can_view'] )
 							&& $this->bb_rest_viewer_can_access_item_group( $media->group_id )
@@ -1447,11 +1454,11 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( is_user_logged_in() && bp_loggedin_user_id() === (int) $media->user_id ) {
+		if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
 			return false;
 		}
 
-		if ( ! $this->bb_rest_viewer_can_access_item_group( $media->group_id ) || ! function_exists( 'bb_media_user_can_access' ) ) {
+		if ( ! $this->bb_rest_viewer_can_access_item_group( $this->bb_rest_get_item_group_id( $media ) ) || ! function_exists( 'bb_media_user_can_access' ) ) {
 			return true;
 		}
 
@@ -1471,6 +1478,64 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether the current viewer uploaded a message, forum or comment media item.
+	 *
+	 * The uploader keeps access to their own attachment, as in their own lists, also after leaving its group.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool
+	 */
+	protected function bb_rest_viewer_is_item_uploader( $media ) {
+		return in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true )
+			&& is_user_logged_in()
+			&& bp_loggedin_user_id() === (int) $media->user_id;
+	}
+
+	/**
+	 * Group a media item belongs to, for the private group check.
+	 *
+	 * A comment attachment takes the group of the post it was added to, so a stored group_id of 0 can't make it pass.
+	 * Falls back to the stored group_id when the post is not a group post or can't be found.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return int
+	 */
+	protected function bb_rest_get_item_group_id( $media ) {
+		$group_id = (int) $media->group_id;
+
+		if (
+			'comment' !== $media->privacy ||
+			empty( $media->activity_id ) ||
+			! bp_is_active( 'activity' ) ||
+			! function_exists( 'bb_get_activity_hierarchy' )
+		) {
+			return $group_id;
+		}
+
+		// The last entry is the top-level post of the comment thread.
+		$hierarchy = bb_get_activity_hierarchy( $media->activity_id );
+		$root      = ! empty( $hierarchy ) ? end( $hierarchy ) : array();
+
+		if ( empty( $root['id'] ) ) {
+			return $group_id;
+		}
+
+		$activity = new BP_Activity_Activity( (int) $root['id'] );
+
+		if ( ! empty( $activity->id ) && 'groups' === $activity->component && ! empty( $activity->item_id ) ) {
+			return (int) $activity->item_id;
+		}
+
+		return $group_id;
 	}
 
 	/**
