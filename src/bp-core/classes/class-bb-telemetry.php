@@ -679,6 +679,23 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				}
 			}
 
+			// A setting nobody saved has no row. Send the default the site runs on instead, or '' when it has none.
+			$bb_option_defaults = $this->bb_get_platform_option_defaults();
+			foreach ( $sanitized as $bb_option_name ) {
+				if ( array_key_exists( $bb_option_name, $bb_telemetry_data ) ) {
+					continue;
+				}
+
+				$bb_option_default = isset( $bb_option_defaults[ $bb_option_name ] ) ? $bb_option_defaults[ $bb_option_name ] : '';
+				if ( is_bool( $bb_option_default ) ) {
+					$bb_option_default = $bb_option_default ? '1' : '0';
+				}
+
+				// Same shape as a saved row: a string, serialized when the default is an array.
+				$bb_telemetry_data[ $bb_option_name ] = (string) maybe_serialize( $bb_option_default );
+			}
+			unset( $bb_option_defaults, $bb_option_name, $bb_option_default );
+
 			/*
 			 * Declare which option names were actually queried.
 			 *
@@ -713,6 +730,119 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * @return array Telemetry platform data.
 			 */
 			return apply_filters( 'bb_telemetry_platform_data', $bb_telemetry_data );
+		}
+
+		/**
+		 * Default values of the reported Platform options, used when an option was never saved.
+		 *
+		 * Registered defaults come first: bp_get_default_options() and, with Forums active,
+		 * bbp_get_default_options(). The other options only have a default in the function
+		 * that reads them, so those are listed here. Settings 2.0 field defaults cannot be
+		 * used, because fields are registered in admin and AJAX requests only and the report
+		 * is built in cron.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return array Option name => default value.
+		 */
+		protected function bb_get_platform_option_defaults() {
+			// The upload size limits default to the server's limit, in MB.
+			$max_upload_size = function_exists( 'bp_media_format_size_units' ) ? bp_media_format_size_units( bp_core_upload_max_size(), false, 'MB' ) : '';
+
+			$defaults = array(
+				'bb_presence_time_span_mu'                => 20,
+				'_bb_enable_activity_schedule_posts'      => false,
+				'_bb_enable_activity_comment_threading'   => true,
+				'_bb_activity_comment_threading_depth'    => 3,
+				'_bb_enable_activity_comments'            => true,
+				'_bb_activity_comment_visibility'         => 2,
+				'_bb_activity_comment_loading'            => 10,
+				'_bp_enable_activity_like'                => true,
+				'bp_activity_favorites'                   => false,
+				'bp-enable-site-registration'             => false,
+				'allow-custom-registration'               => false,
+				'_bp_enable_activity_autoload'            => true,
+				'_bp_enable_activity_follow'              => false,
+				'_bp_enable_activity_link_preview'        => false,
+				'bp_media_profiles_emoji_support'         => 0,
+				'bp_media_groups_emoji_support'           => 0,
+				'bp_media_messages_emoji_support'         => 0,
+				'bp_media_forums_emoji_support'           => 0,
+				'bp_media_profiles_gif_support'           => 0,
+				'bp_media_groups_gif_support'             => 0,
+				'bp_media_messages_gif_support'           => 0,
+				'bp_media_forums_gif_support'             => 0,
+				'bp_search_members'                       => 1,
+				'bp_search_number_of_results'             => 5,
+				'bp_media_profile_media_support'          => 1,
+				'bp_media_profile_albums_support'         => 1,
+				'bp_media_group_media_support'            => 1,
+				'bp_media_group_albums_support'           => 1,
+				'bp_media_forums_media_support'           => 0,
+				'bp_media_messages_media_support'         => 0,
+				'bp-disable-group-messages'               => false,
+				'bp_media_symlink_support'                => false,
+				'_bp_enable_activity_edit'                => false,
+				'bp_media_allowed_per_batch'              => 10,
+				'bp_media_allowed_size'                   => $max_upload_size,
+				'bp_document_allowed_per_batch'           => 10,
+				'bp_document_allowed_size'                => $max_upload_size,
+				'bp_document_extensions_support'          => function_exists( 'bp_media_allowed_document_type' ) ? bp_media_allowed_document_type() : array(),
+				'bp_media_profile_document_support'       => 0,
+				'bp_media_group_document_support'         => 0,
+				'bp_media_messages_document_support'      => 0,
+				'bp_media_forums_document_support'        => 0,
+				'bp_video_profile_video_support'          => 0,
+				'bp_video_group_video_support'            => 0,
+				'bp_video_messages_video_support'         => 0,
+				'bp_video_forums_video_support'           => 0,
+				'bp_video_allowed_per_batch'              => 10,
+				'bp_video_allowed_size'                   => $max_upload_size,
+				'bp_video_extensions_support'             => function_exists( 'bp_video_allowed_video_type' ) ? bp_video_allowed_video_type() : array(),
+				'_bp_on_screen_notifications_enable'      => 0,
+				'_bp_on_screen_notifications_position'    => 'right',
+				'_bp_on_screen_notifications_mobile_support' => 0,
+				'_bp_on_screen_notifications_visibility'  => 'never',
+				'_bp_on_screen_notifications_browser_tab' => 0,
+				'bb_pinned_post'                          => 0,
+				'_bb_enable_activity_post_polls'          => false,
+				'bb_activity_filter_options'              => array(
+					'all'        => 1,
+					'just-me'    => 1,
+					'favorites'  => 1,
+					'groups'     => 1,
+					'friends'    => 1,
+					'mentions'   => 1,
+					'following'  => 1,
+					'unanswered' => 1,
+				),
+				'bb_activity_timeline_filter_options'     => array(
+					'just-me'   => 1,
+					'favorites' => 1,
+					'groups'    => 1,
+					'friends'   => 1,
+					'mentions'  => 1,
+					'following' => 1,
+				),
+				'bb_activity_sorting_options'             => array(
+					'date_recorded' => 1,
+					'date_updated'  => 1,
+				),
+				'bb_enable_activity_search'               => true,
+				'bb_enable_activity_topics'               => false,
+				'bb_activity_topic_required'              => false,
+				'bb_media_photos_support'                 => 1,
+				'bb_media_emoji_support'                  => 1,
+				'bb_rl_enabled'                           => false,
+				'bb_rl_onboarding_completed'              => false,
+			);
+
+			// Registered defaults win over the list above.
+			if ( function_exists( 'bbp_get_default_options' ) ) {
+				$defaults = array_merge( $defaults, bbp_get_default_options() );
+			}
+
+			return array_merge( $defaults, bp_get_default_options() );
 		}
 
 		/**
