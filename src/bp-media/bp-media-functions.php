@@ -3898,6 +3898,39 @@ function bb_media_get_forum_post_id( $id, $type ) {
 }
 
 /**
+ * Get the forum a photo, video or document was posted in.
+ *
+ * Uses the post the item is attached to in any status (see bb_media_get_forum_post_id()), so the forum of a held,
+ * spam or trashed reply or discussion is found too. Check the post status before showing the item.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $id   Media, video or document ID.
+ * @param string $type Item type: photo, video or document.
+ *
+ * @return int Forum ID, or 0 when the item is not attached to a forum post.
+ */
+function bb_media_get_item_forum_id( $id, $type ) {
+	$post_id = bb_media_get_forum_post_id( $id, $type );
+
+	if ( empty( $post_id ) ) {
+		return 0;
+	}
+
+	$post_type = get_post_type( $post_id );
+
+	if ( bbp_get_reply_post_type() === $post_type ) {
+		return (int) bbp_get_reply_forum_id( $post_id );
+	}
+
+	if ( bbp_get_topic_post_type() === $post_type ) {
+		return (int) bbp_get_topic_forum_id( $post_id );
+	}
+
+	return (int) $post_id;
+}
+
+/**
  * Check whether the forum post holding an attachment is published for regular members.
  *
  * @since BuddyBoss [BBVERSION]
@@ -3914,7 +3947,7 @@ function bb_media_is_forum_post_public( $post_id ) {
 		return false;
 	}
 
-	// Forum visibility is checked with bbp_user_can_view_forum().
+	// Forum visibility is checked with bb_forums_user_can_read_forum().
 	if ( bbp_get_forum_post_type() === $post_type ) {
 		return true;
 	}
@@ -3942,6 +3975,7 @@ function bb_media_is_forum_post_public( $post_id ) {
  *
  * @since BuddyBoss 1.7.0
  * @since BuddyBoss X.X.X
+ * @since BuddyBoss [BBVERSION] A forum file follows the status of its post and who can read its forum.
  */
 function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
@@ -4037,13 +4071,7 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
 	// Resolve the forum from the post that holds the attachment.
 	if ( ! empty( $forum_post_id ) ) {
-		if ( bbp_get_reply_post_type() === get_post_type( $forum_post_id ) ) {
-			$forum_id = (int) bbp_get_reply_forum_id( $forum_post_id );
-		} elseif ( bbp_get_topic_post_type() === get_post_type( $forum_post_id ) ) {
-			$forum_id = (int) bbp_get_topic_forum_id( $forum_post_id );
-		} else {
-			$forum_id = (int) $forum_post_id;
-		}
+		$forum_id = bb_media_get_item_forum_id( $id, $type );
 	}
 
 	if ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) {
@@ -4211,12 +4239,6 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
 		case 'forums':
 			if ( bp_is_active( 'forums' ) ) {
-				$args = array(
-					'user_id'         => $current_user_id,
-					'forum_id'        => $forum_id,
-					'check_ancestors' => false,
-				);
-
 				/*
 				 * Without a forum there is nothing to check against, and a held, spam or trashed
 				 * post is for its author and moderators only, so both stay closed to other members.
@@ -4229,8 +4251,9 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 						$can_moderate   = ! empty( $forum_group_id ) && ( groups_is_user_admin( $current_user_id, $forum_group_id ) || groups_is_user_mod( $current_user_id, $forum_group_id ) );
 					}
 
+					// Not bbp_user_can_view_forum(): it lets anyone read private and hidden forums outside groups.
 					if ( $can_moderate || bb_media_is_forum_post_public( $forum_post_id ) ) {
-						$has_access = bbp_user_can_view_forum( $args );
+						$has_access = bb_forums_user_can_read_forum( $forum_id, $current_user_id );
 					}
 				}
 
