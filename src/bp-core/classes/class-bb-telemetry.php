@@ -666,8 +666,14 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			}
 			$bb_telemetry_data['bp-active-components'] = $active_components;
 
-			// Fetch options from the database using parameterized query.
-			$bp_prefix    = bp_core_get_table_prefix();
+			/*
+			 * Fetch options from the database using parameterized query, from the
+			 * options table of the site BuddyBoss stores its settings on (the one
+			 * bp_get_option() reads). bp_core_get_table_prefix() is `base_prefix`,
+			 * which on a network where BuddyBoss runs on a site other than the
+			 * main one is the main site's table instead.
+			 */
+			$bp_prefix    = $wpdb->get_blog_prefix( bp_get_root_blog_id() );
 			$sanitized    = array_map( 'sanitize_key', $bb_platform_db_options );
 			$placeholders = implode( ', ', array_fill( 0, count( $sanitized ), '%s' ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table prefix is safe; placeholders are parameterized.
