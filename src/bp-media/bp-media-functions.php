@@ -2843,6 +2843,16 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
 	return $headers;
 }
 
+/**
+ * Return the forum id if media belongs to a forum, topic or reply.
+ *
+ * @since BuddyBoss 1.4.4
+ * @since BuddyBoss [BBVERSION] Matches the exact media ID in reply attachments.
+ *
+ * @param int|string $media_id Media id to fetch the forum id.
+ *
+ * @return mixed|void
+ */
 function bp_media_get_forum_id( $media_id ) {
 
 	if ( ! bp_is_active( 'forums' ) ) {
@@ -2935,11 +2945,10 @@ function bp_media_get_forum_id( $media_id ) {
 
 				if ( ! empty( $media_ids ) ) {
 					$media_ids = explode( ',', $media_ids );
-					foreach ( $media_ids as $media_id ) {
-						if ( in_array( $media_id, $media_ids ) ) {
-							$forum_id = bbp_get_reply_forum_id( $post_id );
-							break;
-						}
+					// Exact match only: the meta query above also matches IDs that merely contain this one (5 in 15).
+					if ( in_array( (string) $media_id, array_map( 'trim', $media_ids ), true ) ) {
+						$forum_id = bbp_get_reply_forum_id( $post_id );
+						break;
 					}
 				}
 			}
