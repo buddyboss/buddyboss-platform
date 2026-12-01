@@ -2671,6 +2671,11 @@ window.bp = window.bp || {};
 					// Convert HEIC/HEIF photos to JPEG before upload.
 					if ( ! _.isUndefined( bp.HeicConverter ) ) {
 						bp.HeicConverter.attach( self.dropzone_obj );
+
+						// Keep Send disabled while a HEIC photo converts to JPEG.
+						if ( 'function' === typeof bp.HeicConverter.disableWhileConverting ) {
+							bp.HeicConverter.disableWhileConverting( self.dropzone_obj, '#send_group_message_button' );
+						}
 					}
 
 					self.setupGroupMessageDropzoneEvents(
@@ -3003,7 +3008,17 @@ window.bp = window.bp || {};
 				self.dropzone_obj.on(
 					'queuecomplete',
 					function () {
+						// A HEIC photo is still converting.
+						if ( this.getFilesWithStatus( Dropzone.ADDED ).length ) {
+							return;
+						}
+
 						$( '#bp-media-uploader-modal-title' ).text( bbRlMedia.i18n_strings.upload );
+
+						// Show them again when a HEIC photo failed to convert after another photo uploaded.
+						if ( self.dropzone_media.length ) {
+							$( '.bb-field-steps-1 #bp-media-photo-next, #bp-media-submit' ).show();
+						}
 					}
 				);
 

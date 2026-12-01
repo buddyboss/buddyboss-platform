@@ -1,10 +1,13 @@
-/* global bbHeicConverter */
 /**
  * Converts HEIC/HEIF photos to JPEG in the browser before a Dropzone uploads them.
  *
  * Browsers other than Safari can't display HEIC, so the file is converted before it is
  * queued and the server only ever receives a JPEG. The heic2any library (~1.3 MB) is
  * loaded on demand, the first time a HEIC file is added.
+ *
+ * Library: vendor/heic2any.js and vendor/heic2any.min.js are heic2any 0.0.4, unmodified
+ * (https://github.com/alexcorvi/heic2any, MIT licence). It bundles libheif, which is
+ * licensed under LGPL-3.0.
  *
  * @since BuddyBoss [BBVERSION]
  */
@@ -90,14 +93,14 @@ window.bp = window.bp || {};
 		 */
 		loadLibrary: function () {
 			if ( 'function' === typeof window.heic2any ) {
-				return Promise.resolve( window.heic2any );
+				return window.Promise.resolve( window.heic2any );
 			}
 
 			if ( libraryPromise ) {
 				return libraryPromise;
 			}
 
-			libraryPromise = new Promise(
+			libraryPromise = new window.Promise(
 				function ( resolve, reject ) {
 					var script    = document.createElement( 'script' ),
 						amdDefine = window.define;
@@ -234,6 +237,66 @@ window.bp = window.bp || {};
 		},
 
 		/**
+		 * Disable buttons only while a HEIC/HEIF photo of the dropzone converts.
+		 *
+		 * For forms with no busy state of their own. A button that was already disabled is left
+		 * alone, and only buttons disabled here are enabled again, once no photo is converting.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} dropzone Dropzone instance (after attach()).
+		 * @param {string} selector Buttons to disable.
+		 */
+		disableWhileConverting: function ( dropzone, selector ) {
+			var self = this;
+
+			if ( ! dropzone || ! dropzone.bbHeicConverter || 'function' !== typeof dropzone.on ) {
+				return;
+			}
+
+			function release() {
+				if ( dropzone.getFilesWithStatus( window.Dropzone.ADDED ).length ) {
+					return;
+				}
+
+				$( selector ).each(
+					function () {
+						var $button = $( this );
+						if ( $button.data( 'bbHeicDisabled' ) ) {
+							$button.removeData( 'bbHeicDisabled' ).prop( 'disabled', false );
+						}
+					}
+				);
+			}
+
+			dropzone.on(
+				'addedfile',
+				function ( file ) {
+					if ( ! self.handles( this, file ) ) {
+						return;
+					}
+
+					$( selector ).each(
+						function () {
+							var $button = $( this );
+							if ( ! $button.prop( 'disabled' ) ) {
+								$button.data( 'bbHeicDisabled', true ).prop( 'disabled', true );
+							}
+						}
+					);
+				}
+			);
+
+			// A converted photo is queued then uploaded; a failed or removed one leaves the dropzone.
+			$.each(
+				[ 'processing', 'error', 'complete', 'removedfile', 'canceled', 'reset' ],
+				function ( index, eventName ) {
+					dropzone.on( eventName, release );
+				}
+			);
+		},
+
+		/**
 		 * Make a Dropzone convert HEIC/HEIF files before they are queued.
 		 *
 		 * The file stays in the dropzone with its preview while it converts; Dropzone's
@@ -294,6 +357,13 @@ window.bp = window.bp || {};
 									.replace( '{{filesize}}', Math.round( jpeg.size / 1024 / 10.24 ) / 100 )
 									.replace( '{{maxFilesize}}', maxSize )
 							);
+						}
+
+						// Dropzone checked maxFiles before this HEIC was accepted, so check it again now.
+						if ( null !== dz.options.maxFiles && undefined !== dz.options.maxFiles && dz.getAcceptedFiles().length >= dz.options.maxFiles ) {
+							done( dz.options.dictMaxFilesExceeded.replace( '{{maxFiles}}', dz.options.maxFiles ) );
+							dz.emit( 'maxfilesexceeded', file );
+							return;
 						}
 
 						file.bbHeicJpeg       = jpeg;
