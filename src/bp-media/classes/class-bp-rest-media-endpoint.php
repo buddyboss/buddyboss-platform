@@ -1471,8 +1471,13 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( 'forums' === $media->privacy ) {
-			$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
-			$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
+			// The forum of the post in any status, so moderators keep access to held items, as on the website.
+			if ( function_exists( 'bb_media_get_item_forum_id' ) ) {
+				$forum_id = bb_media_get_item_forum_id( $media->id, $is_video ? 'video' : 'photo' );
+			} else {
+				$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
+				$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
+			}
 
 			return ! $this->bb_rest_viewer_can_read_item_forum( $forum_id );
 		}
@@ -1541,10 +1546,11 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	/**
 	 * Whether the current viewer may read the forum an attachment was posted in.
 	 *
-	 * Uses the forums endpoint rule rather than bbp_user_can_view_forum(), which allows hidden and private forums
-	 * outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside private
-	 * and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum outside a
-	 * group, read_hidden_forums. An attachment whose forum can't be found is refused.
+	 * Uses the Platform rule bb_forums_user_can_read_forum() when it exists, the same rule the website applies to forum
+	 * files, and otherwise the forums endpoint rule. Not bbp_user_can_view_forum(), which allows hidden and private
+	 * forums outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside
+	 * private and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum
+	 * outside a group, read_hidden_forums. An attachment whose forum can't be found is refused.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -1559,9 +1565,15 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			return true;
 		}
 
+		if ( empty( $forum_id ) || ! bp_is_active( 'forums' ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'bb_forums_user_can_read_forum' ) ) {
+			return bb_forums_user_can_read_forum( $forum_id, bp_loggedin_user_id() );
+		}
+
 		if (
-			empty( $forum_id ) ||
-			! bp_is_active( 'forums' ) ||
 			! class_exists( 'BP_REST_Forums_Endpoint' ) ||
 			! method_exists( 'BP_REST_Forums_Endpoint', 'bb_rest_member_can_read_forum' )
 		) {
