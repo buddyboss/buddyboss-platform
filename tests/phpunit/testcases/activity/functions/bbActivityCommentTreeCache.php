@@ -995,6 +995,88 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Trees read by the REST API: the whole tree of the activity, and the replies of one
+	 * comment.
+	 *
+	 * @return array
+	 */
+	public function data_rest_tree_kinds() {
+		return array(
+			'activity tree' => array( 'activity' ),
+			'reply tree'    => array( 'replies' ),
+		);
+	}
+
+	/**
+	 * A tree built from a read made before a comment was added in the thread is not served
+	 * after that comment is added, even when the comment is added while the tree is built:
+	 * after its query read the database and before the tree is cached.
+	 *
+	 * @dataProvider data_rest_tree_kinds
+	 *
+	 * @param string $kind 'activity' or 'replies'.
+	 */
+	public function test_tree_built_across_a_thread_change_is_not_served( $kind ) {
+		global $wpdb;
+
+		$this->create_tree();
+		$i = $this->ids;
+		$this->go_rest();
+
+		$read = function () use ( $kind, $i ) {
+			return $this->flat_ids( 'activity' === $kind ? $this->tree() : $this->comment_subtree( $i['c1'] ) );
+		};
+
+		// Start with nothing cached for the thread.
+		wp_cache_delete( $i['a'], 'bp_activity_comments' );
+		wp_cache_delete( $i['c1'], 'bp_activity_comments' );
+
+		// When the tree query runs, read its result, then add a reply in the thread, and let
+		// the query return the result read before the reply was added.
+		$new   = 0;
+		$table = buddypress()->activity->table_name;
+		$write = function ( $query ) use ( &$write, &$new, $i, $table, $wpdb ) {
+			if (
+				false === strpos( $query, 'SELECT a.id' ) ||
+				false === strpos( $query, 'a.mptt_left >' ) ||
+				false === strpos( $query, 'a.item_id = ' . $i['a'] )
+			) {
+				return $query;
+			}
+
+			remove_filter( 'query', $write );
+
+			$read_ids = array_map( 'intval', $wpdb->get_col( $query ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+
+			$new = bp_activity_new_comment(
+				array(
+					'user_id'     => $i['u'],
+					'activity_id' => $i['a'],
+					'parent_id'   => $i['c1'],
+					'content'     => 'added while the tree is built',
+				)
+			);
+
+			if ( empty( $read_ids ) ) {
+				return "SELECT a.id FROM {$table} a WHERE 1 = 0";
+			}
+
+			$list = implode( ',', $read_ids );
+
+			return "SELECT a.id FROM {$table} a WHERE a.id IN ({$list}) ORDER BY FIELD( a.id, {$list} )";
+		};
+
+		add_filter( 'query', $write );
+		$built = $read();
+		remove_filter( 'query', $write );
+
+		$this->assertNotEmpty( $new, 'The reply was not added while the tree was built.' );
+		$this->assertNotContains( (int) $new, $built, 'The tree was built from a read made after the reply was added.' );
+
+		$this->assertContains( (int) $new, $read(), 'A tree built before the reply was added was served after it.' );
+	}
+
+	/**
 	 * Child counts are counted for each viewer: the comments of a member the viewer blocked
 	 * or is blocked by are not counted for them, and are counted for everyone else, whichever
 	 * viewer counted first. A viewer without blocks reads the shared cached counts.

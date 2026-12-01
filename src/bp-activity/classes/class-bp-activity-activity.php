@@ -1939,6 +1939,11 @@ class BP_Activity_Activity {
 			$comments = array();
 			$bp       = buddypress();
 
+			// The stamp of the thread when the build starts. A change in the thread while the
+			// tree is built clears it, and the tree, which may miss that change, is then not
+			// cached, see the write below.
+			$build_stamp = $use_tree_cache ? self::bb_get_comment_thread_stamp( $top_level_parent_id, true ) : '';
+
 			// Select the user's fullname with the query.
 			if ( bp_is_active( 'xprofile' ) ) {
 				$fullname_select = ', pd.value as user_fullname';
@@ -2146,13 +2151,22 @@ class BP_Activity_Activity {
 				$cache_value = $comments;
 			}
 
+			// The thread changed while the tree was built (its stamp was cleared): the tree may
+			// miss that change, so it is not cached and the next request builds it again.
+			if ( $use_tree_cache && ( '' === $build_stamp || self::bb_get_comment_thread_stamp( $top_level_parent_id, false ) !== $build_stamp ) ) {
+				$use_tree_cache = false;
+
+				$comments = self::bb_filter_comment_tree_for_viewer( $comments, $tree_order, $spam, $top_level_parent_id, $left, $right, $use_legacy_query, $activity_id );
+			}
+
 			if ( $use_tree_cache ) {
 				// Keep the trees of the other variants: they share the activity's cache key, so
 				// every existing `wp_cache_delete( $activity_id, 'bp_activity_comments' )`
 				// clears them all.
-				// A tree under a comment ID is tied to the current stamp of its thread, so a
-				// change anywhere in the thread (which clears the thread's entry) retires it.
-				$root_stamp = (int) $activity_id !== (int) $top_level_parent_id ? self::bb_get_comment_thread_stamp( $top_level_parent_id, true ) : '';
+				// A tree under a comment ID is tied to the stamp its thread had when the build
+				// started, so a change anywhere in the thread (which clears the thread's entry),
+				// even one made right before this write, retires it.
+				$root_stamp = (int) $activity_id !== (int) $top_level_parent_id ? $build_stamp : '';
 
 				$cached  = wp_cache_get( $activity_id, 'bp_activity_comments' );
 				$current = (
