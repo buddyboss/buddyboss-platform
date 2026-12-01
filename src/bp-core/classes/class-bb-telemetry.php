@@ -1363,6 +1363,11 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			if ( bp_get_option( 'bb_telemetry_notice_dismissed', 0 ) ) {
 				return; // Do not display the notice if it's been dismissed.
 			}
+
+			// Paid sites always report, so there is no choice to offer them.
+			if ( function_exists( 'bb_has_paid_product' ) && bb_has_paid_product() ) {
+				return;
+			}
 			// URL for the telemetry settings page.
 			$settings_url  = admin_url( 'admin.php?page=bb-settings&tab=advanced&panel=telemetry' );
 			$telemetry_url = 'https://www.buddyboss.com/usage-tracking/?utm_source=product&utm_medium=platform&utm_campaign=telemetry';
