@@ -564,7 +564,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bp_media_profile_media_support',
 					'bp_media_profile_albums_support',
 					'bp_media_group_media_support',
-					'bp_media_group_albums',
+					'bp_media_group_albums_support',
 					'bp_media_forums_media_support',
 					'bp_media_messages_media_support',
 					'_bbp_enable_favorites',
@@ -620,6 +620,8 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bb_enable_activity_search',
 					'bb_enable_activity_topics',
 					'bb_activity_topic_required',
+					'bb_media_photos_support',
+					'bb_media_emoji_support',
 				)
 			);
 
@@ -628,6 +630,12 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			$bb_telemetry_data['active_integrations'] = $this->bb_active_integrations();
 			$bb_telemetry_data['bb_license']          = $this->bb_get_license_data();
 			$bb_telemetry_data['bb_drm']              = $this->bb_get_drm_data();
+
+			// The reporting mode this report was built under, after the `bb_advanced_telemetry_reporting_value` filter.
+			$bb_telemetry_data['bb_telemetry_mode'] = (string) self::$bb_telemetry_option;
+
+			// Where reactions are switched on, as a plain comma-separated list (for example "activity,activity_comment"). Empty when off everywhere.
+			$bb_telemetry_data['bb_all_reactions'] = implode( ',', array_keys( array_filter( (array) bp_get_option( 'bb_all_reactions', array() ) ) ) );
 
 			if (
 				function_exists( 'bb_topics_manager_instance' ) &&
