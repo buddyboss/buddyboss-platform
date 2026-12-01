@@ -56,6 +56,20 @@ class BP_Tests_Media_Comment_Attachment_Access extends BP_UnitTestCase {
 	 */
 	protected $friend_of_commenter;
 
+	/**
+	 * Clear the request globals that posting an activity comment leaves behind.
+	 *
+	 * bp_activity_media_add() reads them on bp_media_add, so a later test would otherwise
+	 * turn its media into comment media.
+	 */
+	public function tearDown(): void {
+		foreach ( array( 'bp_media_upload_count', 'bp_new_activity_comment', 'bp_activity_post_update_id', 'bp_activity_post_update', 'bb_activity_comment_edit', 'bb_activity_comment_edit_id' ) as $global ) {
+			$GLOBALS[ $global ] = null;
+		}
+
+		parent::tearDown();
+	}
+
 	public function setUp(): void {
 		parent::setUp();
 
@@ -99,7 +113,6 @@ class BP_Tests_Media_Comment_Attachment_Access extends BP_UnitTestCase {
 		$media->group_id      = $group_id;
 		$media->activity_id   = $comment_id;
 		$media->privacy       = 'comment';
-		$media->type          = 'photo';
 		$media->status        = 'published';
 		$media->date_created  = bp_core_current_time();
 		$media->save();
