@@ -233,12 +233,6 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 
 		$args['scope'] = $this->bp_rest_media_default_scope( $args['scope'], $args );
 
-		// Limit another member's items to the privacy levels the current user may see.
-		$args = $this->bb_rest_limit_member_privacy( $args );
-		if ( false === $args ) {
-			return bp_rest_response_add_total_headers( rest_ensure_response( array() ), 0, $request['per_page'] );
-		}
-
 		/**
 		 * Filter the query arguments for the request.
 		 *
@@ -268,7 +262,10 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 					function ( $media_id ) {
 						$access = bb_media_user_can_access( $media_id, 'photo' );
 						$media  = new BP_Media( $media_id );
-						return ! empty( $access['can_view'] ) && $this->bb_rest_viewer_can_access_item_group( $media->group_id );
+						// Single-item rule as well, so forum attachments follow the forums endpoint rule here too.
+						return ! empty( $access['can_view'] )
+							&& $this->bb_rest_viewer_can_access_item_group( $media->group_id )
+							&& ! $this->bb_rest_is_item_restricted( $media );
 					}
 				)
 			);
@@ -293,21 +290,10 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		$retval = array();
-		$hidden = 0;
 		foreach ( $medias['medias'] as $media ) {
-			// Items requested by ID can belong to anyone, so check each one.
-			if ( ! empty( $args['media_ids'] ) && $this->bb_rest_is_item_restricted( $media ) ) {
-				++$hidden;
-				continue;
-			}
-
 			$retval[] = $this->prepare_response_for_collection(
 				$this->prepare_item_for_response( $media, $request )
 			);
-		}
-
-		if ( $hidden && is_numeric( $medias['total'] ) ) {
-			$medias['total'] = max( 0, (int) $medias['total'] - $hidden );
 		}
 
 		$response = rest_ensure_response( $retval );
@@ -1432,6 +1418,109 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		return (bool) groups_is_user_member( bp_loggedin_user_id(), $group_id );
+	}
+
+	/**
+	 * Whether the current viewer is blocked from a single media item.
+	 *
+	 * The legacy bp_rest_check_privacy_restriction() only knows onlyme, loggedin, grouponly and friends. Message, forum
+	 * and comment attachments follow the site's per-item rule (bb_media_user_can_access()), the media item's group (comment
+	 * uploads take the post's privacy, and group posts are stored as public) and, for forum attachments, the forums
+	 * endpoint rule. The uploader keeps access to their own attachment, as in their own lists.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool True when the current viewer may not see the media item.
+	 */
+	public function bb_rest_is_item_restricted( $media ) {
+		if ( 'public' === $media->privacy || bp_current_user_can( 'bp_moderate' ) ) {
+			return false;
+		}
+
+		if ( true === $this->bp_rest_check_privacy_restriction( $media ) ) {
+			return true;
+		}
+
+		if ( ! in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true ) ) {
+			return false;
+		}
+
+		if ( is_user_logged_in() && bp_loggedin_user_id() === (int) $media->user_id ) {
+			return false;
+		}
+
+		if ( ! $this->bb_rest_viewer_can_access_item_group( $media->group_id ) || ! function_exists( 'bb_media_user_can_access' ) ) {
+			return true;
+		}
+
+		// BP_Media objects built from an ID don't carry the type, so tell videos apart by their attachment.
+		$is_video = isset( $media->type ) ? 'video' === $media->type : ( ! empty( $media->attachment_id ) && wp_attachment_is( 'video', $media->attachment_id ) );
+		$access   = bb_media_user_can_access( $media->id, $is_video ? 'video' : 'photo' );
+
+		if ( empty( $access['can_view'] ) ) {
+			return true;
+		}
+
+		if ( 'forums' === $media->privacy ) {
+			$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
+			$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
+
+			return ! $this->bb_rest_viewer_can_read_item_forum( $forum_id );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the current viewer may read the forum an attachment was posted in.
+	 *
+	 * Uses the forums endpoint rule rather than bbp_user_can_view_forum(), which allows hidden and private forums
+	 * outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside private
+	 * and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum outside a
+	 * group, read_hidden_forums. An attachment whose forum can't be found is refused.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $forum_id Forum ID.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_viewer_can_read_item_forum( $forum_id ) {
+		$forum_id = (int) $forum_id;
+
+		if ( bp_current_user_can( 'bp_moderate' ) ) {
+			return true;
+		}
+
+		if (
+			empty( $forum_id ) ||
+			! bp_is_active( 'forums' ) ||
+			! class_exists( 'BP_REST_Forums_Endpoint' ) ||
+			! method_exists( 'BP_REST_Forums_Endpoint', 'bb_rest_member_can_read_forum' )
+		) {
+			return false;
+		}
+
+		$forum = get_post( $forum_id );
+
+		if ( empty( $forum ) || bbp_get_forum_post_type() !== $forum->post_type ) {
+			return false;
+		}
+
+		$forum_endpoint = new BP_REST_Forums_Endpoint();
+
+		if ( ! is_user_logged_in() ) {
+			return bbp_get_public_status_id() === $forum->post_status
+				&& ! bbp_is_forum_private( $forum->ID )
+				&& ! bbp_is_forum_hidden( $forum->ID )
+				&& $forum_endpoint->can_access_content( $forum->ID );
+		}
+
+		$post_type = get_post_type_object( $forum->post_type );
+
+		return current_user_can( $post_type->cap->read_post, $forum->ID ) && $forum_endpoint->bb_rest_member_can_read_forum( $forum->ID );
 	}
 
 	/**
@@ -3814,100 +3903,6 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		$new_scope = apply_filters( 'bp_rest_media_default_scope', $new_scope );
 
 		return implode( ',', $new_scope );
-	}
-
-	/**
-	 * Limit a list of another member's items to the privacy levels the current user may see.
-	 *
-	 * The friends and groups scopes are built from the requested member's own friends and groups, so they are dropped.
-	 *
-	 * @since BuddyBoss [BBVERSION]
-	 *
-	 * @param array $args Query arguments.
-	 *
-	 * @return array|false Arguments, or false when nothing requested is visible.
-	 */
-	protected function bb_rest_limit_member_privacy( $args ) {
-		if (
-			empty( $args['user_id'] ) ||
-			! empty( $args['group_id'] ) ||
-			bp_loggedin_user_id() === (int) $args['user_id'] ||
-			bp_current_user_can( 'bp_moderate' )
-		) {
-			return $args;
-		}
-
-		$privacy = array( 'public' );
-		if ( is_user_logged_in() ) {
-			$privacy[] = 'loggedin';
-
-			if ( bp_is_active( 'friends' ) && friends_check_friendship( bp_loggedin_user_id(), (int) $args['user_id'] ) ) {
-				$privacy[] = 'friends';
-			}
-		}
-
-		if ( ! empty( $args['privacy'] ) ) {
-			$privacy = array_values( array_intersect( (array) $args['privacy'], $privacy ) );
-			if ( empty( $privacy ) ) {
-				return false;
-			}
-		}
-
-		if ( ! empty( $args['scope'] ) ) {
-			$scope = array_intersect( explode( ',', $args['scope'] ), array( 'personal', 'public' ) );
-			if ( empty( $scope ) ) {
-				return false;
-			}
-
-			$args['scope'] = implode( ',', $scope );
-		}
-
-		$args['privacy'] = $privacy;
-
-		return $args;
-	}
-
-	/**
-	 * Check whether the current user is blocked from viewing the media.
-	 *
-	 * Message, forum and comment items use the same rules as the site (bb_media_user_can_access()).
-	 *
-	 * @since BuddyBoss [BBVERSION]
-	 *
-	 * @param object $media Media object.
-	 *
-	 * @return bool
-	 */
-	protected function bb_rest_is_item_restricted( $media ) {
-		if ( 'public' === $media->privacy || bp_current_user_can( 'bp_moderate' ) ) {
-			return false;
-		}
-
-		if ( true === $this->bp_rest_check_privacy_restriction( $media ) ) {
-			return true;
-		}
-
-		if ( in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true ) ) {
-			// Attachments in a private or hidden group are for its members only.
-			if (
-				bp_is_active( 'groups' ) &&
-				! empty( $media->group_id ) &&
-				'public' !== bp_get_group_status( groups_get_group( $media->group_id ) ) &&
-				! groups_is_user_member( bp_loggedin_user_id(), $media->group_id )
-			) {
-				return true;
-			}
-
-			if ( ! function_exists( 'bb_media_user_can_access' ) ) {
-				return true;
-			}
-
-			$access = bb_media_user_can_access( $media->id, 'video' === $media->type ? 'video' : 'photo' );
-
-			return empty( $access['can_view'] );
-		}
-
-		return false;
 	}
 
 	/**
