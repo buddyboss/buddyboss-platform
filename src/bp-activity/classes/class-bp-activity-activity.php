@@ -36,12 +36,14 @@ class BP_Activity_Activity {
 	 * Bump it whenever the shape of the cached tree changes, so trees cached by an older
 	 * builder are rebuilt instead of served.
 	 *
-	 * The cached value is `array( 'tree_version' => N, 'trees' => array( variant => tree ) )`,
-	 * one tree per variant, see bb_get_comment_tree_cache_variant().
+	 * The cached value is `array( 'tree_version' => N, 'trees' => array( variant => array(
+	 * 'tree' => tree, 'order' => comment IDs in fetch order ) ) )`, one tree per variant, see
+	 * bb_get_comment_tree_cache_variant(). The tree holds the comments every viewer may see,
+	 * see bb_filter_comment_tree_for_viewer().
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 */
-	const COMMENT_TREE_CACHE_VERSION = 3;
+	const COMMENT_TREE_CACHE_VERSION = 4;
 
 	/**
 	 * Most comments kept in the loaded-comments list of a request, see bb_get_loaded_comment_ids().
@@ -76,6 +78,14 @@ class BP_Activity_Activity {
 	 * @var bool[] Comment ID => true.
 	 */
 	protected static $bb_children_count_primed = array();
+
+	/**
+	 * Whether the comment query being filtered builds a tree cached for every viewer.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var bool
+	 */
+	protected static $bb_building_shared_tree = false;
 
 	/** Properties ************************************************************/
 
@@ -1805,10 +1815,10 @@ class BP_Activity_Activity {
 			$exclude_childrens = false;
 		}
 
-		// With the Moderation component active, the tree query hides comments per viewer (the
-		// members they blocked or are blocked by), so a REST full tree is built for each
-		// request and kept out of the shared cache. The single activity page keeps its cache.
-		$use_tree_cache = $is_full_tree && ( bp_is_single_activity() || ! bp_is_active( 'moderation' ) );
+		// A full tree is cached for every viewer. The comments a viewer must not see (with the
+		// Moderation component, the members they blocked or are blocked by) are left in the
+		// cached tree and taken out for each request, see bb_filter_comment_tree_for_viewer().
+		$use_tree_cache = $is_full_tree;
 
 		if ( empty( $top_level_parent_id ) ) {
 			$top_level_parent_id = $activity_id;
@@ -1873,6 +1883,8 @@ class BP_Activity_Activity {
 			)
 		);
 
+		$tree_order = array();
+
 		if ( $use_tree_cache ) {
 			$tree_variant = self::bb_get_comment_tree_cache_variant( $spam, $order_sql, $with_child_counts, $use_legacy_query, $activity_id );
 			$cached       = wp_cache_get( $activity_id, 'bp_activity_comments' );
@@ -1880,14 +1892,18 @@ class BP_Activity_Activity {
 			// Only use a tree written by the current builder for the same variant. Anything
 			// else, such as a tree cached before an update or for another spam status or
 			// order, counts as a miss and is rebuilt below.
-			$comments = (
+			$cached_tree = (
 				is_array( $cached ) &&
 				isset( $cached['tree_version'] ) &&
 				self::COMMENT_TREE_CACHE_VERSION === $cached['tree_version'] &&
 				isset( $cached['trees'] ) &&
 				is_array( $cached['trees'] ) &&
-				array_key_exists( $tree_variant, $cached['trees'] )
+				isset( $cached['trees'][ $tree_variant ]['tree'], $cached['trees'][ $tree_variant ]['order'] ) &&
+				is_array( $cached['trees'][ $tree_variant ]['order'] )
 			) ? $cached['trees'][ $tree_variant ] : array();
+
+			$comments   = ! empty( $cached_tree ) ? $cached_tree['tree'] : array();
+			$tree_order = ! empty( $cached_tree ) ? $cached_tree['order'] : array();
 		} else {
 			// No caching for paginated comments.
 			$comments = array();
@@ -1915,13 +1931,7 @@ class BP_Activity_Activity {
 			}
 
 			// Don't retrieve activity comments marked as spam.
-			if ( 'ham_only' == $spam ) {
-				$spam_sql = 'AND a.is_spam = 0';
-			} elseif ( 'spam_only' == $spam ) {
-				$spam_sql = 'AND a.is_spam = 1';
-			} else {
-				$spam_sql = '';
-			}
+			$spam_sql = self::bb_get_comment_spam_sql( $spam );
 
 			// Legacy query - not recommended. See the `bp_use_legacy_activity_query` filter above.
 			if ( $use_legacy_query ) {
@@ -1933,7 +1943,7 @@ class BP_Activity_Activity {
 				// in their own queries.
 				$sql['select'] = "SELECT a.*, u.user_email, u.user_nicename, u.user_login, u.display_name{$fullname_select} ";
 				$sql['from']   = "FROM {$bp->activity->table_name} a INNER JOIN {$wpdb->users} u ON u.ID = a.user_id{$fullname_from} ";
-				$sql['where']  = $wpdb->prepare( "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = %d AND a.mptt_left > %d AND a.mptt_left < %d", $top_level_parent_id, $left, $right ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$sql['where']  = self::bb_get_comment_tree_where_sql( $spam, $top_level_parent_id, $left, $right, true );
 				$sql['misc']   = $order_sql;
 
 				/**
@@ -1945,14 +1955,23 @@ class BP_Activity_Activity {
 				 */
 				$sql['from'] = apply_filters( 'bp_activity_comments_get_join_sql', $sql['from'] );
 
+				// A tree that is cached for every viewer is queried without the conditions that
+				// depend on the viewer, see bb_is_building_shared_comment_tree().
+				self::$bb_building_shared_tree = $use_tree_cache;
+
 				/**
 				 * Filters the MySQL Where query for legacy activity comment.
 				 *
 				 * @since BuddyPress 2.0.0
+				 * @since BuddyBoss [BBVERSION] While bb_is_building_shared_comment_tree() is true,
+				 *                              conditions that depend on the viewer must be left out.
 				 *
 				 * @param string $where Activity Comment from query
 				 */
 				$sql['where'] = apply_filters( 'bp_activity_comments_get_where_conditions', $sql['where'] );
+
+				self::$bb_building_shared_tree = false;
+
 				if ( is_array( $sql['where'] ) ) {
 					$sql['where'] = 'WHERE ' . join( ' AND ', $sql['where'] );
 				}
@@ -2001,7 +2020,7 @@ class BP_Activity_Activity {
 						$sql['where'] = "WHERE a.type = 'activity_comment' {$spam_sql} AND a.secondary_item_id = $activity_id";
 					}
 				} else {
-					$sql['where'] = "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = $top_level_parent_id and a.mptt_left > $left AND a.mptt_left < $right";
+					$sql['where'] = self::bb_get_comment_tree_where_sql( $spam, $top_level_parent_id, $left, $right, false );
 				}
 				$sql['misc'] = $order_sql;
 
@@ -2014,14 +2033,23 @@ class BP_Activity_Activity {
 				 */
 				$sql['from'] = apply_filters( 'bp_activity_comments_get_join_sql', $sql['from'] );
 
+				// A tree that is cached for every viewer is queried without the conditions that
+				// depend on the viewer, see bb_is_building_shared_comment_tree().
+				self::$bb_building_shared_tree = $use_tree_cache;
+
 				/**
 				 * Filters the MySQL Where query for legacy activity comment.
 				 *
 				 * @since BuddyBoss 1.5.6
+				 * @since BuddyBoss [BBVERSION] While bb_is_building_shared_comment_tree() is true,
+				 *                              conditions that depend on the viewer must be left out.
 				 *
 				 * @param string $where Activity Comment from query
 				 */
 				$sql['where'] = apply_filters( 'bp_activity_comments_get_where_conditions', $sql['where'] );
+
+				self::$bb_building_shared_tree = false;
+
 				if ( is_array( $sql['where'] ) ) {
 					$sql['where'] = 'WHERE ' . join( ' AND ', $sql['where'] );
 				}
@@ -2082,99 +2110,11 @@ class BP_Activity_Activity {
 				bp_activity_update_meta_cache( wp_list_pluck( $descendants, 'id' ) );
 			}
 
-			$ref = array();
+			$comments = self::bb_build_comment_tree( $descendants, $top_level_parent_id, $spam, $with_child_counts );
 
-			// Build the tree in two passes so its shape does not depend on the fetch order
-			// (`bp_activity_comments_get_misc_sql` can change it): first register every
-			// comment, then attach each one under its parent.
-			foreach ( (array) $descendants as $d ) {
-				$d->children   = array();
-				$ref[ $d->id ] = $d;
-			}
-
-			// Comments whose parent chain loops back to themselves (corrupt
-			// secondary_item_id) cannot be nested; they are shown at the root.
-			$cyclic_ids = self::get_cyclic_comment_ids( $ref );
-
-			// The root keeps direct replies, comments whose parent is not in this result
-			// (spam, moderated or outside the page) and the cyclic comments. Both loops keep
-			// the fetch order, so siblings are listed in the order of the query.
-			foreach ( $ref as $d ) {
-				if ( isset( $ref[ $d->secondary_item_id ] ) && ! isset( $cyclic_ids[ (int) $d->id ] ) ) {
-					$ref[ $d->secondary_item_id ]->children[ $d->id ] = $d;
-				} else {
-					$comments[ $d->id ] = $d;
-				}
-			}
-
-			// Remember the loaded comments, so the child counts below and the per-comment
-			// lookups made while rendering them are loaded for all of them at once.
-			self::bb_register_loaded_comments( $comments, $top_level_parent_id );
-
-			// Child counts come from SQL and do not depend on the tree.
-			if ( $with_child_counts ) {
-				foreach ( (array) $descendants as $d ) {
-					$comments_count = self::bb_get_all_activity_comment_children_count(
-						array(
-							'spam'     => $spam,
-							'activity' => $d,
-						)
-					);
-					if ( ! empty( $comments_count ) ) {
-						$ref[ $d->id ]->all_child_count = $comments_count['all_child_count'];
-						$ref[ $d->id ]->top_level_count = $comments_count['top_level_count'];
-					}
-				}
-			}
-
-			// Calculate depth for each item.
-			foreach ( $ref as &$r ) {
-				$depth     = 1;
-				$parent_id = $r->secondary_item_id;
-				$visited   = array( (int) $r->id => true );
-
-				// A cyclic comment sits at the root.
-				if ( isset( $cyclic_ids[ (int) $r->id ] ) ) {
-					$parent_id = $r->item_id;
-				}
-
-				while ( $parent_id !== $r->item_id ) {
-					$depth++;
-
-					// Stop at a cyclic comment (it sits at the root, depth 1) and at any other
-					// loop in the parent chain, for example one through parents fetched below.
-					if ( isset( $cyclic_ids[ (int) $parent_id ] ) || isset( $visited[ (int) $parent_id ] ) ) {
-						break;
-					}
-					$visited[ (int) $parent_id ] = true;
-
-					// When display_comments=stream, the parent comment may not be part of the
-					// returned results, so we manually fetch it.
-					if ( empty( $ref[ $parent_id ] ) ) {
-						$direct_parent = new BP_Activity_Activity( $parent_id );
-						if ( isset( $direct_parent->secondary_item_id ) ) {
-							// If the direct parent is not an activity update, that means we've reached
-							// the parent activity item (eg. new_blog_post).
-							if ( 'activity_update' !== $direct_parent->type ) {
-								if ( 'activity_comment' === $direct_parent->type ) {
-									$parent_id = $direct_parent->secondary_item_id;
-								} else {
-									// the parent activity item (eg. new_blog_post).
-									$parent_id = $r->item_id;
-								}
-							} else {
-								$parent_id = $direct_parent->secondary_item_id;
-							}
-						} else {
-							// Something went wrong.  Short-circuit the depth calculation.
-							$parent_id = $r->item_id;
-						}
-					} else {
-						$parent_id = $ref[ $parent_id ]->secondary_item_id;
-					}
-				}
-				$ref[ $r->id ]->depth = $depth;
-			}
+			// The fetch order of the comments, kept with a cached tree so the tree can be built
+			// again without the comments a viewer must not see, see bb_filter_comment_tree_for_viewer().
+			$tree_order = array_map( 'intval', wp_list_pluck( (array) $descendants, 'id' ) );
 
 			// If we cache a value of false, it'll count as a cache
 			// miss the next time the activity comments are fetched.
@@ -2199,7 +2139,10 @@ class BP_Activity_Activity {
 					is_array( $cached['trees'] )
 				) ? $cached['trees'] : array();
 
-				$trees[ $tree_variant ] = $cache_value;
+				$trees[ $tree_variant ] = array(
+					'tree'  => $cache_value,
+					'order' => $tree_order,
+				);
 
 				wp_cache_set(
 					$activity_id,
@@ -2209,15 +2152,320 @@ class BP_Activity_Activity {
 					),
 					'bp_activity_comments'
 				);
+
+				// The tree is built and cached with the comments every viewer may see. Take out
+				// the ones this viewer must not see, as the query does for an uncached tree.
+				$comments = self::bb_filter_comment_tree_for_viewer( $comments, $tree_order, $spam, $top_level_parent_id, $left, $right, $use_legacy_query, $activity_id );
 			}
 		} else {
-			// Cache hit. The cached tree carries every name-bearing value resolved for the viewer
-			// who populated the cache, but those values depend on the current viewer (last-name
+			// Cache hit. The cached tree holds the comments every viewer may see. Take out the
+			// ones this viewer must not see, as for a tree built in this request.
+			$comments = self::bb_filter_comment_tree_for_viewer( $comments, $tree_order, $spam, $top_level_parent_id, $left, $right, $use_legacy_query, $activity_id );
+
+			// The cached tree carries every name-bearing value resolved for the viewer who
+			// populated the cache, but those values depend on the current viewer (last-name
 			// visibility), so re-resolve them for this request instead of serving another
 			// viewer's names.
 			$comments = self::bb_refresh_comment_tree_viewer_fields( $comments );
 
 			self::bb_register_loaded_comments( $comments, $top_level_parent_id );
+		}
+
+		return $comments;
+	}
+
+	/**
+	 * Whether the comment query being filtered builds a comment tree cached for every viewer.
+	 *
+	 * The full comment tree of an activity (single activity page, REST request without
+	 * `apply_limit`) is cached once for every viewer. While its query runs the
+	 * `bp_activity_comments_get_where_conditions` filter, this returns true: a callback must
+	 * then leave out any condition that depends on the current viewer, and return the comments
+	 * that condition removes from the `bb_activity_comment_tree_hidden_ids` filter instead.
+	 * They are taken out of the tree for each request, see bb_filter_comment_tree_for_viewer().
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool
+	 */
+	public static function bb_is_building_shared_comment_tree() {
+		return self::$bb_building_shared_tree;
+	}
+
+	/**
+	 * Get the SQL condition on the spam status of comments.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $spam Spam status: 'ham_only', 'spam_only' or 'all'.
+	 *
+	 * @return string
+	 */
+	protected static function bb_get_comment_spam_sql( $spam ) {
+		// Loose comparisons, as before this was moved here.
+		if ( 'ham_only' == $spam ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual
+			return 'AND a.is_spam = 0';
+		} elseif ( 'spam_only' == $spam ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual
+			return 'AND a.is_spam = 1';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Get the WHERE clause of the query of a full comment tree, before it is filtered.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $spam                Spam status: 'ham_only', 'spam_only' or 'all'.
+	 * @param int    $top_level_parent_id ID of the root activity of the comments.
+	 * @param int    $left                Left-most node boundary.
+	 * @param int    $right               Right-most node boundary.
+	 * @param bool   $use_legacy_query    Whether the legacy query is used.
+	 *
+	 * @return string
+	 */
+	protected static function bb_get_comment_tree_where_sql( $spam, $top_level_parent_id, $left, $right, $use_legacy_query ) {
+		global $wpdb;
+
+		$spam_sql = self::bb_get_comment_spam_sql( $spam );
+
+		if ( $use_legacy_query ) {
+			return $wpdb->prepare( "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = %d AND a.mptt_left > %d AND a.mptt_left < %d", $top_level_parent_id, $left, $right ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+
+		return "WHERE a.type = 'activity_comment' {$spam_sql} AND a.item_id = $top_level_parent_id and a.mptt_left > $left AND a.mptt_left < $right";
+	}
+
+	/**
+	 * Take the comments the current viewer must not see out of a full comment tree.
+	 *
+	 * A full comment tree is cached once for every viewer, so it is built without the
+	 * conditions that depend on the viewer (see bb_is_building_shared_comment_tree()). The
+	 * comments those conditions remove for the current viewer come from the
+	 * `bb_activity_comment_tree_hidden_ids` filter. They are taken out and the tree is built
+	 * again from the other comments, in the order the query returned them, with the same
+	 * builder the query result goes through. The result is the tree the query gives when it
+	 * applies those conditions itself: a comment whose parent is taken out is listed at the
+	 * root, and every depth is computed again.
+	 *
+	 * The cached tree is not changed: the comments are copied before they are built again.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array  $comments            Full comment tree.
+	 * @param int[]  $order               IDs of its comments in the order the query returned them.
+	 * @param string $spam                Spam status of the request.
+	 * @param int    $top_level_parent_id ID of the root activity of the comments.
+	 * @param int    $left                Left-most node boundary.
+	 * @param int    $right               Right-most node boundary.
+	 * @param bool   $use_legacy_query    Whether the legacy query built the tree.
+	 * @param int    $activity_id         Activity ID the tree belongs to.
+	 *
+	 * @return array The comment tree for the current viewer.
+	 */
+	protected static function bb_filter_comment_tree_for_viewer( $comments, $order, $spam, $top_level_parent_id, $left, $right, $use_legacy_query, $activity_id ) {
+		if ( empty( $comments ) || ! is_array( $comments ) ) {
+			return $comments;
+		}
+
+		$where_sql = self::bb_get_comment_tree_where_sql( $spam, $top_level_parent_id, $left, $right, $use_legacy_query );
+
+		/**
+		 * Filters the comments of a full comment tree that the current viewer must not see.
+		 *
+		 * A full comment tree is built once for every viewer and cached: its query is filtered
+		 * while BP_Activity_Activity::bb_is_building_shared_comment_tree() is true, and a
+		 * `bp_activity_comments_get_where_conditions` callback must then leave out the
+		 * conditions that depend on the viewer. Return the IDs of the comments those conditions
+		 * remove for the current viewer here instead, on every request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[]  $hidden_ids          IDs of the comments to take out.
+		 * @param string $where_sql           WHERE clause of the tree query, before it is filtered.
+		 * @param int    $activity_id         Activity ID the tree belongs to.
+		 * @param int    $top_level_parent_id ID of the root activity of the comments.
+		 */
+		$hidden_ids = apply_filters( 'bb_activity_comment_tree_hidden_ids', array(), $where_sql, $activity_id, $top_level_parent_id );
+		$hidden_ids = array_flip( wp_parse_id_list( $hidden_ids ) );
+		unset( $hidden_ids[0] );
+
+		if ( empty( $hidden_ids ) ) {
+			return $comments;
+		}
+
+		$nodes = array();
+		self::bb_flatten_comment_tree( $comments, $nodes );
+
+		$by_id    = array();
+		$has_hide = false;
+		foreach ( $nodes as $node ) {
+			$node_id           = (int) $node->id;
+			$by_id[ $node_id ] = $node;
+			if ( isset( $hidden_ids[ $node_id ] ) ) {
+				$has_hide = true;
+			}
+		}
+
+		if ( ! $has_hide ) {
+			return $comments;
+		}
+
+		// The other comments, in the order of the query, as copies.
+		$rows = array();
+		foreach ( (array) $order as $comment_id ) {
+			$comment_id = (int) $comment_id;
+			if ( ! isset( $by_id[ $comment_id ] ) || isset( $hidden_ids[ $comment_id ] ) ) {
+				continue;
+			}
+
+			$row           = clone $by_id[ $comment_id ];
+			$row->children = array();
+			$rows[]        = $row;
+
+			unset( $by_id[ $comment_id ] );
+		}
+
+		// The comments taken out are no longer loaded in this request.
+		self::bb_forget_loaded_comments_of( $top_level_parent_id );
+
+		// Child counts are kept on the copies, so they are not counted again.
+		return self::bb_build_comment_tree( $rows, $top_level_parent_id, $spam, false );
+	}
+
+	/**
+	 * Forget the comments of a root activity loaded in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $root_id ID of the root activity.
+	 */
+	protected static function bb_forget_loaded_comments_of( $root_id ) {
+		$root_id = (int) $root_id;
+		if ( empty( self::$bb_loaded_comments[ $root_id ] ) ) {
+			return;
+		}
+
+		foreach ( array_keys( self::$bb_loaded_comments[ $root_id ] ) as $comment_id ) {
+			unset( self::$bb_loaded_comment_roots[ $comment_id ] );
+		}
+
+		unset( self::$bb_loaded_comments[ $root_id ] );
+	}
+
+	/**
+	 * Build a nested comment tree from comment rows.
+	 *
+	 * The rows are nested in their fetch order: a comment goes under its parent when the
+	 * parent is one of the rows, and at the root otherwise (a direct reply, a comment whose
+	 * parent is spam, hidden or outside the page, or a comment in a parent loop). Every
+	 * comment gets its depth in the whole thread, and its child counts when asked.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array  $descendants         Comment rows in fetch order.
+	 * @param int    $top_level_parent_id ID of the root activity of the comments.
+	 * @param string $spam                Spam status of the request.
+	 * @param bool   $with_child_counts   Whether child counts are added to every comment.
+	 *
+	 * @return array Nested comment tree, keyed by comment ID.
+	 */
+	protected static function bb_build_comment_tree( $descendants, $top_level_parent_id, $spam, $with_child_counts ) {
+		$comments = array();
+
+		$ref = array();
+
+		// Build the tree in two passes so its shape does not depend on the fetch order
+		// (`bp_activity_comments_get_misc_sql` can change it): first register every
+		// comment, then attach each one under its parent.
+		foreach ( (array) $descendants as $d ) {
+			$d->children   = array();
+			$ref[ $d->id ] = $d;
+		}
+
+		// Comments whose parent chain loops back to themselves (corrupt
+		// secondary_item_id) cannot be nested; they are shown at the root.
+		$cyclic_ids = self::get_cyclic_comment_ids( $ref );
+
+		// The root keeps direct replies, comments whose parent is not in this result
+		// (spam, moderated or outside the page) and the cyclic comments. Both loops keep
+		// the fetch order, so siblings are listed in the order of the query.
+		foreach ( $ref as $d ) {
+			if ( isset( $ref[ $d->secondary_item_id ] ) && ! isset( $cyclic_ids[ (int) $d->id ] ) ) {
+				$ref[ $d->secondary_item_id ]->children[ $d->id ] = $d;
+			} else {
+				$comments[ $d->id ] = $d;
+			}
+		}
+
+		// Remember the loaded comments, so the child counts below and the per-comment
+		// lookups made while rendering them are loaded for all of them at once.
+		self::bb_register_loaded_comments( $comments, $top_level_parent_id );
+
+		// Child counts come from SQL and do not depend on the tree.
+		if ( $with_child_counts ) {
+			foreach ( (array) $descendants as $d ) {
+				$comments_count = self::bb_get_all_activity_comment_children_count(
+					array(
+						'spam'     => $spam,
+						'activity' => $d,
+					)
+				);
+				if ( ! empty( $comments_count ) ) {
+					$ref[ $d->id ]->all_child_count = $comments_count['all_child_count'];
+					$ref[ $d->id ]->top_level_count = $comments_count['top_level_count'];
+				}
+			}
+		}
+
+		// Calculate depth for each item.
+		foreach ( $ref as &$r ) {
+			$depth     = 1;
+			$parent_id = $r->secondary_item_id;
+			$visited   = array( (int) $r->id => true );
+
+			// A cyclic comment sits at the root.
+			if ( isset( $cyclic_ids[ (int) $r->id ] ) ) {
+				$parent_id = $r->item_id;
+			}
+
+			while ( $parent_id !== $r->item_id ) {
+				++$depth;
+
+				// Stop at a cyclic comment (it sits at the root, depth 1) and at any other
+				// loop in the parent chain, for example one through parents fetched below.
+				if ( isset( $cyclic_ids[ (int) $parent_id ] ) || isset( $visited[ (int) $parent_id ] ) ) {
+					break;
+				}
+				$visited[ (int) $parent_id ] = true;
+
+				// When display_comments=stream, the parent comment may not be part of the
+				// returned results, so we manually fetch it.
+				if ( empty( $ref[ $parent_id ] ) ) {
+					$direct_parent = new BP_Activity_Activity( $parent_id );
+					if ( isset( $direct_parent->secondary_item_id ) ) {
+						// If the direct parent is not an activity update, that means we've reached
+						// the parent activity item (eg. new_blog_post).
+						if ( 'activity_update' !== $direct_parent->type ) {
+							if ( 'activity_comment' === $direct_parent->type ) {
+								$parent_id = $direct_parent->secondary_item_id;
+							} else {
+								// the parent activity item (eg. new_blog_post).
+								$parent_id = $r->item_id;
+							}
+						} else {
+							$parent_id = $direct_parent->secondary_item_id;
+						}
+					} else {
+						// Something went wrong.  Short-circuit the depth calculation.
+						$parent_id = $r->item_id;
+					}
+				} else {
+					$parent_id = $ref[ $parent_id ]->secondary_item_id;
+				}
+			}
+			$ref[ $r->id ]->depth = $depth;
 		}
 
 		return $comments;
@@ -2301,8 +2549,12 @@ class BP_Activity_Activity {
 	 * them, and each tree is stored under its variant. The variant holds everything the
 	 * request can change in the tree: the spam status, the ORDER BY clause (after the
 	 * `bp_activity_comments_get_misc_sql` filter), whether child counts are added to every
-	 * comment, and whether the legacy query built it. A tree is then never served to a
-	 * request that asks for another spam status or order.
+	 * comment, whether the legacy query built it, and the callbacks that filter the query
+	 * (for example the Moderation component's, which are not added for an administrator who
+	 * bypasses moderation). A tree is then never served to a request that asks for another
+	 * spam status or order, or whose query is filtered differently.
+	 *
+	 * The tree does not depend on the viewer: see bb_filter_comment_tree_for_viewer().
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -2322,6 +2574,7 @@ class BP_Activity_Activity {
 				md5( (string) $order_sql ),
 				$with_child_counts ? 'counts' : 'tree',
 				$use_legacy_query ? 'legacy' : 'query',
+				self::bb_get_comment_query_filters_signature(),
 			)
 		);
 
@@ -2329,8 +2582,9 @@ class BP_Activity_Activity {
 		 * Filters the variant a comment tree is cached under.
 		 *
 		 * Add anything else that changes the tree for a request, so such trees are cached
-		 * apart. Trees are cached for every viewer, so do not add per-viewer data unless
-		 * the tree really differs per viewer.
+		 * apart. Trees are cached for every viewer, so do not add per-viewer data: leave the
+		 * comments a viewer must not see out with the `bb_activity_comment_tree_hidden_ids`
+		 * filter instead.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -2340,6 +2594,48 @@ class BP_Activity_Activity {
 		 * @param string $order_sql   ORDER BY clause of the comment query.
 		 */
 		return (string) apply_filters( 'bb_activity_comment_tree_cache_variant', $variant, $activity_id, $spam, $order_sql );
+	}
+
+	/**
+	 * Get a signature of the callbacks that filter the comment tree query.
+	 *
+	 * The callbacks of `bp_activity_comments_get_join_sql` and
+	 * `bp_activity_comments_get_where_conditions` decide which comments the tree holds, and
+	 * they can differ between requests: the Moderation component adds none when it is
+	 * inactive, or for an administrator who bypasses moderation (`modbypass`).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return string
+	 */
+	protected static function bb_get_comment_query_filters_signature() {
+		global $wp_filter;
+
+		$callbacks = array();
+		foreach ( array( 'bp_activity_comments_get_join_sql', 'bp_activity_comments_get_where_conditions' ) as $hook ) {
+			if ( empty( $wp_filter[ $hook ] ) || ! $wp_filter[ $hook ] instanceof WP_Hook ) {
+				continue;
+			}
+
+			foreach ( $wp_filter[ $hook ]->callbacks as $priority => $hooked ) {
+				foreach ( $hooked as $callback ) {
+					$function = isset( $callback['function'] ) ? $callback['function'] : '';
+					if ( is_string( $function ) ) {
+						$name = $function;
+					} elseif ( is_array( $function ) && isset( $function[0], $function[1] ) ) {
+						$name = ( is_object( $function[0] ) ? get_class( $function[0] ) : (string) $function[0] ) . '::' . $function[1];
+					} elseif ( is_object( $function ) ) {
+						$name = get_class( $function );
+					} else {
+						$name = '';
+					}
+
+					$callbacks[] = $hook . ':' . $priority . ':' . $name;
+				}
+			}
+		}
+
+		return empty( $callbacks ) ? 'unfiltered' : md5( implode( '|', $callbacks ) );
 	}
 
 	/**

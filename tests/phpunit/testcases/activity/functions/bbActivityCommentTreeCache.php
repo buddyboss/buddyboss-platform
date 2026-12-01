@@ -613,85 +613,376 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 	}
 
 	/**
-	 * With the Moderation component, the REST full tree depends on the viewer's blocked
-	 * members, so it is neither read from nor written to the shared tree cache: a viewer
-	 * who blocked a member is not served a tree cached for someone else, and their own tree
-	 * is not cached for the next viewer.
+	 * Create a tree with comments by a member some viewers blocked or are blocked by.
+	 *
+	 * Tree (fetch order c1, r1, r2, r3, c2, x1, x2, c3):
+	 *     a ─┬─ c1 (o) ─┬─ r1 (x) ── r2 (y) ── r3 (y)
+	 *        │          └─ c2 (y)
+	 *        ├─ x1 (x) ── x2 (o)
+	 *        └─ c3 (y)
+	 *
+	 * Bob blocked x, x blocked Carol, Alice has no block. For Bob and Carol the query
+	 * removes r1 and x1 (by x), r2 (reply to x) and x2 (under x's comment); r3 stays and is
+	 * listed at the root, with its depth in the thread (4).
+	 *
+	 * @return int[] Fixture IDs, also in $this->ids.
 	 */
-	public function test_rest_full_tree_is_not_shared_between_viewers_with_moderation() {
-		if ( ! bp_is_active( 'moderation' ) ) {
-			$this->markTestSkipped( 'The Moderation component is not active.' );
-		}
+	protected function create_blocking_tree() {
+		global $wpdb;
 
 		update_option( 'bpm_blocking_member_blocking', 1 );
 
-		$owner   = self::factory()->user->create();
-		$blocked = self::factory()->user->create();
-		$bob     = self::factory()->user->create();
-		$alice   = self::factory()->user->create();
-		$this->create_tree( $owner );
-		$i = $this->ids;
+		$users = array();
+		foreach ( array( 'o', 'x', 'y', 'bob', 'carol', 'alice' ) as $key ) {
+			$users[ $key ] = self::factory()->user->create();
+		}
+		$users['admin'] = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
-		$x1 = bp_activity_new_comment(
+		$a   = self::factory()->activity->create(
 			array(
-				'user_id'     => $blocked,
-				'activity_id' => $i['a'],
-				'content'     => 'blocked top',
+				'type'    => 'activity_update',
+				'user_id' => $users['o'],
 			)
 		);
-		$x2 = bp_activity_new_comment(
-			array(
-				'user_id'     => $blocked,
-				'activity_id' => $i['a'],
-				'parent_id'   => $i['c4'],
-				'content'     => 'blocked reply',
-			)
-		);
+		$ids = array_merge( $users, array( 'a' => $a ) );
 
-		// Bob blocked the member.
-		self::set_current_user( $bob );
+		$this->ids = $ids;
+		$shape     = array(
+			'c1' => array( 'o', '' ),
+			'r1' => array( 'x', 'c1' ),
+			'r2' => array( 'y', 'r1' ),
+			'r3' => array( 'y', 'r2' ),
+			'c2' => array( 'y', 'c1' ),
+			'x1' => array( 'x', '' ),
+			'x2' => array( 'o', 'x1' ),
+			'c3' => array( 'y', '' ),
+		);
+		foreach ( $shape as $key => $spec ) {
+			$args = array(
+				'user_id'     => $users[ $spec[0] ],
+				'activity_id' => $a,
+				'content'     => $key,
+			);
+			if ( $spec[1] ) {
+				$args['parent_id'] = $ids[ $spec[1] ];
+			}
+			$ids[ $key ] = bp_activity_new_comment( $args );
+		}
+
+		// Pin the parents (the threading depth setting can re-parent a deep reply) and the dates.
+		$table = buddypress()->activity->table_name;
+		$base  = strtotime( '2026-01-01 10:00:00' );
+		$i     = 0;
+		foreach ( $shape as $key => $spec ) {
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$table,
+				array(
+					'secondary_item_id' => $spec[1] ? $ids[ $spec[1] ] : $a,
+					'date_recorded'     => gmdate( 'Y-m-d H:i:s', $base + ( ++$i ) ),
+				),
+				array( 'id' => $ids[ $key ] )
+			);
+		}
+		wp_cache_flush();
+		BP_Activity_Activity::rebuild_activity_comment_tree( $a );
+		wp_cache_flush();
+
+		$this->ids = $ids;
+
+		// Bob blocked x.
+		self::set_current_user( $ids['bob'] );
 		bp_moderation_add(
 			array(
-				'content_id'   => $blocked,
+				'content_id'   => $ids['x'],
 				'content_type' => BP_Moderation_Members::$moderation_type,
 				'note'         => 'PROD-10346',
 			)
 		);
-		$this->assertTrue( bp_moderation_is_user_blocked( $blocked ) );
-		wp_cache_delete( $i['a'], 'bp_activity_comments' );
+		$this->assertTrue( bp_moderation_is_user_blocked( $ids['x'] ) );
 
-		$this->go_rest();
+		// x blocked Carol.
+		self::set_current_user( $ids['x'] );
+		bp_moderation_add(
+			array(
+				'content_id'   => $ids['carol'],
+				'content_type' => BP_Moderation_Members::$moderation_type,
+				'note'         => 'PROD-10346',
+			)
+		);
 
-		$tree_of = function ( $user_id ) {
-			self::set_current_user( $user_id );
+		self::set_current_user( 0 );
+		wp_cache_flush();
 
-			return $this->flat_ids( $this->tree( 'ham_only', true ) );
-		};
+		return $ids;
+	}
 
-		// Alice's tree, cached while the Moderation component was inactive.
-		$this->moderation_inactive();
-		$alice_tree = $tree_of( $alice );
-		$this->assertContains( $x1, $alice_tree );
-		$this->assertContains( $x2, $alice_tree );
-		$cached = wp_cache_get( $i['a'], 'bp_activity_comments' );
-		$this->assertNotEmpty( $cached['trees'], 'Without moderation the REST full tree is cached.' );
-		$this->moderation_active_again();
+	/**
+	 * The shape of a tree: each comment's ID, depth and children, in order.
+	 *
+	 * @param array $nodes Tree.
+	 *
+	 * @return array
+	 */
+	protected function shape( $nodes ) {
+		$out = array();
+		foreach ( (array) $nodes as $node ) {
+			$out[] = array( (int) $node->id, (int) $node->depth, $this->shape( $node->children ) );
+		}
 
-		// With it active, Bob gets his own tree, not the cached one.
-		$bob_tree = array();
+		return $out;
+	}
+
+	/**
+	 * The expected shape of the blocking tree for a viewer.
+	 *
+	 * @param bool $hides Whether the viewer blocked x or is blocked by x.
+	 *
+	 * @return array
+	 */
+	protected function blocking_shape( $hides ) {
+		$i = $this->ids;
+		if ( $hides ) {
+			return array(
+				array( $i['c1'], 1, array( array( $i['c2'], 2, array() ) ) ),
+				array( $i['r3'], 4, array() ),
+				array( $i['c3'], 1, array() ),
+			);
+		}
+
+		return array(
+			array(
+				$i['c1'],
+				1,
+				array(
+					array( $i['r1'], 2, array( array( $i['r2'], 3, array( array( $i['r3'], 4, array() ) ) ) ) ),
+					array( $i['c2'], 2, array() ),
+				),
+			),
+			array( $i['x1'], 1, array( array( $i['x2'], 2, array() ) ) ),
+			array( $i['c3'], 1, array() ),
+		);
+	}
+
+	/**
+	 * The tree the comment query gives for the current viewer without the tree cache: the
+	 * same query on a context that pages comments, with a limit above the thread size.
+	 *
+	 * @return array Shape.
+	 */
+	protected function uncached_shape() {
+		global $wp;
+
+		$bp     = buddypress();
+		$backup = array( $bp->current_component, $bp->current_action, $_GET, $wp->query_vars ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$cached = wp_cache_get( $this->ids['a'], 'bp_activity_comments' );
+		$tree   = array();
+
+		$bp->current_component = '';
+		$bp->current_action    = '';
+		$_GET                  = array();
+		unset( $wp->query_vars['rest_route'] );
+
+		$activity = new BP_Activity_Activity( $this->ids['a'] );
 		$queries  = $this->comment_queries_of(
-			function () use ( $tree_of, $bob, &$bob_tree ) {
-				$bob_tree = $tree_of( $bob );
+			function () use ( $activity, &$tree ) {
+				$tree = BP_Activity_Activity::get_activity_comments( $this->ids['a'], $activity->mptt_left, $activity->mptt_right, 'ham_only', $this->ids['a'], false, array( 'limit' => 100 ) );
 			}
 		);
-		$this->assertNotEmpty( $queries, 'Bob was served the cached tree.' );
-		$this->assertNotContains( $x1, $bob_tree, 'Bob was served the tree built for Alice.' );
-		$this->assertNotContains( $x2, $bob_tree, 'Bob was served the tree built for Alice.' );
+		$this->assertNotEmpty( $queries, 'The reference tree was read from the cache.' );
 
-		// And his tree is not written to the shared cache for the next viewer.
-		wp_cache_delete( $i['a'], 'bp_activity_comments' );
-		$tree_of( $bob );
-		$this->assertFalse( wp_cache_get( $i['a'], 'bp_activity_comments' ), 'The REST full tree built for Bob was written to the shared cache.' );
+		list( $bp->current_component, $bp->current_action, $_GET, $wp->query_vars ) = $backup; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$this->assertSame( $cached, wp_cache_get( $this->ids['a'], 'bp_activity_comments' ) );
+
+		return $this->shape( $tree );
+	}
+
+	/**
+	 * Viewers of the blocking tree in both orders: whoever loads the page first, each viewer
+	 * gets their own tree.
+	 *
+	 * @return array
+	 */
+	public function data_viewer_orders() {
+		return array(
+			'blocker first'    => array( array( 'bob', 'alice', 'carol', 'guest', 'admin', 'bob' ) ),
+			'blocker last'     => array( array( 'alice', 'guest', 'admin', 'bob', 'carol', 'alice' ) ),
+			'blocked-by first' => array( array( 'carol', 'admin', 'alice', 'bob' ) ),
+		);
+	}
+
+	/**
+	 * With the Moderation component, the single activity page tree is cached once for every
+	 * viewer, and each viewer gets the tree the query gives them: the comments of members they
+	 * blocked or are blocked by, and the replies under them, are left out, and a reply whose
+	 * parent is left out is listed at the root, whichever viewer loaded the page first.
+	 *
+	 * @param string[] $viewers Viewers, in the order they load the page.
+	 * @dataProvider data_viewer_orders
+	 */
+	public function test_single_page_tree_is_per_viewer_with_moderation( $viewers ) {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		$this->go_single();
+
+		$built = 0;
+		foreach ( $viewers as $viewer ) {
+			self::set_current_user( 'guest' === $viewer ? 0 : $i[ $viewer ] );
+
+			$tree    = array();
+			$queries = $this->comment_queries_of(
+				function () use ( &$tree ) {
+					$tree = $this->tree();
+				}
+			);
+			$built  += count( preg_grep( '/^SELECT a\.id FROM /', $queries ) );
+
+			$hides = in_array( $viewer, array( 'bob', 'carol' ), true );
+			$this->assertSame( $this->blocking_shape( $hides ), $this->shape( $tree ), "The tree served to {$viewer} is not theirs." );
+			$this->assertSame( $this->uncached_shape(), $this->shape( $tree ), "The tree served to {$viewer} differs from the query's." );
+		}
+
+		$this->assertSame( 1, $built, 'The tree is not cached once for every viewer.' );
+	}
+
+	/**
+	 * On the activity of a suspended member the query removes the comments for every viewer,
+	 * including viewers who blocked no one: the cached tree gives the same tree as the query.
+	 * For other activities, a viewer who blocked no one and is blocked by no one reads the
+	 * cached tree without running a comment query.
+	 */
+	public function test_tree_of_a_suspended_members_activity_per_viewer() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		$this->go_single();
+
+		// A cache hit for a viewer without blocks runs no comment query.
+		self::set_current_user( $i['alice'] );
+		$this->tree();
+		$this->assertSame( array(), $this->comment_queries_of( array( $this, 'tree' ) ), 'A viewer without blocks ran a comment query on a cache hit.' );
+
+		BP_Core_Suspend::add_suspend(
+			array(
+				'item_id'        => $i['o'],
+				'item_type'      => BP_Suspend_Member::$type,
+				'user_suspended' => 1,
+			)
+		);
+		wp_cache_flush();
+		$this->assertTrue( bp_moderation_is_user_suspended( $i['o'] ) );
+
+		foreach ( array( 'alice', 'guest', 'bob', 'alice' ) as $viewer ) {
+			self::set_current_user( 'guest' === $viewer ? 0 : $i[ $viewer ] );
+
+			$tree = $this->tree();
+			$this->assertSame( $this->uncached_shape(), $this->shape( $tree ), "The tree served to {$viewer} differs from the query's." );
+			$this->assertSame( array(), $this->shape( $tree ), "Comments on a suspended member's activity were served to {$viewer}." );
+		}
+	}
+
+	/**
+	 * The same with the opt-in legacy comment query.
+	 */
+	public function test_legacy_single_page_tree_is_per_viewer_with_moderation() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		add_filter( 'bp_use_legacy_activity_query', '__return_true' );
+		$this->go_single();
+
+		foreach ( array( 'alice', 'bob', 'guest', 'carol' ) as $viewer ) {
+			self::set_current_user( 'guest' === $viewer ? 0 : $i[ $viewer ] );
+
+			$tree  = $this->tree();
+			$hides = in_array( $viewer, array( 'bob', 'carol' ), true );
+			$this->assertSame( $this->blocking_shape( $hides ), $this->shape( $tree ), "The legacy tree served to {$viewer} is not theirs." );
+			$this->assertSame( $this->uncached_shape(), $this->shape( $tree ), "The legacy tree served to {$viewer} differs from the query's." );
+		}
+	}
+
+	/**
+	 * With the Moderation component, the REST full tree is cached again, and each viewer gets
+	 * their own tree from it, whichever viewer asked first.
+	 */
+	public function test_rest_full_tree_is_per_viewer_with_moderation() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		$this->go_rest();
+
+		$built = 0;
+		foreach ( array( 'bob', 'alice', 'carol', 'guest', 'bob' ) as $viewer ) {
+			self::set_current_user( 'guest' === $viewer ? 0 : $i[ $viewer ] );
+
+			$tree    = array();
+			$queries = $this->comment_queries_of(
+				function () use ( &$tree ) {
+					$tree = $this->tree( 'ham_only', true );
+				}
+			);
+			$built  += count( preg_grep( '/^SELECT a\.id FROM /', $queries ) );
+
+			$hides = in_array( $viewer, array( 'bob', 'carol' ), true );
+			$this->assertSame( $this->blocking_shape( $hides ), $this->shape( $tree ), "The REST tree served to {$viewer} is not theirs." );
+			foreach ( $tree as $node ) {
+				$this->assertTrue( isset( $node->all_child_count ), 'The REST tree has no child counts.' );
+			}
+		}
+
+		$this->assertSame( 1, $built, 'The REST full tree is not cached.' );
+		$this->assertNotFalse( wp_cache_get( $i['a'], 'bp_activity_comments' ) );
+	}
+
+	/**
+	 * A tree whose query runs without the Moderation component filters (the component is
+	 * inactive, or an administrator bypasses moderation) holds the comments of suspended
+	 * content. It is not served to a request whose query has the filters, and the other way
+	 * round.
+	 */
+	public function test_tree_is_cached_apart_without_moderation_filters() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		BP_Core_Suspend::add_suspend(
+			array(
+				'item_id'        => $i['c3'],
+				'item_type'      => BP_Suspend_Activity_Comment::$type,
+				'user_suspended' => 1,
+			)
+		);
+		wp_cache_flush();
+
+		self::set_current_user( $i['alice'] );
+		$this->go_single();
+
+		foreach ( array( array( false, true, false ), array( true, false, true ) ) as $round ) {
+			wp_cache_delete( $i['a'], 'bp_activity_comments' );
+			foreach ( $round as $filtered ) {
+				if ( ! $filtered ) {
+					$this->without_moderation();
+				}
+
+				$ids = $this->flat_ids( $this->tree() );
+
+				if ( $filtered ) {
+					$this->assertNotContains( $i['c3'], $ids, 'The tree built without the moderation filters was served.' );
+				} else {
+					$this->assertContains( $i['c3'], $ids, 'The tree built with the moderation filters was served without them.' );
+					$this->moderation_active_again();
+				}
+			}
+		}
 	}
 
 	/**

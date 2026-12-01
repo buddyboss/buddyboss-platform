@@ -742,6 +742,277 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The Moderation component's activity comment class, or skip without it.
+	 *
+	 * @return BP_Moderation_Activity_Comment
+	 */
+	protected function comment_moderation() {
+		global $wp_filter;
+
+		if ( bp_is_active( 'moderation' ) && isset( $wp_filter['bp_moderation_content_types'] ) ) {
+			foreach ( $wp_filter['bp_moderation_content_types']->callbacks as $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof BP_Moderation_Activity_Comment ) {
+						return $callback['function'][0];
+					}
+				}
+			}
+		}
+
+		$this->markTestSkipped( 'The Moderation component is not active.' );
+	}
+
+	/**
+	 * Every comment of a tree, keyed by ID.
+	 *
+	 * @param array $nodes Tree.
+	 *
+	 * @return object[]
+	 */
+	protected function tree_nodes( $nodes ) {
+		$out = array();
+		foreach ( (array) $nodes as $node ) {
+			$out[ (int) $node->id ] = $node;
+			$out                   += $this->tree_nodes( $node->children );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Hidden comments: the blocked-comment template of every loaded comment reads the hidden
+	 * state of all of them in one query, with the same templates and the same cache entries
+	 * as the per-comment read, and a comment hidden afterwards is seen at once.
+	 */
+	public function test_hidden_comments_are_read_in_one_query() {
+		$moderation = $this->comment_moderation();
+
+		update_option( 'bpm_reporting_content_reporting', array( BP_Moderation_Activity_Comment::$moderation_type => 1 ) );
+		$this->create_tree( true );
+		self::set_current_user( $this->ids['v'] );
+
+		$hidden_queries = function ( $queries ) {
+			return array_values(
+				array_filter(
+					$queries,
+					function ( $query ) {
+						return false !== strpos( $query, 'hide_sitewide = 1 OR hide_parent = 1' ) && false !== strpos( $query, "'activity_comment'" );
+					}
+				)
+			);
+		};
+
+		$render = function ( $bulk ) use ( $moderation ) {
+			global $activities_template;
+
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			wp_cache_flush();
+			$nodes = $this->tree_nodes( $this->load_tree() );
+			if ( ! $bulk ) {
+				// Rendered one by one, outside a loaded tree.
+				BP_Activity_Activity::bb_reset_loaded_comments();
+			}
+
+			if ( ! isset( $activities_template ) || ! is_object( $activities_template ) ) {
+				$activities_template = new stdClass();
+			}
+			$activities_template->activity = new stdClass();
+
+			$out     = array();
+			$queries = $this->queries_of(
+				function () use ( $nodes, $moderation, &$out, &$activities_template ) {
+					foreach ( $nodes as $id => $node ) {
+						$activities_template->activity->current_comment = $node;
+
+						$out['template'][ $id ] = $moderation->locate_blocked_template( 'activity/comment.php' );
+					}
+				}
+			);
+			foreach ( array_keys( $nodes ) as $id ) {
+				$out['cache'][ $id ] = wp_cache_get( 'bb_check_hidden_content_' . BP_Moderation_Activity_Comment::$moderation_type . '_' . $id, 'bp_moderation' );
+			}
+
+			return array( $out, $queries, $nodes );
+		};
+
+		list( $single, $single_queries, $nodes ) = $render( false );
+		list( $bulk, $bulk_queries )             = $render( true );
+
+		$this->assertContains( $this->ids['c6'], array_keys( $nodes ), 'The hidden comment is not in the tree.' );
+		$this->assertSame( 'activity/blocked-comment.php', $bulk['template'][ $this->ids['c6'] ] );
+		$this->assertSame( $single, $bulk, 'The templates or the cached hidden states differ from the per-comment read.' );
+		$this->assertCount( count( $nodes ), $hidden_queries( $single_queries ) );
+		$this->assertCount( 1, $hidden_queries( $bulk_queries ), 'The hidden state is not read in one query.' );
+
+		// The same for the REST controller's check, bp_moderation_is_content_hidden().
+
+		$rest = function ( $bulk ) use ( $hidden_queries ) { // phpcs:ignore Generic.Formatting.MultipleStatementAlignment.NotSameWarning
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			wp_cache_flush();
+			$nodes = $this->tree_nodes( $this->load_tree() );
+			if ( ! $bulk ) {
+				BP_Activity_Activity::bb_reset_loaded_comments();
+			}
+			$out     = array();
+			$queries = $this->queries_of(
+				function () use ( $nodes, &$out ) {
+					foreach ( array_keys( $nodes ) as $id ) {
+						$out[ $id ] = bp_moderation_is_content_hidden( $id, BP_Moderation_Activity_Comment::$moderation_type );
+					}
+				}
+			);
+
+			return array( $out, count( $hidden_queries( $queries ) ) );
+		};
+		list( $rest_single, $rest_single_count ) = $rest( false );
+		list( $rest_bulk, $rest_bulk_count )     = $rest( true );
+		$this->assertSame( $rest_single, $rest_bulk );
+		$this->assertTrue( $rest_bulk[ $this->ids['c6'] ] );
+		$this->assertSame( count( $nodes ), $rest_single_count );
+		$this->assertSame( 1, $rest_bulk_count, 'bp_moderation_is_content_hidden() does not read in one query.' );
+
+		// A comment hidden afterwards is seen at once.
+		BP_Core_Suspend::add_suspend(
+			array(
+				'item_id'       => $this->ids['c9'],
+				'item_type'     => BP_Suspend_Activity_Comment::$type,
+				'hide_sitewide' => 1,
+			)
+		);
+		global $activities_template;
+		$activities_template->activity->current_comment = $nodes[ $this->ids['c9'] ];
+		$this->assertSame( 'activity/blocked-comment.php', $moderation->locate_blocked_template( 'activity/comment.php' ) );
+	}
+
+	/**
+	 * Report buttons: the report button of every loaded comment reads whether it is reported
+	 * from the database in one query for all of them, with the same buttons as the per-comment
+	 * read, and a comment reported afterwards is seen at once.
+	 */
+	public function test_report_states_are_read_in_one_query() {
+		$this->comment_moderation();
+
+		update_option( 'bpm_reporting_content_reporting', array( BP_Moderation_Activity_Comment::$moderation_type => 1 ) );
+		$this->create_tree( true );
+		self::set_current_user( $this->ids['v'] );
+
+		// The viewer reported c8; another member reported c11.
+		bp_moderation_add(
+			array(
+				'content_id'   => $this->ids['c8'],
+				'content_type' => BP_Moderation_Activity_Comment::$moderation_type,
+				'note'         => 'PROD-10346',
+			)
+		);
+		self::set_current_user( $this->ids['m'] );
+		bp_moderation_add(
+			array(
+				'content_id'   => $this->ids['c11'],
+				'content_type' => BP_Moderation_Activity_Comment::$moderation_type,
+				'note'         => 'PROD-10346',
+			)
+		);
+		self::set_current_user( $this->ids['v'] );
+
+		$reported_queries = function ( $queries ) {
+			return array_values(
+				array_filter(
+					$queries,
+					function ( $query ) {
+						return false !== strpos( $query, 'ms.reported = 1' ) && false !== strpos( $query, "'activity_comment'" );
+					}
+				)
+			);
+		};
+
+		$button = function ( $id ) {
+			return bp_moderation_get_report_button(
+				array(
+					'button_attr' => array(
+						'data-bp-content-id'   => $id,
+						'data-bp-content-type' => BP_Moderation_Activity_Comment::$moderation_type,
+					),
+				),
+				true
+			);
+		};
+
+		$render = function ( $bulk ) use ( $button ) {
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			if ( method_exists( 'BP_Moderation', 'bb_reset_reported_in_request' ) ) {
+				BP_Moderation::bb_reset_reported_in_request();
+			}
+			wp_cache_flush();
+			$nodes = $this->tree_nodes( $this->load_tree() );
+			if ( ! $bulk ) {
+				BP_Activity_Activity::bb_reset_loaded_comments();
+			}
+
+			$out     = array();
+			$queries = $this->queries_of(
+				function () use ( $nodes, $button, &$out ) {
+					foreach ( array_keys( $nodes ) as $id ) {
+						$out[ $id ] = $button( $id );
+					}
+				}
+			);
+
+			return array( $out, $queries, $nodes );
+		};
+
+		list( $single, $single_queries, $nodes ) = $render( false );
+		list( $bulk, $bulk_queries )             = $render( true );
+
+		$this->assertStringContainsString( 'reported-content', $bulk[ $this->ids['c8'] ], 'The comment the viewer reported is not shown as reported.' );
+		$this->assertStringNotContainsString( 'reported-content', $bulk[ $this->ids['c11'] ], 'A comment reported by another member is shown as reported.' );
+		$this->assertSame( $single, $bulk, 'The report buttons differ from the per-comment read.' );
+		$this->assertGreaterThan( 2, count( $reported_queries( $single_queries ) ) );
+		$this->assertCount( 1, $reported_queries( $bulk_queries ), 'The reported state is not read in one query.' );
+
+		// The same for the REST controller's check, bp_moderation_report_exist() without $no_cache.
+
+		$rest = function ( $bulk ) use ( $reported_queries ) { // phpcs:ignore Generic.Formatting.MultipleStatementAlignment.NotSameWarning
+			BP_Activity_Activity::bb_reset_loaded_comments();
+			if ( method_exists( 'BP_Moderation', 'bb_reset_reported_in_request' ) ) {
+				BP_Moderation::bb_reset_reported_in_request();
+			}
+			wp_cache_flush();
+			$nodes = $this->tree_nodes( $this->load_tree() );
+			if ( ! $bulk ) {
+				BP_Activity_Activity::bb_reset_loaded_comments();
+			}
+			$out     = array();
+			$queries = $this->queries_of(
+				function () use ( $nodes, &$out ) {
+					foreach ( array_keys( $nodes ) as $id ) {
+						$out[ $id ] = bp_moderation_report_exist( $id, BP_Moderation_Activity_Comment::$moderation_type );
+					}
+				}
+			);
+
+			return array( $out, count( $reported_queries( $queries ) ) );
+		};
+		list( $rest_single, $rest_single_count ) = $rest( false );
+		list( $rest_bulk, $rest_bulk_count )     = $rest( true );
+		$this->assertSame( $rest_single, $rest_bulk );
+		$this->assertTrue( $rest_bulk[ $this->ids['c8'] ] );
+		$this->assertFalse( $rest_bulk[ $this->ids['c11'] ] );
+		$this->assertSame( count( $nodes ), $rest_single_count );
+		$this->assertSame( 1, $rest_bulk_count, 'bp_moderation_report_exist() does not read in one query.' );
+
+		// A comment reported afterwards in the same request is seen at once.
+		$this->assertStringNotContainsString( 'reported-content', $button( $this->ids['c9'] ) );
+		bp_moderation_add(
+			array(
+				'content_id'   => $this->ids['c9'],
+				'content_type' => BP_Moderation_Activity_Comment::$moderation_type,
+				'note'         => 'PROD-10346',
+			)
+		);
+		$this->assertStringContainsString( 'reported-content', $button( $this->ids['c9'] ), 'A comment reported in this request is not shown as reported.' );
+	}
+
+	/**
 	 * Set up comment reactions, or skip when the reactions feature is not loaded.
 	 *
 	 * @return int Like reaction ID.

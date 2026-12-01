@@ -607,13 +607,7 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 		$where                  = array();
 		$where['suspend_where'] = $this->exclude_where_query();
 
-		if ( is_string( $where_conditions ) ) {
-			$where_conditions_explode = explode( 'WHERE ', $where_conditions );
-			if ( isset( $where_conditions_explode[1] ) ) {
-				$and_conditions_explode = explode( ' AND ', $where_conditions_explode[1] );
-				$where_conditions       = $and_conditions_explode;
-			}
-		}
+		$where_conditions = self::bb_get_where_conditions_list( $where_conditions );
 
 		/**
 		 * Filters the hidden activity comment count Where SQL statement.
@@ -629,6 +623,27 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 
 		if ( ! empty( array_filter( $where ) ) ) {
 			$where_conditions['suspend_where'] = '( ' . implode( ' AND ', $where ) . ' )';
+		}
+
+		return $where_conditions;
+	}
+
+	/**
+	 * Split the WHERE clause of an activity comment query into its conditions.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string|array $where_conditions WHERE clause, starting with 'WHERE ', or conditions.
+	 *
+	 * @return string|array The conditions joined by ' AND ', or the value as given when it
+	 *                      is not a WHERE clause.
+	 */
+	public static function bb_get_where_conditions_list( $where_conditions ) {
+		if ( is_string( $where_conditions ) ) {
+			$where_conditions_explode = explode( 'WHERE ', $where_conditions );
+			if ( isset( $where_conditions_explode[1] ) ) {
+				$where_conditions = explode( ' AND ', $where_conditions_explode[1] );
+			}
 		}
 
 		return $where_conditions;

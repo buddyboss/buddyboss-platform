@@ -49,6 +49,9 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		add_filter( 'bp_suspend_activity_comment_get_where_conditions', array( $this, 'update_where_sql' ), 10, 4 );
 		add_filter( 'bb_suspend_activity_comment_count_get_where_conditions', array( $this, 'bb_update_where_sql' ), 10, 4 );
 
+		// The comments a viewer must not see, taken out of a comment tree cached for every viewer.
+		add_filter( 'bb_activity_comment_tree_hidden_ids', array( $this, 'bb_comment_tree_hidden_ids' ), 10, 4 );
+
 		add_filter( 'bp_locate_template_names', array( $this, 'locate_blocked_template' ) );
 
 		add_filter( 'bp_activity_comment_content', array( $this, 'bb_activity_comment_remove_mention_link' ), 10, 1 );
@@ -344,6 +347,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * If this activity is hidden then will store that activity comment id in array and return as $blocked_item_ids.
 	 *
 	 * @since BuddyBoss 2.3.50
+	 * @since BuddyBoss [BBVERSION] The result is kept per viewer within a request.
 	 *
 	 * @param array  $where_conditions Where condition for activity comment search.
 	 * @param string $search_term      Search term.
@@ -354,7 +358,8 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		static $cache                       = array();
 		static $parent_comment_author_cache = array();
 
-		$cache_key = 'bb_is_blocked_activity_comment_ids_' . md5( implode( '_', $where_conditions ) );
+		// The result depends on the viewer (the members they blocked or are blocked by).
+		$cache_key = 'bb_is_blocked_activity_comment_ids_' . get_current_user_id() . '_' . md5( implode( '_', $where_conditions ) . '|' . $search_term );
 		if ( isset( $cache[ $cache_key ] ) ) {
 			return $cache[ $cache_key ];
 		}
@@ -551,6 +556,8 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * Update where query Remove hidden/blocked user's Activities comment from count.
 	 *
 	 * @since BuddyBoss 2.5.80
+	 * @since BuddyBoss [BBVERSION] Leaves the viewer's blocked comments out of the query of a
+	 *                              comment tree cached for every viewer.
 	 *
 	 * @param string $where            Activity Where sql.
 	 * @param object $suspend          suspend object.
@@ -578,7 +585,9 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		}
 
 		// Allow to search activity comment for current members which is added by isblocked member activity.
-		if ( false === $blocked_user_query ) {
+		// A comment tree cached for every viewer is queried without these comments, they are
+		// taken out for each viewer by bb_comment_tree_hidden_ids().
+		if ( false === $blocked_user_query && ! self::bb_is_shared_comment_tree_query() ) {
 
 			// If isblocked/hasblocked members activity hide then all comment of that activities should not be searchable.
 			$is_blocked_item_ids = $this->bb_is_blocked_activity_comment_ids( $where_conditions, $term );
@@ -591,6 +600,104 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 			}
 		}
 		return $where;
+	}
+
+	/**
+	 * Whether the comment query being filtered builds a comment tree cached for every viewer.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool
+	 */
+	protected static function bb_is_shared_comment_tree_query() {
+		return (
+			class_exists( 'BP_Activity_Activity' ) &&
+			method_exists( 'BP_Activity_Activity', 'bb_is_building_shared_comment_tree' ) &&
+			BP_Activity_Activity::bb_is_building_shared_comment_tree()
+		);
+	}
+
+	/**
+	 * Get the comments of a comment tree cached for every viewer that the current viewer must not see.
+	 *
+	 * These are the comments bb_update_where_sql() removes from the tree query for the current
+	 * viewer: comments on, or under, content of members they blocked or are blocked by, and
+	 * comments on a suspended member's activity. The cached tree is queried without them, see
+	 * BP_Activity_Activity::bb_is_building_shared_comment_tree(). The same conditions are
+	 * read from the same WHERE clause as in the query, so the same comments are returned.
+	 *
+	 * When the viewer has blocked no member and is blocked by none, the only comments the
+	 * query removes are those on the activity of a suspended member (every check on a
+	 * comment, its parent or its top-level comment is a block check). The full lookup, one
+	 * query over the thread plus checks per comment, then only runs when the activity's
+	 * author is suspended.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[]  $hidden_ids          IDs of the comments to take out.
+	 * @param string $where_sql           WHERE clause of the tree query, before it is filtered.
+	 * @param int    $activity_id         Activity ID the tree belongs to.
+	 * @param int    $top_level_parent_id ID of the root activity of the comments.
+	 *
+	 * @return int[]
+	 */
+	public function bb_comment_tree_hidden_ids( $hidden_ids, $where_sql, $activity_id = 0, $top_level_parent_id = 0 ) {
+		// The query only removes them when both moderation filters run on it.
+		if (
+			! has_filter( 'bp_activity_comments_get_where_conditions' ) ||
+			false === has_filter( 'bb_suspend_activity_comment_count_get_where_conditions', array( $this, 'bb_update_where_sql' ) )
+		) {
+			return $hidden_ids;
+		}
+
+		if ( ! empty( $top_level_parent_id ) && ! $this->bb_viewer_has_block_relations() ) {
+			$activity = $this->bb_get_moderated_activity( $top_level_parent_id );
+			if ( empty( $activity->user_id ) || ! bp_moderation_is_user_suspended( $activity->user_id ) ) {
+				return $hidden_ids;
+			}
+		}
+
+		$where_conditions = BP_Suspend_Activity_Comment::bb_get_where_conditions_list( $where_sql );
+		if ( ! is_array( $where_conditions ) ) {
+			return $hidden_ids;
+		}
+
+		return array_merge( (array) $hidden_ids, $this->bb_is_blocked_activity_comment_ids( $where_conditions, '' ) );
+	}
+
+	/**
+	 * Whether the current viewer blocked a member or is blocked by one.
+	 *
+	 * When this is false, bp_moderation_is_user_blocked() and bb_moderation_is_user_blocked_by()
+	 * are false for every member: the first needs a block report by the viewer, the second
+	 * reads the same blocked-by list.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool
+	 */
+	protected function bb_viewer_has_block_relations() {
+		global $wpdb;
+
+		if ( ! bp_is_moderation_member_blocking_enable( 0 ) ) {
+			return false;
+		}
+
+		if ( ! empty( bb_moderation_get_blocked_by_user_ids() ) ) {
+			return true;
+		}
+
+		$user_id = get_current_user_id();
+		if ( empty( $user_id ) ) {
+			return false;
+		}
+
+		$bp = buddypress();
+
+		// Any block report by the viewer, whatever its state, counts.
+		$blocked = $wpdb->get_var( $wpdb->prepare( "SELECT m.id FROM {$bp->moderation->table_name_reports} m INNER JOIN {$bp->moderation->table_name} s ON s.id = m.moderation_id WHERE s.item_type = %s AND m.user_id = %d AND m.user_report = 0 LIMIT 1", BP_Moderation_Members::$moderation_type, $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return ! empty( $blocked );
 	}
 
 	/**

@@ -434,6 +434,9 @@ class BP_Core_Suspend {
 	 *
 	 * @since BuddyBoss 1.5.6
 	 *
+	 * @since BuddyBoss [BBVERSION] An activity comment that is not cached is read together with
+	 *                              the comments loaded with it, see bb_prime_hidden_content().
+	 *
 	 * @param int    $item_id   item id.
 	 * @param string $item_type item type.
 	 *
@@ -445,12 +448,103 @@ class BP_Core_Suspend {
 		$cache_key = 'bb_check_hidden_content_' . $item_type . '_' . $item_id;
 		$result    = wp_cache_get( $cache_key, 'bp_moderation' );
 
+		// Not cached: read the comments loaded with this one in the same query, into the same cache.
+		if ( false === $result && true !== $force && self::bb_prime_loaded_hidden_content( $item_id, $item_type ) ) {
+			$result = wp_cache_get( $cache_key, 'bp_moderation' );
+		}
+
 		if ( false === $result || true === $force ) {
 			$result = $wpdb->get_var( $wpdb->prepare( "SELECT DISTINCT id FROM {$bp->moderation->table_name} WHERE item_id = %d AND item_type = %s AND ( hide_sitewide = 1 OR hide_parent = 1 )", $item_id, $item_type ) ); // phpcs:ignore
 			wp_cache_set( $cache_key, $result, 'bp_moderation' );
 		}
 
 		return ! empty( $result );
+	}
+
+	/**
+	 * Read the hidden state of the activity comments loaded with a comment, in one query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 *
+	 * @return bool True when the item was read with others.
+	 */
+	protected static function bb_prime_loaded_hidden_content( $item_id, $item_type ) {
+		if (
+			BP_Suspend_Activity_Comment::$type !== $item_type ||
+			! class_exists( 'BP_Activity_Activity' ) ||
+			! method_exists( 'BP_Activity_Activity', 'bb_get_loaded_comment_ids' )
+		) {
+			return false;
+		}
+
+		$item_ids = BP_Activity_Activity::bb_get_loaded_comment_ids( $item_id );
+		if ( count( $item_ids ) < 2 ) {
+			return false;
+		}
+
+		self::bb_prime_hidden_content( $item_ids, $item_type );
+
+		return true;
+	}
+
+	/**
+	 * Read whether items are hidden for many items in one query, into the object cache.
+	 *
+	 * The check_hidden_content() method reads the hidden state of one item from the object
+	 * cache, or from the database when it is not cached, and caches it. This does the same for many
+	 * items at once: the items not in the object cache are read in one query and stored in
+	 * the same cache entries, with the same values, so the check_hidden_content() calls that
+	 * follow read them from the cache. Every moderation change flushes the object cache (see
+	 * bb_moderation_clear_status_change_cache()), as for the per-item entries.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[]  $item_ids  Item IDs.
+	 * @param string $item_type Item type.
+	 */
+	public static function bb_prime_hidden_content( $item_ids, $item_type ) {
+		global $wpdb;
+
+		$item_ids = array_unique( array_filter( wp_parse_id_list( $item_ids ) ) );
+		if ( empty( $item_ids ) || empty( $item_type ) ) {
+			return;
+		}
+
+		$cache_keys = array();
+		foreach ( $item_ids as $item_id ) {
+			$cache_keys[ $item_id ] = 'bb_check_hidden_content_' . $item_type . '_' . $item_id;
+		}
+
+		// A cached "not hidden" is null, which is not a miss.
+		$cached  = wp_cache_get_multiple( array_values( $cache_keys ), 'bp_moderation' );
+		$missing = array();
+		foreach ( $cache_keys as $item_id => $cache_key ) {
+			if ( ! array_key_exists( $cache_key, $cached ) || false === $cached[ $cache_key ] ) {
+				$missing[] = $item_id;
+			}
+		}
+
+		if ( empty( $missing ) ) {
+			return;
+		}
+
+		$bp           = buddypress();
+		$item_ids_sql = implode( ',', array_map( 'intval', $missing ) );
+
+		// The lowest ID per item, the row the per-item query reads first through the item index.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT item_id, MIN( id ) AS id FROM {$bp->moderation->table_name} WHERE item_type = %s AND ( hide_sitewide = 1 OR hide_parent = 1 ) AND item_id IN ({$item_ids_sql}) GROUP BY item_id", $item_type ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$found = array();
+		foreach ( (array) $rows as $row ) {
+			$found[ (int) $row->item_id ] = $row->id;
+		}
+
+		foreach ( $missing as $item_id ) {
+			wp_cache_set( $cache_keys[ $item_id ], isset( $found[ $item_id ] ) ? $found[ $item_id ] : null, 'bp_moderation' );
+		}
 	}
 
 	/**
@@ -599,12 +693,18 @@ class BP_Core_Suspend {
 	}
 
 	/**
-	 * Forget the suspended states read in this request.
+	 * Forget the suspended and reported states read in this request.
+	 *
+	 * It runs whenever a suspend record is added, changed or deleted.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 */
 	public static function bb_reset_request_suspended_content() {
 		self::$bb_request_suspended_content = array();
+
+		if ( class_exists( 'BP_Moderation' ) && method_exists( 'BP_Moderation', 'bb_reset_reported_in_request' ) ) {
+			BP_Moderation::bb_reset_reported_in_request();
+		}
 	}
 
 	/**

@@ -1119,6 +1119,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			$this->assertIsArray( $cached, 'The tree must be cached for the single-activity request.' );
 			$this->assertIsArray( $cached['trees'], 'The cache entry wraps the trees with their builder version.' );
 			$cached_tree = reset( $cached['trees'] );
+			$cached_tree = $cached_tree['tree'];
 			$this->assertStringContainsString(
 				'Quillfeather',
 				$cached_tree[ $comment_id ]->action,
