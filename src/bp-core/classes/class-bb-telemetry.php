@@ -651,22 +651,52 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			// Whether these are set up, as '1' or '0' only. The saved domains, email addresses, page and URL are never sent.
 			$bb_telemetry_data['bb_domain_restrictions_enabled'] = ! empty( bp_get_option( 'bb-domain-restrictions', array() ) ) ? '1' : '0';
 			$bb_telemetry_data['bb_email_restrictions_enabled']  = ! empty( bp_get_option( 'bb-email-restrictions', array() ) ) ? '1' : '0';
-			$bb_telemetry_data['bb_login_redirection_enabled']   = '' !== (string) bp_get_option( 'bb-login-redirection', '' ) ? '1' : '0';
 
-			// Whether API caching is on for at least one component, as '1' or '0'.
+			// Login redirection counts as set for a chosen page, or for the custom URL choice ('0') once a URL is entered.
+			$bb_login_redirection = bp_get_option( 'bb-login-redirection', '' );
+			$bb_login_redirection = is_scalar( $bb_login_redirection ) ? (string) $bb_login_redirection : '';
+			if ( '0' === $bb_login_redirection ) {
+				$bb_login_redirection = trim( (string) bp_get_option( 'bb-custom-login-redirection', '' ) );
+			}
+			$bb_telemetry_data['bb_login_redirection_enabled'] = '' !== $bb_login_redirection ? '1' : '0';
+			unset( $bb_login_redirection );
+
+			/*
+			 * Whether API caching is on for at least one component, as '1' or '0'.
+			 * Read the way the cache itself reads it: the BuddyBoss App group, else
+			 * the default group, and a switch nobody saved counts as on.
+			 */
+			$bb_api_cache_settings = get_option( '_bb_performance_settings', array() );
+			$bb_api_cache_settings = is_array( $bb_api_cache_settings ) ? $bb_api_cache_settings : array();
+			$bb_api_cache_group    = array();
+			if ( ! empty( $bb_api_cache_settings['buddyboss-app'] ) && is_array( $bb_api_cache_settings['buddyboss-app'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['buddyboss-app'];
+			} elseif ( ! empty( $bb_api_cache_settings['default'] ) && is_array( $bb_api_cache_settings['default'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['default'];
+			}
+
 			$bb_api_cache_enabled = '0';
-			foreach ( (array) get_option( '_bb_performance_settings', array() ) as $bb_api_cache_group ) {
-				if ( ! is_array( $bb_api_cache_group ) || empty( $bb_api_cache_group['cache_component'] ) ) {
-					continue;
-				}
-				unset( $bb_api_cache_group['cache_component'] );
-				if ( array_filter( $bb_api_cache_group ) ) {
-					$bb_api_cache_enabled = '1';
-					break;
+			if ( ! isset( $bb_api_cache_group['cache_component'] ) || ! empty( $bb_api_cache_group['cache_component'] ) ) {
+				$bb_api_cache_switches = array(
+					'cache_bb_activity_feeds',
+					'cache_bb_members',
+					'cache_bb_member_connections',
+					'cache_bb_social_groups',
+					'cache_bb_private_messaging',
+					'cache_bb_forum_discussions',
+					'cache_bb_notifications',
+					'cache_bb_media',
+					'cache_bb_subscription',
+				);
+				foreach ( $bb_api_cache_switches as $bb_api_cache_switch ) {
+					if ( ! isset( $bb_api_cache_group[ $bb_api_cache_switch ] ) || ! empty( $bb_api_cache_group[ $bb_api_cache_switch ] ) ) {
+						$bb_api_cache_enabled = '1';
+						break;
+					}
 				}
 			}
 			$bb_telemetry_data['bb_api_cache_enabled'] = $bb_api_cache_enabled;
-			unset( $bb_api_cache_enabled, $bb_api_cache_group );
+			unset( $bb_api_cache_settings, $bb_api_cache_group, $bb_api_cache_enabled, $bb_api_cache_switches, $bb_api_cache_switch );
 
 			if (
 				function_exists( 'bb_topics_manager_instance' ) &&
@@ -787,6 +817,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			$max_upload_size = function_exists( 'bp_media_format_size_units' ) ? bp_media_format_size_units( bp_core_upload_max_size(), false, 'MB' ) : '';
 
 			$defaults = array(
+				'bb_presence_interval_mu'                 => 60,
 				'bb_presence_time_span_mu'                => 20,
 				'_bb_enable_activity_schedule_posts'      => false,
 				'_bb_enable_activity_comment_threading'   => true,
@@ -969,19 +1000,27 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * The plan detail cache is only filled when an admin opens the licence
 			 * screen, and it lasts 12 hours. Fill it here when it is empty, so the
 			 * weekly report still carries the product, status and activation counts.
+			 * A lookup that failed is not tried again for 12 hours, so an unreachable
+			 * licence server cannot slow down every send.
 			 */
 			if (
 				'' !== $platform_key &&
 				! empty( $platform_id ) &&
+				! get_site_transient( 'bb_telemetry_license_refresh_failed' ) &&
 				self::bb_get_license_option( $platform_id . '_license_activation_status', false ) &&
 				class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_License_Manager' ) &&
 				! is_array( \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector::get_license_transient( $platform_id . '_license_details' ) )
 			) {
 				try {
-					\BuddyBoss\Core\Admin\Mothership\BB_License_Manager::bb_refresh_license_details();
+					$bb_license_details = \BuddyBoss\Core\Admin\Mothership\BB_License_Manager::bb_refresh_license_details();
 				} catch ( \Throwable $e ) {
-					unset( $e ); // Nothing to do: the detail is reported empty below.
+					$bb_license_details = false; // The detail is reported empty below.
 				}
+
+				if ( ! is_array( $bb_license_details ) ) {
+					set_site_transient( 'bb_telemetry_license_refresh_failed', 1, 12 * HOUR_IN_SECONDS );
+				}
+				unset( $bb_license_details );
 			}
 
 			$data = array(
@@ -1049,7 +1088,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * Cache-only, deliberately. BB_Addons_Manager::checkProductBySlug()
 			 * fetches from the Mothership API on a cold cache, and this runs on
 			 * the telemetry send path — cron and the synchronous wizard sends —
-			 * where no network call may happen. A cold or errored cache reports
+			 * where this add-ons lookup is not worth a network call. A cold or errored cache reports
 			 * the theme's own licence state instead, which self-corrects on the
 			 * next send after an admin visit warms the add-ons cache.
 			 */
