@@ -3907,7 +3907,7 @@ function bb_media_get_forum_post_id( $id, $type ) {
 		);
 
 		if ( ! empty( $object_cache_key ) ) {
-			wp_cache_set( $object_cache_key, $post_id, 'post-queries' );
+			wp_cache_set( $object_cache_key, $post_id, 'post-queries', DAY_IN_SECONDS );
 		}
 	}
 
