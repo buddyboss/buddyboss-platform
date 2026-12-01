@@ -378,6 +378,40 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A cached miss is answered without a query and is replaced once the item is attached to a post.
+	 */
+	public function test_lookup_cache_finds_an_item_attached_after_a_cached_miss() {
+		global $wpdb;
+
+		$forum_id = $this->forum();
+		$topic_id = $this->topic( $forum_id );
+		$reply_id = $this->reply( $forum_id, $topic_id );
+		update_post_meta( $topic_id, 'bp_document_ids', '1' );
+
+		list( $photo_id, $document_id ) = $this->unused_item_ids( 2 );
+
+		// The first lookups cache the misses; the same lookups again run no query.
+		$this->assertSame( 0, bb_media_get_forum_post_id( $photo_id, 'photo' ) );
+		$this->assertSame( 0, bb_media_get_forum_post_id( $document_id, 'document' ) );
+
+		$queries = $wpdb->num_queries;
+		$this->assertSame( 0, bb_media_get_forum_post_id( $photo_id, 'photo' ) );
+		$this->assertSame( 0, bb_media_get_forum_post_id( $document_id, 'document' ) );
+		$this->assertSame( $queries, $wpdb->num_queries, 'A cached miss runs no query.' );
+
+		// Added meta (added_post_meta) and changed meta (updated_post_meta), with no post write.
+		update_post_meta( $reply_id, 'bp_media_ids', (string) $photo_id );
+		update_post_meta( $topic_id, 'bp_document_ids', '1,' . $document_id );
+
+		$this->assertSame( $reply_id, bb_media_get_forum_post_id( $photo_id, 'photo' ) );
+		$this->assertSame( $topic_id, bb_media_get_forum_post_id( $document_id, 'document' ) );
+		$this->assertSame( $forum_id, bb_media_get_item_forum_id( $photo_id, 'photo' ) );
+
+		// A match is cached as well, under the current key.
+		$this->assertSame( $reply_id, wp_cache_get( 'bb_media_forum_post_id:photo_' . $photo_id . ':' . wp_cache_get_last_changed( 'posts' ), 'post-queries' ) );
+	}
+
+	/**
 	 * Item IDs that no forum post lists yet and that bb_media_get_forum_post_id() has not remembered.
 	 *
 	 * The static cache in bb_media_get_forum_post_id() keeps its matches past the database rollback of each

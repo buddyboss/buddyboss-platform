@@ -3877,19 +3877,43 @@ function bb_media_get_forum_post_id( $id, $type ) {
 		return $cache[ $cache_key ];
 	}
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$post_id = (int) $wpdb->get_var(
-		$wpdb->prepare(
-			"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) ) ORDER BY p.ID ASC LIMIT 1",
-			$meta_keys[ $type ],
-			bbp_get_forum_post_type(),
-			bbp_get_topic_post_type(),
-			bbp_get_reply_post_type(),
-			$id
-		)
-	);
+	/*
+	 * The result, a miss included, is kept in the object cache under the "posts" last-changed value. WordPress
+	 * changes that value on every post write and, since 6.3, on every post meta write, so attaching the item to
+	 * a post or removing it gives a new key. Without those meta hooks only the query is used.
+	 */
+	$object_cache_key = '';
+	$found            = false;
+	if (
+		has_action( 'added_post_meta', 'wp_cache_set_posts_last_changed' ) &&
+		has_action( 'updated_post_meta', 'wp_cache_set_posts_last_changed' ) &&
+		has_action( 'deleted_post_meta', 'wp_cache_set_posts_last_changed' )
+	) {
+		$object_cache_key = 'bb_media_forum_post_id:' . $cache_key . ':' . wp_cache_get_last_changed( 'posts' );
+		$post_id          = wp_cache_get( $object_cache_key, 'post-queries', false, $found );
+	}
 
-	// Only remember a match; an upload can be attached to its post later in the same request.
+	if ( empty( $found ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$post_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) ) ORDER BY p.ID ASC LIMIT 1",
+				$meta_keys[ $type ],
+				bbp_get_forum_post_type(),
+				bbp_get_topic_post_type(),
+				bbp_get_reply_post_type(),
+				$id
+			)
+		);
+
+		if ( ! empty( $object_cache_key ) ) {
+			wp_cache_set( $object_cache_key, $post_id, 'post-queries' );
+		}
+	}
+
+	$post_id = (int) $post_id;
+
+	// Only remember a match here; an upload can be attached to its post later in the same request.
 	if ( ! empty( $post_id ) ) {
 		$cache[ $cache_key ] = $post_id;
 	}
@@ -4244,17 +4268,17 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 				 * post is for its author and moderators only, so both stay closed to other members.
 				 */
 				$has_access = false;
-				if ( ! empty( $forum_id ) ) {
+
+				// Not bbp_user_can_view_forum(): it lets anyone read private and hidden forums outside groups.
+				// The forum is checked first, so a refused item does not also load the discussion.
+				if ( ! empty( $forum_id ) && bb_forums_user_can_read_forum( $forum_id, $current_user_id ) ) {
 					$can_moderate = current_user_can( 'moderate', $forum_id );
 					if ( ! $can_moderate && ! empty( $current_user_id ) && bp_is_active( 'groups' ) ) {
 						$forum_group_id = (int) bbp_forum_recursive_group_id( $forum_id );
 						$can_moderate   = ! empty( $forum_group_id ) && ( groups_is_user_admin( $current_user_id, $forum_group_id ) || groups_is_user_mod( $current_user_id, $forum_group_id ) );
 					}
 
-					// Not bbp_user_can_view_forum(): it lets anyone read private and hidden forums outside groups.
-					if ( $can_moderate || bb_media_is_forum_post_public( $forum_post_id ) ) {
-						$has_access = bb_forums_user_can_read_forum( $forum_id, $current_user_id );
-					}
+					$has_access = $can_moderate || bb_media_is_forum_post_public( $forum_post_id );
 				}
 
 				if ( $media_user_id === $current_user_id ) {

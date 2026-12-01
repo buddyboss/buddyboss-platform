@@ -910,37 +910,41 @@ function bb_forums_user_can_read_forum( $forum_id, $user_id = null ) {
 		// bbp_set_current_user_default_role() can grant without saving it. Logged-out visitors are not affected.
 		$retval = false;
 	} else {
-		$group_id = bp_is_active( 'groups' ) ? (int) bbp_forum_recursive_group_id( $forum_id ) : 0;
-
-		if ( ! empty( $group_id ) ) {
-			$group  = groups_get_group( $group_id );
-			$retval = ! empty( $group->id ) && (
-				'public' === bp_get_group_status( $group ) ||
-				(
-					! empty( $user_id ) &&
-					(
-						groups_is_user_member( $user_id, $group_id ) ||
-						groups_is_user_mod( $user_id, $group_id ) ||
-						groups_is_user_admin( $user_id, $group_id )
-					)
-				)
-			);
-		} elseif ( bbp_is_forum_hidden( $forum_id, true ) ) {
-			$retval = ! empty( $user_id ) && user_can( $user_id, 'read_hidden_forums' );
-		} elseif ( bbp_is_forum_private( $forum_id, true ) ) {
-			$retval = ! empty( $user_id ) && user_can( $user_id, 'read_private_forums' );
-		} else {
-			$retval = bbp_is_forum_public( $forum_id, false );
-		}
+		/*
+		 * bbp_user_can_view_forum() has to allow the forum as well. It runs first because it is the cheaper check:
+		 * it refuses a visitor or non-member reading a private or hidden group's forum without loading the group.
+		 */
+		$retval = (bool) bbp_user_can_view_forum(
+			array(
+				'user_id'         => $user_id,
+				'forum_id'        => $forum_id,
+				'check_ancestors' => false,
+			)
+		);
 
 		if ( $retval ) {
-			$retval = bbp_user_can_view_forum(
-				array(
-					'user_id'         => $user_id,
-					'forum_id'        => $forum_id,
-					'check_ancestors' => false,
-				)
-			);
+			$group_id = bp_is_active( 'groups' ) ? (int) bbp_forum_recursive_group_id( $forum_id ) : 0;
+
+			if ( ! empty( $group_id ) ) {
+				$group  = groups_get_group( $group_id );
+				$retval = ! empty( $group->id ) && (
+					'public' === bp_get_group_status( $group ) ||
+					(
+						! empty( $user_id ) &&
+						(
+							groups_is_user_member( $user_id, $group_id ) ||
+							groups_is_user_mod( $user_id, $group_id ) ||
+							groups_is_user_admin( $user_id, $group_id )
+						)
+					)
+				);
+			} elseif ( bbp_is_forum_hidden( $forum_id, true ) ) {
+				$retval = ! empty( $user_id ) && user_can( $user_id, 'read_hidden_forums' );
+			} elseif ( bbp_is_forum_private( $forum_id, true ) ) {
+				$retval = ! empty( $user_id ) && user_can( $user_id, 'read_private_forums' );
+			} else {
+				$retval = bbp_is_forum_public( $forum_id, false );
+			}
 		}
 	}
 
