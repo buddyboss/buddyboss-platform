@@ -872,7 +872,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		 * `bb-platform-pro-5-sites` or `bb-web-plus` encode both product and seat
 		 * count — and it is a plain option, so it is always available without a
 		 * network call. Richer plan detail (product name, activation counts) comes
-		 * from the locally cached licence-details transient when present.
+		 * from the locally cached licence-details transient. When that cache is empty
+		 * on an activated site it is refreshed here, with the call the licence screen
+		 * makes; if that fails the detail is reported as empty strings.
 		 *
 		 * The raw licence key is only included in `complete` mode. In `anonymous`
 		 * mode the plan and status are still reported, but nothing that ties the
@@ -915,6 +917,25 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 
 			if ( '' === $platform_key && ! empty( $platform_id ) ) {
 				$platform_key = (string) get_option( $platform_id . '_license_key', '' );
+			}
+
+			/*
+			 * The plan detail cache is only filled when an admin opens the licence
+			 * screen, and it lasts 12 hours. Fill it here when it is empty, so the
+			 * weekly report still carries the product, status and activation counts.
+			 */
+			if (
+				'' !== $platform_key &&
+				! empty( $platform_id ) &&
+				self::bb_get_license_option( $platform_id . '_license_activation_status', false ) &&
+				class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_License_Manager' ) &&
+				! is_array( \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector::get_license_transient( $platform_id . '_license_details' ) )
+			) {
+				try {
+					\BuddyBoss\Core\Admin\Mothership\BB_License_Manager::bb_refresh_license_details();
+				} catch ( \Throwable $e ) {
+					unset( $e ); // Nothing to do: the detail is reported empty below.
+				}
 			}
 
 			$data = array(
@@ -1051,14 +1072,15 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				$data['license_key'] = $license_key;
 			}
 
-			// Cached plan detail, populated when the licence screen was last loaded.
+			// Cached plan detail, filled by the licence screen or by bb_get_license_data().
 			$details = class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector' ) ? \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector::get_license_transient( $plugin_id . '_license_details' ) : get_transient( $plugin_id . '_license_details' );
-			if ( is_array( $details ) ) {
-				$data['product']             = isset( $details['product'] ) ? $details['product'] : '';
-				$data['status']              = isset( $details['status'] ) ? $details['status'] : '';
-				$data['activations_allowed'] = isset( $details['total_prod_allowed'] ) ? (int) $details['total_prod_allowed'] : 0;
-				$data['activations_used']    = isset( $details['total_prod_used'] ) ? (int) $details['total_prod_used'] : 0;
-			}
+			$details = is_array( $details ) ? $details : array();
+
+			// Sent on every report, as empty strings when the detail is not available.
+			$data['product']             = isset( $details['product'] ) ? $details['product'] : '';
+			$data['status']              = isset( $details['status'] ) ? $details['status'] : '';
+			$data['activations_allowed'] = isset( $details['total_prod_allowed'] ) ? (int) $details['total_prod_allowed'] : '';
+			$data['activations_used']    = isset( $details['total_prod_used'] ) ? (int) $details['total_prod_used'] : '';
 
 			return $data;
 		}

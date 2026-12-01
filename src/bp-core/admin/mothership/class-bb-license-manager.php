@@ -1508,6 +1508,22 @@ class BB_License_Manager {
 	}
 
 	/**
+	 * Fill the license details cache when it is empty, with the same call the license screen makes.
+	 *
+	 * Used by the telemetry report, which otherwise only has plan detail on sites whose
+	 * admin opened the license screen in the last 12 hours.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return array|\WP_Error License details, or WP_Error when they could not be fetched.
+	 */
+	public static function bb_refresh_license_details() {
+		$manager = new self();
+
+		return $manager->bb_get_license_details( (string) self::container()->get( Credentials::class )->getLicenseKey() );
+	}
+
+	/**
 	 * AJAX handler for getting free license key.
 	 *
 	 * @return void
