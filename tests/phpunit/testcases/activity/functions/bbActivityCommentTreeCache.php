@@ -886,6 +886,195 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The REST tree of one comment's replies, as the REST API reads it for each comment.
+	 *
+	 * @param int $comment_id Comment ID.
+	 *
+	 * @return array Tree.
+	 */
+	protected function comment_subtree( $comment_id ) {
+		$comment = new BP_Activity_Activity( $comment_id );
+
+		return BP_Activity_Activity::get_activity_comments( $comment_id, $comment->mptt_left, $comment->mptt_right, 'ham_only', $comment->item_id );
+	}
+
+	/**
+	 * Contents of a tree, in order.
+	 *
+	 * @param array $nodes Tree.
+	 *
+	 * @return string[]
+	 */
+	protected function contents( $nodes ) {
+		$out = array();
+		foreach ( (array) $nodes as $node ) {
+			$out[] = (int) $node->id . ':' . $node->content;
+			$out   = array_merge( $out, $this->contents( $node->children ) );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * A REST tree of one comment's replies is cached under the comment. It is not served
+	 * after a reply in that thread is added, edited, deleted, marked as spam or not spam,
+	 * or moved, whichever way the comment is written.
+	 */
+	public function test_comment_subtree_is_not_served_after_a_thread_change() {
+		$this->create_tree();
+		$i = $this->ids;
+		$this->go_rest();
+
+		$fresh = function () use ( $i ) {
+			$cached = wp_cache_get( $i['c1'], 'bp_activity_comments' );
+			wp_cache_delete( $i['c1'], 'bp_activity_comments' );
+			$tree = $this->contents( $this->comment_subtree( $i['c1'] ) );
+			if ( false !== $cached ) {
+				wp_cache_set( $i['c1'], $cached, 'bp_activity_comments' );
+			}
+
+			return $tree;
+		};
+		$check = function ( $step ) use ( $i, $fresh ) {
+			$served = $this->contents( $this->comment_subtree( $i['c1'] ) );
+			$this->assertSame( $fresh(), $served, "A stale reply tree was served after: {$step}." );
+
+			return $served;
+		};
+
+		// Cache the replies of c1, and check it is cached.
+		$this->comment_subtree( $i['c1'] );
+		$queries = $this->comment_queries_of(
+			function () use ( $i ) {
+				$this->comment_subtree( $i['c1'] );
+			}
+		);
+		$this->assertSame( array(), $queries, 'The reply tree is not cached.' );
+
+		// Added.
+		$new = bp_activity_new_comment(
+			array(
+				'user_id'     => $i['u'],
+				'activity_id' => $i['a'],
+				'parent_id'   => $i['c2'],
+				'content'     => 'new reply',
+			)
+		);
+		$this->assertContains( $new . ':new reply', $check( 'add' ) );
+
+		// Edited, saved directly.
+		$this->comment_subtree( $i['c1'] );
+		$reply          = new BP_Activity_Activity( $new );
+		$reply->content = 'edited reply';
+		$reply->save();
+		$this->assertContains( $new . ':edited reply', $check( 'edit' ) );
+
+		// Marked as spam, then not spam.
+		$this->comment_subtree( $i['c1'] );
+		$this->spam( $new );
+		$this->assertNotContains( $new . ':edited reply', $check( 'spam' ) );
+		$this->comment_subtree( $i['c1'] );
+		$reply = new BP_Activity_Activity( $new );
+		bp_activity_mark_as_ham( $reply );
+		$reply->save();
+		$this->assertContains( $new . ':edited reply', $check( 'ham' ) );
+
+		// Moved out of c1, to c4.
+		$this->comment_subtree( $i['c1'] );
+		$reply                    = new BP_Activity_Activity( $new );
+		$reply->secondary_item_id = $i['c4'];
+		$reply->save();
+		BP_Activity_Activity::rebuild_activity_comment_tree( $i['a'] );
+		wp_cache_delete( $i['c1'], 'bp_activity' );
+		$this->assertNotContains( $new . ':edited reply', $check( 'move' ) );
+
+		// Deleted.
+		$this->comment_subtree( $i['c1'] );
+		bp_activity_delete_comment( $i['a'], $i['c5'] );
+		$this->assertNotContains( $i['c5'] . ':c5', $check( 'delete' ) );
+	}
+
+	/**
+	 * Child counts are counted for each viewer: the comments of a member the viewer blocked
+	 * or is blocked by are not counted for them, and are counted for everyone else, whichever
+	 * viewer counted first. A viewer without blocks reads the shared cached counts.
+	 */
+	public function test_child_counts_are_per_viewer_with_moderation() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		$this->go_single();
+
+		$counts = function ( $viewer ) use ( $i ) {
+			self::set_current_user( 'guest' === $viewer ? 0 : $i[ $viewer ] );
+			$out = array();
+			foreach ( array( 'c1', 'x1' ) as $key ) {
+				$count       = BP_Activity_Activity::bb_get_all_activity_comment_children_count(
+					array(
+						'spam'     => 'ham_only',
+						'activity' => new BP_Activity_Activity( $i[ $key ] ),
+					)
+				);
+				$out[ $key ] = array( $count['all_child_count'], $count['top_level_count'] );
+			}
+
+			return $out;
+		};
+		$full   = array(
+			'c1' => array( 4, 2 ),
+			'x1' => array( 1, 1 ),
+		);
+		$hides  = array(
+			'c1' => array( 2, 1 ),
+			'x1' => array( 0, 0 ),
+		);
+
+		foreach ( array( array( 'bob', 'alice', 'carol', 'guest', 'bob' ), array( 'alice', 'bob', 'guest', 'carol', 'alice' ) ) as $order ) {
+			wp_cache_flush();
+			foreach ( $order as $viewer ) {
+				$expected = in_array( $viewer, array( 'bob', 'carol' ), true ) ? $hides : $full;
+				$this->assertSame( $expected, $counts( $viewer ), "The child counts of {$viewer} are not theirs." );
+			}
+		}
+
+		// A viewer without blocks reads the counts cached by another one, with no query.
+		$queries = $this->comment_queries_of(
+			function () use ( $counts ) {
+				$counts( 'alice' );
+			}
+		);
+		$this->assertSame( array(), $queries );
+	}
+
+	/**
+	 * The REST full tree carries the child counts of the viewer, whichever viewer built it.
+	 */
+	public function test_rest_tree_child_counts_are_per_viewer_with_moderation() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'The Moderation component is not active.' );
+		}
+
+		$i = $this->create_blocking_tree();
+		$this->go_rest();
+
+		foreach ( array( array( 'bob', 'alice', 'carol', 'alice' ), array( 'alice', 'bob', 'alice', 'carol' ) ) as $order ) {
+			wp_cache_flush();
+			foreach ( $order as $viewer ) {
+				self::set_current_user( $i[ $viewer ] );
+				$tree  = $this->tree( 'ham_only', true );
+				$hides = in_array( $viewer, array( 'bob', 'carol' ), true );
+				$this->assertSame( $hides ? 2 : 4, (int) $tree[ $i['c1'] ]->all_child_count, "The REST tree of {$viewer} has another viewer's child count." );
+				$this->assertSame( $hides ? 1 : 2, (int) $tree[ $i['c1'] ]->top_level_count, "The REST tree of {$viewer} has another viewer's child count." );
+				if ( ! $hides ) {
+					$this->assertSame( 1, (int) $tree[ $i['x1'] ]->all_child_count, "The REST tree of {$viewer} has another viewer's child count." );
+				}
+			}
+		}
+	}
+
+	/**
 	 * The same with the opt-in legacy comment query.
 	 */
 	public function test_legacy_single_page_tree_is_per_viewer_with_moderation() {

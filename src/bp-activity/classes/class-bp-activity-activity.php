@@ -36,14 +36,16 @@ class BP_Activity_Activity {
 	 * Bump it whenever the shape of the cached tree changes, so trees cached by an older
 	 * builder are rebuilt instead of served.
 	 *
-	 * The cached value is `array( 'tree_version' => N, 'trees' => array( variant => array(
-	 * 'tree' => tree, 'order' => comment IDs in fetch order ) ) )`, one tree per variant, see
+	 * The cached value is `array( 'tree_version' => N, 'stamp' => thread stamp, 'trees' =>
+	 * array( variant => array( 'tree' => tree, 'order' => comment IDs in fetch order,
+	 * 'counts_shared' => bool ) ) )`, one tree per variant, see
 	 * bb_get_comment_tree_cache_variant(). The tree holds the comments every viewer may see,
-	 * see bb_filter_comment_tree_for_viewer().
+	 * see bb_filter_comment_tree_for_viewer(). A tree cached under a comment ID (the replies of
+	 * one comment) also has the `root_stamp` of its thread, see bb_get_comment_thread_stamp().
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 */
-	const COMMENT_TREE_CACHE_VERSION = 4;
+	const COMMENT_TREE_CACHE_VERSION = 5;
 
 	/**
 	 * Most comments kept in the loaded-comments list of a request, see bb_get_loaded_comment_ids().
@@ -86,6 +88,23 @@ class BP_Activity_Activity {
 	 * @var bool
 	 */
 	protected static $bb_building_shared_tree = false;
+
+	/**
+	 * Child counts of comments counted for the current viewer in this request, when counts
+	 * are not the same for every viewer (see bb_comment_counts_are_shared()).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array User ID => array( comment ID => counts ).
+	 */
+	protected static $bb_viewer_children_counts = array();
+
+	/**
+	 * Comments whose child counts were already looked up in bulk for a viewer in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array User ID => array( comment ID => true ).
+	 */
+	protected static $bb_viewer_children_count_primed = array();
 
 	/** Properties ************************************************************/
 
@@ -1899,7 +1918,8 @@ class BP_Activity_Activity {
 				isset( $cached['trees'] ) &&
 				is_array( $cached['trees'] ) &&
 				isset( $cached['trees'][ $tree_variant ]['tree'], $cached['trees'][ $tree_variant ]['order'] ) &&
-				is_array( $cached['trees'][ $tree_variant ]['order'] )
+				is_array( $cached['trees'][ $tree_variant ]['order'] ) &&
+				self::bb_is_comment_tree_entry_current( $cached, $activity_id, $top_level_parent_id )
 			) ? $cached['trees'][ $tree_variant ] : array();
 
 			$comments   = ! empty( $cached_tree ) ? $cached_tree['tree'] : array();
@@ -2130,28 +2150,38 @@ class BP_Activity_Activity {
 				// Keep the trees of the other variants: they share the activity's cache key, so
 				// every existing `wp_cache_delete( $activity_id, 'bp_activity_comments' )`
 				// clears them all.
-				$cached = wp_cache_get( $activity_id, 'bp_activity_comments' );
-				$trees  = (
+				// A tree under a comment ID is tied to the current stamp of its thread, so a
+				// change anywhere in the thread (which clears the thread's entry) retires it.
+				$root_stamp = (int) $activity_id !== (int) $top_level_parent_id ? self::bb_get_comment_thread_stamp( $top_level_parent_id, true ) : '';
+
+				$cached  = wp_cache_get( $activity_id, 'bp_activity_comments' );
+				$current = (
 					is_array( $cached ) &&
 					isset( $cached['tree_version'] ) &&
 					self::COMMENT_TREE_CACHE_VERSION === $cached['tree_version'] &&
 					isset( $cached['trees'] ) &&
-					is_array( $cached['trees'] )
-				) ? $cached['trees'] : array();
+					is_array( $cached['trees'] ) &&
+					self::bb_is_comment_tree_entry_current( $cached, $activity_id, $top_level_parent_id )
+				);
+				$entry   = $current ? $cached : array( 'trees' => array() );
 
-				$trees[ $tree_variant ] = array(
-					'tree'  => $cache_value,
-					'order' => $tree_order,
+				$entry['tree_version'] = self::COMMENT_TREE_CACHE_VERSION;
+				if ( empty( $entry['stamp'] ) ) {
+					$entry['stamp'] = self::bb_new_comment_thread_stamp();
+				}
+				if ( '' !== $root_stamp ) {
+					$entry['root_stamp'] = $root_stamp;
+				}
+
+				// Child counts in the tree are the builder's: only the same for every viewer
+				// when the counts are.
+				$entry['trees'][ $tree_variant ] = array(
+					'tree'          => $cache_value,
+					'order'         => $tree_order,
+					'counts_shared' => ! $with_child_counts || self::bb_comment_counts_are_shared( $top_level_parent_id ),
 				);
 
-				wp_cache_set(
-					$activity_id,
-					array(
-						'tree_version' => self::COMMENT_TREE_CACHE_VERSION,
-						'trees'        => $trees,
-					),
-					'bp_activity_comments'
-				);
+				wp_cache_set( $activity_id, $entry, 'bp_activity_comments' );
 
 				// The tree is built and cached with the comments every viewer may see. Take out
 				// the ones this viewer must not see, as the query does for an uncached tree.
@@ -2169,9 +2199,160 @@ class BP_Activity_Activity {
 			$comments = self::bb_refresh_comment_tree_viewer_fields( $comments );
 
 			self::bb_register_loaded_comments( $comments, $top_level_parent_id );
+
+			// Child counts read for this viewer when they are not the ones in the cached tree.
+			if (
+				$with_child_counts &&
+				(
+					empty( $cached_tree['counts_shared'] ) ||
+					! self::bb_comment_counts_are_shared( $top_level_parent_id )
+				)
+			) {
+				$comments = self::bb_refresh_comment_tree_child_counts( $comments, $spam, $top_level_parent_id );
+			}
 		}
 
 		return $comments;
+	}
+
+	/**
+	 * Count the children of every comment of a tree again, for the current viewer.
+	 *
+	 * The comments are copied, so the cached tree is not changed.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array  $comments            Comment tree.
+	 * @param string $spam                Spam status of the request.
+	 * @param int    $top_level_parent_id ID of the root activity of the comments.
+	 *
+	 * @return array
+	 */
+	protected static function bb_refresh_comment_tree_child_counts( $comments, $spam, $top_level_parent_id ) {
+		$copy = self::bb_copy_comment_tree( $comments );
+		if ( empty( $copy ) ) {
+			return $comments;
+		}
+
+		self::bb_register_loaded_comments( $copy, $top_level_parent_id );
+
+		$nodes = array();
+		self::bb_flatten_comment_tree( $copy, $nodes );
+		foreach ( $nodes as $node ) {
+			$comments_count = self::bb_get_all_activity_comment_children_count(
+				array(
+					'spam'     => $spam,
+					'activity' => $node,
+				)
+			);
+			if ( ! empty( $comments_count ) ) {
+				$node->all_child_count = $comments_count['all_child_count'];
+				$node->top_level_count = $comments_count['top_level_count'];
+			}
+		}
+
+		return $copy;
+	}
+
+	/**
+	 * Copy a comment tree, node by node.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $comments Comment tree.
+	 *
+	 * @return array
+	 */
+	protected static function bb_copy_comment_tree( $comments ) {
+		$copy = array();
+		foreach ( (array) $comments as $key => $comment ) {
+			if ( ! is_object( $comment ) ) {
+				continue;
+			}
+
+			$node           = clone $comment;
+			$node->children = ! empty( $comment->children ) ? self::bb_copy_comment_tree( $comment->children ) : array();
+			$copy[ $key ]   = $node;
+		}
+
+		return $copy;
+	}
+
+	/**
+	 * Whether a cached tree entry may still be served.
+	 *
+	 * A tree cached under the root activity is cleared with it whenever a comment of the
+	 * thread changes. A tree cached under a comment (the replies of that comment, which the
+	 * REST API reads for each comment) is not: it is only served while its `root_stamp` is
+	 * the stamp of the root activity's entry, which every change of the thread clears.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $entry               Cached entry.
+	 * @param int   $activity_id         Activity or comment ID the entry is cached under.
+	 * @param int   $top_level_parent_id ID of the root activity.
+	 *
+	 * @return bool
+	 */
+	protected static function bb_is_comment_tree_entry_current( $entry, $activity_id, $top_level_parent_id ) {
+		if ( (int) $activity_id === (int) $top_level_parent_id || empty( $top_level_parent_id ) ) {
+			return true;
+		}
+
+		$stamp = self::bb_get_comment_thread_stamp( $top_level_parent_id, false );
+
+		return '' !== $stamp && isset( $entry['root_stamp'] ) && $stamp === $entry['root_stamp'];
+	}
+
+	/**
+	 * Get the stamp of a thread: a value kept in the root activity's tree entry.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int  $root_id ID of the root activity.
+	 * @param bool $create  Whether to write a new entry with a stamp when there is none.
+	 *
+	 * @return string Stamp, or an empty string.
+	 */
+	protected static function bb_get_comment_thread_stamp( $root_id, $create ) {
+		$entry = wp_cache_get( (int) $root_id, 'bp_activity_comments' );
+
+		if (
+			is_array( $entry ) &&
+			isset( $entry['tree_version'], $entry['stamp'] ) &&
+			self::COMMENT_TREE_CACHE_VERSION === $entry['tree_version'] &&
+			'' !== (string) $entry['stamp']
+		) {
+			return (string) $entry['stamp'];
+		}
+
+		if ( ! $create ) {
+			return '';
+		}
+
+		$stamp = self::bb_new_comment_thread_stamp();
+		wp_cache_set(
+			(int) $root_id,
+			array(
+				'tree_version' => self::COMMENT_TREE_CACHE_VERSION,
+				'stamp'        => $stamp,
+				'trees'        => array(),
+			),
+			'bp_activity_comments'
+		);
+
+		return $stamp;
+	}
+
+	/**
+	 * Get a new thread stamp.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return string
+	 */
+	protected static function bb_new_comment_thread_stamp() {
+		return md5( uniqid( '', true ) . wp_rand() );
 	}
 
 	/**
@@ -2505,6 +2686,9 @@ class BP_Activity_Activity {
 			self::$bb_loaded_comments[ $root_id ][ $node_id ] = $node;
 			self::$bb_loaded_comment_roots[ $node_id ]        = $root_id;
 			unset( self::$bb_children_count_primed[ $node_id ] );
+			foreach ( array_keys( self::$bb_viewer_children_count_primed ) as $viewer ) {
+				unset( self::$bb_viewer_children_count_primed[ $viewer ][ $node_id ] );
+			}
 		}
 	}
 
@@ -2540,6 +2724,66 @@ class BP_Activity_Activity {
 		self::$bb_loaded_comments       = array();
 		self::$bb_loaded_comment_roots  = array();
 		self::$bb_children_count_primed = array();
+		self::bb_reset_viewer_children_counts();
+	}
+
+	/**
+	 * Forget the child counts counted for viewers in this request.
+	 *
+	 * It runs when comments are loaded again, saved or deleted, and when a moderation
+	 * record changes (see BP_Core_Suspend::bb_reset_request_suspended_content()).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	public static function bb_reset_viewer_children_counts() {
+		self::$bb_viewer_children_counts       = array();
+		self::$bb_viewer_children_count_primed = array();
+	}
+
+	/**
+	 * Get the root activity whose comments a child count reads.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param object $activity Activity or activity comment.
+	 *
+	 * @return int
+	 */
+	protected static function bb_get_count_root_id( $activity ) {
+		if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+			return (int) $activity->item_id;
+		}
+
+		return isset( $activity->id ) ? (int) $activity->id : 0;
+	}
+
+	/**
+	 * Whether the comment counts of a thread are the same for every viewer.
+	 *
+	 * Child counts are cached for every viewer (`bp_activity_comment_count_<id>`). With the
+	 * Moderation component, the count query leaves out, for the current viewer, the comments
+	 * of members they blocked or are blocked by; such counts must not be cached for others,
+	 * nor served from what another viewer counted.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $root_id ID of the root activity of the comments.
+	 *
+	 * @return bool
+	 */
+	public static function bb_comment_counts_are_shared( $root_id ) {
+		/**
+		 * Filters whether the comment counts of a thread are the same for every viewer.
+		 *
+		 * Return false when the count query gives the current viewer counts another viewer
+		 * may not get. The counts are then counted for this viewer and kept for the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $shared  Whether the counts are the same for every viewer.
+		 * @param int  $root_id ID of the root activity of the comments.
+		 */
+		return (bool) apply_filters( 'bb_activity_comment_counts_are_shared', true, (int) $root_id );
 	}
 
 	/**
@@ -3361,7 +3605,27 @@ class BP_Activity_Activity {
 		$use_cache   = isset( $args['spam'] ) && 'ham_only' === $args['spam'];
 		$cache_group = 'bp_activity_comment_count_' . $comment_id;
 
-		if ( $use_cache ) {
+		// The counts can differ per viewer (with the Moderation component, the members they
+		// blocked or are blocked by). Such counts are kept for this viewer and request only.
+		$shared = $use_cache && self::bb_comment_counts_are_shared( self::bb_get_count_root_id( $activity ) );
+		$viewer = get_current_user_id();
+
+		if ( $use_cache && ! $shared ) {
+			if ( ! isset( self::$bb_viewer_children_counts[ $viewer ][ (int) $comment_id ] ) ) {
+				self::bb_prime_loaded_comment_children_counts( $comment_id, false );
+			}
+
+			if ( isset( self::$bb_viewer_children_counts[ $viewer ][ (int) $comment_id ] ) ) {
+				$counted = self::$bb_viewer_children_counts[ $viewer ][ (int) $comment_id ];
+
+				return array(
+					'all_child_count' => isset( $counted['all_child_count'] ) ? intval( $counted['all_child_count'] ) : 0,
+					'top_level_count' => isset( $counted['top_level_count'] ) ? intval( $counted['top_level_count'] ) : 0,
+				);
+			}
+		}
+
+		if ( $shared ) {
 			$cached = wp_cache_get( $cache_group, 'bp_activity_comments' );
 
 			// A comment loaded with others in this request: count all of them in one query.
@@ -3433,8 +3697,10 @@ class BP_Activity_Activity {
 		$all_child_count = isset( $counts['all_child_count'] ) ? intval( $counts['all_child_count'] ) : 0;
 		$top_level_count = isset( $counts['top_level_count'] ) ? intval( $counts['top_level_count'] ) : 0;
 
-		if ( $use_cache ) {
+		if ( $shared ) {
 			wp_cache_set( $cache_group, $counts, 'bp_activity_comments' );
+		} elseif ( $use_cache ) {
+			self::$bb_viewer_children_counts[ $viewer ][ (int) $comment_id ] = $counts;
 		}
 
 		return array(
@@ -3501,18 +3767,32 @@ class BP_Activity_Activity {
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
-	 * @param int $comment_id Comment ID.
+	 * When the counts are not the same for every viewer (`$shared` false), they are counted
+	 * the same way for the current viewer and kept for this viewer and request only.
+	 *
+	 * @param int  $comment_id Comment ID.
+	 * @param bool $shared     Optional. Whether the counts are cached for every viewer. Default true.
 	 *
 	 * @return bool True when the counts of the comments loaded with `$comment_id` were looked up.
 	 */
-	protected static function bb_prime_loaded_comment_children_counts( $comment_id ) {
+	protected static function bb_prime_loaded_comment_children_counts( $comment_id, $shared = true ) {
 		global $wpdb;
 
 		$comment_id = (int) $comment_id;
+		$viewer     = get_current_user_id();
+
+		if ( $shared ) {
+			$primed = &self::$bb_children_count_primed;
+		} else {
+			if ( ! isset( self::$bb_viewer_children_count_primed[ $viewer ] ) ) {
+				self::$bb_viewer_children_count_primed[ $viewer ] = array();
+			}
+			$primed = &self::$bb_viewer_children_count_primed[ $viewer ];
+		}
 
 		if (
 			empty( self::$bb_loaded_comment_roots[ $comment_id ] ) ||
-			isset( self::$bb_children_count_primed[ $comment_id ] )
+			isset( $primed[ $comment_id ] )
 		) {
 			return false;
 		}
@@ -3521,11 +3801,11 @@ class BP_Activity_Activity {
 
 		$targets = array();
 		foreach ( $loaded as $id => $comment ) {
-			if ( isset( self::$bb_children_count_primed[ $id ] ) ) {
+			if ( isset( $primed[ $id ] ) ) {
 				continue;
 			}
 
-			self::$bb_children_count_primed[ $id ] = true;
+			$primed[ $id ] = true;
 
 			if ( empty( $comment->mptt_left ) || empty( $comment->mptt_right ) ) {
 				continue;
@@ -3539,15 +3819,23 @@ class BP_Activity_Activity {
 		}
 
 		// Leave the counts that are cached already.
-		$cache_keys = array();
-		foreach ( array_keys( $targets ) as $id ) {
-			$cache_keys[ $id ] = 'bp_activity_comment_count_' . $id;
-		}
+		if ( $shared ) {
+			$cache_keys = array();
+			foreach ( array_keys( $targets ) as $id ) {
+				$cache_keys[ $id ] = 'bp_activity_comment_count_' . $id;
+			}
 
-		$cached = wp_cache_get_multiple( array_values( $cache_keys ), 'bp_activity_comments' );
-		foreach ( $cache_keys as $id => $cache_key ) {
-			if ( isset( $cached[ $cache_key ] ) && false !== $cached[ $cache_key ] ) {
-				unset( $targets[ $id ] );
+			$cached = wp_cache_get_multiple( array_values( $cache_keys ), 'bp_activity_comments' );
+			foreach ( $cache_keys as $id => $cache_key ) {
+				if ( isset( $cached[ $cache_key ] ) && false !== $cached[ $cache_key ] ) {
+					unset( $targets[ $id ] );
+				}
+			}
+		} else {
+			foreach ( array_keys( $targets ) as $id ) {
+				if ( isset( self::$bb_viewer_children_counts[ $viewer ][ (int) $id ] ) ) {
+					unset( $targets[ $id ] );
+				}
 			}
 		}
 
@@ -3625,14 +3913,16 @@ class BP_Activity_Activity {
 					}
 				}
 
-				wp_cache_set(
-					'bp_activity_comment_count_' . $id,
-					array(
-						'all_child_count' => $all_child_count,
-						'top_level_count' => $top_level_count,
-					),
-					'bp_activity_comments'
+				$counted = array(
+					'all_child_count' => $all_child_count,
+					'top_level_count' => $top_level_count,
 				);
+
+				if ( $shared ) {
+					wp_cache_set( 'bp_activity_comment_count_' . $id, $counted, 'bp_activity_comments' );
+				} else {
+					self::$bb_viewer_children_counts[ $viewer ][ (int) $id ] = $counted;
+				}
 			}
 		}
 

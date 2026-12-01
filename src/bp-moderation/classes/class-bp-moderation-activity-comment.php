@@ -24,6 +24,22 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	public static $moderation_type = 'activity_comment';
 
 	/**
+	 * Whether each viewer blocked a member, read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var bool[] User ID => bool.
+	 */
+	protected static $bb_viewer_blocks = array();
+
+	/**
+	 * Whether each viewer sees every comment of a thread, read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array User ID => array( root activity ID => bool ).
+	 */
+	protected static $bb_viewer_sees_all = array();
+
+	/**
 	 * BP_Moderation_Activity_Comment constructor.
 	 *
 	 * @since BuddyBoss 1.5.6
@@ -34,6 +50,14 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 		$this->item_type                              = self::$moderation_type;
 
 		add_filter( 'bp_moderation_content_types', array( $this, 'add_content_types' ) );
+
+		// Comment counts the same for every viewer, also when this class adds no filter (bypass).
+		add_filter( 'bb_activity_comment_counts_are_shared', array( $this, 'bb_comment_counts_are_shared' ), 10, 2 );
+
+		// Block relations and suspensions read for viewers in this request.
+		foreach ( array( 'bp_moderation_after_save', 'bb_moderation_after_delete', 'bb_suspend_before_add_suspend', 'bb_suspend_before_remove_suspend', 'suspend_after_delete' ) as $hook ) {
+			add_action( $hook, array( __CLASS__, 'bb_reset_viewer_states' ) );
+		}
 
 		/**
 		 * Moderation code should not add for WordPress backend or IF Bypass argument passed for admin
@@ -650,11 +674,8 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 			return $hidden_ids;
 		}
 
-		if ( ! empty( $top_level_parent_id ) && ! $this->bb_viewer_has_block_relations() ) {
-			$activity = $this->bb_get_moderated_activity( $top_level_parent_id );
-			if ( empty( $activity->user_id ) || ! bp_moderation_is_user_suspended( $activity->user_id ) ) {
-				return $hidden_ids;
-			}
+		if ( ! empty( $top_level_parent_id ) && $this->bb_viewer_sees_every_comment( $top_level_parent_id ) ) {
+			return $hidden_ids;
 		}
 
 		$where_conditions = BP_Suspend_Activity_Comment::bb_get_where_conditions_list( $where_sql );
@@ -692,12 +713,88 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 			return false;
 		}
 
-		$bp = buddypress();
+		if ( ! isset( self::$bb_viewer_blocks[ $user_id ] ) ) {
+			$bp = buddypress();
 
-		// Any block report by the viewer, whatever its state, counts.
-		$blocked = $wpdb->get_var( $wpdb->prepare( "SELECT m.id FROM {$bp->moderation->table_name_reports} m INNER JOIN {$bp->moderation->table_name} s ON s.id = m.moderation_id WHERE s.item_type = %s AND m.user_id = %d AND m.user_report = 0 LIMIT 1", BP_Moderation_Members::$moderation_type, $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// Any block report by the viewer, whatever its state, counts.
+			$blocked = $wpdb->get_var( $wpdb->prepare( "SELECT m.id FROM {$bp->moderation->table_name_reports} m INNER JOIN {$bp->moderation->table_name} s ON s.id = m.moderation_id WHERE s.item_type = %s AND m.user_id = %d AND m.user_report = 0 LIMIT 1", BP_Moderation_Members::$moderation_type, $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return ! empty( $blocked );
+			self::$bb_viewer_blocks[ $user_id ] = ! empty( $blocked );
+		}
+
+		return self::$bb_viewer_blocks[ $user_id ];
+	}
+
+	/**
+	 * Whether the moderation filters remove no comment of a thread for the current viewer.
+	 *
+	 * True when the viewer blocked no member and is blocked by none, and the root activity's
+	 * author is not suspended: every other check on a comment, its parent or its top-level
+	 * comment is a block check (see bb_is_blocked_activity_comment_ids()).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $root_id ID of the root activity.
+	 *
+	 * @return bool
+	 */
+	protected function bb_viewer_sees_every_comment( $root_id ) {
+		$root_id = (int) $root_id;
+		$user_id = get_current_user_id();
+
+		if ( ! isset( self::$bb_viewer_sees_all[ $user_id ][ $root_id ] ) ) {
+			$sees_all = ! $this->bb_viewer_has_block_relations();
+			if ( $sees_all ) {
+				$activity = $this->bb_get_moderated_activity( $root_id );
+				$sees_all = empty( $activity->user_id ) || ! bp_moderation_is_user_suspended( $activity->user_id );
+			}
+
+			self::$bb_viewer_sees_all[ $user_id ][ $root_id ] = $sees_all;
+		}
+
+		return self::$bb_viewer_sees_all[ $user_id ][ $root_id ];
+	}
+
+	/**
+	 * Whether the comment counts of a thread are the same for every viewer.
+	 *
+	 * The count query leaves out the comments of members the viewer blocked or is blocked
+	 * by (bb_update_where_sql()). Counts are therefore only cached for every viewer when this
+	 * viewer sees every comment of the thread, so the cached counts are the counts without
+	 * those conditions, which are the counts of every other such viewer. Without this class'
+	 * filters (an administrator bypassing moderation) the counts also hold suspended content,
+	 * so they are not shared either.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $shared  Whether the counts are the same for every viewer.
+	 * @param int  $root_id ID of the root activity.
+	 *
+	 * @return bool
+	 */
+	public function bb_comment_counts_are_shared( $shared, $root_id ) {
+		if ( ! $shared ) {
+			return $shared;
+		}
+
+		if (
+			! has_filter( 'bb_activity_comments_count_get_where_conditions' ) ||
+			false === has_filter( 'bb_suspend_activity_comment_count_get_where_conditions', array( $this, 'bb_update_where_sql' ) )
+		) {
+			return false;
+		}
+
+		return $this->bb_viewer_sees_every_comment( $root_id );
+	}
+
+	/**
+	 * Forget the block relations and suspensions read for viewers in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	public static function bb_reset_viewer_states() {
+		self::$bb_viewer_blocks   = array();
+		self::$bb_viewer_sees_all = array();
 	}
 
 	/**

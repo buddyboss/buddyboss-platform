@@ -705,6 +705,10 @@ class BP_Core_Suspend {
 		if ( class_exists( 'BP_Moderation' ) && method_exists( 'BP_Moderation', 'bb_reset_reported_in_request' ) ) {
 			BP_Moderation::bb_reset_reported_in_request();
 		}
+
+		if ( class_exists( 'BP_Activity_Activity' ) && method_exists( 'BP_Activity_Activity', 'bb_reset_viewer_children_counts' ) ) {
+			BP_Activity_Activity::bb_reset_viewer_children_counts();
+		}
 	}
 
 	/**
