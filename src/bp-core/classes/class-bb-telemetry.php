@@ -663,10 +663,14 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 
 			/*
 			 * Whether API caching is on for at least one component, as '1' or '0'.
-			 * Read the way the cache itself reads it: the BuddyBoss App group, else
-			 * the default group, and a switch nobody saved counts as on.
+			 * '0' when the cache is not running on this site at all: it only starts when
+			 * the API caching must-use plugin loads it (`rest_cache_loaded`). Otherwise the
+			 * settings are read the way the cache reads them, from the BuddyBoss root site:
+			 * the BuddyBoss App group, else the default group, and a switch nobody saved
+			 * counts as on.
 			 */
-			$bb_api_cache_settings = get_option( '_bb_performance_settings', array() );
+			$bb_api_cache_running  = (bool) did_action( 'rest_cache_loaded' );
+			$bb_api_cache_settings = $bb_api_cache_running ? bp_get_option( '_bb_performance_settings', array() ) : array();
 			$bb_api_cache_settings = is_array( $bb_api_cache_settings ) ? $bb_api_cache_settings : array();
 			$bb_api_cache_group    = array();
 			if ( ! empty( $bb_api_cache_settings['buddyboss-app'] ) && is_array( $bb_api_cache_settings['buddyboss-app'] ) ) {
@@ -676,7 +680,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			}
 
 			$bb_api_cache_enabled = '0';
-			if ( ! isset( $bb_api_cache_group['cache_component'] ) || ! empty( $bb_api_cache_group['cache_component'] ) ) {
+			if ( $bb_api_cache_running && ( ! isset( $bb_api_cache_group['cache_component'] ) || ! empty( $bb_api_cache_group['cache_component'] ) ) ) {
 				$bb_api_cache_switches = array(
 					'cache_bb_activity_feeds',
 					'cache_bb_members',
@@ -696,7 +700,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				}
 			}
 			$bb_telemetry_data['bb_api_cache_enabled'] = $bb_api_cache_enabled;
-			unset( $bb_api_cache_settings, $bb_api_cache_group, $bb_api_cache_enabled, $bb_api_cache_switches, $bb_api_cache_switch );
+			unset( $bb_api_cache_running, $bb_api_cache_settings, $bb_api_cache_group, $bb_api_cache_enabled, $bb_api_cache_switches, $bb_api_cache_switch );
 
 			if (
 				function_exists( 'bb_topics_manager_instance' ) &&
@@ -912,6 +916,17 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'bp-enable-profile-search'                => false,
 				'bb_rl_enabled'                           => false,
 				'bb_rl_onboarding_completed'              => false,
+				// Forums defaults, for sites where Forums is off and bbp_get_default_options() is not loaded.
+				'_bbp_enable_favorites'                   => 1,
+				'_bbp_enable_subscriptions'               => 1,
+				'_bbp_allow_topic_tags'                   => 1,
+				'_bbp_allow_threaded_replies'             => 1,
+				'_bbp_thread_replies_depth'               => 6,
+				'_bbp_allow_anonymous'                    => 0,
+				'_bbp_forums_per_page'                    => 15,
+				'_bbp_topics_per_page'                    => 15,
+				'_bbp_replies_per_page'                   => 15,
+				'_bbp_enable_group_forums'                => 1,
 			);
 
 			// Registered defaults win over the list above.
@@ -950,8 +965,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		 * count — and it is a plain option, so it is always available without a
 		 * network call. Richer plan detail (product name, activation counts) comes
 		 * from the locally cached licence-details transient. When that cache is empty
-		 * on an activated site it is refreshed here, with the call the licence screen
-		 * makes; if that fails the detail is reported as empty strings.
+		 * on an activated site it is refreshed here during the scheduled (cron)
+		 * report, with the call the licence screen makes. When the detail is still
+		 * not available it is reported as empty strings.
 		 *
 		 * The raw licence key is only included in `complete` mode. In `anonymous`
 		 * mode the plan and status are still reported, but nothing that ties the
@@ -1000,10 +1016,14 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * The plan detail cache is only filled when an admin opens the licence
 			 * screen, and it lasts 12 hours. Fill it here when it is empty, so the
 			 * weekly report still carries the product, status and activation counts.
+			 * Only in the scheduled (cron) report: the sends made during an admin
+			 * request (opt-in save, setup wizard, onboarding) use the cache as it is,
+			 * so a slow licence server never holds up an admin page.
 			 * A lookup that failed is not tried again for 12 hours, so an unreachable
 			 * licence server cannot slow down every send.
 			 */
 			if (
+				wp_doing_cron() &&
 				'' !== $platform_key &&
 				! empty( $platform_id ) &&
 				! get_site_transient( 'bb_telemetry_license_refresh_failed' ) &&

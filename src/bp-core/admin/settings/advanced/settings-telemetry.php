@@ -48,7 +48,7 @@ function bb_advanced_register_telemetry_fields() {
 				'label'             => '',
 				'type'              => 'notice',
 				'notice_type'       => 'info',
-				'description'       => __( 'Telemetry is on for this site because it uses a licensed BuddyBoss product. It sends BuddyBoss your site and server details, installed plugins and themes, BuddyBoss settings, license details and the admin email address, and no member content or member personal data.', 'buddyboss' ),
+				'description'       => __( 'Telemetry is always on for sites with a licensed BuddyBoss product: it sends BuddyBoss your site and server details, installed plugins and themes, BuddyBoss settings, license details and the admin email address, but no member content or other personal data.', 'buddyboss' ),
 				'sanitize_callback' => '__return_empty_string',
 				'order'             => 10,
 			)
