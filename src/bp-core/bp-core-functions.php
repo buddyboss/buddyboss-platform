@@ -4983,6 +4983,7 @@ function bp_core_get_group_avatar( $legacy_user_avatar_name, $legacy_group_avata
  * @return array Parsed URL data.
  * @since BuddyBoss 1.3.2
  * @since BuddyBoss 3.8.0 Skips avatar images when collecting the page images.
+ * @since BuddyBoss [BBVERSION] Retries with the fallback user agent and skips non-200 responses.
  */
 function bp_core_parse_url( $url ) {
 
@@ -5089,7 +5090,20 @@ function bp_core_parse_url( $url ) {
 
 		// safely get URL and response body.
 		$response = wp_safe_remote_get( $url, $args );
-		$body     = wp_remote_retrieve_body( $response );
+
+		// Some firewalls block or challenge the default user agent, so retry once with the fallback user agent.
+		$fallback_user_agent = bb_get_url_preview_fallback_user_agent();
+		if (
+			( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) &&
+			! empty( $fallback_user_agent ) &&
+			$fallback_user_agent !== $args['user-agent']
+		) {
+			$args['user-agent'] = $fallback_user_agent;
+			$response           = wp_safe_remote_get( $url, $args );
+		}
+
+		// Do not parse a bot check or error page as the preview.
+		$body = 200 === wp_remote_retrieve_response_code( $response ) ? wp_remote_retrieve_body( $response ) : '';
 
 		// if response is not empty.
 		if ( ! is_wp_error( $body ) && ! empty( $body ) ) {
@@ -12725,4 +12739,27 @@ function bb_get_url_preview_user_agent() {
 	 * @param string $user_agent User agent string.
 	 */
 	return apply_filters( 'bb_url_preview_user_agent', $user_agent );
+}
+
+/**
+ * Get the fallback user agent string used to retry a URL preview HTTP request.
+ *
+ * Some firewalls (e.g. SiteGround's anti-bot) block or challenge the default
+ * user agent, so a failed or non-200 preview fetch is retried once with this one.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string User agent string.
+ */
+function bb_get_url_preview_fallback_user_agent() {
+	$user_agent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:71.0) Gecko/20100101 Firefox/71.0';
+
+	/**
+	 * Filters the fallback user agent string used to retry URL preview HTTP requests.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $user_agent User agent string.
+	 */
+	return apply_filters( 'bb_url_preview_fallback_user_agent', $user_agent );
 }
