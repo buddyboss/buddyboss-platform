@@ -260,9 +260,19 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				array_filter(
 					wp_parse_id_list( $args['media_ids'] ),
 					function ( $media_id ) {
+						$media = new BP_Media( $media_id );
+
+						// The uploader keeps their own message, forum or comment attachment, as in a single GET.
+						if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
+							return true;
+						}
+
 						$access = bb_media_user_can_access( $media_id, 'photo' );
-						$media  = new BP_Media( $media_id );
-						return ! empty( $access['can_view'] ) && $this->bb_rest_viewer_can_access_item_group( $media->group_id );
+
+						// Single-item rule as well, so forum attachments follow the forums endpoint rule here too.
+						return ! empty( $access['can_view'] )
+							&& $this->bb_rest_viewer_can_access_item_group( $media->group_id )
+							&& ! $this->bb_rest_is_item_restricted( $media );
 					}
 				)
 			);
@@ -457,7 +467,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			true === $retval
 			&& 'public' !== $media->privacy
 			&& ! bp_current_user_can( 'bp_moderate' )
-			&& true === $this->bp_rest_check_privacy_restriction( $media )
+			&& true === $this->bb_rest_is_item_restricted( $media )
 		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
@@ -1415,6 +1425,179 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		return (bool) groups_is_user_member( bp_loggedin_user_id(), $group_id );
+	}
+
+	/**
+	 * Whether the current viewer is blocked from a single media item.
+	 *
+	 * The legacy bp_rest_check_privacy_restriction() only knows onlyme, loggedin, grouponly and friends. Message, forum
+	 * and comment attachments follow the site's per-item rule (bb_media_user_can_access()), the media item's group (comment
+	 * uploads take the post's privacy, and group posts are stored as public) and, for forum attachments, the forums
+	 * endpoint rule. The uploader keeps access to their own attachment, as in their own lists.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool True when the current viewer may not see the media item.
+	 */
+	public function bb_rest_is_item_restricted( $media ) {
+		if ( 'public' === $media->privacy || bp_current_user_can( 'bp_moderate' ) ) {
+			return false;
+		}
+
+		if ( true === $this->bp_rest_check_privacy_restriction( $media ) ) {
+			return true;
+		}
+
+		if ( ! in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true ) ) {
+			return false;
+		}
+
+		if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
+			return false;
+		}
+
+		if ( ! $this->bb_rest_viewer_can_access_item_group( $this->bb_rest_get_item_group_id( $media ) ) || ! function_exists( 'bb_media_user_can_access' ) ) {
+			return true;
+		}
+
+		// BP_Media objects built from an ID don't carry the type, so tell videos apart by their attachment.
+		$is_video = isset( $media->type ) ? 'video' === $media->type : ( ! empty( $media->attachment_id ) && wp_attachment_is( 'video', $media->attachment_id ) );
+		$access   = bb_media_user_can_access( $media->id, $is_video ? 'video' : 'photo' );
+
+		if ( empty( $access['can_view'] ) ) {
+			return true;
+		}
+
+		if ( 'forums' === $media->privacy ) {
+			// The forum of the post in any status, so moderators keep access to held items, as on the website.
+			if ( function_exists( 'bb_media_get_item_forum_id' ) ) {
+				$forum_id = bb_media_get_item_forum_id( $media->id, $is_video ? 'video' : 'photo' );
+			} else {
+				$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
+				$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
+			}
+
+			return ! $this->bb_rest_viewer_can_read_item_forum( $forum_id );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the current viewer uploaded a message, forum or comment media item.
+	 *
+	 * The uploader keeps access to their own attachment, as in their own lists, also after leaving its group.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool
+	 */
+	protected function bb_rest_viewer_is_item_uploader( $media ) {
+		return in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true )
+			&& is_user_logged_in()
+			&& bp_loggedin_user_id() === (int) $media->user_id;
+	}
+
+	/**
+	 * Group a media item belongs to, for the private group check.
+	 *
+	 * A comment attachment takes the group of the post it was added to, so a stored group_id of 0 can't make it pass.
+	 * Falls back to the stored group_id when the post is not a group post or can't be found.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return int
+	 */
+	protected function bb_rest_get_item_group_id( $media ) {
+		$group_id = (int) $media->group_id;
+
+		if (
+			'comment' !== $media->privacy ||
+			empty( $media->activity_id ) ||
+			! bp_is_active( 'activity' ) ||
+			! function_exists( 'bb_get_activity_hierarchy' )
+		) {
+			return $group_id;
+		}
+
+		// The last entry is the top-level post of the comment thread.
+		$hierarchy = bb_get_activity_hierarchy( $media->activity_id );
+		$root      = ! empty( $hierarchy ) ? end( $hierarchy ) : array();
+
+		if ( empty( $root['id'] ) ) {
+			return $group_id;
+		}
+
+		$activity = new BP_Activity_Activity( (int) $root['id'] );
+
+		if ( ! empty( $activity->id ) && 'groups' === $activity->component && ! empty( $activity->item_id ) ) {
+			return (int) $activity->item_id;
+		}
+
+		return $group_id;
+	}
+
+	/**
+	 * Whether the current viewer may read the forum an attachment was posted in.
+	 *
+	 * Uses the Platform rule bb_forums_user_can_read_forum() when it exists, the same rule the website applies to forum
+	 * files, and otherwise the forums endpoint rule. Not bbp_user_can_view_forum(), which allows hidden and private
+	 * forums outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside
+	 * private and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum
+	 * outside a group, read_hidden_forums. An attachment whose forum can't be found is refused.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $forum_id Forum ID.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_viewer_can_read_item_forum( $forum_id ) {
+		$forum_id = (int) $forum_id;
+
+		if ( bp_current_user_can( 'bp_moderate' ) ) {
+			return true;
+		}
+
+		if ( empty( $forum_id ) || ! bp_is_active( 'forums' ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'bb_forums_user_can_read_forum' ) ) {
+			return bb_forums_user_can_read_forum( $forum_id, bp_loggedin_user_id() );
+		}
+
+		if (
+			! class_exists( 'BP_REST_Forums_Endpoint' ) ||
+			! method_exists( 'BP_REST_Forums_Endpoint', 'bb_rest_member_can_read_forum' )
+		) {
+			return false;
+		}
+
+		$forum = get_post( $forum_id );
+
+		if ( empty( $forum ) || bbp_get_forum_post_type() !== $forum->post_type ) {
+			return false;
+		}
+
+		$forum_endpoint = new BP_REST_Forums_Endpoint();
+
+		if ( ! is_user_logged_in() ) {
+			return bbp_get_public_status_id() === $forum->post_status
+				&& ! bbp_is_forum_private( $forum->ID )
+				&& ! bbp_is_forum_hidden( $forum->ID )
+				&& $forum_endpoint->can_access_content( $forum->ID );
+		}
+
+		$post_type = get_post_type_object( $forum->post_type );
+
+		return current_user_can( $post_type->cap->read_post, $forum->ID ) && $forum_endpoint->bb_rest_member_can_read_forum( $forum->ID );
 	}
 
 	/**
