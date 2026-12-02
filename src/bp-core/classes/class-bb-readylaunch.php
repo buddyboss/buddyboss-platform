@@ -1076,7 +1076,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 		/**
 		 * Check if the request is for a media, video, document or feature image preview file.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.2
 		 *
 		 * @return bool True if the request is served by a file preview template.
 		 */
@@ -1100,7 +1100,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			 *
 			 * Each entry is a query var name, or an array of query var names that must all be set.
 			 *
-			 * @since BuddyBoss [BBVERSION]
+			 * @since BuddyBoss 3.8.2
 			 *
 			 * @param array $query_vars Query var names, or arrays of query var names.
 			 */
