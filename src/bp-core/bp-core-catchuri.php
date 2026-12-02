@@ -1507,7 +1507,6 @@ function bb_private_network_guest_ajax_actions() {
 
 		// Photos.
 		'media_albums_loader'                   => 'media',
-		'media_get_album_view'                  => 'media',
 		'media_get_media_description'           => array( 'media', 'activity' ),
 		'media_get_activity'                    => array( 'media', 'activity' ),
 
@@ -1529,6 +1528,9 @@ function bb_private_network_guest_ajax_actions() {
 
 		// Never available to a guest while Private Website is on.
 		'bp_search_ajax'                        => '',
+		// Returns any album by ID with no nonce or privacy check of its own, so a public Photos
+		// directory must not unlock it.
+		'media_get_album_view'                  => '',
 		'moderation_filter'                     => '',
 		'bb_forums_parse_url'                   => '',
 		'bp_moderation_content_report'          => '',
@@ -1739,12 +1741,22 @@ function bb_private_network_is_guest_ajax_component_public( $component, $action 
  * allowed only when that Referer URL is listed in Public Website Content, the same rule that
  * decides whether the guest could open the page.
  *
+ * The URL is built on the site's own scheme and host, as bp_private_network_template_redirect()
+ * does, because the Host header is sent by the client. Relative entries match a path segment
+ * anywhere in the URL, while the member or group is resolved from the start of the path, so a
+ * Referer such as `/members/jane/about/` matches a relative `/about/` entry and still resolves
+ * Jane. Unless the Referer is listed as a full URL, the member's profile or the group's page must
+ * therefore be public as well.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @return bool True when the request has no member or group context, or that page is public.
  */
 function bb_private_network_is_guest_ajax_context_public() {
-	if ( ! bp_displayed_user_id() && ! bp_is_group() ) {
+	$user_id  = bp_displayed_user_id();
+	$is_group = bp_is_group();
+
+	if ( ! $user_id && ! $is_group ) {
 		return true;
 	}
 
@@ -1755,12 +1767,27 @@ function bb_private_network_is_guest_ajax_context_public() {
 	}
 
 	$path = strtok( $path, '?#' );
-	$host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-	if ( '' === $host || ! is_string( $path ) || '' === $path ) {
+	$home = wp_parse_url( home_url() );
+	if ( ! is_string( $path ) || '' === $path || empty( $home['scheme'] ) || empty( $home['host'] ) ) {
 		return false;
 	}
 
-	return bb_is_private_network_public_url( ( is_ssl() ? 'https://' : 'http://' ) . $host . $path );
+	$url = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) . $path;
+	if ( ! bb_is_private_network_public_url( $url ) ) {
+		return false;
+	}
+
+	// A full-URL entry matches exactly, so it cannot be padded with extra segments.
+	foreach ( preg_split( "/\r\n|\n|\r/", bp_enable_private_network_public_content() ) as $entry ) {
+		$entry = trim( $entry );
+		if ( false !== filter_var( $entry, FILTER_VALIDATE_URL ) && untrailingslashit( $entry ) === untrailingslashit( $url ) ) {
+			return true;
+		}
+	}
+
+	$root = $user_id ? bp_core_get_user_domain( $user_id ) : bp_get_group_permalink( groups_get_current_group() );
+
+	return ! empty( $root ) && bb_is_private_network_public_url( $root );
 }
 
 /**

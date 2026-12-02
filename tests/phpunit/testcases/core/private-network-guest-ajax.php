@@ -336,6 +336,44 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A relative entry matches a path segment anywhere, so a member Referer padded with that
+	 * segment must not pass, and the URL must not be built from the client's Host header.
+	 */
+	public function test_member_context_cannot_be_padded_or_rehosted() {
+		$user_id     = self::factory()->user->create();
+		$profile_url = bp_core_get_user_domain( $user_id );
+		$post        = array(
+			'object' => 'members',
+			'scope'  => 'personal',
+		);
+
+		buddypress()->displayed_user->id = $user_id;
+		$this->private_website_on();
+
+		// Members directory as a full URL plus an unrelated relative page.
+		$this->public_content = $this->directory_url( 'members' ) . "\n/about/";
+
+		$_SERVER['HTTP_REFERER'] = $profile_url . 'about/';
+		$this->assertFalse( $this->guest_ajax_allowed( 'members_filter', $post ) );
+
+		$_SERVER['HTTP_REFERER'] = $profile_url . 'friends/about/';
+		$this->assertFalse( $this->guest_ajax_allowed( 'members_filter', $post ) );
+
+		// A Host header equal to the relative entry must not make the profile public.
+		$old_host                = isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : null;
+		$_SERVER['HTTP_HOST']    = 'about';
+		$_SERVER['HTTP_REFERER'] = $profile_url . 'friends/';
+		$allowed                 = $this->guest_ajax_allowed( 'members_filter', $post );
+		$_SERVER['HTTP_HOST']    = $old_host;
+		$this->assertFalse( $allowed );
+
+		// A profile tab listed as a full URL stays public on its own.
+		$this->public_content    = $this->directory_url( 'members' ) . "\n" . $profile_url . 'friends/';
+		$_SERVER['HTTP_REFERER'] = $profile_url . 'friends/';
+		$this->assertTrue( $this->guest_ajax_allowed( 'members_filter', $post ) );
+	}
+
+	/**
 	 * A request sent from a group page takes that group as its context, like a member page.
 	 */
 	public function test_public_directory_does_not_unlock_group_context() {
@@ -584,6 +622,17 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 		$this->assertTrue( $this->guest_ajax_allowed( 'media_get_media_description', array( 'id' => 1 ) ) );
 		$this->assertFalse( $this->guest_ajax_allowed( 'document_get_document_description', array( 'id' => 1 ) ) );
 		$this->assertFalse( $this->guest_ajax_allowed( 'video_filter', array( 'object' => 'video' ) ) );
+	}
+
+	/**
+	 * The album view loads any album by ID without a nonce or privacy check, so a public Photos
+	 * directory must not open it to guests.
+	 */
+	public function test_public_photos_do_not_unlock_album_view() {
+		$this->private_website_on();
+		$this->allowlist_directory( 'media' );
+
+		$this->assertFalse( $this->guest_ajax_allowed( 'media_get_album_view', array( 'id' => 1 ) ) );
 	}
 
 	/**
