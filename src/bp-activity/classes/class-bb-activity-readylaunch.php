@@ -294,7 +294,7 @@ class BB_Activity_Readylaunch {
 
 		$activities_template = new stdClass();
 		$parent_commment     = new BP_Activity_Activity( $parent_comment_id );
-		if ( empty( $parent_commment ) ) {
+		if ( empty( $parent_commment->id ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid request.', 'buddyboss' ),
