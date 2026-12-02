@@ -54,6 +54,33 @@ function bb_advanced_sanitize_activity_load_type( $value ) {
 }
 
 /**
+ * Sanitize the directory load type value.
+ *
+ * Ensures only valid directory loading types are saved.
+ *
+ * @since BuddyBoss 3.8.0
+ *
+ * @param mixed $value The value to sanitize.
+ *
+ * @return string Sanitized directory load type.
+ */
+function bb_advanced_sanitize_directory_load_type( $value ) {
+	$value   = sanitize_text_field( $value );
+	$allowed = array_keys(
+		bp_parse_args(
+			/** This filter is documented in bp-core/admin/settings/advanced/settings-general.php */
+			apply_filters( 'bb_performance_directory_autoload', array() ),
+			array(
+				'pagination' => __( 'Pagination', 'buddyboss' ),
+				'infinite'   => __( 'Infinite Scroll', 'buddyboss' ),
+			)
+		)
+	);
+
+	return in_array( $value, $allowed, true ) ? $value : 'pagination';
+}
+
+/**
  * Capture telemetry value before save for change detection.
  *
  * Stores the pre-save value in a static so the after-save handler
@@ -112,11 +139,11 @@ function bb_advanced_get_pre_save_telemetry( $set_value = null ) {
 /**
  * Handle telemetry mode change after save.
  *
- * When the telemetry mode changes to "complete", triggers an immediate
- * telemetry report. Matches legacy behavior in
- * BB_Admin_Setting_Performance::bb_admin_send_immediate_telemetry_on_complete().
+ * When the admin opts in (from "disable" to either mode) or switches to
+ * "complete", triggers an immediate telemetry report.
  *
  * @since BuddyBoss 3.0.0
+ * @since BuddyBoss [BBVERSION] Also sends when switching from "disable" to "anonymous", and sends under the mode just saved.
  *
  * @param string $feature_id Feature ID.
  * @param array  $settings   Submitted settings.
@@ -151,14 +178,18 @@ function bb_advanced_handle_telemetry_save( $feature_id, $settings, $saved ) {
 	// Dismiss telemetry notice since the user has made an explicit choice.
 	bp_update_option( 'bb_telemetry_notice_dismissed', 1 );
 
-	// Send immediate telemetry report when switching TO "complete" mode.
-	if ( 'complete' === $new_value && class_exists( 'BB_Telemetry' ) ) {
+	// Send a report straight away when the admin opts in (from "disable" to either mode) or switches to "complete".
+	if ( ( 'complete' === $new_value || 'disable' === $old_value ) && 'disable' !== $new_value && class_exists( 'BB_Telemetry' ) ) {
 		// Clear single scheduled cron.
 		if ( wp_next_scheduled( 'bb_telemetry_report_single_cron_event' ) ) {
 			wp_clear_scheduled_hook( 'bb_telemetry_report_single_cron_event' );
 		}
 
 		$bb_telemetry = BB_Telemetry::instance();
+
+		// The mode was read before this save, so the sender would still see the old one and skip the send.
+		BB_Telemetry::$bb_telemetry_option = apply_filters( 'bb_advanced_telemetry_reporting_value', $new_value );
+
 		$bb_telemetry->bb_send_telemetry_report_to_analytics();
 	}
 }
