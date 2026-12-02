@@ -595,6 +595,99 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Turn on auto-suspend at the given block threshold, without the admin email.
+	 *
+	 * @param int $threshold Number of blocks that suspends a member.
+	 *
+	 * @return callable The threshold filter, for disable_auto_suspend().
+	 */
+	protected function enable_auto_suspend( $threshold ) {
+		add_filter( 'bp_is_moderation_auto_suspend_enable', '__return_true', 20 );
+		add_filter( 'bp_is_moderation_blocking_email_notification_enable', '__return_false', 20 );
+		$filter = function () use ( $threshold ) {
+			return $threshold;
+		};
+		add_filter( 'bp_moderation_auto_suspend_threshold', $filter );
+
+		return $filter;
+	}
+
+	/**
+	 * Undo enable_auto_suspend().
+	 *
+	 * @param callable $filter The threshold filter.
+	 */
+	protected function disable_auto_suspend( $filter ) {
+		remove_filter( 'bp_is_moderation_auto_suspend_enable', '__return_true', 20 );
+		remove_filter( 'bp_is_moderation_blocking_email_notification_enable', '__return_false', 20 );
+		remove_filter( 'bp_moderation_auto_suspend_threshold', $filter );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_block_at_threshold_one_does_not_suspend_a_suspended_member_again() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$blocker = self::factory()->user->create();
+		$target  = self::factory()->user->create();
+		$group   = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		BP_Suspend_Member::suspend_user( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ) );
+
+		// An admin makes the suspended member an organizer again.
+		groups_join_group( $group, $target );
+		$member = new BP_Groups_Member( $target, $group );
+		$member->promote( 'admin' );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ) );
+
+		$filter   = $this->enable_auto_suspend( 1 );
+		$recorder = $this->record_user_hides( $target );
+
+		$moderation = $this->block( $blocker, $target );
+
+		remove_action( 'bp_suspend_hide_user', $recorder['callback'], 1 );
+		$this->disable_auto_suspend( $filter );
+
+		$this->assertNotWPError( $moderation );
+		$this->assertNotEmpty( $moderation->report_id, 'The block was not stored.' );
+		$this->assertSame( array( 0 ), array_map( 'intval', $recorder['calls'] ), 'The block ran the suspension again.' );
+		$this->assertStillSuspended( $target );
+		$this->assertSame( 1, (int) $this->get_member_row( $target )->reported );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ), 'A member block removed the organizer role again.' );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_block_at_threshold_one_suspends_a_member_who_is_not_suspended() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$blocker = self::factory()->user->create();
+		$target  = self::factory()->user->create();
+		$group   = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		$filter   = $this->enable_auto_suspend( 1 );
+		$recorder = $this->record_user_hides( $target );
+
+		$moderation = $this->block( $blocker, $target );
+
+		remove_action( 'bp_suspend_hide_user', $recorder['callback'], 1 );
+		$this->disable_auto_suspend( $filter );
+
+		$this->assertNotWPError( $moderation );
+		$this->assertNotEmpty( $moderation->report_id );
+		$this->assertSame( array( 1 ), array_map( 'intval', $recorder['calls'] ), 'The block did not auto-suspend the member.' );
+		$this->assertStillSuspended( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ), 'The auto-suspend did not remove the sole organizer.' );
+	}
+
+	/**
 	 * Read user_suspended of an activity's suspend row, without cached lookups.
 	 *
 	 * @param int $activity_id Activity ID.

@@ -1085,6 +1085,7 @@ class BP_Moderation {
 	 * @since BuddyBoss 1.5.6
 	 * @since BuddyBoss [BBVERSION] A member block fires the hide hooks with hide_sitewide = 0 (blocker only), also when
 	 *                              the member is already hidden sitewide. Auto-suspend at the threshold still passes 1.
+	 *                              Auto-suspend is skipped for a member who is already suspended; the block is still stored.
 	 *
 	 * @return WP_Error|bool True on success.
 	 */
@@ -1168,11 +1169,18 @@ class BP_Moderation {
 				$this->count += 1;
 			}
 
+			/*
+			 * A member an admin already suspended is not auto-suspended again. The object only carries
+			 * hide_sitewide = 1 once the member has an earlier block or report row, so without this check
+			 * the first block of a suspended member at a low threshold would re-run the suspension
+			 * (removing an organizer role the admin gave back, resending the suspension email).
+			 */
 			if (
 				! empty( $threshold ) &&
 				$this->count >= $threshold &&
 				1 !== $this->user_report &&
-				empty( $this->hide_sitewide )
+				empty( $this->hide_sitewide ) &&
+				! ( BP_Moderation_Members::$moderation_type === $this->item_type && bp_moderation_is_user_suspended( $this->item_id ) )
 			) {
 				$this->hide_sitewide = 1;
 				$auto_hide           = true;
@@ -1182,7 +1190,8 @@ class BP_Moderation {
 				! empty( $user_threshold ) &&
 				$this->count_report >= $user_threshold &&
 				1 === $this->user_report &&
-				empty( $this->hide_sitewide )
+				empty( $this->hide_sitewide ) &&
+				! bp_moderation_is_user_suspended( $this->item_id )
 			) {
 				$this->hide_sitewide = 1;
 				$auto_hide           = true;
