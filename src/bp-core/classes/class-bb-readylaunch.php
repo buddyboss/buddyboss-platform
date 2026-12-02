@@ -1074,6 +1074,57 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 		}
 
 		/**
+		 * Check if the request is for a media, video, document or feature image preview file.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool True if the request is served by a file preview template.
+		 */
+		public function bb_rl_is_file_preview_request() {
+			$query_vars = array(
+				'bb-media-preview',
+				'media-attachment-id',
+				'bb-video-preview',
+				'bb-video-thumb-preview',
+				'video-attachment-id',
+				'bb-document-preview',
+				'bb-document-player',
+				'document-attachment-id',
+				// Pro feature image previews are only served when the hash vars are present too.
+				array( 'activity-feature-image-attachment-id', 'attachment_hash' ),
+				array( 'bb-activity-id', 'bb-activity-post-feature-image-attachment-id', 'activity_hash' ),
+			);
+
+			/**
+			 * Filters the query vars that mark a request as a file preview.
+			 *
+			 * Each entry is a query var name, or an array of query var names that must all be set.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param array $query_vars Query var names, or arrays of query var names.
+			 */
+			$query_vars = (array) apply_filters( 'bb_rl_file_preview_query_vars', $query_vars );
+
+			foreach ( $query_vars as $query_var ) {
+				$required_vars = (array) $query_var;
+				if ( empty( $required_vars ) ) {
+					continue;
+				}
+
+				foreach ( $required_vars as $required_var ) {
+					if ( ! is_string( $required_var ) || empty( get_query_var( $required_var ) ) ) {
+						continue 2;
+					}
+				}
+
+				return true;
+			}
+
+			return false;
+		}
+
+		/**
 		 * Override the page templates.
 		 *
 		 * @since BuddyBoss 2.9.00
@@ -1088,6 +1139,12 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			if ( $wp_query->is_404() ) {
 				// For 404 pages, don't use ReadyLaunch layout.
 				// Let WordPress handle the 404 template naturally.
+				return $template;
+			}
+
+			// File preview URLs only set custom query vars, so they count as the blog home.
+			// Keep the template their own handler picked (PROD-10917).
+			if ( $this->bb_rl_is_file_preview_request() ) {
 				return $template;
 			}
 
@@ -2306,7 +2363,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 
 			// Verify nonce.
 			if (
-				! empty( $nonce ) &&
+				empty( $nonce ) ||
 				! wp_verify_nonce( $nonce, 'bb_rl_invite_form_action' )
 			) {
 				$response['message'] = esc_html__( 'Nonce verification failed.', 'buddyboss' );
@@ -2342,6 +2399,18 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 
 			$name        = isset( $_POST['bb-rl-invite-name'] ) ? sanitize_text_field( wp_unslash( $_POST['bb-rl-invite-name'] ) ) : '';
 			$member_type = isset( $_POST['bb-rl-invite-type'] ) ? sanitize_text_field( wp_unslash( $_POST['bb-rl-invite-type'] ) ) : '';
+
+			// The invitee's profile type maps to WP roles at activation, so only a type the
+			// form offers this inviter may be stored. Matches bp-invites/actions/invites.php.
+			if ( '' !== $member_type && ! bb_is_member_type_allowed_on_invite( $member_type ) ) {
+				$member_type = '';
+			}
+
+			// A name is plain text; a serialized PHP value stored as invite meta can be turned into an object by code
+			// that unserializes meta. Check what update_post_meta() will store, after its own wp_unslash().
+			if ( is_serialized( wp_unslash( $name ) ) ) {
+				wp_send_json_error( $response );
+			}
 
 			$subject = bp_disable_invite_member_email_subject() && ! empty( sanitize_text_field( wp_unslash( $_POST['bp_member_invites_custom_subject'] ) ) )
 				? stripslashes( wp_strip_all_tags( sanitize_text_field( wp_unslash( $_POST['bp_member_invites_custom_subject'] ) ) ) )
@@ -4625,6 +4694,12 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				wp_send_json_error( $response );
 			}
 
+			// A rename needs a title; don't report success when nothing is renamed.
+			if ( $update_name && '' === trim( (string) $name ) ) {
+				$response['feedback'] = esc_html__( 'Please enter a title.', 'buddyboss' );
+				wp_send_json_error( $response );
+			}
+
 			$result = array(
 				'document_id' => $document_id,
 				'type'        => $type,
@@ -4639,7 +4714,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				}
 
 				// Update name if requested.
-				if ( $update_name && ! empty( $name ) ) {
+				if ( $update_name ) {
 					$renamed = bp_document_rename_file( $document_id, $attachment_document_id, $name );
 					if ( isset( $renamed['document_id'] ) && $renamed['document_id'] > 0 ) {
 						$result['name']    = $name;
@@ -4663,7 +4738,10 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 						'grouponly' !== $privacy &&
 						! empty( $document_object->id ) &&
 						0 === (int) $document_object->group_id &&
-						0 === (int) $document_object->folder_id
+						0 === (int) $document_object->folder_id &&
+						// Message, forum and comment items keep the privacy of where they were shared.
+						array_key_exists( $document_object->privacy, $document_visibilities ) &&
+						'grouponly' !== $document_object->privacy
 					) {
 						bp_document_update_privacy( $document_id, $privacy, 'document' );
 						$result['privacy']         = $privacy;
@@ -4706,7 +4784,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				}
 
 				// Update name if requested.
-				if ( $update_name && ! empty( $name ) ) {
+				if ( $update_name ) {
 					$renamed = bp_document_rename_folder( $document_id, $name );
 					if ( $renamed > 0 ) {
 						$result['name']    = $name;
