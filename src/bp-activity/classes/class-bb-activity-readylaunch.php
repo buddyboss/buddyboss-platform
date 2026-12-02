@@ -236,6 +236,7 @@ class BB_Activity_Readylaunch {
 	 * Load more comments for the activity.
 	 *
 	 * @since BuddyBoss 2.9.00
+	 * @since BuddyBoss 3.7.1 The activity and the parent comment must be readable, in their group and thread.
 	 */
 	public function bb_rl_activity_loadmore_comments() {
 		if ( ! bp_is_post_request() ) {
@@ -275,8 +276,15 @@ class BB_Activity_Readylaunch {
 		$activity_id       = ! empty( $_POST['activity_id'] ) ? (int) $_POST['activity_id'] : 0;
 		$parent_comment_id = ! empty( $_POST['parent_comment_id'] ) ? (int) $_POST['parent_comment_id'] : 0;
 
-		// The comments rendered belong to parent_comment_id, which need not be activity_id, so the viewer must be able to see both.
-		if ( ! bb_activity_user_can_view( $activity_id ) || ! bb_activity_user_can_view( $parent_comment_id ) ) {
+		$privacy_check = bb_validate_activity_privacy(
+			array(
+				'activity_id'     => $activity_id,
+				'validate_action' => 'view_activity',
+			)
+		);
+
+		// Bail if activity privacy is restricted.
+		if ( is_wp_error( $privacy_check ) ) {
 			wp_send_json_error(
 				array(
 					'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss' ),
@@ -290,6 +298,19 @@ class BB_Activity_Readylaunch {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid request.', 'buddyboss' ),
+				)
+			);
+		}
+
+		// Guests can call this, so the activity and the comment whose replies are loaded must
+		// both be readable, in their group and thread.
+		if (
+			! bb_activity_user_can_view( $activity_id ) ||
+			! bb_activity_user_can_view( $parent_commment )
+		) {
+			wp_send_json_error(
+				array(
+					'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss' ),
 				)
 			);
 		}
@@ -416,6 +437,11 @@ class BB_Activity_Readylaunch {
 	 * @return array
 	 */
 	public function bb_rl_activity_sync_from_modal_args( $args ) {
+		// The legacy entry template renders comments inline, so keep them for legacy UIs.
+		if ( BB_Readylaunch::bb_rl_is_legacy_template_ajax() ) {
+			return $args;
+		}
+
 		$args['display_comments'] = false;
 
 		return $args;

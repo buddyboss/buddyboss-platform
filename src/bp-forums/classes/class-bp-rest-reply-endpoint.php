@@ -523,9 +523,21 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		if ( true === $retval && is_user_logged_in() && isset( $reply->post_type ) ) {
+		if ( true === $retval && isset( $reply->post_type ) ) {
 			$post_type = get_post_type_object( $reply->post_type );
-			if ( ! current_user_can( $post_type->cap->read_post, $reply->ID ) ) {
+
+			// read_reply always fails for guests, so limit them to public replies in public topics and forums outside private/hidden groups.
+			// Members also need access to the forum's group, and hidden forums need read_hidden_forums, like the website.
+			$can_read = is_user_logged_in()
+				? current_user_can( $post_type->cap->read_post, $reply->ID ) && $this->forum_endpoint->bb_rest_member_can_read_forum( bbp_get_reply_forum_id( $reply->ID ) )
+				: (
+					bbp_get_public_status_id() === $reply->post_status
+					&& in_array( get_post_status( bbp_get_reply_topic_id( $reply->ID ) ), bbp_get_public_topic_statuses(), true )
+					&& bbp_is_forum_public( bbp_get_reply_forum_id( $reply->ID ), false )
+					&& $this->forum_endpoint->can_access_content( bbp_get_reply_forum_id( $reply->ID ) )
+				);
+
+			if ( ! $can_read ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to access this reply.', 'buddyboss' ),
@@ -2082,12 +2094,21 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 			'rendered' => bbp_get_reply_content( $reply->ID ),
 		);
 
-		add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 98, 2 );
-		add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 98, 2 );
-		add_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 98, 2 );
+		// GIF, media, video and document embeds may be absent (Add-ons module or component inactive); only re-add loaded callbacks.
+		if ( function_exists( 'bp_media_forums_embed_gif' ) ) {
+			add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 98, 2 );
+		}
+		if ( function_exists( 'bp_media_forums_embed_attachments' ) ) {
+			add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 98, 2 );
+		}
+		if ( function_exists( 'bp_video_forums_embed_attachments' ) ) {
+			add_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 98, 2 );
+		}
 		add_filter( 'bbp_get_reply_content', 'bb_forums_link_preview', 999, 2 ); // Restore link preview.
 		add_filter( 'bbp_get_reply_content', 'bbp_reply_content_autoembed_paragraph', 99999, 1 ); // Restore link embed to content
-		add_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999999, 2 );
+		if ( function_exists( 'bp_document_forums_embed_attachments' ) ) {
+			add_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999999, 2 );
+		}
 
 		// Don't leave our cookie lying around: https://github.com/WP-API/WP-API/issues/1055.
 		if ( ! empty( $reply->post_password ) ) {
