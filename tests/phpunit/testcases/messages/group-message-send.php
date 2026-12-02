@@ -899,4 +899,233 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertFalse( bb_messages_is_valid_group_thread( 0, $f['group_id'] ) );
 		$this->assertFalse( bb_messages_is_valid_group_thread( $thread, 0 ) );
 	}
+
+	/* Stored group thread: members who join, are invited or are unbanned ------ */
+
+	/**
+	 * Store a thread an outsider started with every member, the way a takeover before the fix left it.
+	 *
+	 * @param array $f Fixture.
+	 *
+	 * @return int Thread ID.
+	 */
+	protected function store_hijacked_thread( $f ) {
+		$members  = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$hijacked = $this->flagged_thread( $f['outsider'], $members, $f['group_id'], $members );
+		groups_update_groupmeta( $f['group_id'], 'group_message_thread', $hijacked );
+		wp_cache_flush();
+
+		return $hijacked;
+	}
+
+	/**
+	 * Number of messages in a thread.
+	 *
+	 * @param int $thread_id Thread ID.
+	 *
+	 * @return int
+	 */
+	protected function count_thread_messages( $thread_id ) {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . buddypress()->messages->table_name_messages . ' WHERE thread_id = %d', $thread_id ) ); // phpcs:ignore
+	}
+
+	/**
+	 * Unban a member the way a group organizer does.
+	 *
+	 * @param int $user_id  Banned member.
+	 * @param int $group_id Group ID.
+	 *
+	 * @return void
+	 */
+	protected function unban( $user_id, $group_id ) {
+		$bp                = buddypress();
+		$was_item_admin    = isset( $bp->is_item_admin ) ? $bp->is_item_admin : null;
+		$bp->is_item_admin = true;
+
+		$this->assertTrue( (bool) groups_unban_member( $user_id, $group_id ) );
+
+		$bp->is_item_admin = $was_item_admin;
+		wp_cache_flush();
+	}
+
+	/**
+	 * A user who joins a group whose stored thread was taken over is not added to it, and the group no longer stores it.
+	 *
+	 * @return void
+	 */
+	public function test_join_does_not_add_member_to_hijacked_group_thread() {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+		$joiner   = self::factory()->user->create();
+
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $hijacked ), 'The new member must not be added to the hijacked thread.' );
+		$this->assertSame( 1, $this->count_thread_messages( $hijacked ), 'No join notice is posted in the hijacked thread.' );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+	}
+
+	/**
+	 * A user who accepts an invite to a group whose stored thread was taken over is not added to it.
+	 *
+	 * @return void
+	 */
+	public function test_accept_invite_does_not_add_member_to_hijacked_group_thread() {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+		$invitee  = self::factory()->user->create();
+
+		groups_invite_user(
+			array(
+				'user_id'     => $invitee,
+				'group_id'    => $f['group_id'],
+				'inviter_id'  => $f['organizer'],
+				'send_invite' => 1,
+			)
+		);
+		$this->assertTrue( (bool) groups_accept_invite( $invitee, $f['group_id'] ) );
+		wp_cache_flush();
+
+		$this->assertTrue( groups_is_user_member( $invitee, $f['group_id'] ) > 0, 'The invite was accepted.' );
+		$this->assertNotContains( $invitee, $this->thread_recipient_ids( $hijacked ), 'The new member must not be added to the hijacked thread.' );
+		$this->assertSame( 1, $this->count_thread_messages( $hijacked ), 'No join notice is posted in the hijacked thread.' );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+	}
+
+	/**
+	 * A member who is unbanned in a group whose stored thread was taken over is not added back to it.
+	 *
+	 * @return void
+	 */
+	public function test_unban_does_not_add_member_to_hijacked_group_thread() {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+		$this->assertNotContains( $f['banned'], $this->thread_recipient_ids( $hijacked ) );
+
+		self::set_current_user( $f['organizer'] );
+		$this->unban( $f['banned'], $f['group_id'] );
+
+		$this->assertNotContains( $f['banned'], $this->thread_recipient_ids( $hijacked ), 'The unbanned member must not be added to the hijacked thread.' );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+	}
+
+	/**
+	 * Data: the hooks that add a user to the stored group thread, with their arguments in hook order.
+	 *
+	 * @return array
+	 */
+	public function data_add_member_hooks() {
+		return array(
+			'join'                => array( 'bp_group_messages_join_new_member', 'group_first' ),
+			'accept invite'       => array( 'bp_group_messages_accept_new_member', 'user_first' ),
+			'membership accepted' => array( 'bp_group_messages_groups_membership_accepted', 'user_first' ),
+			'unban'               => array( 'bp_group_messages_unbanned_member', 'group_first' ),
+		);
+	}
+
+	/**
+	 * None of the hooks that add a user to the stored group thread adds them to a thread that was taken over.
+	 *
+	 * @dataProvider data_add_member_hooks
+	 *
+	 * @param string $callback Hook callback.
+	 * @param string $order    Whether the callback takes the group or the user first.
+	 *
+	 * @return void
+	 */
+	public function test_add_member_hooks_skip_hijacked_group_thread( $callback, $order ) {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+		$user_id  = self::factory()->user->create();
+		$this->add_user_to_group( $user_id, $f['group_id'] );
+		wp_cache_flush();
+
+		if ( 'group_first' === $order ) {
+			call_user_func( $callback, $f['group_id'], $user_id );
+		} else {
+			call_user_func( $callback, $user_id, $f['group_id'], true );
+		}
+		wp_cache_flush();
+
+		$this->assertNotContains( $user_id, $this->thread_recipient_ids( $hijacked ) );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+	}
+
+	/**
+	 * A thread started by a member who may no longer message the group (strict rule) is no longer stored either.
+	 *
+	 * @return void
+	 */
+	public function test_join_drops_stored_thread_started_by_disallowed_member() {
+		$f       = $this->fixture( 'admins' );
+		$members = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$thread  = $this->flagged_thread( $f['member1'], array_diff( $members, array( $f['member1'] ) ), $f['group_id'], $members );
+		groups_update_groupmeta( $f['group_id'], 'group_message_thread', $thread );
+		$joiner = self::factory()->user->create();
+
+		groups_join_group( $f['group_id'], $joiner );
+		wp_cache_flush();
+
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $thread ) );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+	}
+
+	/**
+	 * A user who joins a group with a valid stored thread is still added to it, as before.
+	 *
+	 * @return void
+	 */
+	public function test_join_still_adds_member_to_valid_group_thread() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertGreaterThan( 0, $thread );
+		$before = $this->count_thread_messages( $thread );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ), 'The new member is added to the group thread.' );
+		$this->assertSame( $before + 1, $this->count_thread_messages( $thread ), 'The join notice is posted.' );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The group keeps its thread.' );
+	}
+
+	/**
+	 * A member who is unbanned in a group with a valid stored thread is added back to it, as before.
+	 *
+	 * @return void
+	 */
+	public function test_unban_still_adds_member_to_valid_group_thread() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		self::set_current_user( $f['organizer'] );
+		$this->unban( $f['banned'], $f['group_id'] );
+
+		$this->assertContains( $f['banned'], $this->thread_recipient_ids( $thread ) );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
+	}
+
+	/**
+	 * The stored-thread getter returns a valid thread unchanged and gives 0 without a group or a stored thread.
+	 *
+	 * @return void
+	 */
+	public function test_get_valid_message_thread_id() {
+		$f = $this->fixture( 'admins' );
+
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( 0 ) );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ), 'No stored thread yet.' );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		self::set_current_user( $f['outsider'] );
+		$this->assertSame( $thread, bb_groups_get_valid_message_thread_id( $f['group_id'] ), 'The logged-in user does not matter.' );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
+	}
 }

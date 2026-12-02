@@ -634,6 +634,52 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
 }
 
 /**
+ * Get a group's stored "All group members" thread, after checking that it still belongs to the group.
+ *
+ * Members who join the group, accept an invite, are accepted or are unbanned are added to the stored thread. That
+ * thread may have been started by someone who was never allowed to message the group, so it is checked first: the
+ * user who started it must still be allowed to message the group and every other recipient must be a member (see
+ * bb_messages_is_valid_group_thread()). A thread that fails the check is no longer stored for the group, so nobody
+ * else is added to it and the next message to all members starts a new thread.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id ID of the group.
+ *
+ * @return int ID of the stored thread, or 0 when the group has none or it failed the check.
+ */
+function bb_groups_get_valid_message_thread_id( $group_id ) {
+	$group_id = (int) $group_id;
+
+	if ( empty( $group_id ) || ! bp_is_active( 'groups' ) ) {
+		return 0;
+	}
+
+	$thread_id = (int) groups_get_groupmeta( $group_id, 'group_message_thread' );
+
+	if ( $thread_id <= 0 ) {
+		return 0;
+	}
+
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+	$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+
+	// The starter is passed as the sender so that only the other recipients are checked for membership; the
+	// starter has to pass the send permission check on its own.
+	if (
+		! empty( $starter_id ) &&
+		bb_groups_user_can_send_message( $starter_id, $group_id ) &&
+		bb_messages_is_valid_group_thread( $thread_id, $group_id, $starter_id )
+	) {
+		return $thread_id;
+	}
+
+	groups_delete_groupmeta( $group_id, 'group_message_thread' );
+
+	return 0;
+}
+
+/**
  * Send a notice.
  *
  * @param string $subject Subject of the notice.

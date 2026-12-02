@@ -230,6 +230,7 @@ function bb_messages_make_nofollow_filter_callback( $matches ) {
  * Add new message to a existing group thread when someone membership is accepted in group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param $user_id
  * @param $group_id
@@ -239,7 +240,7 @@ function bp_group_messages_groups_membership_accepted( $user_id, $group_id, $acc
 
 	global $wpdb, $bp, $messages_template;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -476,6 +477,7 @@ add_filter( 'rest_request_after_callbacks', 'bb_messages_rest_clear_group_messag
  * Add new message to a existing group thread when someone join in group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param int $group_id Group id.
  * @param int $user_id User id.
@@ -483,7 +485,7 @@ add_filter( 'rest_request_after_callbacks', 'bb_messages_rest_clear_group_messag
 function bp_group_messages_join_new_member( $group_id, $user_id ) {
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -596,6 +598,7 @@ function bp_group_messages_remove_group_member_from_thread( $group_id, $user_id 
  * Add new message to group thread if new member joined the group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param int $user_id  User id.
  * @param int $group_id Group id.
@@ -604,7 +607,7 @@ function bp_group_messages_accept_new_member( $user_id, $group_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -746,6 +749,7 @@ function bp_group_messages_admin_banned_member( $group_id, $user_id ) {
  * Add new message to group thread when someone from the group unban.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member back only to a stored thread that still belongs to the group.
  *
  * @param int $group_id Group id.
  * @param int $user_id  User id.
@@ -754,7 +758,7 @@ function bp_group_messages_unbanned_member( $group_id, $user_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
