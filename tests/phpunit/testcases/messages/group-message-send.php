@@ -820,6 +820,41 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertSame( '', bp_messages_get_meta( $this->first_message_id( $threads[0] ), 'group_id', true ) );
 	}
 
+	/**
+	 * A POST to the REST group "Send Messages" route marks the request as a group send, whatever the letter case of
+	 * the route. WordPress matches REST routes case-insensitively, so "/Messages/Group" reaches the same endpoint.
+	 *
+	 * @return void
+	 */
+	public function test_rest_group_send_route_sets_context_in_any_letter_case() {
+		$f    = $this->fixture( 'admins' );
+		$base = '/' . bp_rest_namespace() . '/' . bp_rest_version();
+
+		foreach ( array( '/Messages/Group', '/messages/group', '/messages/group/' ) as $path ) {
+			bb_messages_set_group_message_context( 0 );
+			$request = new WP_REST_Request( 'POST', $base . $path );
+			$request->set_param( 'group_id', $f['group_id'] );
+			bb_messages_rest_set_group_message_context( null, array(), $request );
+			$this->assertSame( (int) $f['group_id'], bb_messages_get_group_message_context(), $path );
+		}
+
+		// A GET to the same route, or a POST to another route, is not a group send.
+		$others = array(
+			array( 'GET', $base . '/Messages/Group' ),
+			array( 'POST', $base . '/messages' ),
+			array( 'POST', $base . '/messages/group/extra' ),
+		);
+		foreach ( $others as $other ) {
+			bb_messages_set_group_message_context( 0 );
+			$request = new WP_REST_Request( $other[0], $other[1] );
+			$request->set_param( 'group_id', $f['group_id'] );
+			bb_messages_rest_set_group_message_context( null, array(), $request );
+			$this->assertSame( 0, bb_messages_get_group_message_context(), implode( ' ', $other ) );
+		}
+
+		bb_messages_set_group_message_context( 0 );
+	}
+
 	/* Helpers under test ----------------------------------------------------- */
 
 	/**
@@ -1148,8 +1183,18 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 
 		if ( 'deleted' === $how ) {
 			require_once ABSPATH . 'wp-admin/includes/user.php';
-			$this->assertTrue( wp_delete_user( $user_id ) );
+			// On multisite wp_delete_user() only removes the user from the site; the account itself stays.
+			if ( is_multisite() ) {
+				require_once ABSPATH . 'wp-admin/includes/ms.php';
+				$this->assertTrue( wpmu_delete_user( $user_id ) );
+			} else {
+				$this->assertTrue( wp_delete_user( $user_id ) );
+			}
 		} else {
+			// On multisite, marking a spammer calls the deprecated update_user_status().
+			if ( is_multisite() ) {
+				$this->setExpectedDeprecated( 'update_user_status' );
+			}
 			$this->assertTrue( (bool) bp_core_process_spammer_status( $user_id, 'spam' ) );
 			$this->assertTrue( bp_is_user_spammer( $user_id ) );
 		}

@@ -448,7 +448,7 @@ function bb_messages_rest_set_group_message_context( $response, $handler, $reque
 	if (
 		$request instanceof WP_REST_Request &&
 		'POST' === $request->get_method() &&
-		preg_match( '#^/' . preg_quote( bp_rest_namespace() . '/' . bp_rest_version(), '#' ) . '/messages/group/?$#', $request->get_route() )
+		preg_match( '#^/' . preg_quote( bp_rest_namespace() . '/' . bp_rest_version(), '#' ) . '/messages/group/?$#i', $request->get_route() )
 	) {
 		bb_messages_set_group_message_context( (int) $request->get_param( 'group_id' ) );
 	}
