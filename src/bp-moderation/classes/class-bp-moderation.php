@@ -1083,6 +1083,8 @@ class BP_Moderation {
 	 * Save the moderation report to the database.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] A member block fires the hide hooks with hide_sitewide = 0 (blocker only), also when
+	 *                              the member is already hidden sitewide. Auto-suspend at the threshold still passes 1.
 	 *
 	 * @return WP_Error|bool True on success.
 	 */
@@ -1210,8 +1212,18 @@ class BP_Moderation {
 				$this->send_emails();
 			}
 		} elseif ( BP_Moderation_Members::$moderation_type === $this->item_type && 0 === (int) $this->user_report ) {
-			// Content will be hide when Blocked User for reported.
+			/*
+			 * Content will be hide when Blocked User for reported.
+			 *
+			 * A block hides the member for the blocker only, so the hide hooks get hide_sitewide = 0
+			 * even when the stored row is already hidden sitewide (an earlier block, then a suspension).
+			 * Passing the row's 1 would make suspension listeners, such as the group organizer removal,
+			 * run again for a block. The stored row and this object keep their value.
+			 */
+			$hide_sitewide       = $this->hide_sitewide;
+			$this->hide_sitewide = 0;
 			$this->hide_related_content();
+			$this->hide_sitewide = $hide_sitewide;
 		}
 
 		/**

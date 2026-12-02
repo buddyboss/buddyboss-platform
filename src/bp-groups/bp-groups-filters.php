@@ -101,8 +101,8 @@ add_filter( 'bp_groups_get_where_count_conditions', 'bb_groups_count_update_wher
 add_action( 'groups_leave_group', 'bb_groups_unsubscribe_group_forums_topic', 10, 2 );
 
 // The user suspends/unsuspends and only when a single group organizer then fire these hooks.
-add_action( 'bp_suspend_hide_user', 'bb_group_remove_suspended_user', 99, 1 );
-add_action( 'bp_suspend_unhide_user', 'bb_group_add_unsuspended_user', 9, 1 );
+add_action( 'bp_suspend_hide_user', 'bb_group_remove_suspended_user', 99, 2 );
+add_action( 'bp_suspend_unhide_user', 'bb_group_add_unsuspended_user', 9, 2 );
 
 add_action( 'bp_before_group_body', 'bb_before_group_body_callback' );
 add_action( 'bp_after_group_body', 'bb_after_group_body_callback' );
@@ -1211,16 +1211,25 @@ function bb_groups_unsubscribe_group_forums_topic( $group_id, $user_id ) {
  * Remove suspended user and assign site admin as group organizer only when a single group organizer.
  *
  * @since BuddyBoss 2.6.10
+ * @since BuddyBoss [BBVERSION] Added the `$hide_sitewide` parameter. A user-specific hide (member block) no longer removes
+ *                              the user from groups, and the group keeps every suspended organizer, not only the last one.
  *
- * @param int $user_id User id.
+ * @param int      $user_id       User id.
+ * @param int|null $hide_sitewide Whether the user is hidden sitewide (suspended) or only for one member (blocked).
  *
  * @return void
  */
-function bb_group_remove_suspended_user( $user_id ) {
+function bb_group_remove_suspended_user( $user_id, $hide_sitewide = 1 ) {
 	global $wpdb, $bp;
 	if ( empty( $user_id ) ) {
 		return;
 	}
+
+	// A member block hides the user for the blocker only (hide_sitewide = 0). Only a suspension removes the organizer.
+	if ( empty( $hide_sitewide ) ) {
+		return;
+	}
+
 	// Remove user when suspended.
 	if (
 		function_exists( 'bp_moderation_is_user_suspended' ) &&
@@ -1269,17 +1278,15 @@ function bb_group_remove_suspended_user( $user_id ) {
 
 				BP_Groups_Member::delete( $user_id, $group_id );
 
-				// Update the group meta to store organiser when they suspended.
+				// Add the organiser to the group's suspended organisers, keeping the ones suspended before.
 				$suspended_users = groups_get_groupmeta( $group_id, 'bb_suspended_users' );
-				if ( ! empty( $suspended_users ) && ! empty( $suspended_users['admins'] ) ) {
-					$suspended_users['admin'][] = $user_id;
-				} else {
-					$suspended_users = array(
-						'admin' => array(
-							$user_id,
-						),
-					);
+				if ( ! is_array( $suspended_users ) ) {
+					$suspended_users = array();
 				}
+				if ( empty( $suspended_users['admin'] ) || ! is_array( $suspended_users['admin'] ) ) {
+					$suspended_users['admin'] = array();
+				}
+				$suspended_users['admin'][] = $user_id;
 
 				$suspended_users['admin'] = array_unique( $suspended_users['admin'] );
 				groups_update_groupmeta( $group_id, 'bb_suspended_users', $suspended_users );
@@ -1292,15 +1299,22 @@ function bb_group_remove_suspended_user( $user_id ) {
  * Re-assign user when unsuspend to the group only when a single group organizer.
  *
  * @since BuddyBoss 2.6.10
+ * @since BuddyBoss [BBVERSION] Added the `$hide_sitewide` parameter. The user is not re-assigned while they stay hidden sitewide.
  *
- * @param int $user_id User id.
+ * @param int $user_id       User id.
+ * @param int $hide_sitewide Whether the user stays hidden sitewide after this un-hide.
  *
  * @return void
  */
-function bb_group_add_unsuspended_user( $user_id ) {
+function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
 	global $wpdb, $bp;
 
 	if ( empty( $user_id ) ) {
+		return;
+	}
+
+	// A member unblocking a suspended user un-hides with hide_sitewide = 1: the suspension stays, so does the removal.
+	if ( ! empty( $hide_sitewide ) ) {
 		return;
 	}
 
