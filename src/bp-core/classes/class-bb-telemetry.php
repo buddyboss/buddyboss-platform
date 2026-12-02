@@ -934,7 +934,12 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				$defaults = array_merge( $defaults, bbp_get_default_options() );
 			}
 
-			return array_merge( $defaults, bp_get_default_options() );
+			$defaults = array_merge( $defaults, bp_get_default_options() );
+
+			// Pinned Posts is registered as on, but the feature itself reads an unsaved switch as off.
+			$defaults['_bb_enable_activity_pinned_posts'] = false;
+
+			return $defaults;
 		}
 
 		/**
