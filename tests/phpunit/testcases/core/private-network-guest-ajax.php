@@ -179,7 +179,14 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 	 * @param string $component Component.
 	 */
 	protected function allowlist_directory( $component ) {
-		$this->public_content = '/' . get_post_field( 'post_name', bp_core_get_directory_page_ids()[ $component ] ) . '/';
+		$page_ids = bp_core_get_directory_page_ids();
+
+		// Documents and Videos are provided by the BuddyBoss Add-ons plugin.
+		if ( empty( $page_ids[ $component ] ) ) {
+			$this->markTestSkipped( 'The ' . $component . ' component has no directory page in this environment.' );
+		}
+
+		$this->public_content = '/' . get_post_field( 'post_name', $page_ids[ $component ] ) . '/';
 	}
 
 	public function test_restriction_is_wired_to_admin_ajax_and_heartbeat() {
