@@ -200,7 +200,7 @@ function bp_media_allowed_mimes( $mime_types ) {
  *
  * WordPress 6.7+ converts HEIC on upload when the image editor (Imagick built with libheif) supports it.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @return bool
  */
@@ -214,7 +214,7 @@ function bb_media_is_heic_upload_supported() {
 	/**
 	 * Filters whether raw HEIC/HEIF uploads are accepted for media.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param bool $supported Whether the server can convert HEIC to JPEG.
 	 */
@@ -2847,7 +2847,7 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
  * Return the forum id if media belongs to a forum, topic or reply.
  *
  * @since BuddyBoss 1.4.4
- * @since BuddyBoss [BBVERSION] Matches the exact media ID in reply attachments.
+ * @since BuddyBoss 3.8.2 Matches the exact media ID in reply attachments.
  *
  * @param int|string $media_id Media id to fetch the forum id.
  *

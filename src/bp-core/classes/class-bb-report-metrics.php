@@ -1081,7 +1081,7 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 		 * Net gross rows against refund rows into a per-currency breakdown.
 		 *
 		 * @since BuddyBoss 3.4.3
-		 * @since BuddyBoss [BBVERSION] Added the `$fallback` parameter.
+		 * @since BuddyBoss 3.8.2 Added the `$fallback` parameter.
 		 *
 		 * @param array  $gross_rows  Rows of currency, order_count, revenue.
 		 * @param array  $refund_rows Rows of currency, refunded.
@@ -1143,7 +1143,7 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 		 *
 		 * @since BuddyBoss 3.4.3
 		 *
-		 * @since BuddyBoss [BBVERSION] Added the `$fallback` parameter.
+		 * @since BuddyBoss 3.8.2 Added the `$fallback` parameter.
 		 *
 		 * @param mixed  $currency Raw value.
 		 * @param string $fallback Currency to use when the row carries none, normally the store's own.

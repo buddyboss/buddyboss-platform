@@ -143,7 +143,7 @@ function bb_advanced_get_pre_save_telemetry( $set_value = null ) {
  * "complete", triggers an immediate telemetry report.
  *
  * @since BuddyBoss 3.0.0
- * @since BuddyBoss [BBVERSION] Also sends when switching from "disable" to "anonymous", and sends under the mode just saved.
+ * @since BuddyBoss 3.8.2 Also sends when switching from "disable" to "anonymous", and sends under the mode just saved.
  *
  * @param string $feature_id Feature ID.
  * @param array  $settings   Submitted settings.

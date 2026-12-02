@@ -1435,7 +1435,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	 * uploads take the post's privacy, and group posts are stored as public) and, for forum attachments, the forums
 	 * endpoint rule. The uploader keeps access to their own attachment, as in their own lists.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param BP_Media $media Media object.
 	 *
@@ -1490,7 +1490,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	 *
 	 * The uploader keeps access to their own attachment, as in their own lists, also after leaving its group.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param BP_Media $media Media object.
 	 *
@@ -1508,7 +1508,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	 * A comment attachment takes the group of the post it was added to, so a stored group_id of 0 can't make it pass.
 	 * Falls back to the stored group_id when the post is not a group post or can't be found.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param BP_Media $media Media object.
 	 *
@@ -1552,7 +1552,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	 * private and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum
 	 * outside a group, read_hidden_forums. An attachment whose forum can't be found is refused.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param int $forum_id Forum ID.
 	 *

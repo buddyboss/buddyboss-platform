@@ -463,7 +463,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] The album is owned by the current user. A `user_id` is used only when a site moderator sends it.
+	 * @since BuddyBoss 3.8.2 The album is owned by the current user. A `user_id` is used only when a site moderator sends it.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/media/albums Create Album
 	 * @apiName        CreateBBAlbum
@@ -621,7 +621,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] An update without `privacy` keeps the stored privacy.
+	 * @since BuddyBoss 3.8.2 An update without `privacy` keeps the stored privacy.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/media/albums/:id Update Album
 	 * @apiName        UpdateBBAlbum
@@ -716,7 +716,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] A personal album can only be updated by a user who can edit it (the owner or a site moderator).
+	 * @since BuddyBoss 3.8.2 A personal album can only be updated by a user who can edit it (the owner or a site moderator).
 	 */
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(

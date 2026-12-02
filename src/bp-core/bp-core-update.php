@@ -3314,7 +3314,7 @@ function bb_update_to_2_4_10() {
 		// bb_media_get_saved_extensions() in
 		// bp-core/admin/settings/media/callbacks.php).
 		//
-		// @since BuddyBoss [BBVERSION].
+		// @since BuddyBoss 3.8.2.
 		if ( ! empty( $saved_extensions ) ) {
 			$default = bp_media_allowed_document_type();
 
@@ -4871,7 +4871,7 @@ function bb_purge_activity_api_cache_for_comment_access() {
  * alone: an empty video list blocks every video upload, so restoring the
  * defaults there would change which files members can upload.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param array|null $defaults Optional. Default document list to save. Default null reads
  *                             bp_media_allowed_document_type() when it is loaded.

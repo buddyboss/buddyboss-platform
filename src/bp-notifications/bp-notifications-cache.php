@@ -293,7 +293,7 @@ function bb_notifications_clear_cache_for_update_where( $where_args ) {
  * row is marked read. Only the IDs of rows whose status changes are selected, and only for
  * updates scoped to one member.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param array $update_args See BP_Notifications_Notification::update() for description.
  * @param array $where_args  See BP_Notifications_Notification::update() for description.

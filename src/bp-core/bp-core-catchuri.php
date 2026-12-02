@@ -1483,7 +1483,7 @@ function bp_private_network_template_redirect() {
  * renders whatever component is posted as `object`. An empty value means the action is never
  * allowed for a guest while Private Website is on.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @return array Action name => component name, list of component names, 'loader' or ''.
  */
@@ -1583,7 +1583,7 @@ function bb_private_network_guest_ajax_actions() {
 	 * Add-ons that register `wp_ajax_nopriv_` actions returning community content should add them
 	 * here. Registration helpers (`check_email`, `xprofile_get_field`) are intentionally absent.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param array $actions Action name => component name (or list of names) whose directory page
 	 *                       unlocks it, 'loader' for the shared template loader (uses the posted
@@ -1598,7 +1598,7 @@ function bb_private_network_guest_ajax_actions() {
  * Runs on `admin_init`, which admin-ajax.php fires before it dispatches the action. Priority 1
  * places the check before the handlers, which use the default priority.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  */
 function bb_private_network_register_guest_ajax_restriction() {
 	if ( ! wp_doing_ajax() || is_user_logged_in() ) {
@@ -1618,7 +1618,7 @@ function bb_private_network_register_guest_ajax_restriction() {
  * component, scope and item from the request, so the page they are called from does not limit
  * what they return.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  */
 function bb_private_network_restrict_guest_ajax() {
 	// Inverted option: true means the site is public.
@@ -1667,7 +1667,7 @@ function bb_private_network_restrict_guest_ajax() {
 	/**
 	 * Filters whether a logged-out visitor may run a restricted AJAX action while Private Website is on.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param bool     $allowed    True when a component's directory page is in Public Website Content.
 	 * @param string   $action     AJAX action name.
@@ -1693,7 +1693,7 @@ function bb_private_network_restrict_guest_ajax() {
  * media type, so a public Photos page does not expose text posts; any other activity needs the
  * News Feed to be public.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $component Component name.
  * @param string $action    AJAX action name.
@@ -1748,7 +1748,7 @@ function bb_private_network_is_guest_ajax_component_public( $component, $action 
  * Jane. Unless the Referer is listed as a full URL, the member's profile or the group's page must
  * therefore be public as well.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @return bool True when the request has no member or group context, or that page is public.
  */
@@ -1794,7 +1794,7 @@ function bb_private_network_is_guest_ajax_context_public() {
  * Get the POST field that holds the activity ID for a guest AJAX action, when a media directory
  * may unlock it.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $action AJAX action name.
  *
@@ -1819,7 +1819,7 @@ function bb_private_network_guest_ajax_activity_param( $action ) {
  * them fall back to the sitewide stream. Anything that is not a plain positive integer is
  * therefore refused instead of being cast to a valid ID.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $field POST field name.
  *
@@ -1842,7 +1842,7 @@ function bb_private_network_guest_ajax_posted_id( $field ) {
  * The loaders render the comment thread of whatever parent comment is posted, so without this a
  * public activity could be used to read comments from any other activity.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @return bool True when the parent is the activity itself or one of its comments.
  */
@@ -1866,7 +1866,7 @@ function bb_private_network_guest_ajax_comment_belongs_to_activity() {
 /**
  * Check that the `video_id` posted to the video theatre belongs to the posted activity.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param int $activity_id Activity ID already checked to be a video activity.
  *
@@ -1908,7 +1908,7 @@ function bb_private_network_guest_ajax_video_belongs_to_activity( $activity_id )
  * would return activity and member lists that Private Website hides. Their data is kept only when
  * the matching directory page is in Public Website Content.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param array $response Heartbeat response.
  *
@@ -1923,7 +1923,7 @@ function bb_private_network_restrict_guest_heartbeat( $response ) {
 	/**
 	 * Filters the guest Heartbeat response keys that Private Website removes.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param array $keys Response key => component whose directory page keeps it.
 	 */
@@ -1966,7 +1966,7 @@ function bb_private_network_restrict_guest_heartbeat( $response ) {
  * the requested page: full-URL entries match exactly (trailing slash ignored), relative entries
  * match a path segment or the page and its sub-pages.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $url URL to check.
  *

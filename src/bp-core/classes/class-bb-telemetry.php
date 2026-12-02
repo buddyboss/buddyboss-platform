@@ -812,7 +812,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		 * used, because fields are registered in admin and AJAX requests only and the report
 		 * is built in cron.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.2
 		 *
 		 * @return array Option name => default value.
 		 */

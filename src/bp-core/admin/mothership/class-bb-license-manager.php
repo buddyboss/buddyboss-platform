@@ -1513,7 +1513,7 @@ class BB_License_Manager {
 	 * Used by the telemetry report, which otherwise only has plan detail on sites whose
 	 * admin opened the license screen in the last 12 hours.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @return array|\WP_Error License details, or WP_Error when they could not be fetched.
 	 */
