@@ -211,7 +211,7 @@ function bp_core_register_common_scripts() {
 	/**
 	 * Filters the browser-side HEIC to JPEG conversion settings.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param array $settings {
 	 *     @type string $library_url heic2any URL, loaded only when a HEIC file is added. Empty disables conversion.

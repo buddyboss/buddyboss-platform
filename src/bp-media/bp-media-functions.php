@@ -200,7 +200,7 @@ function bp_media_allowed_mimes( $mime_types ) {
  *
  * WordPress 6.7+ converts HEIC on upload when the image editor (Imagick built with libheif) supports it.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @return bool
  */
@@ -214,7 +214,7 @@ function bb_media_is_heic_upload_supported() {
 	/**
 	 * Filters whether raw HEIC/HEIF uploads are accepted for media.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param bool $supported Whether the server can convert HEIC to JPEG.
 	 */
@@ -2847,7 +2847,7 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
  * Return the forum id if media belongs to a forum, topic or reply.
  *
  * @since BuddyBoss 1.4.4
- * @since BuddyBoss [BBVERSION] Matches the exact media ID in reply attachments.
+ * @since BuddyBoss 3.8.2 Matches the exact media ID in reply attachments.
  *
  * @param int|string $media_id Media id to fetch the forum id.
  *
@@ -3719,7 +3719,8 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 
 		$output_file_src = get_attached_file( $attachment_id );
 		if ( wp_attachment_is_image( $attachment_id ) && file_exists( $output_file_src ) ) {
-			$media = new BP_Media( $media_id );
+			$media          = new BP_Media( $media_id );
+			$symlink_exists = false;
 
 			if ( bb_enable_symlinks() ) {
 
@@ -3736,10 +3737,19 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 				$file_extension          = pathinfo( $output_file_src, PATHINFO_EXTENSION );
 				$preview_attachment_path = $preview_attachment_path . '.' . $file_extension;
 
-				if ( ! file_exists( $preview_attachment_path ) && $generate ) {
+				if ( ! file_exists( $preview_attachment_path ) && $generate && ! empty( bp_get_option( 'bb_media_symlink_type' ) ) ) {
 					bp_media_create_symlinks( $media, $size );
 				}
 
+				/*
+				 * The symlink may still be missing, e.g. when the symlink type
+				 * (bb_media_symlink_type) was never detected or was reset. Returning
+				 * its URL would output a broken image, so fall back to the preview URL.
+				 */
+				$symlink_exists = file_exists( $preview_attachment_path );
+			}
+
+			if ( $symlink_exists ) {
 				$attachment_url = bb_core_symlink_absolute_path( $preview_attachment_path, $upload_directory );
 
 				/**

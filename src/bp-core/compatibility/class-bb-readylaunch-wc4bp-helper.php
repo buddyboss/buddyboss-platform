@@ -85,7 +85,7 @@ class BB_Readylaunch_WC4BP_Helper {
 	 * still serving as the template-stack callback registered above.
 	 *
 	 * @since BuddyBoss 3.1.0
-	 * @since BuddyBoss [BBVERSION] Resolve the path from buddypress()->plugin_dir
+	 * @since BuddyBoss 3.8.2 Resolve the path from buddypress()->plugin_dir
 	 *              as-is. It already points at the folder that holds bp-templates
 	 *              in both the source checkout (`.../src/`) and the release build,
 	 *              so prefixing `src/` produced a missing directory on release installs.
