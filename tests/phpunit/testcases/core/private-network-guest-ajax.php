@@ -25,6 +25,13 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 	protected $old_post = array();
 
 	/**
+	 * Member and group context replaced by a test.
+	 *
+	 * @var array
+	 */
+	protected $old_context = array();
+
+	/**
 	 * Whether the AJAX handler ran.
 	 *
 	 * @var bool
@@ -36,6 +43,13 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 
 		$this->old_post       = $_POST;
 		$this->public_content = '';
+
+		$bp                = buddypress();
+		$this->old_context = array(
+			'displayed_user_id' => isset( $bp->displayed_user->id ) ? $bp->displayed_user->id : 0,
+			'current_component' => $bp->current_component,
+			'current_group'     => isset( $bp->groups->current_group ) ? $bp->groups->current_group : 0,
+		);
 
 		$this->set_current_user( 0 );
 
@@ -49,6 +63,13 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 
 	public function tear_down() {
 		$_POST = $this->old_post;
+
+		// Member and group context set by the Referer tests.
+		$bp                        = buddypress();
+		$bp->displayed_user->id    = $this->old_context['displayed_user_id'];
+		$bp->current_component     = $this->old_context['current_component'];
+		$bp->groups->current_group = $this->old_context['current_group'];
+		unset( $_SERVER['HTTP_REFERER'] );
 
 		remove_filter( 'bp_enable_private_network_public_content', array( $this, 'public_content' ) );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
@@ -259,6 +280,121 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 
 		$this->assertFalse( $this->guest_ajax_allowed( 'members_filter', array( 'object' => 'members' ) ) );
 		$this->assertFalse( $this->guest_ajax_allowed( 'activity_filter', array( 'object' => 'activity' ) ) );
+	}
+
+	/**
+	 * A request sent from a member page takes that member as its context. A public directory must
+	 * not open the member's own lists unless the member page is public too.
+	 */
+	public function test_public_directory_does_not_unlock_member_context() {
+		$user_id     = self::factory()->user->create();
+		$profile_url = bp_core_get_user_domain( $user_id ) . 'friends/';
+
+		// As on admin-ajax.php: the member comes from the Referer, not from the request itself.
+		buddypress()->displayed_user->id = $user_id;
+		$_SERVER['HTTP_REFERER']         = $profile_url;
+		$this->assertSame( $user_id, bp_displayed_user_id() );
+
+		$this->private_website_on();
+
+		// Full URL: only the directory page itself is public.
+		$this->public_content = $this->directory_url( 'members' );
+		$this->assertFalse(
+			$this->guest_ajax_allowed(
+				'members_filter',
+				array(
+					'object' => 'members',
+					'scope'  => 'personal',
+				)
+			)
+		);
+		$this->assertFalse( $this->guest_ajax_allowed( 'widget_friends' ) );
+
+		// No Referer to check the context against.
+		unset( $_SERVER['HTTP_REFERER'] );
+		$this->assertFalse( $this->guest_ajax_allowed( 'members_filter', array( 'object' => 'members' ) ) );
+
+		// Relative entry: member pages are public, so their lists load.
+		$_SERVER['HTTP_REFERER'] = $profile_url;
+		$this->public_content    = '/' . get_post_field( 'post_name', bp_core_get_directory_page_ids()['members'] ) . '/';
+		$this->assertTrue(
+			$this->guest_ajax_allowed(
+				'members_filter',
+				array(
+					'object' => 'members',
+					'scope'  => 'personal',
+				)
+			)
+		);
+	}
+
+	/**
+	 * A request sent from a group page takes that group as its context, like a member page.
+	 */
+	public function test_public_directory_does_not_unlock_group_context() {
+		$group_id  = self::factory()->group->create();
+		$group_url = bp_get_group_permalink( groups_get_group( $group_id ) );
+
+		// As on admin-ajax.php: the group comes from the Referer, not from the request itself.
+		$bp                        = buddypress();
+		$bp->current_component     = $bp->groups->id;
+		$bp->groups->current_group = groups_get_group( $group_id );
+		$_SERVER['HTTP_REFERER']   = $group_url;
+		$this->assertTrue( bp_is_group() );
+
+		$this->private_website_on();
+
+		$this->public_content = $this->directory_url( 'groups' );
+		$this->assertFalse( $this->guest_ajax_allowed( 'groups_filter', array( 'object' => 'groups' ) ) );
+		$this->assertFalse( $this->guest_ajax_allowed( 'widget_groups_members_list' ) );
+
+		// The group page itself is listed.
+		$this->public_content = $this->directory_url( 'groups' ) . "\n" . $group_url;
+		$this->assertTrue( $this->guest_ajax_allowed( 'groups_filter', array( 'object' => 'groups' ) ) );
+	}
+
+	/**
+	 * Every guest AJAX action in the plugin must be either restricted or listed here as public by
+	 * design, so a new `nopriv` handler cannot ship without a decision.
+	 */
+	public function test_every_guest_ajax_action_is_classified() {
+		$public_by_design = array(
+			'check_email',                     // Registration form.
+			'xprofile_get_field',              // Registration form.
+			'buddyboss_directory_save_layout', // Stores the grid/list choice; returns no content.
+		);
+
+		$registered = array();
+		$files      = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( buddypress()->plugin_dir, FilesystemIterator::SKIP_DOTS ) );
+
+		foreach ( $files as $file ) {
+			$path = $file->getPathname();
+			if ( 'php' !== $file->getExtension() || false !== strpos( $path, '/vendor/' ) ) {
+				continue;
+			}
+
+			$source = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( false === strpos( $source, 'nopriv' ) ) {
+				continue;
+			}
+
+			// Actions declared in an array with a truthy nopriv flag.
+			if ( preg_match_all( "/'([A-Za-z0-9_]+)'\s*=>\s*array\(\s*'function'\s*=>\s*[^,]+,\s*'nopriv'\s*=>\s*true/", $source, $matches ) ) {
+				$registered = array_merge( $registered, $matches[1] );
+			}
+
+			// Actions hooked by their literal guest hook name.
+			if ( preg_match_all( "/wp_ajax_nopriv_([A-Za-z0-9_]+)'/", $source, $matches ) ) {
+				$registered = array_merge( $registered, $matches[1] );
+			}
+		}
+
+		$registered = array_unique( $registered );
+		$this->assertGreaterThan( 20, count( $registered ), 'The scan found too few guest AJAX actions to be trusted.' );
+
+		$unclassified = array_diff( $registered, array_keys( bb_private_network_guest_ajax_actions() ), $public_by_design );
+
+		$this->assertSame( array(), array_values( $unclassified ), 'Guest AJAX actions that Private Website neither restricts nor lists as public by design.' );
 	}
 
 	/**

@@ -1650,6 +1650,15 @@ function bb_private_network_restrict_guest_ajax() {
 		}
 	}
 
+	/*
+	 * On AJAX the displayed member and the current group come from the Referer, and the handlers
+	 * scope their lists to them (a member's connections, groups, albums). A public directory must
+	 * not open those lists unless the member or group page is public itself.
+	 */
+	if ( $allowed && ! bb_private_network_is_guest_ajax_context_public() ) {
+		$allowed = false;
+	}
+
 	/**
 	 * Filters whether a logged-out visitor may run a restricted AJAX action while Private Website is on.
 	 *
@@ -1717,6 +1726,38 @@ function bb_private_network_is_guest_ajax_component_public( $component, $action 
 	}
 
 	return bb_is_private_network_public_url( get_permalink( $page_ids[ $component ] ) );
+}
+
+/**
+ * Check whether the member or group page a guest AJAX request comes from is public.
+ *
+ * AJAX requests take the displayed member and the current group from the Referer. A request that
+ * resolves to neither is a plain directory request and is not limited here. One that does is
+ * allowed only when that Referer URL is listed in Public Website Content, the same rule that
+ * decides whether the guest could open the page.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True when the request has no member or group context, or that page is public.
+ */
+function bb_private_network_is_guest_ajax_context_public() {
+	if ( ! bp_displayed_user_id() && ! bp_is_group() ) {
+		return true;
+	}
+
+	// The same source bp_core_set_uri_globals() reads to build the context.
+	$path = bp_get_referer_path();
+	if ( empty( $path ) ) {
+		return false;
+	}
+
+	$path = strtok( $path, '?#' );
+	$host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+	if ( '' === $host || ! is_string( $path ) || '' === $path ) {
+		return false;
+	}
+
+	return bb_is_private_network_public_url( ( is_ssl() ? 'https://' : 'http://' ) . $host . $path );
 }
 
 /**
