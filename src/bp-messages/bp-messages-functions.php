@@ -589,6 +589,11 @@ function bb_messages_get_group_message_context() {
  * recipient must be a member of the group (the current sender and the user who started the thread excepted, as a
  * site admin may message a group without being a member).
  *
+ * Recipients whose account was deleted or marked as spam are not counted: deleting or spamming an account removes
+ * its group memberships without taking it out of the group's threads, and such an account cannot log in to read
+ * the thread. The user who started the thread is not excused this way: a starter whose account is gone can no
+ * longer be shown to be allowed to message the group, so that thread fails the check.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $thread_id ID of the thread.
@@ -616,7 +621,14 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
 				array( $sender_id, $starter_id )
 			);
 
-			$is_valid = empty( bb_groups_get_non_member_ids( $group_id, $recipient_ids ) );
+			$non_member_ids = bb_groups_get_non_member_ids( $group_id, $recipient_ids );
+
+			// Only reached when a recipient is not a member, so a valid thread costs no extra query.
+			if ( ! empty( $non_member_ids ) ) {
+				$non_member_ids = bb_messages_get_active_user_ids( $non_member_ids );
+			}
+
+			$is_valid = empty( $non_member_ids );
 		}
 	}
 
@@ -634,13 +646,46 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
 }
 
 /**
+ * Keep only the users whose account still exists and is not marked as spam.
+ *
+ * Reads the whole list in one query. A spammer is a user whose `user_status` is 1, or whose `spam` flag is set on
+ * multisite, as in bp_is_user_spammer().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array|string $user_ids User IDs to check, as an array or a comma-separated list.
+ *
+ * @return array IDs of the users that exist and are not spammers, in the order given.
+ */
+function bb_messages_get_active_user_ids( $user_ids ) {
+	global $wpdb;
+
+	$user_ids = wp_parse_id_list( $user_ids );
+
+	if ( empty( $user_ids ) ) {
+		return array();
+	}
+
+	$spam_sql  = is_multisite() ? ' AND spam = 0' : '';
+	$found_ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT ID FROM {$wpdb->users} WHERE user_status != 1{$spam_sql} AND ID IN (" . implode( ',', array_fill( 0, count( $user_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL
+			$user_ids
+		)
+	);
+
+	return array_values( array_intersect( $user_ids, array_map( 'intval', $found_ids ) ) );
+}
+
+/**
  * Get a group's stored "All group members" thread, after checking that it still belongs to the group.
  *
  * Members who join the group, accept an invite, are accepted or are unbanned are added to the stored thread. That
  * thread may have been started by someone who was never allowed to message the group, so it is checked first: the
- * user who started it must still be allowed to message the group and every other recipient must be a member (see
- * bb_messages_is_valid_group_thread()). A thread that fails the check is no longer stored for the group, so nobody
- * else is added to it and the next message to all members starts a new thread.
+ * user who started it must still be allowed to message the group and every other recipient must be a member, or a
+ * user whose account was deleted or marked as spam (see bb_messages_is_valid_group_thread()). A thread that fails
+ * the check is no longer stored for the group, so nobody else is added to it and the next message to all members
+ * starts a new thread. A thread whose starter's account was deleted or marked as spam fails the check too.
  *
  * @since BuddyBoss [BBVERSION]
  *

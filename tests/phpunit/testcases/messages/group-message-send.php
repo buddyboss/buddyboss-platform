@@ -1128,4 +1128,190 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertSame( $thread, bb_groups_get_valid_message_thread_id( $f['group_id'] ), 'The logged-in user does not matter.' );
 		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
 	}
+
+	/* Stored group thread: deleted and spammed accounts ---------------------- */
+
+	/**
+	 * Delete a user's account, or mark it as spam, the way a site admin does.
+	 *
+	 * Both remove the user's group memberships through BP_Groups_Member::delete(), which fires no leave or remove
+	 * hook, so the user stays a recipient of the group's threads.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $how     'deleted' or 'spammed'.
+	 * @param int    $admin   Site admin doing it.
+	 *
+	 * @return void
+	 */
+	protected function remove_account( $user_id, $how, $admin ) {
+		self::set_current_user( $admin );
+
+		if ( 'deleted' === $how ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			$this->assertTrue( wp_delete_user( $user_id ) );
+		} else {
+			$this->assertTrue( (bool) bp_core_process_spammer_status( $user_id, 'spam' ) );
+			$this->assertTrue( bp_is_user_spammer( $user_id ) );
+		}
+
+		wp_cache_flush();
+	}
+
+	/**
+	 * Data: the two ways an account is taken out of a site.
+	 *
+	 * @return array
+	 */
+	public function data_removed_accounts() {
+		return array(
+			'deleted' => array( 'deleted' ),
+			'spammed' => array( 'spammed' ),
+		);
+	}
+
+	/**
+	 * A member whose account was deleted or marked as spam does not break the group's thread: the next member to
+	 * join is still added and the next message to all members still goes to it.
+	 *
+	 * @dataProvider data_removed_accounts
+	 *
+	 * @param string $how 'deleted' or 'spammed'.
+	 *
+	 * @return void
+	 */
+	public function test_removed_member_account_keeps_group_thread_on_join( $how ) {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertGreaterThan( 0, $thread );
+
+		$this->remove_account( $f['member2'], $how, $f['admin'] );
+		$this->assertFalse( (bool) groups_is_user_member( $f['member2'], $f['group_id'] ), 'The account is no longer a member.' );
+		$this->assertContains( $f['member2'], $this->thread_recipient_ids( $thread ), 'The account is still a recipient of the thread.' );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The group keeps its thread.' );
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ), 'The new member is added to the group thread.' );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The next message to all members reuses the thread.' );
+	}
+
+	/**
+	 * The next message to all members reuses the thread right after a member's account was deleted or marked as
+	 * spam, without anyone joining first.
+	 *
+	 * @dataProvider data_removed_accounts
+	 *
+	 * @param string $how 'deleted' or 'spammed'.
+	 *
+	 * @return void
+	 */
+	public function test_removed_member_account_keeps_group_thread_on_send( $how ) {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$before = $this->count_thread_messages( $thread );
+
+		$this->remove_account( $f['member1'], $how, $f['admin'] );
+
+		$this->assertTrue( bb_messages_is_valid_group_thread( $thread, $f['group_id'], $f['organizer'] ) );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The thread is reused.' );
+		$this->assertSame( $before + 1, $this->count_thread_messages( $thread ), 'The message went to the stored thread.' );
+	}
+
+	/**
+	 * A thread whose starter's account was deleted or marked as spam is dropped on the next join, as for a starter
+	 * who may no longer message the group: once the account is gone, nothing shows the starter was allowed.
+	 *
+	 * @dataProvider data_removed_accounts
+	 *
+	 * @param string $how 'deleted' or 'spammed'.
+	 *
+	 * @return void
+	 */
+	public function test_removed_starter_account_drops_group_thread( $how ) {
+		$f = $this->fixture( 'mods' );
+		$this->assertTrue( $this->ajax_send( $f['moderator'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertGreaterThan( 0, $thread );
+
+		$this->remove_account( $f['moderator'], $how, $f['admin'] );
+
+		$joiner = self::factory()->user->create();
+		groups_join_group( $f['group_id'], $joiner );
+		wp_cache_flush();
+
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $thread ) );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+	}
+
+	/**
+	 * An outsider who took over the group's thread cannot make it valid again by having their account deleted or
+	 * marked as spam, whether they started it or were only a recipient of a thread another outsider started.
+	 *
+	 * @dataProvider data_removed_accounts
+	 *
+	 * @param string $how 'deleted' or 'spammed'.
+	 *
+	 * @return void
+	 */
+	public function test_removed_outsider_account_does_not_revive_hijacked_thread( $how ) {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+		$this->remove_account( $f['outsider'], $how, $f['admin'] );
+
+		$this->assertFalse( bb_messages_is_valid_group_thread( $hijacked, $f['group_id'], $f['organizer'] ) );
+
+		$joiner = self::factory()->user->create();
+		groups_join_group( $f['group_id'], $joiner );
+		wp_cache_flush();
+
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $hijacked ) );
+		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+
+		// Another outsider takes over with an accomplice as a recipient. Neither account going away makes the thread
+		// valid, as the thread was still started by someone never allowed to message the group.
+		$outsider2  = self::factory()->user->create();
+		$accomplice = self::factory()->user->create();
+		$members    = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$thread     = $this->flagged_thread( $outsider2, array_merge( $members, array( $accomplice ) ), $f['group_id'], $members );
+
+		$this->remove_account( $accomplice, $how, $f['admin'] );
+		groups_update_groupmeta( $f['group_id'], 'group_message_thread', $thread );
+		wp_cache_flush();
+		$this->assertFalse( bb_messages_is_valid_group_thread( $thread, $f['group_id'], $f['organizer'] ) );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ) );
+
+		$this->remove_account( $outsider2, $how, $f['admin'] );
+		groups_update_groupmeta( $f['group_id'], 'group_message_thread', $thread );
+		wp_cache_flush();
+		$this->assertFalse( bb_messages_is_valid_group_thread( $thread, $f['group_id'], $f['organizer'] ) );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ) );
+	}
+
+	/**
+	 * Only users whose account exists and is not marked as spam are kept, in one query.
+	 *
+	 * @return void
+	 */
+	public function test_get_active_user_ids() {
+		$f = $this->fixture( 'admins' );
+		$this->remove_account( $f['member1'], 'deleted', $f['admin'] );
+		$this->remove_account( $f['member2'], 'spammed', $f['admin'] );
+
+		$this->assertSame( array(), bb_messages_get_active_user_ids( array() ) );
+
+		global $wpdb;
+		$queries = $wpdb->num_queries;
+		$this->assertSame(
+			array( $f['outsider'], $f['organizer'] ),
+			bb_messages_get_active_user_ids( array( $f['outsider'], $f['member1'], $f['member2'], $f['organizer'], 999999 ) )
+		);
+		$this->assertSame( 1, $wpdb->num_queries - $queries );
+	}
 }
