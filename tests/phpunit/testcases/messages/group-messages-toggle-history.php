@@ -103,6 +103,9 @@ class BP_Tests_Messages_Group_Messages_Toggle_History extends BP_UnitTestCase {
 			'action'              => 'groups_get_group_potential_user_send_messages',
 		);
 
+		// The group send handler marks the request as a group send after checking the sender.
+		bb_messages_set_group_message_context( $group_id );
+
 		$thread_id = bp_groups_messages_new_message(
 			array(
 				'sender_id'     => $sender,
@@ -114,6 +117,7 @@ class BP_Tests_Messages_Group_Messages_Toggle_History extends BP_UnitTestCase {
 			)
 		);
 		$_POST     = array();
+		bb_messages_set_group_message_context( 0 );
 
 		$this->assertIsInt( $thread_id );
 		groups_update_groupmeta( $group_id, 'group_message_thread', $thread_id );

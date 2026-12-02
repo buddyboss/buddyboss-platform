@@ -18,6 +18,9 @@ defined( 'ABSPATH' ) || exit;
  * Create a new message.
  *
  * @since BuddyPress 2.4.0 Added 'error_type' as an additional $args parameter.
+ * @since BuddyBoss [BBVERSION] A recipient given as a user ID (an int or a string of digits) is looked up by ID first,
+ *                              so a user whose username is that number no longer receives the message. Usernames
+ *                              and nicknames are still looked up when no user has that ID, or for any other value.
  *
  * @param array|string $args         {
  *                                   Array of arguments.
@@ -28,7 +31,9 @@ defined( 'ABSPATH' ) || exit;
  *                                 create a new thread for the message.
  * @type array         $recipients   IDs or usernames of message recipients. If this
  *                                 is an existing thread, it is unnecessary to pass a $recipients
- *                                 argument - existing thread recipients will be assumed.
+ *                                 argument - existing thread recipients will be assumed. A value made only of
+ *                                 digits is taken as a user ID when that user exists; pass a username that is
+ *                                 all digits as its user ID instead.
  * @type string        $subject      Optional. Subject line for the message. For
  *                                 existing threads, the existing subject will be used. For new
  *                                 threads, 'No Subject' will be used if no $subject is provided.
@@ -250,14 +255,20 @@ function messages_new_message( $args = '' ) {
 			$recipient_id = 0;
 
 			// Trim spaces and skip if empty.
-			$recipient = trim( $recipient );
+			$recipient = trim( (string) $recipient );
 			if ( empty( $recipient ) ) {
 				continue;
 			}
 
+			// A user ID always means that user. Usernames are chosen by users, so an all-digit username must
+			// never take over messages addressed to the user with that ID.
+			if ( ctype_digit( $recipient ) && bp_core_get_core_userdata( (int) $recipient ) ) {
+				$recipient_id = (int) $recipient;
+			}
+
 			// Check user_login / nicename columns first
 			// @see http://buddypress.trac.wordpress.org/ticket/5151.
-			if ( ! bb_is_rest() ) {
+			if ( empty( $recipient_id ) && ! bb_is_rest() ) {
 
 				// Exclude api requests as they pass user ids so it shouldn't conflict with user_login of other.
 				if ( bp_is_username_compatibility_mode() ) {
@@ -505,6 +516,121 @@ function bp_groups_messages_new_message( $args = '' ) {
 	add_action( 'messages_message_sent', 'messages_notification_new_message', 10 );
 
 	return $send;
+}
+
+/**
+ * Turn the usernames given in the compose form into user IDs.
+ *
+ * The compose form sends mention names (the nicename, or the login in username compatibility mode). They are looked
+ * up by name first, then by ID, then by nickname, as messages_new_message() used to look up every recipient. Because
+ * messages_new_message() now takes an all-digit value as a user ID, a username made of digits has to be turned into
+ * its user ID here. Ints are kept, as they already are user IDs. A name nobody has is kept as it is, so
+ * messages_new_message() still reports it as an invalid recipient.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $recipients Usernames, with or without a leading @, or user IDs.
+ *
+ * @return array Recipients, with every username that was found replaced by its user ID.
+ */
+function bb_messages_get_recipient_ids_from_usernames( $recipients ) {
+	$recipient_ids = array();
+
+	foreach ( (array) $recipients as $recipient ) {
+		if ( is_string( $recipient ) && '' !== trim( $recipient ) ) {
+			$user_ids = bb_get_user_id_by_activity_mentionname( $recipient );
+			$user_id  = ! empty( $user_ids ) ? (int) current( $user_ids ) : 0;
+
+			if ( $user_id > 0 ) {
+				$recipient = $user_id;
+			}
+		}
+
+		$recipient_ids[] = $recipient;
+	}
+
+	return $recipient_ids;
+}
+
+/**
+ * Set the group whose message the current request is sending.
+ *
+ * Only the group "Send Messages" handlers set it, after they have checked the sender. While it is set,
+ * bp_media_messages_save_group_data() stores the group data on the messages sent for that group; values posted by
+ * the browser are never enough on their own.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id ID of the group, or 0 to clear it.
+ *
+ * @return void
+ */
+function bb_messages_set_group_message_context( $group_id ) {
+	$GLOBALS['bb_group_message_context'] = absint( $group_id );
+}
+
+/**
+ * Get the group whose message the current request is sending.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int ID of the group, or 0 when the request is not a group message send.
+ */
+function bb_messages_get_group_message_context() {
+	return ! empty( $GLOBALS['bb_group_message_context'] ) ? (int) $GLOBALS['bb_group_message_context'] : 0;
+}
+
+/**
+ * Check whether a thread can be used as a group's "All group members" thread.
+ *
+ * The group's stored thread, or one found by its message meta, is reused for the next message to all members. That
+ * meta can come from a request that was never allowed to message the group, so the thread itself is checked: its
+ * first message must come from the current sender or from someone allowed to message the group, and every
+ * recipient must be a member of the group (the current sender and the user who started the thread excepted, as a
+ * site admin may message a group without being a member).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $thread_id ID of the thread.
+ * @param int $group_id  ID of the group.
+ * @param int $sender_id ID of the user sending the message now. Default: the logged-in user.
+ *
+ * @return bool
+ */
+function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 0 ) {
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+	$sender_id = ! empty( $sender_id ) ? (int) $sender_id : (int) bp_loggedin_user_id();
+	$is_valid  = false;
+
+	if ( ! empty( $thread_id ) && ! empty( $group_id ) && bp_is_active( 'groups' ) ) {
+		$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+		$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+
+		if (
+			! empty( $starter_id ) &&
+			( $starter_id === $sender_id || bb_groups_user_can_send_message( $starter_id, $group_id ) )
+		) {
+			$recipient_ids = array_diff(
+				wp_parse_id_list( wp_list_pluck( (array) BP_Messages_Thread::get_recipients_for_thread( $thread_id ), 'user_id' ) ),
+				array( $sender_id, $starter_id )
+			);
+
+			$is_valid = empty( bb_groups_get_non_member_ids( $group_id, $recipient_ids ) );
+		}
+	}
+
+	/**
+	 * Filters whether a thread can be used as a group's "All group members" thread.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $is_valid  Whether the thread can be used.
+	 * @param int  $thread_id ID of the thread.
+	 * @param int  $group_id  ID of the group.
+	 * @param int  $sender_id ID of the user sending the message now.
+	 */
+	return (bool) apply_filters( 'bb_messages_is_valid_group_thread', $is_valid, $thread_id, $group_id, $sender_id );
 }
 
 /**
@@ -1892,6 +2018,8 @@ function bb_messages_recipients_per_page() {
  * @param bool   $is_background   Rendered from background process or not.
  *
  * @since BuddyBoss 1.8.0
+ * @since BuddyBoss [BBVERSION] Marks the messages it sends as sent from the group in $post_data['group'], so they
+ *                              keep their group data. The sender must still be allowed to message that group.
  *
  * @return bool|int|void|WP_Error
  */
@@ -1911,6 +2039,12 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
 
 	if ( empty( bp_loggedin_user_id() ) ) {
 		$bp->loggedin_user->id = $current_user_id;
+	}
+
+	// The group send handler that queued this job already checked the sender, so the messages carry the group data.
+	$previous_group_context = bb_messages_get_group_message_context();
+	if ( ! empty( $post_data['group'] ) ) {
+		bb_messages_set_group_message_context( (int) $post_data['group'] );
 	}
 	// We have to send Message to all members to "Individual" message in both cases like "All Group Members" OR "Individual Members" selected.
 	foreach ( $members as $member ) {
@@ -2016,6 +2150,8 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
 			remove_filter( 'bb_is_email_queue', 'bb_disabled_email_queue' );
 		}
 	}
+
+	bb_messages_set_group_message_context( $previous_group_context );
 
 	return $message;
 }
