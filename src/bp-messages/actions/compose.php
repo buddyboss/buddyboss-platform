@@ -10,6 +10,8 @@
  * Handle creating of private messages or sitewide notices
  *
  * @since BuddyPress 2.4.0 This function was split from messages_screen_compose(). See #6505.
+ * @since BuddyBoss [BBVERSION] Looks up the typed usernames before sending and passes user IDs, so a username made of
+ *                              digits still reaches its owner.
  *
  * @return boolean
  */
@@ -79,7 +81,7 @@ function bp_messages_action_create_message() {
 			// Attempt to send the message.
 			$send = messages_new_message(
 				array(
-					'recipients' => $recipients,
+					'recipients' => bb_messages_get_recipient_ids_from_usernames( $recipients ),
 					'subject'    => $_POST['subject'],
 					'content'    => $_POST['content'],
 					'error_type' => 'wp_error',

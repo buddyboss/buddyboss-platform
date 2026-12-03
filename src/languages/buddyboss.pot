@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.2\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-02 14:40:56+00:00\n"
+"POT-Creation-Date: 2026-12-03 05:19:00+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -585,7 +585,8 @@ msgstr ""
 #: bp-groups/bp-groups-functions.php:4392
 #: bp-groups/bp-groups-functions.php:4411
 #: bp-groups/bp-groups-functions.php:4428
-#: bp-groups/bp-groups-functions.php:5555
+#: bp-groups/bp-groups-functions.php:5683
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1066
 #: bp-groups/bp-groups-template.php:5622
 #: bp-groups/classes/class-bp-groups-component.php:694
 #: bp-groups/classes/class-bp-groups-component.php:1006
@@ -595,11 +596,19 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress-functions.php:697
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:347
 #: bp-templates/bp-nouveau/buddypress/groups/single/invite/send-invites.php:20
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1058
 #: bp-templates/bp-nouveau/includes/groups/classes.php:462
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:346
 #: bp-templates/bp-nouveau/readylaunch/members/index.php:30
 msgid "Members"
+msgstr ""
+
+#: bp-groups/bp-groups-functions.php:4688
+#: bp-groups/bp-groups-functions.php:4699
+msgid "One or more selected members are not valid."
+msgstr ""
+
+#: bp-groups/bp-groups-functions.php:4706
+msgid "You can only send this message to members of this group."
 msgstr ""
 
 #: bb-features/community/appearance/admin/settings.php:899
@@ -687,7 +696,7 @@ msgstr ""
 #: bp-core/classes/class-bb-readylaunch.php:780
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1075
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1081
-#: bp-messages/bp-messages-filters.php:919
+#: bp-messages/bp-messages-filters.php:1018
 #: bp-messages/bp-messages-notifications.php:33
 #: bp-messages/classes/class-bp-messages-component.php:222
 #: bp-messages/classes/class-bp-messages-component.php:229
@@ -1313,7 +1322,7 @@ msgstr ""
 #: bp-messages/classes/class-bb-messages-readylaunch.php:145
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-thread.php:225
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-thread.php:229
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3458
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3460
 msgid "You"
 msgstr ""
 
@@ -2510,7 +2519,7 @@ msgstr ""
 #: bp-friends/bp-friends-filters.php:405
 #: bp-groups/bp-groups-notifications.php:1344
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:284
-#: bp-messages/bp-messages-filters.php:920
+#: bp-messages/bp-messages-filters.php:1019
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:617
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:663
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:761
@@ -2545,7 +2554,7 @@ msgstr ""
 #: bp-friends/bp-friends-filters.php:406
 #: bp-groups/bp-groups-notifications.php:1345
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:291
-#: bp-messages/bp-messages-filters.php:921
+#: bp-messages/bp-messages-filters.php:1020
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:618
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:664
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:762
@@ -2589,7 +2598,7 @@ msgstr ""
 #: bp-groups/bp-groups-notifications.php:1404
 #: bp-groups/bp-groups-notifications.php:1420
 #: bp-groups/bp-groups-notifications.php:1440
-#: bp-messages/bp-messages-filters.php:932
+#: bp-messages/bp-messages-filters.php:1031
 msgid "Yes, send email"
 msgstr ""
 
@@ -2605,7 +2614,7 @@ msgstr ""
 #: bp-groups/bp-groups-notifications.php:1410
 #: bp-groups/bp-groups-notifications.php:1426
 #: bp-groups/bp-groups-notifications.php:1446
-#: bp-messages/bp-messages-filters.php:938
+#: bp-messages/bp-messages-filters.php:1037
 msgid "No, do not send email"
 msgstr ""
 
@@ -3056,12 +3065,12 @@ msgstr ""
 #. translators: %s: Group name
 #: bp-activity/bp-activity-template.php:1272
 #: bp-groups/bp-groups-template.php:945
-#: bp-messages/bp-messages-functions.php:1409
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:755
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:815
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1990
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2082
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2357
+#: bp-messages/bp-messages-functions.php:1626
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:757
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:817
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1992
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2084
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2359
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:75
 #, php-format
 msgid "Group logo of %s"
@@ -3404,7 +3413,8 @@ msgid "Download video"
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:921
-#: bp-messages/bp-messages-functions.php:2957
+#: bp-messages/bp-messages-functions.php:3184
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2850
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2020
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2021
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2054
@@ -3413,7 +3423,6 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2089
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1638
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1639
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2848
 msgid "Download"
 msgstr ""
 
@@ -4902,7 +4911,7 @@ msgstr ""
 #: bp-blogs/bp-blogs-activity.php:106
 #: bp-core/compatibility/class-bb-readylaunch-memberpress-courses-helper.php:781
 #: bp-members/bp-members-template.php:3053
-#: bp-messages/bp-messages-functions.php:363
+#: bp-messages/bp-messages-functions.php:374
 #: bp-messages/bp-messages-template.php:2156
 #: bp-settings/actions/export.php:35
 #: bp-templates/bp-nouveau/readylaunch/media/single-album.php:200
@@ -13586,9 +13595,9 @@ msgstr ""
 #. Translators: %d is the amount of hours.
 #. translators: %s: The admin setting field label.
 #: bp-core/bp-core-cssjs.php:775
-#: bp-messages/bp-messages-functions.php:2566
-#: bp-messages/bp-messages-functions.php:2575
-#: bp-messages/bp-messages-functions.php:2584
+#: bp-messages/bp-messages-functions.php:2793
+#: bp-messages/bp-messages-functions.php:2802
+#: bp-messages/bp-messages-functions.php:2811
 #, php-format
 msgid "%d hours"
 msgstr ""
@@ -16163,8 +16172,8 @@ msgstr ""
 #: bp-moderation/bp-moderation-functions.php:254
 #: bp-moderation/bp-moderation-functions.php:255
 #: bp-moderation/classes/class-bp-moderation-members.php:126
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3348
 #: bp-templates/bp-nouveau/includes/messages/ajax.php:3350
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3352
 msgid "Report Member"
 msgstr ""
 
@@ -21123,8 +21132,8 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:280
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-thread.php:114
 #: bp-templates/bp-nouveau/buddypress/moderation/moderation-blocked-members-entry.php:32
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3309
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3321
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3311
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3323
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:185
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:274
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-thread.php:112
@@ -22075,7 +22084,7 @@ msgstr ""
 #: bp-groups/bp-groups-functions.php:4398
 #: bp-groups/bp-groups-functions.php:4417
 #: bp-groups/bp-groups-functions.php:4434
-#: bp-groups/bp-groups-functions.php:5555
+#: bp-groups/bp-groups-functions.php:5683
 #: bp-members/bp-members-functions.php:3947
 #: bp-members/classes/class-bp-members-admin.php:981
 #: bp-moderation/bp-moderation-filters.php:907
@@ -22092,7 +22101,7 @@ msgstr ""
 
 #: bp-forums/replies/functions.php:2680
 #: bp-members/bp-members-functions.php:714
-#: bp-messages/bp-messages-functions.php:2622
+#: bp-messages/bp-messages-functions.php:2849
 #: bp-messages/bp-messages-template.php:1826
 #: bp-messages/bp-messages-template.php:2091
 #: bp-messages/classes/class-bp-messages-thread.php:1672
@@ -22307,8 +22316,8 @@ msgid "Please login to subscribe to this discussion."
 msgstr ""
 
 #: bp-forums/templates/default/bbpress/content-single-forum.php:23
-#: bp-messages/bp-messages-filters.php:1027
-#: bp-messages/bp-messages-filters.php:1029
+#: bp-messages/bp-messages-filters.php:1126
+#: bp-messages/bp-messages-filters.php:1128
 #: bp-templates/bp-nouveau/buddypress/blog/loop-post.php:62
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:54
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:152
@@ -24276,7 +24285,7 @@ msgid "Moderators"
 msgstr ""
 
 #. translators: Group member count.
-#: bp-groups/bp-groups-functions.php:4862
+#: bp-groups/bp-groups-functions.php:4990
 #, php-format
 msgctxt "group member count"
 msgid "%s member"
@@ -24284,7 +24293,7 @@ msgid_plural "%s members"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-groups/bp-groups-functions.php:4865
+#: bp-groups/bp-groups-functions.php:4993
 msgid "More members"
 msgstr ""
 
@@ -28895,33 +28904,33 @@ msgid "Messages marked as read"
 msgstr ""
 
 #: bp-messages/actions/bulk-manage.php:67
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1602
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1604
 msgid "Messages marked as unread."
 msgstr ""
 
-#: bp-messages/actions/compose.php:36
+#: bp-messages/actions/compose.php:38
 msgid "Your message was not sent. Please enter a subject line."
 msgstr ""
 
-#: bp-messages/actions/compose.php:38
-#: bp-messages/bp-messages-functions.php:115
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1145
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:173
+#: bp-messages/actions/compose.php:40
+#: bp-messages/bp-messages-functions.php:120
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1169
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:175
 msgid "Your message was not sent. Please enter some content."
 msgstr ""
 
-#: bp-messages/actions/compose.php:53
+#: bp-messages/actions/compose.php:55
 #: bp-messages/classes/class-bp-messages-notices-admin.php:235
 msgid "Notice successfully created."
 msgstr ""
 
-#: bp-messages/actions/compose.php:59
+#: bp-messages/actions/compose.php:61
 #: bp-messages/classes/class-bp-messages-notices-admin.php:229
 msgid "Notice was not created. Please try again."
 msgstr ""
 
-#: bp-messages/actions/compose.php:92
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:426
+#: bp-messages/actions/compose.php:94
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:428
 msgid "Message successfully sent."
 msgstr ""
 
@@ -28977,247 +28986,247 @@ msgstr ""
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1312
 #: bp-messages/screens/archived-view.php:47
 #: bp-messages/screens/view.php:35
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:499
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1238
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:501
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1240
 msgid "Group messages have been disabled by a site administrator."
 msgstr ""
 
 #: bp-messages/actions/view.php:51
-#: bp-messages/bp-messages-functions.php:3011
+#: bp-messages/bp-messages-functions.php:3238
 msgid "Your reply was sent successfully"
 msgstr ""
 
 #: bp-messages/actions/view.php:53
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:456
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:458
 msgid "There was a problem sending your reply. Please try again."
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:252
+#: bp-messages/bp-messages-filters.php:253
 #, php-format
 msgid "Joined \"%s\" "
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:582
+#: bp-messages/bp-messages-filters.php:680
 #, php-format
 msgid "Left \"%s\" "
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:769
+#: bp-messages/bp-messages-filters.php:868
 msgid "Repair unread messages count"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:799
+#: bp-messages/bp-messages-filters.php:898
 #, php-format
 msgid "%s message threads updated successfully."
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:809
+#: bp-messages/bp-messages-filters.php:908
 msgid "Repairing unread messages count &hellip; Complete!"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:928
+#: bp-messages/bp-messages-filters.php:1027
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:858
 msgid "A member sends you a new message"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1033
+#: bp-messages/bp-messages-filters.php:1132
 msgid "Archived messages"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1040
+#: bp-messages/bp-messages-filters.php:1139
 msgid "Notification preferences"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1040
+#: bp-messages/bp-messages-filters.php:1139
 msgid "Email preferences"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:89
+#: bp-messages/bp-messages-functions.php:94
 msgid "Your message was not sent. Please use a valid sender."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:126
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:506
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:515
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:524
+#: bp-messages/bp-messages-functions.php:131
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:508
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:517
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:526
 msgid "You don't have access to send the media. "
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:135
+#: bp-messages/bp-messages-functions.php:140
 msgid "You don't have access to send the document. "
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:144
+#: bp-messages/bp-messages-functions.php:149
 msgid "You don't have access to send the video. "
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:153
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:533
+#: bp-messages/bp-messages-functions.php:158
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:535
 msgid "You don't have access to send the gif. "
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:196
+#: bp-messages/bp-messages-functions.php:201
 msgid "Re"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:231
+#: bp-messages/bp-messages-functions.php:236
 msgid "Message could not be sent. Please enter a recipient."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:239
+#: bp-messages/bp-messages-functions.php:244
 msgid "No Subject"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:301
+#: bp-messages/bp-messages-functions.php:312
 msgid "Message could not be sent because you have entered an invalid username. Please try again."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:374
+#: bp-messages/bp-messages-functions.php:385
 msgid "You need to be connected with this member in order to send a message."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:375
+#: bp-messages/bp-messages-functions.php:386
 msgid "You need to be connected with this member to continue this conversation."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:376
+#: bp-messages/bp-messages-functions.php:387
 msgid "You need to be connected with all recipients in order to send them a message."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:377
+#: bp-messages/bp-messages-functions.php:388
 msgid "You need to be connected with all recipients to continue this conversation."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:424
+#: bp-messages/bp-messages-functions.php:435
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:664
 msgid "There was a problem sending your message."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:1455
-#: bp-messages/bp-messages-functions.php:2368
+#: bp-messages/bp-messages-functions.php:1672
+#: bp-messages/bp-messages-functions.php:2595
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:790
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:851
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2049
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2113
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2389
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2974
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3534
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1671
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1967
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:788
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:849
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2047
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2111
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2387
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2972
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3532
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:152
 msgid "Deleted Group"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2190
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1879
+#: bp-messages/bp-messages-functions.php:2417
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1881
 msgid "Send Connection Request"
 msgstr ""
 
 #. translators: %s: The admin setting field label.
-#: bp-messages/bp-messages-functions.php:2530
-#: bp-messages/bp-messages-functions.php:2539
-#: bp-messages/bp-messages-functions.php:2548
+#: bp-messages/bp-messages-functions.php:2757
+#: bp-messages/bp-messages-functions.php:2766
+#: bp-messages/bp-messages-functions.php:2775
 #, php-format
 msgid "%d mins"
 msgstr ""
 
 #. translators: %s: The admin setting field label.
-#: bp-messages/bp-messages-functions.php:2557
+#: bp-messages/bp-messages-functions.php:2784
 #, php-format
 msgid "%d hour"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2611
+#: bp-messages/bp-messages-functions.php:2838
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2423
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2502
 #: bp-messages/bp-messages-template.php:2209
 #: bp-messages/bp-messages-template.php:2244
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1699
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2421
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2500
 msgid "This message was deleted"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2641
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1066
+#: bp-messages/bp-messages-functions.php:2868
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1068
 #: bp-templates/bp-nouveau/includes/messages/functions.php:199
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:543
 msgid "Sent a photo"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2643
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1068
+#: bp-messages/bp-messages-functions.php:2870
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1070
 #: bp-templates/bp-nouveau/includes/messages/functions.php:200
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:546
 msgid "Sent some photos"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2655
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1080
+#: bp-messages/bp-messages-functions.php:2882
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1082
 #: bp-templates/bp-nouveau/includes/messages/functions.php:201
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:559
 msgid "Sent a video"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2657
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1082
+#: bp-messages/bp-messages-functions.php:2884
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1084
 #: bp-templates/bp-nouveau/includes/messages/functions.php:202
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:562
 msgid "Sent some videos"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2669
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1094
+#: bp-messages/bp-messages-functions.php:2896
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1096
 #: bp-templates/bp-nouveau/includes/messages/functions.php:203
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:575
 msgid "Sent a document"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2671
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1096
+#: bp-messages/bp-messages-functions.php:2898
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1098
 #: bp-templates/bp-nouveau/includes/messages/functions.php:204
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:578
 msgid "Sent some documents"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2681
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1106
+#: bp-messages/bp-messages-functions.php:2908
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1108
 #: bp-templates/bp-nouveau/includes/messages/functions.php:198
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:588
 msgid "Sent a gif"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2893
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2784
+#: bp-messages/bp-messages-functions.php:3120
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2786
 msgid "Your browser does not support the audio element."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2922
-#: bp-messages/bp-messages-functions.php:2959
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2813
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2850
+#: bp-messages/bp-messages-functions.php:3149
+#: bp-messages/bp-messages-functions.php:3186
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2815
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2852
 msgid "Expand"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2955
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2846
+#: bp-messages/bp-messages-functions.php:3182
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2848
 msgid "Click to view"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2958
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2849
+#: bp-messages/bp-messages-functions.php:3185
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2851
 msgid "Collapse"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2960
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2851
+#: bp-messages/bp-messages-functions.php:3187
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2853
 msgid "Copy Download Link"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:2961
+#: bp-messages/bp-messages-functions.php:3188
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2854
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:234
 #: bp-templates/bp-nouveau/buddypress/media/activity-entry.php:57
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:71
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:238
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2852
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:149
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:229
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-reply.php:128
@@ -29228,48 +29237,48 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3046
-#: bp-messages/bp-messages-functions.php:3086
-#: bp-messages/bp-messages-functions.php:3108
-#: bp-messages/bp-messages-functions.php:3114
+#: bp-messages/bp-messages-functions.php:3273
+#: bp-messages/bp-messages-functions.php:3313
+#: bp-messages/bp-messages-functions.php:3335
+#: bp-messages/bp-messages-functions.php:3341
 #, php-format
 msgid "%1$s left the group."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3046
-#: bp-messages/bp-messages-functions.php:3086
-#: bp-messages/bp-messages-functions.php:3108
-#: bp-messages/bp-messages-functions.php:3114
+#: bp-messages/bp-messages-functions.php:3273
+#: bp-messages/bp-messages-functions.php:3313
+#: bp-messages/bp-messages-functions.php:3335
+#: bp-messages/bp-messages-functions.php:3341
 #, php-format
 msgid "%1$s joined the group."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3076
+#: bp-messages/bp-messages-functions.php:3303
 msgid "Left group"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3101
+#: bp-messages/bp-messages-functions.php:3328
 #, php-format
 msgid "%1$s and %2$s left the group."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3101
+#: bp-messages/bp-messages-functions.php:3328
 #, php-format
 msgid "%1$s and %2$s joined the group."
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3148
+#: bp-messages/bp-messages-functions.php:3375
 #: bp-templates/bp-nouveau/includes/messages/functions.php:186
 #, php-format
 msgid "%d others"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3167
+#: bp-messages/bp-messages-functions.php:3394
 #, php-format
 msgid "%1$s left the group, along with %2$s"
 msgstr ""
 
-#: bp-messages/bp-messages-functions.php:3167
+#: bp-messages/bp-messages-functions.php:3394
 #, php-format
 msgid "%1$s joined the group, along with %2$s"
 msgstr ""
@@ -29466,8 +29475,8 @@ msgid "yesterday"
 msgstr ""
 
 #: bp-messages/classes/class-bb-messages-readylaunch.php:408
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:661
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1205
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:663
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1207
 msgid "Unauthorized request."
 msgstr ""
 
@@ -29808,12 +29817,12 @@ msgid "%s Recipients"
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-group-messages-endpoint.php:176
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1231
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1268
 msgid "You don't have access to send the message to this members:  "
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-group-messages-endpoint.php:176
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1231
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1268
 msgid "You don't have access to send the message to this member:  "
 msgstr ""
 
@@ -29886,7 +29895,7 @@ msgid "Your message was sent to %s members of this group."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-group-messages-endpoint.php:1149
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1821
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1868
 msgid "Your message was sent to all members of this group."
 msgstr ""
 
@@ -29993,13 +30002,13 @@ msgid "Sorry, you are not allowed to delete this thread messages."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1673
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2389
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2391
 #, php-format
 msgid "Sent from %s"
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:1677
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2393
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2395
 msgid "Sent from"
 msgstr ""
 
@@ -30248,43 +30257,43 @@ msgid "You can't send messages in conversations you've archived."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3241
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2306
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2308
 msgid "Only group organizers can send messages to this group."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3247
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2308
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2310
 msgid "Only group organizers and moderators can send messages to this group."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3264
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2286
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2288
 msgid "Unable to send new messages at this time."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3283
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3289
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1918
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1923
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1920
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1925
 msgid "Unable to send new messages to this member."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3295
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1930
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1932
 msgid "You can't send messages to members you have blocked."
 msgstr ""
 
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:3315
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1866
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1873
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1868
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1875
 msgid "You must be connected to this member to send them a message."
 msgstr ""
 
 #: bp-messages/screens/archived-view.php:37
 #: bp-messages/screens/view.php:75
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3090
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3205
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3430
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3092
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3207
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3432
 msgid "You do not have access to that conversation."
 msgstr ""
 
@@ -30377,8 +30386,8 @@ msgstr ""
 #: bp-moderation/bp-moderation-filters.php:523
 #: bp-moderation/bp-moderation-functions.php:251
 #: bp-moderation/screens/single/admin/report-single.php:166
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3320
 #: bp-templates/bp-nouveau/includes/messages/ajax.php:3322
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3324
 msgid "Block"
 msgstr ""
 
@@ -30412,7 +30421,7 @@ msgstr ""
 
 #: bp-moderation/bp-moderation-functions.php:1368
 #: bp-moderation/classes/class-bp-moderation-list-table.php:389
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3337
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3339
 msgid "Reported"
 msgstr ""
 
@@ -32240,8 +32249,8 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-paginate.php:23
 #: bp-templates/bp-nouveau/includes/groups/ajax.php:668
 #: bp-templates/bp-nouveau/includes/groups/ajax.php:670
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1025
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1027
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1033
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1035
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-paginate.php:14
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-paginate.php:21
 msgid "Previous page"
@@ -32250,8 +32259,8 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/invites/parts/bp-invites-paginate.php:21
 #: bp-templates/bp-nouveau/includes/groups/ajax.php:678
 #: bp-templates/bp-nouveau/includes/groups/ajax.php:679
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1036
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1037
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1044
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1045
 msgid "Next page"
 msgstr ""
 
@@ -34547,52 +34556,57 @@ msgstr ""
 msgid "There are no more pending invitations for the group."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:883
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1083
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1702
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:884
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1095
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1704
 msgid "There was a problem loading recipients. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:985
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:987
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:993
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:995
 #: bp-templates/bp-nouveau/includes/groups/functions.php:1237
 msgid "Add Member"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:993
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1001
 msgid "Restricted"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1240
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1114
+msgid "You are not allowed to send messages to this group."
+msgstr ""
+
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1277
 msgid "You need to be connected with this members in order to send a message:  "
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1240
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1277
 msgid "You need to be connected with this member in order to send a message:  "
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1247
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1224
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1284
 msgid "No Members Selected."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1253
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1290
 msgid "No group Selected."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1795
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1842
 msgid "Your message was sent privately to %%count%% members of this group."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1797
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1844
 msgid "Your message was sent privately to all members of this group you can message."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1800
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1823
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1847
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1870
 msgid "View message."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/groups/ajax.php:1819
+#: bp-templates/bp-nouveau/includes/groups/ajax.php:1866
 msgid "Your message was sent to %%count%% members of this group."
 msgstr ""
 
@@ -34670,13 +34684,13 @@ msgid "Remove Member"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/groups/functions.php:1238
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:485
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:487
 #: bp-templates/bp-nouveau/includes/messages/functions.php:161
 msgid "Please add some content to your message."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/groups/functions.php:1239
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:180
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:182
 #: bp-templates/bp-nouveau/includes/messages/functions.php:160
 msgid "Please add at least one recipient."
 msgstr ""
@@ -35005,173 +35019,173 @@ msgstr ""
 msgid "Ignore"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:150
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:152
 msgid "Your message could not be sent. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:213
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1902
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:215
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1904
 msgid "You can’t send new messages in conversations you’ve archived."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:467
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:469
 msgid "Please provide thread id."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:691
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1212
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1822
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:693
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1214
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1824
 #: bp-templates/bp-nouveau/includes/messages/functions.php:162
 msgid "Sorry, no messages were found."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1116
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1118
 msgid "Hidden content from suspended member."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1118
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1120
 msgid "This content has been hidden as you have blocked this member."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1264
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1317
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1266
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1319
 msgid "There was a problem deleting your messages. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1297
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1299
 msgid "Messages successfully deleted."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1465
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1467
 msgid "There was a problem starring your messages. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1467
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1469
 msgid "There was a problem unstarring your messages. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1551
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1553
 msgid "Messages successfully starred."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1553
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1555
 msgid "Messages successfully unstarred."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1578
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1580
 msgid "There was a problem marking your messages as read. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1584
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1586
 msgid "There was a problem marking your messages as unread. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1604
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1606
 msgid "Messages marked as read."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1642
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1644
 msgid "There was a problem dismissing the notice. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1681
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1683
 msgid "Sitewide notice dismissed"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1827
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1829
 msgid "Sorry, no more messages can be loaded."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1905
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1907
 msgid "Unarchive Conversation"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:1933
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:1935
 msgid "View Blocked Members"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2132
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2134
 msgid "Deleted"
 msgstr ""
 
 #. translators: %s: Group Name
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2424
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2503
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2426
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2505
 #, php-format
 msgid "<p class=\"joined\">Removed Ban <strong>%s</strong></p>"
 msgstr ""
 
 #. translators: %s: Group Name
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2427
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2506
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2429
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2508
 #, php-format
 msgid "<p class=\"joined\">Ban <strong>%s</strong></p>"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2944
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2946
 msgid "There was a problem archiving conversation."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2976
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2978
 #, php-format
 msgid "Messages for \"%s\" have been archived."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:2992
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:2994
 #, php-format
 msgid "The conversation with %s has been archived."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3049
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3051
 msgid "Thread removed successfully."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3086
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3201
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3088
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3203
 msgid "Missing thread id."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3095
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3209
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3097
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3211
 msgid "Invalid page number."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3349
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3351
 msgid "Reported Member"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3366
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3394
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3368
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3396
 msgid "All members in this thread are already blocked."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3382
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3384
 msgid "Finding members..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3419
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3421
 msgid "Missing message id."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3423
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3425
 msgid "Missing message type."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3504
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3506
 msgid "There was a problem unarchiving the conversation."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3536
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3538
 #, php-format
 msgid "Messages for \"%s\" have been unarchived."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3552
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3554
 #, php-format
 msgid "The conversation with %s has been unarchived."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/messages/ajax.php:3583
+#: bp-templates/bp-nouveau/includes/messages/ajax.php:3585
 msgid "Thread un-archived successfully."
 msgstr ""
 
