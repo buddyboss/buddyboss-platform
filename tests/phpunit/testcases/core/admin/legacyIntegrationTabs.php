@@ -315,7 +315,31 @@ class BB_Tests_Admin_Legacy_Integration_Tabs extends BP_UnitTestCase {
 
 		$this->assertStringContainsString( 'page=bb-settings', $location );
 		$this->assertStringContainsString( 'tab=zoom', $location );
-		$this->assertSame( array(), bb_get_legacy_integration_screen_tabs() );
+	}
+
+	public function test_mapped_tab_is_left_out_of_screen_tabs_and_default_tab() {
+		$mapped_tab = 'prod10900-mapped';
+
+		add_filter(
+			'bb_legacy_integration_tabs_mapping',
+			function ( $tabs ) use ( $mapped_tab ) {
+				$tabs[ $mapped_tab ] = 'zoom';
+				return $tabs;
+			},
+			1000
+		);
+
+		// Registered first with the same order, so it would be the default tab if it were not excluded.
+		$register = function () use ( $mapped_tab ) {
+			$this->register_tab( $mapped_tab );
+			return $this->register_tab();
+		};
+
+		$location = $this->run_request( array( 'page' => 'bp-integrations' ), $register );
+
+		$this->assertStringContainsString( 'tab=' . self::TAB, $location, 'The bare page opens the unmapped tab, not the mapped one.' );
+		$this->assertSame( array( self::TAB ), array_keys( bb_get_legacy_integration_screen_tabs() ) );
+		$this->assertSame( array( self::TAB ), array_keys( bb_get_legacy_integration_screen_tabs( false ) ) );
 	}
 
 	public function test_unregistered_tab_still_redirects_to_settings_and_keeps_extra_args() {
