@@ -12726,3 +12726,122 @@ function bb_get_url_preview_user_agent() {
 	 */
 	return apply_filters( 'bb_url_preview_user_agent', $user_agent );
 }
+
+/**
+ * Whether the current process may rebuild and store the rewrite rules.
+ *
+ * A flush stores the rewrite table built in the current process. A command-line
+ * process (WP-CLI, `php wp-cron.php`, a deploy script that loads WordPress) may
+ * not have every plugin's post types and rules registered, so the table it
+ * would store can be incomplete and those URLs return 404 until something else
+ * flushes. Only a web request is trusted to build the full table.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True in a web request, false in a command-line process.
+ */
+function bb_can_flush_rewrite_rules_now() {
+	$can_flush = 'cli' !== PHP_SAPI;
+
+	/**
+	 * Filters whether the current process may rebuild and store the rewrite rules.
+	 *
+	 * Return true from a command-line loader that registers every plugin's
+	 * rules, or false from a web request that loads only part of the site.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $can_flush True in a web request, false in a command-line process.
+	 */
+	return (bool) apply_filters( 'bb_can_flush_rewrite_rules_now', $can_flush );
+}
+
+/**
+ * Get the marker the stored rewrite table must match.
+ *
+ * When the marker stored in `bb_rewrite_rules_version` differs from this value,
+ * the next web request rebuilds the rewrite rules once. The marker changes with
+ * every Platform version, so the table is rebuilt after any update, however it
+ * was installed (upgrader, WP-CLI, zip upload, file deploy).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string
+ */
+function bb_get_rewrite_rules_version() {
+
+	/**
+	 * Filters the marker the stored rewrite table must match.
+	 *
+	 * Plugins that add rewrite rules can append their own version so the rules
+	 * are also rebuilt after they are updated.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $version Platform version.
+	 */
+	return (string) apply_filters( 'bb_get_rewrite_rules_version', BP_PLATFORM_VERSION );
+}
+
+/**
+ * Ask the next web request to rebuild the rewrite rules.
+ *
+ * Clears the stored marker, so bb_maybe_flush_rewrite_rules() finds a mismatch
+ * on the next web request. The row is kept (not deleted) and stays autoloaded,
+ * so checking it costs no query.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_defer_rewrite_rules_flush() {
+	update_option( 'bb_rewrite_rules_version', '', true );
+}
+
+/**
+ * Flush the rewrite rules now in a web request, or on the next web request
+ * when running from the command line.
+ *
+ * Use instead of flush_rewrite_rules() in code that can run under WP-CLI. In a
+ * web request it calls flush_rewrite_rules() with the same argument.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $hard Whether to update .htaccess as well. Passed to flush_rewrite_rules(). Default true.
+ */
+function bb_flush_rewrite_rules_or_defer( $hard = true ) {
+	if ( bb_can_flush_rewrite_rules_now() ) {
+		flush_rewrite_rules( $hard );
+
+		return;
+	}
+
+	bb_defer_rewrite_rules_flush();
+}
+
+/**
+ * Rebuild the rewrite rules once when the stored marker is out of date.
+ *
+ * Runs on `wp_loaded`, after every plugin has registered its post types and
+ * rules on `init`. Skipped in command-line processes and while WordPress is
+ * installing. The marker is claimed with update_option(), which returns false
+ * when another request already stored it, so concurrent requests flush once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_maybe_flush_rewrite_rules() {
+	if ( wp_installing() || ! bb_can_flush_rewrite_rules_now() ) {
+		return;
+	}
+
+	$version = bb_get_rewrite_rules_version();
+
+	if ( get_option( 'bb_rewrite_rules_version' ) === $version ) {
+		return;
+	}
+
+	// Only the request that stores the new marker rebuilds the rules.
+	if ( ! update_option( 'bb_rewrite_rules_version', $version, true ) ) {
+		return;
+	}
+
+	flush_rewrite_rules();
+}
