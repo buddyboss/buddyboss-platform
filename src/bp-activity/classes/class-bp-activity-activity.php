@@ -1962,6 +1962,12 @@ class BP_Activity_Activity {
 				$descendants    = self::append_user_fullnames( $descendants );
 			}
 
+			// The child count below looks up spam comment IDs per comment; load them all at once.
+			$count_children = true === $exclude_childrens || ( bb_is_rest() && ! isset( $_GET['apply_limit'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( $count_children && 'ham_only' === $spam && ! empty( $descendants ) ) {
+				self::prime_spam_comment_ids( wp_list_pluck( (array) $descendants, 'id' ) );
+			}
+
 			$ref = array();
 			// Loop descendants and build an assoc array.
 			foreach ( (array) $descendants as $d ) {
@@ -1978,12 +1984,7 @@ class BP_Activity_Activity {
 					$ref[ $d->id ]      =& $comments[ $d->id ];
 				}
 
-				if (
-					true === $exclude_childrens ||
-					(
-						bb_is_rest() && ! isset( $_GET['apply_limit'] )
-					)
-				) {
+				if ( $count_children ) {
 					$comments_count = self::bb_get_all_activity_comment_children_count(
 						array(
 							'spam'     => $spam,
@@ -2713,7 +2714,7 @@ class BP_Activity_Activity {
 	 * @return array Array of spam comment IDs.
 	 */
 	private static function get_spam_comment_ids( $activity_id ) {
-		$activity_id = (int) $activity_id;
+		$activity_id = absint( $activity_id );
 
 		if ( ! isset( self::$spam_comment_ids[ $activity_id ] ) ) {
 			self::prime_spam_comment_ids( array( $activity_id ) );

@@ -106,7 +106,9 @@ class BP_XProfile_ProfileData {
 			}
 		}
 
-		if ( $profiledata ) {
+		// The cached empty item has no ID and is treated as "no row", so the object
+		// is the same whether the miss came from the database or from the cache.
+		if ( $profiledata && ! empty( $profiledata->id ) ) {
 			$this->id           = (int) $profiledata->id;
 			$this->user_id      = (int) $profiledata->user_id;
 			$this->field_id     = (int) $profiledata->field_id;

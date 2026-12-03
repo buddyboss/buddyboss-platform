@@ -1023,8 +1023,6 @@ class BP_Messages_Thread {
 
 		$group_thread_in = array();
 		if ( ! empty( $r['search_terms'] ) ) {
-			$current_user_participants_ids = array();
-
 			$search_terms_like = '%' . bp_esc_like( $r['search_terms'] ) . '%';
 			$where_sql         = $wpdb->prepare( 'm.message LIKE %s', $search_terms_like );
 
@@ -1099,7 +1097,8 @@ class BP_Messages_Thread {
 			}
 
 			// Search for deleted Group OR Deleted Users.
-			$value = '(deleted)|(group)|(Deleted)|(group)|(user)|(User)|(del)|(Del)|(dele)|(Dele)|(dele)|(Dele)|(delet)|(Delet)|(use)|(Use)';
+			// Includes the partial words typed on the way to "deleted" and "user", as the search runs per keystroke.
+			$value = 'del|dele|delet|delete|deleted|group|use|user';
 			// The alternatives are grouped so the word boundaries apply to each of them. Ungrouped,
 			// only the first and last were anchored and a term such as "house" matched "use".
 			// The optional "s" keeps the plurals ("groups", "users") matching as they did.
@@ -1134,6 +1133,12 @@ class BP_Messages_Thread {
 
 				// For deleted groups: threads whose group no longer exists, resolved in one query
 				// instead of looking up the first message, its meta and the group for every thread.
+				// Only the thread's first message counts, leaving out the joined/left notices, as
+				// get_first_message() does: a private group broadcast also stores a group ID on a
+				// message inside an ordinary one-to-one thread.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
+				$first_message_sql = "SELECT fm.id FROM {$bp->messages->table_name_messages} fm WHERE fm.thread_id = m.thread_id AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} fmt WHERE fmt.message_id = fm.id AND fmt.meta_key IN ( 'group_message_group_joined', 'group_message_group_left' ) ) ORDER BY fm.date_sent ASC, fm.id ASC LIMIT 1";
+
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
 				$deleted_groups_sql = "SELECT DISTINCT m.thread_id FROM {$bp->messages->table_name_messages} m INNER JOIN {$bp->messages->table_name_meta} mt ON mt.message_id = m.id AND mt.meta_key = 'group_id'";
 
@@ -1150,6 +1155,8 @@ class BP_Messages_Thread {
 				if ( $user_threads_only ) {
 					$deleted_groups_sql .= " AND m.thread_id IN ( {$user_threads_sql} )";
 				}
+
+				$deleted_groups_sql .= " AND m.id = ( {$first_message_sql} )";
 
 				// Not cached: deleting a group does not reset the messages cache, so a cached
 				// list would keep missing that group's threads.
@@ -1169,11 +1176,6 @@ class BP_Messages_Thread {
 			if ( ! empty( $current_user_thread_ids ) ) {
 				$thread_in     = implode( ',', array_unique( $current_user_thread_ids ) );
 				$search_where .= " OR r.thread_id IN ({$thread_in})";
-			}
-
-			if ( ! empty( $current_user_participants_ids ) ) {
-				$user_ids      = implode( ',', array_unique( $current_user_participants_ids ) );
-				$search_where .= " OR r.user_id IN ({$user_ids})";
 			}
 
 			if ( ! empty( $search_where ) ) {
