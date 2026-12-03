@@ -158,6 +158,14 @@ class BP_Moderation {
 	public static $no_cache = false;
 
 	/**
+	 * Reported state of items read from the database in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array Item type => array( item ID => moderation ID, or null when not reported ).
+	 */
+	protected static $bb_request_reported = array();
+
+	/**
 	 * Constructor method.
 	 *
 	 * @since BuddyBoss 1.5.6
@@ -182,7 +190,16 @@ class BP_Moderation {
 
 			$report_type = ( BP_Moderation_Members::$moderation_type_report === $item_type ) ? BP_Moderation_Members::$moderation_type : $this->item_type;
 
-			$id = self::check_moderation_exist( $this->item_id, $report_type, self::$no_cache, BP_Moderation_Members::$moderation_type_report === $item_type );
+			if (
+				true === self::$no_cache &&
+				BP_Moderation_Members::$moderation_type_report !== $item_type &&
+				self::bb_prime_loaded_reported( $this->item_id, $report_type )
+			) {
+				// Read from the database in this request, together with other items.
+				$id = self::bb_check_reported_in_request( $this->item_id, $report_type );
+			} else {
+				$id = self::check_moderation_exist( $this->item_id, $report_type, self::$no_cache, BP_Moderation_Members::$moderation_type_report === $item_type );
+			}
 			if ( ! empty( $id ) ) {
 				$this->id = (int) $id;
 				$this->populate( $item_type );
@@ -210,6 +227,11 @@ class BP_Moderation {
 		$found     = null;
 		$result    = wp_cache_get( $cache_key, 'bp_moderation', false, $found );
 
+		// Not cached: read the activity comments loaded with this one in the same query.
+		if ( false === $result && empty( $found ) && true !== $force_check && true !== $user_report && self::bb_prime_loaded_reported( $item_id, $item_type ) ) {
+			return self::bb_check_reported_in_request( $item_id, $item_type );
+		}
+
 		if ( ( false === $result && null == $found ) || true === $force_check ) {
 			if ( true === $user_report ) {
 				$result = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$bp->moderation->table_name} ms WHERE ms.item_id = %d AND ms.item_type = %s AND ms.user_report = 1", $item_id, BP_Moderation_Members::$moderation_type ) ); // phpcs:ignore
@@ -221,6 +243,132 @@ class BP_Moderation {
 		}
 
 		return is_numeric( $result ) ? (int) $result : false;
+	}
+
+	/**
+	 * Read whether items are reported from the database, in one query, for this request.
+	 *
+	 * A forced check_moderation_exist( $item_id, $item_type, true ) reads one item from the
+	 * database on every call. The report button of every rendered item asks it that way (see
+	 * bp_moderation_get_report_button()), so a page of comments runs one query per comment.
+	 * This reads the same rows for many items at once. The constructor then uses them, with
+	 * the same answer, while `self::$no_cache` is set. They are kept for this request only and
+	 * forgotten when a suspend record is added, changed or deleted, or a report is deleted.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int[]  $item_ids  Item IDs.
+	 * @param string $item_type Item type.
+	 */
+	public static function bb_prime_reported_in_request( $item_ids, $item_type ) {
+		global $wpdb;
+
+		if ( empty( $item_type ) || BP_Moderation_Members::$moderation_type_report === $item_type ) {
+			return;
+		}
+
+		$missing = array();
+		foreach ( wp_parse_id_list( $item_ids ) as $item_id ) {
+			if ( ! empty( $item_id ) && ! self::bb_has_reported_in_request( $item_id, $item_type ) ) {
+				$missing[ $item_id ] = $item_id;
+			}
+		}
+
+		if ( empty( $missing ) ) {
+			return;
+		}
+
+		$bp           = buddypress();
+		$item_ids_sql = implode( ',', array_map( 'intval', $missing ) );
+
+		// The lowest ID per item, the row the per-item query reads first through the item index.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ms.item_id, MIN( ms.id ) AS id FROM {$bp->moderation->table_name} ms WHERE ms.item_type = %s AND ms.reported = 1 AND ms.item_id IN ({$item_ids_sql}) GROUP BY ms.item_id", $item_type ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$found = array();
+		foreach ( (array) $rows as $row ) {
+			$found[ (int) $row->item_id ] = $row->id;
+		}
+
+		foreach ( $missing as $item_id ) {
+			self::$bb_request_reported[ $item_type ][ $item_id ] = isset( $found[ $item_id ] ) ? $found[ $item_id ] : null;
+		}
+	}
+
+	/**
+	 * Read the reported state of the activity comments loaded with a comment, in one query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 *
+	 * @return bool True when the reported state of the item is read in this request.
+	 */
+	protected static function bb_prime_loaded_reported( $item_id, $item_type ) {
+		if ( self::bb_has_reported_in_request( $item_id, $item_type ) ) {
+			return true;
+		}
+
+		if (
+			BP_Moderation_Activity_Comment::$moderation_type !== $item_type ||
+			! class_exists( 'BP_Activity_Activity' ) ||
+			! method_exists( 'BP_Activity_Activity', 'bb_get_loaded_comment_ids' )
+		) {
+			return false;
+		}
+
+		$item_ids = BP_Activity_Activity::bb_get_loaded_comment_ids( $item_id );
+		if ( count( $item_ids ) < 2 ) {
+			return false;
+		}
+
+		self::bb_prime_reported_in_request( $item_ids, $item_type );
+
+		return self::bb_has_reported_in_request( $item_id, $item_type );
+	}
+
+	/**
+	 * Whether the reported state of an item was read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 *
+	 * @return bool
+	 */
+	public static function bb_has_reported_in_request( $item_id, $item_type ) {
+		return isset( self::$bb_request_reported[ $item_type ] ) && array_key_exists( (int) $item_id, self::$bb_request_reported[ $item_type ] );
+	}
+
+	/**
+	 * Get the moderation ID of a reported item read in this request.
+	 *
+	 * The same answer as check_moderation_exist( $item_id, $item_type, true ), which also
+	 * stores what it read in the object cache: that is done here too.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $item_id   Item ID.
+	 * @param string $item_type Item type.
+	 *
+	 * @return false|int
+	 */
+	protected static function bb_check_reported_in_request( $item_id, $item_type ) {
+		$result = self::$bb_request_reported[ $item_type ][ (int) $item_id ];
+
+		wp_cache_set( 'bb_check_moderation_' . $item_type . '_' . $item_id . '_' . false, $result, 'bp_moderation' );
+
+		return is_numeric( $result ) ? (int) $result : false;
+	}
+
+	/**
+	 * Forget the reported states read in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	public static function bb_reset_reported_in_request() {
+		self::$bb_request_reported = array();
 	}
 
 	/**
@@ -1500,6 +1648,8 @@ class BP_Moderation {
 		if ( 0 === $this->count ) {
 			$wpdb->update( $bp->moderation->table_name, array( 'reported' => 0 ), array( 'id' => $this->id ) ); // phpcs:ignore
 		}
+
+		self::bb_reset_reported_in_request();
 
 		/**
 		 * Fires after an moderation report item has been deleted to the database.
