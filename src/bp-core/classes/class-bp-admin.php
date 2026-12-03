@@ -421,6 +421,7 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 		 * Contextually hooked to site or network-admin depending on current configuration.
 		 *
 		 * @since BuddyPress 1.6.0
+		 * @since BuddyBoss [BBVERSION] Registers the Plugin Integrations (`bp-integrations`) page for third-party integration tabs.
 		 */
 		public function admin_menus() {
 
@@ -504,10 +505,11 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 				function_exists( 'bb_admin_settings_page' ) ? 'bb_admin_settings_page' : 'bp_core_admin_settings'
 			);
 
-			// Legacy "Plugin Integrations" submenu removed in Settings 2.0. The
-			// per-integration settings now live inside the Settings grid under the
-			// "Integrations" category (the bp-integrations URL is redirected by
-			// bb_redirect_bp_integrations_* in bp-core-admin-actions.php).
+			// BuddyBoss integration settings live inside the Settings grid under the
+			// "Integrations" category; their legacy bp-integrations&tab= URLs are
+			// redirected through the bb_legacy_integration_tabs_mapping filter in
+			// bb_redirect_bp_settings_before_permission_check(). Third-party tabs
+			// keep the bp-integrations screen (registered below).
 			//
 			// Separately, the Integrations *marketplace* — a curated directory of
 			// third-party integrations fetched from buddyboss.com — is its own
@@ -522,6 +524,21 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 				$this->capability,
 				'bb-integrations',
 				'bb_admin_integrations_page'
+			);
+
+			// Plugin Integrations: the legacy bp-integrations screen, kept for
+			// third-party BP_Admin_Integration_tab subclasses that have no
+			// Settings 2.0 home. Tabs register on bp_admin_init, after this hook,
+			// so the page is always registered here (WP's access check runs
+			// before admin_init) and bb_admin_legacy_integrations_route() removes
+			// the menu item when no third-party tab is registered.
+			$hooks[] = add_submenu_page(
+				$this->settings_page,
+				__( 'Plugin Integrations', 'buddyboss' ),
+				__( 'Plugin Integrations', 'buddyboss' ),
+				$this->capability,
+				'bp-integrations',
+				'bb_admin_legacy_integrations_screen'
 			);
 
 			// ReadyLaunch legacy admin page retired in BuddyBoss 3.0.0 —

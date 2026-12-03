@@ -957,6 +957,288 @@ function bp_core_admin_integrations_url( $tab, $args = array() ) {
 	return bp_get_admin_url( add_query_arg( $args, 'admin.php' ) );
 }
 
+/**
+ * Get the integration tab slugs owned by BuddyBoss products.
+ *
+ * These tabs either moved into Settings 2.0 (Zoom, OneSignal, Pusher, Offload
+ * Media, MemberPress / Tutor LMS / BuddyBoss LMS courses) or only render an
+ * intro template (Compatibility, BuddyBoss App). They keep their current
+ * Settings 2.0 behaviour and never show on the Plugin Integrations screen,
+ * which exists for third-party `BP_Admin_Integration_tab` subclasses only.
+ * Tabs listed in the `bb_legacy_integration_tabs_mapping` filter are skipped
+ * as well, so a mapped tab does not need to be listed here.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array List of tab slugs.
+ */
+function bb_get_legacy_integration_first_party_tabs() {
+	$tabs = array(
+		'bp-compatibility',
+		'bp-buddyboss-app',
+		'bb-pusher',
+		'bp-zoom',
+		'bb-onesignal',
+		'bb-meprlms',
+		'bb-tutorlms',
+		'bb-om',
+		'bb-om-failed-items',
+		'bb-bblms',
+	);
+
+	/**
+	 * Filters the integration tab slugs owned by BuddyBoss products.
+	 *
+	 * A tab in this list is never rendered on the Plugin Integrations screen
+	 * (`admin.php?page=bp-integrations`). Add a tab slug here when its settings
+	 * already live in Settings 2.0.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $tabs List of tab slugs.
+	 */
+	return (array) apply_filters( 'bb_legacy_integration_first_party_tabs', $tabs );
+}
+
+/**
+ * Get the third-party integration tabs shown on the Plugin Integrations screen.
+ *
+ * Returns the registered `BP_Admin_Integration_tab` objects that have no
+ * Settings 2.0 home: not mapped through `bb_legacy_integration_tabs_mapping`
+ * and not owned by a BuddyBoss product. Tabs register on `bp_admin_init`, so
+ * call this on `admin_init` or later.
+ *
+ * A tab whose `is_tab_visible()` returns false is left out of the tab
+ * navigation, the default tab and the menu item, but still opens from its own
+ * `&tab=` URL, as it did before 3.0.0. Pass `$visible_only = false` to include it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $visible_only Optional. Whether to skip tabs that are not visible. Default true.
+ *
+ * @return BP_Admin_Integration_tab[] Tab objects keyed by tab slug, sorted by tab order.
+ */
+function bb_get_legacy_integration_screen_tabs( $visible_only = true ) {
+	global $bp_admin_integration_tabs;
+
+	if ( empty( $bp_admin_integration_tabs ) || ! is_array( $bp_admin_integration_tabs ) ) {
+		return array();
+	}
+
+	/** This filter is documented in bp-core/admin/bp-core-admin-actions.php */
+	$mapped_tabs     = (array) apply_filters( 'bb_legacy_integration_tabs_mapping', array() );
+	$first_party_tab = bb_get_legacy_integration_first_party_tabs();
+	$tabs            = array();
+
+	foreach ( $bp_admin_integration_tabs as $tab_name => $tab ) {
+		if (
+			! $tab instanceof BP_Admin_Integration_tab ||
+			isset( $mapped_tabs[ $tab_name ] ) ||
+			in_array( $tab_name, $first_party_tab, true ) ||
+			( $visible_only && ! $tab->is_tab_visible() )
+		) {
+			continue;
+		}
+
+		$tabs[ $tab_name ] = $tab;
+	}
+
+	uasort(
+		$tabs,
+		function ( $a, $b ) {
+			return (int) $a->tab_order - (int) $b->tab_order;
+		}
+	);
+
+	return $tabs;
+}
+
+/**
+ * Keep only Plugin Integrations screen tabs in the integration tab navigation.
+ *
+ * Added around the `bp_core_admin_integration_tabs()` call on the Plugin
+ * Integrations screen, so tabs owned by BuddyBoss products are not linked from
+ * there while the legacy `bp_core_admin_integration_tabs` filter and
+ * `bp_admin_integration_tabs` action still run for third-party code.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $tabs Tab navigation data keyed by tab slug.
+ *
+ * @return array
+ */
+function bb_admin_legacy_integrations_filter_nav_tabs( $tabs ) {
+	if ( ! is_array( $tabs ) ) {
+		return $tabs;
+	}
+
+	return array_intersect_key( $tabs, bb_get_legacy_integration_screen_tabs( false ) );
+}
+
+/**
+ * Render the Plugin Integrations screen for third-party integration tabs.
+ *
+ * Restores the pre-3.0 `admin.php?page=bp-integrations&tab={tab}` screen for
+ * `BP_Admin_Integration_tab` subclasses registered by third-party plugins.
+ * The form posts back to the same URL, where `BP_Admin_Tab::maybe_save_admin_settings()`
+ * verifies the `{tab}-options` nonce, saves the fields and fires
+ * `bp_integrations_{tab}_setting_saved`.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_admin_legacy_integrations_screen() {
+	$tabs       = bb_get_legacy_integration_screen_tabs( false );
+	$active_tab = bp_core_get_admin_integration_active_tab();
+
+	if ( empty( $tabs ) || ! isset( $tabs[ $active_tab ] ) ) {
+		return;
+	}
+
+	$form_action = bp_core_admin_integrations_url( $active_tab );
+	?>
+	<div class="wrap bb-legacy-integrations-screen">
+		<h1><?php esc_html_e( 'Plugin Integrations', 'buddyboss' ); ?></h1>
+		<p>
+			<?php
+			printf(
+				/* translators: %s: Link to the BuddyBoss Settings screen. */
+				esc_html__( 'Settings added by third-party plugins. BuddyBoss settings are in %s.', 'buddyboss' ),
+				'<a href="' . esc_url( bp_get_admin_url( 'admin.php?page=bb-settings' ) ) . '">' . esc_html__( 'BuddyBoss Settings', 'buddyboss' ) . '</a>'
+			);
+			?>
+		</p>
+		<div class="nav-settings-subsubsub">
+			<ul class="subsubsub">
+				<?php
+				add_filter( 'bp_core_admin_integration_tabs', 'bb_admin_legacy_integrations_filter_nav_tabs', 1 );
+				bp_core_admin_integration_tabs( $active_tab );
+				remove_filter( 'bp_core_admin_integration_tabs', 'bb_admin_legacy_integrations_filter_nav_tabs', 1 );
+				?>
+			</ul>
+		</div>
+		<form action="<?php echo esc_url( $form_action ); ?>" method="post">
+			<?php $tabs[ $active_tab ]->form_html(); ?>
+		</form>
+	</div>
+	<?php
+}
+
+/**
+ * Get the Settings URL a legacy `bp-integrations` request falls back to.
+ *
+ * Keeps every query arg except `page`, `tab` and `panel`, the same way
+ * `bb_redirect_bp_settings_before_permission_check()` does.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string
+ */
+function bb_get_legacy_integrations_fallback_url() {
+	$target   = bp_get_admin_url( 'admin.php?page=bb-settings' );
+	$reserved = array( 'page', 'tab', 'panel' );
+	$extra_qs = array();
+
+	foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		if ( in_array( $key, $reserved, true ) ) {
+			continue;
+		}
+		if ( is_scalar( $value ) ) {
+			$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+		}
+	}
+
+	if ( ! empty( $extra_qs ) ) {
+		$target = add_query_arg( $extra_qs, $target );
+	}
+
+	return $target;
+}
+
+/**
+ * Whether the Plugin Integrations page is registered for the current request.
+ *
+ * The page is registered on the BuddyBoss admin menu hook for users with the
+ * BuddyBoss admin capability. It is not registered in site admin when
+ * BuddyBoss is network-activated, nor for users without the capability.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_is_legacy_integrations_page_registered() {
+	global $_registered_pages;
+
+	if ( ! function_exists( 'get_plugin_page_hookname' ) || empty( buddypress()->admin->settings_page ) ) {
+		return false;
+	}
+
+	$hookname = get_plugin_page_hookname( 'bp-integrations', buddypress()->admin->settings_page );
+
+	return ! empty( $_registered_pages[ $hookname ] );
+}
+
+/**
+ * Route `bp-integrations` requests and hide its menu item when unused.
+ *
+ * Integration tabs register on `bp_admin_init`, after the `admin_menu` hook
+ * where `bb_redirect_bp_settings_before_permission_check()` runs, so the
+ * decision for unmapped tabs is made here:
+ *
+ * - No visible third-party tab registered: remove the Plugin Integrations
+ *   menu item. Without any third-party tab, `bp-integrations` requests go to
+ *   Settings, as before.
+ * - `bp-integrations` without a tab: open the first visible third-party tab.
+ * - A tab value that differs from its sanitized form (e.g. padded with
+ *   spaces): redirect to the canonical tab URL, so the screen and the save
+ *   read the same tab.
+ * - A tab that is not on the screen (unknown, or owned by a BuddyBoss
+ *   product without a mapping): send the request to Settings, as before.
+ *   A registered third-party tab that is not visible still opens from its URL.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_admin_legacy_integrations_route() {
+	if ( wp_doing_ajax() || ! isset( buddypress()->admin ) ) {
+		return;
+	}
+
+	$tabs = bb_get_legacy_integration_screen_tabs();
+
+	if ( empty( $tabs ) ) {
+		remove_submenu_page( buddypress()->admin->settings_page, 'bp-integrations' );
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+	$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+
+	if ( 'bp-integrations' !== $page ) {
+		return;
+	}
+
+	// Read-only URL inspection; the raw value is only compared with its sanitized form below.
+	$raw_tab = isset( $_GET['tab'] ) ? wp_unslash( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$tab     = sanitize_text_field( $raw_tab );
+
+	if ( '' === $tab && ! empty( $tabs ) ) {
+		$tab_names = array_keys( $tabs );
+		wp_safe_redirect( bp_core_admin_integrations_url( $tab_names[0] ) );
+		exit;
+	}
+
+	$screen_tabs = bb_get_legacy_integration_screen_tabs( false );
+
+	if ( ! isset( $screen_tabs[ $tab ] ) ) {
+		wp_safe_redirect( bb_get_legacy_integrations_fallback_url() );
+		exit;
+	}
+
+	// The screen and BP_Admin_Tab::is_saving() read the raw `tab`; send a padded or encoded variant to the canonical URL.
+	if ( $raw_tab !== $tab ) {
+		wp_safe_redirect( bp_core_admin_integrations_url( $tab ) );
+		exit;
+	}
+}
+
 /** Help **********************************************************************/
 
 /**

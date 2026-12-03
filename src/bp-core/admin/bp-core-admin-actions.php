@@ -194,7 +194,12 @@ function bb_apply_legacy_tab_mapping_to_url( $target, $mapping ) {
  * This is the only hook point that reliably catches the "slug doesn't
  * exist" case before WP's 403 fires.
  *
+ * Unmapped `bp-integrations` tabs are not redirected here when the Plugin
+ * Integrations page is registered: `bb_admin_legacy_integrations_route()`
+ * renders third-party tabs and redirects unknown ones on `admin_init`.
+ *
  * @since BuddyBoss 3.0.0
+ * @since BuddyBoss [BBVERSION] Lets unmapped `bp-integrations` requests through to the Plugin Integrations screen.
  */
 function bb_redirect_bp_settings_before_permission_check() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
@@ -459,7 +464,20 @@ function bb_redirect_bp_settings_before_permission_check() {
 
 		if ( isset( $legacy_integration_tabs[ $tab ] ) ) {
 			$target = bb_apply_legacy_tab_mapping_to_url( $target, $legacy_integration_tabs[ $tab ] );
+		} elseif ( bb_is_legacy_integrations_page_registered() ) {
+			/*
+			 * Unmapped tab: it may belong to a third-party
+			 * BP_Admin_Integration_tab, which registers on bp_admin_init, after
+			 * this hook. The Plugin Integrations page is registered for this
+			 * user, so let the request through and decide in
+			 * bb_admin_legacy_integrations_route(): render the tab, or send an
+			 * unknown tab to Settings.
+			 */
+			return;
 		}
+	} elseif ( 'bp-integrations' === $page && bb_is_legacy_integrations_page_registered() ) {
+		// No tab: bb_admin_legacy_integrations_route() opens the first third-party tab, or sends the request to Settings.
+		return;
 	} elseif ( 'bp-settings' === $page && ! empty( $tab ) ) {
 		/*
 		 * Normalize legacy Settings 1.0 tab slugs (bp-activity → activity, etc.)
@@ -505,6 +523,9 @@ function bb_redirect_bp_settings_before_permission_check() {
 }
 add_action( 'admin_menu', 'bb_redirect_bp_settings_before_permission_check', PHP_INT_MAX );
 add_action( 'network_admin_menu', 'bb_redirect_bp_settings_before_permission_check', PHP_INT_MAX );
+
+// Render or redirect bp-integrations requests once integration tabs are registered on bp_admin_init.
+add_action( 'admin_init', 'bb_admin_legacy_integrations_route', 999 );
 
 // Show notice when Profile Avatars is BuddyBoss.
 add_action( 'bp_admin_head', 'bb_discussion_page_show_notice_in_avatar_section' );
