@@ -115,6 +115,8 @@ add_action( 'bp_template_redirect', 'bp_screens', 6 );
 add_action( 'bp_template_redirect', 'bp_post_request', 10 );
 add_action( 'bp_template_redirect', 'bp_get_request', 10 );
 add_action( 'bp_template_redirect', 'bp_private_network_template_redirect', 10 );
+add_action( 'admin_init', 'bb_private_network_register_guest_ajax_restriction', 1 );
+add_filter( 'heartbeat_nopriv_received', 'bb_private_network_restrict_guest_heartbeat', 999 );
 
 /**
  * Add the BuddyPress functions file and the Theme Compat Default features.
@@ -1426,7 +1428,7 @@ add_action( 'bp_init', 'bb_load_readylaunch', 1 );
  * directory scan never runs during a page request. Skips scheduling when the cleanup has
  * already run on this site or is already queued.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.1
  */
 function bb_core_schedule_delete_directory_symlinks() {
 	if ( get_option( 'bb_directory_symlinks_deleted' ) || wp_next_scheduled( 'bb_core_delete_directory_symlinks' ) ) {

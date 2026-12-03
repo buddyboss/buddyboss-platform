@@ -518,6 +518,7 @@ function bp_nouveau_ajax_delete_activity() {
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.7.1 Only returns content the user can read, in its group and thread.
+ * @since BuddyBoss [BBVERSION] Returns scheduled activity only to its author or a site moderator.
  *
  * @return string JSON reply.
  */
@@ -550,9 +551,10 @@ function bp_nouveau_ajax_get_single_activity_content() {
 	);
 
 	// Check scheduled status.
-	$post_status = filter_input( INPUT_POST, 'status', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
-	if ( ! empty( $post_status ) && sanitize_text_field( wp_unslash( $post_status ) ) === bb_get_activity_scheduled_status() ) {
-		$args['status'] = $post_status;
+	$post_status    = filter_input( INPUT_POST, 'status', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+	$want_scheduled = ! empty( $post_status ) && sanitize_text_field( wp_unslash( $post_status ) ) === bb_get_activity_scheduled_status();
+	if ( $want_scheduled ) {
+		$args['status'] = bb_get_activity_scheduled_status();
 	}
 
 	$activity_array = bp_activity_get_specific( $args );
@@ -562,6 +564,12 @@ function bp_nouveau_ajax_get_single_activity_content() {
 	}
 
 	$activity = $activity_array['activities'][0];
+
+	// A scheduled (unpublished) activity is only readable by its author or a site moderator.
+	// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
+	if ( $want_scheduled && bp_loggedin_user_id() !== (int) $activity->user_id && ! bp_current_user_can( 'bp_moderate' ) ) {
+		wp_send_json_error( $response );
+	}
 
 	// Guests can call this, so only return content the user can read, in its group and thread.
 	if ( ! bb_activity_user_can_view( (int) $activity->id ) ) {
@@ -834,7 +842,7 @@ function bp_nouveau_ajax_get_activity_objects() {
  * Processes Activity updates received via a POST request.
  *
  * @since BuddyPress 3.0.0
- * @since BuddyBoss [BBVERSION] Turned-off commenting no longer blocks editing the activity.
+ * @since BuddyBoss 3.8.1 Turned-off commenting no longer blocks editing the activity.
  *
  * @return string JSON reply.
  */
@@ -2295,7 +2303,7 @@ function bb_nouveau_ajax_activity_load_more_comments() {
 
 	$activities_template = new stdClass();
 	$parent_commment     = new BP_Activity_Activity( $parent_comment_id );
-	if ( empty( $parent_commment ) ) {
+	if ( empty( $parent_commment->id ) ) {
 		wp_send_json_error(
 			array(
 				'message' => __( 'Invalid request.', 'buddyboss' ),

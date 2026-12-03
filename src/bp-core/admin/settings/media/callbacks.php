@@ -149,7 +149,7 @@ function bb_media_sanitize_upload_limit( $value ) {
  * field document defaults on a site where the video option was never
  * saved).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $option_name The DB option name (bp_video_extensions_support
  *                             or bp_document_extensions_support).
@@ -170,7 +170,7 @@ function bb_media_get_default_extensions( $option_name ) {
 	/**
 	 * Filters the default extension list used by the Settings 2.0 extensions fields.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.2
 	 *
 	 * @param array  $defaults    Default extensions keyed by extension ID.
 	 * @param string $option_name The DB option name.
@@ -197,7 +197,7 @@ function bb_media_get_default_extensions( $option_name ) {
  * set gets the default types it is missing (matched on extension + MIME
  * type). A list with no `is_default` entry is returned as saved.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param string $option_name The DB option name.
  * @param array  $default_extensions Hard-coded defaults to use when the option was never saved.
@@ -275,7 +275,7 @@ function bb_media_get_saved_extensions( $option_name, $default_extensions ) {
 /**
  * Build the comparison key for an extension entry (extension + MIME type).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.2
  *
  * @param array $ext Extension entry with `extension` and `mime_type`.
  *
@@ -349,7 +349,7 @@ function bb_media_sanitize_extensions( $value, $option_name = '' ) {
 		// stay empty here too, or a toggle flip on a freshly-cleared list
 		// would resurrect every default extension.
 		//
-		// @since BuddyBoss [BBVERSION].
+		// @since BuddyBoss 3.8.2.
 		$default_extensions = bb_media_get_default_extensions( $option_name );
 		$existing           = bb_media_get_saved_extensions( $option_name, $default_extensions );
 
@@ -360,7 +360,7 @@ function bb_media_sanitize_extensions( $value, $option_name = '' ) {
 			// extension back to active on a malformed/mixed-shape payload
 			// instead of leaving it as already stored.
 			//
-			// @since BuddyBoss [BBVERSION].
+			// @since BuddyBoss 3.8.2.
 			if ( is_array( $is_active ) ) {
 				continue;
 			}
