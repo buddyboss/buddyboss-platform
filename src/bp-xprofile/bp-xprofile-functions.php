@@ -3241,6 +3241,12 @@ add_action( 'xprofile_updated_profile', 'bp_xprofile_sync_wp_profile', 999, 5 );
  * `$new_values` holds the posted values in the form callers, including values the save refused,
  * so the value is read back from the database and compared with the value before the save.
  *
+ * The other name fields are copied too, not only the one that changed: refreshing the display
+ * name runs wp_update_user(), whose `profile_update` hook (bp_xprofile_sync_bp_profile()) copies
+ * the user meta back into the profile name fields, so a drifted copy - for example an empty
+ * `first_name` meta - would otherwise overwrite that field. An empty profile value is not copied
+ * for those other fields, so it cannot wipe a WordPress copy that still holds the name either.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int   $user_id    ID for the user whose profile was saved.
@@ -3260,28 +3266,40 @@ function bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_va
 		'nickname'   => (int) bp_xprofile_nickname_field_id(),
 	);
 
-	$synced = false;
+	$stored_values = array();
+	$changed       = array();
 
 	foreach ( $name_meta_keys as $meta_key => $field_id ) {
-		if ( empty( $field_id ) || ! array_key_exists( $field_id, $new_values ) ) {
+		if ( empty( $field_id ) ) {
 			continue;
 		}
 
-		$stored_value = xprofile_get_field_data( $field_id, $user_id );
-		$old_value    = isset( $old_values[ $field_id ]['value'] ) ? $old_values[ $field_id ]['value'] : null;
+		$stored_values[ $meta_key ] = xprofile_get_field_data( $field_id, $user_id );
 
-		// The field was refused or left as it was.
-		if ( $stored_value === $old_value ) {
+		if ( ! array_key_exists( $field_id, $new_values ) ) {
 			continue;
 		}
 
-		bp_update_user_meta( $user_id, $meta_key, $stored_value );
-		$synced = true;
+		$old_value = isset( $old_values[ $field_id ]['value'] ) ? $old_values[ $field_id ]['value'] : null;
+
+		// Synced only when the stored value changed: a refused or unchanged field writes nothing.
+		if ( $stored_values[ $meta_key ] !== $old_value ) {
+			$changed[ $meta_key ] = true;
+		}
 	}
 
-	if ( $synced ) {
-		bp_xprofile_update_display_name( $user_id );
+	if ( empty( $changed ) ) {
+		return;
 	}
+
+	foreach ( $stored_values as $meta_key => $stored_value ) {
+		// The changed field is always copied, so clearing it sticks; the others only when set.
+		if ( isset( $changed[ $meta_key ] ) || '' !== $stored_value ) {
+			bp_update_user_meta( $user_id, $meta_key, $stored_value );
+		}
+	}
+
+	bp_xprofile_update_display_name( $user_id );
 }
 
 /**

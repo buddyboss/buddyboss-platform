@@ -375,4 +375,38 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 		$this->assertSame( 'Harry', xprofile_get_field_data( bp_xprofile_firstname_field_id(), $u ) );
 		$this->assertSame( 'Custom Name', get_userdata( $u )->display_name );
 	}
+
+	/**
+	 * With errors, renaming one name field keeps the other name fields when their WordPress copy
+	 * has drifted (here an empty `first_name` meta).
+	 *
+	 * Refreshing `display_name` runs wp_update_user(), whose `profile_update` hook copies the
+	 * WordPress names back into the profile; an empty `first_name` meta would delete First Name.
+	 */
+	public function test_save_with_errors_keeps_a_name_whose_wp_copy_drifted() {
+		// Profile completion raises an unrelated wp_list_pluck() notice in the test install.
+		remove_action( 'xprofile_updated_profile', 'bp_core_xprofile_update_profile_completion_user_progress', 20 );
+
+		$u = $this->create_harry();
+		update_user_meta( $u, 'first_name', '' );
+
+		$this->start_request_as( $u );
+
+		xprofile_set_field_data( bp_xprofile_lastname_field_id(), $u, 'Lyme' );
+
+		do_action(
+			'xprofile_updated_profile',
+			$u,
+			array( bp_xprofile_lastname_field_id() ),
+			true,
+			array( bp_xprofile_lastname_field_id() => array( 'value' => 'Lime' ) ),
+			array( bp_xprofile_lastname_field_id() => array( 'value' => 'Lyme' ) )
+		);
+		clean_user_cache( $u );
+
+		$this->assertSame( 'Harry', xprofile_get_field_data( bp_xprofile_firstname_field_id(), $u ) );
+		$this->assertSame( 'Harry', get_user_meta( $u, 'first_name', true ) );
+		$this->assertSame( 'Lyme', get_user_meta( $u, 'last_name', true ) );
+		$this->assertSame( 'Harry Lyme', get_userdata( $u )->display_name );
+	}
 }
