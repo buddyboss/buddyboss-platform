@@ -3188,6 +3188,7 @@ add_action( 'xprofile_field_after_save', 'bb_xprofile_clear_bio_field_id_cache' 
  * Sync the standard built in xprofile data to WordPress data.
  *
  * @since BuddyBoss 1.4.7
+ * @since BuddyBoss [BBVERSION] When some fields failed, still syncs the name fields that were saved.
  *
  * @param int   $user_id          ID for the user whose profile is being saved.
  * @param array $posted_field_ids Array of field IDs that were edited.
@@ -3200,6 +3201,7 @@ add_action( 'xprofile_field_after_save', 'bb_xprofile_clear_bio_field_id_cache' 
 function bp_xprofile_sync_wp_profile( $user_id, $posted_field_ids, $errors, $old_values, $new_values ) {
 
 	if ( ! empty( $errors ) ) {
+		bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_values );
 		return;
 	}
 
@@ -3226,6 +3228,61 @@ function bp_xprofile_sync_wp_profile( $user_id, $posted_field_ids, $errors, $old
 	bp_xprofile_update_display_name( $user_id );
 }
 add_action( 'xprofile_updated_profile', 'bp_xprofile_sync_wp_profile', 999, 5 );
+
+/**
+ * Sync the name fields that were saved when other fields of the same save failed.
+ *
+ * The multi-field REST endpoint (used by the App) and the profile forms save every valid field
+ * and only then fire `xprofile_updated_profile` with `$errors` set. A renamed member must not
+ * keep matching their old name in @mentions and member search because an unrelated field was
+ * refused, so the WordPress name and `display_name` are still refreshed for the name fields
+ * that changed.
+ *
+ * `$new_values` holds the posted values in the form callers, including values the save refused,
+ * so the value is read back from the database and compared with the value before the save.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int   $user_id    ID for the user whose profile was saved.
+ * @param array $old_values Array of original values before update, keyed by field ID.
+ * @param array $new_values Array of values after update, keyed by field ID.
+ *
+ * @return void
+ */
+function bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_values ) {
+	if ( empty( $user_id ) || empty( $new_values ) || ! is_array( $new_values ) ) {
+		return;
+	}
+
+	$name_meta_keys = array(
+		'first_name' => (int) bp_xprofile_firstname_field_id(),
+		'last_name'  => (int) bp_xprofile_lastname_field_id(),
+		'nickname'   => (int) bp_xprofile_nickname_field_id(),
+	);
+
+	$synced = false;
+
+	foreach ( $name_meta_keys as $meta_key => $field_id ) {
+		if ( empty( $field_id ) || ! array_key_exists( $field_id, $new_values ) ) {
+			continue;
+		}
+
+		$stored_value = xprofile_get_field_data( $field_id, $user_id );
+		$old_value    = isset( $old_values[ $field_id ]['value'] ) ? $old_values[ $field_id ]['value'] : null;
+
+		// The field was refused or left as it was.
+		if ( $stored_value === $old_value ) {
+			continue;
+		}
+
+		bp_update_user_meta( $user_id, $meta_key, $stored_value );
+		$synced = true;
+	}
+
+	if ( $synced ) {
+		bp_xprofile_update_display_name( $user_id );
+	}
+}
 
 /**
  * Return Transient name using logged in User ID.

@@ -300,4 +300,79 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 		$this->assertLessThanOrEqual( 1, $writes, 'The self-heal must not write on every name lookup.' );
 		$this->assertCount( 1, array_unique( $names ), 'Every lookup resolves the same name.' );
 	}
+
+	/**
+	 * A save in which another field fails still writes the renamed member's WordPress names.
+	 *
+	 * The multi-field REST endpoint (the App) and the profile forms fire `xprofile_updated_profile`
+	 * with `$errors` set when any posted field is refused, after the valid fields were already
+	 * saved. Skipping the sync then left `last_name` meta and `display_name` on the old name.
+	 */
+	public function test_save_with_a_failed_field_still_writes_the_saved_name() {
+		// Profile completion raises an unrelated wp_list_pluck() notice in the test install.
+		remove_action( 'xprofile_updated_profile', 'bp_core_xprofile_update_profile_completion_user_progress', 20 );
+
+		$u      = $this->create_harry();
+		$viewer = self::factory()->user->create();
+		$other  = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => self::factory()->xprofile_group->create(),
+				'type'           => 'textbox',
+			)
+		);
+
+		$this->start_request_as( $u );
+		$old_values = array(
+			bp_xprofile_lastname_field_id() => array( 'value' => 'Lime' ),
+			$other                          => array( 'value' => '' ),
+		);
+
+		xprofile_set_field_data( bp_xprofile_lastname_field_id(), $u, 'Lyme' );
+
+		// The other field was refused, so its posted value never reached the database.
+		$new_values = array(
+			bp_xprofile_lastname_field_id() => array( 'value' => 'Lyme' ),
+			$other                          => array( 'value' => 'refused' ),
+		);
+
+		do_action( 'xprofile_updated_profile', $u, array_keys( $new_values ), true, $old_values, $new_values );
+		clean_user_cache( $u );
+
+		$this->assertSame( 'Lyme', get_user_meta( $u, 'last_name', true ) );
+		$this->assertSame( 'Harry Lyme', get_userdata( $u )->display_name );
+		$this->assertNotContains( $u, $this->mention_suggestion_ids( 'Lime', $viewer ) );
+		$this->assertContains( $u, $this->mention_suggestion_ids( 'Lyme', $viewer ) );
+	}
+
+	/**
+	 * With errors, only stored values are synced: a posted name the save refused is never copied
+	 * into the WordPress names, and an unchanged save does not rewrite the display name.
+	 */
+	public function test_save_with_errors_does_not_copy_a_refused_name() {
+		// Profile completion raises an unrelated wp_list_pluck() notice in the test install.
+		remove_action( 'xprofile_updated_profile', 'bp_core_xprofile_update_profile_completion_user_progress', 20 );
+
+		$u = $this->create_harry();
+
+		global $wpdb;
+		$wpdb->update( $wpdb->users, array( 'display_name' => 'Custom Name' ), array( 'ID' => $u ) );
+		clean_user_cache( $u );
+
+		$this->start_request_as( $u );
+
+		// The posted First Name was refused: the database still holds "Harry".
+		do_action(
+			'xprofile_updated_profile',
+			$u,
+			array( bp_xprofile_firstname_field_id() ),
+			true,
+			array( bp_xprofile_firstname_field_id() => array( 'value' => 'Harry' ) ),
+			array( bp_xprofile_firstname_field_id() => array( 'value' => 'Refused' ) )
+		);
+		clean_user_cache( $u );
+
+		$this->assertSame( 'Harry', get_user_meta( $u, 'first_name', true ) );
+		$this->assertSame( 'Harry', xprofile_get_field_data( bp_xprofile_firstname_field_id(), $u ) );
+		$this->assertSame( 'Custom Name', get_userdata( $u )->display_name );
+	}
 }
