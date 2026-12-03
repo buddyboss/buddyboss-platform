@@ -1125,13 +1125,15 @@ class BP_Messages_Thread {
 
 				// For deleted groups: threads whose group no longer exists, resolved in one query
 				// instead of looking up the first message, its meta and the group for every thread.
-				// Only the thread's first message counts, leaving out the joined/left notices, as
-				// get_first_message() does: a private group broadcast also stores a group ID on a
-				// message inside an ordinary one-to-one thread. "First" is written as "no earlier
-				// message exists" so the database can stop at the first earlier row it finds.
+				// The group ID is read from the thread's first message as get_first_message() picks it:
+				// the earliest message (by date, then ID) that has at least one meta row other than the
+				// joined/left notices. A message with no meta at all is never that first message, so a
+				// private group broadcast sent into an ordinary one-to-one thread (plain first message)
+				// makes it a group thread here too. "First" is written as "no earlier such message
+				// exists" so the database can stop at the first earlier row it finds.
 				$notice_keys_sql = "'group_message_group_joined', 'group_message_group_left'";
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
-				$first_message_sql = "NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} nmt WHERE nmt.message_id = m.id AND nmt.meta_key IN ( {$notice_keys_sql} ) ) AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_messages} em WHERE em.thread_id = m.thread_id AND ( em.date_sent < m.date_sent OR ( em.date_sent = m.date_sent AND em.id < m.id ) ) AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} emt WHERE emt.message_id = em.id AND emt.meta_key IN ( {$notice_keys_sql} ) ) )";
+				$first_message_sql = "NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_messages} em WHERE em.thread_id = m.thread_id AND ( em.date_sent < m.date_sent OR ( em.date_sent = m.date_sent AND em.id < m.id ) ) AND EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} emt WHERE emt.message_id = em.id AND emt.meta_key NOT IN ( {$notice_keys_sql} ) ) )";
 
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
 				$deleted_groups_sql = "SELECT DISTINCT m.thread_id FROM {$bp->messages->table_name_messages} m INNER JOIN {$bp->messages->table_name_meta} mt ON mt.message_id = m.id AND mt.meta_key = 'group_id'";

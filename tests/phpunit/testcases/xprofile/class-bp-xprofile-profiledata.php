@@ -439,6 +439,113 @@ class BP_Tests_BP_XProfile_ProfileData_TestCases extends BP_UnitTestCase {
 		$this->assertFalse( $d->exists() );
 	}
 
+	/**
+	 * A field the user has not filled in is looked up once, then read from the cache.
+	 *
+	 * @group cache
+	 */
+	public function test_populate_caches_missing_row() {
+		global $wpdb;
+
+		$u = self::factory()->user->create();
+		$g = self::factory()->xprofile_group->create();
+		$f = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => $g,
+				'type'           => 'textbox',
+			)
+		);
+
+		wp_cache_flush();
+
+		$first = new BP_XProfile_ProfileData( $f, $u );
+		$this->assertFalse( $first->exists() );
+
+		$before = $wpdb->num_queries;
+		for ( $i = 0; $i < 3; $i++ ) {
+			$again = new BP_XProfile_ProfileData( $f, $u );
+		}
+		$queries = $wpdb->num_queries - $before;
+
+		// exists() runs its own query; populate() itself must not.
+		$this->assertSame( 0, $queries );
+		$this->assertEmpty( $again->id );
+		$this->assertSame( (int) $f, $again->field_id );
+		$this->assertSame( (int) $u, $again->user_id );
+		$this->assertEmpty( $again->value );
+	}
+
+	/**
+	 * The cached empty item is replaced when the field is saved and again when it is deleted.
+	 *
+	 * @group cache
+	 */
+	public function test_populate_cached_missing_row_is_cleared_on_save_and_delete() {
+		$u = self::factory()->user->create();
+		$g = self::factory()->xprofile_group->create();
+		$f = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => $g,
+				'type'           => 'textbox',
+			)
+		);
+
+		wp_cache_flush();
+
+		// Cache the miss.
+		new BP_XProfile_ProfileData( $f, $u );
+
+		xprofile_set_field_data( $f, $u, 'Saved value' );
+
+		$saved = new BP_XProfile_ProfileData( $f, $u );
+		$this->assertSame( 'Saved value', $saved->value );
+		$this->assertNotEmpty( $saved->id );
+		$this->assertSame( 'Saved value', xprofile_get_field_data( $f, $u ) );
+
+		xprofile_delete_field_data( $f, $u );
+
+		$deleted = new BP_XProfile_ProfileData( $f, $u );
+		$this->assertEmpty( $deleted->value );
+		$this->assertFalse( $deleted->exists() );
+
+		// A new object saved for the same user and field after a cached miss.
+		new BP_XProfile_ProfileData( $f, $u );
+
+		$data           = new BP_XProfile_ProfileData();
+		$data->field_id = $f;
+		$data->user_id  = $u;
+		$data->value    = 'Via save';
+		$data->save();
+
+		$this->assertSame( 'Via save', ( new BP_XProfile_ProfileData( $f, $u ) )->value );
+	}
+
+	/**
+	 * The empty item cached by get_data_for_user() reads as a missing row.
+	 *
+	 * @group cache
+	 */
+	public function test_populate_reads_empty_item_cached_by_get_data_for_user() {
+		$u = self::factory()->user->create();
+		$g = self::factory()->xprofile_group->create();
+		$f = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => $g,
+				'type'           => 'textbox',
+			)
+		);
+
+		wp_cache_flush();
+
+		BP_XProfile_ProfileData::get_data_for_user( $u, array( $f ) );
+
+		$data = new BP_XProfile_ProfileData( $f, $u );
+		$this->assertEmpty( $data->id );
+		$this->assertEmpty( $data->value );
+		$this->assertSame( (int) $f, $data->field_id );
+		$this->assertFalse( $data->exists() );
+	}
+
 	public function filter_time() {
 		return $this->last_updated;
 	}
