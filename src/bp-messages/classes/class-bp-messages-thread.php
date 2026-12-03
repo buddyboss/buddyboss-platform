@@ -1023,6 +1023,8 @@ class BP_Messages_Thread {
 
 		$group_thread_in = array();
 		if ( ! empty( $r['search_terms'] ) ) {
+			$current_user_participants_ids = array();
+
 			$search_terms_like = '%' . bp_esc_like( $r['search_terms'] ) . '%';
 			$where_sql         = $wpdb->prepare( 'm.message LIKE %s', $search_terms_like );
 
@@ -1113,31 +1115,23 @@ class BP_Messages_Thread {
 					$user_threads_sql = $wpdb->prepare( "SELECT thread_id FROM {$bp->messages->table_name_recipients} WHERE user_id = %d AND is_deleted = 0", $r['user_id'] );
 				}
 
-				// For deleted users: threads that still hold a recipient whose account is gone.
-				// Matching on the thread is what makes them findable; the recipient row the main
-				// query reads is the searching user's own, so a user ID list could never match it.
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
-				$deleted_users_sql = "SELECT DISTINCT r.thread_id FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$wpdb->users} u ON u.ID = r.user_id WHERE u.ID IS NULL";
-
-				if ( $user_threads_only ) {
-					$deleted_users_sql .= " AND r.thread_id IN ( {$user_threads_sql} )";
-				}
-
-				// Not cached: deleting a user does not reset the messages cache.
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$deleted_user_thread_ids = array_map( 'intval', $wpdb->get_col( $deleted_users_sql ) );
-
-				if ( ! empty( $deleted_user_thread_ids ) ) {
-					$current_user_thread_ids = array_merge( (array) $current_user_thread_ids, $deleted_user_thread_ids );
+				// For deleted users: recipients whose account is gone. Their recipient rows are only
+				// reachable when the list is not limited to the searching user's own rows, so the
+				// lookup is skipped for a normal inbox search.
+				if ( ! $user_threads_only ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table names only; not cached because deleting a user does not reset the messages cache.
+					$current_user_participants_ids = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT r.user_id FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$wpdb->users} u ON u.ID = r.user_id WHERE u.ID IS NULL" ) );
 				}
 
 				// For deleted groups: threads whose group no longer exists, resolved in one query
 				// instead of looking up the first message, its meta and the group for every thread.
 				// Only the thread's first message counts, leaving out the joined/left notices, as
 				// get_first_message() does: a private group broadcast also stores a group ID on a
-				// message inside an ordinary one-to-one thread.
+				// message inside an ordinary one-to-one thread. "First" is written as "no earlier
+				// message exists" so the database can stop at the first earlier row it finds.
+				$notice_keys_sql = "'group_message_group_joined', 'group_message_group_left'";
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
-				$first_message_sql = "SELECT fm.id FROM {$bp->messages->table_name_messages} fm WHERE fm.thread_id = m.thread_id AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} fmt WHERE fmt.message_id = fm.id AND fmt.meta_key IN ( 'group_message_group_joined', 'group_message_group_left' ) ) ORDER BY fm.date_sent ASC, fm.id ASC LIMIT 1";
+				$first_message_sql = "NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} nmt WHERE nmt.message_id = m.id AND nmt.meta_key IN ( {$notice_keys_sql} ) ) AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_messages} em WHERE em.thread_id = m.thread_id AND ( em.date_sent < m.date_sent OR ( em.date_sent = m.date_sent AND em.id < m.id ) ) AND NOT EXISTS ( SELECT 1 FROM {$bp->messages->table_name_meta} emt WHERE emt.message_id = em.id AND emt.meta_key IN ( {$notice_keys_sql} ) ) )";
 
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
 				$deleted_groups_sql = "SELECT DISTINCT m.thread_id FROM {$bp->messages->table_name_messages} m INNER JOIN {$bp->messages->table_name_meta} mt ON mt.message_id = m.id AND mt.meta_key = 'group_id'";
@@ -1156,7 +1150,7 @@ class BP_Messages_Thread {
 					$deleted_groups_sql .= " AND m.thread_id IN ( {$user_threads_sql} )";
 				}
 
-				$deleted_groups_sql .= " AND m.id = ( {$first_message_sql} )";
+				$deleted_groups_sql .= " AND {$first_message_sql}";
 
 				// Not cached: deleting a group does not reset the messages cache, so a cached
 				// list would keep missing that group's threads.
@@ -1176,6 +1170,11 @@ class BP_Messages_Thread {
 			if ( ! empty( $current_user_thread_ids ) ) {
 				$thread_in     = implode( ',', array_unique( $current_user_thread_ids ) );
 				$search_where .= " OR r.thread_id IN ({$thread_in})";
+			}
+
+			if ( ! empty( $current_user_participants_ids ) ) {
+				$user_ids      = implode( ',', array_unique( $current_user_participants_ids ) );
+				$search_where .= " OR r.user_id IN ({$user_ids})";
 			}
 
 			if ( ! empty( $search_where ) ) {
