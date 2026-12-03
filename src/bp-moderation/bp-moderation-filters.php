@@ -171,9 +171,9 @@ function bp_moderation_content_report() {
 		$response['message'] = new WP_Error(
 			'bp_moderation_already_reported',
 			sprintf(
-				/* translators: Item type to reported. */
-				esc_html__( 'You have already reported this %s', 'buddyboss' ),
-				esc_attr( $item_sub_type )
+				/* translators: %s: reported content type (e.g. Post, Comment, Member). */
+				esc_html__( 'You have already reported this %s.', 'buddyboss' ),
+				esc_html( bp_moderation_get_report_type( $item_sub_type, $item_sub_id ) )
 			)
 		);
 		wp_send_json_error( $response );
@@ -489,6 +489,11 @@ add_action( 'wp_ajax_nopriv_bp_moderation_user_actions_request', 'bp_moderation_
  * @since BuddyBoss 1.5.6
  */
 function bb_moderation_content_report_popup() {
+
+	// Report and block buttons are only rendered for logged-in members.
+	if ( ! is_user_logged_in() ) {
+		return;
+	}
 
 	if ( file_exists( buddypress()->core->path . 'bp-moderation/screens/content-report-form.php' ) ) {
 		include buddypress()->core->path . 'bp-moderation/screens/content-report-form.php';

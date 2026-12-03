@@ -214,7 +214,8 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 	 * @apiParam {String=sentbox,inbox,starred} [box=inbox] Filter the result by box.
 	 * @apiParam {String=all,read,unread} [type=all] Filter the result by thread status.
 	 * @apiParam {Number} user_id Limit result to messages created by a specific user.
-	 * @apiParam {Boolean} is_hidden List the archived threads.
+	 * @apiParam {Boolean} [is_hidden=false] List the archived threads. By default, archived threads are excluded.
+	 * @apiParam {Boolean} [include_messages=true] Embed the messages of each thread. Set false for a lighter thread list: messages and message.rendered are then empty.
 	 */
 	public function get_items( $request ) {
 		$args = array(
@@ -226,6 +227,9 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			'search_terms' => $request['search'],
 			'is_hidden'    => $request['is_hidden'],
 		);
+
+		// Hide group threads while "Group Messages" is disabled, as the web lists do.
+		$args['exclude_disabled_group_threads'] = true;
 
 		// Include the meta_query for starred messages.
 		if ( 'starred' === $args['box'] ) {
@@ -273,10 +277,11 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		// Added unread thread count into header response.
 		$hidden_threads = BP_Messages_Thread::get_current_threads_for_user(
 			array(
-				'fields'      => 'ids',
-				'user_id'     => bp_loggedin_user_id(),
-				'is_hidden'   => true,
-				'thread_type' => 'archived',
+				'fields'                         => 'ids',
+				'user_id'                        => bp_loggedin_user_id(),
+				'is_hidden'                      => true,
+				'thread_type'                    => 'archived',
+				'exclude_disabled_group_threads' => true,
 			)
 		);
 
@@ -373,13 +378,12 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! isset( $request['recipients_pagination'] ) || false === $request['recipients_pagination'] ) {
 
 			if ( ! empty( $thread->flag_filter_join_sql ) ) {
-				// The main BP_Messages_Thread populate function already cached the recipients using standard queries.
-				// Clear cache since we modified the recipients query to include group members.
-				wp_cache_delete( 'thread_recipients_' . $thread->thread_id, 'bp_messages' );
+				// Group thread: re-fetch the recipients with the group members join applied.
 				unset( $thread->flag_filter_join_sql );
+				$thread->recipients = $this->bb_rest_get_group_thread_recipients( $thread );
+			} else {
+				$thread->recipients = $thread->get_recipients( $thread->thread_id );
 			}
-
-			$thread->recipients = $thread->get_recipients( $thread->thread_id );
 		}
 
 		$retval = $this->prepare_response_for_collection(
@@ -434,6 +438,24 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 				);
 			} elseif ( bp_current_user_can( 'bp_moderate' ) || messages_check_thread_access( $thread->thread_id ) ) {
 				$retval = true;
+
+				// Same rule as the web: group threads cannot be read while "Group Messages" is disabled.
+				// GET and update (PATCH/PUT/POST, whose response carries the whole thread) are refused;
+				// DELETE reuses this check and stays allowed so a site administrator can still delete the thread
+				// (delete_item_permissions_check() limits DELETE to logged-in moderators).
+				if (
+					WP_REST_Server::DELETABLE !== $request->get_method() &&
+					function_exists( 'bb_messages_is_disabled_group_thread' ) &&
+					bb_messages_is_disabled_group_thread( $thread->thread_id )
+				) {
+					$retval = new WP_Error(
+						'bp_rest_authorization_required',
+						__( 'Group messages have been disabled by a site administrator.', 'buddyboss' ),
+						array(
+							'status' => rest_authorization_required_code(),
+						)
+					);
+				}
 			} else {
 				$retval = $error;
 			}
@@ -735,8 +757,17 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			$thread_id = (int) $request->get_param( 'id' );
 			$sender_id = (int) $request->get_param( 'sender_id' );
 
-			// It's an existing thread.
-			if ( $thread_id ) {
+			if ( 0 !== $sender_id && bp_loggedin_user_id() !== $sender_id && ! bp_current_user_can( 'bp_moderate' ) ) {
+				// Only site moderators may send a message as another member; keep the generic refusal.
+				$retval = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+			} elseif ( $thread_id ) {
+				// It's an existing thread.
 				$sender_id = ( 0 !== $sender_id ? $sender_id : bp_loggedin_user_id() );
 
 				if (
@@ -745,6 +776,17 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 					messages_check_thread_access( $thread_id, $sender_id )
 				) {
 					$retval = true;
+
+					// Same rule as the web: no replies to group threads while "Group Messages" is disabled.
+					if ( function_exists( 'bb_messages_is_disabled_group_thread' ) && bb_messages_is_disabled_group_thread( $thread_id ) ) {
+						$retval = new WP_Error(
+							'bp_rest_authorization_required',
+							__( 'Group messages have been disabled by a site administrator.', 'buddyboss' ),
+							array(
+								'status' => rest_authorization_required_code(),
+							)
+						);
+					}
 				}
 			} else {
 				// It's a new thread.
@@ -958,6 +1000,15 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 				}
 			}
 
+			// Group threads cannot be opened while "Group Messages" is disabled, even when group threads are requested.
+			if ( ! empty( $threads ) && function_exists( 'bb_messages_is_disabled_group_thread' ) ) {
+				foreach ( $threads as $key => $thread ) {
+					if ( bb_messages_is_disabled_group_thread( (int) $thread->thread_id ) ) {
+						unset( $threads[ $key ] );
+					}
+				}
+			}
+
 			if ( ! empty( $threads ) ) {
 				$thread_id = current( $threads )->thread_id;
 				$thread    = $this->get_thread_object( $thread_id, $request );
@@ -1002,7 +1053,12 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		if ( is_user_logged_in() ) {
-			$retval = true;
+			$user_id = (int) $request->get_param( 'user_id' );
+
+			// Only site moderators may look up the threads of another member; keep the generic refusal.
+			if ( 0 === $user_id || bp_loggedin_user_id() === $user_id || bp_current_user_can( 'bp_moderate' ) ) {
+				$retval = true;
+			}
 		}
 
 		/**
@@ -1093,12 +1149,12 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! isset( $request['recipients_pagination'] ) || false === $request['recipients_pagination'] ) {
 
 			if ( ! empty( $thread->flag_filter_join_sql ) ) {
-				// The main BP_Messages_Thread populate function already cached the recipients using standard queries.
-				// Clear cache since we modified the recipients query to include group members.
-				wp_cache_delete( 'thread_recipients_' . $thread->thread_id, 'bp_messages' );
+				// Group thread: re-fetch the recipients with the group members join applied.
 				unset( $thread->flag_filter_join_sql );
+				$thread->recipients = $this->bb_rest_get_group_thread_recipients( $thread );
+			} else {
+				$thread->recipients = $thread->get_recipients( $thread->thread_id );
 			}
-			$thread->recipients = $thread->get_recipients( $thread->thread_id );
 		}
 
 		$retval = $this->prepare_response_for_collection(
@@ -1248,6 +1304,17 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 
 			if ( messages_check_thread_access( $thread_id ) ) {
 				$retval = true;
+
+				// The response carries the message, so the "Group Messages" disabled rule of get_item applies here too.
+				if ( function_exists( 'bb_messages_is_disabled_group_thread' ) && bb_messages_is_disabled_group_thread( $thread_id ) ) {
+					$retval = new WP_Error(
+						'bp_rest_authorization_required',
+						__( 'Group messages have been disabled by a site administrator.', 'buddyboss' ),
+						array(
+							'status' => rest_authorization_required_code(),
+						)
+					);
+				}
 			}
 		}
 
@@ -1269,6 +1336,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.6.2 Honours another user_id only for moderators and deletes the meta of every message.
 	 *
 	 * @api            {DELETE} /wp-json/buddyboss/v1/messages/:id Delete Thread
 	 * @apiName        DeleteBBThread
@@ -1289,18 +1357,28 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		$request->set_param( 'context', 'edit' );
 
 		// Get the thread before it's deleted.
-		$thread             = $this->get_thread_object( $request['id'], $request );
-		$thread->recipients = $thread->get_recipients( $thread->thread_id );
+		$thread = $this->get_thread_object( $request['id'], $request );
 
 		if ( ! isset( $request['recipients_pagination'] ) || false === $request['recipients_pagination'] ) {
+
+			if ( ! empty( $thread->flag_filter_join_sql ) ) {
+				// Group thread: re-fetch the recipients with the group members join applied.
+				unset( $thread->flag_filter_join_sql );
+				$thread->recipients = $this->bb_rest_get_group_thread_recipients( $thread );
+			} else {
+				$thread->recipients = $thread->get_recipients( $thread->thread_id );
+			}
+		} else {
 			$thread->recipients = $thread->get_recipients( $thread->thread_id );
 		}
 
 		$previous = $this->prepare_item_for_response( $thread, $request );
 
 		$user_id = bp_loggedin_user_id();
-		if ( ! empty( $request['user_id'] ) ) {
-			$user_id = $request['user_id'];
+
+		// Honour a different user_id only for community moderators.
+		if ( ! empty( $request['user_id'] ) && ( (int) $request['user_id'] === $user_id || bp_current_user_can( 'bp_moderate' ) ) ) {
+			$user_id = (int) $request['user_id'];
 		}
 
 		// Check the user is one of the recipients.
@@ -1367,14 +1445,53 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		$wpdb->query( $query ); // db call ok; no-cache ok.
 
 		// Delete messages meta.
-		$query_meta = $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_meta} WHERE message_id IN(%s)", implode( ',', $message_ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query( $query_meta ); // db call ok; no-cache ok.
+		if ( ! empty( $message_ids ) ) {
+			$meta_message_ids = array_map( 'absint', $message_ids );
+
+			/*
+			 * Prime the meta cache for every message first. The media, video, document and
+			 * GIF cleanup hooked to bp_messages_thread_after_delete reads this meta after the
+			 * rows below are gone, so without it only already-cached messages get cleaned up.
+			 * Primed in chunks so a very large thread does not build one huge IN() query.
+			 */
+			foreach ( array_chunk( $meta_message_ids, 500 ) as $meta_message_ids_chunk ) {
+				bp_messages_update_meta_cache( $meta_message_ids_chunk );
+			}
+
+			$id_placeholders = implode( ',', array_fill( 0, count( $meta_message_ids ), '%d' ) );
+			$query_meta      = $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_meta} WHERE message_id IN ({$id_placeholders})", $meta_message_ids ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( $query_meta ); // db call ok; no-cache ok.
+		}
 
 		// Delete thread.
 		$query_recipients = $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_recipients} WHERE thread_id = %d", $thread_id ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$wpdb->query( $query_recipients ); // db call ok; no-cache ok.
+
+		/*
+		 * A Platform without bb_messages_get_attachment_ids_used_elsewhere() deletes every media,
+		 * video and document in the thread, including items that a group message sent to members
+		 * individually still shows in their own threads. Skip that cleanup there.
+		 */
+		$attachment_cleanup_callbacks = array();
+		if ( ! function_exists( 'bb_messages_get_attachment_ids_used_elsewhere' ) ) {
+			$attachment_cleanup_callbacks = array( 'bp_media_messages_delete_attached_media', 'bp_video_messages_delete_attached_video', 'bp_document_messages_delete_attached_document' );
+			foreach ( $attachment_cleanup_callbacks as $key => $callback ) {
+				if ( 10 !== has_action( 'bp_messages_thread_after_delete', $callback ) ) {
+					unset( $attachment_cleanup_callbacks[ $key ] );
+					continue;
+				}
+				remove_action( 'bp_messages_thread_after_delete', $callback, 10 );
+			}
+		}
+
+		/** This action is documented in bp-messages/classes/class-bp-messages-thread.php (fires so media, document and GIF cleanup runs like the other delete paths). */
+		do_action( 'bp_messages_thread_after_delete', $thread_id, $message_ids, bp_loggedin_user_id(), true );
+
+		foreach ( $attachment_cleanup_callbacks as $callback ) {
+			add_action( 'bp_messages_thread_after_delete', $callback, 10, 2 );
+		}
 
 		/**
 		 * Fires after message thread deleted.
@@ -1421,7 +1538,15 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			$user_id = $request['user_id'];
 		}
 
-		if ( true === $retval && ! bp_user_can( $user_id, 'bp_moderate', array( 'site_id' => bp_get_root_blog_id() ) ) ) {
+		// Deleting the whole thread is for site moderators only: check the logged-in user, never the client `user_id`
+		// alone, so a member cannot pass a moderator's `user_id`. The release check on `user_id` is kept for moderators.
+		if (
+			true === $retval &&
+			(
+				! bp_current_user_can( 'bp_moderate' ) ||
+				! bp_user_can( $user_id, 'bp_moderate', array( 'site_id' => bp_get_root_blog_id() ) )
+			)
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to delete this thread messages.', 'buddyboss' ),
@@ -1945,8 +2070,15 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		// Total recipients counts.
 		$total_recipients = ( isset( $thread->total_recipients_count ) ? $thread->total_recipients_count : ( ( isset( $thread->recipients ) && count( $thread->recipients ) > 1 ) ? count( $thread->recipients ) - ( isset( $request['user_id'] ) && ! empty( $request['user_id'] ) ? 1 : 0 ) : 0 ) );
 
-		$message_rendered = apply_filters( 'bp_get_message_thread_content', $thread->last_message_content, $thread->last_message_id );
-		$message_rendered = preg_replace( '#(<p></p>)#', '<p><br></p>', $message_rendered );
+		// Only the thread list registers include_messages, so other routes always embed messages.
+		$include_messages = ! ( isset( $request['include_messages'] ) && false === $request['include_messages'] );
+
+		// The lighter thread list shows the excerpt, so it skips the rendered last message.
+		$message_rendered = '';
+		if ( $include_messages ) {
+			$message_rendered = apply_filters( 'bp_get_message_thread_content', $thread->last_message_content, $thread->last_message_id );
+			$message_rendered = preg_replace( '#(<p></p>)#', '<p><br></p>', $message_rendered );
+		}
 
 		$data = array(
 			'id'                        => (int) $thread->thread_id,
@@ -1997,8 +2129,10 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			$thread->messages = $thread_messages;
 
 			// Loop through messages to prepare them for the response.
-			foreach ( $thread->messages as $message ) {
-				$data['messages'][] = $this->prepare_message_for_response( $message, $request );
+			if ( $include_messages ) {
+				foreach ( $thread->messages as $message ) {
+					$data['messages'][] = $this->prepare_message_for_response( $message, $request );
+				}
 			}
 		}
 
@@ -2014,12 +2148,23 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		// Pluck starred message ids.
 		$data['starred_message_ids'] = array_keys( array_filter( wp_list_pluck( $data['messages'], 'is_starred', 'id' ) ) );
 
+		// The lighter thread list has no prepared messages, so check the star of each fetched message instead.
+		if ( ! $include_messages && ! empty( $thread->messages ) && bp_is_active( 'messages', 'star' ) ) {
+			$star_user_id = ( isset( $request['user_id'] ) && $request['user_id'] ) ? (int) $request['user_id'] : bp_loggedin_user_id();
+
+			foreach ( $thread->messages as $message ) {
+				if ( bp_messages_is_message_starred( $message->id, $star_user_id ) ) {
+					$data['starred_message_ids'][] = (int) $message->id;
+				}
+			}
+		}
+
 		$context  = ! empty( $request['context'] ) ? $request['context'] : 'view';
 		$data     = $this->add_additional_fields_to_object( $data, $request );
 		$data     = $this->filter_response_by_context( $data, $context );
 		$response = rest_ensure_response( $data );
 
-		$response->add_links( $this->prepare_links( $thread, $response ) );
+		$response->add_links( $this->prepare_links( $thread, $response, $include_messages ) );
 
 		/**
 		 * Filter a thread value returned from the API.
@@ -2036,13 +2181,14 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 	/**
 	 * Prepare links for the request.
 	 *
-	 * @param BP_Messages_Thread $thread   Thread object.
-	 * @param WP_REST_Response   $response Rest response.
+	 * @param BP_Messages_Thread $thread           Thread object.
+	 * @param WP_REST_Response   $response         Rest response.
+	 * @param bool               $include_messages Whether to add the star link of each message. Default true.
 	 *
 	 * @return array Links for the given thread.
 	 * @since 0.1.0
 	 */
-	protected function prepare_links( $thread, $response ) {
+	protected function prepare_links( $thread, $response, $include_messages = true ) {
 		$base = sprintf( '/%s/%s/', $this->namespace, $this->rest_base );
 
 		// Entity meta.
@@ -2056,7 +2202,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		// Add star links for each message of the thread.
-		if ( bp_is_active( 'messages', 'star' ) ) {
+		if ( $include_messages && bp_is_active( 'messages', 'star' ) ) {
 			$starred_base = $base . bp_get_messages_starred_slug() . '/';
 
 			foreach ( $thread->messages as $message ) {
@@ -2124,12 +2270,58 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 
 		$thread = new BP_Messages_Thread( $thread_id, '', $args );
 
-		// Store flag in a thread object for later use.
 		if ( $flag_filter_join_sql ) {
+			// Detach the join as soon as the thread is built. This method also runs from the
+			// permission callbacks WordPress core invokes while building collection links, so a
+			// filter left attached here would leak into every later recipients query of the same
+			// request (e.g. bp_rest_can_send_message() for the following threads of a list).
+			remove_filter( 'bp_recipients_recipient_get_join_sql', 'bb_recipients_recipient_get_join_sql_with_group_members', 10 );
+
+			// Store flag in a thread object for later use.
 			$thread->flag_filter_join_sql = true;
 		}
 
 		return $thread;
+	}
+
+	/**
+	 * Re-fetch a group thread's recipients with the group members join applied.
+	 *
+	 * The wp_cache_delete() below is load-bearing, and not for the reason you might expect:
+	 * BP_Messages_Thread::get_recipients() is cache-first. It returns thread_recipients_{id}
+	 * untouched whenever that key is warm, and only queries - and caches the result - on a miss.
+	 * The key therefore holds whichever shape the last caller that actually queried produced:
+	 * joined here, un-joined from anywhere that fetches recipients without this helper. Under a
+	 * persistent object cache it survives between requests. Clearing it first is what guarantees
+	 * this method returns the joined set rather than a warm un-joined one, and it is the only
+	 * reason the attached filter below has any effect at all. Do not remove it as redundant.
+	 *
+	 * (BP_Messages_Thread::populate() does warm that key, indirectly: for a logged-in user it calls
+	 * get_messages_count() -> is_thread_recipient() -> get_recipients_for_thread() -> get_recipients().
+	 * On a miss that write happens inside get_thread_object()'s attach window, so it is joined; but
+	 * on a hit populate() keeps whatever shape is already there, joined or not. That is exactly the
+	 * case the delete above exists for. populate()'s own recipients list comes from
+	 * get_pagination_recipients(), which caches only under bp_core_set_incremented_cache() keys
+	 * derived from the full SQL text, so a joined and an un-joined query never collide there.)
+	 *
+	 * The filter is attached for this one query and detached immediately, so the *filter* cannot
+	 * leak into later recipient queries. The joined *result* is still published to the shared cache
+	 * key above, which is intentional - it is the correct answer for a group thread.
+	 *
+	 * @since BuddyBoss 3.6.1
+	 *
+	 * @param BP_Messages_Thread $thread Thread object returned by get_thread_object().
+	 *
+	 * @return array Recipients keyed by user ID.
+	 */
+	protected function bb_rest_get_group_thread_recipients( $thread ) {
+		wp_cache_delete( 'thread_recipients_' . $thread->thread_id, 'bp_messages' );
+
+		add_filter( 'bp_recipients_recipient_get_join_sql', 'bb_recipients_recipient_get_join_sql_with_group_members', 10, 2 );
+		$recipients = $thread->get_recipients( $thread->thread_id );
+		remove_filter( 'bp_recipients_recipient_get_join_sql', 'bb_recipients_recipient_get_join_sql_with_group_members', 10 );
+
+		return $recipients;
 	}
 
 	/**
@@ -2381,7 +2573,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 							'context'     => array( 'embed', 'edit' ),
 						),
 						'rendered' => array(
-							'description' => __( 'HTML content for the latest message of the Thread, transformed for display.', 'buddyboss' ),
+							'description' => __( 'HTML content for the latest message of the Thread, transformed for display. Empty when the thread list is requested with include_messages=false.', 'buddyboss' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'view', 'edit' ),
 							'readonly'    => true,
@@ -2535,7 +2727,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'messages'                  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'List of message objects for the thread.', 'buddyboss' ),
+					'description' => __( 'List of message objects for the thread. Empty when the thread list is requested with include_messages=false.', 'buddyboss' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2619,6 +2811,22 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			'type'              => 'integer',
 			'required'          => true,
 			'sanitize_callback' => 'absint',
+			'validate_callback' => 'rest_validate_request_arg',
+		);
+
+		$params['is_hidden'] = array(
+			'description'       => __( 'List the archived threads. By default, archived threads are excluded.', 'buddyboss' ),
+			'default'           => false,
+			'type'              => 'boolean',
+			'sanitize_callback' => 'rest_sanitize_boolean',
+			'validate_callback' => 'rest_validate_request_arg',
+		);
+
+		$params['include_messages'] = array(
+			'description'       => __( 'Embed the messages of each thread. Set false for a lighter thread list without messages and the rendered last message.', 'buddyboss' ),
+			'default'           => true,
+			'type'              => 'boolean',
+			'sanitize_callback' => 'rest_sanitize_boolean',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
