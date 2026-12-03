@@ -48,6 +48,49 @@ function bp_media_upload() {
 		return $attachment;
 	}
 
+	// Refresh attachment object to get updated file info after HEIC conversion.
+	$attachment = get_post( $attachment->ID );
+
+	// Get the actual file path after any conversions (e.g., HEIC to JPG).
+	$actual_file = get_attached_file( $attachment->ID );
+
+	// Check if WordPress converted HEIC to JPG.
+	if ( $actual_file && file_exists( $actual_file ) ) {
+		$actual_ext   = strtolower( pathinfo( $actual_file, PATHINFO_EXTENSION ) );
+		$original_ext = strtolower( pathinfo( $attachment->guid, PATHINFO_EXTENSION ) );
+
+		// If the original was HEIC but the actual is JPG, update the attachment data.
+		if (
+			in_array( $original_ext, array( 'heic', 'heif' ), true ) &&
+			in_array( $actual_ext, array( 'jpg', 'jpeg' ), true )
+		) {
+			// Get the new URL for the converted file.
+			$upload_dir = wp_upload_dir();
+			$actual_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $actual_file );
+
+			// Update post mime type and GUID if needed.
+			wp_update_post(
+				array(
+					'ID'             => $attachment->ID,
+					'post_mime_type' => 'image/jpeg',
+					'guid'           => $actual_url,
+				)
+			);
+
+			// Update attachment metadata to reflect the converted file.
+			update_post_meta( $attachment->ID, '_wp_attached_file', str_replace( $upload_dir['basedir'] . '/', '', $actual_file ) );
+
+			// Refresh attachment object.
+			$attachment = get_post( $attachment->ID );
+
+			// Force refresh of attachment metadata to ensure conversion is complete.
+			$attachment_metadata = wp_get_attachment_metadata( $attachment->ID );
+			if ( ! $attachment_metadata && $actual_file && file_exists( $actual_file ) ) {
+				bp_media_regenerate_attachment_thumbnails( $attachment->ID );
+			}
+		}
+	}
+
 	/**
 	 * Hook Media upload.
 	 *
@@ -143,7 +186,39 @@ function bp_media_allowed_mimes( $mime_types ) {
 		'bmp'          => 'image/bmp',
 	);
 
+	// Raw HEIC is accepted only when WordPress can convert it; browsers convert it to JPEG before upload otherwise.
+	if ( bb_media_is_heic_upload_supported() ) {
+		$mime_types['heic'] = 'image/heic';
+		$mime_types['heif'] = 'image/heif';
+	}
+
 	return $mime_types;
+}
+
+/**
+ * Whether the server can turn uploaded HEIC/HEIF images into JPEG.
+ *
+ * WordPress 6.7+ converts HEIC on upload when the image editor (Imagick built with libheif) supports it.
+ *
+ * @since BuddyBoss 3.8.2
+ *
+ * @return bool
+ */
+function bb_media_is_heic_upload_supported() {
+	static $supported = null;
+
+	if ( null === $supported ) {
+		$supported = function_exists( 'wp_is_heic_image_mime_type' ) && wp_image_editor_supports( array( 'mime_type' => 'image/heic' ) );
+	}
+
+	/**
+	 * Filters whether raw HEIC/HEIF uploads are accepted for media.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param bool $supported Whether the server can convert HEIC to JPEG.
+	 */
+	return (bool) apply_filters( 'bb_media_is_heic_upload_supported', $supported );
 }
 
 /**
@@ -2768,6 +2843,16 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
 	return $headers;
 }
 
+/**
+ * Return the forum id if media belongs to a forum, topic or reply.
+ *
+ * @since BuddyBoss 1.4.4
+ * @since BuddyBoss 3.8.2 Matches the exact media ID in reply attachments.
+ *
+ * @param int|string $media_id Media id to fetch the forum id.
+ *
+ * @return mixed|void
+ */
 function bp_media_get_forum_id( $media_id ) {
 
 	if ( ! bp_is_active( 'forums' ) ) {
@@ -2860,11 +2945,10 @@ function bp_media_get_forum_id( $media_id ) {
 
 				if ( ! empty( $media_ids ) ) {
 					$media_ids = explode( ',', $media_ids );
-					foreach ( $media_ids as $media_id ) {
-						if ( in_array( $media_id, $media_ids ) ) {
-							$forum_id = bbp_get_reply_forum_id( $post_id );
-							break;
-						}
+					// Exact match only: the meta query above also matches IDs that merely contain this one (5 in 15).
+					if ( in_array( (string) $media_id, array_map( 'trim', $media_ids ), true ) ) {
+						$forum_id = bbp_get_reply_forum_id( $post_id );
+						break;
 					}
 				}
 			}
@@ -3635,7 +3719,8 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 
 		$output_file_src = get_attached_file( $attachment_id );
 		if ( wp_attachment_is_image( $attachment_id ) && file_exists( $output_file_src ) ) {
-			$media = new BP_Media( $media_id );
+			$media          = new BP_Media( $media_id );
+			$symlink_exists = false;
 
 			if ( bb_enable_symlinks() ) {
 
@@ -3652,10 +3737,19 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 				$file_extension          = pathinfo( $output_file_src, PATHINFO_EXTENSION );
 				$preview_attachment_path = $preview_attachment_path . '.' . $file_extension;
 
-				if ( ! file_exists( $preview_attachment_path ) && $generate ) {
+				if ( ! file_exists( $preview_attachment_path ) && $generate && ! empty( bp_get_option( 'bb_media_symlink_type' ) ) ) {
 					bp_media_create_symlinks( $media, $size );
 				}
 
+				/*
+				 * The symlink may still be missing, e.g. when the symlink type
+				 * (bb_media_symlink_type) was never detected or was reset. Returning
+				 * its URL would output a broken image, so fall back to the preview URL.
+				 */
+				$symlink_exists = file_exists( $preview_attachment_path );
+			}
+
+			if ( $symlink_exists ) {
 				$attachment_url = bb_core_symlink_absolute_path( $preview_attachment_path, $upload_directory );
 
 				/**
@@ -3846,6 +3940,151 @@ function bp_media_regenerate_attachment_thumbnails( $attachment_id ) {
 }
 
 /**
+ * Get the forum, discussion or reply a photo, video or document is attached to.
+ *
+ * Matches the exact ID in any post status, so a held, spam or trashed post is found too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $id   Media, video or document ID.
+ * @param string $type Item type: photo, video or document.
+ *
+ * @return int Post ID, or 0 when the item is not attached to a forum post.
+ */
+function bb_media_get_forum_post_id( $id, $type ) {
+	global $wpdb;
+	static $cache = array();
+
+	$meta_keys = array(
+		'photo'    => 'bp_media_ids',
+		'video'    => 'bp_video_ids',
+		'document' => 'bp_document_ids',
+	);
+
+	$id = (int) $id;
+	if ( empty( $id ) || ! isset( $meta_keys[ $type ] ) || ! bp_is_active( 'forums' ) ) {
+		return 0;
+	}
+
+	$cache_key = $type . '_' . $id;
+	if ( isset( $cache[ $cache_key ] ) ) {
+		return $cache[ $cache_key ];
+	}
+
+	/*
+	 * The result, a miss included, is kept in the object cache under the "posts" last-changed value. WordPress
+	 * changes that value on every post write and, since 6.3, on every post meta write, so attaching the item to
+	 * a post or removing it gives a new key. Without those meta hooks only the query is used.
+	 */
+	$object_cache_key = '';
+	$found            = false;
+	if (
+		has_action( 'added_post_meta', 'wp_cache_set_posts_last_changed' ) &&
+		has_action( 'updated_post_meta', 'wp_cache_set_posts_last_changed' ) &&
+		has_action( 'deleted_post_meta', 'wp_cache_set_posts_last_changed' )
+	) {
+		$object_cache_key = 'bb_media_forum_post_id:' . $cache_key . ':' . wp_cache_get_last_changed( 'posts' );
+		$post_id          = wp_cache_get( $object_cache_key, 'post-queries', false, $found );
+	}
+
+	if ( empty( $found ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$post_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) ) ORDER BY p.ID ASC LIMIT 1",
+				$meta_keys[ $type ],
+				bbp_get_forum_post_type(),
+				bbp_get_topic_post_type(),
+				bbp_get_reply_post_type(),
+				$id
+			)
+		);
+
+		if ( ! empty( $object_cache_key ) ) {
+			wp_cache_set( $object_cache_key, $post_id, 'post-queries', DAY_IN_SECONDS );
+		}
+	}
+
+	$post_id = (int) $post_id;
+
+	// Only remember a match here; an upload can be attached to its post later in the same request.
+	if ( ! empty( $post_id ) ) {
+		$cache[ $cache_key ] = $post_id;
+	}
+
+	return $post_id;
+}
+
+/**
+ * Get the forum a photo, video or document was posted in.
+ *
+ * Uses the post the item is attached to in any status (see bb_media_get_forum_post_id()), so the forum of a held,
+ * spam or trashed reply or discussion is found too. Check the post status before showing the item.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $id   Media, video or document ID.
+ * @param string $type Item type: photo, video or document.
+ *
+ * @return int Forum ID, or 0 when the item is not attached to a forum post.
+ */
+function bb_media_get_item_forum_id( $id, $type ) {
+	$post_id = bb_media_get_forum_post_id( $id, $type );
+
+	if ( empty( $post_id ) ) {
+		return 0;
+	}
+
+	$post_type = get_post_type( $post_id );
+
+	if ( bbp_get_reply_post_type() === $post_type ) {
+		return (int) bbp_get_reply_forum_id( $post_id );
+	}
+
+	if ( bbp_get_topic_post_type() === $post_type ) {
+		return (int) bbp_get_topic_forum_id( $post_id );
+	}
+
+	return (int) $post_id;
+}
+
+/**
+ * Check whether the forum post holding an attachment is published for regular members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $post_id Forum, discussion or reply ID.
+ *
+ * @return bool False for a held, spam or trashed post, and for a reply in such a discussion.
+ */
+function bb_media_is_forum_post_public( $post_id ) {
+	$post_id   = (int) $post_id;
+	$post_type = get_post_type( $post_id );
+
+	if ( empty( $post_id ) || empty( $post_type ) ) {
+		return false;
+	}
+
+	// Forum visibility is checked with bb_forums_user_can_read_forum().
+	if ( bbp_get_forum_post_type() === $post_type ) {
+		return true;
+	}
+
+	if ( bbp_get_reply_post_type() === $post_type ) {
+		if ( bbp_get_public_status_id() !== get_post_status( $post_id ) ) {
+			return false;
+		}
+
+		$post_id = (int) bbp_get_reply_topic_id( $post_id );
+		if ( empty( $post_id ) ) {
+			return false;
+		}
+	}
+
+	return in_array( get_post_status( $post_id ), bbp_get_public_topic_statuses(), true );
+}
+
+/**
  * Function which return the access based on the current user.
  *
  * @param int    $id            Media|Document|Video|Folder|Album id.
@@ -3854,6 +4093,8 @@ function bp_media_regenerate_attachment_thumbnails( $attachment_id ) {
  *
  * @since BuddyBoss 1.7.0
  * @since BuddyBoss X.X.X
+ * @since BuddyBoss [BBVERSION] A forum file follows the status of its post and who can read its forum.
+ * @since BuddyBoss [BBVERSION] A file on an activity comment follows who can read that comment.
  */
 function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
@@ -3891,6 +4132,7 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 	$group_manage    = false;
 	$media_group_id  = 0;
 	$forum_id        = 0;
+	$forum_post_id   = 0;
 	$thread_id       = 0;
 	$activity_id     = 0;
 	$attach_id       = 0;
@@ -3911,7 +4153,7 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$media_privacy  = $photo->privacy;
 		$media_group_id = (int) $photo->group_id;
 		if ( 'forums' === $media_privacy ) {
-			$forum_id = bp_media_get_forum_id( $id );
+			$forum_post_id = bb_media_get_forum_post_id( $id, 'photo' );
 		}
 		if ( 'message' === $media_privacy ) {
 			$thread_id = bp_media_get_thread_id( $id );
@@ -3924,7 +4166,7 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$media_privacy  = $video->privacy;
 		$media_group_id = (int) $video->group_id;
 		if ( 'forums' === $media_privacy ) {
-			$forum_id = bp_video_get_forum_id( $id );
+			$forum_post_id = bb_media_get_forum_post_id( $id, 'video' );
 		}
 		if ( 'message' === $media_privacy ) {
 			$thread_id = bp_video_get_thread_id( $id );
@@ -3937,7 +4179,7 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$media_privacy  = $document->privacy;
 		$media_group_id = (int) $document->group_id;
 		if ( 'forums' === $media_privacy ) {
-			$forum_id = bp_document_get_forum_id( $id );
+			$forum_post_id = bb_media_get_forum_post_id( $id, 'document' );
 		}
 		if ( 'message' === $media_privacy ) {
 			$thread_id = bp_document_get_thread_id( $id );
@@ -3945,6 +4187,14 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$activity_id    = $document->activity_id;
 		$attach_id      = $document->attachment_id;
 	}
+
+	// Resolve the forum from the post that holds the attachment.
+	if ( ! empty( $forum_post_id ) ) {
+		$forum_id = bb_media_get_item_forum_id( $id, $type );
+	}
+
+	// Remember the comment before its privacy is swapped for the root post's below.
+	$comment_activity_id = ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) ? (int) $activity_id : 0;
 
 	if ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) {
 		$hierarchy = bb_get_activity_hierarchy( $activity_id );
@@ -4111,13 +4361,24 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
 		case 'forums':
 			if ( bp_is_active( 'forums' ) ) {
-				$args = array(
-					'user_id'         => $current_user_id,
-					'forum_id'        => $forum_id,
-					'check_ancestors' => false,
-				);
+				/*
+				 * Without a forum there is nothing to check against, and a held, spam or trashed
+				 * post is for its author and moderators only, so both stay closed to other members.
+				 */
+				$has_access = false;
 
-				$has_access = bbp_user_can_view_forum( $args );
+				// Not bbp_user_can_view_forum(): it lets anyone read private and hidden forums outside groups.
+				// The forum is checked first, so a refused item does not also load the discussion.
+				if ( ! empty( $forum_id ) && bb_forums_user_can_read_forum( $forum_id, $current_user_id ) ) {
+					$can_moderate = current_user_can( 'moderate', $forum_id );
+					if ( ! $can_moderate && ! empty( $current_user_id ) && bp_is_active( 'groups' ) ) {
+						$forum_group_id = (int) bbp_forum_recursive_group_id( $forum_id );
+						$can_moderate   = ! empty( $forum_group_id ) && ( groups_is_user_admin( $current_user_id, $forum_group_id ) || groups_is_user_mod( $current_user_id, $forum_group_id ) );
+					}
+
+					$has_access = $can_moderate || bb_media_is_forum_post_public( $forum_post_id );
+				}
+
 				if ( $media_user_id === $current_user_id ) {
 					$can_view     = true;
 					$can_download = true;
@@ -4173,6 +4434,25 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 				}
 			}
 			break;
+	}
+
+	// A file on a comment is for those who can read the comment. The root's privacy value cannot tell:
+	// a group post is "public" even in a private group, and "friends" means the post author's (PROD-10904).
+	if (
+		! empty( $comment_activity_id ) &&
+		function_exists( 'bb_activity_user_can_view' ) &&
+		$media_user_id !== $current_user_id &&
+		! bp_current_user_can( 'bp_moderate' )
+	) {
+		$can_view     = bb_activity_user_can_view( $comment_activity_id, $current_user_id );
+		$can_download = $can_view;
+
+		if ( ! $can_view ) {
+			$can_add    = false;
+			$can_edit   = false;
+			$can_delete = false;
+			$can_move   = false;
+		}
 	}
 
 	// A stored attachment ID that is not positive can never match, so fail closed.
