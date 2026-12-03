@@ -4,14 +4,12 @@
  * admin-common layer and the ReadyLaunch onboarding wizard).
  *
  * Each handle is registered with wp_set_script_translations(), the WordPress
- * standard. `grunt makepot` also writes the standard Jed JSON files
- * (languages/buddyboss-{locale}-{md5}.json).
- *
- * At runtime the React admin is served from the `buddyboss` translations PHP
- * actually loaded, read through translate() / _n(), so it always matches the
- * PHP admin: the bundled .mo, a Loco Translate or WPML catalog layered over it,
- * a `plugin_locale` override and the gettext filters all apply the same way.
- * The bundled JSON is therefore skipped for these handles; a JSON file a site
+ * standard. No JSON files are shipped: at runtime the React admin is served
+ * from the `buddyboss` translations PHP actually loaded, read through
+ * translate() / _n(), so it always matches the PHP admin: the bundled .mo, a
+ * Loco Translate or WPML catalog layered over it, a `plugin_locale` override
+ * and the gettext filters all apply the same way. A JSON file inside the
+ * plugin's languages/ folder is skipped for these handles; a JSON file a site
  * places in wp-content/languages/ is still honoured.
  *
  * @package BuddyBoss\Core\Administration
@@ -230,7 +228,7 @@ function bb_admin_get_script_translations_from_mo( $handle ) {
  * Core calls load_script_translations() once per candidate JSON path and a
  * last time with `$file = false` when none was found. For the admin React
  * handles this callback:
- * - skips the bundled JSON (languages/ inside the plugin): it cannot know which
+ * - skips a JSON file inside the plugin's languages/ folder: it cannot know which
  *   catalog PHP actually loaded (a Loco Translate or WPML layer, a
  *   `plugin_locale` override), so it could disagree with the PHP admin;
  * - leaves a JSON file the site placed in wp-content/languages/ to core;

@@ -611,28 +611,12 @@ module.exports = function (grunt) {
 					cwd: '.',
 					stdout: true
 				},
-				// Admin React translations (standard JSON artifacts + the per-handle
-				// manifest the runtime serves the React admin from):
-				// 1. admin_js_i18n — map each js/admin source file to the built script
-				//    it is enqueued as (lazy route chunks merge into the entry file),
-				//    and write the per-handle string manifest read at runtime
-				//    (bp-core/admin/bb-admin-script-translations.php).
-				// 2. update_po — carry the new POT references into the bundled .po files
-				//    so their existing translations are linked to the JS sources.
-				// 3. make_json — write buddyboss-{locale}-{md5}.json next to the .po files.
-				//    --no-purge is required: the default strips JS strings out of the .po.
+				// Admin React translations: write the per-handle string manifest the
+				// runtime serves the React admin from (bp-core/admin/bb-admin-script-translations.php).
+				// No JSON files are generated: the runtime reads the `buddyboss` catalog PHP
+				// loaded, so the bundled .po/.mo files stay the only translation source.
 				admin_js_i18n: {
 					command: 'node bin/admin-js-i18n.js',
-					cwd: '.',
-					stdout: true
-				},
-				update_po: {
-					command: 'wp i18n update-po src/languages/buddyboss.pot src/languages/',
-					cwd: '.',
-					stdout: true
-				},
-				make_json: {
-					command: 'wp i18n make-json src/languages/ --no-purge --use-map=node_modules/.cache/bb-admin-js-i18n/map.json',
 					cwd: '.',
 					stdout: true
 				},
@@ -749,7 +733,7 @@ module.exports = function (grunt) {
 	);
 
 	// WP-CLI makepot task with grunt-wp-i18n compatible headers
-	grunt.registerTask('makepot', ['exec:makepot_wp', 'exec:fix_wp_cli_headers', 'exec:admin_js_i18n', 'exec:update_po', 'exec:make_json']);
+	grunt.registerTask('makepot', ['exec:makepot_wp', 'exec:fix_wp_cli_headers', 'exec:admin_js_i18n']);
 
 	grunt.registerTask('pre-commit', ['checkDependencies', 'jsvalidate', 'jshint', 'stylelint']);
 	grunt.registerTask('webpack', ['exec:build_blocks', 'exec:build_admin']);

@@ -170,24 +170,6 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The standard JSON files are named for the scripts WordPress enqueues in
-	 * the released plugin (src/ is the plugin root there).
-	 */
-	public function test_shipped_json_names_match_the_enqueued_build_paths() {
-		$builds = array(
-			'bp-core/admin/bb-settings/settings/build/index.js',
-			'bp-core/admin/bb-settings/integrations/build/index.js',
-			'bp-core/admin/bb-settings/common/build/index.js',
-			'bp-core/admin/bb-settings/rl-onboarding/build/rl-onboarding.js',
-		);
-
-		foreach ( $builds as $build ) {
-			$this->assertFileExists( buddypress()->plugin_dir . $build );
-			$this->assertFileExists( buddypress()->plugin_dir . 'languages/buddyboss-de_DE-' . md5( $build ) . '.json', $build );
-		}
-	}
-
-	/**
 	 * Loading the file registers the fallback by itself. Runs in its own process
 	 * because the file is included only once per process (set_up() of the other
 	 * tests calls the registration function directly).

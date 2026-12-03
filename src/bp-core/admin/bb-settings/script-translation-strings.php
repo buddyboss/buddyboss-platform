@@ -6,6 +6,8 @@
  * Each item is array( singular, context, plural ).
  *
  * @package BuddyBoss\Core\Administration
+ *
+ * phpcs:ignoreFile -- Generated file.
  */
 
 defined( 'ABSPATH' ) || exit;
