@@ -1100,54 +1100,61 @@ class BP_Messages_Thread {
 
 			// Search for deleted Group OR Deleted Users.
 			$value = '(deleted)|(group)|(Deleted)|(group)|(user)|(User)|(del)|(Del)|(dele)|(Dele)|(dele)|(Dele)|(delet)|(Delet)|(use)|(Use)';
-			if ( preg_match_all( '/\b' . $value . '\b/i', $r['search_terms'], $dest ) ) {
+			// The alternatives are grouped so the word boundaries apply to each of them. Ungrouped,
+			// only the first and last were anchored and a term such as "house" matched "use".
+			// The optional "s" keeps the plurals ("groups", "users") matching as they did.
+			if ( preg_match( '/\b(?:' . $value . ')s?\b/i', $r['search_terms'] ) ) {
 
-				// For deleted users.
-				$current_user_participants_query = self::get(
-					array(
-						'exclude_active_users' => true,
-						'per_page'             => - 1,
-					)
-				);
+				// Only the searching user's threads can match when the list is already limited to them.
+				$user_threads_only = ! empty( $r['user_id'] ) && empty( $user_threads_query ) && in_array( $r['thread_type'], array( 'unarchived', 'archived' ), true );
+				$user_threads_sql  = '';
 
-				$current_user_participants = ( ! empty( $current_user_participants_query['recipients'] ) ) ? array_unique( array_map( 'intval', wp_list_pluck( $current_user_participants_query['recipients'], 'user_id' ) ) ) : array();
-
-				if ( ! empty( $current_user_participants ) ) {
-					$deleted_user_ids = $current_user_participants;
-					if ( is_array( $current_user_participants_ids ) ) {
-						$current_user_participants_ids = array_merge( $current_user_participants_ids, $deleted_user_ids );
-					} else {
-						$current_user_participants_ids = $deleted_user_ids;
-					}
+				if ( $user_threads_only ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
+					$user_threads_sql = $wpdb->prepare( "SELECT thread_id FROM {$bp->messages->table_name_recipients} WHERE user_id = %d AND is_deleted = 0", $r['user_id'] );
 				}
 
-				// For deleted groups fetch all thread first.
-				$threads    = self::get(
-					array(
-						'per_page' => - 1,
-					)
-				);
-				$thread_ids = ( ! empty( $threads['recipients'] ) ) ? array_map( 'intval', wp_list_pluck( $threads['recipients'], 'thread_id' ) ) : array();
+				// For deleted users: threads that still hold a recipient whose account is gone.
+				// Matching on the thread is what makes them findable; the recipient row the main
+				// query reads is the searching user's own, so a user ID list could never match it.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
+				$deleted_users_sql = "SELECT DISTINCT r.thread_id FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$wpdb->users} u ON u.ID = r.user_id WHERE u.ID IS NULL";
 
-				// If Group Found.
-				if ( ! empty( $thread_ids ) ) {
-					foreach ( $thread_ids as $thread ) {
-						// Get the group id from the first message.
-						$first_message    = self::get_first_message( $thread );
-						$message_group_id = (int) bp_messages_get_meta( $first_message->id, 'group_id', true ); // group id.
-						if ( $message_group_id ) {
-							if ( bp_is_active( 'groups' ) ) {
-								$group_name = bp_get_group_name( groups_get_group( $message_group_id ) );
-							} else {
-								// phpcs:ignore ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-								$group_name = $wpdb->get_var( "SELECT name FROM {$groups_table} WHERE id = '{$message_group_id}';" ); // db call ok; no-cache ok.
-							}
-							if ( empty( $group_name ) ) {
-								$group_thread_in[] = $thread;
-							}
-						}
-					}
+				if ( $user_threads_only ) {
+					$deleted_users_sql .= " AND r.thread_id IN ( {$user_threads_sql} )";
 				}
+
+				// Not cached: deleting a user does not reset the messages cache.
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$deleted_user_thread_ids = array_map( 'intval', $wpdb->get_col( $deleted_users_sql ) );
+
+				if ( ! empty( $deleted_user_thread_ids ) ) {
+					$current_user_thread_ids = array_merge( (array) $current_user_thread_ids, $deleted_user_thread_ids );
+				}
+
+				// For deleted groups: threads whose group no longer exists, resolved in one query
+				// instead of looking up the first message, its meta and the group for every thread.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names only, no user input.
+				$deleted_groups_sql = "SELECT DISTINCT m.thread_id FROM {$bp->messages->table_name_messages} m INNER JOIN {$bp->messages->table_name_meta} mt ON mt.message_id = m.id AND mt.meta_key = 'group_id'";
+
+				// With Groups switched off the table may never have been created. Every group
+				// thread then counts as belonging to a deleted group, as it did before.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check, only runs while Groups is inactive.
+				if ( bp_is_active( 'groups' ) || $groups_table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $groups_table ) ) ) ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
+					$deleted_groups_sql .= " LEFT JOIN {$groups_table} g ON g.id = CAST( mt.meta_value AS UNSIGNED ) WHERE g.id IS NULL AND CAST( mt.meta_value AS UNSIGNED ) > 0";
+				} else {
+					$deleted_groups_sql .= ' WHERE CAST( mt.meta_value AS UNSIGNED ) > 0';
+				}
+
+				if ( $user_threads_only ) {
+					$deleted_groups_sql .= " AND m.thread_id IN ( {$user_threads_sql} )";
+				}
+
+				// Not cached: deleting a group does not reset the messages cache, so a cached
+				// list would keep missing that group's threads.
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$group_thread_in = array_map( 'intval', $wpdb->get_col( $deleted_groups_sql ) );
 			}
 
 			if ( ! empty( $group_thread_in ) ) {

@@ -92,6 +92,17 @@ class BP_XProfile_ProfileData {
 
 			if ( $profiledata ) {
 				wp_cache_set( $cache_key, $profiledata, 'bp_xprofile_data' );
+			} else {
+				// Cache an empty item, as get_data_for_user() does, so a field the user
+				// has not filled in is not queried again on every call.
+				$empty_data               = new stdClass();
+				$empty_data->id           = '';
+				$empty_data->user_id      = $user_id;
+				$empty_data->field_id     = $field_id;
+				$empty_data->value        = '';
+				$empty_data->last_updated = '';
+
+				wp_cache_set( $cache_key, $empty_data, 'bp_xprofile_data' );
 			}
 		}
 
