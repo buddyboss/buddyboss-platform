@@ -367,10 +367,16 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		if ( true === $retval && is_user_logged_in() && isset( $forum->post_type ) ) {
+		if ( true === $retval && isset( $forum->post_type ) ) {
 			$post_type = get_post_type_object( $forum->post_type );
 
-			if ( ! current_user_can( $post_type->cap->read_post, $forum->ID ) ) {
+			// read_forum always fails for guests, so limit them to published forums outside private/hidden groups.
+			// Members also need access to the forum's group, and hidden forums need read_hidden_forums, like the website.
+			$can_read = is_user_logged_in()
+				? current_user_can( $post_type->cap->read_post, $forum->ID ) && $this->bb_rest_member_can_read_forum( $forum->ID )
+				: bbp_get_public_status_id() === $forum->post_status && $this->can_access_content( $forum->ID );
+
+			if ( ! $can_read ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to access this forum.', 'buddyboss' ),
@@ -538,7 +544,7 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 			'date'               => $this->prepare_date_response( $forum->post_date_gmt, $forum->post_date ),
 			'date_gmt'           => $this->prepare_date_response( $forum->post_date_gmt ),
 			'guid'               => array(
-				'rendered' => apply_filters( 'get_the_guid', $forum->guid ),
+				'rendered' => apply_filters( 'get_the_guid', $forum->guid, $forum->ID ),
 				'raw'      => $forum->guid,
 			),
 			'modified'           => $this->prepare_date_response( $forum->post_modified_gmt, $forum->post_modified ),
@@ -1261,6 +1267,38 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 	}
 
 	/**
+	 * Whether the logged-in member may read a forum, its topics and replies, like the website.
+	 *
+	 * The read_forum capability alone lets any forum participant read private and hidden group forums and
+	 * hidden forums, because hidden forums map to read_private_forums. Group forums (and their sub-forums) follow group access; other hidden
+	 * forums (and forums under one) need read_hidden_forums. Moderators and items without a forum are allowed.
+	 *
+	 * @since BuddyBoss 3.8.1
+	 *
+	 * @param int $forum_id Forum ID.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_member_can_read_forum( $forum_id ) {
+		$forum_id = (int) $forum_id;
+
+		if ( empty( $forum_id ) || bp_current_user_can( 'bp_moderate' ) ) {
+			return true;
+		}
+
+		// Group forums and their sub-forums follow group access.
+		if ( bp_is_active( 'groups' ) && function_exists( 'bbp_forum_recursive_group_id' ) && bbp_forum_recursive_group_id( $forum_id ) ) {
+			return $this->can_access_content( $forum_id );
+		}
+
+		if ( bbp_is_forum_hidden( $forum_id ) && ! current_user_can( 'read_hidden_forums' ) ) {
+			return false;
+		}
+
+		return $this->can_access_content( $forum_id );
+	}
+
+	/**
 	 * Check current access permission.
 	 *
 	 * @param int  $forum_id ID of the forum.
@@ -1508,13 +1546,14 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @param string $content Topic or reply content.
 	 * @param int    $post_id Topic or reply id.
+	 * @param bool   $force   Optional. Strip lazyload even when the post has no `_link_embed` meta. Default false.
 	 *
 	 * @return string $content
 	 */
-	public function bp_rest_forums_remove_lazyload( $content, $post_id ) {
+	public function bp_rest_forums_remove_lazyload( $content, $post_id, $force = false ) {
 		$link_embed = get_post_meta( $post_id, '_link_embed', true );
 
-		if ( empty( $link_embed ) ) {
+		if ( empty( $link_embed ) && ! $force ) {
 			return $content;
 		}
 
@@ -1523,6 +1562,75 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 		$content = preg_replace( '/iframe(.*?)data-src=/is', 'iframe$1src=', $content );
 
 		return $content;
+	}
+
+	/**
+	 * Get the legacy oEmbed for a topic or reply that has no `_link_embed` meta.
+	 *
+	 * Topics and replies saved outside the frontend form (wp-admin, imports, scripts, or before link
+	 * previews existed) carry no `_link_embed` meta. The web then embeds the first embeddable URL in
+	 * the content (see bbp_topic_content_autoembed_paragraph()), so the API does the same here.
+	 *
+	 * @since BuddyBoss 3.6.2
+	 *
+	 * @param int    $post_id Topic or reply id.
+	 * @param string $content Topic or reply content.
+	 *
+	 * @return array Embedded `url` and its `html`, or an empty array when there is nothing to embed.
+	 */
+	public function bb_rest_forums_get_legacy_embed( $post_id, $content ) {
+		// A saved `_link_embed` (including '0' for a removed preview) means the user already chose.
+		if ( empty( $post_id ) || empty( $content ) || metadata_exists( 'post', $post_id, '_link_embed' ) ) {
+			return array();
+		}
+
+		// Same exclusions as the web: content that already holds an iframe or a media download link.
+		if (
+			false !== strpos( $content, '<iframe' ) ||
+			strpos( $content, 'download_document_file' ) ||
+			strpos( $content, 'download_media_file' ) ||
+			strpos( $content, 'download_video_file' )
+		) {
+			return array();
+		}
+
+		// Like the web, embed only when a URL is visible in the text, not only inside a link's href.
+		if ( ! preg_match( '/(https?:\/\/[^\s<>"]+)/i', wp_strip_all_tags( $content ) ) ) {
+			return array();
+		}
+
+		// The web scans the content after bbp_make_clickable(), which keeps trailing punctuation out of the URL.
+		if ( ! preg_match_all( '/(https?:\/\/[^\s<>"]+)/i', bbp_make_clickable( $content ), $embed_urls ) ) {
+			return array();
+		}
+
+		if ( ! function_exists( '_wp_oembed_get_object' ) ) {
+			require_once ABSPATH . WPINC . '/class-wp-oembed.php';
+		}
+
+		$oembed = _wp_oembed_get_object();
+
+		foreach ( array_unique( array_filter( $embed_urls[0] ) ) as $url ) {
+			// Content HTML encodes "&" in query strings; the provider and the App need the real URL.
+			$url = wp_specialchars_decode( $url, ENT_QUOTES );
+
+			// Only URLs of a registered oEmbed provider are fetched; other links are skipped without a request.
+			if ( ! $oembed->get_provider( $url, array( 'discover' => false ) ) ) {
+				continue;
+			}
+
+			// bp_core_parse_url() caches the oEmbed response in a transient.
+			$embed_data = bp_core_parse_url( $url );
+
+			if ( ! empty( $embed_data['wp_embed'] ) && ! empty( $embed_data['description'] ) ) {
+				return array(
+					'url'  => $url,
+					'html' => $this->bp_rest_forums_remove_lazyload( $embed_data['description'], $post_id, true ),
+				);
+			}
+		}
+
+		return array();
 	}
 
 	/**

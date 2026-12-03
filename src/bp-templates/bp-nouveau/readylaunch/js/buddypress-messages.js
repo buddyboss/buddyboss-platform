@@ -6,6 +6,27 @@ window.bp = window.bp || {};
 
 ( function( exports, $ ) {
 
+	/**
+	 * Paste replacements that keep the text of a pasted table.
+	 *
+	 * Spreadsheet copies (Google Sheets, Excel, Numbers) are an HTML table, and
+	 * the table tags are in this editor's cleanTags, which removes them WITH
+	 * their text: the paste inserted nothing (F-07). Run before MediumEditor's
+	 * own clean-up, these turn each row into a paragraph and separate cells
+	 * with a space, and drop the sheet's inline <style> block.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	var bbTablePasteReplacements = [
+		[ new RegExp( /<style[^>]*>[\s\S]*?<\/style>/gi ), '' ],
+		[ new RegExp( /<\/?(?:colgroup|col)\b[^>]*>/gi ), '' ],
+		[ new RegExp( /<\/?(?:table|thead|tbody|tfoot|caption)\b[^>]*>/gi ), '' ],
+		[ new RegExp( /<tr\b[^>]*>/gi ), '<p>' ],
+		[ new RegExp( /<\/tr>/gi ), '</p>' ],
+		[ new RegExp( /<t[dh]\b[^>]*>/gi ), '' ],
+		[ new RegExp( /<\/t[dh]>/gi ), ' ' ]
+	];
+
 	// Bail if not set.
 	if ( typeof BP_Nouveau === 'undefined' ) {
 		return;
@@ -2347,6 +2368,7 @@ window.bp = window.bp || {};
 									[new RegExp( /<\/h[1-6]/gi ), '</b'],
 								],
 								cleanAttrs: ['class', 'style', 'dir', 'id'],
+								preCleanReplacements: bbTablePasteReplacements,
 								cleanTags: [ 'meta', 'div', 'main', 'section', 'article', 'aside', 'button', 'svg', 'canvas', 'figure', 'input', 'textarea', 'select', 'label', 'form', 'table', 'thead', 'tfooter', 'colgroup', 'col', 'tr', 'td', 'th', 'dl', 'dd', 'center', 'caption', 'nav', 'img' ],
 								unwrapTags: []
 							},
@@ -2595,6 +2617,31 @@ window.bp = window.bp || {};
 
 				bp.Nouveau.Messages.dropzone = new window.Dropzone( '#messages-post-media-uploader', bp.Nouveau.Messages.dropzone_options );
 
+				// Convert HEIC/HEIF photos to JPEG before upload.
+				if ( ! _.isUndefined( bp.HeicConverter ) ) {
+					bp.HeicConverter.attach( bp.Nouveau.Messages.dropzone );
+
+					// Keep Send disabled while a HEIC photo converts to JPEG.
+					bp.Nouveau.Messages.dropzone.on(
+						'addedfile',
+						function ( file ) {
+							if ( bp.HeicConverter.handles( this, file ) ) {
+								Backbone.trigger( 'triggerMediaInProgress' );
+							}
+						}
+					);
+
+					// A HEIC that can't be converted is removed before 'complete'; re-enable Send if nothing is left.
+					bp.Nouveau.Messages.dropzone.on(
+						'complete',
+						function ( file ) {
+							if ( 'error' === file.status && bp.HeicConverter.isHeic( file ) && 0 === this.files.length ) {
+								Backbone.trigger( 'triggerMediaComplete' );
+							}
+						}
+					);
+				}
+
 				bp.Nouveau.Messages.dropzone.on(
 					'addedfile',
 					function () {
@@ -2693,6 +2740,8 @@ window.bp = window.bp || {};
 								errorText = response.data.feedback;
 							} else if( 'error' === file.status && ( file.xhr && 0 === file.xhr.status) ) { // update server error text to user friendly
 								errorText = bbRlMedia.connection_lost_error;
+							} else if ( 'error' === file.status && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+								errorText = ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) );
 							}
 						} else {
 							errorText = bbRlMedia.invalid_media_type + '</br>' + response;
@@ -2745,7 +2794,7 @@ window.bp = window.bp || {};
 				bp.Nouveau.Messages.dropzone.on(
 					'complete',
 					function() {
-						if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.files.length > 0 ) {
+						if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.getFilesWithStatus( window.Dropzone.ADDED ).length === 0 && this.files.length > 0 ) {
 							this.element.classList.add( 'files-uploaded' );
 							Backbone.trigger( 'triggerMediaComplete' );
 							total_uploaded_file = self.media.length;
@@ -2933,6 +2982,8 @@ window.bp = window.bp || {};
 								errorText = response.data.feedback;
 							} else if( 'error' === file.status  && ( file.xhr && 0 === file.xhr.status ) ) { // update server error text to user friendly
 								errorText = bbRlMedia.connection_lost_error;
+							} else if ( 'error' === file.status && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+								errorText = ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) );
 							}
 						} else {
 							// if ( ! jQuery( '.document-error-popup' ).length) {
@@ -3192,6 +3243,8 @@ window.bp = window.bp || {};
 								errorText = response.data.feedback;
 							} else if( 'error' === file.status && ( file.xhr && 0 === file.xhr.status ) ) { // update server error text to user friendly
 								errorText = bbRlMedia.connection_lost_error;
+							} else if ( 'error' === file.status && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+								errorText = ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) );
 							}
 						} else {
 							// $( 'body' ).append( '<div id="bp-video-create-album" style="display: block;" class="open-popup"><transition name="modal"><div class="modal-mask bb-white bbm-model-wrap"><div class="modal-wrapper"><div id="boss-video-create-album-popup" class="modal-container has-folderlocationUI"><header class="bb-model-header"><h4>' + bbRlMedia.invalid_media_type + '</h4><a class="bb-model-close-button closeModalErrorPopup" href="#"><span class="dashicons dashicons-no-alt"></span></a></header><div class="bb-field-wrap"><p>' + response + '</p></div></div></div></div></transition></div>' );
@@ -3337,7 +3390,8 @@ window.bp = window.bp || {};
 
 			initialize: function( options ) {
 				this.options = options || {};
-				this.giphy   = new window.Giphy( bbRlMedia.gif_api_key );
+				// The GIPHY library ships with BuddyBoss Add-ons; without it the picker cannot search.
+				this.giphy   = 'undefined' !== typeof window.Giphy ? new window.Giphy( bbRlMedia.gif_api_key ) : null;
 
 				this.gifDataItems = new bp.Collections.GifDatas();
 				this.listenTo( this.gifDataItems, 'add', this.addOne );
@@ -3376,6 +3430,10 @@ window.bp = window.bp || {};
 			},
 
 			searchGif: function( q ) {
+				if ( ! this.giphy ) {
+					return;
+				}
+
 				var self 	= this;
 				self.q 		= q;
 				self.offset = 0;
@@ -3445,6 +3503,10 @@ window.bp = window.bp || {};
 			},
 
 			loadTrending: function() {
+				if ( ! this.giphy ) {
+					return;
+				}
+
 				var self 	= this;
 				self.offset = 0;
 				self.q 		= null;

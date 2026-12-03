@@ -90,6 +90,58 @@ const saveChannels = Object.create( null );
 let liveFeatureId = null;
 
 /**
+ * Normalize a save-response value back to the flat toggle map shape.
+ *
+ * Extension-list fields (e.g. `bp_video_extensions_support`) are edited by
+ * `ExtensionListField` as a flat `{ key: 0|1 }` map, but their PHP
+ * sanitize callback (`bb_media_sanitize_extensions()`) always returns and
+ * persists the full nested extension objects (`{ key: { extension,
+ * is_active, ... } }`) — that's the option's real stored shape. The AJAX
+ * save handler echoes that same nested shape back in `response.data.saved`.
+ *
+ * If that nested value were merged straight into `settings[fieldName]`,
+ * the field's `value` prop would stop matching the flat shape
+ * `ExtensionListField` expects: `!! listValue[key]` is always true for a
+ * non-empty object regardless of its `is_active`, and the *next* toggle
+ * click would build its payload from this mixed shape — one key a plain
+ * int (whichever the admin just clicked), the rest still nested objects —
+ * which the sanitizer's format sniffing (`is_array(reset($value))`)
+ * misreads as a full-data save, silently dropping any other
+ * already-plain-int key and resurrecting untouched extensions to their
+ * default `is_active`. Converting a nested extension map back to a flat
+ * toggle map here keeps `settings[fieldName]` in the one shape the field
+ * ever produces or consumes.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param {*} value A value from `response.data.saved`.
+ * @return {*} The flat toggle map when `value` looks like a saved
+ *             extension-data map, otherwise `value` unchanged.
+ */
+function toFlatToggleMapIfExtensionData( value ) {
+	if ( ! value || 'object' !== typeof value || Array.isArray( value ) ) {
+		return value;
+	}
+
+	var keys = Object.keys( value );
+	var looksLikeExtensionMap = keys.length > 0 && keys.every( function ( key ) {
+		var entry = value[ key ];
+		return entry && 'object' === typeof entry && ! Array.isArray( entry )
+			&& Object.prototype.hasOwnProperty.call( entry, 'is_active' );
+	} );
+
+	if ( ! looksLikeExtensionMap ) {
+		return value;
+	}
+
+	var flat = {};
+	keys.forEach( function ( key ) {
+		flat[ key ] = value[ key ].is_active ? 1 : 0;
+	} );
+	return flat;
+}
+
+/**
  * Map of feature + panel combinations that render custom screens instead of settings forms.
  */
 const CUSTOM_PANEL_SCREENS = {
@@ -820,7 +872,11 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 					if (response.success) {
 						// Use actual saved values from server response (may differ from
 						// submitted values due to server-side validation/revert).
-						var actualSaved = ( response.data && response.data.saved ) ? response.data.saved : fieldsToSave;
+						var rawActualSaved = ( response.data && response.data.saved ) ? response.data.saved : fieldsToSave;
+						var actualSaved    = {};
+						Object.keys( rawActualSaved ).forEach( function ( key ) {
+							actualSaved[ key ] = toFlatToggleMapIfExtensionData( rawActualSaved[ key ] );
+						} );
 
 						// Always reconcile THIS feature's cache with the server echo —
 						// even when this response has been superseded by another
@@ -1432,7 +1488,9 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 													} )()}
 												</div>
 												<div className="bb-admin-feature-settings__section-header-right">
-													{/* Section-level PRO badge (e.g. UPGRADE LAUNCH / UPGRADE SCALE).
+													{/* Section-level PRO badge (e.g. UPGRADE LAUNCH / UPGRADE SCALE / UPGRADE START).
+													    An optional `pro_notice.tier` adds a style modifier
+													    (e.g. `--start` for features in the BuddyBoss Add-ons plan).
 													    With a modal payload (field-upgrades catalog entry
 													    or registration-provided) the badge opens
 													    UpgradeModal in-page; without one it keeps the
@@ -1444,7 +1502,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 																<button
 																	type="button"
 																	onClick={() => handleSectionProClick(section)}
-																	className="bb-admin-feature-settings__section-pro-badge"
+																	className={ 'bb-admin-feature-settings__section-pro-badge' + ( section.pro_notice.tier ? ' bb-admin-feature-settings__section-pro-badge--' + section.pro_notice.tier : '' ) }
 																>
 																	<i className={section.pro_notice.badge_icon || 'bb-icons-rl-crown-simple'} />
 																	<span>{section.pro_notice.badge_text || 'UPGRADE LAUNCH'}</span>
@@ -1454,7 +1512,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 																	href={safeUrl( section.pro_notice.link_url || 'https://www.buddyboss.com/pricing/' )}
 																	target="_blank"
 																	rel="noopener noreferrer"
-																	className="bb-admin-feature-settings__section-pro-badge"
+																	className={ 'bb-admin-feature-settings__section-pro-badge' + ( section.pro_notice.tier ? ' bb-admin-feature-settings__section-pro-badge--' + section.pro_notice.tier : '' ) }
 																>
 																	<i className={section.pro_notice.badge_icon || 'bb-icons-rl-crown-simple'} />
 																	<span>{section.pro_notice.badge_text || 'UPGRADE LAUNCH'}</span>
