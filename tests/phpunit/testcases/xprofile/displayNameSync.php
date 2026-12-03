@@ -448,4 +448,50 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 		$this->assertSame( '', get_user_meta( $u, 'last_name', true ) );
 		$this->assertSame( 'Donald', get_user_meta( $u, 'first_name', true ) );
 	}
+
+	/**
+	 * Clearing Last Name in a save without errors drops it from display_name, so the old surname
+	 * stops matching.
+	 *
+	 * The profile-update activity listener (priority 10) resolves the member's name before the
+	 * WordPress sync (priority 999). Resolving it must not back-fill the cleared Last Name from the
+	 * still-old `last_name` meta, or display_name is built from the old surname.
+	 */
+	public function test_clearing_last_name_in_a_save_without_errors_drops_it_from_display_name() {
+		// Profile completion raises an unrelated wp_list_pluck() notice in the test install.
+		remove_action( 'xprofile_updated_profile', 'bp_core_xprofile_update_profile_completion_user_progress', 20 );
+
+		$this->assertTrue( bp_is_active( 'activity' ), 'The activity listener must run for this test.' );
+		$this->assertNotFalse( has_action( 'xprofile_updated_profile', 'bp_xprofile_updated_profile_activity' ) );
+
+		$u        = $this->create_harry();
+		$viewer   = self::factory()->user->create();
+		$last_id  = bp_xprofile_lastname_field_id();
+		$first_id = bp_xprofile_firstname_field_id();
+
+		$this->start_request_as( $u );
+
+		xprofile_set_field_data( $last_id, $u, '' );
+
+		do_action(
+			'xprofile_updated_profile',
+			$u,
+			array( $first_id, $last_id ),
+			false,
+			array(
+				$first_id => array( 'value' => 'Harry', 'visibility' => 'public' ),
+				$last_id  => array( 'value' => 'Lime', 'visibility' => 'public' ),
+			),
+			array(
+				$first_id => array( 'value' => 'Harry', 'visibility' => 'public' ),
+				$last_id  => array( 'value' => '', 'visibility' => 'public' ),
+			)
+		);
+		clean_user_cache( $u );
+
+		$this->assertSame( '', xprofile_get_field_data( $last_id, $u ) );
+		$this->assertSame( '', get_user_meta( $u, 'last_name', true ) );
+		$this->assertSame( 'Harry', trim( get_userdata( $u )->display_name ) );
+		$this->assertNotContains( $u, $this->mention_suggestion_ids( 'Lime', $viewer ) );
+	}
 }
