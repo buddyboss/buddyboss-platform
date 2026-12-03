@@ -369,6 +369,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Hide related content of member
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] A user-specific hide (member block) no longer resets hide_sitewide and user_suspended.
 	 *
 	 * @param int      $member_id     member id.
 	 * @param int|null $hide_sitewide item hidden sitewide or user specific.
@@ -400,7 +401,12 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			$suspend_args['action_suspend'] = true;
 		}
 
-		if ( ! is_null( $hide_sitewide ) ) {
+		/*
+		 * Hiding a member can only raise the sitewide flags. A member block passes 0 here
+		 * (hidden for the blocker only); writing that 0 would lift an admin suspension or
+		 * an auto-suspension of the member. Lifting a suspension is done by unsuspend_user().
+		 */
+		if ( ! empty( $hide_sitewide ) ) {
 			$suspend_args['hide_sitewide']  = $hide_sitewide;
 			$suspend_args['user_suspended'] = $hide_sitewide;
 		}
