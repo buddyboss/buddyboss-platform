@@ -4349,6 +4349,11 @@ function bp_activity_mark_as_spam( &$activity, $source = 'by_a_person' ) {
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
 
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
+
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {
 		remove_action( 'bp_activity_before_save', array( $bp->activity->akismet, 'check_activity' ), 4 );
@@ -4396,6 +4401,11 @@ function bp_activity_mark_as_ham( &$activity, $source = 'by_a_person' ) {
 	// Clear the activity comment cache for this activity item.
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
+
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
 
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {
@@ -7322,6 +7332,33 @@ function bb_get_activity_comment_loading( $default = 10 ) {
 	 * @param bool $default Value of activity comments loading.
 	 */
 	return (int) apply_filters( 'bb_get_activity_comment_loading', bp_get_option( '_bb_activity_comment_loading', $default ) );
+}
+
+/**
+ * Get the sort direction of the activity comment query.
+ *
+ * Reads the direction of the first ORDER BY column after the `bp_activity_comments_get_misc_sql`
+ * filter, so the "View more comments" paging moves the same way as the query. This is the
+ * default of the `bb_activity_recurse_comments_order_by` filter, which can still override it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string 'ASC' or 'DESC'.
+ */
+function bb_get_activity_comments_order() {
+
+	/** This filter is documented in bp-activity/classes/class-bp-activity-activity.php */
+	$misc_sql = apply_filters( 'bp_activity_comments_get_misc_sql', BP_Activity_Activity::COMMENTS_ORDER_SQL );
+
+	if (
+		is_string( $misc_sql ) &&
+		preg_match( '/ORDER\s+BY\s+([^,]+)/i', $misc_sql, $matches ) &&
+		preg_match( '/\bDESC\b/i', $matches[1] )
+	) {
+		return 'DESC';
+	}
+
+	return 'ASC';
 }
 
 /**
