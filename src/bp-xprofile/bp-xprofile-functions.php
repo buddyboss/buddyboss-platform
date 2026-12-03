@@ -3241,11 +3241,11 @@ add_action( 'xprofile_updated_profile', 'bp_xprofile_sync_wp_profile', 999, 5 );
  * `$new_values` holds the posted values in the form callers, including values the save refused,
  * so the value is read back from the database and compared with the value before the save.
  *
- * The other name fields are copied too, not only the one that changed: refreshing the display
+ * Every name field is copied, not only the one that changed: refreshing the display
  * name runs wp_update_user(), whose `profile_update` hook (bp_xprofile_sync_bp_profile()) copies
  * the user meta back into the profile name fields, so a drifted copy - for example an empty
- * `first_name` meta - would otherwise overwrite that field. An empty profile value is not copied
- * for those other fields, so it cannot wipe a WordPress copy that still holds the name either.
+ * `first_name` meta - would otherwise overwrite that field. An empty profile value is copied only
+ * for a posted field, so it cannot wipe the WordPress copy of a field the save did not include.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -3267,7 +3267,8 @@ function bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_va
 	);
 
 	$stored_values = array();
-	$changed       = array();
+	$posted        = array();
+	$changed       = false;
 
 	foreach ( $name_meta_keys as $meta_key => $field_id ) {
 		if ( empty( $field_id ) ) {
@@ -3280,21 +3281,23 @@ function bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_va
 			continue;
 		}
 
+		$posted[ $meta_key ] = true;
+
 		$old_value = isset( $old_values[ $field_id ]['value'] ) ? $old_values[ $field_id ]['value'] : null;
 
-		// Synced only when the stored value changed: a refused or unchanged field writes nothing.
+		// Synced only when a stored value changed: a refused or unchanged save writes nothing.
 		if ( $stored_values[ $meta_key ] !== $old_value ) {
-			$changed[ $meta_key ] = true;
+			$changed = true;
 		}
 	}
 
-	if ( empty( $changed ) ) {
+	if ( ! $changed ) {
 		return;
 	}
 
 	foreach ( $stored_values as $meta_key => $stored_value ) {
-		// The changed field is always copied, so clearing it sticks; the others only when set.
-		if ( isset( $changed[ $meta_key ] ) || '' !== $stored_value ) {
+		// A posted name field is always copied, so an empty one stays empty; the others only when set.
+		if ( isset( $posted[ $meta_key ] ) || '' !== $stored_value ) {
 			bp_update_user_meta( $user_id, $meta_key, $stored_value );
 		}
 	}

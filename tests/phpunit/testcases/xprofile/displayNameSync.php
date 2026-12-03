@@ -409,4 +409,43 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 		$this->assertSame( 'Lyme', get_user_meta( $u, 'last_name', true ) );
 		$this->assertSame( 'Harry Lyme', get_userdata( $u )->display_name );
 	}
+
+	/**
+	 * With errors, a name field that was posted empty stays empty even when its WordPress copy
+	 * still holds an old value, the same as the save without errors.
+	 */
+	public function test_save_with_errors_keeps_a_posted_empty_name_empty() {
+		// Profile completion raises an unrelated wp_list_pluck() notice in the test install.
+		remove_action( 'xprofile_updated_profile', 'bp_core_xprofile_update_profile_completion_user_progress', 20 );
+
+		$u = $this->create_harry();
+
+		$this->start_request_as( $u );
+
+		// Drift set up after the name was resolved: resolving it self-heals an empty Last Name.
+		xprofile_delete_field_data( bp_xprofile_lastname_field_id(), $u );
+		update_user_meta( $u, 'last_name', 'Lime' );
+
+		xprofile_set_field_data( bp_xprofile_firstname_field_id(), $u, 'Donald' );
+
+		do_action(
+			'xprofile_updated_profile',
+			$u,
+			array( bp_xprofile_firstname_field_id(), bp_xprofile_lastname_field_id() ),
+			true,
+			array(
+				bp_xprofile_firstname_field_id() => array( 'value' => 'Harry' ),
+				bp_xprofile_lastname_field_id()  => array( 'value' => '' ),
+			),
+			array(
+				bp_xprofile_firstname_field_id() => array( 'value' => 'Donald' ),
+				bp_xprofile_lastname_field_id()  => array( 'value' => '' ),
+			)
+		);
+		clean_user_cache( $u );
+
+		$this->assertSame( '', xprofile_get_field_data( bp_xprofile_lastname_field_id(), $u ) );
+		$this->assertSame( '', get_user_meta( $u, 'last_name', true ) );
+		$this->assertSame( 'Donald', get_user_meta( $u, 'first_name', true ) );
+	}
 }
