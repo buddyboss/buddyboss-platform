@@ -203,6 +203,11 @@ function bb_admin_get_script_translations_from_mo( $handle ) {
 		return false;
 	}
 
+	// Core prints this JSON as-is inside an inline <script>. Translations are
+	// translator- and filter-controlled text, so encode `<`, `>` and `&` as
+	// \u003C, \u003E and \u0026 (like wp_localize_script()): a string such as
+	// "<!--<script>" can then not change how the browser parses the tag. JSON
+	// and JavaScript decode them back to the same characters for Jed.
 	$cache[ $handle ][ $locale ] = wp_json_encode(
 		array(
 			'domain'      => 'messages',
@@ -216,7 +221,8 @@ function bb_admin_get_script_translations_from_mo( $handle ) {
 					),
 				) + $data,
 			),
-		)
+		),
+		JSON_HEX_TAG | JSON_HEX_AMP
 	);
 
 	return $cache[ $handle ][ $locale ];

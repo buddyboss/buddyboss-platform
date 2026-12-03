@@ -19,7 +19,8 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 	protected $fixture_base = '';
 
 	/**
-	 * JSON fixtures written into the bundled languages/ dir, removed on tear down.
+	 * JSON fixtures a test wrote (bundled languages/ dir or WP_LANG_DIR),
+	 * removed on tear down.
 	 *
 	 * @var array
 	 */
@@ -65,12 +66,15 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 	public function tear_down() {
 		remove_all_filters( 'locale' );
 		remove_all_filters( 'gettext' );
+		set_current_screen( 'front' );
 
 		unload_textdomain( 'buddyboss', true );
-		foreach ( array( 'bb-admin-settings', 'bb-admin-integrations', 'bb-admin-common', 'bb-rl-onboarding-script' ) as $handle ) {
+		foreach ( array( 'bb-admin-settings', 'bb-admin-integrations', 'bb-admin-common', 'bb-rl-onboarding-script', 'bb-kb-standalone' ) as $handle ) {
 			wp_dequeue_script( $handle );
 			wp_deregister_script( $handle );
 		}
+		wp_dequeue_style( 'bb-kb-standalone' );
+		wp_deregister_style( 'bb-kb-standalone' );
 
 		foreach ( $this->bundled_files as $file ) {
 			if ( file_exists( $file ) ) {
@@ -148,6 +152,39 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 	protected function register_settings_handle() {
 		wp_register_script( 'bb-admin-settings', buddypress()->plugin_url . 'bp-core/admin/bb-settings/settings/build/index.js', array(), '1', true );
 		bb_admin_set_script_translations( 'bb-admin-settings' );
+	}
+
+	/**
+	 * Use a site locale other than the forced test locale.
+	 *
+	 * @param string $locale Site locale.
+	 */
+	protected function set_site_locale( $locale ) {
+		remove_all_filters( 'locale' );
+		add_filter(
+			'locale',
+			function () use ( $locale ) {
+				return $locale;
+			},
+			99
+		);
+	}
+
+	/**
+	 * Log in an administrator with his own profile language on a wp-admin screen,
+	 * where determine_locale() follows the user locale.
+	 *
+	 * @param string $locale User locale ('' = the site language).
+	 */
+	protected function admin_with_user_locale( $locale ) {
+		$user_id = self::factory()->user->create(
+			array(
+				'role'   => 'administrator',
+				'locale' => $locale,
+			)
+		);
+		self::set_current_user( $user_id );
+		set_current_screen( 'dashboard' );
 	}
 
 	/* Tests **************************************************************/
@@ -525,5 +562,185 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 		$this->assertFalse( bb_admin_script_translations_fallback( null, $bundled, 'bb-admin-settings', 'buddyboss' ) );
 		$this->assertNull( bb_admin_script_translations_fallback( null, $site, 'bb-admin-settings', 'buddyboss' ) );
 		$this->assertSame( 'kept', bb_admin_script_translations_fallback( 'kept', false, 'bb-admin-settings', 'buddyboss' ) );
+	}
+
+	/**
+	 * A translation holding "<!--<script>" or "</script>" is printed with `<`,
+	 * `>` and `&` escaped, so it can not change how the browser parses the
+	 * inline translations <script>, and still decodes to the same string.
+	 */
+	public function test_markup_in_translations_is_escaped_for_the_inline_script() {
+		$translation = 'Mitglied <!--<script> & </script> "x"';
+		add_filter(
+			'gettext',
+			function ( $translated, $text, $domain ) use ( $translation ) {
+				return ( 'buddyboss' === $domain && 'Member' === $text ) ? $translation : $translated;
+			},
+			10,
+			3
+		);
+		$this->register_settings_handle();
+
+		$json = bb_admin_script_translations_fallback( null, false, 'bb-admin-settings', 'buddyboss' );
+
+		$this->assertIsString( $json );
+		$this->assertStringNotContainsString( '<', $json );
+		$this->assertStringNotContainsString( '>', $json );
+		$this->assertStringNotContainsString( '&', $json );
+		$this->assertStringContainsString( '\u003C!--\u003Cscript\u003E \u0026 \u003C\/script\u003E', $json );
+		$this->assertSame( array( $translation ), $this->locale_data( $json )['Member'] );
+
+		// What core prints inside the inline <script> for the handle.
+		$inline = wp_scripts()->print_translations( 'bb-admin-settings', false );
+		$this->assertIsString( $inline );
+		$this->assertStringNotContainsString( '<!--', $inline );
+		$this->assertStringNotContainsString( '<script', $inline );
+		$this->assertStringNotContainsString( '</script', $inline );
+	}
+
+	/**
+	 * When the shared admin-common handle is not registered yet (a Membership or
+	 * Courses screen), the standalone KB modal registers it itself and attaches
+	 * the same `buddyboss` translations; a second call changes nothing.
+	 */
+	public function test_kb_standalone_fallback_registration_attaches_translations() {
+		require_once buddypress()->plugin_dir . 'bp-core/admin/bb-kb-standalone.php';
+
+		$this->load_catalog(
+			'base',
+			array(
+				array(
+					'singular'     => 'Retry',
+					'translations' => array( 'Erneut versuchen' ),
+				),
+			)
+		);
+		wp_deregister_script( 'bb-admin-common' );
+		set_current_screen( 'dashboard' );
+
+		bb_kb_enqueue_standalone();
+
+		$this->assertTrue( wp_script_is( 'bb-kb-standalone', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'bb-admin-common', 'registered' ) );
+		$common = wp_scripts()->registered['bb-admin-common'];
+		$this->assertSame( 'buddyboss', $common->textdomain );
+		$this->assertSame( buddypress()->plugin_dir . 'languages', $common->translations_path );
+
+		$data = $this->locale_data( load_script_textdomain( 'bb-admin-common', 'buddyboss', buddypress()->plugin_dir . 'languages' ) );
+		$this->assertSame( array( 'Erneut versuchen' ), $data['Retry'] );
+
+		// Idempotent: a second consumer on the same screen does not register again.
+		bb_kb_enqueue_standalone();
+
+		$this->assertSame( $common, wp_scripts()->registered['bb-admin-common'] );
+		$this->assertSame( 1, substr_count( (string) wp_scripts()->print_translations( 'bb-admin-common', false ), 'setLocaleData' ) );
+	}
+
+	/**
+	 * A JSON file the site placed in wp-content/languages/plugins/ for the
+	 * Settings bundle is served by core instead of the loaded catalog.
+	 */
+	public function test_site_json_in_wp_lang_dir_overrides_the_loaded_catalog() {
+		$this->load_catalog(
+			'base',
+			array(
+				array(
+					'singular'     => 'Member',
+					'translations' => array( 'Mitglied (loaded)' ),
+				),
+			)
+		);
+
+		// The URL the plugin has on a real site: wp-content/plugins/buddyboss-platform/.
+		wp_register_script( 'bb-admin-settings', plugins_url( 'buddyboss-platform/bp-core/admin/bb-settings/settings/build/index.js' ), array(), '1', true );
+		bb_admin_set_script_translations( 'bb-admin-settings' );
+
+		wp_mkdir_p( WP_LANG_DIR . '/plugins' );
+		$site                  = WP_LANG_DIR . '/plugins/buddyboss-' . $this->locale . '-' . md5( 'bp-core/admin/bb-settings/settings/build/index.js' ) . '.json';
+		$this->bundled_files[] = $site;
+		$messages              = array(
+			''       => array(),
+			'Member' => array( 'FROM-SITE-JSON' ),
+		);
+		file_put_contents( $site, wp_json_encode( array( 'locale_data' => array( 'messages' => $messages ) ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+		$data = $this->locale_data( load_script_textdomain( 'bb-admin-settings', 'buddyboss', buddypress()->plugin_dir . 'languages' ) );
+
+		$this->assertSame( array( 'FROM-SITE-JSON' ), $data['Member'] );
+	}
+
+	/**
+	 * In wp-admin the admin's own profile language wins over the site language:
+	 * the React admin gets the user locale's strings, tagged with that locale.
+	 */
+	public function test_user_locale_wins_over_the_site_locale() {
+		$user_locale = $this->locale;
+		$this->set_site_locale( 'en_US' );
+		$this->admin_with_user_locale( $user_locale );
+		$this->load_catalog(
+			'base',
+			array(
+				array(
+					'singular'     => 'Member',
+					'translations' => array( 'Mitglied' ),
+				),
+			)
+		);
+		$this->register_settings_handle();
+
+		$this->assertSame( 'en_US', get_locale() );
+		$this->assertSame( $user_locale, determine_locale() );
+
+		$data = $this->locale_data( load_script_textdomain( 'bb-admin-settings', 'buddyboss', buddypress()->plugin_dir . 'languages' ) );
+
+		$this->assertSame( array( 'Mitglied' ), $data['Member'] );
+		$this->assertSame( $user_locale, $data['']['lang'] );
+	}
+
+	/**
+	 * An English admin on a translated site gets no translations: what was
+	 * built for the site locale earlier in the process is not reused for him.
+	 */
+	public function test_english_user_on_a_translated_site_gets_no_translations() {
+		$this->load_catalog(
+			'base',
+			array(
+				array(
+					'singular'     => 'Member',
+					'translations' => array( 'Mitglied' ),
+				),
+			)
+		);
+		$this->register_settings_handle();
+
+		// Front end: the site locale.
+		$this->assertSame( array( 'Mitglied' ), $this->locale_data( bb_admin_script_translations_fallback( null, false, 'bb-admin-settings', 'buddyboss' ) )['Member'] );
+
+		// wp-admin, English profile language: core loads no `buddyboss` catalog.
+		unload_textdomain( 'buddyboss', true );
+		$this->admin_with_user_locale( 'en_US' );
+
+		$this->assertSame( 'en_US', determine_locale() );
+		$this->assertFalse( load_script_textdomain( 'bb-admin-settings', 'buddyboss', buddypress()->plugin_dir . 'languages' ) );
+		$this->assertFalse( wp_scripts()->print_translations( 'bb-admin-settings', false ) );
+	}
+
+	/**
+	 * English (en_US): nothing is printed for the admin React handles, also
+	 * when a gettext filter is registered but leaves the strings unchanged.
+	 */
+	public function test_english_prints_no_translations() {
+		$this->set_site_locale( 'en_US' );
+		add_filter(
+			'gettext',
+			function ( $translation ) {
+				return $translation;
+			}
+		);
+		$this->register_settings_handle();
+
+		$this->assertSame( 'en_US', determine_locale() );
+		$this->assertFalse( load_script_textdomain( 'bb-admin-settings', 'buddyboss', buddypress()->plugin_dir . 'languages' ) );
+		$this->assertFalse( wp_scripts()->print_translations( 'bb-admin-settings', false ) );
 	}
 }
