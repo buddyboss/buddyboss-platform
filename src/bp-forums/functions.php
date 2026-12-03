@@ -874,6 +874,92 @@ function bbp_forum_recursive_group_id( $forum_id ) {
 	return false;
 }
 
+/**
+ * Whether a user may read a forum, its discussions and replies.
+ *
+ * Group forums and their sub-forums follow access to the group: anyone for a public group, members for a
+ * private or hidden one. Other forums follow their own visibility and that of their parent forums: a logged-out
+ * visitor can only read a published forum with no private or hidden parent, and a member needs
+ * read_private_forums or read_hidden_forums. bbp_user_can_view_forum() is still applied on top, so its filter
+ * can refuse access, but it is not enough on its own: it lets anyone read private and hidden forums outside groups.
+ * A logged-in member who cannot spectate (Forums role "Blocked") reads no forum, as on forum pages.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $forum_id Forum ID.
+ * @param int|null $user_id  Optional. User ID, 0 for a logged-out visitor. Default is the current user.
+ *
+ * @return bool
+ */
+function bb_forums_user_can_read_forum( $forum_id, $user_id = null ) {
+	$forum_id = (int) $forum_id;
+	$user_id  = null === $user_id ? bbp_get_current_user_id() : (int) $user_id;
+	$forum    = ! empty( $forum_id ) ? get_post( $forum_id ) : null;
+	$retval   = false;
+
+	if ( empty( $forum ) || bbp_get_forum_post_type() !== $forum->post_type ) {
+		$retval = false;
+	} elseif ( ! empty( $user_id ) && ( bbp_is_user_keymaster( $user_id ) || bp_user_can( $user_id, 'bp_moderate' ) ) ) {
+		$retval = true;
+	} elseif (
+		! empty( $user_id ) &&
+		! ( (int) bbp_get_current_user_id() === $user_id ? current_user_can( 'spectate' ) : user_can( $user_id, 'spectate' ) )
+	) {
+		// A logged-in member who cannot spectate (Forums role "Blocked") is refused, as bbp_forum_enforce_blocked()
+		// does on forum pages. The current user is checked with current_user_can(), which includes the forum role
+		// bbp_set_current_user_default_role() can grant without saving it. Logged-out visitors are not affected.
+		$retval = false;
+	} else {
+		/*
+		 * bbp_user_can_view_forum() has to allow the forum as well. It runs first because it is the cheaper check:
+		 * it refuses a visitor or non-member reading a private or hidden group's forum without loading the group.
+		 */
+		$retval = (bool) bbp_user_can_view_forum(
+			array(
+				'user_id'         => $user_id,
+				'forum_id'        => $forum_id,
+				'check_ancestors' => false,
+			)
+		);
+
+		if ( $retval ) {
+			$group_id = bp_is_active( 'groups' ) ? (int) bbp_forum_recursive_group_id( $forum_id ) : 0;
+
+			if ( ! empty( $group_id ) ) {
+				$group  = groups_get_group( $group_id );
+				$retval = ! empty( $group->id ) && (
+					'public' === bp_get_group_status( $group ) ||
+					(
+						! empty( $user_id ) &&
+						(
+							groups_is_user_member( $user_id, $group_id ) ||
+							groups_is_user_mod( $user_id, $group_id ) ||
+							groups_is_user_admin( $user_id, $group_id )
+						)
+					)
+				);
+			} elseif ( bbp_is_forum_hidden( $forum_id, true ) ) {
+				$retval = ! empty( $user_id ) && user_can( $user_id, 'read_hidden_forums' );
+			} elseif ( bbp_is_forum_private( $forum_id, true ) ) {
+				$retval = ! empty( $user_id ) && user_can( $user_id, 'read_private_forums' );
+			} else {
+				$retval = bbp_is_forum_public( $forum_id, false );
+			}
+		}
+	}
+
+	/**
+	 * Filters whether a user may read a forum, its discussions and replies.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $retval   Whether the user may read the forum.
+	 * @param int  $forum_id Forum ID.
+	 * @param int  $user_id  User ID, 0 for a logged-out visitor.
+	 */
+	return (bool) apply_filters( 'bb_forums_user_can_read_forum', $retval, $forum_id, $user_id );
+}
+
 add_action( 'wp_ajax_search_tags', 'bbp_forum_topic_reply_ajax_form_search_tags' );
 
 /**
