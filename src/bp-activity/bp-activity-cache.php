@@ -126,6 +126,70 @@ function bb_activity_clear_cache_after_deleted_activity( $activities ) {
 add_action( 'bp_activity_after_delete', 'bb_activity_clear_cache_after_deleted_activity', 10, 1 );
 
 /**
+ * Clear the comment trees of a thread when one of its comments is saved or deleted.
+ *
+ * The comment tree of a thread is cached under the root activity, and the replies of a
+ * comment under the comment (see BP_Activity_Activity::get_activity_comments()). A tree
+ * cached under a comment is only served while the root activity's entry is unchanged, so
+ * clearing the root activity's entry retires every tree of the thread. Most comment writes
+ * already clear it; this also covers a comment saved or deleted directly, and the thread a
+ * comment was moved out of.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Activity_Activity|array $activities Saved activity, or deleted activities.
+ */
+function bb_activity_clear_comment_trees_of_thread( $activities ) {
+	if ( empty( $activities ) ) {
+		return;
+	}
+
+	if ( is_object( $activities ) ) {
+		$activities = array( $activities );
+	}
+
+	foreach ( (array) $activities as $activity ) {
+		if ( ! is_object( $activity ) || ! isset( $activity->type ) || 'activity_comment' !== $activity->type ) {
+			continue;
+		}
+
+		if ( ! empty( $activity->item_id ) ) {
+			wp_cache_delete( (int) $activity->item_id, 'bp_activity_comments' );
+		}
+
+		// The thread the comment was in before this save.
+		if ( ! empty( $activity->bb_previous_item_id ) && (int) $activity->bb_previous_item_id !== (int) $activity->item_id ) {
+			wp_cache_delete( (int) $activity->bb_previous_item_id, 'bp_activity_comments' );
+		}
+		unset( $activity->bb_previous_item_id );
+	}
+
+	BP_Activity_Activity::bb_reset_viewer_children_counts();
+}
+add_action( 'bp_activity_after_save', 'bb_activity_clear_comment_trees_of_thread' );
+add_action( 'bp_activity_after_delete', 'bb_activity_clear_comment_trees_of_thread' );
+
+/**
+ * Remember the thread of a comment before it is saved, so the thread it leaves is cleared too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Activity_Activity $activity Activity about to be saved.
+ */
+function bb_activity_remember_comment_thread_before_save( $activity ) {
+	global $wpdb;
+
+	if ( empty( $activity->id ) || ! isset( $activity->type ) || 'activity_comment' !== $activity->type ) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	$activity->bb_previous_item_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM {$bp->activity->table_name} WHERE id = %d", $activity->id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+}
+add_action( 'bp_activity_before_save', 'bb_activity_remember_comment_thread_before_save' );
+
+/**
  * Reset cache incrementor for the Activity component.
  *
  * Called whenever an activity item is created, updated, or deleted, this

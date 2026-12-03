@@ -4349,6 +4349,11 @@ function bp_activity_mark_as_spam( &$activity, $source = 'by_a_person' ) {
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
 
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
+
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {
 		remove_action( 'bp_activity_before_save', array( $bp->activity->akismet, 'check_activity' ), 4 );
@@ -4396,6 +4401,11 @@ function bp_activity_mark_as_ham( &$activity, $source = 'by_a_person' ) {
 	// Clear the activity comment cache for this activity item.
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
+
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
 
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {

@@ -455,7 +455,9 @@ class BB_Tests_Activity_Comment_Tree extends BP_UnitTestCase {
 		$cached = wp_cache_get( $i['a'], 'bp_activity_comments' );
 		$this->assertIsArray( $cached );
 		$this->assertSame( BP_Activity_Activity::COMMENT_TREE_CACHE_VERSION, $cached['tree_version'] );
-		$this->assertSame( $this->expected_asc_shape(), $this->shape( $cached['tree'] ) );
+		$this->assertCount( 1, $cached['trees'] );
+		$entry = reset( $cached['trees'] );
+		$this->assertSame( $this->expected_asc_shape(), $this->shape( $entry['tree'] ) );
 
 		// The next request is served from the new entry.
 		$queries = array();
@@ -508,9 +510,9 @@ class BB_Tests_Activity_Comment_Tree extends BP_UnitTestCase {
 	 */
 	public function data_load_more_handlers() {
 		return array(
-			'nouveau, misc filter only'            => array( 'nouveau', false ),
-			'ReadyLaunch, misc filter only'        => array( 'readylaunch', false ),
-			'nouveau, both filters set to DESC'    => array( 'nouveau', true ),
+			'nouveau, misc filter only'             => array( 'nouveau', false ),
+			'ReadyLaunch, misc filter only'         => array( 'readylaunch', false ),
+			'nouveau, both filters set to DESC'     => array( 'nouveau', true ),
 			'ReadyLaunch, both filters set to DESC' => array( 'readylaunch', true ),
 		);
 	}
@@ -588,11 +590,642 @@ class BB_Tests_Activity_Comment_Tree extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Call a load-more handler and return the top-level comments it rendered.
+	 * Data for the tie-breaker helper: clause, paging direction, expected clause.
+	 */
+	public function data_comments_order_tiebreaker() {
+		return array(
+			'DESC only'                  => array( 'ORDER BY a.date_recorded DESC', '', 'ORDER BY a.date_recorded DESC, a.id DESC' ),
+			'ASC only'                   => array( 'ORDER BY a.date_recorded ASC', '', 'ORDER BY a.date_recorded ASC, a.id ASC' ),
+			'no direction'               => array( 'ORDER BY a.date_recorded', '', 'ORDER BY a.date_recorded, a.id ASC' ),
+			'paging direction wins'      => array( 'ORDER BY a.date_recorded DESC', 'ASC', 'ORDER BY a.date_recorded DESC, a.id ASC' ),
+			'lowercase paging direction' => array( 'ORDER BY a.date_recorded', 'desc', 'ORDER BY a.date_recorded, a.id DESC' ),
+			'invalid paging direction'   => array( 'ORDER BY a.date_recorded DESC', 'RAND', 'ORDER BY a.date_recorded DESC, a.id DESC' ),
+			'lowercase clause'           => array( 'order by a.date_recorded desc', '', 'order by a.date_recorded desc, a.id DESC' ),
+			'trailing semicolon'         => array( 'ORDER BY a.date_recorded DESC;', '', 'ORDER BY a.date_recorded DESC, a.id DESC' ),
+			'with LIMIT'                 => array( 'ORDER BY a.date_recorded DESC LIMIT 20', '', 'ORDER BY a.date_recorded DESC, a.id DESC LIMIT 20' ),
+			'multi-column, no id'        => array( 'ORDER BY a.date_recorded DESC, a.user_id ASC', '', 'ORDER BY a.date_recorded DESC, a.user_id ASC, a.id DESC' ),
+			'item_id is not id'          => array( 'ORDER BY a.item_id DESC', '', 'ORDER BY a.item_id DESC, a.id DESC' ),
+			'after GROUP BY'             => array( 'GROUP BY a.id ORDER BY a.date_recorded DESC', '', 'GROUP BY a.id ORDER BY a.date_recorded DESC, a.id DESC' ),
+			'default clause unchanged'   => array( BP_Activity_Activity::COMMENTS_ORDER_SQL, 'DESC', BP_Activity_Activity::COMMENTS_ORDER_SQL ),
+			'a.id already there'         => array( 'ORDER BY a.date_recorded DESC, a.id DESC', 'ASC', 'ORDER BY a.date_recorded DESC, a.id DESC' ),
+			'id only'                    => array( 'ORDER BY a.id DESC', '', 'ORDER BY a.id DESC' ),
+			'bare id'                    => array( 'ORDER BY a.date_recorded DESC, id', '', 'ORDER BY a.date_recorded DESC, id' ),
+			'quoted id'                  => array( 'ORDER BY a.date_recorded DESC, `a`.`id` DESC', '', 'ORDER BY a.date_recorded DESC, `a`.`id` DESC' ),
+			'no ORDER BY'                => array( 'GROUP BY a.id', 'DESC', 'GROUP BY a.id' ),
+			'empty'                      => array( '', 'DESC', '' ),
+		);
+	}
+
+	/**
+	 * A filtered ORDER BY without an id column gets an `a.id` tie-breaker in the paging
+	 * direction; anything else is left as it is.
+	 *
+	 * @dataProvider data_comments_order_tiebreaker
+	 *
+	 * @param string $misc      Filtered clause.
+	 * @param string $direction Paging direction.
+	 * @param string $expected  Expected clause.
+	 */
+	public function test_add_comments_order_tiebreaker( $misc, $direction, $expected ) {
+		$this->assertSame( $expected, BP_Activity_Activity::bb_add_comments_order_tiebreaker( $misc, $direction ) );
+	}
+
+	/**
+	 * Values that are not strings are returned unchanged.
+	 */
+	public function test_add_comments_order_tiebreaker_ignores_non_strings() {
+		$this->assertNull( BP_Activity_Activity::bb_add_comments_order_tiebreaker( null, 'DESC' ) );
+		$this->assertSame( array( 'x' ), BP_Activity_Activity::bb_add_comments_order_tiebreaker( array( 'x' ), 'DESC' ) );
+	}
+
+	/**
+	 * The full-tree query gets the tie-breaker for a DESC-only clause (before a LIMIT in
+	 * the clause), and same-second siblings come newest first. A clause that already sorts
+	 * by id is sent as it is.
+	 */
+	public function test_full_tree_query_gets_tiebreaker() {
+		$this->create_tree();
+
+		// c1 and c4 are top-level siblings; put them in the same second.
+		$this->set_column( $this->ids['c4'], 'date_recorded', gmdate( 'Y-m-d H:i:s', strtotime( '2026-01-01 10:00:01' ) ) );
+
+		$queries = array();
+		$capture = function ( $query ) use ( &$queries ) {
+			if ( false !== strpos( $query, "a.type = 'activity_comment'" ) ) {
+				$queries[] = $query;
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $capture );
+
+		$cases = array(
+			'ORDER BY a.date_recorded DESC LIMIT 100' => 'ORDER BY a.date_recorded DESC, a.id DESC LIMIT 100',
+			'ORDER BY a.date_recorded DESC, a.id ASC' => 'ORDER BY a.date_recorded DESC, a.id ASC',
+		);
+		foreach ( $cases as $misc => $expected ) {
+			$queries = array();
+			$filter  = function () use ( $misc ) {
+				return $misc;
+			};
+			add_filter( 'bp_activity_comments_get_misc_sql', $filter );
+			$tree = $this->get_tree();
+			remove_filter( 'bp_activity_comments_get_misc_sql', $filter );
+
+			$this->assertNotEmpty( $queries, $misc );
+			$this->assertStringContainsString( $expected, end( $queries ), $misc );
+			$this->assertSame( 1, preg_match_all( '/,\s*a\.id\b/', end( $queries ) ), $misc );
+			$this->assertSame( 5, $this->count_nodes( $tree ), $misc );
+		}
+		remove_filter( 'query', $capture );
+
+		// The DESC-only clause: c4 (newer id) before c1 in the same second.
+		$filter = function () {
+			return 'ORDER BY a.date_recorded DESC';
+		};
+		add_filter( 'bp_activity_comments_get_misc_sql', $filter );
+		$tree = $this->get_tree();
+		remove_filter( 'bp_activity_comments_get_misc_sql', $filter );
+
+		$this->assertSame( array( $this->ids['c4'], $this->ids['c1'] ), array_map( 'intval', wp_list_pluck( array_values( $tree ), 'id' ) ) );
+	}
+
+	/**
+	 * Data for the same-second paging test: handler, misc clause, seconds offset of each
+	 * comment (in creation order), page size.
+	 */
+	public function data_same_second_paging() {
+		$all_same = array_fill( 0, 7, 0 );
+		$mixed    = array( 0, 0, 1, 2, 2, 2, 3, 4, 4 );
+		$boundary = array( 0, 1, 2, 2, 3 );
+
+		return array(
+			'nouveau, DESC only, all in one second'     => array( 'nouveau', 'ORDER BY a.date_recorded DESC', $all_same, 3 ),
+			'ReadyLaunch, DESC only, all in one second' => array( 'readylaunch', 'ORDER BY a.date_recorded DESC', $all_same, 3 ),
+			'nouveau, DESC only, mixed seconds'         => array( 'nouveau', 'ORDER BY a.date_recorded DESC', $mixed, 3 ),
+			'ReadyLaunch, DESC only, mixed seconds'     => array( 'readylaunch', 'ORDER BY a.date_recorded DESC', $mixed, 3 ),
+			'nouveau, DESC only, pair on boundary'      => array( 'nouveau', 'ORDER BY a.date_recorded DESC', $boundary, 2 ),
+			'ReadyLaunch, DESC only, pair on boundary'  => array( 'readylaunch', 'ORDER BY a.date_recorded DESC', $boundary, 2 ),
+			'nouveau, ASC only, mixed seconds'          => array( 'nouveau', 'ORDER BY a.date_recorded ASC', $mixed, 3 ),
+			'ReadyLaunch, ASC only, mixed seconds'      => array( 'readylaunch', 'ORDER BY a.date_recorded ASC', $mixed, 3 ),
+			'nouveau, DESC with id, mixed seconds'      => array( 'nouveau', 'ORDER BY a.date_recorded DESC, a.id DESC', $mixed, 3 ),
+			'nouveau, default, mixed seconds'           => array( 'nouveau', '', $mixed, 3 ),
+			'ReadyLaunch, default, mixed seconds'       => array( 'readylaunch', '', $mixed, 3 ),
+		);
+	}
+
+	/**
+	 * Comments recorded in the same second page correctly with a filtered clause that has
+	 * no id column: every top-level comment once, in (date, id) order of the clause.
+	 *
+	 * @dataProvider data_same_second_paging
+	 *
+	 * @param string $handler   'nouveau' or 'readylaunch'.
+	 * @param string $misc_sql  Replacement ORDER BY clause, empty for the default.
+	 * @param int[]  $seconds   Seconds offset of each comment, in creation order.
+	 * @param int    $page_size Comments per request.
+	 */
+	public function test_same_second_paging_returns_each_comment_once( $handler, $misc_sql, $seconds, $page_size ) {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$rows      = array();
+		$base      = strtotime( '2026-01-01 10:00:00' );
+		foreach ( $seconds as $n => $offset ) {
+			$id = bp_activity_new_comment( array( 'user_id' => $u, 'activity_id' => $a, 'content' => 'top ' . $n ) );
+			$this->set_column( $id, 'date_recorded', gmdate( 'Y-m-d H:i:s', $base + $offset ) );
+			$rows[] = array( $base + $offset, $id );
+		}
+
+		$desc = false !== stripos( $misc_sql, 'DESC' );
+		usort(
+			$rows,
+			function ( $x, $y ) use ( $desc ) {
+				$cmp = ( $x[0] === $y[0] ) ? $x[1] - $y[1] : $x[0] - $y[0];
+
+				return $desc ? -$cmp : $cmp;
+			}
+		);
+		$expected = wp_list_pluck( $rows, 1 );
+
+		$loaded = $this->load_all( $handler, $u, $a, $a, $misc_sql, $page_size, count( $seconds ) );
+
+		$this->assertSame( $expected, $loaded, 'Every comment once, in the clause order.' );
+	}
+
+	/**
+	 * "View more replies" under a comment pages its same-second replies correctly with a
+	 * DESC-only clause.
+	 *
+	 * @dataProvider data_load_more_handler_names
+	 *
+	 * @param string $handler 'nouveau' or 'readylaunch'.
+	 */
+	public function test_same_second_reply_paging_returns_each_reply_once( $handler ) {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$base      = strtotime( '2026-01-01 10:00:00' );
+		$parent    = bp_activity_new_comment( array( 'user_id' => $u, 'activity_id' => $a, 'content' => 'parent' ) );
+		$this->set_column( $parent, 'date_recorded', gmdate( 'Y-m-d H:i:s', $base ) );
+
+		$replies = array();
+		foreach ( array( 1, 1, 1, 1, 2, 2, 2 ) as $n => $offset ) {
+			$id = bp_activity_new_comment( array( 'user_id' => $u, 'activity_id' => $a, 'parent_id' => $parent, 'content' => 'reply ' . $n ) );
+			$this->set_column( $id, 'secondary_item_id', $parent );
+			$this->set_column( $id, 'date_recorded', gmdate( 'Y-m-d H:i:s', $base + $offset ) );
+			$replies[] = $id;
+		}
+		$expected = array_merge( array_reverse( array_slice( $replies, 4 ) ), array_reverse( array_slice( $replies, 0, 4 ) ) );
+
+		$loaded = $this->load_all( $handler, $u, $a, $parent, 'ORDER BY a.date_recorded DESC', 3, count( $replies ) );
+
+		$this->assertSame( $expected, $loaded, 'Every reply once, newest first.' );
+	}
+
+	/**
+	 * Load-more handler names.
+	 */
+	public function data_load_more_handler_names() {
+		return array(
+			'nouveau'     => array( 'nouveau' ),
+			'ReadyLaunch' => array( 'readylaunch' ),
+		);
+	}
+
+	/**
+	 * The REST cursor path (apply_limit + last_comment_*) pages same-second comments
+	 * correctly with a DESC-only clause.
+	 */
+	public function test_rest_cursor_paging_with_desc_only_clause() {
+		global $wp;
+
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$base      = strtotime( '2026-01-01 10:00:00' );
+		$rows      = array();
+		foreach ( array( 0, 0, 1, 2, 2, 2, 3, 4, 4 ) as $n => $offset ) {
+			$id = bp_activity_new_comment( array( 'user_id' => $u, 'activity_id' => $a, 'content' => 'top ' . $n ) );
+			$this->set_column( $id, 'date_recorded', gmdate( 'Y-m-d H:i:s', $base + $offset ) );
+			$rows[ $id ] = $base + $offset;
+		}
+		$expected = array_keys( $rows );
+		usort(
+			$expected,
+			function ( $x, $y ) use ( $rows ) {
+				return ( $rows[ $x ] === $rows[ $y ] ) ? $y - $x : $rows[ $y ] - $rows[ $x ];
+			}
+		);
+
+		$misc = function () {
+			return 'ORDER BY a.date_recorded DESC';
+		};
+		$page = function () {
+			return 3;
+		};
+		add_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		add_filter( 'bb_get_activity_comment_loading', $page );
+
+		$query_vars                   = $wp->query_vars;
+		$wp->query_vars['rest_route'] = '/buddyboss/v1/activity';
+		$get                          = $_GET;
+
+		$activity = new BP_Activity_Activity( $a );
+		$loaded   = array();
+		$_GET     = array( 'apply_limit' => 1 );
+		for ( $request = 0; $request < 10; $request++ ) {
+			$comments = BP_Activity_Activity::get_activity_comments( $a, $activity->mptt_left, $activity->mptt_right, 'ham_only', $a, true );
+			if ( empty( $comments ) ) {
+				break;
+			}
+			foreach ( $comments as $comment ) {
+				$loaded[] = (int) $comment->id;
+			}
+			$last = end( $comments );
+			$_GET = array(
+				'apply_limit'            => 1,
+				'last_comment_id'        => (int) $last->id,
+				'last_comment_timestamp' => $last->date_recorded,
+			);
+			if ( count( $comments ) < 3 ) {
+				break;
+			}
+		}
+
+		$_GET           = $get;
+		$wp->query_vars = $query_vars;
+		remove_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		remove_filter( 'bb_get_activity_comment_loading', $page );
+
+		$this->assertSame( $expected, $loaded, 'Every comment once, newest first.' );
+	}
+
+	/**
+	 * Data for the non-monotonic id paging tests: handler and ORDER BY clause.
+	 */
+	public function data_non_monotonic_paging() {
+		return array(
+			'nouveau, default (oldest first)'     => array( 'nouveau', '' ),
+			'ReadyLaunch, default (oldest first)' => array( 'readylaunch', '' ),
+			'nouveau, newest first'               => array( 'nouveau', 'ORDER BY a.date_recorded DESC' ),
+			'ReadyLaunch, newest first'           => array( 'readylaunch', 'ORDER BY a.date_recorded DESC' ),
+			'nouveau, newest first with id'       => array( 'nouveau', 'ORDER BY a.date_recorded DESC, a.id DESC' ),
+		);
+	}
+
+	/**
+	 * Create top-level comments (or replies) whose IDs are not in date order, with
+	 * same-second ties, and return them in the expected list order.
+	 *
+	 * @param int    $u         Author.
+	 * @param int    $a         Root activity.
+	 * @param int    $parent_id Parent comment, 0 for top-level comments.
+	 * @param int[]  $seconds   Seconds offset of each comment, in creation (ID) order.
+	 * @param string $misc_sql  ORDER BY clause, empty for the default.
+	 *
+	 * @return int[] IDs in (date, ID) order of the clause.
+	 */
+	protected function create_unordered_comments( $u, $a, $parent_id, $seconds, $misc_sql ) {
+		$base = strtotime( '2026-01-01 10:00:00' );
+		$rows = array();
+		foreach ( $seconds as $n => $offset ) {
+			$args = array(
+				'user_id'     => $u,
+				'activity_id' => $a,
+				'content'     => 'comment ' . $n,
+			);
+			if ( $parent_id ) {
+				$args['parent_id'] = $parent_id;
+			}
+			$id = bp_activity_new_comment( $args );
+			if ( $parent_id ) {
+				$this->set_column( $id, 'secondary_item_id', $parent_id );
+			}
+			$this->set_column( $id, 'date_recorded', gmdate( 'Y-m-d H:i:s', $base + $offset ) );
+			$rows[] = array( $base + $offset, $id );
+		}
+
+		$desc = false !== stripos( $misc_sql, 'DESC' );
+		usort(
+			$rows,
+			function ( $x, $y ) use ( $desc ) {
+				$cmp = ( $x[0] === $y[0] ) ? $x[1] - $y[1] : $x[0] - $y[0];
+
+				return $desc ? -$cmp : $cmp;
+			}
+		);
+
+		return wp_list_pluck( $rows, 1 );
+	}
+
+	/**
+	 * A comment with a lower ID but a newer date (imported, back-dated or redated comments)
+	 * and comments recorded in the same second are each listed once, in order, by "View
+	 * more comments", both directions. The ID-first cursor listed some of them again.
+	 *
+	 * @dataProvider data_non_monotonic_paging
+	 *
+	 * @param string $handler  'nouveau' or 'readylaunch'.
+	 * @param string $misc_sql Replacement ORDER BY clause, empty for the default.
+	 */
+	public function test_non_monotonic_ids_page_each_comment_once( $handler, $misc_sql ) {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$expected  = $this->create_unordered_comments( $u, $a, 0, array( 5, 0, 3, 3, 1, 6, 2, 3, 0 ), $misc_sql );
+
+		$loaded = $this->load_all( $handler, $u, $a, $a, $misc_sql, 3, count( $expected ) );
+
+		$this->assertSame( $expected, $loaded, 'Every comment once, in (date, id) order.' );
+	}
+
+	/**
+	 * "View more replies" lists replies whose IDs are not in date order once each.
+	 *
+	 * @dataProvider data_non_monotonic_paging
+	 *
+	 * @param string $handler  'nouveau' or 'readylaunch'.
+	 * @param string $misc_sql Replacement ORDER BY clause, empty for the default.
+	 */
+	public function test_non_monotonic_reply_paging_returns_each_reply_once( $handler, $misc_sql ) {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$parent    = bp_activity_new_comment(
+			array(
+				'user_id'     => $u,
+				'activity_id' => $a,
+				'content'     => 'parent',
+			)
+		);
+		$this->set_column( $parent, 'date_recorded', '2026-01-01 09:00:00' );
+
+		$expected = $this->create_unordered_comments( $u, $a, $parent, array( 4, 1, 1, 3, 0, 2, 1 ), $misc_sql );
+
+		$loaded = $this->load_all( $handler, $u, $a, $parent, $misc_sql, 3, count( $expected ) );
+
+		$this->assertSame( $expected, $loaded, 'Every reply once, in (date, id) order.' );
+	}
+
+	/**
+	 * Data for the REST cursor tests: ORDER BY clause and the timestamp the client sends.
+	 */
+	public function data_rest_cursor() {
+		return array(
+			'oldest first, recorded date'       => array( '', 'recorded' ),
+			'newest first, recorded date'       => array( 'ORDER BY a.date_recorded DESC', 'recorded' ),
+			'oldest first, later (edited) date' => array( '', 'edited' ),
+			'newest first, later (edited) date' => array( 'ORDER BY a.date_recorded DESC', 'edited' ),
+			'newest first, Unix timestamp'      => array( 'ORDER BY a.date_recorded DESC', 'unix' ),
+			'oldest first, no timestamp'        => array( '', 'none' ),
+		);
+	}
+
+	/**
+	 * The REST/App cursor lists comments whose IDs are not in date order once each, whatever
+	 * timestamp the client sends: the cursor's date is read on the server.
+	 *
+	 * @dataProvider data_rest_cursor
+	 *
+	 * @param string $misc_sql  Replacement ORDER BY clause, empty for the default.
+	 * @param string $timestamp What the client sends as last_comment_timestamp.
+	 */
+	public function test_rest_cursor_with_non_monotonic_ids( $misc_sql, $timestamp ) {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$expected  = $this->create_unordered_comments( $u, $a, 0, array( 5, 0, 3, 3, 1, 6, 2, 3, 0 ), $misc_sql );
+
+		$client_timestamp = function ( $comment ) use ( $timestamp ) {
+			switch ( $timestamp ) {
+				case 'edited':
+					// The REST `date` of an edited comment is its edit time.
+					return mysql_to_rfc3339( gmdate( 'Y-m-d H:i:s', strtotime( $comment->date_recorded ) + DAY_IN_SECONDS ) );
+				case 'unix':
+					return (string) strtotime( $comment->date_recorded );
+				case 'none':
+					return '';
+			}
+
+			return $comment->date_recorded;
+		};
+
+		$loaded = $this->rest_page_all( $a, $misc_sql, 3, count( $expected ), $client_timestamp );
+
+		$this->assertSame( $expected, $loaded, 'Every comment once, in (date, id) order.' );
+	}
+
+	/**
+	 * When the cursor comment was deleted, the next page starts after the timestamp the
+	 * client sent (as GMT) and no comment is lost.
+	 */
+	public function test_rest_cursor_after_deleted_comment_uses_client_timestamp() {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create(
+			array(
+				'type'    => 'activity_update',
+				'user_id' => $u,
+			)
+		);
+
+		$this->ids = array( 'a' => $a );
+		$expected  = $this->create_unordered_comments( $u, $a, 0, array( 5, 0, 3, 3, 1, 6, 2, 3, 0 ), '' );
+
+		$first = $this->rest_page( $a, '', 3, array() );
+		$this->assertSame( array_slice( $expected, 0, 3 ), wp_list_pluck( $first, 'id' ) );
+
+		$last = end( $first );
+		bp_activity_delete_comment( $a, $last->id );
+
+		$second = $this->rest_page(
+			$a,
+			'',
+			3,
+			array(
+				'last_comment_id'        => (int) $last->id,
+				'last_comment_timestamp' => (string) strtotime( $last->date_recorded ),
+			)
+		);
+
+		$this->assertSame( array_slice( $expected, 3, 3 ), array_map( 'intval', wp_list_pluck( $second, 'id' ) ) );
+	}
+
+	/**
+	 * Read one REST cursor page of top-level comments.
+	 *
+	 * @param int    $a         Root activity.
+	 * @param string $misc_sql  Replacement ORDER BY clause, empty for the default.
+	 * @param int    $page_size Comments per page.
+	 * @param array  $cursor    Cursor query args.
+	 *
+	 * @return object[]
+	 */
+	protected function rest_page( $a, $misc_sql, $page_size, $cursor ) {
+		global $wp;
+
+		$misc = function () use ( $misc_sql ) {
+			return $misc_sql;
+		};
+		$page = function () use ( $page_size ) {
+			return $page_size;
+		};
+		if ( '' !== $misc_sql ) {
+			add_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		}
+		add_filter( 'bb_get_activity_comment_loading', $page );
+
+		$query_vars                   = $wp->query_vars;
+		$wp->query_vars['rest_route'] = '/buddyboss/v1/activity';
+		$get                          = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$_GET                         = array_merge( array( 'apply_limit' => 1 ), $cursor );
+
+		$activity = new BP_Activity_Activity( $a );
+		$comments = BP_Activity_Activity::get_activity_comments( $a, $activity->mptt_left, $activity->mptt_right, 'ham_only', $a, true );
+
+		$_GET           = $get;
+		$wp->query_vars = $query_vars;
+		remove_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		remove_filter( 'bb_get_activity_comment_loading', $page );
+
+		return array_values( (array) $comments );
+	}
+
+	/**
+	 * Page through the REST cursor until it runs out.
+	 *
+	 * @param int      $a                Root activity.
+	 * @param string   $misc_sql         Replacement ORDER BY clause, empty for the default.
+	 * @param int      $page_size        Comments per page.
+	 * @param int      $total            Number of comments, bounds the requests.
+	 * @param callable $client_timestamp Timestamp the client sends for a comment.
+	 *
+	 * @return int[]
+	 */
+	protected function rest_page_all( $a, $misc_sql, $page_size, $total, $client_timestamp ) {
+		$loaded = array();
+		$cursor = array();
+		for ( $request = 0; $request <= $total; $request++ ) {
+			$comments = $this->rest_page( $a, $misc_sql, $page_size, $cursor );
+			if ( empty( $comments ) ) {
+				break;
+			}
+			foreach ( $comments as $comment ) {
+				$loaded[] = (int) $comment->id;
+			}
+			$last   = end( $comments );
+			$cursor = array(
+				'last_comment_id'        => (int) $last->id,
+				'last_comment_timestamp' => $client_timestamp( $last ),
+			);
+			if ( count( $comments ) < $page_size ) {
+				break;
+			}
+		}
+
+		return $loaded;
+	}
+
+	/**
+	 * Page through a load-more handler until it runs out and return the rendered ids.
+	 *
+	 * @param string $handler   'nouveau' or 'readylaunch'.
+	 * @param int    $user_id   Viewer.
+	 * @param int    $activity  Root activity id.
+	 * @param int    $parent_id Activity or comment whose children are paged.
+	 * @param string $misc_sql  Replacement ORDER BY clause, empty for the default.
+	 * @param int    $page_size Comments per request.
+	 * @param int    $total     Number of children, bounds the requests.
+	 *
+	 * @return int[]
+	 */
+	protected function load_all( $handler, $user_id, $activity, $parent_id, $misc_sql, $page_size, $total ) {
+		$misc = function () use ( $misc_sql ) {
+			return $misc_sql;
+		};
+		$page = function () use ( $page_size ) {
+			return $page_size;
+		};
+		if ( '' !== $misc_sql ) {
+			add_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		}
+		add_filter( 'bb_get_activity_comment_loading', $page );
+
+		$loaded = array();
+		$cursor = array();
+		for ( $request = 0; $request <= $total; $request++ ) {
+			$items = $this->load_more( $handler, $user_id, $activity, $cursor, $parent_id );
+			if ( empty( $items ) ) {
+				break;
+			}
+			foreach ( $items as $item ) {
+				$loaded[] = $item['id'];
+			}
+			$last   = end( $items );
+			$cursor = array(
+				'last_comment_id'        => $last['id'],
+				'last_comment_timestamp' => $last['timestamp'],
+			);
+			if ( count( $items ) < $page_size ) {
+				break;
+			}
+		}
+
+		remove_filter( 'bp_activity_comments_get_misc_sql', $misc );
+		remove_filter( 'bb_get_activity_comment_loading', $page );
+
+		return $loaded;
+	}
+
+	/**
+	 * Call a load-more handler and return the comments it rendered.
+	 *
+	 * @param string $handler     'nouveau' or 'readylaunch'.
+	 * @param int    $user_id     Viewer.
+	 * @param int    $activity_id Root activity id.
+	 * @param array  $cursor      'last_comment_id' and 'last_comment_timestamp', or empty.
+	 * @param int    $parent_id   Optional. Activity or comment whose children are loaded.
+	 *                            Default the root activity.
 	 *
 	 * @return array[] Each with 'id' and 'timestamp', in render order.
 	 */
-	protected function load_more( $handler, $user_id, $activity_id, $cursor ) {
+	protected function load_more( $handler, $user_id, $activity_id, $cursor, $parent_id = 0 ) {
 		self::set_current_user( $user_id );
 
 		add_filter( 'wp_doing_ajax', '__return_true' );
@@ -603,7 +1236,7 @@ class BB_Tests_Activity_Comment_Tree extends BP_UnitTestCase {
 			array(
 				'nonce'             => wp_create_nonce( 'bp_nouveau_activity' ),
 				'activity_id'       => $activity_id,
-				'parent_comment_id' => $activity_id,
+				'parent_comment_id' => $parent_id ? $parent_id : $activity_id,
 			),
 			$cursor
 		);
