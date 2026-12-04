@@ -1524,48 +1524,10 @@ function albums_check_album_access( $album_id ) {
  * Delete orphaned attachments uploaded
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Deletes in batches and continues in a follow-up event; see bb_delete_orphaned_uploads().
  */
 function bp_media_delete_orphaned_attachments() {
-
-	/**
-	 * Removed the WP_Query because it's conflicting with other plugins which hare using non-standard way using the
-	 * pre_get_posts & ajax_query_attachments_args hook & filter and it's getting all the media ids and it will remove
-	 * all the media from Media Library.
-	 *
-	 * @since BuddyBoss 1.7.6
-	 */
-	global $wpdb;
-	$post_table              = $wpdb->posts;
-	$postmeta_table          = $wpdb->postmeta;
-	$six_hours_ago_timestamp = strtotime( '-6 hours', current_time( 'timestamp', 1 ) );
-	$six_hours_ago           = date( 'Y-m-d H:i:s', $six_hours_ago_timestamp );
-
-	$query = "SELECT {$post_table}.ID
-				FROM {$post_table}
-				LEFT JOIN {$postmeta_table} ON ( {$post_table}.ID = {$postmeta_table}.post_id )
-				LEFT JOIN {$postmeta_table} AS mt1
-					ON ( {$post_table}.ID = mt1.post_id AND mt1.meta_key = 'bb_media_draft' )
-					WHERE 1=1 AND
-						( {$post_table}.post_date_gmt < '{$six_hours_ago}' ) AND
-						(
-							(
-								{$postmeta_table}.meta_key = 'bp_media_saved' AND
-								{$postmeta_table}.meta_value = '0'
-							) AND
-							mt1.post_id IS NULL
-						) AND
-						{$post_table}.post_type = 'attachment' AND
-						( {$post_table}.post_status = 'inherit' )
-				GROUP BY {$post_table}.ID
-				ORDER BY {$post_table}.post_date DESC";
-
-	$media_wp_query_posts = $wpdb->get_col( $query );
-
-	if ( ! empty( $media_wp_query_posts ) ) {
-		foreach ( $media_wp_query_posts as $post_id ) {
-			wp_delete_attachment( $post_id, true );
-		}
-	}
+	bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
 }
 
 /**

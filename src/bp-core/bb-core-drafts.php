@@ -6328,6 +6328,148 @@ add_action( 'bb_document_upload', 'bb_draft_protect_upload' );
 add_action( 'bb_video_upload', 'bb_draft_protect_upload' );
 
 /**
+ * Delete abandoned uploads in bounded batches.
+ *
+ * The media, document and video orphan crons used to select every abandoned
+ * upload in one unbounded query and delete them all in one request. On a
+ * community with a large backlog (the cron was off for a while, or members
+ * abandon many uploads) that request ran past the PHP and web-server time
+ * limits, stopped part-way through a delete, and ran the same unbounded query
+ * again the next day. With Offload Media active each delete is also a remote
+ * API call.
+ *
+ * An abandoned upload is an attachment whose `$saved_key` meta is '0', that
+ * carries no `bb_media_draft` mark, and that was uploaded more than six hours
+ * ago - the same rule the crons always used. This walks those attachments by
+ * ID in batches, re-checks each one against fresh meta just before deleting
+ * it (a draft save or a publish can land between the select and the delete),
+ * and stops when the time budget runs out, scheduling `$continue_hook` a
+ * minute later to carry on. A file whose delete fails or is vetoed is passed
+ * over for this run rather than selected again, and is retried on the next
+ * daily run. A lock keeps a manual run, the cron and a continuation from
+ * deleting the same files at once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $saved_key     Saved-flag meta key: 'bp_media_saved', 'bp_document_saved' or 'bp_video_saved'.
+ * @param string $type          Upload type passed to the filters: 'media', 'document' or 'video'.
+ * @param string $continue_hook Single-event hook that runs the caller again when the budget runs out.
+ *
+ * @return array {
+ *     @type int  $deleted  Attachments deleted this run.
+ *     @type bool $complete Whether the run reached the end of the abandoned uploads.
+ *     @type bool $locked   Whether another run held the lock, so nothing was done.
+ * }
+ */
+function bb_delete_orphaned_uploads( $saved_key, $type, $continue_hook ) {
+	global $wpdb;
+
+	$result = array(
+		'deleted'  => 0,
+		'complete' => false,
+		'locked'   => false,
+	);
+
+	$lock_key = 'bb_' . sanitize_key( $type ) . '_orphan_cleanup_lock';
+
+	if ( ! bb_draft_acquire_lock( $lock_key, 10 * MINUTE_IN_SECONDS ) ) {
+		$result['locked'] = true;
+
+		return $result;
+	}
+
+	/**
+	 * Filters how many abandoned uploads the orphan cron selects and deletes per batch.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $batch_size Attachments per batch. Default 100.
+	 * @param string $type       Upload type: 'media', 'document' or 'video'.
+	 */
+	$batch_size = max( 1, (int) apply_filters( 'bb_orphaned_attachments_batch_size', 100, $type ) );
+
+	/**
+	 * Filters how many seconds one orphan cron run may spend deleting.
+	 *
+	 * When the budget runs out the run stops after the current batch and a
+	 * follow-up event carries on a minute later. Return 0 for no limit.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $time_budget Seconds. Default 20.
+	 * @param string $type        Upload type: 'media', 'document' or 'video'.
+	 */
+	$time_budget = max( 0, (int) apply_filters( 'bb_orphaned_attachments_time_budget', 20, $type ) );
+	$started     = microtime( true );
+	$cutoff      = gmdate( 'Y-m-d H:i:s', time() - 6 * HOUR_IN_SECONDS );
+	$last_id     = 0;
+
+	try {
+		while ( true ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron selection over postmeta; the result is a moving cursor and must not be cached.
+			$ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT p.ID
+					FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} saved ON ( p.ID = saved.post_id AND saved.meta_key = %s AND saved.meta_value = '0' )
+					LEFT JOIN {$wpdb->postmeta} mark ON ( p.ID = mark.post_id AND mark.meta_key = 'bb_media_draft' )
+					WHERE p.post_type = 'attachment'
+						AND p.post_status = 'inherit'
+						AND p.post_date_gmt < %s
+						AND mark.post_id IS NULL
+						AND p.ID > %d
+					GROUP BY p.ID
+					ORDER BY p.ID ASC
+					LIMIT %d",
+					$saved_key,
+					$cutoff,
+					$last_id,
+					$batch_size
+				)
+			);
+
+			if ( empty( $ids ) ) {
+				$result['complete'] = true;
+				break;
+			}
+
+			$ids     = array_map( 'intval', $ids );
+			$last_id = max( $ids );
+
+			foreach ( $ids as $id ) {
+				// Read the meta fresh: another request can mark the file as a
+				// draft file, or publish it, while this batch is deleting.
+				wp_cache_delete( $id, 'post_meta' );
+
+				if ( '0' !== (string) get_post_meta( $id, $saved_key, true ) || metadata_exists( 'post', $id, 'bb_media_draft' ) ) {
+					continue;
+				}
+
+				if ( wp_delete_attachment( $id, true ) ) {
+					++$result['deleted'];
+				}
+			}
+
+			if ( count( $ids ) < $batch_size ) {
+				$result['complete'] = true;
+				break;
+			}
+
+			if ( $time_budget && ( microtime( true ) - $started ) >= $time_budget ) {
+				if ( ! wp_next_scheduled( $continue_hook ) ) {
+					wp_schedule_single_event( time() + MINUTE_IN_SECONDS, $continue_hook );
+				}
+				break;
+			}
+		}
+	} finally {
+		bb_draft_release_lock( $lock_key );
+	}
+
+	return $result;
+}
+
+/**
  * Re-arm this blog's orphan-stamp sweep after it abstained.
  *
  * The sweep runs on every blog, but the reference scan it depends on is
