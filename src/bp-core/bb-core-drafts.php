@@ -2820,6 +2820,17 @@ function bb_draft_attachment_is_eviction_protected( $attachment_id ) {
  * set. The flag, not `bp_*_id`, is the test: message uploads get a media row
  * at upload time but stay unsaved until the message is sent.
  *
+ * A file is also in use while any stored draft of its owner still references
+ * it, or while an evicted draft handed back to the browser holds it. Two
+ * drafts can share one file (the shared forum reply modal, or an activity and
+ * a group draft), and discarding one of them must not delete the file under
+ * the other. The request does not say which draft it came from, so a file
+ * removed from an already-autosaved draft is kept too. Discarding that draft,
+ * or the orphan-stamp sweep once the retention window ends, releases the
+ * file's stamp, and the orphan-attachment cron then removes it.
+ * The owner's drafts are checked, not the requester's, so a moderator's
+ * request is judged the same way.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $attachment_id Attachment ID.
@@ -2836,6 +2847,16 @@ function bb_draft_attachment_is_in_use( $attachment_id, $user_id ) {
 				$in_use = true;
 				break;
 			}
+		}
+
+		if ( ! $in_use ) {
+			$in_use = bb_draft_attachment_is_eviction_protected( $attachment_id );
+		}
+
+		if ( ! $in_use ) {
+			// An empty exclude key skips no row, so this is every attachment
+			// the owner's stored drafts reference, forum inner drafts included.
+			$in_use = in_array( $attachment_id, bb_draft_collect_other_row_referenced_ids( (int) $user_id, '' ), true );
 		}
 	}
 

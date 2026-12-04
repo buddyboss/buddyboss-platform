@@ -126,6 +126,110 @@ class BB_Tests_Media_Attachment_In_Use extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Two forum drafts share a file through the shared reply modal; discarding
+	 * one must not delete the file the other still shows.
+	 */
+	public function test_file_another_forum_draft_references_is_in_use() {
+		$user_id       = self::factory()->user->create();
+		$attachment_id = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+		$entry         = wp_json_encode( array( array( 'id' => $attachment_id ) ) );
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			array(
+				'draft_reply_5' => array( 'data' => array( 'bbp_media' => $entry ) ),
+				'draft_reply_6' => array( 'data' => array( 'bbp_media' => $entry ) ),
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		$this->assertTrue( bb_draft_attachment_is_in_use( $attachment_id, $user_id ) );
+	}
+
+	/**
+	 * A file an activity draft row references is kept.
+	 */
+	public function test_file_an_activity_draft_references_is_in_use() {
+		$user_id       = self::factory()->user->create();
+		$attachment_id = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+
+		bp_update_user_meta(
+			$user_id,
+			'draft_group_5',
+			array(
+				'data_key' => 'draft_group_5',
+				'data'     => array( 'media' => array( array( 'id' => $attachment_id ) ) ),
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		$this->assertTrue( bb_draft_attachment_is_in_use( $attachment_id, $user_id ) );
+	}
+
+	/**
+	 * A file held for an evicted draft that was handed back to the browser is
+	 * kept until the eviction window ends.
+	 */
+	public function test_eviction_protected_file_is_in_use() {
+		$user_id       = self::factory()->user->create();
+		$attachment_id = $this->make_attachment(
+			$user_id,
+			array(
+				'bp_media_saved'      => '0',
+				'bb_draft_evicted_at' => time(),
+			)
+		);
+
+		$this->assertTrue( bb_draft_attachment_is_in_use( $attachment_id, $user_id ) );
+	}
+
+	/**
+	 * The owner's drafts decide, not the requester's: a moderator removing a
+	 * file the member's draft still references is refused.
+	 */
+	public function test_owner_drafts_are_checked_for_a_moderator_request() {
+		$owner         = self::factory()->user->create();
+		$moderator     = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$attachment_id = $this->make_attachment( $owner, array( 'bp_media_saved' => '0' ) );
+
+		bp_update_user_meta(
+			$owner,
+			'draft_user',
+			array(
+				'data_key' => 'draft_user',
+				'data'     => array( 'document' => array( array( 'id' => $attachment_id ) ) ),
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $owner );
+		self::set_current_user( $moderator );
+
+		$this->assertTrue( bb_draft_attachment_is_in_use( $attachment_id, $owner ), 'owner' );
+		$this->assertFalse( bb_draft_attachment_is_in_use( $attachment_id, $moderator ), 'a different user has no draft holding it' );
+	}
+
+	/**
+	 * Drafts that reference other files do not keep this one.
+	 */
+	public function test_file_no_draft_references_is_not_in_use() {
+		$user_id       = self::factory()->user->create();
+		$attachment_id = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+		$other_id      = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+
+		bp_update_user_meta(
+			$user_id,
+			'draft_user',
+			array(
+				'data_key' => 'draft_user',
+				'data'     => array( 'media' => array( array( 'id' => $other_id ) ) ),
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		$this->assertFalse( bb_draft_attachment_is_in_use( $attachment_id, $user_id ) );
+	}
+
+	/**
 	 * The bb_draft_attachment_is_in_use filter receives the decision and can
 	 * protect files that carry their own marker.
 	 */
