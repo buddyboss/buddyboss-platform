@@ -200,9 +200,8 @@ window.bp = window.bp || {};
 			// anything typed in the meantime, via hasMemberTypedContent()
 			// (Q12).
 			// Only when THIS form's modal is the open one: a page can carry
-			// several forms (topic + reply), and the autosave intervals are
-			// page-wide, so the first instance in DOM order would otherwise
-			// claim them for a closed composer.
+			// several forms (topic + reply), and a closed composer must not
+			// autosave.
 			if ( self.currentForm.closest( '.bb-rl-forum-modal' ).hasClass( 'bb-rl-forum-modal-visible' ) ) {
 				self.setupOnOpenTopicReplyModal();
 			}
@@ -615,14 +614,18 @@ window.bp = window.bp || {};
 		/**
 		 * Start the periodic local and server autosave intervals for the open composer.
 		 *
+		 * The timers belong to this form. They used to be page globals, so on a
+		 * page with several forum forms only the first form to start them
+		 * autosaved and the others never saved their drafts.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return {void}
 		 */
 		this.setupTopicReplyDraftIntervals = function() {
 			if ( $( '.bb-rl-forum-modal' ).hasClass( 'bb-rl-forum-modal-visible' ) ) {
-				if ( ! window.topic_reply_local_interval ) {
-					window.topic_reply_local_interval = setInterval(
+				if ( ! this.topic_reply_local_interval ) {
+					this.topic_reply_local_interval = setInterval(
 						function() {
 							this.collectTopicReplyDraftActivity();
 						}.bind( this ),
@@ -630,8 +633,8 @@ window.bp = window.bp || {};
 					);
 				}
 
-				if ( ! window.topic_reply_ajax_interval ) {
-					window.topic_reply_ajax_interval = setInterval(
+				if ( ! this.topic_reply_ajax_interval ) {
+					this.topic_reply_ajax_interval = setInterval(
 						function() {
 							this.postTopicReplyDraft( false, false, false );
 						}.bind( this ),
@@ -677,11 +680,11 @@ window.bp = window.bp || {};
 		 * @return {void}
 		 */
 		this.clearTopicReplyDraftIntervals = function() {
-			clearInterval( window.topic_reply_local_interval );
-			window.topic_reply_local_interval = false;
+			clearInterval( this.topic_reply_local_interval );
+			this.topic_reply_local_interval = false;
 
-			clearInterval( window.topic_reply_ajax_interval );
-			window.topic_reply_ajax_interval = false;
+			clearInterval( this.topic_reply_ajax_interval );
+			this.topic_reply_ajax_interval = false;
 		};
 
 		/**
