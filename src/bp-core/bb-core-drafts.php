@@ -2809,6 +2809,50 @@ function bb_draft_attachment_is_eviction_protected( $attachment_id ) {
 }
 
 /**
+ * Whether an uploaded attachment is still in use and must survive a composer
+ * "remove file" request.
+ *
+ * A restored draft lists its files as unsent uploads, so removing one (or
+ * discarding the draft) asks the server to delete the file. When the same
+ * file was already posted from another tab or device, deleting it removes it
+ * from the published activity, forum post or message, and takes a post with
+ * no text down with it. A file counts as in use once its `bp_*_saved` flag is
+ * set. The flag, not `bp_*_id`, is the test: message uploads get a media row
+ * at upload time but stay unsaved until the message is sent.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $attachment_id Attachment ID.
+ * @param int $user_id       Attachment owner (post author).
+ * @return bool True when the file must be kept.
+ */
+function bb_draft_attachment_is_in_use( $attachment_id, $user_id ) {
+	$attachment_id = (int) $attachment_id;
+	$in_use        = false;
+
+	if ( $attachment_id > 0 ) {
+		foreach ( array( 'bp_media_saved', 'bp_document_saved', 'bp_video_saved' ) as $saved_key ) {
+			if ( ! empty( get_post_meta( $attachment_id, $saved_key, true ) ) ) {
+				$in_use = true;
+				break;
+			}
+		}
+	}
+
+	/**
+	 * Filters whether an uploaded attachment is still in use and must survive
+	 * a composer "remove file" request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $in_use        True when the file must be kept.
+	 * @param int  $attachment_id Attachment ID.
+	 * @param int  $user_id       Attachment owner (post author).
+	 */
+	return (bool) apply_filters( 'bb_draft_attachment_is_in_use', $in_use, $attachment_id, (int) $user_id );
+}
+
+/**
  * Whether the current draft save was sent by the page-unload beacon.
  *
  * The composers send their last save with navigator.sendBeacon() and flag

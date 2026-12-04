@@ -1220,6 +1220,12 @@ function bp_nouveau_ajax_media_delete_attachment() {
 		wp_send_json_error( $response );
 	}
 
+	// A file already posted elsewhere (another tab, another device) is kept;
+	// the composer has already dropped it from its own list.
+	if ( bb_draft_attachment_is_in_use( $id, (int) $attachment->post_author ) ) {
+		wp_send_json_success();
+	}
+
 	// delete attachment with its meta.
 	$deleted = wp_delete_attachment( $id, true );
 
