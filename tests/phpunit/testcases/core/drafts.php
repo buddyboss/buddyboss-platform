@@ -11551,4 +11551,108 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		bb_draft_unlock_user_drafts( $user_id, true );
 		$this->assertFalse( bb_draft_lock_user_drafts( 0 ), 'No lock for a logged-out request.' );
 	}
+
+	/**
+	 * While another request holds the ledger lock, a save does not write the
+	 * ledger blind; it marks the window incomplete so the sweep abstains.
+	 */
+	public function test_pending_reference_record_marks_the_window_incomplete_when_locked_out() {
+		$token = bb_draft_reference_scan_begin();
+
+		$this->assertTrue( bb_draft_acquire_lock( 'bb_draft_pending_reference_lock', 5, true ) );
+		bb_draft_record_pending_reference_ids( array( 42 ) );
+		bb_draft_release_lock( 'bb_draft_pending_reference_lock', true );
+
+		$peek = bb_draft_peek_pending_reference_ids();
+		$this->assertTrue( $peek['overflow'], 'The sweep must abstain for this window.' );
+		$this->assertNotContains( 42, $peek['ids'], 'Nothing was written without the lock.' );
+
+		bb_draft_record_pending_reference_ids( array( 43 ) );
+		$this->assertContains( 43, bb_draft_peek_pending_reference_ids()['ids'], 'With the lock free the ID is recorded.' );
+		$this->assertTrue( bb_draft_acquire_lock( 'bb_draft_pending_reference_lock', 5, true ), 'record() released its lock.' );
+		bb_draft_release_lock( 'bb_draft_pending_reference_lock', true );
+
+		$end = bb_draft_reference_scan_end( $token );
+		$this->assertTrue( $end['overflow'] );
+		$this->assertSame( '', get_site_option( 'bb_draft_pending_reference_incomplete', '' ), 'Closing the window clears the flag.' );
+	}
+
+	/**
+	 * An unenumerated change marks the window incomplete in a way a later
+	 * ledger write cannot undo.
+	 */
+	public function test_unenumerated_change_survives_a_later_ledger_write() {
+		bb_draft_reference_scan_begin();
+
+		bb_draft_invalidate_referenced_cache( null );
+
+		// A recorder that read the ledger before the change writes its IDs back.
+		update_site_option( 'bb_draft_pending_reference_ids', array( 'ids' => array( 7 => true ) ) );
+
+		$this->assertTrue( bb_draft_peek_pending_reference_ids()['overflow'] );
+
+		bb_draft_reference_scan_end();
+	}
+
+	/**
+	 * The flag belongs to one window: a new window starts complete, and a flag
+	 * left with an old token is ignored.
+	 */
+	public function test_incomplete_flag_is_scoped_to_its_window() {
+		bb_draft_reference_scan_begin();
+		bb_draft_mark_reference_scan_incomplete();
+		$this->assertTrue( bb_draft_peek_pending_reference_ids()['overflow'] );
+
+		bb_draft_reference_scan_begin();
+		$this->assertFalse( bb_draft_peek_pending_reference_ids()['overflow'], 'A new window starts complete.' );
+
+		update_site_option( 'bb_draft_pending_reference_incomplete', 'bbdrs-an-old-window' );
+		$this->assertFalse( bb_draft_peek_pending_reference_ids()['overflow'], 'A flag from another window is ignored.' );
+
+		bb_draft_reference_scan_end();
+	}
+
+	/**
+	 * A save reads the ledger as stored, so IDs another request recorded after
+	 * this request first read it are kept. This is the no-object-cache case,
+	 * where get_site_option() keeps a per-request copy.
+	 */
+	public function test_pending_reference_record_reads_the_stored_ledger() {
+		global $wpdb;
+
+		// Earlier tests in this class can leave the flag set (restoring a null
+		// with wp_using_ext_object_cache() reads instead of writes), so set the
+		// case under test explicitly.
+		$was_using_ext_cache = (bool) wp_using_ext_object_cache( false );
+
+		bb_draft_reference_scan_begin();
+		bb_draft_record_pending_reference_ids( array( 5 ) );
+
+		// Another request adds 99 straight to storage; this request's copy is stale.
+		$value = maybe_serialize(
+			array(
+				'ids' => array(
+					5  => true,
+					99 => true,
+				),
+			)
+		);
+
+		$table        = is_multisite() ? $wpdb->sitemeta : $wpdb->options;
+		$value_column = is_multisite() ? 'meta_value' : 'option_value';
+		$name_column  = is_multisite() ? 'meta_key' : 'option_name';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test needs the row changed behind the cache.
+		$wpdb->update( $table, array( $value_column => $value ), array( $name_column => 'bb_draft_pending_reference_ids' ) );
+
+		bb_draft_record_pending_reference_ids( array( 6 ) );
+
+		$ids = bb_draft_peek_pending_reference_ids()['ids'];
+		sort( $ids );
+
+		bb_draft_reference_scan_end();
+		wp_using_ext_object_cache( $was_using_ext_cache );
+
+		$this->assertSame( array( 5, 6, 99 ), $ids );
+	}
 }

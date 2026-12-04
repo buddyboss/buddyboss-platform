@@ -5058,7 +5058,47 @@ function bb_draft_record_pending_reference_ids( $attachment_ids ) {
 		return;
 	}
 
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	// Two saves recording at once each read the ledger, added their own IDs and
+	// wrote it back, so the later write dropped the earlier one's IDs and the
+	// sweep could release the stamp of a file a live draft had just added. The
+	// ledger is network-wide, so the lock is too. When it cannot be taken in a
+	// short wait, the window is marked incomplete instead: the sweep then
+	// abstains, which is the safe direction.
+	$locked = false;
+
+	for ( $attempt = 0; $attempt < 10; $attempt++ ) {
+		if ( bb_draft_acquire_lock( 'bb_draft_pending_reference_lock', 5, true ) ) {
+			$locked = true;
+			break;
+		}
+
+		usleep( 20000 );
+	}
+
+	if ( ! $locked ) {
+		bb_draft_mark_reference_scan_incomplete();
+
+		return;
+	}
+
+	bb_draft_record_pending_reference_ids_locked( $attachment_ids );
+
+	bb_draft_release_lock( 'bb_draft_pending_reference_lock', true );
+}
+
+/**
+ * Add attachment IDs to the pending-reference ledger. The caller holds the
+ * ledger lock ({@see bb_draft_record_pending_reference_ids()}).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int[] $attachment_ids Attachment IDs the just-written draft keeps.
+ * @return void
+ */
+function bb_draft_record_pending_reference_ids_locked( $attachment_ids ) {
+	// Read the stored ledger, not a copy this request cached earlier: another
+	// request may have written it since.
+	$ledger = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
 
 	if ( ! is_array( $ledger ) ) {
 		$ledger = array();
@@ -5125,6 +5165,7 @@ function bb_draft_reference_scan_begin() {
 	$token = uniqid( 'bbdrs', true );
 
 	delete_site_option( 'bb_draft_pending_reference_ids' );
+	delete_site_option( 'bb_draft_pending_reference_incomplete' );
 	set_site_transient( 'bb_draft_reference_scan_active', $token, 30 * MINUTE_IN_SECONDS );
 
 	return $token;
@@ -5198,18 +5239,19 @@ function bb_draft_reference_scan_refresh( $token ) {
  * @return array{ids:int[],overflow:bool} Recorded IDs, and whether the cap was hit.
  */
 function bb_draft_peek_pending_reference_ids() {
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	$ledger     = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
+	$incomplete = bb_draft_reference_scan_is_incomplete( bb_draft_reference_scan_token() );
 
 	if ( ! is_array( $ledger ) ) {
 		return array(
 			'ids'      => array(),
-			'overflow' => false,
+			'overflow' => $incomplete,
 		);
 	}
 
 	return array(
 		'ids'      => isset( $ledger['ids'] ) && is_array( $ledger['ids'] ) ? array_keys( $ledger['ids'] ) : array(),
-		'overflow' => ! empty( $ledger['overflow'] ),
+		'overflow' => $incomplete || ! empty( $ledger['overflow'] ),
 	);
 }
 
@@ -5239,22 +5281,101 @@ function bb_draft_reference_scan_end( $token = '' ) {
 		);
 	}
 
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	$ledger     = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
+	$incomplete = bb_draft_reference_scan_is_incomplete( bb_draft_reference_scan_token() );
 
 	delete_site_transient( 'bb_draft_reference_scan_active' );
 	delete_site_option( 'bb_draft_pending_reference_ids' );
+	delete_site_option( 'bb_draft_pending_reference_incomplete' );
 
 	if ( ! is_array( $ledger ) ) {
 		return array(
 			'ids'      => array(),
-			'overflow' => false,
+			'overflow' => $incomplete,
 		);
 	}
 
 	return array(
 		'ids'      => isset( $ledger['ids'] ) && is_array( $ledger['ids'] ) ? array_keys( $ledger['ids'] ) : array(),
-		'overflow' => ! empty( $ledger['overflow'] ),
+		'overflow' => $incomplete || ! empty( $ledger['overflow'] ),
 	);
+}
+
+/**
+ * Mark the open reference-scan window as incomplete.
+ *
+ * Used when a change cannot be recorded in the pending-reference ledger: the
+ * caller could not say which attachments it kept, or could not take the
+ * ledger lock. The sweep then abstains for this window. Every writer stores
+ * the same value (the open window's token), so writers racing on this flag
+ * lose nothing, unlike the ledger itself.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_draft_mark_reference_scan_incomplete() {
+	$token = bb_draft_reference_scan_token();
+
+	if ( '' !== $token ) {
+		update_site_option( 'bb_draft_pending_reference_incomplete', $token );
+	}
+}
+
+/**
+ * Whether a reference-scan window was marked incomplete.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $token Token of the window to check.
+ * @return bool True when that window cannot prove its ledger complete.
+ */
+function bb_draft_reference_scan_is_incomplete( $token ) {
+	$token = (string) $token;
+
+	return '' !== $token && bb_draft_fresh_site_option( 'bb_draft_pending_reference_incomplete', '' ) === $token;
+}
+
+/**
+ * Read a network option from storage rather than this request's copy.
+ *
+ * Without a persistent object cache, get_site_option() keeps the first value
+ * it read for the rest of the request, so a long sweep or a save that reads
+ * twice would not see what another request wrote in between. The scan
+ * ledger and its incomplete flag are written by other requests while a sweep
+ * runs, so they are read through here. With a persistent object cache the
+ * cached value is shared and already current.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $name          Option name.
+ * @param mixed  $default_value Value when the option does not exist.
+ * @return mixed
+ */
+function bb_draft_fresh_site_option( $name, $default_value = false ) {
+	if ( ! wp_using_ext_object_cache() ) {
+		if ( is_multisite() ) {
+			$network_id = get_current_network_id();
+			$group      = 'site-options';
+			$cache_key  = $network_id . ':' . $name;
+			$miss_key   = $network_id . ':notoptions';
+		} else {
+			$group     = 'options';
+			$cache_key = $name;
+			$miss_key  = 'notoptions';
+		}
+
+		wp_cache_delete( $cache_key, $group );
+
+		$notoptions = wp_cache_get( $miss_key, $group );
+
+		if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
+			unset( $notoptions[ $name ] );
+			wp_cache_set( $miss_key, $notoptions, $group );
+		}
+	}
+
+	return get_site_option( $name, $default_value );
 }
 
 /**
@@ -5397,7 +5518,11 @@ function bb_draft_invalidate_referenced_cache( $kept_attachment_ids = null ) {
 		//
 		// This is why the livelock fix is safe: it relaxes the guard ONLY for
 		// callers that say exactly which attachments they kept.
-		update_site_option( 'bb_draft_pending_reference_ids', array( 'overflow' => true ) );
+		//
+		// A separate flag, not an overflow write into the ledger: a recorder
+		// that read the ledger before this point would write its IDs back over
+		// the overflow marker and the window would look complete again.
+		bb_draft_mark_reference_scan_incomplete();
 	}
 
 	delete_site_transient( 'bb_draft_referenced_stamp_ids' );
