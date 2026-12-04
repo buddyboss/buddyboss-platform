@@ -2666,6 +2666,23 @@ function bb_loom_oembed_discover_support( $retval, $url ) {
 add_filter( 'bb_oembed_discover_support', 'bb_loom_oembed_discover_support', 10, 2 );
 
 /**
+ * Embed TikTok short links (vm.tiktok.com, vt.tiktok.com) that WordPress core does not match.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $providers An array of oEmbed providers.
+ *
+ * @return array
+ */
+function bb_tiktok_oembed_providers( $providers ) {
+	$providers['#https?://(vm|vt)\.tiktok\.com/.*#i'] = array( 'https://www.tiktok.com/oembed', true );
+
+	return $providers;
+}
+
+add_filter( 'oembed_providers', 'bb_tiktok_oembed_providers' );
+
+/**
  * Redirect after login.
  *
  * @since BuddyBoss 2.4.70

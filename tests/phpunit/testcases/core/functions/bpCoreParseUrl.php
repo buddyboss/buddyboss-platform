@@ -148,6 +148,7 @@ class BP_Tests_Core_Functions_BpCoreParseUrl extends BP_UnitTestCase {
 				),
 				'<blockquote class="reddit-embed-bq"',
 			),
+			// Fallback when TikTok's oEmbed rejects the short link itself.
 			'tiktok short link' => array(
 				'https://vm.tiktok.com/ZN8PrWmMJ/',
 				// The short link redirects to the video URL with `_r` and `_t` query parameters (values illustrative).
@@ -184,7 +185,78 @@ class BP_Tests_Core_Functions_BpCoreParseUrl extends BP_UnitTestCase {
 		$this->assertTrue( $data['wp_embed'] );
 		$this->assertSame( ' ', $data['title'] );
 		$this->assertStringContainsString( $embed_marker, $data['description'] );
-		$this->assertSame( array( $resolved_url ), $this->oembed_lookups( $endpoint ), 'The provider should be asked about the URL the short link redirected to.' );
+		$lookups = $this->oembed_lookups( $endpoint );
+		$this->assertSame( $resolved_url, end( $lookups ), 'The provider should be asked about the URL the short link redirected to.' );
+	}
+
+	public function test_reddit_share_link_with_uppercase_s_is_resolved_through_the_lowercase_share_url() {
+		$share_url    = 'https://www.reddit.com/r/whatisit/s/8CP7LYZSiK';
+		$resolved_url = 'https://www.reddit.com/r/whatisit/comments/1xs46wk/found_something_in_my_toilet/';
+
+		// Reddit answers the uppercase "/S/" link with the share page itself, not a redirect to the post.
+		$this->pages[ $share_url ]                               = $this->response( $resolved_url, '<html><head><title>Reddit</title></head><body></body></html>' );
+		$this->oembed_endpoints['https://www.reddit.com/oembed'] = array(
+			$resolved_url => wp_json_encode(
+				array(
+					'type'    => 'rich',
+					'version' => '1.0',
+					'html'    => '<blockquote class="reddit-embed-bq"></blockquote>',
+				)
+			),
+		);
+
+		$data = bp_core_parse_url( 'https://www.reddit.com/r/whatisit/S/8CP7LYZSiK' );
+
+		$this->assertTrue( $data['wp_embed'] );
+		$this->assertStringContainsString( '<blockquote class="reddit-embed-bq"', $data['description'] );
+		$this->assertContains( $share_url, $this->requested, 'The share link should be fetched with a lowercase "/s/".' );
+	}
+
+	public function test_reddit_share_link_that_does_not_resolve_to_a_post_returns_no_data() {
+		$share_url = 'https://www.reddit.com/r/whatisit/s/8CP7LYZSik';
+
+		// A logged-out or blocked request lands on the subreddit root instead of the post.
+		$this->pages[ $share_url ] = $this->response( 'https://www.reddit.com/r/whatisit/', '<html><head><title>Reddit</title></head><body></body></html>' );
+
+		$this->assertSame( array(), bp_core_parse_url( $share_url ), 'An unresolved share link should not produce the generic "Reddit" card.' );
+	}
+
+	public function test_tiktok_short_link_that_does_not_resolve_to_a_video_returns_no_data() {
+		$short_url = 'https://vm.tiktok.com/ZN8PrWmMJ/';
+
+		// TikTok's oEmbed rejects every lookup (no endpoint answers are registered) and the page is the generic home page.
+		$this->pages[ $short_url ]                               = $this->response( 'https://www.tiktok.com/', '<html><head><title>TikTok - Make Your Day</title></head><body></body></html>' );
+		$this->oembed_endpoints['https://www.tiktok.com/oembed'] = array();
+
+		$this->assertSame( array(), bp_core_parse_url( $short_url ), 'An unresolved short link should not produce the generic "TikTok - Make Your Day" card.' );
+	}
+
+	public function test_tiktok_short_link_is_embedded_through_the_tiktok_oembed() {
+		$short_url = 'https://vm.tiktok.com/ZN8PrWmMJ/';
+
+		// TikTok's oEmbed accepts the short link directly, so the page is never fetched.
+		$this->oembed_endpoints['https://www.tiktok.com/oembed'] = array(
+			// Shape of a live tiktok.com/oembed response (2026-11-13); the player src carries a signed query string in reality.
+			$short_url => wp_json_encode(
+				array(
+					'version'          => '1.0',
+					'type'             => 'video',
+					'width'            => '325',
+					'height'           => '578',
+					'html'             => '<iframe height="578" width="325" src="https://www.tiktok.com/player/v1/7701046078031908118" frameborder="0" allowfullscreen loading="lazy"></iframe>',
+					'provider_url'     => 'https://www.tiktok.com',
+					'provider_name'    => 'TikTok',
+					'embed_product_id' => '7701046078031908118',
+					'embed_type'       => 'video',
+				)
+			),
+		);
+
+		$data = bp_core_parse_url( $short_url );
+
+		$this->assertTrue( $data['wp_embed'] );
+		$this->assertStringContainsString( 'https://www.tiktok.com/player/v1/7701046078031908118', $data['description'] );
+		$this->assertNotContains( $short_url, $this->requested, 'The short link page should not be scraped.' );
 	}
 
 	public function test_pinterest_share_link_is_embedded_through_the_canonical_pin_url() {

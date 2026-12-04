@@ -4912,8 +4912,15 @@ function bp_core_get_group_avatar( $legacy_user_avatar_name, $legacy_group_avata
  * @return array Parsed URL data.
  * @since BuddyBoss 1.3.2
  * @since BuddyBoss [BBVERSION] Share/short links that redirect to an oEmbed provider URL return that embed.
+ *                              Reddit share and TikTok short links that do not resolve to an embed return no data.
  */
 function bp_core_parse_url( $url ) {
+
+	// Reddit share links ("/r/<sub>/s/<code>") only redirect to the post with a lowercase "/s/".
+	$url = preg_replace( '~^(https?://(?:[a-z]+\.)?reddit\.com/(?:r|u|user)/[^/?#]+/)s/~i', '$1s/', $url, 1, $is_share_link );
+
+	// Unresolved share/short links would only scrape the site's generic title (e.g. "Reddit", "TikTok - Make Your Day").
+	$is_share_link = $is_share_link || preg_match( '~^https?://(?:vm|vt)\.tiktok\.com/~i', $url );
 
 	$parse_url_data = wp_parse_url( $url, PHP_URL_HOST );
 	$original_url   = $url;
@@ -5030,7 +5037,7 @@ function bp_core_parse_url( $url ) {
 			$parsed_url_data['images']      = '';
 			$parsed_url_data['error']       = '';
 			$parsed_url_data['wp_embed']    = true;
-		} elseif ( ! is_wp_error( $body ) && ! empty( $body ) ) { // if response is not empty.
+		} elseif ( ! $is_share_link && ! is_wp_error( $body ) && ! empty( $body ) ) { // if response is not empty.
 
 			// Load HTML to DOM Object.
 			$dom = new DOMDocument();
