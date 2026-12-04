@@ -11524,5 +11524,31 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		$_POST = array();
 		$this->assertSame( 'draft_group_5', bb_draft_activity_publish_key( 'draft_group_5', $user_id ), 'An older script sending no key keeps the old behaviour.' );
 	}
-}
 
+	/**
+	 * The member draft lock is exclusive, gives up after a bounded wait, and
+	 * releases only a lock this request holds.
+	 */
+	public function test_user_draft_lock_is_exclusive_and_bounded() {
+		$user_id = self::factory()->user->create();
+
+		$this->assertTrue( bb_draft_lock_user_drafts( $user_id ) );
+		$this->assertContains( $user_id, bb_draft_held_user_draft_locks() );
+
+		$started = microtime( true );
+		$this->assertFalse( bb_draft_acquire_lock( 'bb_draft_save_lock_' . $user_id, 10, is_multisite() ), 'A second taker is refused.' );
+		$this->assertFalse( bb_draft_lock_user_drafts( $user_id ), 'The wait gives up instead of blocking.' );
+		$this->assertLessThan( 2, microtime( true ) - $started, 'The wait is bounded.' );
+
+		// Not taken by this call, so nothing is released.
+		bb_draft_unlock_user_drafts( $user_id, false );
+		$this->assertContains( $user_id, bb_draft_held_user_draft_locks() );
+
+		bb_draft_unlock_user_drafts( $user_id, true );
+		$this->assertNotContains( $user_id, bb_draft_held_user_draft_locks() );
+		$this->assertTrue( bb_draft_lock_user_drafts( $user_id ), 'Released, so it can be taken again.' );
+
+		bb_draft_unlock_user_drafts( $user_id, true );
+		$this->assertFalse( bb_draft_lock_user_drafts( 0 ), 'No lock for a logged-out request.' );
+	}
+}

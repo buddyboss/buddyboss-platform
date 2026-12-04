@@ -450,6 +450,7 @@ function bb_post_topic_reply_draft() {
 	$usermeta_key      = 'bb_user_topic_reply_draft';
 	$user_id           = bp_loggedin_user_id();
 	$all_data          = array();
+	$draft_locked      = false;
 
 	// ONE slash state from here on: UNSLASHED. The two shipped clients post
 	// different shapes and used to arrive in different slash states - the
@@ -534,7 +535,14 @@ function bb_post_topic_reply_draft() {
 		// been stored through this handler's save path, which already enforced
 		// view + publish, so a key present in this row was authorized when it
 		// was written.
-		$existing_draft = bp_get_user_meta( $user_id, $usermeta_key, true );
+		//
+		// Read under the member's draft lock and from the database, so the
+		// revision checks below see a save that finished while this request
+		// waited, and no other save for this member can pass the same checks
+		// before this one writes. Every refusal below dies through
+		// wp_send_json_error(); the lock is then released at shutdown.
+		$draft_locked   = bb_draft_lock_user_drafts( $user_id );
+		$existing_draft = bb_draft_fresh_value( $user_id, $usermeta_key, true ) ?? '';
 
 		// A DISCARD of a key the member already holds is theirs to remove even
 		// after they lose access to the forum it targets - removed from a
@@ -1621,6 +1629,8 @@ function bb_post_topic_reply_draft() {
 			wp_send_json_error( $primary_rejection );
 		}
 	}
+
+	bb_draft_unlock_user_drafts( $user_id, $draft_locked );
 
 	wp_send_json_success(
 		array(

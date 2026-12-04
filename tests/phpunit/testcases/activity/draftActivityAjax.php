@@ -1395,5 +1395,174 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 
 		$this->assertFalse( $other['success'] );
 	}
-}
 
+	/**
+	 * Write a draft row straight to the database, leaving the cached copy stale,
+	 * the way a save that finished in another request looks to this one.
+	 *
+	 * @param int    $user_id  Member.
+	 * @param string $meta_key Logical draft meta key.
+	 * @param mixed  $value    Row value.
+	 */
+	protected function write_draft_row_behind_cache( $user_id, $meta_key, $value ) {
+		global $wpdb;
+
+		// Prime the cache with the current row first.
+		bp_get_user_meta( $user_id, $meta_key, true );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test needs the row changed behind the cache.
+		$wpdb->update(
+			$wpdb->usermeta,
+			array( 'meta_value' => maybe_serialize( $value ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			array(
+				'user_id'  => $user_id,
+				'meta_key' => bp_get_user_meta_key( $meta_key ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			)
+		);
+	}
+
+	/**
+	 * Whether the member's draft save lock is free right now.
+	 *
+	 * @param int $user_id Member.
+	 * @return bool
+	 */
+	protected function draft_lock_is_free( $user_id ) {
+		$key = 'bb_draft_save_lock_' . $user_id;
+
+		if ( ! bb_draft_acquire_lock( $key, 10, is_multisite() ) ) {
+			return false;
+		}
+
+		bb_draft_release_lock( $key, is_multisite() );
+
+		return true;
+	}
+
+	/**
+	 * A save that finished while this one waited is seen: the revision check
+	 * reads the database, not the request's cached copy.
+	 */
+	public function test_save_checks_the_revision_stored_in_the_database() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		$this->save_rev_draft( $user_id, 'first', 'revAAAAAAAA' );
+
+		$newer               = bp_get_user_meta( $user_id, 'draft_user', true );
+		$newer['_draft_rev'] = 'revBBBBBBBB';
+		$newer['data']       = array( 'content' => 'page-close text' );
+		$this->write_draft_row_behind_cache( $user_id, 'draft_user', $newer );
+
+		$late = $this->save_rev_draft( $user_id, 'older autosave', 'revCCCCCCCC', 'revAAAAAAAA' );
+
+		$this->assertFalse( $late['success'], 'The autosave was built on revA, but revB is stored.' );
+		$this->assertTrue( $late['data']['conflict'] );
+		$this->assertSame( 'page-close text', bb_draft_fresh_value( $user_id, 'draft_user' )['data']['content'], 'The newer text stays stored.' );
+	}
+
+	/**
+	 * The discard branch reads the database too, so it never deletes a newer
+	 * version it did not show.
+	 */
+	public function test_discard_checks_the_revision_stored_in_the_database() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		$this->save_rev_draft( $user_id, 'first', 'revAAAAAAAA' );
+
+		$newer               = bp_get_user_meta( $user_id, 'draft_user', true );
+		$newer['_draft_rev'] = 'revBBBBBBBB';
+		$this->write_draft_row_behind_cache( $user_id, 'draft_user', $newer );
+
+		$refused = $this->invoke_draft_handler(
+			$user_id,
+			array(
+				'data_key'    => 'draft_user',
+				'object'      => 'user',
+				'post_action' => 'delete',
+			),
+			array( 'bb_draft_base' => 'revAAAAAAAA' )
+		);
+
+		$this->assertFalse( $refused['success'] );
+		$this->assertNotNull( bb_draft_fresh_value( $user_id, 'draft_user' ), 'The newer draft is kept.' );
+	}
+
+	/**
+	 * The forum handler checks a reply's revision against the database row.
+	 */
+	public function test_forum_save_checks_the_revision_stored_in_the_database() {
+		if ( ! function_exists( 'bb_post_topic_reply_draft' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$forum   = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$key     = 'draft_discussion_' . $forum;
+
+		$entry = function ( $text, $rev ) use ( $key ) {
+			return array(
+				'data_key'    => $key,
+				'object'      => 'topic',
+				'post_action' => 'update',
+				'_draft_rev'  => $rev,
+				'data'        => array( 'bbp_topic_content' => $text ),
+			);
+		};
+
+		$this->assertTrue( $this->invoke_forum_draft_handler( $user_id, $entry( 'first', 'revAAAAAAAA' ) )['success'] );
+		$this->assertTrue( $this->draft_lock_is_free( $user_id ), 'A successful forum save releases its lock.' );
+
+		$row                                      = bp_get_user_meta( $user_id, 'bb_user_topic_reply_draft', true );
+		$row[ $key ]['_draft_rev']                = 'revBBBBBBBB';
+		$row[ $key ]['data']['bbp_topic_content'] = 'page-close text';
+		$this->write_draft_row_behind_cache( $user_id, 'bb_user_topic_reply_draft', $row );
+
+		$late = $this->invoke_forum_draft_handler( $user_id, $entry( 'older autosave', 'revCCCCCCCC' ), array( 'bb_draft_base' => 'revAAAAAAAA' ) );
+
+		$this->assertFalse( $late['success'] );
+		$this->assertTrue( $late['data']['conflict'] );
+
+		$stored = bb_draft_fresh_value( $user_id, 'bb_user_topic_reply_draft' );
+		$this->assertSame( 'page-close text', $stored[ $key ]['data']['bbp_topic_content'] );
+
+		bb_draft_release_held_user_draft_locks();
+	}
+
+	/**
+	 * A successful save releases the member's draft lock; a refused one leaves
+	 * it to the shutdown release.
+	 */
+	public function test_save_releases_the_draft_lock() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		$this->assertTrue( $this->save_rev_draft( $user_id, 'first', 'revAAAAAAAA' )['success'] );
+		$this->assertTrue( $this->draft_lock_is_free( $user_id ), 'A successful save releases its lock.' );
+
+		$refused = $this->save_rev_draft( $user_id, 'stale', 'revBBBBBBBB', 'none' );
+		$this->assertFalse( $refused['success'] );
+		$this->assertContains( $user_id, bb_draft_held_user_draft_locks(), 'A refusal dies before the handler releases the lock.' );
+		$this->assertNotFalse( has_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' ), 'The shutdown release is registered.' );
+
+		bb_draft_release_held_user_draft_locks();
+		$this->assertTrue( $this->draft_lock_is_free( $user_id ), 'The shutdown release frees it.' );
+	}
+
+	/**
+	 * A lock left behind by another request delays the save briefly but never
+	 * blocks it, and the save does not release a lock it did not take.
+	 */
+	public function test_save_proceeds_when_another_request_holds_the_lock() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$key     = 'bb_draft_save_lock_' . $user_id;
+
+		$this->assertTrue( bb_draft_acquire_lock( $key, 10, is_multisite() ) );
+
+		$response = $this->save_rev_draft( $user_id, 'still saved', 'revAAAAAAAA' );
+
+		$this->assertTrue( $response['success'] );
+		$this->assertSame( 'still saved', bp_get_user_meta( $user_id, 'draft_user', true )['data']['content'] );
+		$this->assertFalse( $this->draft_lock_is_free( $user_id ), 'The other request\'s lock is left alone.' );
+
+		bb_draft_release_lock( $key, is_multisite() );
+	}
+}

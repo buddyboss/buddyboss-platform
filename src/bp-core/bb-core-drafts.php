@@ -2177,6 +2177,112 @@ function bb_draft_unlock_evicted_hold( $user_id, $locked ) {
 }
 
 /**
+ * Take the per-member lock around a draft save or discard.
+ *
+ * The save handlers check the stored revision, then spend a while on caps,
+ * kses and attachment checks before they write. Two saves for the same member
+ * (an autosave still in flight when the page-close save arrives, or two tabs)
+ * could both pass the check and the older one then wrote last, replacing the
+ * newer text. Holding this lock from the revision check to the write keeps
+ * the two apart. Draft usermeta is network-wide, so the lock is too.
+ *
+ * Waits briefly for a holder, then proceeds regardless, so a lock left behind
+ * by a dead request never blocks a save. A lock taken here is released by
+ * {@see bb_draft_unlock_user_drafts()} or, on any early exit such as
+ * wp_send_json_error(), at shutdown.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id User ID.
+ * @return bool Whether this request took the lock (and must release it).
+ */
+function bb_draft_lock_user_drafts( $user_id ) {
+	$user_id = (int) $user_id;
+
+	if ( $user_id <= 0 ) {
+		return false;
+	}
+
+	for ( $attempt = 0; $attempt < 10; $attempt++ ) {
+		if ( bb_draft_acquire_lock( 'bb_draft_save_lock_' . $user_id, 10, is_multisite() ) ) {
+			bb_draft_held_user_draft_locks( $user_id, true );
+
+			if ( ! has_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' ) ) {
+				add_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' );
+			}
+
+			return true;
+		}
+
+		usleep( 50000 );
+	}
+
+	return false;
+}
+
+/**
+ * Release the lock taken by {@see bb_draft_lock_user_drafts()}.
+ *
+ * Safe to call more than once: only a lock this request still holds is
+ * released.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int  $user_id User ID.
+ * @param bool $locked  Whether the lock was taken.
+ * @return void
+ */
+function bb_draft_unlock_user_drafts( $user_id, $locked ) {
+	$user_id = (int) $user_id;
+
+	if ( $locked && in_array( $user_id, bb_draft_held_user_draft_locks(), true ) ) {
+		bb_draft_held_user_draft_locks( $user_id, false );
+		bb_draft_release_lock( 'bb_draft_save_lock_' . $user_id, is_multisite() );
+	}
+}
+
+/**
+ * Track the member draft locks this request holds.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int       $user_id Optional. User ID to add or remove.
+ * @param bool|null $hold    Optional. True to record the lock, false to drop
+ *                           it, null to only read.
+ * @return int[] User IDs whose lock this request holds.
+ */
+function bb_draft_held_user_draft_locks( $user_id = 0, $hold = null ) {
+	static $held = array();
+
+	$user_id = (int) $user_id;
+
+	if ( $user_id > 0 && true === $hold ) {
+		$held[ $user_id ] = $user_id;
+	} elseif ( $user_id > 0 && false === $hold ) {
+		unset( $held[ $user_id ] );
+	}
+
+	return array_values( $held );
+}
+
+/**
+ * Release every member draft lock still held when the request ends.
+ *
+ * The save handlers leave through wp_send_json_error() on every refusal,
+ * which dies before their own release runs; without this the lock would stay
+ * until its timeout and delay the member's next save.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_draft_release_held_user_draft_locks() {
+	foreach ( bb_draft_held_user_draft_locks() as $user_id ) {
+		bb_draft_unlock_user_drafts( $user_id, true );
+	}
+}
+
+/**
  * Hold freshly evicted drafts until the browser acknowledges the hand-back.
  *
  * Eviction removes the draft from usermeta in the same request that hands it

@@ -1416,6 +1416,13 @@ function bb_nouveau_ajax_post_draft_activity() {
 			);
 		}
 
+		// Hold the member's draft lock from the revision check below to the
+		// write, so an autosave still in flight and the page-close save cannot
+		// both pass the check and leave the older text stored. Every refusal
+		// below dies through wp_send_json_error(); the lock is then released
+		// at shutdown.
+		$draft_locked = bb_draft_lock_user_drafts( $draft_user_id );
+
 		if ( isset( $draft_activity['post_action'] ) && 'update' === $draft_activity['post_action'] ) {
 
 			// Protect the member's uploads BEFORE any cap can refuse this draft.
@@ -1435,8 +1442,10 @@ function bb_nouveau_ajax_post_draft_activity() {
 			// lazy fetch that had not landed, a handed-back copy older than a
 			// save from another device, a second tab behind the first. The
 			// uploads above stay protected; the stored draft is returned so the
-			// browser can keep it (bb_draft_base_matches()).
-			$stored_draft_entry = bp_get_user_meta( $draft_user_id, $draft_activity['data_key'], true );
+			// browser can keep it (bb_draft_base_matches()). Read from the
+			// database, not the request's cached copy, so a save that finished
+			// while this request waited for the lock is seen.
+			$stored_draft_entry = bb_draft_fresh_value( $draft_user_id, $draft_activity['data_key'], true ) ?? '';
 
 			if ( ! bb_draft_base_matches( $stored_draft_entry, bb_draft_request_base() ) ) {
 				/**
@@ -1884,8 +1893,9 @@ function bb_nouveau_ajax_post_draft_activity() {
 		} else {
 			// Dispose strictly from the STORED draft - the client payload's
 			// attachment lists are never used for deletion, so a crafted request
-			// cannot delete attachments the draft never referenced.
-			$stored_draft = bp_get_user_meta( $draft_user_id, $draft_activity['data_key'], true );
+			// cannot delete attachments the draft never referenced. Read fresh
+			// for the same reason as the save branch.
+			$stored_draft = bb_draft_fresh_value( $draft_user_id, $draft_activity['data_key'], true ) ?? '';
 
 			// A discard only removes the version the composer showed. A composer
 			// that never loaded the stored draft (a failed fetch, a stale tab)
@@ -1956,6 +1966,8 @@ function bb_nouveau_ajax_post_draft_activity() {
 
 			$draft_activity['data'] = false;
 		}
+
+		bb_draft_unlock_user_drafts( $draft_user_id, $draft_locked );
 	}
 
 	wp_send_json_success(
