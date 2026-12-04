@@ -89,6 +89,9 @@ window.bp = window.bp || {};
 	bp.draft_conflict        = false;
 	bp.draft_save_blocked    = false;
 
+	// Set by suspendDraft() while another feature borrows the composer.
+	bp.draft_suspended       = false;
+
 	// Held-draft hand-back state (handleHeldRefusal()): keys whose hand-back
 	// this browser could not store, whether the conflict is that case, the
 	// held revision this composer showed, and the one silent re-send.
@@ -1370,6 +1373,11 @@ window.bp = window.bp || {};
 		},
 
 		displayDraftActivity: function () {
+			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
+			if ( bp.draft_suspended ) {
+				return;
+			}
+
 			var activity_data = bp.draft_activity.data,
 				$this         = this;
 
@@ -3350,6 +3358,11 @@ window.bp = window.bp || {};
 		},
 
 		collectDraftActivity: function() {
+			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
+			if ( bp.draft_suspended ) {
+				return;
+			}
+
 			var self = this,
 				meta = {};
 
@@ -3711,6 +3724,11 @@ window.bp = window.bp || {};
 		},
 
 		storeDraftActivity: function() {
+			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
+			if ( bp.draft_suspended ) {
+				return;
+			}
+
 			var self = this;
 
 			if ( ! $( 'body' ).hasClass( 'activity-modal-open' ) || self.postForm.$el.hasClass( 'bp-activity-edit' ) ) {
@@ -3721,6 +3739,11 @@ window.bp = window.bp || {};
 		},
 
 		postDraftActivity: function( is_force_saved, is_reload_window ) {
+			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
+			if ( bp.draft_suspended ) {
+				return;
+			}
+
 
 			if ( _.isUndefined( this.postForm ) || this.postForm.$el.hasClass( 'bp-activity-edit' ) ) {
 				return;
@@ -4112,6 +4135,11 @@ window.bp = window.bp || {};
 		},
 
 		resetDraftActivity: function( is_send_server ) {
+			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
+			if ( bp.draft_suspended ) {
+				return;
+			}
+
 			var self      = this,
 				held_copy = is_send_server ? null : this.heldCopyToKeep( bp.draft_activity.data_key );
 
@@ -4203,6 +4231,38 @@ window.bp = window.bp || {};
 					bp.Nouveau.Activity.postForm.postDraftActivity( false, true );
 				}
 			};
+		},
+
+		/**
+		 * Pause the member's draft while another feature borrows the composer.
+		 *
+		 * Activity Sharing writes a share in the member's own composer. Until
+		 * now it made room by discarding the member's draft, on the server and
+		 * in local storage, which also released the draft's files to the
+		 * orphan cron. While suspended the draft is neither loaded into the
+		 * composer, saved, posted nor discarded, and the autosave timers stop,
+		 * so the share text never becomes the draft. Nothing is written: the
+		 * stored draft, its local copy and its files stay as they are.
+		 *
+		 * Idempotent. Call resumeDraft() when the composer is handed back.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		suspendDraft: function () {
+			bp.draft_suspended = true;
+			this.clearDraftInterval();
+		},
+
+		/**
+		 * Hand the composer back to the member's draft after suspendDraft().
+		 *
+		 * The draft loads and the autosave timers start again the next time
+		 * the composer opens. Idempotent.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		resumeDraft: function () {
+			bp.draft_suspended = false;
 		},
 
 		clearDraftInterval: function() {
@@ -8656,7 +8716,7 @@ window.bp = window.bp || {};
 				}
 				this.activityHideModalEvent();
 
-				if ( $( 'body' ).hasClass( event.type + '-post-form-open' ) && ! $( '#whats-new-form' ).hasClass( 'bp-activity-edit' ) ) {
+				if ( $( 'body' ).hasClass( event.type + '-post-form-open' ) && ! $( '#whats-new-form' ).hasClass( 'bp-activity-edit' ) && ! bp.draft_suspended ) {
 
 					if ( ! bp.draft_local_interval ) {
 						bp.draft_local_interval = setInterval(
