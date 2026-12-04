@@ -4558,6 +4558,10 @@ window.bp = window.bp || {};
 						parentSelector           : '#bb-rl-whats-new-form',
 						parentAttachmentSelector : '#bb-rl-whats-new-attachments',
 						actionName               : 'media_upload',
+						draftUpload              : function () {
+							// Editing an activity does not draft.
+							return ! this.model.get( 'edit_activity' );
+						}.bind( this ),
 						nonceName                : 'media',
 						mediaType                : 'media',
 						otherButtonSelectors     : [
@@ -4641,6 +4645,10 @@ window.bp = window.bp || {};
 						parentSelector           : '#bb-rl-whats-new-form',
 						parentAttachmentSelector : '#bb-rl-whats-new-attachments',
 						actionName               : 'document_document_upload',
+						draftUpload              : function () {
+							// Editing an activity does not draft.
+							return ! this.model.get( 'edit_activity' );
+						}.bind( this ),
 						nonceName                : 'media',
 						mediaType                : 'document',
 						otherButtonSelectors     : [
@@ -4731,6 +4739,10 @@ window.bp = window.bp || {};
 						parentSelector           : '#bb-rl-whats-new-form',
 						parentAttachmentSelector : '#bb-rl-whats-new-attachments',
 						actionName               : 'video_upload',
+						draftUpload              : function () {
+							// Editing an activity does not draft.
+							return ! this.model.get( 'edit_activity' );
+						}.bind( this ),
 						nonceName                : 'video',
 						mediaType                : 'video',
 						otherButtonSelectors     : [

@@ -4739,6 +4739,13 @@ window.bp = window.bp || {};
 						formData.append( 'action', 'media_upload' );
 						formData.append( '_wpnonce', BP_Nouveau.nonces.media );
 
+						// The new-post composer keeps a draft, so mark the upload as a
+						// draft file at once (bb_draft_protect_upload()). Editing an
+						// activity does not draft.
+						if ( ! self.model.get( 'edit_activity' ) ) {
+							formData.append( 'bb_draft_upload', 1 );
+						}
+
 						var tool_box = self.$el.parents( '#whats-new-form' );
 						if ( tool_box.find( '#activity-document-button' ) ) {
 							tool_box.find( '#activity-document-button' ).parents( '.post-elements-buttons-item' ).addClass( 'disable' );
@@ -5000,6 +5007,13 @@ window.bp = window.bp || {};
 					function ( file, xhr, formData ) {
 						formData.append( 'action', 'document_document_upload' );
 						formData.append( '_wpnonce', BP_Nouveau.nonces.media );
+
+						// The new-post composer keeps a draft, so mark the upload as a
+						// draft file at once (bb_draft_protect_upload()). Editing an
+						// activity does not draft.
+						if ( ! self.model.get( 'edit_activity' ) ) {
+							formData.append( 'bb_draft_upload', 1 );
+						}
 
 						var tool_box = self.$el.parents( '#whats-new-form' );
 						if ( tool_box.find( '#activity-media-button' ) ) {
@@ -5271,6 +5285,13 @@ window.bp = window.bp || {};
 					function ( file, xhr, formData ) {
 						formData.append( 'action', 'video_upload' );
 						formData.append( '_wpnonce', BP_Nouveau.nonces.video );
+
+						// The new-post composer keeps a draft, so mark the upload as a
+						// draft file at once (bb_draft_protect_upload()). Editing an
+						// activity does not draft.
+						if ( ! self.model.get( 'edit_activity' ) ) {
+							formData.append( 'bb_draft_upload', 1 );
+						}
 
 						var tool_box = self.$el.parents( '#whats-new-form' );
 						if ( tool_box.find( '#activity-media-button' ) ) {

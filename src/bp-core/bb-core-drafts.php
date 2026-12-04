@@ -6285,6 +6285,49 @@ add_action( 'bb_draft_stamp_release_hook', 'bb_drafts_release_orphaned_draft_sta
 add_action( 'bb_draft_stamp_release_retry', 'bb_drafts_release_orphaned_draft_stamps' );
 
 /**
+ * Protect a file uploaded from a draft composer from the moment it uploads.
+ *
+ * A file attached in the activity or forum composer was protected only once
+ * the first server draft save landed, up to 20 seconds later, or at page close
+ * through the unload beacon. When no save ever landed (a mobile browser that
+ * does not fire beforeunload, a killed tab, a crash, offline at close) the
+ * file kept no draft mark, the daily orphan cron deleted it once it was six
+ * hours old, and the draft restored from the browser came back with a broken
+ * attachment.
+ *
+ * Composers that keep drafts send `bb_draft_upload`. Their uploads get the
+ * draft mark at once, so the orphan crons leave them alone. A file no draft
+ * ever references loses the mark through the orphan-stamp sweep after the
+ * retention window, and the orphan cron then removes it. Album, message and
+ * comment uploads do not send the flag and are reaped as before. With draft
+ * expiry turned off (retention 0) the sweep never runs, so nothing is marked.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_Post|object $attachment Uploaded attachment.
+ * @return void
+ */
+function bb_draft_protect_upload( $attachment ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs inside the nonce-checked upload handlers.
+	if ( ! wp_doing_ajax() || empty( $_POST['bb_draft_upload'] ) || empty( $attachment->ID ) ) {
+		return;
+	}
+
+	if ( bb_draft_retention_seconds() < 1 ) {
+		return;
+	}
+
+	if ( ! bb_user_can_manage_draft_attachment( (int) $attachment->ID, false ) ) {
+		return;
+	}
+
+	update_post_meta( (int) $attachment->ID, 'bb_media_draft', '1' );
+}
+add_action( 'bb_media_upload', 'bb_draft_protect_upload' );
+add_action( 'bb_document_upload', 'bb_draft_protect_upload' );
+add_action( 'bb_video_upload', 'bb_draft_protect_upload' );
+
+/**
  * Re-arm this blog's orphan-stamp sweep after it abstained.
  *
  * The sweep runs on every blog, but the reference scan it depends on is

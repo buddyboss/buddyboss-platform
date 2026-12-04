@@ -5751,6 +5751,19 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Whether a forum form keeps drafts: a new topic or reply, not an edit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} $el Element inside the form.
+		 *
+		 * @return {boolean} True for a new topic or reply form.
+		 */
+		isDraftForumForm: function ( $el ) {
+			return 0 === String( $el.closest( 'form' ).find( '#bbp_post_action' ).val() || '' ).indexOf( 'bbp-new-' );
+		},
+
 		setupForumDropzoneEvents: function ( args ) {
 			var self              = args.self,
 				dropzoneObj       = args.dropzoneObj,
@@ -5792,6 +5805,13 @@ window.bp = window.bp || {};
 					formData.append( 'action', action );
 					var nonce = 'document' === type ? 'media' : type;
 					formData.append( '_wpnonce', bbRlNonce[ nonce ] );
+
+					// A new topic or reply keeps a draft, so mark the upload as a
+					// draft file at once (bb_draft_protect_upload()).
+					if ( self.isDraftForumForm( target ) ) {
+						formData.append( 'bb_draft_upload', 1 );
+					}
+
 					var tool_box = target.closest( 'form' );
 					tool_box.addClass( 'has-media' );
 					['media', 'document', 'video', 'gif'].forEach(

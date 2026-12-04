@@ -2797,6 +2797,19 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Whether a forum form keeps drafts: a new topic or reply, not an edit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} $el Element inside the form.
+		 *
+		 * @return {boolean} True for a new topic or reply form.
+		 */
+		isDraftForumForm: function ( $el ) {
+			return 0 === String( $el.closest( 'form' ).find( '#bbp_post_action' ).val() || '' ).indexOf( 'bbp-new-' );
+		},
+
 		openForumsUploader: function ( event ) {
 			var self = this, target = $( event.currentTarget ),
 				dropzone_container = target.closest( 'form' ).find( '#forums-post-media-uploader' ),
@@ -2841,6 +2854,12 @@ window.bp = window.bp || {};
 						function ( file, xhr, formData ) {
 							formData.append( 'action', 'media_upload' );
 							formData.append('_wpnonce', BP_Nouveau.nonces.media);
+
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
 
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {
@@ -3625,6 +3644,12 @@ window.bp = window.bp || {};
 							formData.append( 'action', 'document_document_upload' );
 							formData.append( '_wpnonce', BP_Nouveau.nonces.media );
 
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
+
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {
 								forumId = $( '#bbp_forum_id' ).val();
@@ -3927,6 +3952,12 @@ window.bp = window.bp || {};
 						function ( file, xhr, formData ) {
 							formData.append( 'action', 'video_upload' );
 							formData.append( '_wpnonce', BP_Nouveau.nonces.video );
+
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
 
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {

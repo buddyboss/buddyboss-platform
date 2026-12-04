@@ -712,6 +712,7 @@ window.bp = window.bp || {};
 						modelKey                 = configExtended.modelKey,
 						uploaderSelector         = configExtended.uploaderSelector,
 						actionName               = configExtended.actionName,
+						draftUpload              = configExtended.draftUpload,
 						nonceName                = configExtended.nonceName,
 						mediaType                = configExtended.mediaType,
 						otherButtonSelectors     = configExtended.otherButtonSelectors,
@@ -770,6 +771,12 @@ window.bp = window.bp || {};
 						function ( file, xhr, formData ) {
 							formData.append( 'action', actionName );
 							formData.append( '_wpnonce', bbRlNonce[ nonceName ] );
+
+							// A composer that keeps drafts marks its uploads as draft
+							// files at once (bb_draft_protect_upload()).
+							if ( _.isFunction( draftUpload ) && draftUpload() ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
 							
 							var forumId = 0;
 							if ( $('#bbp_forum_id' ).length ) {
