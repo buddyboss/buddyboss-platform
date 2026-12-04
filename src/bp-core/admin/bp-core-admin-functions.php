@@ -2205,6 +2205,7 @@ function bp_core_get_moderation_admin_tabs( $active_tab = '' ) {
 	return apply_filters( 'bp_core_get_moderation_admin_tabs', $tabs );
 }
 
+// @bbwt-com-start pro-gates
 /**
  * Get label with platform pro notice if the platform is not active or not validate.
  *
@@ -2363,6 +2364,7 @@ function bb_get_pro_fields_class( $type = 'default' ) {
 
 	return $pro_class;
 }
+// @bbwt-com-end pro-gates
 
 
 add_action( 'admin_head', 'bb_disable_multiple_select_situation', 99999 );

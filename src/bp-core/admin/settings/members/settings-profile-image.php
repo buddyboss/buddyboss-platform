@@ -215,6 +215,7 @@ function bb_members_register_profile_image_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Cover Image Width (Pro only, select, grouped with height).
 	bb_register_feature_field(
 		'members',
@@ -284,6 +285,7 @@ function bb_members_register_profile_image_panel_fields() {
 			'order'             => 30,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// FIELD: Default Profile Cover Image (image_radio, depends on cover enabled).
 	// Order 40 to sort after Cover Image Height (order 30).

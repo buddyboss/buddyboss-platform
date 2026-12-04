@@ -603,9 +603,11 @@ class BB_Admin_Settings_Ajax {
 							}
 
 							$section_modal = bb_field_upgrade_to_modal_payload( $catalog_entry, $section['title'] );
+							// @bbwt-com-start pro-gates
 							if ( function_exists( 'bb_admin_apply_addon_upsell_tier' ) ) {
 								$section_modal = bb_admin_apply_addon_upsell_tier( $section_modal, $feature_id );
 							}
+							// @bbwt-com-end pro-gates
 						}
 					}
 
@@ -1270,6 +1272,7 @@ class BB_Admin_Settings_Ajax {
 				$field_data['access_control_data'] = apply_filters( 'bb_access_control_field_data', array(), $field['name'], $feature_id );
 			}
 
+			// @bbwt-com-start pro-gates
 			// Auto-compute pro_notice for pro_only fields when not set at registration time.
 			// Registration runs early (bb_register_features) before admin functions are loaded,
 			// so pro_notice is computed here at AJAX time when all functions are available.
@@ -1434,6 +1437,7 @@ class BB_Admin_Settings_Ajax {
 				$field_data['pro_notice']['tier']       = 'start';
 				$field_data['pro_notice']['badge_text'] = __( 'START', 'buddyboss' );
 			}
+			// @bbwt-com-end pro-gates
 
 			/*
 			 * Empty-state upsells opt in to the same field-upgrades catalog the
@@ -1718,6 +1722,7 @@ class BB_Admin_Settings_Ajax {
 		// Sentinel for "this option row does not exist"; compared by identity in the repair branch below.
 		$absent = new stdClass();
 
+		// @bbwt-com-start pro-gates
 		// Add-ons module that owns each add-on-provided pro_only field hosted by a
 		// Platform feature (the Reactions feature's own fields map to 'reactions').
 		// A plan can carry some modules and not others, so the plugin-wide Add-ons
@@ -1730,10 +1735,12 @@ class BB_Admin_Settings_Ajax {
 			'_bb_enable_activity_pinned_posts' => 'pinned-posts',
 			'bb_enable_group_subscriptions'    => 'group-subscription',
 		);
+		// @bbwt-com-end pro-gates
 
 		foreach ( $all_fields as $field_key => $field ) {
 			$name = $field['name'];
 
+			// @bbwt-com-start pro-gates
 			// Skip pro_only fields only when NO provider is available — defense-in-depth
 			// against crafted AJAX requests. The UI already disables these fields.
 			// Either provider makes the field legitimately saveable: BuddyBoss
@@ -1769,6 +1776,7 @@ class BB_Admin_Settings_Ajax {
 			) {
 				continue;
 			}
+			// @bbwt-com-end pro-gates
 
 			// Skip denylisted option names — defense-in-depth against a malicious
 			// extension registering a field named 'siteurl', 'active_plugins', etc.

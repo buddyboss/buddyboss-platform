@@ -93,6 +93,7 @@ function bb_groups_register_directory_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Grid Style (Pro only, image_radio).
 	// Visible when layout includes grid view (list_grid or grid), hidden for list-only.
 	bb_register_feature_field(
@@ -177,6 +178,7 @@ function bb_groups_register_directory_panel_fields() {
 			'order'             => 40,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after Group Directory section fields are registered.

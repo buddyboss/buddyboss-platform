@@ -258,12 +258,14 @@ function bb_admin_settings_init() {
 		}
 		// @bbwt-com-end mothership-hub
 
+		// @bbwt-com-start pro-gates
 		// Add-on upsell field helpers: which fields belong to the features that
 		// moved into BuddyBoss Addons, and whether their provider is loaded.
 		// Gates those fields on display and save, with or without the catalog below.
 		if ( file_exists( buddypress()->plugin_dir . 'bp-core/admin/bb-admin-addon-upsell-fields.php' ) ) {
 			require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-addon-upsell-fields.php';
 		}
+		// @bbwt-com-end pro-gates
 
 		// @bbwt-com-start remote-upsell-features
 		// Field & section upgrade modal catalog (Settings 2.0 marketing copy

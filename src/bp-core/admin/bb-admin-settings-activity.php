@@ -59,8 +59,10 @@ function bb_admin_settings_register_activity_feature() {
 	require_once __DIR__ . '/settings/activity/settings-comments.php';
 	require_once __DIR__ . '/settings/activity/settings-topics.php';
 	require_once __DIR__ . '/settings/activity/settings-visibility.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/activity/settings-sharing.php';
 	require_once __DIR__ . '/settings/activity/settings-access-control.php';
+	// @bbwt-com-end pro-gates
 	require_once __DIR__ . '/settings/activity/meta-fields.php';
 	require_once __DIR__ . '/settings/activity/legacy-meta-bridge.php';
 
@@ -156,6 +158,7 @@ function bb_admin_settings_register_activity_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 5: Activity Sharing.
 	bb_register_side_panel(
 		'activity',
@@ -185,6 +188,7 @@ function bb_admin_settings_register_activity_feature() {
 			'order' => 60,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Side Panel: All Activities (navigation link).
 	bb_register_side_panel(
@@ -233,11 +237,13 @@ function bb_admin_settings_register_activity_feature() {
 	// Panel 4: Posts Visibility.
 	bb_activity_register_visibility_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 5: Activity Sharing.
 	bb_activity_register_sharing_panel_fields();
 
 	// Panel 6: Access Controls.
 	bb_activity_register_access_control_fields();
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after all Activity settings panels are registered.

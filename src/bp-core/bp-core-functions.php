@@ -10784,6 +10784,7 @@ function bb_get_settings_url() {
 	return bp_get_admin_url( 'admin.php?page=bb-settings' );
 }
 
+// @bbwt-com-start pro-gates
 /**
  * Get structured PRO notice data for the React admin settings UI.
  *
@@ -10997,6 +10998,7 @@ function bb_admin_settings_get_pro_notice( $args = array() ) {
 
 	return $data;
 }
+// @bbwt-com-end pro-gates
 
 /**
  * Get the denylist of WordPress core options that must never be written
@@ -12784,6 +12786,7 @@ if ( ! function_exists( 'bb_media_delete_legacy_gif_attachment' ) ) {
 	}
 }
 
+// @bbwt-com-start pro-gates
 /**
  * Whether the BuddyBoss Add-ons plugin provides a given module on this site.
  *
@@ -12810,6 +12813,7 @@ function bb_addons_provides_module( $module_id ) {
 
 	return true;
 }
+// @bbwt-com-end pro-gates
 
 /**
  * Get the user agent string used for URL preview HTTP requests.

@@ -37,6 +37,16 @@ function bb_groups_register_settings_panel_fields() {
 	// `invert_value`: Legacy DB stores 1 = restricted. Toggle shows "Enable", so invert for display.
 	// Raw DB value preserved for backward compatibility with `bp_restrict_group_creation()`.
 	// Round-trip: toggle ON (Enable) → DB stores 0; toggle OFF (Disable) → DB stores 1.
+	//
+	// Builds without the Access Controls panel (the wordpress.org edition) keep the help text without the link to it.
+	$bb_group_creation_help_text = __( 'Administrators can always create groups, regardless of this setting.', 'buddyboss' );
+	// @bbwt-com-start pro-gates
+	$bb_group_creation_help_text = sprintf(
+		/* translators: %s: Access Controls link. */
+		__( 'Administrators can always create groups, regardless of this setting. You can configure who can create groups in %s.', 'buddyboss' ),
+		'<a href="' . esc_url( bb_get_feature_settings_url( 'groups', 'access_controls' ) ) . '">' . __( 'Access Controls', 'buddyboss' ) . '</a>'
+	);
+	// @bbwt-com-end pro-gates
 	bb_register_feature_field(
 		'groups',
 		'group_settings',
@@ -46,11 +56,7 @@ function bb_groups_register_settings_panel_fields() {
 			'label'             => __( 'Group Creation', 'buddyboss' ),
 			'type'              => 'toggle',
 			'description'       => __( 'Enable social group creation by all members', 'buddyboss' ),
-			'help_text'         => sprintf(
-				/* translators: %s: Access Controls link. */
-				__( 'Administrators can always create groups, regardless of this setting. You can configure who can create groups in %s.', 'buddyboss' ),
-				'<a href="' . esc_url( bb_get_feature_settings_url( 'groups', 'access_controls' ) ) . '">' . __( 'Access Controls', 'buddyboss' ) . '</a>'
-			),
+			'help_text'         => $bb_group_creation_help_text,
 			'default'           => bp_restrict_group_creation(),
 			'sanitize_callback' => 'absint',
 			'invert_value'      => true,
@@ -58,6 +64,7 @@ function bb_groups_register_settings_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Subscriptions (conditional on notifications + activity/forums). Group subscriptions
 	// ship with BuddyBoss Add-ons, which unlocks this field; without it the field shows an upgrade badge.
 	if ( bp_is_active( 'notifications' ) && ( bp_is_active( 'activity' ) || bp_is_active( 'forums' ) ) ) {
@@ -80,6 +87,7 @@ function bb_groups_register_settings_panel_fields() {
 			)
 		);
 	}
+	// @bbwt-com-end pro-gates
 
 	// FIELD: Group Messages (conditional on messages active).
 	// Note: Despite the option name "bp-disable-group-messages", the legacy UI treats

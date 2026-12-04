@@ -79,6 +79,7 @@ function bb_activity_register_settings_panel_fields( $edit_time_options = array(
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Post Feature Image (Pro only).
 	bb_register_feature_field(
 		'activity',
@@ -95,6 +96,7 @@ function bb_activity_register_settings_panel_fields( $edit_time_options = array(
 			'pro_only'          => true,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// FIELD: Activity auto-refresh.
 	$heartbeat_disabled = '1' === get_option( 'bp_wp_heartbeat_disabled' );
@@ -136,6 +138,7 @@ function bb_activity_register_settings_panel_fields( $edit_time_options = array(
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Polls (Pro only).
 	bb_register_feature_field(
 		'activity',
@@ -186,6 +189,7 @@ function bb_activity_register_settings_panel_fields( $edit_time_options = array(
 			'pro_only'          => true,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// FIELD: Follow.
 	bb_register_feature_field(

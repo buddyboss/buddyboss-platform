@@ -60,6 +60,7 @@ function bb_admin_settings_register_reactions_settings() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// =========================================================================
 	// SIDE PANEL: REACTIONS (navigation item)
 	// =========================================================================
@@ -77,6 +78,7 @@ function bb_admin_settings_register_reactions_settings() {
 			'is_default' => false,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// SECTION: ENABLE REACTIONS
@@ -131,6 +133,7 @@ function bb_admin_settings_register_reactions_settings() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// =========================================================================
 	// SECTION: REACTIONS (under reactions side panel)
 	// For Reactions Mode and Button settings
@@ -284,6 +287,7 @@ function bb_admin_settings_register_reactions_settings() {
 		'reactions_settings',
 		$reactions_button_field_args
 	);
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after reaction settings fields are registered.

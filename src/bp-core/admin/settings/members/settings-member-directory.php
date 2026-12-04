@@ -92,6 +92,7 @@ function bb_members_register_member_directory_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Elements (Pro only, toggle_list).
 	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
 	// When Pro is active, Pro's enrichment filter overrides options with dynamic bp-hide states.
@@ -165,8 +166,11 @@ function bb_members_register_member_directory_panel_fields() {
 			'order'             => 40,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
-	// FIELD: Primary Action (Pro only, select).
+	// FIELD: Primary Action (select). Pro only where the fenced flag below is present.
+	// Builds without that flag (the wordpress.org edition) register a normal, saveable
+	// field: its name is the option bb_get_member_directory_primary_action() reads.
 	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
 	// When Pro is active, Pro's enrichment filter overrides options with dynamic values.
 	bb_register_feature_field(
@@ -198,7 +202,9 @@ function bb_members_register_member_directory_panel_fields() {
 					'value' => 'message',
 				),
 			),
+			// @bbwt-com-start pro-gates
 			'pro_only'          => true,
+			// @bbwt-com-end pro-gates
 			'order'             => 50,
 		)
 	);

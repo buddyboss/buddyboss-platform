@@ -4951,7 +4951,13 @@ function bb_is_online_user( $user_id, $expiry = false ) {
  * @return string Return profile cover image width.
  */
 function bb_get_profile_cover_image_width( $default = 'default' ) {
-	return bp_get_option( 'bb-pro-cover-profile-width', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default width.
+	$width = $default;
+	// @bbwt-com-start pro-gates
+	$width = bp_get_option( 'bb-pro-cover-profile-width', $default );
+	// @bbwt-com-end pro-gates
+
+	return $width;
 }
 
 /**
@@ -4965,7 +4971,13 @@ function bb_get_profile_cover_image_width( $default = 'default' ) {
  * @return string Return profile cover image height.
  */
 function bb_get_profile_cover_image_height( $default = 'small' ) {
-	return bp_get_option( 'bb-pro-cover-profile-height', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default height.
+	$height = $default;
+	// @bbwt-com-start pro-gates
+	$height = bp_get_option( 'bb-pro-cover-profile-height', $default );
+	// @bbwt-com-end pro-gates
+
+	return $height;
 }
 
 /**

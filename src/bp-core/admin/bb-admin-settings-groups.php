@@ -58,9 +58,13 @@ function bb_admin_settings_register_groups_feature() {
 	require_once __DIR__ . '/settings/groups/legacy-meta-bridge.php';
 	require_once __DIR__ . '/settings/groups/settings-group-settings.php';
 	require_once __DIR__ . '/settings/groups/settings-group-images.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/groups/settings-group-headers.php';
+	// @bbwt-com-end pro-gates
 	require_once __DIR__ . '/settings/groups/settings-group-directory.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/groups/settings-access-control.php';
+	// @bbwt-com-end pro-gates
 	require_once __DIR__ . '/settings/groups/settings-group-navigation.php';
 	require_once __DIR__ . '/settings/groups/settings-group-types.php';
 
@@ -116,6 +120,7 @@ function bb_admin_settings_register_groups_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 3: Group Headers.
 	bb_register_side_panel(
 		'groups',
@@ -139,6 +144,7 @@ function bb_admin_settings_register_groups_feature() {
 			'is_default' => false,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Side Panel 4: Group Directory.
 	bb_register_side_panel(
@@ -164,6 +170,7 @@ function bb_admin_settings_register_groups_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 5: Access Controls.
 	bb_register_side_panel(
 		'groups',
@@ -177,6 +184,7 @@ function bb_admin_settings_register_groups_feature() {
 			'order' => 50,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Side Panel: All Groups (custom panel screen).
 	bb_register_side_panel(
@@ -241,14 +249,18 @@ function bb_admin_settings_register_groups_feature() {
 	// Panel 2: Group Images.
 	bb_groups_register_images_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 3: Group Headers.
 	bb_groups_register_headers_panel_fields();
+	// @bbwt-com-end pro-gates
 
 	// Panel 4: Group Directory.
 	bb_groups_register_directory_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 5: Access Controls.
 	bb_groups_register_access_control_fields();
+	// @bbwt-com-end pro-gates
 
 	// Panel 6: Group Navigation.
 	bb_groups_register_navigation_panel_fields();

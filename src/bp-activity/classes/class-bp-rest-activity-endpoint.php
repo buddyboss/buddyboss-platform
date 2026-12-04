@@ -909,9 +909,15 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 						! function_exists( 'bb_can_user_schedule_activity' )
 					)
 				) {
+					// Builds that do not name a paid plugin (the wordpress.org edition) keep the neutral message.
+					$bb_schedule_unavailable_message = __( 'Scheduled activity posts are not available on this site.', 'buddyboss' );
+					// @bbwt-com-start pro-gates
+					$bb_schedule_unavailable_message = __( 'Platform pro plugin is either older version or not active.', 'buddyboss' );
+					// @bbwt-com-end pro-gates
+
 					return new WP_Error(
 						'bp_rest_user_cannot_create_activity',
-						__( 'Platform pro plugin is either older version or not active.', 'buddyboss' ),
+						$bb_schedule_unavailable_message,
 						array(
 							'status' => 403,
 						)
@@ -1472,9 +1478,15 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 					! function_exists( 'bb_can_user_schedule_activity' )
 				)
 			) {
+				// Builds that do not name a paid plugin (the wordpress.org edition) keep the neutral message.
+				$bb_schedule_unavailable_message = __( 'Scheduled activity posts are not available on this site.', 'buddyboss' );
+				// @bbwt-com-start pro-gates
+				$bb_schedule_unavailable_message = __( 'Platform pro plugin is either older version or not active.', 'buddyboss' );
+				// @bbwt-com-end pro-gates
+
 				return new WP_Error(
 					'bp_rest_user_cannot_create_activity',
-					__( 'Platform pro plugin is either older version or not active.', 'buddyboss' ),
+					$bb_schedule_unavailable_message,
 					array(
 						'status' => 403,
 					)

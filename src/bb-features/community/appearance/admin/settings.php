@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/callbacks.php';
 require_once __DIR__ . '/pages-panel.php';
 
+// @bbwt-com-start pro-gates
 /**
  * Site SEO section title.
  *
@@ -135,6 +136,7 @@ function bb_appearance_site_seo_add_pro_badge_when_no_sharing( $args ) {
 	return $args;
 }
 add_filter( 'bb_appearance_site_seo_section_args', 'bb_appearance_site_seo_add_pro_badge_when_no_sharing' );
+// @bbwt-com-end pro-gates
 
 /**
  * Register Appearance feature settings in the Feature Registry.
@@ -245,6 +247,7 @@ function bb_admin_settings_register_appearance_settings() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// =========================================================================
 	// SIDE PANEL: SITE SEO (always visible — Platform owns the shell, Sharing fills fields)
 	// =========================================================================
@@ -322,6 +325,7 @@ function bb_admin_settings_register_appearance_settings() {
 		// placeholder fields.
 		bb_appearance_register_site_seo_pro_placeholder_fields();
 	}
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// GENERAL → SECTION: Site Name
@@ -974,6 +978,7 @@ function bb_admin_settings_register_appearance_settings() {
 }
 add_action( 'bb_register_features', 'bb_admin_settings_register_appearance_settings', 20 );
 
+// @bbwt-com-start pro-gates
 /**
  * Register PRO-gated placeholder fields for the Site SEO panel.
  *
@@ -1250,3 +1255,4 @@ function bb_appearance_register_site_seo_pro_placeholder_fields() {
 		$indexing_order += 10;
 	}
 }
+// @bbwt-com-end pro-gates

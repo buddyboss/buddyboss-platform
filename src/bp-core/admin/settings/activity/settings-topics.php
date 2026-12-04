@@ -93,6 +93,7 @@ function bb_activity_register_topics_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// -------------------------------------------------------------------------
 	// SECTION: Group Topics (Pro hooks in here)
 	// -------------------------------------------------------------------------
@@ -156,6 +157,7 @@ function bb_activity_register_topics_panel_fields() {
 			$group_topics_field_args
 		);
 	}
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after Activity Topics section fields are registered.

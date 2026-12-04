@@ -18,6 +18,7 @@ require_once __DIR__ . '/callbacks.php';
 // the AJAX actions exist even on requests where the panel itself is not built.
 require_once __DIR__ . '/member-blogs-addon.php';
 
+// @bbwt-com-start pro-gates
 /**
  * Whether the active BuddyBoss Platform Pro is too old to power the blog
  * Bookmarking / Subscriptions features registered on this screen.
@@ -72,6 +73,7 @@ function bb_blog_get_version_compat_notice_field( $name, $order ) {
 		'order'             => $order,
 	);
 }
+// @bbwt-com-end pro-gates
 
 /**
  * Register Blogs feature side panels, sections and fields.
@@ -97,6 +99,7 @@ function bb_blogging_register_admin_settings() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Section: Post Settings.
 	//
 	// The two fields (Bookmarking, Subscriptions) are registered pro_only —
@@ -163,6 +166,7 @@ function bb_blogging_register_admin_settings() {
 			'order'       => 20,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Section: Page Settings.
 	bb_register_feature_section(
