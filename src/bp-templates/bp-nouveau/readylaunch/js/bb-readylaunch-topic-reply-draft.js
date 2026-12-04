@@ -3032,6 +3032,10 @@ window.bp = window.bp || {};
 		 * submits the form from its own button handler, before the click
 		 * reaches this form, and posts it over AJAX.
 		 *
+		 * A topic form also posts the key it drafted under. On a form with a
+		 * forum picker that key is not the posted forum's, and without it the
+		 * server cleared the wrong key and the posted text came back.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return {void}
@@ -3056,6 +3060,16 @@ window.bp = window.bp || {};
 			}
 
 			$base_input.val( publish_base.join( ',' ) );
+
+			if ( 'topic' === this.topic_reply_draft.object ) {
+				var $key_input = $post_form.find( 'input[name="bb_draft_key"]' );
+
+				if ( ! $key_input.length ) {
+					$key_input = $( '<input type="hidden" name="bb_draft_key" />' ).appendTo( $post_form );
+				}
+
+				$key_input.val( key );
+			}
 		};
 
 		/**

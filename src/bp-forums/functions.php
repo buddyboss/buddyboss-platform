@@ -1730,6 +1730,43 @@ function bb_forums_trim_draft_row( $draft_row, $protect_key, $user_id, $max_byte
 }
 
 /**
+ * The forum draft key a successful topic publish may clear.
+ *
+ * The topic form sends the key it was drafting under. A form with a forum
+ * picker drafts under `draft_topic` (or the forum it opened with), while the
+ * publish handler only knew the forum the topic was posted to, so the posted
+ * text stayed stored and the form offered it again. The posted key is used
+ * when it is a topic draft key; anything else clears nothing. A request
+ * without the key (an older cached script, or a request not sent by the
+ * form) keeps the previous behaviour and clears `$fallback_key`.
+ *
+ * Whether the stored version may be cleared is still decided by
+ * {@see bb_forums_delete_published_draft_key()}, against the revision the
+ * form showed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $fallback_key Key derived from the forum the topic was posted to.
+ * @return string Inner draft key to clear, or '' to clear nothing.
+ */
+function bb_forums_topic_publish_draft_key( $fallback_key ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside the nonce-checked topic handler.
+	if ( ! isset( $_POST['bb_draft_key'] ) || ! is_string( $_POST['bb_draft_key'] ) ) {
+		return $fallback_key;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside the nonce-checked topic handler.
+	$data_key = sanitize_text_field( wp_unslash( $_POST['bb_draft_key'] ) );
+	$context  = bb_draft_topic_reply_key_context( $data_key );
+
+	if ( empty( $context ) || 'topic' !== $context['object'] ) {
+		return '';
+	}
+
+	return $data_key;
+}
+
+/**
  * Remove one published inner draft from the aggregated forum draft row.
  *
  * The topic/reply publish handlers used to read the whole aggregate row once,

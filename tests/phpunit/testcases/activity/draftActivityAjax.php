@@ -1746,4 +1746,104 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 		$this->assertSame( '', get_post_meta( $posted, 'bb_media_draft', true ), 'The posted reply\'s file is no longer marked.' );
 		$this->assertSame( '1', get_post_meta( $shared, 'bb_media_draft', true ), 'A file the other reply draft still uses keeps its mark.' );
 	}
+
+	/**
+	 * A topic form with a forum picker drafts under draft_topic; publishing it
+	 * clears that key when the form posts it, and keeps the other drafts.
+	 */
+	public function test_forum_topic_publish_clears_the_key_the_form_drafted_under() {
+		if ( ! function_exists( 'bb_forums_topic_publish_draft_key' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$forum   = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$entry   = function ( $key ) {
+			return array(
+				'data_key'   => $key,
+				'_draft_rev' => 'revAAAAAAAA',
+				'data'       => array( 'bbp_topic_content' => $key ),
+			);
+		};
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			array(
+				'draft_topic'                => $entry( 'draft_topic' ),
+				'draft_discussion_' . $forum => $entry( 'draft_discussion_' . $forum ),
+			)
+		);
+
+		$_POST = array(
+			'bb_draft_key'  => 'draft_topic',
+			'bb_draft_base' => 'revAAAAAAAA',
+		);
+		$key   = bb_forums_topic_publish_draft_key( 'draft_discussion_' . $forum );
+		bb_forums_delete_published_draft_key( $user_id, $key );
+
+		$row = bp_get_user_meta( $user_id, 'bb_user_topic_reply_draft', true );
+		$this->assertSame( 'draft_topic', $key );
+		$this->assertArrayNotHasKey( 'draft_topic', $row, 'The posted text is not offered again.' );
+		$this->assertArrayHasKey( 'draft_discussion_' . $forum, $row, 'The forum\'s own draft stays.' );
+	}
+
+	/**
+	 * Only a topic draft key is accepted; without a key the forum's key is used.
+	 */
+	public function test_forum_topic_publish_key_accepts_only_topic_keys() {
+		if ( ! function_exists( 'bb_forums_topic_publish_draft_key' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$forum = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$topic = self::factory()->post->create( array( 'post_type' => bbp_get_topic_post_type() ) );
+
+		$_POST = array();
+		$this->assertSame( 'draft_discussion_9', bb_forums_topic_publish_draft_key( 'draft_discussion_9' ), 'No key posted: previous behaviour.' );
+
+		foreach ( array( 'draft_topic', 'draft_discussion_' . $forum ) as $accepted ) {
+			$_POST = array( 'bb_draft_key' => $accepted );
+			$this->assertSame( $accepted, bb_forums_topic_publish_draft_key( 'draft_discussion_9' ) );
+		}
+
+		foreach ( array( 'draft_reply_' . $topic, 'draft_reply', 'draft_discussion_' . $topic, 'draft_user', 'wp_capabilities', '' ) as $refused ) {
+			$_POST = array( 'bb_draft_key' => $refused );
+			$this->assertSame( '', bb_forums_topic_publish_draft_key( 'draft_discussion_9' ), "'{$refused}' clears nothing." );
+		}
+
+		$_POST = array( 'bb_draft_key' => array( 'draft_topic' ) );
+		$this->assertSame( 'draft_discussion_9', bb_forums_topic_publish_draft_key( 'draft_discussion_9' ), 'A non-string key is ignored.' );
+	}
+
+	/**
+	 * The posted key is still cleared only when the form showed that version.
+	 */
+	public function test_forum_topic_publish_keeps_a_newer_draft_topic() {
+		if ( ! function_exists( 'bb_forums_topic_publish_draft_key' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			array(
+				'draft_topic' => array(
+					'data_key'   => 'draft_topic',
+					'_draft_rev' => 'revNEWERNEW',
+					'data'       => array( 'bbp_topic_content' => 'other tab' ),
+				),
+			)
+		);
+
+		$_POST = array(
+			'bb_draft_key'  => 'draft_topic',
+			'bb_draft_base' => 'revAAAAAAAA',
+		);
+		bb_forums_delete_published_draft_key( $user_id, bb_forums_topic_publish_draft_key( 'draft_discussion_1' ) );
+
+		$this->assertArrayHasKey( 'draft_topic', bp_get_user_meta( $user_id, 'bb_user_topic_reply_draft', true ) );
+	}
 }
