@@ -1365,10 +1365,9 @@ function bboss_core_render_email_template( $template ) {
 	 * need to add an extra style here to set the colour for the Customizer or preview.
 	 */
 	$settings = bboss_email_get_appearance_settings();
-	printf(
-		'<style>a { color: %s; }</style>',
-		esc_attr( $settings['highlight_color'] )
-	);
+	wp_register_style( 'bb-email-preview-links', false, array(), bboss_get_version() );
+	wp_add_inline_style( 'bb-email-preview-links', 'a { color: ' . esc_attr( $settings['highlight_color'] ) . '; }' );
+	wp_print_styles( array( 'bb-email-preview-links' ) );
 
 	return '';
 }

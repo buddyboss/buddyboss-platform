@@ -183,11 +183,11 @@ abstract class BBoss_Attachment {
 	 */
 	public function includes() {
 		foreach ( array_unique( $this->required_wp_files ) as $wp_file ) {
-			if ( ! file_exists( ABSPATH . "/wp-admin/includes/{$wp_file}.php" ) ) {
+			if ( ! file_exists( ABSPATH . "wp-admin/includes/{$wp_file}.php" ) ) {
 				continue;
 			}
 
-			require_once ABSPATH . "/wp-admin/includes/{$wp_file}.php";
+			require_once ABSPATH . "wp-admin/includes/{$wp_file}.php";
 		}
 	}
 

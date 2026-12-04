@@ -1604,10 +1604,6 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 			return array();
 		}
 
-		if ( ! function_exists( '_wp_oembed_get_object' ) ) {
-			require_once ABSPATH . WPINC . '/class-wp-oembed.php';
-		}
-
 		$oembed = _wp_oembed_get_object();
 
 		foreach ( array_unique( array_filter( $embed_urls[0] ) ) as $url ) {

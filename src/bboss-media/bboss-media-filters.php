@@ -238,7 +238,7 @@ function bboss_media_activity_comment_entry( $comment_id ) {
 function bboss_media_update_activity_media_meta( $content, $user_id, $activity_id ) {
 	global $bp_activity_post_update, $bp_activity_post_update_id, $bp_activity_edit, $bb_activity_comment_edit;
 
-	$medias           = filter_input( INPUT_POST, 'media', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+	$medias           = filter_input( INPUT_POST, 'media', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
 	$medias           = ! empty( $medias ) ? map_deep( $medias, 'sanitize_text_field' ) : array();
 	$actions          = bboss_filter_input_string( INPUT_POST, 'action' );
 	$moderated_medias = bboss_activity_get_meta( $activity_id, 'bp_media_ids', true );

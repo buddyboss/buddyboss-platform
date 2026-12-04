@@ -1911,8 +1911,13 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 
 	if ( ! empty( $default_cover_url ) ) {
 
-		$default_cover_path = str_replace( trailingslashit( get_site_url() ), ABSPATH, $default_cover_url );
 		$upload_dir         = wp_upload_dir();
+		$upload_base_url    = $upload_dir['baseurl'];
+		$default_cover_path = str_replace( array( set_url_scheme( $upload_base_url, 'https' ), set_url_scheme( $upload_base_url, 'http' ) ), $upload_dir['basedir'], $default_cover_url );
+		if ( $default_cover_path === $default_cover_url ) {
+			// Not an uploads URL (a theme or plugin image): map it from the site root as this routine always did.
+			$default_cover_path = str_replace( trailingslashit( get_site_url() ), ABSPATH, $default_cover_url );
+		}
 		$upload_dir         = $upload_dir['basedir'];
 
 		// Create temp folder.
@@ -1929,7 +1934,7 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 		if ( is_dir( $upload_dir ) ) {
 			$data['filename'] = basename( $default_cover_path );
 			$data['path']     = trailingslashit( $upload_dir ) . $data['filename'];
-			$data['url']      = str_replace( ABSPATH, trailingslashit( get_site_url() ), $data['path'] );
+			$data['url']      = trailingslashit( $upload_base_url ) . 'bb-cover/' . $data['filename'];
 
 			if ( ! file_exists( $data['path'] ) ) {
 				if ( copy( $default_cover_path, $data['path'] ) ) {

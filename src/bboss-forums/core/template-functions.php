@@ -664,11 +664,6 @@ function bboss_bbp_parse_query( $posts_query ) {
 			// We are editing a profile
 			$posts_query->bbp_is_single_user_edit = true;
 
-			// Load the core WordPress contact methods
-			if ( ! function_exists( '_wp_get_user_contactmethods' ) ) {
-				include_once ABSPATH . 'wp-includes/registration.php';
-			}
-
 			// Load the edit_user functions
 			if ( ! function_exists( 'edit_user' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/user.php';

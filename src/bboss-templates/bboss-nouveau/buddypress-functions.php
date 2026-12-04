@@ -353,11 +353,7 @@ jQuery( document ).ready( function () {
 	}
 });
 JS;
-		if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-			wp_print_inline_script_tag( $inline_js );
-		} else {
-			echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-		}
+		wp_print_inline_script_tag( $inline_js );
 	}
 
 	/**
@@ -721,7 +717,7 @@ JS;
 					'plural'   => esc_html__( 'Followers', 'buddyboss-community-social-network-groups-forums-messaging' ),
 				),
 			),
-			'rest_url'                   => untrailingslashit( home_url( 'wp-json/buddyboss/v1' ) ),
+			'rest_url'                   => untrailingslashit( rest_url( 'buddyboss/v1' ) ),
 			'rest_nonce'                 => wp_create_nonce( 'wp_rest' ),
 			// Shown in a hover pop-up card when its request fails.
 			'card_load_error'            => __( 'Failed to load data.', 'buddyboss-community-social-network-groups-forums-messaging' ),
@@ -855,7 +851,7 @@ JS;
 			'rest_nonce'                => wp_create_nonce( 'wp_rest' ),
 			'native_presence'           => $bb_native_presence,
 			'native_presence_url'       => $bb_native_presence_url,
-			'presence_rest_url'         => home_url( 'wp-json/buddyboss/v1/members/presence' ),
+			'presence_rest_url'         => rest_url( 'buddyboss/v1/members/presence' ),
 		);
 
 		/**

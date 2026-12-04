@@ -405,7 +405,7 @@ function bboss_core_fetch_avatar( $args = '' ) {
 	} else {
 		$params['width'] = bboss_core_avatar_full_width();
 	}
-	$html_width = ' width="' . $params['width'] . '"';
+	$html_width = ' width="' . esc_attr( $params['width'] ) . '"';
 
 	// Set image height.
 	if ( false !== $params['height'] ) {
@@ -415,7 +415,7 @@ function bboss_core_fetch_avatar( $args = '' ) {
 	} else {
 		$params['height'] = bboss_core_avatar_full_height();
 	}
-	$html_height = ' height="' . $params['height'] . '"';
+	$html_height = ' height="' . esc_attr( $params['height'] ) . '"';
 
 	/**
 	 * Filters the classes to be applied to the avatar.

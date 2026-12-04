@@ -54,15 +54,6 @@ class BBoss_PHPMailer implements BBoss_Email_Delivery {
 				$phpmailer        = new PHPMailer\PHPMailer\PHPMailer( true );
 				$phpmailer_is_6_0 = true;
 			}
-		} else {
-			if ( ! ( $phpmailer instanceof PHPMailer ) ) {
-				if ( ! class_exists( 'PHPMailer' ) ) {
-					require_once ABSPATH . WPINC . '/class-phpmailer.php';
-					require_once ABSPATH . WPINC . '/class-smtp.php';
-				}
-
-				$phpmailer = new PHPMailer( true );
-			}
 		}
 
 		/*

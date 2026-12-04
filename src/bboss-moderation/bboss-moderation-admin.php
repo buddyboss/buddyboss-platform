@@ -145,11 +145,7 @@ function bboss_moderation_highlight_admin_menu() {
 JS;
 
 	// Printed in place on admin_head: it patches history.replaceState before the settings SPA starts navigating.
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 
 add_action( 'admin_head', 'bboss_moderation_highlight_admin_menu' );

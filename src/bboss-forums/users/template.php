@@ -493,7 +493,7 @@ function bboss_bbp_get_user_profile_edit_url( $user_id = 0, $user_nicename = '' 
  * @uses bbp_get_user_display_role To get the user display role
  */
 function bboss_bbp_user_display_role( $user_id = 0 ) {
-	echo bboss_bbp_get_user_display_role( $user_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bbp_get_user_display_role() self-escapes.
+	echo esc_html( bboss_bbp_get_user_display_role( $user_id ) );
 }
 	/**
 	 * Return a user's main role for display
@@ -1315,7 +1315,7 @@ function bboss_bbp_edit_user_blog_role() {
 
 		<?php foreach ( $blog_roles as $role => $details ) : ?>
 
-			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo bboss_bbp_translate_user_role( $details['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bbp_translate_user_role() self-escapes. ?></option>
+			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo esc_html( bboss_bbp_translate_user_role( $details['name'] ) ); ?></option>
 
 		<?php endforeach; ?>
 
@@ -1353,7 +1353,7 @@ function bboss_bbp_edit_user_forums_role() {
 
 		<?php foreach ( $dynamic_roles as $role => $details ) : ?>
 
-			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo bboss_bbp_translate_user_role( $details['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bbp_translate_user_role() self-escapes. ?></option>
+			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo esc_html( bboss_bbp_translate_user_role( $details['name'] ) ); ?></option>
 
 		<?php endforeach; ?>
 

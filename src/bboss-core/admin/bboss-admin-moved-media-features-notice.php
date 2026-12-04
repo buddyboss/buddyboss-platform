@@ -421,11 +421,7 @@ function bboss_moved_media_features_render_notice() {
 } )();
 JS;
 	$inline_js = sprintf( $inline_js, wp_json_encode( admin_url( 'admin-ajax.php' ) ) );
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal with a wp_json_encode()'d URL. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 add_action( 'admin_notices', 'bboss_moved_media_features_render_notice' );
 

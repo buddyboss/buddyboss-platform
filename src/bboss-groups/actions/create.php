@@ -369,11 +369,11 @@ function bboss_groups_action_create_group() {
 				'object'        => 'group',
 				'avatar_dir'    => 'group-avatars',
 				'item_id'       => $bp->groups->current_group->id,
-				'original_file' => $_POST['image_src'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- BP_Attachment_Avatar::crop() returns false when it is empty and uses only basename() of it.
-				'crop_x'        => $_POST['x'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
-				'crop_y'        => $_POST['y'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
-				'crop_w'        => $_POST['w'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
-				'crop_h'        => $_POST['h'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
+				'original_file' => sanitize_text_field( wp_unslash( $_POST['image_src'] ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated --BP_Attachment_Avatar::crop() returns false when it is empty and uses only basename() of it.
+				'crop_x'        => (int) $_POST['x'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated --cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
+				'crop_y'        => (int) $_POST['y'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated --cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
+				'crop_w'        => (int) $_POST['w'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated --cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
+				'crop_h'        => (int) $_POST['h'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated --cast to int in BP_Attachment::crop(); an empty width or height falls back to the default in BP_Attachment_Avatar::crop().
 			);
 
 			if ( ! bboss_core_avatar_handle_crop( $args ) ) {
