@@ -12818,30 +12818,94 @@ function bb_flush_rewrite_rules_or_defer( $hard = true ) {
 }
 
 /**
+ * Whether another request is rebuilding the rewrite rules for this marker.
+ *
+ * While it rebuilds, a request stores "<marker>|rebuilding:<time>" in
+ * `bb_rewrite_rules_version`. A claim older than a minute belongs to a request
+ * that died before it finished (fatal error, timeout), so it no longer counts.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed  $stored  Value stored in `bb_rewrite_rules_version`.
+ * @param string $version Marker the stored rewrite table must match.
+ *
+ * @return bool
+ */
+function bb_is_rewrite_rules_rebuild_running( $stored, $version ) {
+	$prefix = $version . '|rebuilding:';
+
+	if ( ! is_string( $stored ) || 0 !== strpos( $stored, $prefix ) ) {
+		return false;
+	}
+
+	return ( time() - (int) substr( $stored, strlen( $prefix ) ) ) < MINUTE_IN_SECONDS;
+}
+
+/**
+ * Drop the cached copies of the rewrite rules marker.
+ *
+ * A persistent object cache can hold an older `alloptions` (or `notoptions`)
+ * than the database, for example after a database import. The next request
+ * then reads the row again instead of acting on the old value.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_delete_rewrite_rules_version_cache() {
+	wp_cache_delete( 'alloptions', 'options' );
+	wp_cache_delete( 'notoptions', 'options' );
+	wp_cache_delete( 'bb_rewrite_rules_version', 'options' );
+}
+
+/**
  * Rebuild the rewrite rules once when the stored marker is out of date.
  *
  * Runs on `wp_loaded`, after every plugin has registered its post types and
  * rules on `init`. Skipped in command-line processes and while WordPress is
- * installing. The marker is claimed with update_option(), which returns false
- * when another request already stored it, so concurrent requests flush once.
+ * installing.
+ *
+ * The request that rebuilds first claims the marker with
+ * "<marker>|rebuilding:<time>" through update_option(), which returns false
+ * when another request stored the same claim first, and stores the marker
+ * itself only once the rules are saved. If that request dies during the
+ * rebuild, a request a minute later rebuilds again.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_maybe_flush_rewrite_rules() {
+	global $wpdb;
+
 	if ( wp_installing() || ! bb_can_flush_rewrite_rules_now() ) {
 		return;
 	}
 
 	$version = bb_get_rewrite_rules_version();
+	$stored  = get_option( 'bb_rewrite_rules_version' );
 
-	if ( get_option( 'bb_rewrite_rules_version' ) === $version ) {
+	if ( $stored === $version || bb_is_rewrite_rules_rebuild_running( $stored, $version ) ) {
 		return;
 	}
 
-	// Only the request that stores the new marker rebuilds the rules.
-	if ( ! update_option( 'bb_rewrite_rules_version', $version, true ) ) {
+	// The value above can be a cached copy older than the row: another request may have
+	// rebuilt since this one loaded its options, or a persistent object cache is out of date.
+	$stored = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", 'bb_rewrite_rules_version' )
+	);
+
+	if ( $stored === $version || bb_is_rewrite_rules_rebuild_running( $stored, $version ) ) {
+		// Let the next request read the row, so it does not check it again.
+		bb_delete_rewrite_rules_version_cache();
+
+		return;
+	}
+
+	// Only the request that stores the claim rebuilds the rules.
+	if ( ! update_option( 'bb_rewrite_rules_version', $version . '|rebuilding:' . time(), true ) ) {
+		bb_delete_rewrite_rules_version_cache();
+
 		return;
 	}
 
 	flush_rewrite_rules();
+
+	update_option( 'bb_rewrite_rules_version', $version, true );
 }
