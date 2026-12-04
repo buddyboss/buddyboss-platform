@@ -1747,7 +1747,11 @@ function bb_forums_trim_draft_row( $draft_row, $protect_key, $user_id, $max_byte
  * This gives the publish path the save handler's three steps: drop the cache,
  * re-read, and remove only the one key - so a concurrent sibling survives.
  *
+ * The published entry's files lose their draft marks, like a discard, except
+ * those a remaining entry or another stored draft still references.
+ *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Releases the draft marks of the published draft's files.
  *
  * @param int    $user_id        Owning user ID.
  * @param string $draft_data_key Inner draft key just published.
@@ -1782,6 +1786,9 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 		return;
 	}
 
+	$published_entry = array();
+	$retain_ids      = array();
+
 	if ( isset( $existing_draft[ $draft_data_key ] ) ) {
 		// Clear it only when the form was showing this version. A draft the
 		// form never loaded, or a newer one another tab saved, stays stored. A
@@ -1790,7 +1797,13 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 			return;
 		}
 
+		$published_entry = $existing_draft[ $draft_data_key ];
 		unset( $existing_draft[ $draft_data_key ] );
+
+		// Read before the write, release after it, as every draft removal does.
+		if ( bb_draft_collect_attachment_ids( $published_entry ) ) {
+			$retain_ids = bb_draft_collect_other_row_referenced_ids( $user_id, $usermeta_key );
+		}
 	}
 
 	// An emptied aggregate row is deleted, never written back as array() - a
@@ -1810,4 +1823,10 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 	// draft mutator - both the delete and the update above change the member's
 	// total usermeta bytes, so a memo primed earlier in the request goes stale.
 	bb_draft_flush_user_meta_sizes( $user_id );
+
+	// The published entry's files are now part of the post; drop their draft
+	// marks, keeping any a remaining entry or another draft row references.
+	if ( ! empty( $published_entry ) ) {
+		bb_draft_unstamp_attachments( $published_entry, $user_id, $existing_draft, $retain_ids );
+	}
 }

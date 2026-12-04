@@ -835,6 +835,7 @@ function bp_nouveau_ajax_get_activity_objects() {
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.8.1 Turned-off commenting no longer blocks editing the activity.
+ * @since BuddyBoss [BBVERSION] Removes the published draft through bb_draft_dispose(), which honours the filtered meta key and releases the draft marks of its files.
  *
  * @return string JSON reply.
  */
@@ -1270,8 +1271,13 @@ function bp_nouveau_ajax_post_update() {
 	// Delete draft activity - only the composer's own draft, and only a version it showed.
 	$draft_activity_meta_key = bb_draft_activity_publish_key( $draft_activity_meta_key, bp_loggedin_user_id() );
 
+	// The shared disposal path, as a discard uses: it removes the row under the
+	// filtered meta key the writers use, refreshes the size memo, and releases
+	// the draft marks of the draft's files except those another stored draft
+	// still references. A raw delete_user_meta() missed a filtered key, so the
+	// posted draft came back, and left the published files marked as drafts.
 	if ( '' !== $draft_activity_meta_key ) {
-		delete_user_meta( bp_loggedin_user_id(), $draft_activity_meta_key );
+		bb_draft_dispose( bp_loggedin_user_id(), $draft_activity_meta_key );
 	}
 
 	$activity_args = array(

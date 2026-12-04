@@ -1565,4 +1565,185 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 
 		bb_draft_release_lock( $key, is_multisite() );
 	}
+
+	/**
+	 * Create an attachment owned by $user_id carrying the draft mark.
+	 *
+	 * @param int $user_id Owner.
+	 * @return int Attachment ID.
+	 */
+	protected function make_draft_marked_attachment( $user_id ) {
+		$attachment_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'attachment',
+				'post_author' => $user_id,
+				'post_status' => 'inherit',
+			)
+		);
+
+		update_post_meta( $attachment_id, 'bp_media_upload', 1 );
+		update_post_meta( $attachment_id, 'bb_media_draft', '1' );
+
+		return $attachment_id;
+	}
+
+	/**
+	 * Store an activity draft revision that references attachments.
+	 *
+	 * @param int    $user_id  Member.
+	 * @param string $meta_key Draft key.
+	 * @param int[]  $ids      Attachment IDs.
+	 */
+	protected function store_media_draft( $user_id, $meta_key, $ids ) {
+		bp_update_user_meta(
+			$user_id,
+			$meta_key,
+			array(
+				'data_key'   => $meta_key,
+				'object'     => 'user',
+				'_draft_rev' => 'revAAAAAAAA',
+				'data'       => array(
+					'content' => 'draft text',
+					'media'   => array_map(
+						function ( $id ) {
+							return array( 'id' => $id );
+						},
+						$ids
+					),
+				),
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $user_id );
+	}
+
+	/**
+	 * Publishing removes the draft under the filtered meta key the writers use.
+	 */
+	public function test_publish_removes_the_draft_under_a_filtered_meta_key() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$prefix  = function ( $key ) {
+			return 'site2_' . $key;
+		};
+
+		add_filter( 'bp_get_user_meta_key', $prefix );
+
+		$this->save_rev_draft( $user_id, 'draft text', 'revAAAAAAAA' );
+		$premise = metadata_exists( 'user', $user_id, 'site2_draft_user' );
+
+		$response = $this->publish_update(
+			$user_id,
+			array(
+				'object'        => 'user',
+				'bb_draft_key'  => 'draft_user',
+				'bb_draft_base' => 'revAAAAAAAA',
+			)
+		);
+
+		remove_filter( 'bp_get_user_meta_key', $prefix );
+
+		$this->assertTrue( $premise, 'Premise: the draft is stored under the filtered key.' );
+		$this->assertTrue( $response['success'] );
+		$this->assertFalse( metadata_exists( 'user', $user_id, 'site2_draft_user' ), 'The posted draft does not come back.' );
+	}
+
+	/**
+	 * Publishing drops the draft mark of the draft's files, except a file
+	 * another stored draft still references.
+	 */
+	public function test_publish_releases_draft_marks_except_shared_files() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$posted  = $this->make_draft_marked_attachment( $user_id );
+		$shared  = $this->make_draft_marked_attachment( $user_id );
+
+		$this->store_media_draft( $user_id, 'draft_user', array( $posted, $shared ) );
+		$this->store_media_draft( $user_id, 'draft_group_5', array( $shared ) );
+
+		$response = $this->publish_update(
+			$user_id,
+			array(
+				'object'        => 'user',
+				'bb_draft_key'  => 'draft_user',
+				'bb_draft_base' => 'revAAAAAAAA',
+			)
+		);
+
+		$this->assertTrue( $response['success'] );
+		$this->assertFalse( metadata_exists( 'user', $user_id, 'draft_user' ) );
+		$this->assertSame( '', get_post_meta( $posted, 'bb_media_draft', true ), 'The posted draft\'s file is no longer marked as a draft file.' );
+		$this->assertSame( '1', get_post_meta( $shared, 'bb_media_draft', true ), 'A file the group draft still uses keeps its mark.' );
+	}
+
+	/**
+	 * A publish that keeps the draft (the composer never showed it) leaves the
+	 * draft marks alone.
+	 */
+	public function test_publish_that_keeps_the_draft_keeps_its_marks() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$file    = $this->make_draft_marked_attachment( $user_id );
+
+		$this->store_media_draft( $user_id, 'draft_user', array( $file ) );
+
+		$response = $this->publish_update(
+			$user_id,
+			array(
+				'object'        => 'user',
+				'bb_draft_key'  => 'draft_user',
+				'bb_draft_base' => 'none',
+			)
+		);
+
+		$this->assertTrue( $response['data']['draft_kept'] );
+		$this->assertSame( '1', get_post_meta( $file, 'bb_media_draft', true ) );
+	}
+
+	/**
+	 * Publishing a topic or reply drops the draft marks of that entry's files,
+	 * keeping those a remaining entry still references.
+	 */
+	public function test_forum_publish_releases_the_published_entry_marks() {
+		if ( ! function_exists( 'bb_forums_delete_published_draft_key' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$posted  = $this->make_draft_marked_attachment( $user_id );
+		$shared  = $this->make_draft_marked_attachment( $user_id );
+		$entry   = function ( $key, $ids ) {
+			return array(
+				'data_key'   => $key,
+				'_draft_rev' => 'revAAAAAAAA',
+				'data'       => array(
+					'bbp_reply_content' => 'text',
+					'bbp_media'         => wp_json_encode(
+						array_map(
+							function ( $id ) {
+								return array( 'id' => $id );
+							},
+							$ids
+						)
+					),
+				),
+			);
+		};
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			wp_slash(
+				array(
+					'draft_reply_5' => $entry( 'draft_reply_5', array( $posted, $shared ) ),
+					'draft_reply_6' => $entry( 'draft_reply_6', array( $shared ) ),
+				)
+			)
+		);
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		$_POST = array( 'bb_draft_base' => 'revAAAAAAAA' );
+		bb_forums_delete_published_draft_key( $user_id, 'draft_reply_5' );
+
+		$row = bp_get_user_meta( $user_id, 'bb_user_topic_reply_draft', true );
+		$this->assertArrayNotHasKey( 'draft_reply_5', $row );
+		$this->assertSame( '', get_post_meta( $posted, 'bb_media_draft', true ), 'The posted reply\'s file is no longer marked.' );
+		$this->assertSame( '1', get_post_meta( $shared, 'bb_media_draft', true ), 'A file the other reply draft still uses keeps its mark.' );
+	}
 }
