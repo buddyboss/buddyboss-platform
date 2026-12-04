@@ -1446,11 +1446,12 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	/**
 	 * Make a draft-stamped, unsaved attachment with a back-dated post date.
 	 *
-	 * @param int $owner_id Attachment author.
-	 * @param int $days_old How many days back to date it.
+	 * @param int    $owner_id   Attachment author.
+	 * @param int    $days_old   How many days back to date it.
+	 * @param string $saved_meta Saved-flag meta key: bp_media_saved, bp_document_saved or bp_video_saved.
 	 * @return int Attachment ID.
 	 */
-	protected function make_stamped_unsaved_attachment( $owner_id, $days_old = 40 ) {
+	protected function make_stamped_unsaved_attachment( $owner_id, $days_old = 40, $saved_meta = 'bp_media_saved' ) {
 		$id = self::factory()->post->create(
 			array(
 				'post_type'   => 'attachment',
@@ -1460,7 +1461,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 				'post_date'     => gmdate( 'Y-m-d H:i:s', time() - ( $days_old * DAY_IN_SECONDS ) ),
 			)
 		);
-		update_post_meta( $id, 'bp_media_saved', '0' );
+		update_post_meta( $id, $saved_meta, '0' );
 		update_post_meta( $id, 'bb_media_draft', 1 );
 
 		$this->assertNotWPError( $id, 'Fixture: the factory must return an ID, not a WP_Error.' );
@@ -4113,6 +4114,8 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		delete_site_transient( 'bb_draft_reference_scan_lock' );
 		delete_site_transient( 'bb_draft_reference_scan_active' );
 		delete_site_option( 'bb_draft_pending_reference_ids' );
+		delete_site_option( 'bb_draft_pending_reference_incomplete' );
+		wp_clear_scheduled_hook( 'bb_draft_stamp_release_retry' );
 
 		$scheduled = wp_next_scheduled( 'bb_draft_oneshot' );
 		if ( $scheduled ) {
@@ -11772,5 +11775,461 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		$this->assertContains( 'expiry', $result['incomplete'] );
 		$this->assertStringContainsString( 'Healing pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
 		$this->assertStringContainsString( 'Expiry pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
+	}
+
+	/**
+	 * Run the orphan-stamp sweep with one-day retention.
+	 *
+	 * @return array Sweep result.
+	 */
+	protected function run_stamp_sweep_one_day() {
+		add_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+		$result = bb_drafts_release_orphaned_draft_stamps( 0 );
+		remove_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+
+		return $result;
+	}
+
+	/**
+	 * D11 (M13): when another blog holds the network reference-scan lock the
+	 * sweep abstains with 'scan_locked', releases nothing, gives its own lock
+	 * back and queues a retry.
+	 */
+	public function test_stamp_sweep_abstains_when_another_blog_holds_the_network_scan_lock() {
+		$this->isolate_draft_maintenance();
+		$orphan = $this->make_stamped_unsaved_attachment( self::factory()->user->create() );
+		set_site_transient( 'bb_draft_reference_scan_lock', 1, 30 * MINUTE_IN_SECONDS );
+
+		$result = $this->run_stamp_sweep_one_day();
+
+		$this->assertTrue( $result['abstained'] );
+		$this->assertSame( 'scan_locked', $result['reason'] );
+		$this->assertSame( 0, $result['released'] );
+		$this->assertSame( '1', (string) get_post_meta( $orphan, 'bb_media_draft', true ), 'Nothing is released without the scan.' );
+		$this->assertFalse( get_transient( 'bb_draft_stamp_sweep_lock' ), 'The sweep lock is given back.' );
+		$this->assertNotFalse( wp_next_scheduled( 'bb_draft_stamp_release_retry' ), 'A retry is queued.' );
+
+		$this->isolate_draft_maintenance();
+	}
+
+	/**
+	 * Cases for the abstention test below.
+	 *
+	 * @return array
+	 */
+	public function data_stamp_sweep_abstentions() {
+		return array(
+			'scan incomplete'  => array( 'scan_incomplete' ),
+			'scan window lost' => array( 'scan_window_lost' ),
+			'ledger overflow'  => array( 'ledger_overflow' ),
+		);
+	}
+
+	/**
+	 * D11 (M1b-d, M2): every abstention after the scan started gives the
+	 * network scan lock back and reports its own reason, and none releases a
+	 * stamp. A lost window leaves the other run's window alone.
+	 *
+	 * @dataProvider data_stamp_sweep_abstentions
+	 *
+	 * @param string $reason Abstention to trigger.
+	 */
+	public function test_stamp_sweep_releases_the_scan_lock_on_every_abstention( $reason ) {
+		$this->isolate_draft_maintenance();
+		$orphan = $this->make_stamped_unsaved_attachment( self::factory()->user->create() );
+
+		$trigger = null;
+		if ( 'scan_incomplete' === $reason ) {
+			// A user meta key filter the scan cannot invert declines the batch.
+			add_filter( 'bp_get_user_meta_key', array( $this, 'filter_non_invertible_meta_key' ), 99 );
+		} elseif ( 'scan_window_lost' === $reason ) {
+			// Another run replaces the window token while this scan runs.
+			$trigger = function ( $size ) {
+				set_site_transient( 'bb_draft_reference_scan_active', 'someone-else', 30 * MINUTE_IN_SECONDS );
+				return $size;
+			};
+		} else {
+			// More saves arrive during the scan than the ledger holds.
+			add_filter( 'bb_draft_pending_reference_cap', array( $this, 'return_one' ) );
+			$trigger = function ( $size ) {
+				bb_draft_record_pending_reference_ids( array( 901, 902 ) );
+				return $size;
+			};
+		}
+		if ( $trigger ) {
+			add_filter( 'bb_draft_reference_scan_batch_size', $trigger );
+		}
+
+		$result = $this->run_stamp_sweep_one_day();
+
+		remove_filter( 'bp_get_user_meta_key', array( $this, 'filter_non_invertible_meta_key' ), 99 );
+		remove_filter( 'bb_draft_pending_reference_cap', array( $this, 'return_one' ) );
+		if ( $trigger ) {
+			remove_filter( 'bb_draft_reference_scan_batch_size', $trigger );
+		}
+		$token     = bb_draft_reference_scan_token();
+		$scan_lock = get_site_transient( 'bb_draft_reference_scan_lock' );
+		$this->isolate_draft_maintenance();
+
+		$this->assertTrue( $result['abstained'] );
+		$this->assertSame( $reason, $result['reason'] );
+		$this->assertFalse( $scan_lock, 'The network scan lock is given back.' );
+		$this->assertSame( '1', (string) get_post_meta( $orphan, 'bb_media_draft', true ), 'Nothing is released on an abstention.' );
+		$this->assertSame( 'scan_window_lost' === $reason ? 'someone-else' : '', $token, 'Only this run\'s own window is closed.' );
+	}
+
+	/**
+	 * Return 1.
+	 *
+	 * @return int
+	 */
+	public function return_one() {
+		return 1;
+	}
+
+	/**
+	 * D11 (M2, M2b, M2c): refresh extends only the window it was given and
+	 * never brings back a window another run replaced.
+	 */
+	public function test_reference_scan_refresh_extends_only_its_own_window() {
+		$this->isolate_draft_maintenance();
+		$token = bb_draft_reference_scan_begin();
+
+		$this->assertTrue( bb_draft_reference_scan_refresh( $token ) );
+		$this->assertFalse( bb_draft_reference_scan_refresh( '' ) );
+
+		set_site_transient( 'bb_draft_reference_scan_active', 'other', 30 * MINUTE_IN_SECONDS );
+
+		$this->assertFalse( bb_draft_reference_scan_refresh( $token ) );
+		$this->assertSame( 'other', bb_draft_reference_scan_token(), 'The other run\'s window is not overwritten.' );
+
+		$this->isolate_draft_maintenance();
+	}
+
+	/**
+	 * D11 (M4b): the expiry sweep yields to the shared maintenance lock even
+	 * when neither of the older locks is held.
+	 */
+	public function test_expiry_sweep_yields_to_the_maintenance_lock_alone() {
+		$this->isolate_draft_maintenance();
+		$user_id = self::factory()->user->create();
+		bp_update_user_meta( $user_id, 'draft_user', array( 'data_key' => 'draft_user', '_draft_saved_at' => time() - 10 * DAY_IN_SECONDS, 'data' => array( 'content' => 'old' ) ) );
+		set_site_transient( 'bb_draft_maintenance_lock', 1, 5 * MINUTE_IN_SECONDS );
+
+		add_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+		$result = bb_drafts_delete_expired( 0 );
+		remove_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+
+		$kept = metadata_exists( 'user', $user_id, 'draft_user' );
+		$this->isolate_draft_maintenance();
+
+		$this->assertTrue( ! empty( $result['locked'] ), 'The pass reports the lock.' );
+		$this->assertTrue( $kept, 'The expired draft is left for the run holding the lock.' );
+	}
+
+	/**
+	 * D11 (M4c): the one-shot healing pass yields to the maintenance lock alone.
+	 */
+	public function test_oneshot_yields_to_the_maintenance_lock_alone() {
+		$this->isolate_draft_maintenance();
+		$user_id = self::factory()->user->create();
+		update_user_meta( $user_id, 'draft_user', array( 'data_key' => 'draft_user', 'data' => array( 'content' => str_repeat( 'x', 2 * (int) bb_draft_max_size() ) ) ) );
+		set_site_transient( 'bb_draft_maintenance_lock', 1, 5 * MINUTE_IN_SECONDS );
+
+		$result = bb_drafts_oneshot_batch( 0 );
+
+		$stored = get_user_meta( $user_id, 'draft_user', true );
+		$this->isolate_draft_maintenance();
+
+		$this->assertTrue( ! empty( $result['locked'] ), 'The pass reports the lock.' );
+		$this->assertSame( 2 * (int) bb_draft_max_size(), strlen( $stored['data']['content'] ), 'The oversized row is left for the run holding the lock.' );
+	}
+
+	/**
+	 * Count sets of the maintenance lock.
+	 *
+	 * @param mixed $value Value.
+	 * @return mixed
+	 */
+	public function count_maintenance_lock_set( $value ) {
+		++$this->maintenance_lock_sets;
+
+		return $value;
+	}
+
+	/**
+	 * Sets of the maintenance lock seen by count_maintenance_lock_set().
+	 *
+	 * @var int
+	 */
+	protected $maintenance_lock_sets = 0;
+
+	/**
+	 * Store more draft rows than one scan window (200) holds.
+	 */
+	protected function make_two_windows_of_drafts() {
+		for ( $i = 1; $i <= 250; $i++ ) {
+			bp_update_user_meta(
+				self::factory()->user->create(),
+				'draft_group_' . $i,
+				array( 'data_key' => 'draft_group_' . $i, '_draft_saved_at' => time(), 'data' => array( 'content' => 'x' ) )
+			);
+		}
+	}
+
+	/**
+	 * D11 (M5a): the expiry drain renews the maintenance lock each window.
+	 */
+	public function test_expiry_drain_refreshes_the_maintenance_lock_each_window() {
+		$this->isolate_draft_maintenance();
+		$this->make_two_windows_of_drafts();
+		$this->maintenance_lock_sets = 0;
+
+		add_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+		bb_drafts_delete_expired( 0 );
+		remove_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+
+		$this->isolate_draft_maintenance();
+
+		$this->assertGreaterThanOrEqual( 2, $this->maintenance_lock_sets, 'Set at the top and again inside the window loop.' );
+	}
+
+	/**
+	 * D11 (M5b): the one-shot drain renews the maintenance lock each window.
+	 */
+	public function test_oneshot_drain_refreshes_the_maintenance_lock_each_window() {
+		$this->isolate_draft_maintenance();
+		$this->make_two_windows_of_drafts();
+		$this->maintenance_lock_sets = 0;
+
+		add_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+		bb_drafts_oneshot_batch( 0 );
+		remove_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+
+		$this->isolate_draft_maintenance();
+
+		$this->assertGreaterThanOrEqual( 2, $this->maintenance_lock_sets, 'Set at the top and again inside the window loop.' );
+	}
+
+	/**
+	 * Saved-flag keys the sweep pairs with bb_media_draft.
+	 *
+	 * @return array
+	 */
+	public function data_media_saved_keys() {
+		return array(
+			'photo'    => array( 'bp_media_saved', 'media' ),
+			'document' => array( 'bp_document_saved', 'document' ),
+			'video'    => array( 'bp_video_saved', 'video' ),
+		);
+	}
+
+	/**
+	 * D11 (M6): the sweep releases stale stamps on documents and videos, not
+	 * only photos, and keeps the stamp of a file a stored draft still holds.
+	 *
+	 * @dataProvider data_media_saved_keys
+	 *
+	 * @param string $saved_meta Saved-flag meta key.
+	 * @param string $draft_type Draft data key that references the file.
+	 */
+	public function test_stamp_sweep_releases_orphaned_stamps_of_every_media_type( $saved_meta, $draft_type ) {
+		$this->isolate_draft_maintenance();
+		$user_id = self::factory()->user->create();
+		$orphan  = $this->make_stamped_unsaved_attachment( $user_id, 40, $saved_meta );
+		$held    = $this->make_stamped_unsaved_attachment( $user_id, 40, $saved_meta );
+		bp_update_user_meta( $user_id, 'draft_user', array( 'data_key' => 'draft_user', '_draft_saved_at' => time(), 'data' => array( $draft_type => array( array( 'id' => $held ) ) ) ) );
+
+		$result = $this->run_stamp_sweep_one_day();
+
+		$this->isolate_draft_maintenance();
+
+		$this->assertGreaterThanOrEqual( 1, $result['released'] );
+		$this->assertSame( '', (string) get_post_meta( $orphan, 'bb_media_draft', true ), 'The unreferenced stamp is released.' );
+		$this->assertSame( '1', (string) get_post_meta( $held, 'bb_media_draft', true ), 'A file a stored draft holds keeps its stamp.' );
+	}
+
+	/**
+	 * D11: a feature-image marker is only read against the feature-image
+	 * saved flag, never against another type's.
+	 */
+	public function test_stamp_sweep_never_reads_a_marker_against_another_types_saved_flag() {
+		$this->isolate_draft_maintenance();
+		$id = self::factory()->post->create(
+			array(
+				'post_type'     => 'attachment',
+				'post_status'   => 'inherit',
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - 40 * DAY_IN_SECONDS ),
+				'post_date'     => gmdate( 'Y-m-d H:i:s', time() - 40 * DAY_IN_SECONDS ),
+			)
+		);
+		update_post_meta( $id, 'bp_document_saved', '0' );
+		update_post_meta( $id, 'bb_activity_post_feature_image_draft', '1' );
+
+		$this->run_stamp_sweep_one_day();
+		$this->isolate_draft_maintenance();
+
+		$this->assertSame( '1', (string) get_post_meta( $id, 'bb_activity_post_feature_image_draft', true ) );
+	}
+
+	/**
+	 * Filter the user meta budget for the budget tests below.
+	 *
+	 * @var int
+	 */
+	protected $meta_budget = 0;
+
+	/**
+	 * Return $this->meta_budget.
+	 *
+	 * @return int
+	 */
+	public function filter_meta_budget() {
+		return $this->meta_budget;
+	}
+
+	/**
+	 * Bytes of a user's meta that are not drafts.
+	 *
+	 * @param int $user_id User ID.
+	 * @return int
+	 */
+	protected function non_draft_meta_bytes( $user_id ) {
+		bb_draft_flush_user_meta_sizes( $user_id );
+		$sizes = bb_draft_get_user_meta_sizes( $user_id );
+
+		return (int) $sizes['total'] - (int) array_sum( $sizes['drafts'] );
+	}
+
+	/**
+	 * D11 (M7c): a save that does not fit next to the member's other meta is
+	 * refused as 'meta_budget'.
+	 */
+	public function test_meta_budget_refusal_reports_meta_budget() {
+		$user_id = self::factory()->user->create();
+		bp_update_user_meta( $user_id, 'unrelated_heavy_meta', str_repeat( 'x', 2000 ) );
+		$this->meta_budget = 1000;
+
+		add_filter( 'bb_draft_user_meta_budget', array( $this, 'filter_meta_budget' ) );
+		$result = bb_draft_enforce_user_budget( $user_id, 'draft_user', 500 );
+		remove_filter( 'bb_draft_user_meta_budget', array( $this, 'filter_meta_budget' ) );
+
+		$this->assertFalse( $result['allowed'] );
+		$this->assertSame( 'meta_budget', $result['reason'] );
+	}
+
+	/**
+	 * D11 (M7, M7b): when the member's other meta is small, a save over the
+	 * draft headroom evicts the oldest draft instead of being refused.
+	 */
+	public function test_meta_budget_evicts_drafts_down_to_the_headroom() {
+		$user_id = self::factory()->user->create();
+		bp_update_user_meta( $user_id, 'draft_group_1', array( 'data_key' => 'draft_group_1', '_draft_saved_at' => time() - HOUR_IN_SECONDS, 'data' => array( 'content' => str_repeat( 'y', 600 ) ) ) );
+		$this->meta_budget = $this->non_draft_meta_bytes( $user_id ) + 1000;
+
+		add_filter( 'bb_draft_user_meta_budget', array( $this, 'filter_meta_budget' ) );
+		$result = bb_draft_enforce_user_budget( $user_id, 'draft_user', 500 );
+		remove_filter( 'bb_draft_user_meta_budget', array( $this, 'filter_meta_budget' ) );
+
+		$this->assertTrue( $result['allowed'], 'Room is made by evicting the older draft, not by refusing.' );
+		$this->assertSame( array( 'draft_group_1' ), $result['evicted'], 'Drafts are held to the headroom left by the other meta.' );
+	}
+
+	/**
+	 * D11 (M8): a non-base64 data: URI is stripped by the activity save
+	 * handler too, through the slash round-trip.
+	 */
+	public function test_activity_draft_save_strips_a_non_base64_data_uri_through_the_handler() {
+		$user_id = self::factory()->user->create();
+		$this->set_current_user( $user_id );
+
+		$rejections = array();
+		$on_reject  = function ( $rejected_user_id, $data_key, $size, $reason ) use ( &$rejections ) {
+			$rejections[] = $reason;
+		};
+		add_action( 'bb_draft_cap_rejected', $on_reject, 10, 4 );
+
+		$this->drive_activity_draft_save(
+			'draft_user',
+			array(
+				'content' => '<p>before</p><img src="data:image/svg+xml,' . str_repeat( 'A', 2 * (int) bb_draft_max_size() ) . '"><p>after</p>',
+			)
+		);
+
+		remove_action( 'bb_draft_cap_rejected', $on_reject, 10 );
+
+		$stored = bp_get_user_meta( $user_id, 'draft_user', true );
+
+		$this->assertSame( array(), $rejections );
+		$this->assertIsArray( $stored );
+		$this->assertStringContainsString( 'before', $stored['data']['content'] );
+		$this->assertStringContainsString( 'after', $stored['data']['content'] );
+		$this->assertStringNotContainsString( 'data:', $stored['data']['content'] );
+	}
+
+	/**
+	 * A forum draft row with two inner drafts, each holding its own stamped
+	 * file, plus a draft_group_1 row holding a third.
+	 *
+	 * @param int $user_id Owner.
+	 * @return int[] Attachment IDs: forum A, forum B, group C.
+	 */
+	protected function make_forum_row_and_group_draft( $user_id ) {
+		$a = $this->make_stamped_unsaved_attachment( $user_id, 1 );
+		$b = $this->make_stamped_unsaved_attachment( $user_id, 1 );
+		$c = $this->make_stamped_unsaved_attachment( $user_id, 1 );
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			array(
+				'draft_topic'   => array( 'data' => array( 'bbp_topic_content' => 'one', 'bbp_media' => wp_json_encode( array( array( 'id' => $a ) ) ) ) ),
+				'draft_reply_5' => array( 'data' => array( 'bbp_reply_content' => 'two', 'bbp_media' => wp_json_encode( array( array( 'id' => $b ) ) ) ) ),
+			)
+		);
+		bp_update_user_meta( $user_id, 'draft_group_1', array( 'data_key' => 'draft_group_1', 'data' => array( 'media' => array( array( 'id' => $c ) ) ) ) );
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		return array( $a, $b, $c );
+	}
+
+	/**
+	 * D11 (M9, M10): disposing a whole forum row releases the stamps of its
+	 * own inner drafts; only other rows can keep a file.
+	 */
+	public function test_dispose_whole_forum_row_releases_its_own_inner_stamps() {
+		$user_id = self::factory()->user->create();
+		list( $a, $b, $c ) = $this->make_forum_row_and_group_draft( $user_id );
+
+		bb_draft_dispose( $user_id, 'bb_user_topic_reply_draft' );
+
+		$this->assertSame( '', (string) get_post_meta( $a, 'bb_media_draft', true ) );
+		$this->assertSame( '', (string) get_post_meta( $b, 'bb_media_draft', true ) );
+		$this->assertSame( '1', (string) get_post_meta( $c, 'bb_media_draft', true ), 'Another row\'s file keeps its stamp.' );
+	}
+
+	/**
+	 * D11 (M9, M9b): the whole-row collector leaves the excluded forum row
+	 * out entirely.
+	 */
+	public function test_collect_other_row_referenced_ids_excludes_the_whole_forum_row() {
+		$user_id = self::factory()->user->create();
+		list( , , $c ) = $this->make_forum_row_and_group_draft( $user_id );
+
+		$this->assertSame( array( $c ), array_values( array_map( 'intval', bb_draft_collect_other_row_referenced_ids( $user_id, 'bb_user_topic_reply_draft' ) ) ) );
+	}
+
+	/**
+	 * Contract the whole-row delegate relies on: an empty inner key excludes
+	 * nothing inside the forum row; only null excludes the whole row.
+	 */
+	public function test_collect_other_referenced_ids_with_an_empty_inner_key_keeps_the_forum_row() {
+		$user_id = self::factory()->user->create();
+		list( $a, $b, $c ) = $this->make_forum_row_and_group_draft( $user_id );
+
+		$ids = array_map( 'intval', bb_draft_collect_other_referenced_ids( $user_id, 'bb_user_topic_reply_draft', '' ) );
+		sort( $ids );
+
+		$this->assertSame( array( $a, $b, $c ), $ids );
 	}
 }
