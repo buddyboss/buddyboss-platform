@@ -19,6 +19,15 @@ defined( 'ABSPATH' ) || exit;
 #[\AllowDynamicProperties]
 class BP_Activity_Activity {
 
+	/**
+	 * Spam comment IDs keyed by parent activity ID, kept for the request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @var array
+	 */
+	private static $spam_comment_ids = array();
+
 	/** Properties ************************************************************/
 
 	/**
@@ -366,6 +375,11 @@ class BP_Activity_Activity {
 		}
 
 		bb_activity_update_date_updated_and_clear_cache( $this, $this->date_updated );
+
+		// A saved comment may have changed its spam status, so drop the list kept for its activity.
+		if ( 'activity_comment' === $this->type ) {
+			unset( self::$spam_comment_ids[ (int) $this->item_id ] );
+		}
 
 		/**
 		 * Fires after an activity item has been saved to the database.
@@ -1644,6 +1658,11 @@ class BP_Activity_Activity {
 	public static function append_comments( $activities, $spam = 'ham_only', $exclude_childrens = false, $args = array() ) {
 		$activity_comments = array();
 
+		// Load every activity's spam comment IDs at once rather than one query per activity.
+		if ( 'ham_only' === $spam ) {
+			self::prime_spam_comment_ids( wp_list_pluck( (array) $activities, 'id' ) );
+		}
+
 		// Now fetch the activity comments and parse them into the correct position in the activities array.
 		foreach ( (array) $activities as $activity ) {
 			$top_level_parent_id                = 'activity_comment' == $activity->type ? $activity->item_id : 0;
@@ -1943,6 +1962,12 @@ class BP_Activity_Activity {
 				$descendants    = self::append_user_fullnames( $descendants );
 			}
 
+			// The child count below looks up spam comment IDs per comment; load them all at once.
+			$count_children = true === $exclude_childrens || ( bb_is_rest() && ! isset( $_GET['apply_limit'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( $count_children && 'ham_only' === $spam && ! empty( $descendants ) ) {
+				self::prime_spam_comment_ids( wp_list_pluck( (array) $descendants, 'id' ) );
+			}
+
 			$ref = array();
 			// Loop descendants and build an assoc array.
 			foreach ( (array) $descendants as $d ) {
@@ -1959,12 +1984,7 @@ class BP_Activity_Activity {
 					$ref[ $d->id ]      =& $comments[ $d->id ];
 				}
 
-				if (
-					true === $exclude_childrens ||
-					(
-						bb_is_rest() && ! isset( $_GET['apply_limit'] )
-					)
-				) {
+				if ( $count_children ) {
 					$comments_count = self::bb_get_all_activity_comment_children_count(
 						array(
 							'spam'     => $spam,
@@ -2694,22 +2714,48 @@ class BP_Activity_Activity {
 	 * @return array Array of spam comment IDs.
 	 */
 	private static function get_spam_comment_ids( $activity_id ) {
-		static $cache = array();
+		$activity_id = absint( $activity_id );
 
-		$activity_id = (int) $activity_id;
-
-		if ( ! isset( $cache[ $activity_id ] ) ) {
-			global $wpdb;
-			$bp = buddypress();
-
-			$cache[ $activity_id ] = $wpdb->get_col(
-				$wpdb->prepare(
-					"SELECT id FROM {$bp->activity->table_name} WHERE type = 'activity_comment' AND item_id = %d AND is_spam = 1",
-					$activity_id
-				)
-			);
+		if ( ! isset( self::$spam_comment_ids[ $activity_id ] ) ) {
+			self::prime_spam_comment_ids( array( $activity_id ) );
 		}
 
-		return $cache[ $activity_id ];
+		return self::$spam_comment_ids[ $activity_id ];
+	}
+
+	/**
+	 * Load the spam comment IDs of several activities in a single query.
+	 *
+	 * Called before a feed's comments are appended so each activity does not
+	 * run its own lookup.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $activity_ids Activity IDs to load spam comment IDs for.
+	 *
+	 * @return void
+	 */
+	private static function prime_spam_comment_ids( $activity_ids ) {
+		global $wpdb;
+
+		$activity_ids = array_diff( wp_parse_id_list( $activity_ids ), array_keys( self::$spam_comment_ids ) );
+
+		if ( empty( $activity_ids ) ) {
+			return;
+		}
+
+		$bp           = buddypress();
+		$placeholders = implode( ',', array_fill( 0, count( $activity_ids ), '%d' ) );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name and generated %d placeholders only; result is kept for the request.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_id FROM {$bp->activity->table_name} WHERE type = 'activity_comment' AND item_id IN ({$placeholders}) AND is_spam = 1", $activity_ids ) );
+
+		foreach ( $activity_ids as $activity_id ) {
+			self::$spam_comment_ids[ $activity_id ] = array();
+		}
+
+		foreach ( $rows as $row ) {
+			self::$spam_comment_ids[ (int) $row->item_id ][] = $row->id;
+		}
 	}
 }
