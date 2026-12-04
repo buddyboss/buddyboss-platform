@@ -92,81 +92,10 @@ function bboss_members_register_member_directory_panel_fields() {
 		)
 	);
 
-	// FIELD: Elements (Pro only, toggle_list).
-	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
-	// When Pro is active, Pro's enrichment filter overrides options with dynamic bp-hide states.
-	bboss_register_feature_field(
-		'members',
-		'member_directory',
-		'member_directory',
-		array(
-			'name'              => 'bb-member-directory-elements',
-			'label'             => __( 'Elements', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle_list',
-			'description'       => __( 'Select which elements to show in your member directories.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => array(),
-			'sanitize_callback' => 'bboss_members_sanitize_toggle_list',
-			'options'           => array(
-				array(
-					'label' => __( 'Online Status', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'online-status',
-				),
-				array(
-					'label' => __( 'Profile Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'profile-type',
-				),
-				array(
-					'label' => __( 'Followers', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'followers',
-				),
-				array(
-					'label' => __( 'Last Active', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'last-active',
-				),
-				array(
-					'label' => __( 'Joined Date', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'joined-date',
-				),
-			),
-			'pro_only'          => true,
-			'order'             => 30,
-		)
-	);
 
-	// FIELD: Profile Actions (Pro only, toggle_list).
-	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
-	// When Pro is active, Pro's enrichment filter overrides options with dynamic bp-hide states.
-	bboss_register_feature_field(
-		'members',
-		'member_directory',
-		'member_directory',
-		array(
-			'name'              => 'bb-member-profile-actions',
-			'label'             => __( 'Profile Actions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle_list',
-			'description'       => __( 'Select which profile actions to enable in your member directories.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => array(),
-			'sanitize_callback' => 'bboss_members_sanitize_toggle_list',
-			'options'           => array(
-				array(
-					'label' => __( 'Follow', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'follow',
-				),
-				array(
-					'label' => __( 'Connect', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'connect',
-				),
-				array(
-					'label' => __( 'Send Message', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'value' => 'message',
-				),
-			),
-			'pro_only'          => true,
-			'order'             => 40,
-		)
-	);
-
-	// FIELD: Primary Action (Pro only, select).
+	// FIELD: Primary Action (select). Pro only where the fenced flag below is present.
+	// Builds without that flag (the wordpress.org edition) register a normal, saveable
+	// field: its name is the option bb_get_member_directory_primary_action() reads.
 	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
 	// When Pro is active, Pro's enrichment filter overrides options with dynamic values.
 	bboss_register_feature_field(
@@ -198,7 +127,6 @@ function bboss_members_register_member_directory_panel_fields() {
 					'value' => 'message',
 				),
 			),
-			'pro_only'          => true,
 			'order'             => 50,
 		)
 	);

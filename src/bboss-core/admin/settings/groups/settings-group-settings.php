@@ -37,6 +37,9 @@ function bboss_groups_register_settings_panel_fields() {
 	// `invert_value`: Legacy DB stores 1 = restricted. Toggle shows "Enable", so invert for display.
 	// Raw DB value preserved for backward compatibility with `bp_restrict_group_creation()`.
 	// Round-trip: toggle ON (Enable) → DB stores 0; toggle OFF (Disable) → DB stores 1.
+	//
+	// Builds without the Access Controls panel (the wordpress.org edition) keep the help text without the link to it.
+	$bb_group_creation_help_text = __( 'Administrators can always create groups, regardless of this setting.', 'buddyboss-community-social-network-groups-forums-messaging' );
 	bboss_register_feature_field(
 		'groups',
 		'group_settings',
@@ -46,11 +49,7 @@ function bboss_groups_register_settings_panel_fields() {
 			'label'             => __( 'Group Creation', 'buddyboss-community-social-network-groups-forums-messaging' ),
 			'type'              => 'toggle',
 			'description'       => __( 'Enable social group creation by all members', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => sprintf(
-				/* translators: %s: Access Controls link. */
-				__( 'Administrators can always create groups, regardless of this setting. You can configure who can create groups in %s.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'<a href="' . esc_url( bboss_get_feature_settings_url( 'groups', 'access_controls' ) ) . '">' . __( 'Access Controls', 'buddyboss-community-social-network-groups-forums-messaging' ) . '</a>'
-			),
+			'help_text'         => $bb_group_creation_help_text,
 			'default'           => bboss_restrict_group_creation(),
 			'sanitize_callback' => 'absint',
 			'invert_value'      => true,
@@ -58,28 +57,6 @@ function bboss_groups_register_settings_panel_fields() {
 		)
 	);
 
-	// FIELD: Subscriptions (conditional on notifications + activity/forums). Group subscriptions
-	// ship with BuddyBoss Add-ons, which unlocks this field; without it the field shows an upgrade badge.
-	if ( bboss_is_active( 'notifications' ) && ( bboss_is_active( 'activity' ) || bboss_is_active( 'forums' ) ) ) {
-		bboss_register_feature_field(
-			'groups',
-			'group_settings',
-			'group_settings',
-			array(
-				'name'              => 'bb_enable_group_subscriptions',
-				'label'             => __( 'Subscriptions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'type'              => 'toggle',
-				'description'       => __( 'Allow members to subscribe to groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'help_text'         => __( 'When a member is subscribed to a group, they can receive notifications of new activity posts and discussions created in the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'default'           => (int) bboss_get_option( 'bb_enable_group_subscriptions', 1 ),
-				'sanitize_callback' => 'absint',
-				'order'             => 20,
-				'pro_only'          => true,
-				// The upgrade popup content comes from the remote field-upgrades catalog
-				// (bb-field-upgrades.json). See bb_admin_addon_upsell_field_names().
-			)
-		);
-	}
 
 	// FIELD: Group Messages (conditional on messages active).
 	// Note: Despite the option name "bp-disable-group-messages", the legacy UI treats

@@ -58,9 +58,7 @@ function bboss_admin_settings_register_groups_feature() {
 	require_once __DIR__ . '/settings/groups/legacy-meta-bridge.php';
 	require_once __DIR__ . '/settings/groups/settings-group-settings.php';
 	require_once __DIR__ . '/settings/groups/settings-group-images.php';
-	require_once __DIR__ . '/settings/groups/settings-group-headers.php';
 	require_once __DIR__ . '/settings/groups/settings-group-directory.php';
-	require_once __DIR__ . '/settings/groups/settings-access-control.php';
 	require_once __DIR__ . '/settings/groups/settings-group-navigation.php';
 	require_once __DIR__ . '/settings/groups/settings-group-types.php';
 
@@ -116,29 +114,6 @@ function bboss_admin_settings_register_groups_feature() {
 		)
 	);
 
-	// Side Panel 3: Group Headers.
-	bboss_register_side_panel(
-		'groups',
-		'group_headers',
-		array(
-			'title'      => __( 'Group Headers', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'       => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-arrows-out-simple',
-			),
-			'help_url'   => bboss_get_admin_url(
-				add_query_arg(
-					array(
-						'page'    => 'bp-help',
-						'article' => 125305,
-					),
-					'admin.php'
-				)
-			),
-			'order'      => 30,
-			'is_default' => false,
-		)
-	);
 
 	// Side Panel 4: Group Directory.
 	bboss_register_side_panel(
@@ -164,19 +139,6 @@ function bboss_admin_settings_register_groups_feature() {
 		)
 	);
 
-	// Side Panel 5: Access Controls.
-	bboss_register_side_panel(
-		'groups',
-		'access_controls',
-		array(
-			'title' => __( 'Access Controls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'  => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-lock-simple',
-			),
-			'order' => 50,
-		)
-	);
 
 	// Side Panel: All Groups (custom panel screen).
 	bboss_register_side_panel(
@@ -241,14 +203,10 @@ function bboss_admin_settings_register_groups_feature() {
 	// Panel 2: Group Images.
 	bboss_groups_register_images_panel_fields();
 
-	// Panel 3: Group Headers.
-	bboss_groups_register_headers_panel_fields();
 
 	// Panel 4: Group Directory.
 	bboss_groups_register_directory_panel_fields();
 
-	// Panel 5: Access Controls.
-	bboss_groups_register_access_control_fields();
 
 	// Panel 6: Group Navigation.
 	bboss_groups_register_navigation_panel_fields();

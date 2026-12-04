@@ -18,60 +18,6 @@ require_once __DIR__ . '/callbacks.php';
 // the AJAX actions exist even on requests where the panel itself is not built.
 require_once __DIR__ . '/member-blogs-addon.php';
 
-/**
- * Whether the active BuddyBoss Platform Pro is too old to power the blog
- * Bookmarking / Subscriptions features registered on this screen.
- *
- * Both toggles are provided by Pro's blog module, which ships in the version
- * returned by bboss_pro_blog_version(). When an older Pro is active it never
- * unlocks the fields, so they would sit as silent "UPGRADE LAUNCH" placeholders —
- * indistinguishable from Pro not being installed at all. This gate lets the
- * screen surface a version notice (and disable the toggles) so the admin knows
- * Pro simply needs updating.
- *
- * Returns false when Pro is not active: the fields then render as the normal
- * upsell, which is the correct state (there is nothing to "update").
- *
- * @since BuddyBoss 3.2.0
- *
- * @return bool True when Pro is active but older than the required version.
- */
-function bboss_blog_is_pro_outdated_for_settings() {
-	return function_exists( 'bb_platform_pro' )
-		&& function_exists( 'bboss_pro_blog_version' )
-		&& version_compare( bb_platform_pro()->version, bboss_pro_blog_version(), '<' );
-}
-
-/**
- * Build the "update Pro" version-compat notice field for the Blogs settings.
- *
- * Shared between the Post Settings panel (where the Bookmarking / Subscriptions
- * toggles live) and the Member Blogs panel so the same message appears on both
- * blogging sub-pages. Each caller passes a unique field name — the feature
- * registry enforces globally-unique field names — and its own display order.
- *
- * @since BuddyBoss 3.2.0
- *
- * @param string $name  Unique field name.
- * @param int    $order Display order within its section.
- *
- * @return array Field registration arguments.
- */
-function bboss_blog_get_version_compat_notice_field( $name, $order ) {
-	return array(
-		'name'              => $name,
-		'label'             => '',
-		'type'              => 'notice',
-		'notice_type'       => 'warning',
-		'description'       => sprintf(
-			/* translators: %s: required BuddyBoss Platform Pro version, e.g. 3.1.0. */
-			__( 'Blog Bookmarking and Subscriptions require BuddyBoss Platform Pro %s or later. Please update BuddyBoss Platform Pro to use these features.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			function_exists( 'bboss_pro_blog_version' ) ? bboss_pro_blog_version() : '3.1.0'
-		),
-		'sanitize_callback' => '__return_empty_string',
-		'order'             => $order,
-	);
-}
 
 /**
  * Register Blogs feature side panels, sections and fields.
@@ -97,72 +43,6 @@ function bboss_blogging_register_admin_settings() {
 		)
 	);
 
-	// Section: Post Settings.
-	//
-	// The two fields (Bookmarking, Subscriptions) are registered pro_only —
-	// their behaviour is provided by BuddyBoss Platform Pro's blog module.
-	// Without Pro they render as locked "UPGRADE LAUNCH" placeholders; Pro flips
-	// them live via the `bb_admin_settings_format_field_data` filter when the
-	// license is valid (see BB_Blog's settings enrichment).
-	bboss_register_feature_section(
-		'blogging',
-		'blog_settings',
-		'post_settings',
-		array(
-			'title'    => __( 'Post Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_url' => '648796',
-			'order'    => 10,
-		)
-	);
-
-	// When Pro is active but too old to power Bookmarking / Subscriptions, show a
-	// version notice above the two toggles and disable them. The blog module that
-	// unlocks these fields ships in bb_pro_blog_version(); an older Pro leaves
-	// them locked, so the notice explains that Pro needs updating.
-	$bb_blog_pro_outdated = bboss_blog_is_pro_outdated_for_settings();
-
-	if ( $bb_blog_pro_outdated ) {
-		bboss_register_feature_field(
-			'blogging',
-			'blog_settings',
-			'post_settings',
-			bboss_blog_get_version_compat_notice_field( 'bb_blog_version_compat_notice', 5 )
-		);
-	}
-
-	// Field: Bookmarking (Pro).
-	bboss_register_feature_field(
-		'blogging',
-		'blog_settings',
-		'post_settings',
-		array(
-			'name'        => 'bb_blog_enable_bookmarking',
-			'label'       => __( 'Bookmarking', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'        => 'toggle',
-			'description' => __( 'Allow users to bookmark blog posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'     => 0,
-			'pro_only'    => true,
-			'disabled'    => $bb_blog_pro_outdated,
-			'order'       => 10,
-		)
-	);
-
-	// Field: Subscriptions (Pro).
-	bboss_register_feature_field(
-		'blogging',
-		'blog_settings',
-		'post_settings',
-		array(
-			'name'        => 'bb_blog_enable_subscriptions',
-			'label'       => __( 'Subscriptions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'        => 'toggle',
-			'description' => __( 'Allow users to subscribe to blog post categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'     => 0,
-			'pro_only'    => true,
-			'disabled'    => $bb_blog_pro_outdated,
-			'order'       => 20,
-		)
-	);
 
 	// Section: Page Settings.
 	bboss_register_feature_section(
@@ -326,9 +206,6 @@ function bboss_blogging_register_admin_settings() {
 		// Builds without pricing links (the wordpress.org edition) leave the
 		// fallback URL empty, so the card renders no button.
 		$member_blogs_upgrade_url = '';
-		// @bbwt-com-start pro-field-upgrade-links
-		$member_blogs_upgrade_url = 'https://www.buddyboss.com/pricing/';
-		// @bbwt-com-end pro-field-upgrade-links
 		bboss_register_feature_field(
 			'blogging',
 			'member_blogs',

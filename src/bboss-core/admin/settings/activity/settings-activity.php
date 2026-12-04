@@ -79,22 +79,6 @@ function bboss_activity_register_settings_panel_fields( $edit_time_options = arr
 		)
 	);
 
-	// FIELD: Post Feature Image (Pro only).
-	bboss_register_feature_field(
-		'activity',
-		'activity_settings',
-		'activity_settings',
-		array(
-			'name'              => 'bb_enable_activity_post_feature_image',
-			'label'             => __( 'Post Feature Image', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle',
-			'description'       => __( 'Allow group owners and moderators to add a featured image to their posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => function_exists( 'bb_pro_activity_post_feature_image_instance' ) ? bb_pro_activity_post_feature_image_instance()->bb_is_enabled() : false,
-			'sanitize_callback' => 'absint',
-			'order'             => 30,
-			'pro_only'          => true,
-		)
-	);
 
 	// FIELD: Activity auto-refresh.
 	$heartbeat_disabled = '1' === get_option( 'bp_wp_heartbeat_disabled' );
@@ -136,56 +120,6 @@ function bboss_activity_register_settings_panel_fields( $edit_time_options = arr
 		)
 	);
 
-	// FIELD: Polls (Pro only).
-	bboss_register_feature_field(
-		'activity',
-		'activity_settings',
-		'activity_settings',
-		array(
-			'name'              => '_bb_enable_activity_post_polls',
-			'label'             => __( 'Polls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle',
-			'description'       => __( 'Allow group owners and moderators to post polls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => function_exists( 'bb_is_enabled_activity_post_polls' ) ? bb_is_enabled_activity_post_polls( false ) : false,
-			'sanitize_callback' => 'absint',
-			'order'             => 60,
-			'pro_only'          => true,
-		)
-	);
-
-	// FIELD: Pinned Post (Pro only — moved into the BuddyBoss Addons plugin).
-	bboss_register_feature_field(
-		'activity',
-		'activity_settings',
-		'activity_settings',
-		array(
-			'name'              => '_bb_enable_activity_pinned_posts',
-			'label'             => __( 'Pinned Post', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle',
-			'description'       => __( 'Allow group owners and moderators to pin posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => bboss_is_active_activity_pinned_posts(),
-			'sanitize_callback' => 'absint',
-			'order'             => 70,
-			'pro_only'          => true,
-		)
-	);
-
-	// FIELD: Schedule Posts (Pro only).
-	bboss_register_feature_field(
-		'activity',
-		'activity_settings',
-		'activity_settings',
-		array(
-			'name'              => '_bb_enable_activity_schedule_posts',
-			'label'             => __( 'Schedule Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle',
-			'description'       => __( 'Allow group owners and moderators to schedule their posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => function_exists( 'bb_is_enabled_activity_schedule_posts_filter' ) ? bb_is_enabled_activity_schedule_posts_filter() : false,
-			'sanitize_callback' => 'absint',
-			'order'             => 80,
-			'pro_only'          => true,
-		)
-	);
 
 	// FIELD: Follow.
 	bboss_register_feature_field(

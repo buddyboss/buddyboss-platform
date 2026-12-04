@@ -4951,7 +4951,10 @@ function bboss_is_online_user( $user_id, $expiry = false ) {
  * @return string Return profile cover image width.
  */
 function bboss_get_profile_cover_image_width( $default = 'default' ) {
-	return bboss_get_option( 'bb-pro-cover-profile-width', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default width.
+	$width = $default;
+
+	return $width;
 }
 
 /**
@@ -4965,7 +4968,10 @@ function bboss_get_profile_cover_image_width( $default = 'default' ) {
  * @return string Return profile cover image height.
  */
 function bboss_get_profile_cover_image_height( $default = 'small' ) {
-	return bboss_get_option( 'bb-pro-cover-profile-height', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default height.
+	$height = $default;
+
+	return $height;
 }
 
 /**

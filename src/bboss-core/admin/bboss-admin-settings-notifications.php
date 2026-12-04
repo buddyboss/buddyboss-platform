@@ -59,7 +59,6 @@ function bboss_admin_settings_register_notifications_feature() {
 	require_once __DIR__ . '/settings/notifications/callbacks.php';
 	require_once __DIR__ . '/settings/notifications/settings-on-screen.php';
 	require_once __DIR__ . '/settings/notifications/settings-notification-types.php';
-	require_once __DIR__ . '/settings/notifications/settings-web-push.php';
 
 	// =========================================================================
 	// SIDE PANELS
@@ -112,28 +111,6 @@ function bboss_admin_settings_register_notifications_feature() {
 		)
 	);
 
-	// Side Panel 3: Web Push Notifications.
-	bboss_register_side_panel(
-		'notifications',
-		'onesignal',
-		array(
-			'title'    => __( 'Web Push Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'     => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-browser',
-			),
-			'help_url' => bboss_get_admin_url(
-				add_query_arg(
-					array(
-						'page'    => 'bp-help',
-						'article' => 636150,
-					),
-					'admin.php'
-				)
-			),
-			'order'    => 30,
-		)
-	);
 
 	// =========================================================================
 	// PANEL FIELDS
@@ -145,8 +122,6 @@ function bboss_admin_settings_register_notifications_feature() {
 	// Panel 2: On-screen Notifications.
 	bboss_notifications_register_on_screen_panel_fields();
 
-	// Panel 3: Web Push Notifications.
-	bboss_notifications_register_web_push_panel_fields();
 
 	/**
 	 * Fires after all Notifications settings panels are registered.

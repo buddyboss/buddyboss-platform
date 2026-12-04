@@ -4893,7 +4893,10 @@ function bboss_groups_loop_members( $group_id = 0, $role = array( 'member', 'mod
  * @return string Return group cover image width.
  */
 function bboss_get_group_cover_image_width( $default = 'default' ) {
-	return bboss_get_option( 'bb-pro-cover-group-width', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default width.
+	$width = $default;
+
+	return $width;
 }
 
 /**
@@ -4907,7 +4910,10 @@ function bboss_get_group_cover_image_width( $default = 'default' ) {
  * @return string Return group cover image height.
  */
 function bboss_get_group_cover_image_height( $default = 'small' ) {
-	return bboss_get_option( 'bb-pro-cover-group-height', $default );
+	// Builds without this setting (the wordpress.org edition) always use the default height.
+	$height = $default;
+
+	return $height;
 }
 
 /**

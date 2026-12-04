@@ -59,8 +59,6 @@ function bboss_admin_settings_register_activity_feature() {
 	require_once __DIR__ . '/settings/activity/settings-comments.php';
 	require_once __DIR__ . '/settings/activity/settings-topics.php';
 	require_once __DIR__ . '/settings/activity/settings-visibility.php';
-	require_once __DIR__ . '/settings/activity/settings-sharing.php';
-	require_once __DIR__ . '/settings/activity/settings-access-control.php';
 	require_once __DIR__ . '/settings/activity/meta-fields.php';
 	require_once __DIR__ . '/settings/activity/legacy-meta-bridge.php';
 
@@ -156,35 +154,6 @@ function bboss_admin_settings_register_activity_feature() {
 		)
 	);
 
-	// Side Panel 5: Activity Sharing.
-	bboss_register_side_panel(
-		'activity',
-		'activity_sharing',
-		array(
-			'title'      => __( 'Activity Sharing', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'       => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-share-fat',
-			),
-			'help_url'   => '637448',
-			'order'      => 50,
-			'is_default' => false,
-		)
-	);
-
-	// Side Panel 6: Access Controls.
-	bboss_register_side_panel(
-		'activity',
-		'access_controls',
-		array(
-			'title' => __( 'Access Controls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'  => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-lock-simple',
-			),
-			'order' => 60,
-		)
-	);
 
 	// Side Panel: All Activities (navigation link).
 	bboss_register_side_panel(
@@ -233,11 +202,6 @@ function bboss_admin_settings_register_activity_feature() {
 	// Panel 4: Posts Visibility.
 	bboss_activity_register_visibility_panel_fields();
 
-	// Panel 5: Activity Sharing.
-	bboss_activity_register_sharing_panel_fields();
-
-	// Panel 6: Access Controls.
-	bboss_activity_register_access_control_fields();
 
 	/**
 	 * Fires after all Activity settings panels are registered.

@@ -59,10 +59,8 @@ function bboss_admin_settings_register_members_feature() {
 	require_once __DIR__ . '/settings/members/callbacks.php';
 	require_once __DIR__ . '/settings/members/settings-profile-name.php';
 	require_once __DIR__ . '/settings/members/settings-profile-image.php';
-	require_once __DIR__ . '/settings/members/settings-profile-headers.php';
 	require_once __DIR__ . '/settings/members/settings-member-directory.php';
 	require_once __DIR__ . '/settings/members/settings-member-connection.php';
-	require_once __DIR__ . '/settings/members/settings-access-control.php';
 	require_once __DIR__ . '/settings/members/settings-profile-types.php';
 	require_once __DIR__ . '/settings/members/settings-profile-search.php';
 	require_once __DIR__ . '/settings/members/settings-profile-navigation.php';
@@ -111,21 +109,6 @@ function bboss_admin_settings_register_members_feature() {
 		)
 	);
 
-	// Side Panel 3: Profile Headers.
-	bboss_register_side_panel(
-		'members',
-		'profile_headers',
-		array(
-			'title'      => __( 'Profile Headers', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'       => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-arrows-out-simple',
-			),
-			'help_url'   => '635996',
-			'order'      => 30,
-			'is_default' => false,
-		)
-	);
 
 	// Side Panel 4: Member Directory.
 	bboss_register_side_panel(
@@ -260,8 +243,6 @@ function bboss_admin_settings_register_members_feature() {
 	// Panel 2: Profile Image.
 	bboss_members_register_profile_image_panel_fields();
 
-	// Panel 3: Profile Headers.
-	bboss_members_register_profile_headers_panel_fields();
 
 	// Panel 4: Member Directory.
 	bboss_members_register_member_directory_panel_fields();
@@ -270,8 +251,6 @@ function bboss_admin_settings_register_members_feature() {
 	// Always registered — toggle field inside controls friends component activation.
 	bboss_members_register_member_connection_panel_fields();
 
-	// Access Controls (Connection Access) — follows same pattern as Groups/Activity.
-	bboss_members_register_access_control_fields();
 
 	// Panel 6: Profile Types.
 	bboss_members_register_profile_types_panel_fields();

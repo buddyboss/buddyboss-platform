@@ -54,7 +54,6 @@ function bboss_admin_settings_register_messages_feature() {
 
 	// Load settings sub-files only when messages is active.
 	require_once __DIR__ . '/settings/messages/callbacks.php';
-	require_once __DIR__ . '/settings/messages/settings-access-control.php';
 
 	// =========================================================================
 	// SIDE PANELS
@@ -84,19 +83,6 @@ function bboss_admin_settings_register_messages_feature() {
 		)
 	);
 
-	// Side Panel 2: Access Controls.
-	bboss_register_side_panel(
-		'messages',
-		'access_controls',
-		array(
-			'title' => __( 'Access Controls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'  => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-lock-simple',
-			),
-			'order' => 20,
-		)
-	);
 
 	// =========================================================================
 	// PANEL FIELDS
@@ -248,8 +234,6 @@ function bboss_admin_settings_register_messages_feature() {
 
 	} // End legacy email preference guard.
 
-	// Panel 2: Access Controls.
-	bboss_messages_register_access_control_fields();
 
 	/**
 	 * Fires after all Messages settings panels are registered.

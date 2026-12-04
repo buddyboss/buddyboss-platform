@@ -583,9 +583,6 @@ class BBoss_Admin_Settings_Ajax {
 							}
 
 							$section_modal = bboss_field_upgrade_to_modal_payload( $catalog_entry, $section['title'] );
-							if ( function_exists( 'bboss_admin_apply_addon_upsell_tier' ) ) {
-								$section_modal = bboss_admin_apply_addon_upsell_tier( $section_modal, $feature_id );
-							}
 						}
 					}
 
@@ -603,9 +600,6 @@ class BBoss_Admin_Settings_Ajax {
 						// Builds without pricing links (the wordpress.org edition) have no
 						// fallback URL; UpgradeModal then renders no call-to-action link.
 						$registered_fallback_url = '';
-						// @bbwt-com-start pro-field-upgrade-links
-						$registered_fallback_url = 'https://www.buddyboss.com/pricing/';
-						// @bbwt-com-end pro-field-upgrade-links
 
 						$section_modal = array(
 							'tier'        => sanitize_key( $registered_modal['tier'] ?? 'pro' ),
@@ -691,9 +685,6 @@ class BBoss_Admin_Settings_Ajax {
 		// Builds without paid-plan upsells (the wordpress.org edition) leave out every
 		// section and field still locked behind a plan, instead of showing it badged.
 		$bb_drop_locked = true;
-		// @bbwt-com-start remote-upsell-features
-		$bb_drop_locked = false;
-		// @bbwt-com-end remote-upsell-features
 		if ( $bb_drop_locked ) {
 			$formatted_side_panels = $this->bb_drop_locked_settings( $formatted_side_panels );
 		}
@@ -1250,170 +1241,6 @@ class BBoss_Admin_Settings_Ajax {
 				$field_data['access_control_data'] = apply_filters( 'bb_access_control_field_data', array(), $field['name'], $feature_id );
 			}
 
-			// Auto-compute pro_notice for pro_only fields when not set at registration time.
-			// Registration runs early (bb_register_features) before admin functions are loaded,
-			// so pro_notice is computed here at AJAX time when all functions are available.
-			if (
-				! empty( $field_data['pro_only'] ) &&
-				empty( $field_data['pro_notice'] ) &&
-				function_exists( 'bboss_admin_settings_get_pro_notice' )
-			) {
-				// Add-on fields are gated on their PROVIDER, not on the host feature.
-				// bb_admin_settings_get_pro_notice() resolves by feature `type`, but
-				// the fields for the moved features live under Platform's own
-				// features — `activity` (Polls, Pinned Post) and `registration`
-				// (Social Login) — so a type-based lookup can never see them and
-				// would fall through to the "is Platform Pro installed?" branch.
-				// Since Pro no longer ships these features, that check unlocks a
-				// toggle nothing implements. Resolve by field name instead.
-				$pro_notice = bboss_admin_settings_get_pro_notice( array( 'type' => $feature_id ) );
-
-				if (
-					function_exists( 'bboss_admin_addon_upsell_field_names' ) &&
-					function_exists( 'bboss_admin_addon_field_has_provider' ) &&
-					in_array( $field['name'], bboss_admin_addon_upsell_field_names(), true )
-				) {
-					$pro_notice['show'] = ! bboss_admin_addon_field_has_provider( $field['name'] );
-				}
-
-				$field_data['pro_notice'] = ! empty( $pro_notice['show'] ) ? $pro_notice : null;
-			}
-
-			// Force-OFF visual for gated pro_only fields. When pro_only is true AND
-			// the gate is currently active (pro_notice.show === true — Pro inactive,
-			// license invalid, Sharing not installed, etc.), override the rendered
-			// value so the field appears in its default/off state regardless of what
-			// is stored in the DB. The stored option is NEVER touched here — when
-			// the gate lifts, the real value is read again on the next AJAX response.
-			//
-			// Visual treatment:
-			//   - toggle:                       rendered as 0 (slider OFF)
-			//   - select / radio / image_radio: rendered as the FIRST option's
-			//                                   `value`. We deliberately ignore the
-			//                                   registered `default` arg here because
-			//                                   most callers populate it via a
-			//                                   DB-reading helper (e.g.
-			//                                   bb_get_member_directory_primary_action()
-			//                                   or bb_get_group_cover_image_width()),
-			//                                   which returns the user's previously-
-			//                                   saved value rather than a true reset.
-			//                                   First option = predictable "default
-			//                                   option" UX for the gated state.
-			//   - everything else:              rendered as the field's `default` arg
-			//
-			// Without this override an admin who had Pro previously enabled and is
-			// now on a gated panel would see the "ON" toggle next to a "PRO" badge,
-			// or a select dropdown showing their previously-chosen option — which
-			// misleads since the feature is not actually functional.
-			if (
-				! empty( $field_data['pro_only'] ) &&
-				! empty( $field_data['pro_notice']['show'] )
-			) {
-				$gated_type = $field_data['type'] ?? '';
-				if ( 'toggle' === $gated_type ) {
-					$field_data['value'] = 0;
-				} elseif (
-					in_array( $gated_type, array( 'select', 'radio', 'image_radio' ), true )
-					&& ! empty( $field_data['options'] )
-				) {
-					$first_option        = reset( $field_data['options'] );
-					$field_data['value'] = is_array( $first_option ) && isset( $first_option['value'] )
-						? $first_option['value']
-						: ( $field_data['default'] ?? '' );
-				} else {
-					$field_data['value'] = $field_data['default'] ?? '';
-				}
-			}
-
-			// Enrich pro_notice with modal payload from the field-upgrades catalog.
-			// Looked up most-specific-first: exact (feature, panel, section, field)
-			// beats a section wildcard, which beats a panel wildcard, etc.
-			//
-			// Behavior on the React side:
-			//   - catalog match     → play button opens UpgradeModal in-page
-			//   - no catalog match  → play button opens pricing URL in a new tab
-			// To make the no-match path consistent, we force `link_url` to the
-			// generic pricing page whenever a `pro_only` field falls through
-			// without a catalog hit. This replaces the older per-feature docs
-			// URLs (e.g. reactions docs) for fields that don't yet have catalog
-			// copy — marketing wants one consistent fallback across the admin.
-			if (
-				! empty( $field_data['pro_notice']['show'] ) &&
-				function_exists( 'bboss_get_field_upgrade_for' )
-			) {
-				$entry = bboss_get_field_upgrade_for( $feature_id, $panel_id, $section_id, $field['name'] );
-				if ( $entry ) {
-					$field_modal = bboss_field_upgrade_to_modal_payload( $entry, $field['label'] ?? '' );
-					if ( function_exists( 'bboss_admin_apply_addon_upsell_tier' ) ) {
-						$field_modal = bboss_admin_apply_addon_upsell_tier( $field_modal, $feature_id, $field['name'] );
-					}
-					$field_data['pro_notice']['modal'] = $field_modal;
-				} else {
-					// No catalog entry — point the play button at the pricing page so
-					// every pro_only field has a consistent upsell destination.
-					if (
-						function_exists( 'bboss_admin_addon_upsell_field_names' )
-						&& in_array( $field['name'], bboss_admin_addon_upsell_field_names(), true )
-					) {
-						// Add-on field (e.g. Pinned Post) with no remote catalog copy yet:
-						// synthesize an in-page "UPGRADE START" modal from the field's own
-						// upgrade_* metadata (falling back to its label/description) so its
-						// CTA matches the other add-on upsells instead of opening the
-						// pricing page in a new tab.
-						$synth_image = ! empty( $field['upgrade_image_url'] ) ? esc_url_raw( $field['upgrade_image_url'] ) : '';
-						$field_data['pro_notice']['modal'] = array(
-							'tier'        => 'start',
-							'label'       => $field['label'] ?? '',
-							'title'       => ! empty( $field['upgrade_title'] ) ? $field['upgrade_title'] : ( $field['label'] ?? '' ),
-							'description' => ! empty( $field['upgrade_description'] ) ? $field['upgrade_description'] : ( $field['description'] ?? '' ),
-							'image_url'   => $synth_image,
-							'media'       => '' !== $synth_image
-								? array(
-									'type'   => 'image',
-									'url'    => $synth_image,
-									'poster' => '',
-								)
-								: array(
-									'type'   => '',
-									'url'    => '',
-									'poster' => '',
-								),
-							// Builds without pricing links (the wordpress.org edition) keep it
-							// empty; UpgradeModal then renders no call-to-action link.
-							'url'         => '',
-						);
-						// @bbwt-com-start pro-field-upgrade-links
-						$field_data['pro_notice']['modal']['url'] = 'https://www.buddyboss.com/pricing/';
-						// @bbwt-com-end pro-field-upgrade-links
-					} elseif ( empty( $field['pro_notice']['link_url'] ) ) {
-						// @bbwt-com-start pro-field-upgrade-links
-						// A field that registered its own upgrade link (e.g. Email Digest's
-						// Start checkout) keeps it when the catalog has no entry.
-						$field_data['pro_notice']['link_url'] = 'https://www.buddyboss.com/pricing/';
-						// @bbwt-com-end pro-field-upgrade-links
-					}
-				}
-			}
-
-			// Moved-feature fields (Reactions, Polls, Social Login, Pinned Posts —
-			// now shipped by the BuddyBoss Addons plugin) upsell the START plan, not
-			// PRO. Relabel the field badge to "START" and tag pro_notice with the tier
-			// so the React badge renders the START styling (white fill + gradient
-			// border). Mirrors the modal tier set by bb_admin_apply_addon_upsell_tier()
-			// above, and uses the same addon-upsell allow-lists as the single source
-			// of truth for "which fields belong to the moved features".
-			if (
-				! empty( $field_data['pro_notice']['show'] ) &&
-				function_exists( 'bboss_admin_addon_upsell_feature_ids' ) &&
-				function_exists( 'bboss_admin_addon_upsell_field_names' ) &&
-				(
-					in_array( $feature_id, bboss_admin_addon_upsell_feature_ids(), true ) ||
-					in_array( $field['name'], bboss_admin_addon_upsell_field_names(), true )
-				)
-			) {
-				$field_data['pro_notice']['tier']       = 'start';
-				$field_data['pro_notice']['badge_text'] = __( 'START', 'buddyboss-community-social-network-groups-forums-messaging' );
-			}
 
 			/*
 			 * Empty-state upsells opt in to the same field-upgrades catalog the
@@ -1698,57 +1525,10 @@ class BBoss_Admin_Settings_Ajax {
 		// Sentinel for "this option row does not exist"; compared by identity in the repair branch below.
 		$absent = new stdClass();
 
-		// Add-ons module that owns each add-on-provided pro_only field hosted by a
-		// Platform feature (the Reactions feature's own fields map to 'reactions').
-		// A plan can carry some modules and not others, so the plugin-wide Add-ons
-		// lock alone is not enough; bb_addons_provides_module() falls back to it on
-		// Add-ons builds without the per-module API.
-		$addons_field_modules = array(
-			'bb-social-login'                  => 'social-login',
-			'_bb-sso-providers'                => 'social-login',
-			'_bb_enable_activity_post_polls'   => 'polls',
-			'_bb_enable_activity_pinned_posts' => 'pinned-posts',
-			'bb_enable_group_subscriptions'    => 'group-subscription',
-		);
 
 		foreach ( $all_fields as $field_key => $field ) {
 			$name = $field['name'];
 
-			// Skip pro_only fields only when NO provider is available — defense-in-depth
-			// against crafted AJAX requests. The UI already disables these fields.
-			// Either provider makes the field legitimately saveable: BuddyBoss
-			// Platform Pro (legacy) OR the BuddyBoss Addons module that owns it
-			// (reactions/polls/SSO/pinned posts). Without the addon check, an
-			// addon-only site could never persist a pro_only field (e.g. the
-			// reactions mode), because bb_platform_pro() does not exist there.
-			if ( isset( $addons_field_modules[ $name ] ) ) {
-				$field_module = $addons_field_modules[ $name ];
-			} else {
-				$field_module = 'reactions' === $feature_id ? 'reactions' : '';
-			}
-
-			if (
-				! empty( $field['pro_only'] )
-				&& ! function_exists( 'bb_platform_pro' )
-				&& ! ( '' !== $field_module && bboss_addons_provides_module( $field_module ) )
-			) {
-				continue;
-			}
-
-			// Fields for the features that moved into the BuddyBoss Addons plugin
-			// are gated on their PROVIDER, not on Platform Pro being installed —
-			// Pro 3.2.0+ no longer ships them, so the check above would let an
-			// unbacked toggle persist a value that nothing reads. Mirrors the
-			// pro_notice resolution in bb_get_feature_data().
-			if (
-				! empty( $field['pro_only'] )
-				&& function_exists( 'bboss_admin_addon_upsell_field_names' )
-				&& function_exists( 'bboss_admin_addon_field_has_provider' )
-				&& in_array( $field['name'], bboss_admin_addon_upsell_field_names(), true )
-				&& ! bboss_admin_addon_field_has_provider( $field['name'] )
-			) {
-				continue;
-			}
 
 			// Skip denylisted option names — defense-in-depth against a malicious
 			// extension registering a field named 'siteurl', 'active_plugins', etc.

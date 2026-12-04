@@ -93,69 +93,6 @@ function bboss_activity_register_topics_panel_fields() {
 		)
 	);
 
-	// -------------------------------------------------------------------------
-	// SECTION: Group Topics (Pro hooks in here)
-	// -------------------------------------------------------------------------
-	if ( bboss_is_active( 'groups' ) ) {
-		$group_topics_section_args = array(
-			'title'       => __( 'Group Topics', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description' => '',
-			'order'       => 20,
-			'help_url'    => '636122',
-			'pro_notice'  => bboss_admin_settings_get_pro_notice(
-				array(
-					'type'    => 'group_activity_topics',
-					'context' => 'section',
-				)
-			),
-		);
-
-		// When PRO is active, hide section when Activity Topics is disabled.
-		// When PRO is not active, always show for upsell visibility.
-		if ( function_exists( 'bb_is_enabled_group_activity_topics' ) ) {
-			$group_topics_section_args['conditional'] = array(
-				'field'  => 'bb_enable_activity_topics',
-				'value'  => true,
-				'action' => 'hide',
-			);
-		}
-
-		bboss_register_feature_section(
-			'activity',
-			'activity_topics',
-			'group_topics',
-			$group_topics_section_args
-		);
-
-		// FIELD: Group Topics (Pro only).
-		$group_topics_field_args = array(
-			'name'              => 'bb-enable-group-activity-topics',
-			'label'             => __( 'Group Topics', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'type'              => 'toggle',
-			'description'       => __( 'Enable topics for groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'Allow group organizers to set topics for members to use in group posts.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'default'           => function_exists( 'bb_is_enabled_group_activity_topics' ) && bb_is_enabled_group_activity_topics(),
-			'sanitize_callback' => 'absint',
-			'order'             => 10,
-			'pro_only'          => true,
-		);
-
-		// When PRO is active, hide field when Activity Topics is disabled.
-		// When PRO is not active, always show for upsell visibility.
-		if ( function_exists( 'bb_is_enabled_group_activity_topics' ) ) {
-			$group_topics_field_args['conditional'] = array(
-				'field' => 'bb_enable_activity_topics',
-				'value' => true,
-			);
-		}
-
-		bboss_register_feature_field(
-			'activity',
-			'activity_topics',
-			'group_topics',
-			$group_topics_field_args
-		);
-	}
 
 	/**
 	 * Fires after Activity Topics section fields are registered.

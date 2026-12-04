@@ -2666,39 +2666,8 @@ function bboss_is_active_activity_pinned_posts( $default = false ) {
 	$enabled = (bool) bboss_get_option( '_bb_enable_activity_pinned_posts', $default );
 
 	if ( $enabled ) {
-		/*
-		 * Pinned Posts moved out of the free Platform into the BuddyBoss Addons
-		 * plugin. The stored `_bb_enable_activity_pinned_posts` option can remain
-		 * enabled from before that move, so the feature is only truly ACTIVE when
-		 * the add-on is present AND licensed — otherwise the pin controls, the
-		 * REST support and the add-on's own pin logic must all treat it as off.
-		 *
-		 * Two independent signals so the gate is load-order safe:
-		 *   - the add-on's licensed-provider check (grace-period aware — the same
-		 *     signal the add-on's own module loaders use), or
-		 *   - the add-on's pin mutation function actually being loaded, EXCLUDING
-		 *     Platform's own no-op shim. Platform defines a deprecation shim under
-		 *     that same name from `bp_init:1` (so un-updated external callers
-		 *     degrade instead of fatalling), which means a bare `function_exists()`
-		 *     would report a provider on a site that has none. The shim advertises
-		 *     itself via `bb_activity_pin_unpin_post_is_stub()`, so testing for its
-		 *     absence keeps this term honest.
-		 *
-		 * LIMITATION: the licence check proves the add-on plugin is active and
-		 * entitled, NOT that the Pinned Posts MODULE finished loading (it has its
-		 * own guards — activity component active, dormancy marker, module present).
-		 * If the module is dormant on a licensed site, this reports the feature
-		 * active while no real pin implementation exists; the REST route then
-		 * answers a structured 501 (never a fatal) and no pin UI renders.
-		 * The licence term is only needed for the early `bb_register_features`
-		 * call, before the module loads at bp_include:20.
-		 */
-		$provider_available =
-			bboss_addons_provides_module( 'pinned-posts' )
-			|| (
-				function_exists( 'bboss_activity_pin_unpin_post' )
-				&& ! function_exists( 'bboss_activity_pin_unpin_post_is_stub' )
-			);
+		// Builds without a pinned posts provider (the wordpress.org edition) always report the feature as off.
+		$provider_available = false;
 
 		if ( ! $provider_available ) {
 			$enabled = false;
@@ -2902,31 +2871,8 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 	$mode = bboss_get_option( 'bb_reaction_mode', $default );
 
 	if ( 'emotions' === $mode ) {
-		// "Emotions" requires the Pro emotion layer, provided by either BuddyBoss
-		// Platform Pro (legacy) or the BuddyBoss Addons plugin. Detect provider
-		// availability in a load-order-independent way: the BB_Reactions class is
-		// loaded late (bb_after_register_features), so a bare class_exists() check
-		// run during earlier hooks (e.g. bb_register_features) would spuriously
-		// report the layer missing.
-		//
-		// IMPORTANT: only fall back for DISPLAY — never persist the downgrade.
-		// Writing 'likes' back from this getter silently corrupted a valid saved
-		// 'emotions' setting on every request where the provider had not booted
-		// yet (and, on addon-only sites, permanently), which made the Reactions
-		// mode appear un-saveable.
-		//
-		// The third branch is gated on bp_register_reaction() — a marker defined
-		// only by a legacy Pro build that still ships the emotion layer itself.
-		// A Pro build post-PROD-10191 no longer provides reactions (that moved
-		// to the add-on), so Pro being present alone must not be treated
-		// as proof of a provider; without this gate a new-Pro + no-add-on
-		// site would report emotions "available" with nothing behind it.
-		$bb_legacy_pro_emotions = function_exists( 'bp_register_reaction' );
-
-		$emotion_layer_available =
-			class_exists( 'BB_Reactions' )
-			|| bboss_addons_provides_module( 'reactions' )
-			|| $bb_legacy_pro_emotions;
+		// Builds without an emotion layer (the wordpress.org edition) always fall back to likes.
+		$emotion_layer_available = false;
 
 		if ( ! $emotion_layer_available ) {
 			$mode = 'likes';

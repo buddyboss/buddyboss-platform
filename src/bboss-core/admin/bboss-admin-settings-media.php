@@ -71,7 +71,6 @@ function bboss_admin_settings_register_media_feature() {
 	require_once __DIR__ . '/settings/media/settings-photos.php';
 	require_once __DIR__ . '/settings/media/settings-emoji.php';
 	require_once __DIR__ . '/settings/media/settings-security.php';
-	require_once __DIR__ . '/settings/media/settings-access-controls.php';
 
 	// =========================================================================
 	// SIDE PANELS
@@ -177,19 +176,6 @@ function bboss_admin_settings_register_media_feature() {
 		)
 	);
 
-	// Side Panel 7: Access Controls.
-	bboss_register_side_panel(
-		'media',
-		'access_controls',
-		array(
-			'title' => __( 'Access Controls', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'icon'  => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-lock',
-			),
-			'order' => 70,
-		)
-	);
 
 	// Side Panel 8: Offload Media link-out (optional).
 	//
@@ -246,8 +232,6 @@ function bboss_admin_settings_register_media_feature() {
 	// Panel 6: Security & Performance.
 	bboss_media_register_security_panel_fields();
 
-	// Panel 7: Access Controls.
-	bboss_media_register_access_controls_panel_fields();
 
 	/**
 	 * Fires after all Media settings panels are registered.
@@ -357,17 +341,6 @@ function bboss_media_get_addons_upgrade_url( $panel_id ) {
 	// Builds without pricing links (the wordpress.org edition) return an empty URL,
 	// so the upsell card renders no button.
 	$url = '';
-	// @bbwt-com-start pro-field-upgrade-links
-	$url = add_query_arg(
-		array(
-			'utm_source'   => 'product',
-			'utm_medium'   => 'platform-plugin',
-			'utm_campaign' => 'moved-media-features',
-			'utm_content'  => $content,
-		),
-		'https://www.buddyboss.com/pricing/'
-	);
-	// @bbwt-com-end pro-field-upgrade-links
 
 	/** This filter is documented in bboss-core/admin/bboss-admin-moved-media-features-notice.php */
 	return (string) apply_filters( 'bb_moved_media_features_upgrade_url', $url, $content );
