@@ -126,6 +126,110 @@ function bb_activity_clear_cache_after_deleted_activity( $activities ) {
 add_action( 'bp_activity_after_delete', 'bb_activity_clear_cache_after_deleted_activity', 10, 1 );
 
 /**
+ * Clear the cached comment trees of a set of root activities.
+ *
+ * `BP_Activity_Activity::get_activity_comments()` caches the whole comment tree of an
+ * activity under the root activity ID, and serves a cache hit without re-applying the
+ * spam filter. Any change to a comment that is not made through the single comment
+ * functions (which clear these keys themselves) must clear the tree of its root.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int[] $activity_ids Root activity IDs whose comment trees should be cleared.
+ */
+function bb_activity_clear_comment_tree_cache( $activity_ids ) {
+	$activity_ids = array_unique( array_filter( wp_parse_id_list( $activity_ids ) ) );
+
+	if ( empty( $activity_ids ) ) {
+		return;
+	}
+
+	$keys = array();
+	foreach ( $activity_ids as $activity_id ) {
+		$keys[] = $activity_id;                                 // Used in BP_Activity_Activity::get_activity_comments().
+		$keys[] = 'bp_get_child_comments_' . $activity_id;      // Used in BP_Activity_Activity::get_child_comments().
+	}
+
+	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp_activity_comments' );
+	}
+}
+
+/**
+ * Clear the comment trees of the root activities whose comments were deleted.
+ *
+ * Deleting a member runs `bp_activity_delete( array( 'user_id' => $user_id ) )`, which
+ * removes the member's comments on other members' activities without going through
+ * `bp_activity_delete_comment()`, so the cached trees of those activities kept
+ * rendering the deleted comments.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $activities Activity rows that were deleted.
+ */
+function bb_activity_clear_comment_tree_cache_on_delete( $activities ) {
+	if ( empty( $activities ) || ! is_array( $activities ) ) {
+		return;
+	}
+
+	$root_ids = array();
+	foreach ( $activities as $activity ) {
+		if ( isset( $activity->type, $activity->item_id ) && 'activity_comment' === $activity->type ) {
+			$root_ids[] = $activity->item_id;
+		}
+	}
+
+	bb_activity_clear_comment_tree_cache( $root_ids );
+}
+add_action( 'bp_activity_after_delete', 'bb_activity_clear_comment_tree_cache_on_delete', 10, 1 );
+
+/**
+ * Clear the caches of a member's activities after all of them were marked as spam or ham.
+ *
+ * `bp_activity_spam_all_user_data()` and `bp_activity_ham_all_user_data()` change
+ * `is_spam` with a direct query, so the member's cached activity rows and the cached
+ * comment trees of the activities they commented on keep the old spam status.
+ * The rows are not deleted, so they can be read here, after the update.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id ID of the member whose activities were marked as spam or ham.
+ */
+function bb_activity_clear_cache_on_user_spam_status_change( $user_id ) {
+	global $wpdb;
+
+	$user_id = (int) $user_id;
+	if ( empty( $user_id ) ) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the rows just updated so their caches can be cleared.
+	$activities = $wpdb->get_results( $wpdb->prepare( "SELECT id, type, item_id FROM {$bp->activity->table_name} WHERE user_id = %d", $user_id ) );
+
+	if ( empty( $activities ) ) {
+		return;
+	}
+
+	$activity_ids = wp_parse_id_list( wp_list_pluck( $activities, 'id' ) );
+	foreach ( array_chunk( $activity_ids, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp_activity' );
+	}
+
+	$root_ids = array();
+	foreach ( $activities as $activity ) {
+		if ( 'activity_comment' === $activity->type ) {
+			$root_ids[] = $activity->item_id;
+		}
+	}
+
+	bb_activity_clear_comment_tree_cache( $root_ids );
+}
+add_action( 'bp_activity_spam_all_user_data', 'bb_activity_clear_cache_on_user_spam_status_change', 10, 1 );
+add_action( 'bp_activity_ham_all_user_data', 'bb_activity_clear_cache_on_user_spam_status_change', 10, 1 );
+
+/**
  * Reset cache incrementor for the Activity component.
  *
  * Called whenever an activity item is created, updated, or deleted, this
@@ -220,6 +324,99 @@ function bp_activity_follow_delete_follow_ids_object_cache( $user_id, $ids ) {
 	}
 }
 add_action( 'bp_remove_follow_data', 'bp_activity_follow_delete_follow_ids_object_cache', 10, 2 );
+
+/**
+ * Store, or pull, the members on the other side of a user's follow relationships.
+ *
+ * `BP_Activity_Follow::delete_all_for_user()` deletes the rows with a direct query,
+ * so the other members must be captured before the rows are gone and their
+ * follower/following caches cleared afterwards.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int        $user_id  ID of the user whose follow data is being removed.
+ * @param array|null $user_ids Optional. Member IDs to store. Omit to pull (return
+ *                             and forget) the stored IDs.
+ *
+ * @return int[] IDs of the members who followed, or were followed by, the user.
+ */
+function bb_activity_follow_remove_data_related_users( $user_id, $user_ids = null ) {
+	static $store = array();
+
+	$user_id = (int) $user_id;
+
+	if ( null !== $user_ids ) {
+		$store[ $user_id ] = wp_parse_id_list( $user_ids );
+
+		return $store[ $user_id ];
+	}
+
+	$user_ids = isset( $store[ $user_id ] ) ? $store[ $user_id ] : array();
+	unset( $store[ $user_id ] );
+
+	return $user_ids;
+}
+
+/**
+ * Capture the members on the other side of a user's follow relationships
+ * before the user's follow data is removed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id ID of the user whose follow data is being removed.
+ */
+function bb_activity_follow_capture_related_users_before_remove_data( $user_id ) {
+	global $wpdb;
+
+	$user_id = (int) $user_id;
+	if ( empty( $user_id ) ) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the rows about to be deleted so their caches can be cleared.
+	$leader_ids = $wpdb->get_col( $wpdb->prepare( "SELECT leader_id FROM {$bp->activity->table_name_follow} WHERE follower_id = %d", $user_id ) );
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the rows about to be deleted so their caches can be cleared.
+	$follower_ids = $wpdb->get_col( $wpdb->prepare( "SELECT follower_id FROM {$bp->activity->table_name_follow} WHERE leader_id = %d", $user_id ) );
+
+	bb_activity_follow_remove_data_related_users( $user_id, array_merge( (array) $leader_ids, (array) $follower_ids ) );
+}
+add_action( 'bp_before_remove_follow_data', 'bb_activity_follow_capture_related_users_before_remove_data' );
+
+/**
+ * Clear the follower/following caches of the other members after a user's
+ * follow data has been removed.
+ *
+ * Mirrors `bp_activity_follow_reset_cache_incrementor()`, which clears both sides
+ * of a single follow relationship, for every relationship the user had.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int        $user_id ID of the user whose follow data was removed.
+ * @param array|bool $ids     Array of deleted follow IDs, or false if nothing was deleted.
+ */
+function bb_activity_follow_clear_related_users_cache_on_remove_data( $user_id, $ids = false ) {
+	$user_ids = bb_activity_follow_remove_data_related_users( $user_id );
+
+	if ( empty( $ids ) && empty( $user_ids ) ) {
+		return;
+	}
+
+	$keys = array();
+	foreach ( $user_ids as $other_id ) {
+		$keys[] = 'bp_total_follower_for_user_' . $other_id;
+		$keys[] = 'bp_total_following_for_user_' . $other_id;
+	}
+
+	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp' );
+	}
+
+	// Invalidate the cached follower/following ID lists of every member.
+	bp_core_reset_incrementor( 'bp_activity_follow' );
+}
+add_action( 'bp_remove_follow_data', 'bb_activity_follow_clear_related_users_cache_on_remove_data', 10, 2 );
 
 /**
  * Clear cached data for activity meta data.
