@@ -667,8 +667,7 @@ function bboss_nouveau_ajax_get_users_to_invite() {
 		<?php
 	}
 
-	$html = ob_get_contents();
-	ob_clean();
+	$html = ob_get_clean();
 
 	$potential_invites->html = $html;
 	$paginate                = '';
@@ -696,8 +695,7 @@ function bboss_nouveau_ajax_get_users_to_invite() {
 		}
 	}
 
-	$paginate = ob_get_contents();
-	ob_clean();
+	$paginate = ob_get_clean();
 
 	// Set a message to explain use of the current scope.
 	$potential_invites->feedback = $message;
@@ -1067,8 +1065,7 @@ function bboss_nouveau_ajax_groups_get_group_members_listing() {
 			<?php
 		}
 
-		$html = ob_get_contents();
-		ob_clean();
+		$html = ob_get_clean();
 
 		if ( empty( $_POST['term'] ) ) {
 
@@ -1095,8 +1092,7 @@ function bboss_nouveau_ajax_groups_get_group_members_listing() {
 				<?php
 			}
 
-			$paginate = ob_get_contents();
-			ob_clean();
+			$paginate = ob_get_clean();
 
 		}
 
@@ -1164,41 +1160,52 @@ function bboss_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_DEFAULT );
-	$media    = filter_input( INPUT_POST, 'media', FILTER_DEFAULT );
-	$document = filter_input( INPUT_POST, 'document', FILTER_DEFAULT );
-	$video    = filter_input( INPUT_POST, 'video', FILTER_DEFAULT );
+	// JSON strings: read as they were sent, decoded below and then every decoded value is sanitized.
+	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_UNSAFE_RAW );
+	$media    = filter_input( INPUT_POST, 'media', FILTER_UNSAFE_RAW );
+	$document = filter_input( INPUT_POST, 'document', FILTER_UNSAFE_RAW );
+	$video    = filter_input( INPUT_POST, 'video', FILTER_UNSAFE_RAW );
 	$message  = '';
+
+	// Sanitizes one decoded JSON value: URLs with esc_url_raw(), other strings with sanitize_text_field().
+	$sanitize_decoded = static function ( $value ) {
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+
+		return preg_match( '#^https?://#i', $value ) ? esc_url_raw( $value ) : sanitize_text_field( $value );
+	};
 
 	if ( isset( $_POST['gif_data'] ) ) {
 		unset( $_POST['gif_data'] );
 	}
 	if ( isset( $gif_data ) && '' !== $gif_data ) {
-		$_POST['gif_data'] = json_decode( wp_kses_stripslashes( $gif_data ), true );
+		$_POST['gif_data'] = map_deep( json_decode( $gif_data, true ), $sanitize_decoded );
 	}
 
 	if ( isset( $_POST['media'] ) ) {
 		unset( $_POST['media'] );
 	}
 	if ( isset( $media ) && '' !== $media ) {
-		$_POST['media'] = json_decode( wp_kses_stripslashes( $media ), true );
+		$_POST['media'] = map_deep( json_decode( $media, true ), $sanitize_decoded );
 	}
 
 	if ( isset( $_POST['document'] ) ) {
 		unset( $_POST['document'] );
 	}
 	if ( isset( $document ) && '' !== $document ) {
-		$_POST['document'] = json_decode( wp_kses_stripslashes( $document ), true );
+		$_POST['document'] = map_deep( json_decode( $document, true ), $sanitize_decoded );
 	}
 
 	if ( isset( $_POST['video'] ) ) {
 		unset( $_POST['video'] );
 	}
 	if ( isset( $video ) && '' !== $video ) {
-		$_POST['video'] = json_decode( wp_kses_stripslashes( $video ), true );
+		$_POST['video'] = map_deep( json_decode( $video, true ), $sanitize_decoded );
 	}
 
-	$content = filter_input( INPUT_POST, 'content', FILTER_DEFAULT );
+	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved.
+	$content = filter_input( INPUT_POST, 'content', FILTER_UNSAFE_RAW );
 
 	/**
 	 * Filter to validate message content.
@@ -1264,7 +1271,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 		// We get members array from $_POST['users_list'] because user already selected them.
 	} else {
 
-		$members = filter_input( INPUT_POST, 'users_list', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+		$members = filter_input( INPUT_POST, 'users_list', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
 		$members = ! empty( $members ) ? array_map( 'absint', (array) $members ) : array();
 
 		// Check Membership Access.

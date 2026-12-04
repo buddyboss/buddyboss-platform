@@ -2310,7 +2310,7 @@ function bboss_nouveau_ajax_activity_update_privacy() {
 
 		add_action( 'bp_activity_before_save', 'bp_activity_check_moderation_keys', 2 );
 
-		$response = apply_filters( 'bb_ajax_activity_update_privacy', $data_response, $_POST );
+		$response = apply_filters( 'bb_ajax_activity_update_privacy', $data_response, map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
 
 		wp_send_json_success( $response );
 	} else {
@@ -2394,9 +2394,9 @@ function bboss_nouveau_ajax_activity_update_close_comments() {
 		 * @since BuddyBoss 2.5.80
 		 *
 		 * @param mixed $response The response data. Can be of any type.
-		 * @param array $_POST    The $_POST data received via AJAX request.
+		 * @param array $_POST    The $_POST data received via AJAX request, unslashed and sanitized with sanitize_text_field().
 		 */
-		$response = apply_filters( 'bb_ajax_activity_update_close_comments', $response, $_POST );
+		$response = apply_filters( 'bb_ajax_activity_update_close_comments', $response, map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
 	}
 
 	if ( ! empty( $retval ) && in_array( $retval, array( 'unclosed_comments', 'closed_comments' ), true ) ) {
@@ -2544,6 +2544,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		// No current comment.
 		bboss_activity_recurse_comments( $activities_template->activity, $args );
 	} else {
+		ob_end_clean();
 		wp_send_json_error(
 			array(
 				'message' => __( 'No more items to load.', 'buddyboss' ),
@@ -2551,9 +2552,11 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		);
 	}
 
+	$comments_html = ob_get_clean();
+
 	wp_send_json_success(
 		array(
-			'comments' => ob_get_clean(),
+			'comments' => $comments_html,
 		)
 	);
 }
@@ -2638,9 +2641,11 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
 		}
 	}
 
+	$activity_html = ob_get_clean();
+
 	wp_send_json_success(
 		array(
-			'activity' => ob_get_clean(),
+			'activity' => $activity_html,
 		)
 	);
 }

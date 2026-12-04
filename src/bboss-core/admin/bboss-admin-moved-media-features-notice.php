@@ -592,11 +592,7 @@ function bboss_moved_media_features_render_notice() {
 } )();
 JS;
 	$inline_js = sprintf( $inline_js, wp_json_encode( admin_url( 'admin-ajax.php' ) ) );
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal with a wp_json_encode()'d URL. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

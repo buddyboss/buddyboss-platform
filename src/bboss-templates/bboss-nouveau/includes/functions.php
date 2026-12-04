@@ -720,10 +720,15 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 		return $retval;
 	}
 
-	$temporary_setting = wp_unslash( $_POST['customized'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; JSON string (or array) of Customizer settings, decoded on the next line; nothing is saved.
+	$temporary_setting = wp_unslash( $_POST['customized'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; JSON string (or array) of Customizer settings, decoded on the next line; the values that are returned are sanitised below; nothing is saved.
 	if ( ! is_array( $temporary_setting ) ) {
 		$temporary_setting = json_decode( $temporary_setting, true );
 	}
+
+	// Sanitizes a setting value read from the request: strings with sanitize_text_field(), other decoded types are kept.
+	$sanitize_setting = static function ( $value ) {
+		return is_string( $value ) ? sanitize_text_field( $value ) : $value;
+	};
 
 	// This is used to transport the customizer settings into Ajax requests.
 	if ( 'any' === $option ) {
@@ -735,16 +740,16 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 			}
 
 			$k            = str_replace( array( '[', ']' ), array( '_', '' ), $key );
-			$retval[ $k ] = $setting;
+			$retval[ $k ] = map_deep( $setting, $sanitize_setting );
 		}
 
 		// Used when it's an early regular request
 	} elseif ( isset( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ] ) ) {
-		$retval = $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ];
+		$retval = map_deep( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ], $sanitize_setting );
 
 		// Used when it's an ajax request
 	} elseif ( isset( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$retval = $_POST['customized'][ 'bp_nouveau_appearance_' . $option ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$retval = map_deep( wp_unslash( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ), $sanitize_setting ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised by the map_deep() callback.
 	}
 
 	return $retval;

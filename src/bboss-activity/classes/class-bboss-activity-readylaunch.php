@@ -355,6 +355,7 @@ class BBoss_Activity_Readylaunch {
 			// No current comment.
 			bboss_activity_recurse_comments( $activities_template->activity, $args );
 		} else {
+			ob_end_clean();
 			wp_send_json_error(
 				array(
 					'message' => __( 'No more items to load.', 'buddyboss' ),

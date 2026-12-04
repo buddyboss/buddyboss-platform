@@ -328,11 +328,7 @@ function bboss_invites_member_invite_register_screen_message() {
 
 		// Prefill the signup email through the script API (was a raw <script>).
 		$inline_js = 'jQuery( document ).ready( function () { jQuery( "input#signup_email" ).val( ' . wp_json_encode( str_replace( ' ', '+', $email ) ) . ' ); } );';
-		if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-			wp_print_inline_script_tag( $inline_js );
-		} else {
-			echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the email is wp_json_encode()'d above. WordPress < 5.7 only.
-		}
+		wp_print_inline_script_tag( $inline_js );
 
 		$bp_get_invitee_email = bboss_invites_member_invite_get_invitations_by_invited_email( $email );
 
@@ -399,11 +395,7 @@ jQuery( document ).ready( function () {
 } );
 JS;
 				$inline_js = sprintf( $inline_js, wp_json_encode( (string) $member_type_post_id ) );
-				if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-					wp_print_inline_script_tag( $inline_js );
-				} else {
-					echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the id is wp_json_encode()'d above. WordPress < 5.7 only.
-				}
+				wp_print_inline_script_tag( $inline_js );
 
 				// Set member type param for signup fields display.
 				add_filter(

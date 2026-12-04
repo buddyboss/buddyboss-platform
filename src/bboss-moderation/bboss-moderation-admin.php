@@ -173,11 +173,7 @@ function bboss_moderation_highlight_admin_menu() {
 JS;
 
 	// Printed in place on admin_head: it patches history.replaceState before the settings SPA starts navigating.
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

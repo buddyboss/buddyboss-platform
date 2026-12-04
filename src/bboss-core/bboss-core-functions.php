@@ -6828,10 +6828,6 @@ function bboss_core_parse_url( $url ) {
 		return array();
 	}
 
-	if ( ! function_exists( '_wp_oembed_get_object' ) ) {
-		require ABSPATH . WPINC . '/class-oembed.php';
-	}
-
 	$embed_code = '';
 	$oembed_obj = _wp_oembed_get_object();
 	$discover   = apply_filters( 'bb_oembed_discover_support', false, $url );
@@ -7968,15 +7964,9 @@ function bboss_core_symlink_generator( $type, $item, $size, $file, $output_file_
 				symlink( $output_file_src, $attachment_path );
 			} elseif ( 'relative' === $sym_status ) {
 				$tmp = getcwd();
-				chdir( wp_normalize_path( ABSPATH ) );
-				$sym_path   = explode( '/', $sym_path );
-				$search_key = array_search( 'wp-content', $sym_path, true );
-				if ( is_array( $sym_path ) && ! empty( $sym_path ) && false !== $search_key ) {
-					$sym_path = array_slice( array_filter( $sym_path ), $search_key );
-					$sym_path = implode( '/', $sym_path );
-				}
-				if ( is_dir( 'wp-content/' . $sym_path ) ) {
-					chdir( 'wp-content/' . $sym_path );
+				// Enter the symlink directory itself (inside uploads) so the link target can be relative.
+				if ( is_dir( $sym_path ) ) {
+					chdir( $sym_path );
 
 					// Callers pass false when the image size is missing.
 					if ( ! is_array( $file ) ) {
@@ -13700,7 +13690,7 @@ function bboss_mention_add_user_dynamic_link( $content ) {
 	$replace_callback = function ( $matches ) {
 		$user_id = $matches[1];                     // Extract the user ID from the match.
 
-		return bboss_core_get_user_domain( $user_id ); // Replace this with your actual BuddyPress URL format.
+		return esc_url( bboss_core_get_user_domain( $user_id ) ); // Replace this with your actual BuddyPress URL format.
 
 	};
 

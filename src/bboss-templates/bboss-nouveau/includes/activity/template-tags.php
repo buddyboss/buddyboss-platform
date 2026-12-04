@@ -1928,7 +1928,7 @@ function bboss_nouveau_video_activity_description( $activity_id = 0 ) {
 	$video = new BP_Video( $video_id );
 
 	echo '<div class="activity-media-description">' .
-		 '<div class="bp-media-activity-description">' . $video->description . '</div>'; // phpcs:ignore
+		'<div class="bp-media-activity-description">' . wp_kses_post( $video->description ) . '</div>';
 
 	if ( bboss_activity_user_can_edit( false, true ) ) {
 		?>

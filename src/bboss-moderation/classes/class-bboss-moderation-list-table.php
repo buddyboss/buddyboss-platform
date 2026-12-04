@@ -588,7 +588,7 @@ class BBoss_Moderation_List_Table extends WP_List_Table {
 	 */
 	public function column_cb( $item ) {
 		/* translators: accessibility text */
-		printf( '<label class="screen-reader-text" for="mid-%1$d">' . __( 'Select moderation item %1$d', 'buddyboss' ) . '</label><input type="checkbox" name="mid[]" value="%1$d" id="mid-%1$d" />', $item['id'] ); // phpcs:ignore
+		printf( '<label class="screen-reader-text" for="mid-%1$d">' . esc_html__( 'Select moderation item %1$d', 'buddyboss' ) . '</label><input type="checkbox" name="mid[]" value="%1$d" id="mid-%1$d" />', (int) $item['id'] );
 	}
 
 	/**

@@ -88,7 +88,7 @@ if ( ! function_exists( 'bboss_rest_post_dispatch_cache_callback' ) ) {
 		if ( 0 === (int) $user_id ) {
 
 			if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
-				require_once ABSPATH . '/wp-admin/includes/plugin.php';
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
 			}
 
 			$bb_platform_active = is_plugin_active( 'buddyboss-platform/bp-loader.php' );

@@ -578,7 +578,7 @@ if ( ! class_exists( 'BBoss_XProfile_User_Admin' ) ) :
 					);
 
 					if ( ! empty( $_REQUEST['wp_http_referer'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only builds the avatar delete link.
-						$wp_http_referer               = wp_unslash( $_REQUEST['wp_http_referer'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only: only builds the avatar delete link; passed through esc_url_raw() and wp_validate_redirect() two lines below.
+						$wp_http_referer               = esc_url_raw( wp_unslash( $_REQUEST['wp_http_referer'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only builds the avatar delete link.
 						$wp_http_referer               = remove_query_arg( array( 'action', 'updated' ), $wp_http_referer );
 						$wp_http_referer               = wp_validate_redirect( esc_url_raw( $wp_http_referer ) );
 						$query_args['wp_http_referer'] = urlencode( $wp_http_referer );

@@ -294,11 +294,7 @@ $F = bboss_profile_search_escaped_form_data( $form_id );
 								wp_json_encode( $id . '_lng' ),
 								wp_json_encode( '#' . $id . '_icon' )
 							);
-							if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-								wp_print_inline_script_tag( $inline_js );
-							} else {
-								echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ids are wp_json_encode()'d above. WordPress < 5.7 only.
-							}
+							wp_print_inline_script_tag( $inline_js );
 							break;
 
 						case 'selectbox':

@@ -639,20 +639,16 @@ if ( function_exists( 'bboss_core_add_cropper_inline_js' ) && ! function_exists(
  * @since BuddyPress 1.1.0
  */
 function bboss_core_add_cropper_inline_css() {
-	?>
-
-	<style>
-		.jcrop-holder { float: left; margin: 0 20px 20px 0; text-align: left; }
-		#avatar-crop-pane { width: <?php echo (int) bboss_core_avatar_full_width(); ?>px; height: <?php echo (int) bboss_core_avatar_full_height(); ?>px; overflow: hidden; }
-		#avatar-crop-submit { margin: 20px 0; }
-		.jcrop-holder img,
-		#avatar-crop-pane img,
-		#avatar-upload-form img,
-		#create-group-form img,
-		#group-settings-form img { border: none !important; max-width: none !important; }
-	</style>
-
-	<?php
+	// Printed in place on wp_head through the style API (was a raw style tag).
+	wp_register_style( 'bb-cropper-inline', false, array(), bboss_get_version() );
+	wp_add_inline_style(
+		'bb-cropper-inline',
+		'.jcrop-holder { float: left; margin: 0 20px 20px 0; text-align: left; } ' .
+		'#avatar-crop-pane { width: ' . (int) bboss_core_avatar_full_width() . 'px; height: ' . (int) bboss_core_avatar_full_height() . 'px; overflow: hidden; } ' .
+		'#avatar-crop-submit { margin: 20px 0; } ' .
+		'.jcrop-holder img, #avatar-crop-pane img, #avatar-upload-form img, #create-group-form img, #group-settings-form img { border: none !important; max-width: none !important; }'
+	);
+	wp_print_styles( array( 'bb-cropper-inline' ) );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -678,11 +674,7 @@ function bboss_core_add_ajax_url_js() {
 	$inline_js = "var ajaxurl = '" . esc_url( bboss_core_ajax_url() ) . "';";
 
 	// Printed in place on wp_head: theme scripts read the global before any handle prints.
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the URL is esc_url()'d above. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

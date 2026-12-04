@@ -818,8 +818,8 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 
 			// Conditionally add a referer if it exists in the existing request.
 			if ( ! empty( $_REQUEST['wp_http_referer'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the profile links.
-				$wp_http_referer               = wp_unslash( $_REQUEST['wp_http_referer'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; sanitised with esc_url_raw() and wp_validate_redirect() below.
-				$wp_http_referer               = wp_validate_redirect( esc_url_raw( $wp_http_referer ) );
+				$wp_http_referer               = esc_url_raw( wp_unslash( $_REQUEST['wp_http_referer'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the profile links.
+				$wp_http_referer               = wp_validate_redirect( $wp_http_referer );
 				$query_args['wp_http_referer'] = urlencode( $wp_http_referer );
 			}
 
@@ -1087,7 +1087,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			$form_action_url = add_query_arg( 'action', 'update', $request_url );
 			$wp_http_referer = false;
 			if ( ! empty( $_REQUEST['wp_http_referer'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the profile links.
-				$wp_http_referer = wp_unslash( $_REQUEST['wp_http_referer'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; sanitised with esc_url_raw() and wp_validate_redirect() below.
+				$wp_http_referer = esc_url_raw( wp_unslash( $_REQUEST['wp_http_referer'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the profile links.
 				$wp_http_referer = remove_query_arg( array( 'action', 'updated' ), $wp_http_referer );
 				$wp_http_referer = wp_validate_redirect( esc_url_raw( $wp_http_referer ) );
 			}
@@ -1576,8 +1576,8 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			}
 
 			// Add the referer.
-			$wp_http_referer         = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with esc_url_raw() and wp_validate_redirect() on the next line.
-			$wp_http_referer         = wp_validate_redirect( esc_url_raw( $wp_http_referer ) );
+			$wp_http_referer         = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$wp_http_referer         = wp_validate_redirect( $wp_http_referer );
 			$args['wp_http_referer'] = urlencode( $wp_http_referer );
 
 			// Add the "Extended" link if the current user can edit this user.
@@ -1804,9 +1804,9 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			 * @since BuddyPress 2.0.0
 			 *
 			 * @param string $doaction Current bulk action being processed.
-			 * @param array  $_REQUEST Current $_REQUEST global.
+			 * @param array  $_REQUEST Current $_REQUEST global, unslashed and sanitized with sanitize_text_field().
 			 */
-			do_action( 'bp_signups_admin_load', $doaction, $_REQUEST ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request is only passed to the bp_signups_admin_load action, changes below are behind check_admin_referer().
+			do_action( 'bp_signups_admin_load', $doaction, map_deep( wp_unslash( $_REQUEST ), 'sanitize_text_field' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request is only passed to the bp_signups_admin_load action, changes below are behind check_admin_referer().
 
 			/**
 			 * Filters the allowed actions for use in the user signups admin page.
@@ -1968,10 +1968,10 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 					 * @since BuddyPress 2.0.0
 					 *
 					 * @param string $doaction Current bulk action being processed.
-					 * @param array  $_REQUEST Current $_REQUEST global.
+					 * @param array  $_REQUEST Current $_REQUEST global, unslashed and sanitized with sanitize_text_field().
 					 * @param string $redirect Determined redirect url to send user to.
 					 */
-					do_action( 'bp_members_admin_update_signups', $doaction, $_REQUEST, $this->redirect );
+					do_action( 'bp_members_admin_update_signups', $doaction, map_deep( wp_unslash( $_REQUEST ), 'sanitize_text_field' ), $this->redirect ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the request is only passed to the action; the actions handled above are behind check_admin_referer().
 
 					bboss_core_redirect( $this->redirect );
 				}

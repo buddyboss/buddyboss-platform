@@ -147,7 +147,7 @@ class BBoss_Core_Members_Switching {
 				// Switch user:
 				$user = bboss_member_switch_to( $user_id, self::remember() );
 				if ( $user ) {
-					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? $_GET['redirect_to'] : self::get_redirect( $user, $current_user ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the URL is validated by wp_safe_redirect() below.
+					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? wp_sanitize_redirect( wp_unslash( $_GET['redirect_to'] ) ) : self::get_redirect( $user, $current_user ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with wp_sanitize_redirect(), the function wp_safe_redirect() itself applies; esc_url_raw() would break relative targets.
 
 					// Redirect to the dashboard or the home URL depending on capabilities:
 					$args = array(
@@ -459,15 +459,13 @@ class BBoss_Core_Members_Switching {
 		if ( $old_user instanceof WP_User ) {
 			$colors = self::admin_bar_link_color_scheme();
 			if ( isset( $colors['background'] ) && isset( $colors['color'] ) ) {
-				?>
-				<style>
-					/* Member Switching */
-					#wpadminbar #wp-admin-bar-top-secondary li#wp-admin-bar-switch-back a {
-						background: <?php echo esc_attr( $colors['background'] ); ?>;
-						color: <?php echo esc_attr( $colors['color'] ); ?>;;
-					}
-				</style>
-				<?php
+				// Printed in place in the admin footer through the style API (was a raw style tag).
+				wp_register_style( 'bb-member-switching', false, array(), bboss_get_version() );
+				wp_add_inline_style(
+					'bb-member-switching',
+					'/* Member Switching */ #wpadminbar #wp-admin-bar-top-secondary li#wp-admin-bar-switch-back a { background: ' . esc_attr( $colors['background'] ) . '; color: ' . esc_attr( $colors['color'] ) . '; }'
+				);
+				wp_print_styles( array( 'bb-member-switching' ) );
 			}
 		}
 	}

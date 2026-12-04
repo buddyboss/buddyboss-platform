@@ -337,7 +337,8 @@ function bboss_nouveau_ajax_media_save() {
 		}
 	}
 
-	$medias = filter_input( INPUT_POST, 'medias', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+	$medias = filter_input( INPUT_POST, 'medias', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
+	$medias = ! empty( $medias ) ? map_deep( $medias, 'sanitize_text_field' ) : $medias;
 	if ( empty( $medias ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
@@ -545,7 +546,7 @@ function bboss_nouveau_ajax_media_delete() {
 		wp_send_json_error( $response );
 	}
 
-	$media       = filter_input( INPUT_POST, 'media', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+	$media       = filter_input( INPUT_POST, 'media', FILTER_SANITIZE_NUMBER_INT, FILTER_REQUIRE_ARRAY );
 	$activity_id = filter_input( INPUT_POST, 'activity_id', FILTER_SANITIZE_NUMBER_INT );
 	$from_where  = bboss_filter_input_string( INPUT_POST, 'from_where' );
 
@@ -1030,7 +1031,8 @@ function bboss_nouveau_ajax_media_album_save() {
 		wp_send_json_error( $response );
 	}
 
-	$medias = filter_input( INPUT_POST, 'medias', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+	$medias = filter_input( INPUT_POST, 'medias', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
+	$medias = ! empty( $medias ) ? map_deep( $medias, 'sanitize_text_field' ) : $medias;
 
 	if ( ! empty( $medias ) ) {
 		// Save every photo into this album and its group; never trust the per-item values from the request.

@@ -293,13 +293,12 @@ class BBoss_XProfile_Field_Type_Telephone extends BBoss_XProfile_Field_Type {
 		$selected_format_details = isset( $all_formats[ $selected_format ] ) ? $all_formats[ $selected_format ] : array();
 
 		if ( isset( $selected_format_details['mask'] ) && ! empty( $selected_format_details['mask'] ) ) {
-			?>
-			<script type='text/javascript'>
-				jQuery(document).ready(function($){
-					jQuery('#field_<?php echo esc_js( $current_field->id ); ?>').mask('<?php echo esc_js( $selected_format_details['mask'] ); ?>').bind('keypress', function(e){if(e.which == 13){jQuery(this).blur();} } );
-				});
-			</script>
-			<?php
+			// Printed in place, right after the field, through the script API (was a raw script tag).
+			wp_print_inline_script_tag(
+				"jQuery(document).ready(function($){\n" .
+				"jQuery('#field_" . esc_js( $current_field->id ) . "').mask('" . esc_js( $selected_format_details['mask'] ) . "').bind('keypress', function(e){if(e.which == 13){jQuery(this).blur();} } );\n" .
+				'});'
+			);
 			echo ob_get_clean(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buffered field-settings markup and script built from escaped values (see above).
 		}
 	}

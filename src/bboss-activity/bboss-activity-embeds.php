@@ -117,7 +117,10 @@ function bboss_activity_embed_add_inline_styles() {
 	$css = file_get_contents( $css['file'] );
 	$css = wp_kses( $css, array( "\'", '\"' ) );
 
-	printf( '<style>%s</style>', $css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static stylesheet string defined in this file.
+	// Printed in place on embed_head, after the embed template's own styles, through the style API (was a raw style tag).
+	wp_register_style( 'bb-activity-embed', false, array(), bboss_get_version() );
+	wp_add_inline_style( 'bb-activity-embed', $css );
+	wp_print_styles( array( 'bb-activity-embed' ) );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

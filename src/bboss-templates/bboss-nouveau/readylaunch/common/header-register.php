@@ -23,12 +23,11 @@ defined( 'ABSPATH' ) || exit;
 		if ( ! empty( $bb_rl_light_logo ) ) {
 			?>
 			<img src="<?php echo esc_url( $bb_rl_light_logo['url'] ); ?>" alt="<?php echo esc_attr( $bb_rl_light_logo['title'] ); ?>">
-			<style>
-				#login h1.wp-login-logo a {
-					background-image: url(<?php echo esc_url( $bb_rl_light_logo['url'] ); ?>);
-				}
-			</style>
 			<?php
+			// Login logo background, printed in place through the style API (was a raw style tag).
+			wp_register_style( 'bb-rl-login-logo', false, array(), bboss_get_version() );
+			wp_add_inline_style( 'bb-rl-login-logo', '#login h1.wp-login-logo a { background-image: url(' . esc_url( $bb_rl_light_logo['url'] ) . '); }' );
+			wp_print_styles( array( 'bb-rl-login-logo' ) );
 		} else {
 			$community_name = bboss_get_option( 'blogname', '' );
 			?>
