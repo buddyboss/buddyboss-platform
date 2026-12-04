@@ -12869,6 +12869,11 @@ function bb_delete_rewrite_rules_version_cache() {
  * itself only once the rules are saved. If that request dies during the
  * rebuild, a request a minute later rebuilds again.
  *
+ * The marker is stored only while the row still holds this request's claim.
+ * A bb_defer_rewrite_rules_flush() written during the rebuild (from WP-CLI or
+ * another request) is kept, the cached copies are dropped, and a later web
+ * request rebuilds again with the rules registered by then.
+ *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_maybe_flush_rewrite_rules() {
@@ -12899,7 +12904,8 @@ function bb_maybe_flush_rewrite_rules() {
 	}
 
 	// Only the request that stores the claim rebuilds the rules.
-	if ( ! update_option( 'bb_rewrite_rules_version', $version . '|rebuilding:' . time(), true ) ) {
+	$claim = $version . '|rebuilding:' . time();
+	if ( ! update_option( 'bb_rewrite_rules_version', $claim, true ) ) {
 		bb_delete_rewrite_rules_version_cache();
 
 		return;
@@ -12907,5 +12913,29 @@ function bb_maybe_flush_rewrite_rules() {
 
 	flush_rewrite_rules();
 
-	update_option( 'bb_rewrite_rules_version', $version, true );
+	// Store the marker only if the row still holds this claim, so a defer written during the rebuild is kept.
+	$marker_saved = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->options,
+		array( 'option_value' => $version ),
+		array(
+			'option_name'  => 'bb_rewrite_rules_version',
+			'option_value' => $claim,
+		)
+	);
+
+	if ( ! $marker_saved ) {
+		// Let the next request read the row and rebuild for the defer.
+		bb_delete_rewrite_rules_version_cache();
+
+		return;
+	}
+
+	// Keep the cached marker in step with the row, as update_option() does.
+	$alloptions = wp_load_alloptions( true );
+	if ( isset( $alloptions['bb_rewrite_rules_version'] ) ) {
+		$alloptions['bb_rewrite_rules_version'] = $version;
+		wp_cache_set( 'alloptions', $alloptions, 'options' );
+	} else {
+		wp_cache_set( 'bb_rewrite_rules_version', $version, 'options' );
+	}
 }

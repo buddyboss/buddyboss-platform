@@ -25,6 +25,13 @@ class BB_Tests_Core_Rewrite_Deferred_Flush extends BP_UnitTestCase {
 	protected $flushes = 0;
 
 	/**
+	 * Callback run inside each rebuild, to stand for another process writing meanwhile.
+	 *
+	 * @var callable|null
+	 */
+	protected $on_flush = null;
+
+	/**
 	 * Permalink structure before the test.
 	 *
 	 * @var string
@@ -51,6 +58,8 @@ class BB_Tests_Core_Rewrite_Deferred_Flush extends BP_UnitTestCase {
 		remove_action( 'generate_rewrite_rules', array( $this, 'count_flush' ) );
 		remove_all_filters( 'bb_can_flush_rewrite_rules_now' );
 		remove_all_filters( 'bb_get_rewrite_rules_version' );
+		remove_all_filters( 'pre_update_option_bb_rewrite_rules_version' );
+		$this->on_flush = null;
 		delete_option( 'bb_rewrite_rules_version' );
 		$this->set_permalink_structure( $this->old_permalink_structure );
 
@@ -62,6 +71,53 @@ class BB_Tests_Core_Rewrite_Deferred_Flush extends BP_UnitTestCase {
 	 */
 	public function count_flush() {
 		$this->flushes++;
+
+		if ( $this->on_flush ) {
+			call_user_func( $this->on_flush );
+		}
+	}
+
+	/**
+	 * Read the marker row from the database, past every cache.
+	 *
+	 * @return string|null
+	 */
+	protected function db_marker() {
+		global $wpdb;
+
+		// get_var() returns null for an empty value, so read the row to tell '' from a missing row.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'bb_rewrite_rules_version' ), ARRAY_A );
+
+		return $row ? $row['option_value'] : null;
+	}
+
+	/**
+	 * Write the marker row directly, as another process would.
+	 *
+	 * @param string $value Value to store.
+	 */
+	protected function write_marker_row( $value ) {
+		global $wpdb;
+
+		$wpdb->update(
+			$wpdb->options,
+			array( 'option_value' => $value ),
+			array( 'option_name' => 'bb_rewrite_rules_version' )
+		);
+	}
+
+	/**
+	 * Count the queries a rewrite check sends.
+	 *
+	 * @return int
+	 */
+	protected function count_check_queries() {
+		global $wpdb;
+
+		$before = $wpdb->num_queries;
+		bb_maybe_flush_rewrite_rules();
+
+		return $wpdb->num_queries - $before;
 	}
 
 	/**
@@ -307,6 +363,210 @@ class BB_Tests_Core_Rewrite_Deferred_Flush extends BP_UnitTestCase {
 
 		$this->assertSame( 1, $this->flushes );
 		$this->assertSame( bb_get_rewrite_rules_version(), get_option( 'bb_rewrite_rules_version' ) );
+	}
+
+	/**
+	 * A claim started less than a minute ago is skipped; an older claim (the request died) is rebuilt.
+	 */
+	public function test_fresh_claim_skips_and_stale_claim_rebuilds() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		$version = bb_get_rewrite_rules_version();
+
+		update_option( 'bb_rewrite_rules_version', $version . '|rebuilding:' . ( time() - 30 ), true );
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 0, $this->flushes, 'A claim from 30 seconds ago is still running.' );
+
+		update_option( 'bb_rewrite_rules_version', $version . '|rebuilding:' . ( time() - 61 ), true );
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 1, $this->flushes, 'A claim older than a minute is rebuilt.' );
+		$this->assertSame( $version, $this->db_marker() );
+	}
+
+	/**
+	 * A running claim for an older marker does not block the rebuild for the current one.
+	 */
+	public function test_claim_for_old_marker_does_not_block() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		update_option( 'bb_rewrite_rules_version', 'old-version|rebuilding:' . time(), true );
+
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 1, $this->flushes );
+		$this->assertSame( bb_get_rewrite_rules_version(), $this->db_marker() );
+	}
+
+	/**
+	 * When another request stores the same claim in the same second, this request does not rebuild and drops its cache.
+	 */
+	public function test_same_second_claim_loses_and_drops_cache() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		bb_defer_rewrite_rules_flush();
+
+		// Another request stores the identical claim between this request's row read and its claim.
+		add_filter(
+			'pre_update_option_bb_rewrite_rules_version',
+			function ( $value ) {
+				if ( false !== strpos( (string) $value, '|rebuilding:' ) ) {
+					$this->write_marker_row( $value );
+				}
+
+				return $value;
+			}
+		);
+
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 0, $this->flushes );
+		$this->assertFalse( wp_cache_get( 'alloptions', 'options' ), 'The cached options are dropped after losing the claim.' );
+	}
+
+	/**
+	 * A cached marker older than the row (persistent cache after a database import) is repaired without a rebuild.
+	 */
+	public function test_stale_cached_marker_is_repaired_without_rebuild() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		$this->store_current_marker();
+
+		$alloptions                             = wp_load_alloptions();
+		$alloptions['bb_rewrite_rules_version'] = 'stale-old';
+		wp_cache_set( 'alloptions', $alloptions, 'options' );
+
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 0, $this->flushes );
+		$this->assertFalse( wp_cache_get( 'alloptions', 'options' ), 'The stale cached options are dropped.' );
+
+		// The next request reloads the options once, then the check costs no query.
+		wp_load_alloptions();
+		$this->assertSame( 0, $this->count_check_queries() );
+	}
+
+	/**
+	 * A cached "option does not exist" entry older than the row is repaired without a rebuild.
+	 */
+	public function test_stale_notoptions_is_repaired_without_rebuild() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		$this->store_current_marker();
+
+		$alloptions = wp_load_alloptions();
+		unset( $alloptions['bb_rewrite_rules_version'] );
+		wp_cache_set( 'alloptions', $alloptions, 'options' );
+		wp_cache_set( 'notoptions', array( 'bb_rewrite_rules_version' => true ), 'options' );
+
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 0, $this->flushes );
+		$this->assertFalse( wp_cache_get( 'notoptions', 'options' ) );
+	}
+
+	/**
+	 * The check costs no query when the marker matches or another request's claim is running.
+	 */
+	public function test_steady_state_and_running_claim_cost_no_query() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		$this->store_current_marker();
+		wp_load_alloptions();
+
+		$this->assertSame( 0, $this->count_check_queries(), 'Matching marker.' );
+
+		update_option( 'bb_rewrite_rules_version', bb_get_rewrite_rules_version() . '|rebuilding:' . time(), true );
+
+		$this->assertSame( 0, $this->count_check_queries(), 'Running claim.' );
+		$this->assertSame( 0, $this->flushes );
+	}
+
+	/**
+	 * After a rebuild the cached marker matches the row, so the next check costs no query.
+	 */
+	public function test_rebuild_updates_cached_marker() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		bb_defer_rewrite_rules_flush();
+		wp_load_alloptions();
+
+		bb_maybe_flush_rewrite_rules();
+
+		$alloptions = wp_cache_get( 'alloptions', 'options' );
+
+		$this->assertSame( 1, $this->flushes );
+		$this->assertSame( bb_get_rewrite_rules_version(), $this->db_marker() );
+		$this->assertSame( bb_get_rewrite_rules_version(), $alloptions['bb_rewrite_rules_version'] );
+		$this->assertSame( 0, $this->count_check_queries() );
+	}
+
+	/**
+	 * A defer stored after a rebuild finished is picked up by the next request.
+	 */
+	public function test_defer_after_rebuild_rebuilds_again() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		bb_defer_rewrite_rules_flush();
+
+		bb_maybe_flush_rewrite_rules();
+		bb_defer_rewrite_rules_flush();
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 2, $this->flushes );
+	}
+
+	/**
+	 * A defer stored by another process while this request rebuilds is kept, and the next request rebuilds.
+	 */
+	public function test_defer_during_rebuild_is_kept_and_next_request_rebuilds() {
+		add_filter( 'bb_can_flush_rewrite_rules_now', '__return_true' );
+		bb_defer_rewrite_rules_flush();
+
+		// A WP-CLI process (bb_defer_rewrite_rules_flush()) stores '' while this request is rebuilding.
+		$this->on_flush = function () {
+			$this->write_marker_row( '' );
+		};
+
+		bb_maybe_flush_rewrite_rules();
+		$this->on_flush = null;
+
+		$this->assertSame( 1, $this->flushes );
+		$this->assertSame( '', $this->db_marker(), 'The defer written during the rebuild must survive.' );
+		$this->assertFalse( wp_cache_get( 'alloptions', 'options' ), 'The cached options are dropped, so the next request reads the defer.' );
+
+		// The next request.
+		bb_maybe_flush_rewrite_rules();
+
+		$this->assertSame( 2, $this->flushes, 'The next request rebuilds for the defer.' );
+		$this->assertSame( bb_get_rewrite_rules_version(), $this->db_marker() );
+	}
+
+	/**
+	 * Upgrader shapes that are not a Platform update leave the marker alone; a string `plugins` still counts.
+	 */
+	public function test_upgrader_edge_shapes() {
+		$this->store_current_marker();
+
+		$shapes = array(
+			array( 'type' => 'plugin' ),
+			array(
+				'action'  => 'update',
+				'type'    => 'plugin',
+				'plugins' => array( 'buddyboss-platform-pro/buddyboss-platform-pro.php' ),
+			),
+		);
+
+		foreach ( $shapes as $options ) {
+			bb_plugin_upgrade_function_callback( null, $options );
+		}
+
+		$this->assertSame( bb_get_rewrite_rules_version(), get_option( 'bb_rewrite_rules_version' ) );
+
+		bb_plugin_upgrade_function_callback(
+			null,
+			array(
+				'action'  => 'update',
+				'type'    => 'plugin',
+				'plugins' => 'buddyboss-platform/bp-loader.php',
+			)
+		);
+
+		$this->assertSame( '', get_option( 'bb_rewrite_rules_version' ) );
+		$this->assertSame( 0, $this->flushes );
 	}
 
 	/**
