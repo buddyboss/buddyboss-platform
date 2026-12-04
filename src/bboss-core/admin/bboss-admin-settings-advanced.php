@@ -104,25 +104,23 @@ function bboss_admin_settings_register_advanced_feature() {
 	/*
 	 * Side Panel 3: Telemetry.
 	 *
-	 * Builds without "complete" reporting (the WordPress.org edition) force
-	 * nothing, so they always show it.
+	 * Paid sites are forced to "complete" reporting by
+	 * bb_force_telemetry_for_licensed_sites(), so the panel is read-only there:
+	 * it says reporting is on instead of offering a choice that has no effect.
 	 */
-	$bb_show_telemetry = true;
-	if ( $bb_show_telemetry ) {
-		bboss_register_side_panel(
-			'advanced',
-			'telemetry',
-			array(
-				'title'    => __( 'Telemetry', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'icon'     => array(
-					'type'  => 'font',
-					'class' => 'bb-icons-rl bb-icons-rl-cylinder',
-				),
-				'help_url' => 'https://www.buddyboss.com/usage-tracking/?utm_source=product&utm_medium=platform&utm_campaign=telemetry',
-				'order'    => 30,
-			)
-		);
-	}
+	bboss_register_side_panel(
+		'advanced',
+		'telemetry',
+		array(
+			'title'    => __( 'Telemetry', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'icon'     => array(
+				'type'  => 'font',
+				'class' => 'bb-icons-rl bb-icons-rl-cylinder',
+			),
+			'help_url' => 'https://www.buddyboss.com/usage-tracking/?utm_source=product&utm_medium=platform&utm_campaign=telemetry',
+			'order'    => 30,
+		)
+	);
 
 	// =========================================================================
 	// REGISTER FIELDS (delegated to sub-files)
@@ -131,10 +129,7 @@ function bboss_admin_settings_register_advanced_feature() {
 	bboss_advanced_register_general_fields();
 	bboss_advanced_register_privacy_fields();
 
-	// Telemetry fields only where the panel above was registered.
-	if ( $bb_show_telemetry ) {
-		bboss_advanced_register_telemetry_fields();
-	}
+	bboss_advanced_register_telemetry_fields();
 
 	/**
 	 * Fires after all Advanced settings panels are registered.

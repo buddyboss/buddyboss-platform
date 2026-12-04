@@ -378,7 +378,12 @@ if ( ! $bb_is_load_more_request ) :
 		</div>
 	</transition>
 </div> <!-- .bb-remove-connection -->
+<?php endif; ?>
 
+<?php
+// The block member popup is only needed when the member block button can be shown.
+if ( ! $bb_is_load_more_request && bboss_is_active( 'moderation' ) && is_user_logged_in() && bboss_is_moderation_member_blocking_enable() ) :
+	?>
 <!-- Block member popup -->
 <div id="bb-rl-block-member" class="bb-rl-block-modal bb-rl-modal" style="display: none;">
 	<transition name="modal">

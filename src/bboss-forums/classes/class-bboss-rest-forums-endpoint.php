@@ -544,7 +544,7 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 			'date'               => $this->prepare_date_response( $forum->post_date_gmt, $forum->post_date ),
 			'date_gmt'           => $this->prepare_date_response( $forum->post_date_gmt ),
 			'guid'               => array(
-				'rendered' => apply_filters( 'get_the_guid', $forum->guid ),
+				'rendered' => apply_filters( 'get_the_guid', $forum->guid, $forum->ID ),
 				'raw'      => $forum->guid,
 			),
 			'modified'           => $this->prepare_date_response( $forum->post_modified_gmt, $forum->post_modified ),

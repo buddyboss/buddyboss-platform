@@ -115,6 +115,8 @@ add_action( 'bp_template_redirect', 'bboss_screens', 6 );
 add_action( 'bp_template_redirect', 'bboss_post_request', 10 );
 add_action( 'bp_template_redirect', 'bboss_get_request', 10 );
 add_action( 'bp_template_redirect', 'bboss_private_network_template_redirect', 10 );
+add_action( 'admin_init', 'bboss_private_network_register_guest_ajax_restriction', 1 );
+add_filter( 'heartbeat_nopriv_received', 'bboss_private_network_restrict_guest_heartbeat', 999 );
 
 /**
  * Add the BuddyPress functions file and the Theme Compat Default features.

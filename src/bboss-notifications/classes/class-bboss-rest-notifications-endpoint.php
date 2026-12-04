@@ -420,27 +420,30 @@ class BBoss_REST_Notifications_Endpoint extends WP_REST_Controller {
 
 		$notification = $this->get_notification_object( $request );
 
-		if ( $request['is_new'] === $notification->is_new ) {
-			return new WP_Error(
-				'bp_rest_user_cannot_update_notification_status',
-				__( 'Notification is already with the status you are trying to update into.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				array(
-					'status' => 500,
-				)
-			);
-		}
+		// Requesting the status a notification already has is a no-op, not a failure.
+		if ( $request['is_new'] !== $notification->is_new ) {
+			$notification->is_new = $request['is_new'];
+			$updated              = (bool) $notification->save();
 
-		$notification->is_new = $request['is_new'];
-		$updated              = $notification->save();
+			/*
+			 * save() also fails when no row changed: the cached copy was stale, or a parallel
+			 * request already set this status. Check the stored row before reporting an error.
+			 */
+			if ( ! $updated ) {
+				wp_cache_delete( $notification->id, 'bp_notifications' );
+				$stored  = new BBoss_Notifications_Notification( $notification->id );
+				$updated = ! empty( $stored->user_id ) && (int) $request['is_new'] === (int) $stored->is_new;
+			}
 
-		if ( ! (bool) $updated ) {
-			return new WP_Error(
-				'bp_rest_user_cannot_update_notification',
-				__( 'Cannot update the status of this notification.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				array(
-					'status' => 500,
-				)
-			);
+			if ( ! $updated ) {
+				return new WP_Error(
+					'bp_rest_user_cannot_update_notification',
+					__( 'Cannot update the status of this notification.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					array(
+						'status' => 500,
+					)
+				);
+			}
 		}
 
 		// Make sure to update the status of the notification.

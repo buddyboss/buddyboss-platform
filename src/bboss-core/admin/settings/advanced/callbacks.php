@@ -140,11 +140,11 @@ function bboss_advanced_get_pre_save_telemetry( $set_value = null ) {
  * Handle telemetry mode change after save.
  *
  * Dismisses the telemetry notice on any change. On builds with "complete"
- * reporting, a change to "complete" also triggers an immediate telemetry
- * report. Matches legacy behavior in
- * BB_Admin_Setting_Performance::bb_admin_send_immediate_telemetry_on_complete().
+ * reporting, when the admin opts in (from "disable" to either mode) or
+ * switches to "complete", it also triggers an immediate telemetry report.
  *
  * @since BuddyBoss 3.0.0
+ * @since BuddyBoss 3.8.2 Also sends when switching from "disable" to "anonymous", and sends under the mode just saved.
  *
  * @param string $feature_id Feature ID.
  * @param array  $settings   Submitted settings.

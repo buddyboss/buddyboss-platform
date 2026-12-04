@@ -84,7 +84,7 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 			/*
 			 * Builds without "complete" reporting (the WordPress.org edition) keep
 			 * telemetry strictly opt-in: it runs only when an administrator saved
-			 * "Anonymous reporting". The filter above may still switch it off, but
+			 * "Share usage data". The filter above may still switch it off, but
 			 * never on or up, and a stored "complete" value is read as "disable".
 			 */
 			$bb_telemetry_opt_in_only = true;
@@ -236,6 +236,9 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 				'themes'        => $this->bb_get_themes_data(),
 				'is_multisite'  => is_multisite(),
 			);
+
+			// Date this site switched from the WordPress.org edition. Sent on every report, empty when it never ran that edition.
+			$bb_telemetry_data['bb_wporg_origin'] = (string) get_site_option( 'bb_wporg_origin', '' );
 
 			$bb_telemetry_data = $this->bb_telemetry_platform_data( $bb_telemetry_data );
 
@@ -599,7 +602,7 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'bp_media_profile_media_support',
 					'bp_media_profile_albums_support',
 					'bp_media_group_media_support',
-					'bp_media_group_albums',
+					'bp_media_group_albums_support',
 					'bp_media_forums_media_support',
 					'bp_media_messages_media_support',
 					'_bbp_enable_favorites',
@@ -655,12 +658,85 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'bb_enable_activity_search',
 					'bb_enable_activity_topics',
 					'bb_activity_topic_required',
+					'bb_media_photos_support',
+					'bb_media_emoji_support',
+					'bpm_blocking_member_blocking',
+					'bb_blocking_member_reporting',
+					'bp_restrict_group_creation',
+					'bp-enable-group-hierarchies',
+					'bb-enable-private-rest-apis',
+					'_bp_enable_relevant_feed',
+					'bb_activity_post_title_enabled',
+					'_bp_enable_heartbeat_refresh',
+					'_bbp_allow_threaded_replies',
+					'_bbp_allow_anonymous',
+					'bp-enable-profile-search',
 				)
 			);
 
 			// Added those options that are not available in the option table.
 			$bb_telemetry_data['bb_platform_version'] = BBOSS_PLATFORM_VERSION;
 			$bb_telemetry_data['active_integrations'] = $this->bb_active_integrations();
+
+			// The reporting mode this report was built under, after the `bb_advanced_telemetry_reporting_value` filter.
+			$bb_telemetry_data['bb_telemetry_mode'] = (string) self::$bb_telemetry_option;
+
+			// Where reactions are switched on, as a plain comma-separated list (for example "activity,activity_comment"). Empty when off everywhere.
+			$bb_telemetry_data['bb_all_reactions'] = implode( ',', array_keys( array_filter( (array) bboss_get_option( 'bb_all_reactions', array() ) ) ) );
+
+			// Whether these are set up, as '1' or '0' only. The saved domains, email addresses, page and URL are never sent.
+			$bb_telemetry_data['bb_domain_restrictions_enabled'] = ! empty( bboss_get_option( 'bb-domain-restrictions', array() ) ) ? '1' : '0';
+			$bb_telemetry_data['bb_email_restrictions_enabled']  = ! empty( bboss_get_option( 'bb-email-restrictions', array() ) ) ? '1' : '0';
+
+			// Login redirection counts as set for a chosen page, or for the custom URL choice ('0') once a URL is entered.
+			$bb_login_redirection = bboss_get_option( 'bb-login-redirection', '' );
+			$bb_login_redirection = is_scalar( $bb_login_redirection ) ? (string) $bb_login_redirection : '';
+			if ( '0' === $bb_login_redirection ) {
+				$bb_login_redirection = trim( (string) bboss_get_option( 'bb-custom-login-redirection', '' ) );
+			}
+			$bb_telemetry_data['bb_login_redirection_enabled'] = '' !== $bb_login_redirection ? '1' : '0';
+			unset( $bb_login_redirection );
+
+			/*
+			 * Whether API caching is on for at least one component, as '1' or '0'.
+			 * '0' when the cache is not running on this site at all: it only starts when
+			 * the API caching must-use plugin loads it (`rest_cache_loaded`). Otherwise the
+			 * settings are read the way the cache reads them, from the BuddyBoss root site:
+			 * the BuddyBoss App group, else the default group, and a switch nobody saved
+			 * counts as on.
+			 */
+			$bb_api_cache_running  = (bool) did_action( 'rest_cache_loaded' );
+			$bb_api_cache_settings = $bb_api_cache_running ? bboss_get_option( '_bb_performance_settings', array() ) : array();
+			$bb_api_cache_settings = is_array( $bb_api_cache_settings ) ? $bb_api_cache_settings : array();
+			$bb_api_cache_group    = array();
+			if ( ! empty( $bb_api_cache_settings['buddyboss-app'] ) && is_array( $bb_api_cache_settings['buddyboss-app'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['buddyboss-app'];
+			} elseif ( ! empty( $bb_api_cache_settings['default'] ) && is_array( $bb_api_cache_settings['default'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['default'];
+			}
+
+			$bb_api_cache_enabled = '0';
+			if ( $bb_api_cache_running && ( ! isset( $bb_api_cache_group['cache_component'] ) || ! empty( $bb_api_cache_group['cache_component'] ) ) ) {
+				$bb_api_cache_switches = array(
+					'cache_bb_activity_feeds',
+					'cache_bb_members',
+					'cache_bb_member_connections',
+					'cache_bb_social_groups',
+					'cache_bb_private_messaging',
+					'cache_bb_forum_discussions',
+					'cache_bb_notifications',
+					'cache_bb_media',
+					'cache_bb_subscription',
+				);
+				foreach ( $bb_api_cache_switches as $bb_api_cache_switch ) {
+					if ( ! isset( $bb_api_cache_group[ $bb_api_cache_switch ] ) || ! empty( $bb_api_cache_group[ $bb_api_cache_switch ] ) ) {
+						$bb_api_cache_enabled = '1';
+						break;
+					}
+				}
+			}
+			$bb_telemetry_data['bb_api_cache_enabled'] = $bb_api_cache_enabled;
+			unset( $bb_api_cache_running, $bb_api_cache_settings, $bb_api_cache_group, $bb_api_cache_enabled, $bb_api_cache_switches, $bb_api_cache_switch );
 
 			if (
 				function_exists( 'bboss_topics_manager_instance' ) &&
@@ -691,8 +767,14 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 			}
 			$bb_telemetry_data['bp-active-components'] = $active_components;
 
-			// Fetch options from the database using parameterized query.
-			$bp_prefix    = bboss_core_get_table_prefix();
+			/*
+			 * Fetch options from the database using parameterized query, from the
+			 * options table of the site BuddyBoss stores its settings on (the one
+			 * bp_get_option() reads). bp_core_get_table_prefix() is `base_prefix`,
+			 * which on a network where BuddyBoss runs on a site other than the
+			 * main one is the main site's table instead.
+			 */
+			$bp_prefix    = $wpdb->get_blog_prefix( bboss_get_root_blog_id() );
 			$sanitized    = array_map( 'sanitize_key', $bb_platform_db_options );
 			$placeholders = implode( ', ', array_fill( 0, count( $sanitized ), '%s' ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table prefix is safe; placeholders are parameterized.
@@ -703,6 +785,23 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					$bb_telemetry_data[ $result['option_name'] ] = $result['option_value'];
 				}
 			}
+
+			// A setting nobody saved has no row. Send the default the site runs on instead, or '' when it has none.
+			$bb_option_defaults = $this->bb_get_platform_option_defaults();
+			foreach ( $sanitized as $bb_option_name ) {
+				if ( array_key_exists( $bb_option_name, $bb_telemetry_data ) ) {
+					continue;
+				}
+
+				$bb_option_default = isset( $bb_option_defaults[ $bb_option_name ] ) ? $bb_option_defaults[ $bb_option_name ] : '';
+				if ( is_bool( $bb_option_default ) ) {
+					$bb_option_default = $bb_option_default ? '1' : '0';
+				}
+
+				// Same shape as a saved row: a string, serialized when the default is an array.
+				$bb_telemetry_data[ $bb_option_name ] = (string) maybe_serialize( $bb_option_default );
+			}
+			unset( $bb_option_defaults, $bb_option_name, $bb_option_default );
 
 			/*
 			 * Declare which option names were actually queried.

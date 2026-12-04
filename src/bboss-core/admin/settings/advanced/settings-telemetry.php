@@ -37,13 +37,14 @@ function bboss_advanced_register_telemetry_fields() {
 		)
 	);
 
+
 	// Telemetry descriptions per mode — legacy shows different description text
 	// dynamically when the user switches between radio buttons. React uses
 	// `option_descriptions` so SettingsForm updates the description on select change.
 	$current_mode = bboss_get_option( 'bb_advanced_telemetry_reporting', 'disable' );
 
 	$option_descriptions = array(
-		'anonymous' => __( 'Telemetry helps us gather usage statistics and information about your configuration and the features and functionality you use. We aggregate this information to help us improve our product. By choosing anonymous reporting, your data will not be associated with your customer record, and the way we serve you will be less relevant to you. We do not gather or send any of your users\' personally identifiable information. If you stop contributing towards improving the product, you can disable telemetry.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'anonymous' => __( 'When this is on, your site periodically sends BuddyBoss its site and admin URLs, the WordPress, PHP, database and server versions, the installed plugins and themes with their versions, your BuddyBoss settings, and aggregate sales totals from supported e-commerce and course plugins. No member content, member personal data, admin email address or licence key is sent. You can turn this off at any time.', 'buddyboss-community-social-network-groups-forums-messaging' ),
 		'disable'   => __( 'Disabling telemetry will stop gathering and reporting usage statistics about your configuration and the features and functionality you use. By disabling telemetry, you will not be contributing towards the improvement of the product and the way we serve you will be less relevant to you.', 'buddyboss-community-social-network-groups-forums-messaging' ),
 	);
 
@@ -65,7 +66,7 @@ function bboss_advanced_register_telemetry_fields() {
 			'options'             => array(
 				array(
 					'value' => 'anonymous',
-					'label' => __( 'Anonymous reporting', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Share usage data', 'buddyboss-community-social-network-groups-forums-messaging' ),
 				),
 				array(
 					'value' => 'disable',

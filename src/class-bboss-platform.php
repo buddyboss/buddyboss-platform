@@ -330,7 +330,7 @@ class BBoss_Platform {
 
 		/** Versions */
 		$this->version    = defined( 'BBOSS_PLATFORM_VERSION' ) ? BBOSS_PLATFORM_VERSION : ( defined( 'BBOSS_VERSION' ) ? BBOSS_VERSION : '1.0.0' );
-		$this->db_version = 23641;
+		$this->db_version = 23651;
 
 		/** Loading */
 
