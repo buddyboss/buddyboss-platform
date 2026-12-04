@@ -104,9 +104,9 @@ function bb_admin_settings_register_advanced_feature() {
 	/*
 	 * Side Panel 3: Telemetry.
 	 *
-	 * Paid sites are forced to "complete" reporting by
-	 * bb_force_telemetry_for_licensed_sites(), so the panel is read-only there:
-	 * it says reporting is on instead of offering a choice that has no effect.
+	 * Where a build forces a reporting mode, the panel is read-only: it says
+	 * reporting is on instead of offering a choice that has no effect (see
+	 * bb_advanced_register_telemetry_fields()).
 	 */
 	bb_register_side_panel(
 		'advanced',
