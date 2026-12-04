@@ -630,7 +630,8 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				} elseif ( bboss_current_user_can( 'bp_moderate' ) ) {
 					$retval = true;
 				} elseif ( in_array( $request['action'], array( 'ban', 'unban', 'promote', 'demote' ), true ) ) {
-					if ( bboss_groups_is_user_admin( $loggedin_user_id, $group->id ) || bboss_groups_is_user_mod( $loggedin_user_id, $group->id ) ) {
+					// Only organizers can manage members (as on the web), so moderators cannot take over the group.
+					if ( bboss_groups_is_user_admin( $loggedin_user_id, $group->id ) ) {
 						if ( $loggedin_user_id !== $user->ID ) {
 							$retval = true;
 						} else {

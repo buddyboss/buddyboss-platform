@@ -37,6 +37,28 @@ function bboss_advanced_register_telemetry_fields() {
 		)
 	);
 
+	// @bbwt-com-start telemetry-complete
+	// Paid sites always report: show that, with no control to change it.
+	if ( bboss_has_paid_product() ) {
+		bboss_register_feature_field(
+			$feature_id,
+			$panel_id,
+			'advanced_telemetry',
+			array(
+				'name'              => 'bb_advanced_telemetry_forced_notice',
+				'label'             => '',
+				'type'              => 'notice',
+				'notice_type'       => 'info',
+				'description'       => __( 'Telemetry is always on for sites with a licensed BuddyBoss product: it sends BuddyBoss your site and server details, installed plugins and themes, BuddyBoss settings, license details and the admin email address, but no member content or other personal data.', 'buddyboss' ),
+				'sanitize_callback' => '__return_empty_string',
+				'order'             => 10,
+			)
+		);
+
+		return;
+	}
+	// @bbwt-com-end telemetry-complete
+
 	// Telemetry descriptions per mode — legacy shows different description text
 	// dynamically when the user switches between radio buttons. React uses
 	// `option_descriptions` so SettingsForm updates the description on select change.
