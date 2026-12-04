@@ -214,7 +214,8 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 	 * @apiParam {String=sentbox,inbox,starred} [box=inbox] Filter the result by box.
 	 * @apiParam {String=all,read,unread} [type=all] Filter the result by thread status.
 	 * @apiParam {Number} user_id Limit result to messages created by a specific user.
-	 * @apiParam {Boolean} is_hidden List the archived threads.
+	 * @apiParam {Boolean} [is_hidden=false] List the archived threads. By default, archived threads are excluded.
+	 * @apiParam {Boolean} [include_messages=true] Embed the messages of each thread. Set false for a lighter thread list: messages and message.rendered are then empty.
 	 */
 	public function get_items( $request ) {
 		$args = array(
@@ -2070,8 +2071,15 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		// Total recipients counts.
 		$total_recipients = ( isset( $thread->total_recipients_count ) ? $thread->total_recipients_count : ( ( isset( $thread->recipients ) && count( $thread->recipients ) > 1 ) ? count( $thread->recipients ) - ( isset( $request['user_id'] ) && ! empty( $request['user_id'] ) ? 1 : 0 ) : 0 ) );
 
-		$message_rendered = apply_filters( 'bp_get_message_thread_content', $thread->last_message_content, $thread->last_message_id );
-		$message_rendered = preg_replace( '#(<p></p>)#', '<p><br></p>', $message_rendered );
+		// Only the thread list registers include_messages, so other routes always embed messages.
+		$include_messages = ! ( isset( $request['include_messages'] ) && false === $request['include_messages'] );
+
+		// The lighter thread list shows the excerpt, so it skips the rendered last message.
+		$message_rendered = '';
+		if ( $include_messages ) {
+			$message_rendered = apply_filters( 'bp_get_message_thread_content', $thread->last_message_content, $thread->last_message_id );
+			$message_rendered = preg_replace( '#(<p></p>)#', '<p><br></p>', $message_rendered );
+		}
 
 		$data = array(
 			'id'                        => (int) $thread->thread_id,
@@ -2122,8 +2130,10 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			$thread->messages = $thread_messages;
 
 			// Loop through messages to prepare them for the response.
-			foreach ( $thread->messages as $message ) {
-				$data['messages'][] = $this->prepare_message_for_response( $message, $request );
+			if ( $include_messages ) {
+				foreach ( $thread->messages as $message ) {
+					$data['messages'][] = $this->prepare_message_for_response( $message, $request );
+				}
 			}
 		}
 
@@ -2139,12 +2149,23 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		// Pluck starred message ids.
 		$data['starred_message_ids'] = array_keys( array_filter( wp_list_pluck( $data['messages'], 'is_starred', 'id' ) ) );
 
+		// The lighter thread list has no prepared messages, so check the star of each fetched message instead.
+		if ( ! $include_messages && ! empty( $thread->messages ) && bp_is_active( 'messages', 'star' ) ) {
+			$star_user_id = ( isset( $request['user_id'] ) && $request['user_id'] ) ? (int) $request['user_id'] : bp_loggedin_user_id();
+
+			foreach ( $thread->messages as $message ) {
+				if ( bp_messages_is_message_starred( $message->id, $star_user_id ) ) {
+					$data['starred_message_ids'][] = (int) $message->id;
+				}
+			}
+		}
+
 		$context  = ! empty( $request['context'] ) ? $request['context'] : 'view';
 		$data     = $this->add_additional_fields_to_object( $data, $request );
 		$data     = $this->filter_response_by_context( $data, $context );
 		$response = rest_ensure_response( $data );
 
-		$response->add_links( $this->prepare_links( $thread, $response ) );
+		$response->add_links( $this->prepare_links( $thread, $response, $include_messages ) );
 
 		/**
 		 * Filter a thread value returned from the API.
@@ -2161,13 +2182,14 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 	/**
 	 * Prepare links for the request.
 	 *
-	 * @param BP_Messages_Thread $thread   Thread object.
-	 * @param WP_REST_Response   $response Rest response.
+	 * @param BP_Messages_Thread $thread           Thread object.
+	 * @param WP_REST_Response   $response         Rest response.
+	 * @param bool               $include_messages Whether to add the star link of each message. Default true.
 	 *
 	 * @return array Links for the given thread.
 	 * @since 0.1.0
 	 */
-	protected function prepare_links( $thread, $response ) {
+	protected function prepare_links( $thread, $response, $include_messages = true ) {
 		$base = sprintf( '/%s/%s/', $this->namespace, $this->rest_base );
 
 		// Entity meta.
@@ -2181,7 +2203,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		// Add star links for each message of the thread.
-		if ( bp_is_active( 'messages', 'star' ) ) {
+		if ( $include_messages && bp_is_active( 'messages', 'star' ) ) {
 			$starred_base = $base . bp_get_messages_starred_slug() . '/';
 
 			foreach ( $thread->messages as $message ) {
@@ -2552,7 +2574,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 							'context'     => array( 'embed', 'edit' ),
 						),
 						'rendered' => array(
-							'description' => __( 'HTML content for the latest message of the Thread, transformed for display.', 'buddyboss' ),
+							'description' => __( 'HTML content for the latest message of the Thread, transformed for display. Empty when the thread list is requested with include_messages=false.', 'buddyboss' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'view', 'edit' ),
 							'readonly'    => true,
@@ -2706,7 +2728,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'messages'                  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'List of message objects for the thread.', 'buddyboss' ),
+					'description' => __( 'List of message objects for the thread. Empty when the thread list is requested with include_messages=false.', 'buddyboss' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2790,6 +2812,22 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			'type'              => 'integer',
 			'required'          => true,
 			'sanitize_callback' => 'absint',
+			'validate_callback' => 'rest_validate_request_arg',
+		);
+
+		$params['is_hidden'] = array(
+			'description'       => __( 'List the archived threads. By default, archived threads are excluded.', 'buddyboss' ),
+			'default'           => false,
+			'type'              => 'boolean',
+			'sanitize_callback' => 'rest_sanitize_boolean',
+			'validate_callback' => 'rest_validate_request_arg',
+		);
+
+		$params['include_messages'] = array(
+			'description'       => __( 'Embed the messages of each thread. Set false for a lighter thread list without messages and the rendered last message.', 'buddyboss' ),
+			'default'           => true,
+			'type'              => 'boolean',
+			'sanitize_callback' => 'rest_sanitize_boolean',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 

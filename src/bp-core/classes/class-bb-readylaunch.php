@@ -1135,6 +1135,57 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 		}
 
 		/**
+		 * Check if the request is for a media, video, document or feature image preview file.
+		 *
+		 * @since BuddyBoss 3.8.2
+		 *
+		 * @return bool True if the request is served by a file preview template.
+		 */
+		public function bb_rl_is_file_preview_request() {
+			$query_vars = array(
+				'bb-media-preview',
+				'media-attachment-id',
+				'bb-video-preview',
+				'bb-video-thumb-preview',
+				'video-attachment-id',
+				'bb-document-preview',
+				'bb-document-player',
+				'document-attachment-id',
+				// Pro feature image previews are only served when the hash vars are present too.
+				array( 'activity-feature-image-attachment-id', 'attachment_hash' ),
+				array( 'bb-activity-id', 'bb-activity-post-feature-image-attachment-id', 'activity_hash' ),
+			);
+
+			/**
+			 * Filters the query vars that mark a request as a file preview.
+			 *
+			 * Each entry is a query var name, or an array of query var names that must all be set.
+			 *
+			 * @since BuddyBoss 3.8.2
+			 *
+			 * @param array $query_vars Query var names, or arrays of query var names.
+			 */
+			$query_vars = (array) apply_filters( 'bb_rl_file_preview_query_vars', $query_vars );
+
+			foreach ( $query_vars as $query_var ) {
+				$required_vars = (array) $query_var;
+				if ( empty( $required_vars ) ) {
+					continue;
+				}
+
+				foreach ( $required_vars as $required_var ) {
+					if ( ! is_string( $required_var ) || empty( get_query_var( $required_var ) ) ) {
+						continue 2;
+					}
+				}
+
+				return true;
+			}
+
+			return false;
+		}
+
+		/**
 		 * Override the page templates.
 		 *
 		 * @since BuddyBoss 2.9.00
@@ -1151,6 +1202,12 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				// Let WordPress handle the 404 template naturally.
 				$this->bb_rl_maybe_restore_default_template_stack();
 
+				return $template;
+			}
+
+			// File preview URLs only set custom query vars, so they count as the blog home.
+			// Keep the template their own handler picked (PROD-10917).
+			if ( $this->bb_rl_is_file_preview_request() ) {
 				return $template;
 			}
 

@@ -48,6 +48,49 @@ function bp_media_upload() {
 		return $attachment;
 	}
 
+	// Refresh attachment object to get updated file info after HEIC conversion.
+	$attachment = get_post( $attachment->ID );
+
+	// Get the actual file path after any conversions (e.g., HEIC to JPG).
+	$actual_file = get_attached_file( $attachment->ID );
+
+	// Check if WordPress converted HEIC to JPG.
+	if ( $actual_file && file_exists( $actual_file ) ) {
+		$actual_ext   = strtolower( pathinfo( $actual_file, PATHINFO_EXTENSION ) );
+		$original_ext = strtolower( pathinfo( $attachment->guid, PATHINFO_EXTENSION ) );
+
+		// If the original was HEIC but the actual is JPG, update the attachment data.
+		if (
+			in_array( $original_ext, array( 'heic', 'heif' ), true ) &&
+			in_array( $actual_ext, array( 'jpg', 'jpeg' ), true )
+		) {
+			// Get the new URL for the converted file.
+			$upload_dir = wp_upload_dir();
+			$actual_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $actual_file );
+
+			// Update post mime type and GUID if needed.
+			wp_update_post(
+				array(
+					'ID'             => $attachment->ID,
+					'post_mime_type' => 'image/jpeg',
+					'guid'           => $actual_url,
+				)
+			);
+
+			// Update attachment metadata to reflect the converted file.
+			update_post_meta( $attachment->ID, '_wp_attached_file', str_replace( $upload_dir['basedir'] . '/', '', $actual_file ) );
+
+			// Refresh attachment object.
+			$attachment = get_post( $attachment->ID );
+
+			// Force refresh of attachment metadata to ensure conversion is complete.
+			$attachment_metadata = wp_get_attachment_metadata( $attachment->ID );
+			if ( ! $attachment_metadata && $actual_file && file_exists( $actual_file ) ) {
+				bp_media_regenerate_attachment_thumbnails( $attachment->ID );
+			}
+		}
+	}
+
 	/**
 	 * Hook Media upload.
 	 *
@@ -143,7 +186,39 @@ function bp_media_allowed_mimes( $mime_types ) {
 		'bmp'          => 'image/bmp',
 	);
 
+	// Raw HEIC is accepted only when WordPress can convert it; browsers convert it to JPEG before upload otherwise.
+	if ( bb_media_is_heic_upload_supported() ) {
+		$mime_types['heic'] = 'image/heic';
+		$mime_types['heif'] = 'image/heif';
+	}
+
 	return $mime_types;
+}
+
+/**
+ * Whether the server can turn uploaded HEIC/HEIF images into JPEG.
+ *
+ * WordPress 6.7+ converts HEIC on upload when the image editor (Imagick built with libheif) supports it.
+ *
+ * @since BuddyBoss 3.8.2
+ *
+ * @return bool
+ */
+function bb_media_is_heic_upload_supported() {
+	static $supported = null;
+
+	if ( null === $supported ) {
+		$supported = function_exists( 'wp_is_heic_image_mime_type' ) && wp_image_editor_supports( array( 'mime_type' => 'image/heic' ) );
+	}
+
+	/**
+	 * Filters whether raw HEIC/HEIF uploads are accepted for media.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param bool $supported Whether the server can convert HEIC to JPEG.
+	 */
+	return (bool) apply_filters( 'bb_media_is_heic_upload_supported', $supported );
 }
 
 /**
@@ -2778,6 +2853,16 @@ function bp_media_ie_nocache_headers_fix( $headers ) {
 	return $headers;
 }
 
+/**
+ * Return the forum id if media belongs to a forum, topic or reply.
+ *
+ * @since BuddyBoss 1.4.4
+ * @since BuddyBoss 3.8.2 Matches the exact media ID in reply attachments.
+ *
+ * @param int|string $media_id Media id to fetch the forum id.
+ *
+ * @return mixed|void
+ */
 function bp_media_get_forum_id( $media_id ) {
 
 	if ( ! bp_is_active( 'forums' ) ) {
@@ -2870,11 +2955,10 @@ function bp_media_get_forum_id( $media_id ) {
 
 				if ( ! empty( $media_ids ) ) {
 					$media_ids = explode( ',', $media_ids );
-					foreach ( $media_ids as $media_id ) {
-						if ( in_array( $media_id, $media_ids ) ) {
-							$forum_id = bbp_get_reply_forum_id( $post_id );
-							break;
-						}
+					// Exact match only: the meta query above also matches IDs that merely contain this one (5 in 15).
+					if ( in_array( (string) $media_id, array_map( 'trim', $media_ids ), true ) ) {
+						$forum_id = bbp_get_reply_forum_id( $post_id );
+						break;
 					}
 				}
 			}
@@ -3645,7 +3729,8 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 
 		$output_file_src = get_attached_file( $attachment_id );
 		if ( wp_attachment_is_image( $attachment_id ) && file_exists( $output_file_src ) ) {
-			$media = new BP_Media( $media_id );
+			$media          = new BP_Media( $media_id );
+			$symlink_exists = false;
 
 			if ( bb_enable_symlinks() ) {
 
@@ -3662,10 +3747,19 @@ function bp_media_get_preview_image_url( $media_id, $attachment_id, $size = 'bb-
 				$file_extension          = pathinfo( $output_file_src, PATHINFO_EXTENSION );
 				$preview_attachment_path = $preview_attachment_path . '.' . $file_extension;
 
-				if ( ! file_exists( $preview_attachment_path ) && $generate ) {
+				if ( ! file_exists( $preview_attachment_path ) && $generate && ! empty( bp_get_option( 'bb_media_symlink_type' ) ) ) {
 					bp_media_create_symlinks( $media, $size );
 				}
 
+				/*
+				 * The symlink may still be missing, e.g. when the symlink type
+				 * (bb_media_symlink_type) was never detected or was reset. Returning
+				 * its URL would output a broken image, so fall back to the preview URL.
+				 */
+				$symlink_exists = file_exists( $preview_attachment_path );
+			}
+
+			if ( $symlink_exists ) {
 				$attachment_url = bb_core_symlink_absolute_path( $preview_attachment_path, $upload_directory );
 
 				/**
