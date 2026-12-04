@@ -200,6 +200,7 @@ function bboss_groups_register_images_panel_fields() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// FIELD: Cover Image Width (Pro only, select, grouped with height).
 	// Pro saves this value to an additional option for backward compatibility with older Pro versions.
 	bboss_register_feature_field(
@@ -270,6 +271,7 @@ function bboss_groups_register_images_panel_fields() {
 			'order'             => 40,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after Group Cover Image section fields are registered.

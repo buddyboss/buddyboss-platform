@@ -2933,6 +2933,7 @@ if ( function_exists( 'bboss_core_get_moderation_admin_tabs' ) && ! function_exi
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start pro-gates
 /**
  * Get label with platform pro notice if the platform is not active or not validate.
  *
@@ -3119,6 +3120,7 @@ if ( function_exists( 'bboss_get_pro_fields_class' ) && ! function_exists( 'bb_g
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end pro-gates
 
 
 add_action( 'admin_head', 'bb_disable_multiple_select_situation', 99999 );

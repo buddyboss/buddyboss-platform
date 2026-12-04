@@ -59,10 +59,14 @@ function bboss_admin_settings_register_members_feature() {
 	require_once __DIR__ . '/settings/members/callbacks.php';
 	require_once __DIR__ . '/settings/members/settings-profile-name.php';
 	require_once __DIR__ . '/settings/members/settings-profile-image.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/members/settings-profile-headers.php';
+	// @bbwt-com-end pro-gates
 	require_once __DIR__ . '/settings/members/settings-member-directory.php';
 	require_once __DIR__ . '/settings/members/settings-member-connection.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/members/settings-access-control.php';
+	// @bbwt-com-end pro-gates
 	require_once __DIR__ . '/settings/members/settings-profile-types.php';
 	require_once __DIR__ . '/settings/members/settings-profile-search.php';
 	require_once __DIR__ . '/settings/members/settings-profile-navigation.php';
@@ -111,6 +115,7 @@ function bboss_admin_settings_register_members_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 3: Profile Headers.
 	bboss_register_side_panel(
 		'members',
@@ -126,6 +131,7 @@ function bboss_admin_settings_register_members_feature() {
 			'is_default' => false,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Side Panel 4: Member Directory.
 	bboss_register_side_panel(
@@ -260,8 +266,10 @@ function bboss_admin_settings_register_members_feature() {
 	// Panel 2: Profile Image.
 	bboss_members_register_profile_image_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 3: Profile Headers.
 	bboss_members_register_profile_headers_panel_fields();
+	// @bbwt-com-end pro-gates
 
 	// Panel 4: Member Directory.
 	bboss_members_register_member_directory_panel_fields();
@@ -270,8 +278,10 @@ function bboss_admin_settings_register_members_feature() {
 	// Always registered — toggle field inside controls friends component activation.
 	bboss_members_register_member_connection_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Access Controls (Connection Access) — follows same pattern as Groups/Activity.
 	bboss_members_register_access_control_fields();
+	// @bbwt-com-end pro-gates
 
 	// Panel 6: Profile Types.
 	bboss_members_register_profile_types_panel_fields();

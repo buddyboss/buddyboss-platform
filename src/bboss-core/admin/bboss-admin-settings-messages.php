@@ -54,7 +54,9 @@ function bboss_admin_settings_register_messages_feature() {
 
 	// Load settings sub-files only when messages is active.
 	require_once __DIR__ . '/settings/messages/callbacks.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/messages/settings-access-control.php';
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// SIDE PANELS
@@ -84,6 +86,7 @@ function bboss_admin_settings_register_messages_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 2: Access Controls.
 	bboss_register_side_panel(
 		'messages',
@@ -97,6 +100,7 @@ function bboss_admin_settings_register_messages_feature() {
 			'order' => 20,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// PANEL FIELDS
@@ -248,8 +252,10 @@ function bboss_admin_settings_register_messages_feature() {
 
 	} // End legacy email preference guard.
 
+	// @bbwt-com-start pro-gates
 	// Panel 2: Access Controls.
 	bboss_messages_register_access_control_fields();
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after all Messages settings panels are registered.

@@ -71,7 +71,9 @@ function bboss_admin_settings_register_media_feature() {
 	require_once __DIR__ . '/settings/media/settings-photos.php';
 	require_once __DIR__ . '/settings/media/settings-emoji.php';
 	require_once __DIR__ . '/settings/media/settings-security.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/media/settings-access-controls.php';
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// SIDE PANELS
@@ -177,6 +179,7 @@ function bboss_admin_settings_register_media_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 7: Access Controls.
 	bboss_register_side_panel(
 		'media',
@@ -190,6 +193,7 @@ function bboss_admin_settings_register_media_feature() {
 			'order' => 70,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// Side Panel 8: Offload Media link-out (optional).
 	//
@@ -246,8 +250,10 @@ function bboss_admin_settings_register_media_feature() {
 	// Panel 6: Security & Performance.
 	bboss_media_register_security_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 7: Access Controls.
 	bboss_media_register_access_controls_panel_fields();
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after all Media settings panels are registered.

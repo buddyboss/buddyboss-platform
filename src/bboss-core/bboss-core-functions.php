@@ -14419,6 +14419,7 @@ if ( function_exists( 'bboss_get_settings_url' ) && ! function_exists( 'bb_get_s
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start pro-gates
 /**
  * Get structured PRO notice data for the React admin settings UI.
  *
@@ -14646,6 +14647,7 @@ if ( function_exists( 'bboss_admin_settings_get_pro_notice' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end pro-gates
 
 /**
  * Get the denylist of WordPress core options that must never be written
@@ -17091,6 +17093,7 @@ if ( ! function_exists( 'bboss_media_delete_legacy_gif_attachment' ) ) {
 
 }
 
+// @bbwt-com-start pro-gates
 /**
  * Whether the BuddyBoss Add-ons plugin provides a given module on this site.
  *
@@ -17131,6 +17134,7 @@ if ( function_exists( 'bboss_addons_provides_module' ) && ! function_exists( 'bb
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end pro-gates
 
 /**
  * Get the user agent string used for URL preview HTTP requests.

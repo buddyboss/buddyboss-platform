@@ -4094,6 +4094,9 @@ function bboss_is_active_activity_pinned_posts( $default = false ) {
 	$enabled = (bool) bboss_get_option( '_bb_enable_activity_pinned_posts', $default );
 
 	if ( $enabled ) {
+		// Builds without a pinned posts provider (the wordpress.org edition) always report the feature as off.
+		$provider_available = false;
+		// @bbwt-com-start pro-gates
 		/*
 		 * Pinned Posts moved out of the free Platform into the BuddyBoss Addons
 		 * plugin. The stored `_bb_enable_activity_pinned_posts` option can remain
@@ -4127,6 +4130,7 @@ function bboss_is_active_activity_pinned_posts( $default = false ) {
 				function_exists( 'bboss_activity_pin_unpin_post' )
 				&& ! function_exists( 'bboss_activity_pin_unpin_post_is_stub' )
 			);
+		// @bbwt-com-end pro-gates
 
 		if ( ! $provider_available ) {
 			$enabled = false;
@@ -4456,6 +4460,9 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 	$mode = bboss_get_option( 'bb_reaction_mode', $default );
 
 	if ( 'emotions' === $mode ) {
+		// Builds without an emotion layer (the wordpress.org edition) always fall back to likes.
+		$emotion_layer_available = false;
+		// @bbwt-com-start pro-gates
 		// "Emotions" requires the Pro emotion layer, provided by either BuddyBoss
 		// Platform Pro (legacy) or the BuddyBoss Addons plugin. Detect provider
 		// availability in a load-order-independent way: the BB_Reactions class is
@@ -4486,6 +4493,7 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 			class_exists( 'BB_Reactions' )
 			|| bboss_addons_provides_module( 'reactions' )
 			|| $bb_legacy_pro_emotions;
+		// @bbwt-com-end pro-gates
 
 		if ( ! $emotion_layer_available ) {
 			$mode = 'likes';

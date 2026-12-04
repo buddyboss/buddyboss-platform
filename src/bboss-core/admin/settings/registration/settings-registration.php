@@ -271,6 +271,7 @@ function bboss_registration_register_panel_fields() {
 	 */
 	do_action( 'bb_registration_after_restrictions_settings_fields' );
 
+	// @bbwt-com-start pro-gates
 	// Field 9: Enable Social Login (Pro placeholder).
 	// Platform registers with a generic name. Pro enriches via bb_admin_settings_format_field_data
 	// filter to map to the actual option key (bb-enable-sso) and unlock the toggle.
@@ -359,6 +360,7 @@ function bboss_registration_register_panel_fields() {
 			'order'             => 76,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after registration general section fields are registered.

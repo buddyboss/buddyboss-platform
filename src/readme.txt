@@ -123,6 +123,11 @@ BuddyBoss Platform connects to the services below only in the situations describ
 * **What and when:** some help panels, welcome windows and upgrade windows in the BuddyBoss admin screens show a short video. Nothing is loaded until an administrator opens such a panel or window; then the browser loads the video player from `https://www.youtube-nocookie.com` or `https://player.vimeo.com`. No site data is sent by the plugin.
 * **Who provides it:** Google LLC ([Terms of Service](https://www.youtube.com/t/terms), [Privacy Policy](https://policies.google.com/privacy)) and Vimeo.com, Inc. ([Terms of Service](https://vimeo.com/terms), [Privacy Policy](https://vimeo.com/privacy)).
 
+= Share links on blog posts (Facebook, LinkedIn, X, WhatsApp) =
+
+* **What and when:** if an administrator enables share buttons for blog posts, each button is a plain link to that network's own share page (`https://www.facebook.com/sharer/sharer.php`, `https://www.linkedin.com/sharing/share-offsite/`, `https://twitter.com/intent/tweet` or `https://api.whatsapp.com/send`). Nothing is loaded from these services and nothing is sent to them until a visitor clicks a button; the link then carries the title and the address of the post being shared, and the visitor continues on that network's website.
+* **Who provides it:** Meta Platforms, Inc. for Facebook ([Terms of Service](https://www.facebook.com/terms.php), [Privacy Policy](https://www.facebook.com/privacy/policy/)) and WhatsApp ([Terms of Service](https://www.whatsapp.com/legal/terms-of-service), [Privacy Policy](https://www.whatsapp.com/legal/privacy-policy)); LinkedIn Corporation ([User Agreement](https://www.linkedin.com/legal/user-agreement), [Privacy Policy](https://www.linkedin.com/legal/privacy-policy)); X Corp. ([Terms of Service](https://x.com/en/tos), [Privacy Policy](https://x.com/en/privacy)).
+
 == Changelog ==
 
 = 3.8.2 =

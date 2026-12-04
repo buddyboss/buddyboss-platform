@@ -59,7 +59,9 @@ function bboss_admin_settings_register_notifications_feature() {
 	require_once __DIR__ . '/settings/notifications/callbacks.php';
 	require_once __DIR__ . '/settings/notifications/settings-on-screen.php';
 	require_once __DIR__ . '/settings/notifications/settings-notification-types.php';
+	// @bbwt-com-start pro-gates
 	require_once __DIR__ . '/settings/notifications/settings-web-push.php';
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// SIDE PANELS
@@ -112,6 +114,7 @@ function bboss_admin_settings_register_notifications_feature() {
 		)
 	);
 
+	// @bbwt-com-start pro-gates
 	// Side Panel 3: Web Push Notifications.
 	bboss_register_side_panel(
 		'notifications',
@@ -134,6 +137,7 @@ function bboss_admin_settings_register_notifications_feature() {
 			'order'    => 30,
 		)
 	);
+	// @bbwt-com-end pro-gates
 
 	// =========================================================================
 	// PANEL FIELDS
@@ -145,8 +149,10 @@ function bboss_admin_settings_register_notifications_feature() {
 	// Panel 2: On-screen Notifications.
 	bboss_notifications_register_on_screen_panel_fields();
 
+	// @bbwt-com-start pro-gates
 	// Panel 3: Web Push Notifications.
 	bboss_notifications_register_web_push_panel_fields();
+	// @bbwt-com-end pro-gates
 
 	/**
 	 * Fires after all Notifications settings panels are registered.
