@@ -532,10 +532,6 @@ class BP_Media_Extractor {
 		);
 		$embeds = array();
 
-		if ( ! function_exists( '_wp_oembed_get_object' ) ) {
-			require ABSPATH . WPINC . '/class-oembed.php';
-		}
-
 		// Matches any links on their own lines. They may be oEmbeds.
 		if ( stripos( $richtext, 'http' ) !== false ) {
 			preg_match_all( '#^\s*(https?://[^\s"]+)\s*$#im', $richtext, $matches );

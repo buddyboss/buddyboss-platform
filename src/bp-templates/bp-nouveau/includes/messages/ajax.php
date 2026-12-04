@@ -156,7 +156,8 @@ function bp_nouveau_ajax_messages_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	$content = filter_input( INPUT_POST, 'message_content', FILTER_DEFAULT );
+	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved.
+	$content = filter_input( INPUT_POST, 'message_content', FILTER_UNSAFE_RAW );
 
 	/**
 	 * Filter to validate message content.
@@ -450,7 +451,8 @@ function bp_nouveau_ajax_messages_send_message() {
 function bp_nouveau_ajax_messages_send_reply() {
 
 	$hash    = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : '';
-	$content = filter_input( INPUT_POST, 'content', FILTER_DEFAULT );
+	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved.
+	$content = filter_input( INPUT_POST, 'content', FILTER_UNSAFE_RAW );
 
 	$response = array(
 		'feedback' => __( 'There was a problem sending your reply. Please try again.', 'buddyboss' ),

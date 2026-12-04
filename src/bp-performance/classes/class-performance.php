@@ -342,8 +342,7 @@ if ( ! class_exists( 'BuddyBoss\Performance\Performance' ) ) {
 				__( 'and then upload it into the "/wp-content/mu-plugins/" directory on your server.', 'buddyboss' )
 			);
 
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<div class="notice notice-error">' . wpautop( $notice ) . '</div>';
+			echo '<div class="notice notice-error">' . wp_kses_post( wpautop( $notice ) ) . '</div>';
 		}
 
 		/**
@@ -368,8 +367,7 @@ if ( ! class_exists( 'BuddyBoss\Performance\Performance' ) ) {
 				__( 'and then upload the plugin manually into the "/wp-content/mu-plugins/" directory on your server.', 'buddyboss' )
 			);
 
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<div class="notice notice-error">' . wpautop( $notice ) . '</div>';
+			echo '<div class="notice notice-error">' . wp_kses_post( wpautop( $notice ) ) . '</div>';
 		}
 	}
 }

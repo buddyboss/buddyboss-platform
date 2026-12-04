@@ -43,7 +43,7 @@ function groups_screen_group_invites() {
 		}
 
 		if ( isset( $_GET['redirect_to'] ) ) {
-			$redirect_to = urldecode( $_GET['redirect_to'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only passed to bp_core_redirect(), which uses wp_safe_redirect().
+			$redirect_to = wp_sanitize_redirect( urldecode( wp_unslash( $_GET['redirect_to'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with wp_sanitize_redirect(), the function wp_safe_redirect() itself applies; esc_url_raw() would break relative targets.
 		} else {
 			$redirect_to = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() . '/' . bp_current_action() );
 		}
@@ -63,7 +63,7 @@ function groups_screen_group_invites() {
 		}
 
 		if ( isset( $_GET['redirect_to'] ) ) {
-			$redirect_to = urldecode( $_GET['redirect_to'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only passed to bp_core_redirect(), which uses wp_safe_redirect().
+			$redirect_to = wp_sanitize_redirect( urldecode( wp_unslash( $_GET['redirect_to'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with wp_sanitize_redirect(), the function wp_safe_redirect() itself applies; esc_url_raw() would break relative targets.
 		} else {
 			$redirect_to = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() . '/' . bp_current_action() );
 		}

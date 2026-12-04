@@ -5191,8 +5191,17 @@ window.bp = window.bp || {};
 				// Link Preview Template
 				var tmpl = $('#tmpl-bb-link-preview').html();
 
-				// Compile the template
-				var compiled = _.template(tmpl);
+				// Compile the template. It uses the WordPress (wp.template) delimiters;
+				// a theme override still written with the Underscore defaults keeps compiling as before.
+				var compiled = /<[%]/.test( tmpl ) ? _.template( tmpl ) : _.template(
+					tmpl,
+					{
+						evaluate: /<#([\s\S]+?)#>/g,
+						interpolate: /\{\{\{([\s\S]+?)\}\}\}/g,
+						escape: /\{\{([^\}]+?)\}\}(?!\})/g,
+						variable: 'data'
+					}
+				);
 
 				var html = compiled( renderOptions );
 

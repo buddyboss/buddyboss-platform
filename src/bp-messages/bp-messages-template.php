@@ -859,7 +859,7 @@ function bp_message_search_form() {
 	$default_search_value = bp_get_search_default_text( 'messages' );
 
 	// Setup a few values based on what's being searched for.
-	$search_submitted   = ! empty( $_REQUEST['s'] ) ? stripslashes( $_REQUEST['s'] ) : $default_search_value; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with esc_attr() on the next lines.
+	$search_submitted   = ! empty( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : $default_search_value; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; only shown back in the search box, escaped with esc_attr() on the next lines.
 	$search_placeholder = ( $search_submitted === $default_search_value ) ? ' placeholder="' . esc_attr( $search_submitted ) . '"' : '';
 	$search_value       = ( $search_submitted !== $default_search_value ) ? ' value="' . esc_attr( $search_submitted ) . '"' : '';
 

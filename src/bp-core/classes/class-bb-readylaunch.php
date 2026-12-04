@@ -2950,11 +2950,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			} );
 JS;
 
-			if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-				wp_print_inline_script_tag( $inline_js );
-			} else {
-				echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-			}
+			wp_print_inline_script_tag( $inline_js );
 		}
 
 		/**
@@ -3175,8 +3171,10 @@ JS;
 
 			// Generate color shades for dark mode (500 is base).
 			$dark_shades = $this->bb_rl_generate_color_shades( $color_dark );
+
+			// The rules are buffered and printed in place on wp_head through the style API (was a raw style tag).
+			ob_start();
 			?>
-			<style>
 				:root {
 					/* Light mode color shades. */
 					--bb-rl-background-brand-secondary-color: <?php echo esc_attr( $light_shades[100] ); ?>;
@@ -3209,8 +3207,10 @@ JS;
 					/* Keep backward compatibility. */
 					--bb-rl-primary-color: <?php echo esc_attr( $color_dark ); ?>;
 				}
-			</style>
 			<?php
+			wp_register_style( 'bb-rl-dynamic-colors', false, array(), bp_get_version() );
+			wp_add_inline_style( 'bb-rl-dynamic-colors', trim( ob_get_clean() ) );
+			wp_print_styles( array( 'bb-rl-dynamic-colors' ) );
 		}
 
 		/**

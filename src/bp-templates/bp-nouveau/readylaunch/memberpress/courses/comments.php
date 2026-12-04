@@ -94,11 +94,7 @@ defined( 'ABSPATH' ) || exit;
 	}
 JS;
 
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 	?>
 
 </div><!-- #comments -->

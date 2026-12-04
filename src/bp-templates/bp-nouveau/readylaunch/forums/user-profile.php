@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 			<p class="bbp-user-forum-role">
 				<?php
 				/* translators: %s is the user's forum role */
-				printf( esc_html__( 'Forum Role: %s', 'buddyboss' ), bbp_get_user_display_role() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bbp_get_user_display_role() returns a translated, self-escaped role label.
+				printf( esc_html__( 'Forum Role: %s', 'buddyboss' ), esc_html( bbp_get_user_display_role() ) );
 				?>
 			</p>
 			<p class="bbp-user-topic-count">

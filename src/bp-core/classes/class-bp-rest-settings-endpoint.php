@@ -86,7 +86,7 @@ class BP_REST_Settings_Endpoint extends WP_REST_Controller {
 		$results = array();
 
 		if ( ! function_exists( 'is_plugin_active' ) ) {
-			include_once ABSPATH . 'wp-admin/includes/plugin.php';
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
 		// Check BuddyBoss Platform activate and get the settings.

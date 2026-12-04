@@ -162,7 +162,7 @@ function bp_core_admin_php52_plugin_row( $file, $plugin_data ) {
 	 * See WP_Plugins_List_Table::single_row().
 	 */
 	$checkbox_id = 'checkbox_' . md5( $plugin_data['Name'] );
-	echo "<script type='text/javascript'>document.getElementById('" . esc_js( $checkbox_id ) . "').disabled = true;</script>";
+	wp_print_inline_script_tag( "document.getElementById('" . esc_js( $checkbox_id ) . "').disabled = true;" );
 }
 
 /**

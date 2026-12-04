@@ -701,11 +701,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 							'function nextpage() { location.href = %s; } setTimeout( nextpage, 250 );',
 							wp_json_encode( 'update-core.php?page=bbpress-update&action=bbpress-update&n=' . ( $n + 5 ) )
 						);
-						if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-							wp_print_inline_script_tag( $bbp_next_batch_js );
-						} else {
-							echo '<script type="text/javascript">' . $bbp_next_batch_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the only variable part is JSON-encoded above. WordPress < 5.7 only.
-						}
+						wp_print_inline_script_tag( $bbp_next_batch_js );
 
 					endif;
 

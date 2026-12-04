@@ -65,15 +65,10 @@ class BB_QM_Helpers {
 		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
 			return;
 		}
-		ob_start(); ?>
-		<style>
-			#wp-admin-bar-query-monitor,
-			#query-monitor-main {
-				display: none !important;
-			}
-		</style>
-		<?php
-		echo ob_get_clean(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static, hardcoded <style> block with no dynamic content; wp_kses_post() would strip the style tag.
+		// Printed in place through the style API (was a raw style tag).
+		wp_register_style( 'bb-email-preview-hide-qm', false, array(), bp_get_version() );
+		wp_add_inline_style( 'bb-email-preview-hide-qm', '#wp-admin-bar-query-monitor, #query-monitor-main { display: none !important; }' );
+		wp_print_styles( array( 'bb-email-preview-hide-qm' ) );
 	}
 
 }

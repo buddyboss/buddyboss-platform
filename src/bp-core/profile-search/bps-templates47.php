@@ -472,11 +472,7 @@ function bp_ps_address_{fn}(position) {
 
 	if ( wp_doing_ajax() || did_action( 'wp_print_footer_scripts' ) ) {
 		// The page's scripts are already out (AJAX-rendered form, or a form rendered after the footer): print the script with the field, as before.
-		if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-			wp_print_inline_script_tag( $inline_js );
-		} else {
-			echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ids are JSON-encoded above; the option literals are raw JS by the filters' contract. WordPress < 5.7 only.
-		}
+		wp_print_inline_script_tag( $inline_js );
 		return;
 	}
 

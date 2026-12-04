@@ -1534,11 +1534,7 @@ jQuery( '#menu-to-edit' ).on( 'click', 'a.item-edit', function () {
 	}
 } );
 JS;
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 
 /**
@@ -1737,11 +1733,7 @@ jQuery( document ).ready( function ( $ ) {
 	} );
 } );
 JS;
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $inline_js );
-	} else {
-		echo '<script>' . $inline_js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static JS literal. WordPress < 5.7 only.
-	}
+	wp_print_inline_script_tag( $inline_js );
 }
 
 /**
@@ -1873,7 +1865,7 @@ function bp_member_type_invalid_role_extended_profile_error_callback() {
 	foreach ( $errors as $error ) {
 		$message .= '<p>' . $error['message'] . '</p>';
 	}
-	$message .= '</div><!-- #error --><style>div.updated{display: none;}</style>';
+	$message .= '</div><!-- #error -->';
 	// Write them out to the screen.
 	echo wp_kses_post( $message );
 	// Clear and the transient and unhook any other notices so we don't see duplicate messages.

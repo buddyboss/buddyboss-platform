@@ -22,17 +22,14 @@ function bp_remove_avatar_settings_from_options_discussion_page() {
 
 	if ( 'options-discussion.php' === $pagenow ) {
 
-		?>
-		<style>
-			body.options-discussion-php #wpbody-content .wrap form table:nth-last-child(2) tbody tr:last-child {
-				display: none !important;
-			}
-
-			body.options-discussion-php #wpbody-content .wrap h2.title, body.options-discussion-php #wpbody-content .wrap h2.title + p, body.options-discussion-php #wpbody-content .wrap h2.title + p + table {
-				display: none !important;
-			}
-		</style>
-		<?php
+		// Printed in place through the style API (was a raw style tag).
+		wp_register_style( 'bb-options-discussion-avatars', false, array(), bp_get_version() );
+		wp_add_inline_style(
+			'bb-options-discussion-avatars',
+			'body.options-discussion-php #wpbody-content .wrap form table:nth-last-child(2) tbody tr:last-child { display: none !important; } ' .
+			'body.options-discussion-php #wpbody-content .wrap h2.title, body.options-discussion-php #wpbody-content .wrap h2.title + p, body.options-discussion-php #wpbody-content .wrap h2.title + p + table { display: none !important; }'
+		);
+		wp_print_styles( array( 'bb-options-discussion-avatars' ) );
 
 	}
 

@@ -130,7 +130,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			if ( ! function_exists( 'get_user_by ' ) ) {
 				// Require files used for cookie-based user authentication.
-				require ABSPATH . WPINC . '/pluggable.php';
+				require_once ABSPATH . WPINC . '/pluggable.php';
 			}
 
 			// Update last activity in user meta also.
@@ -365,8 +365,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				__( 'and then upload it into the "/wp-content/mu-plugins/" directory on your server.', 'buddyboss' )
 			);
 
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<div class="notice notice-error">' . wpautop( $notice ) . '</div>';
+			echo '<div class="notice notice-error">' . wp_kses_post( wpautop( $notice ) ) . '</div>';
 		}
 		// @bbwt-com-end presence-mu-plugin
 
@@ -1060,12 +1059,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public function bb_load_translations() {
 			$domain = 'buddyboss';
 			if ( function_exists( 'is_textdomain_loaded' ) && ! is_textdomain_loaded( $domain ) ) {
+				// This file is in `bp-core/classes/`; `languages/` is two levels up, in the release build and in the development `src/` alike.
 				$mofile_custom  = sprintf( '%s-%s.mo', $domain, get_locale() );
-				$buddyboss_lang = WP_PLUGIN_DIR . '/buddyboss-platform/languages/';
-				if ( ! is_dir( $buddyboss_lang ) ) {
-					// File from the development version.
-					$buddyboss_lang = WP_PLUGIN_DIR . '/buddyboss-platform/src/languages/';
-				}
+				$buddyboss_lang = dirname( dirname( __DIR__ ) ) . '/languages/';
 				if ( ! empty( $buddyboss_lang ) && function_exists( 'load_textdomain' ) ) {
 
 					$locations = array(

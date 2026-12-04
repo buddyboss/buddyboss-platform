@@ -364,13 +364,14 @@ function bb_admin_settings_localize_tools_repair_config() {
 	// (`bb_admin_settings_page()` line 141), not from `admin_enqueue_scripts`.
 	// That means `wp_add_inline_script( 'bb-admin-settings', ... )` from this
 	// hook would run before the script is registered. Print directly as inline
-	// JS in the admin footer so the global is available before React mounts.
-	printf(
-		'<script id="bb-tools-repair-config-js">window.bbToolsRepairConfig = %s;</script>',
+	// JS in the admin footer (through the script API) so the global is
+	// available before React mounts.
+	wp_print_inline_script_tag(
 		// The JSON_HEX_* flags escape <, >, &, ', " so a value containing
-		// `</script>` (e.g. from a third-party repair label) cannot break out
-		// of the inline script tag.
-		wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encoded with JSON_HEX_* flags, safe for inline script context.
+		// a closing script tag (e.g. from a third-party repair label) cannot
+		// break out of the inline script tag.
+		'window.bbToolsRepairConfig = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';',
+		array( 'id' => 'bb-tools-repair-config-js' )
 	);
 }
 add_action( 'admin_print_footer_scripts', 'bb_admin_settings_localize_tools_repair_config' );

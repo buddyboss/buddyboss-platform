@@ -383,15 +383,9 @@ function bb_media_symlink_validate( $updated_value ) {
 
 				if ( false === $status && ( empty( $sym_status ) || 'relative' === $sym_status ) ) {
 					$tmp = getcwd();
-					chdir( wp_normalize_path( ABSPATH ) );
-					$sym_path   = explode( '/', $symlinks_path );
-					$search_key = array_search( 'wp-content', $sym_path, true );
-					if ( is_array( $sym_path ) && ! empty( $sym_path ) && false !== $search_key ) {
-						$sym_path = array_slice( array_filter( $sym_path ), $search_key );
-						$sym_path = implode( '/', $sym_path );
-					}
-					if ( is_dir( 'wp-content/' . $sym_path ) ) {
-						chdir( 'wp-content/' . $sym_path );
+					// Enter the symlink directory itself (inside uploads) so the link target can be relative.
+					if ( is_dir( $symlinks_path ) ) {
+						chdir( $symlinks_path );
 						if ( empty( $file['path'] ) ) {
 							$file['path'] = get_post_meta( $attachment_id, '_wp_attached_file', true );
 						}
@@ -1075,7 +1069,7 @@ function bb_mention_post_type_comment( $comment_id = 0, $is_approved = true ) {
 
 	// Replace @mention text with userlinks.
 	foreach ( (array) $usernames as $user_id => $username ) {
-		$replacement = "<a class='bp-suggestions-mention' data-bb-hp-profile='" . esc_attr( $user_id ) . "' href='{{mention_user_id_" . $user_id . "}}' rel='nofollow'>@$username</a>";
+		$replacement = "<a class='bp-suggestions-mention' data-bb-hp-profile='" . esc_attr( $user_id ) . "' href='{{mention_user_id_" . esc_attr( $user_id ) . "}}' rel='nofollow'>@" . esc_html( $username ) . '</a>';
 		if ( false === strpos( $post_type_comment->comment_content, $replacement ) ) {
 			// Pattern for cases with existing <a>@mention</a> or @mention.
 			$pattern                            = '/(?<=[^A-Za-z0-9\_\/\.\-\*\+\=\%\$\#\?]|^)@' . preg_quote( $username, '/' ) . '(?!\/)|<a[^>]*>@' . preg_quote( $username, '/' ) . '<\/a>/';
