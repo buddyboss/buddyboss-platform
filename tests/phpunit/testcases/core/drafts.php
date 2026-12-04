@@ -4109,6 +4109,10 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		// path; clear the legacy key too so a row left by an earlier build of
 		// this branch cannot leak between tests.
 		delete_site_option( 'bb_draft_referenced_stamp_ids_token' );
+		delete_site_transient( 'bb_draft_maintenance_lock' );
+		delete_site_transient( 'bb_draft_reference_scan_lock' );
+		delete_site_transient( 'bb_draft_reference_scan_active' );
+		delete_site_option( 'bb_draft_pending_reference_ids' );
 
 		$scheduled = wp_next_scheduled( 'bb_draft_oneshot' );
 		if ( $scheduled ) {
@@ -11654,5 +11658,119 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		wp_using_ext_object_cache( $was_using_ext_cache );
 
 		$this->assertSame( array( 5, 6, 99 ), $ids );
+	}
+
+	/**
+	 * Messages of one level from a bb_drafts_run_cleanup_passes() result.
+	 *
+	 * @param array  $result Result.
+	 * @param string $level  'log' or 'warning'.
+	 *
+	 * @return string All messages of that level, one per line.
+	 */
+	protected function cleanup_messages( $result, $level ) {
+		$lines = array();
+		foreach ( $result['messages'] as $message ) {
+			if ( $level === $message[0] ) {
+				$lines[] = $message[1];
+			}
+		}
+
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * D13: a cleanup that finishes reports nothing incomplete, so the command
+	 * exits 0.
+	 */
+	public function test_cleanup_passes_report_nothing_incomplete_when_they_finish() {
+		$this->isolate_draft_maintenance();
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		$this->assertSame( array(), $result['incomplete'] );
+		$this->assertStringContainsString( 'Healing pass:', $this->cleanup_messages( $result, 'log' ) );
+		$this->assertStringContainsString( 'Expiry pass:', $this->cleanup_messages( $result, 'log' ) );
+		$this->assertSame( '', $this->cleanup_messages( $result, 'warning' ) );
+	}
+
+	/**
+	 * D13: when another sweep holds the maintenance lock the healing and expiry
+	 * passes are skipped, and the result says so instead of reporting success.
+	 */
+	public function test_cleanup_passes_report_healing_and_expiry_skipped_on_a_held_lock() {
+		$this->isolate_draft_maintenance();
+		set_site_transient( 'bb_draft_maintenance_lock', 1, MINUTE_IN_SECONDS );
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		delete_site_transient( 'bb_draft_maintenance_lock' );
+
+		$this->assertSame( array( 'healing', 'expiry' ), $result['incomplete'] );
+		$this->assertStringContainsString( 'Healing pass skipped', $this->cleanup_messages( $result, 'warning' ) );
+		$this->assertStringContainsString( 'Expiry pass skipped', $this->cleanup_messages( $result, 'warning' ) );
+	}
+
+	/**
+	 * D13: a held stamp-sweep lock marks the stamp sweep incomplete.
+	 */
+	public function test_cleanup_passes_report_stamp_sweep_skipped_on_a_held_lock() {
+		$this->isolate_draft_maintenance();
+		set_transient( 'bb_draft_stamp_sweep_lock', 1, MINUTE_IN_SECONDS );
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		delete_transient( 'bb_draft_stamp_sweep_lock' );
+
+		$this->assertSame( array( 'stamps' ), $result['incomplete'] );
+		$this->assertStringContainsString( 'Orphan-stamp sweep skipped', $this->cleanup_messages( $result, 'warning' ) );
+	}
+
+	/**
+	 * D13: three abstentions stop the stamp sweep, report the real cause and
+	 * mark it incomplete.
+	 */
+	public function test_cleanup_passes_report_stamp_sweep_incomplete_after_three_abstentions() {
+		$this->isolate_draft_maintenance();
+		set_site_transient( 'bb_draft_reference_scan_lock', 1, MINUTE_IN_SECONDS );
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		delete_site_transient( 'bb_draft_reference_scan_lock' );
+		wp_clear_scheduled_hook( 'bb_draft_stamp_release_hook' );
+
+		$this->assertSame( array( 'stamps' ), $result['incomplete'] );
+		$this->assertStringContainsString( 'abstained 3 times: another site on this network', $this->cleanup_messages( $result, 'warning' ) );
+		$this->assertSame( 2, substr_count( $this->cleanup_messages( $result, 'log' ), 'retrying' ), 'two retries before giving up' );
+	}
+
+	/**
+	 * D13: a pass that stops because a query keeps failing is reported
+	 * incomplete.
+	 */
+	public function test_cleanup_passes_report_a_pass_that_made_no_progress() {
+		global $wpdb;
+
+		$this->isolate_draft_maintenance();
+
+		$break_scan = function ( $sql ) {
+			if ( false !== strpos( $sql, 'SELECT umeta_id, user_id, meta_key, LENGTH(meta_value) AS bytes' ) ) {
+				return 'SELECT * FROM bb_draft_no_such_table';
+			}
+			return $sql;
+		};
+		add_filter( 'query', $break_scan );
+		$suppress = $wpdb->suppress_errors( true );
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break_scan );
+		$this->isolate_draft_maintenance();
+
+		$this->assertContains( 'healing', $result['incomplete'] );
+		$this->assertContains( 'expiry', $result['incomplete'] );
+		$this->assertStringContainsString( 'Healing pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
+		$this->assertStringContainsString( 'Expiry pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
 	}
 }

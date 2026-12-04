@@ -6584,6 +6584,193 @@ function bb_drafts_unschedule_cleanup() {
 }
 add_action( 'bp_deactivation', 'bb_drafts_unschedule_cleanup' );
 
+/**
+ * Drain the draft cleanup passes to completion and report what happened.
+ *
+ * Runs the healing pass, the expiry pass and the orphan-stamp sweep with no
+ * time budget, the way `wp bb drafts cleanup` does. A pass stops early when
+ * another sweep holds its lock, when it makes no progress (a durable query
+ * failure), or, for the stamp sweep, after three abstentions. The command
+ * used to print "Success" and exit 0 after any of those, so a script chaining
+ * on it could not tell a skipped or stalled cleanup from a finished one.
+ *
+ * Kept outside the WP-CLI command so it can be tested; the command prints the
+ * messages and fails when `incomplete` is not empty.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array {
+ *     @type array    $messages   Ordered array( 'log'|'warning', string ) pairs.
+ *     @type string[] $incomplete Passes that did not finish: 'healing', 'expiry', 'stamps'.
+ * }
+ */
+function bb_drafts_run_cleanup_passes() {
+	$messages   = array();
+	$incomplete = array();
+
+	// Drain fully regardless of size - the docblock promises completion.
+	do {
+		$oneshot = bb_drafts_oneshot_batch( 0 );
+
+		// Another sweep holds the lock - do not spin. Same handling the
+		// expiry drain below uses.
+		if ( ! empty( $oneshot['locked'] ) ) {
+			$messages[] = array( 'warning', 'Healing pass skipped: another sweep holds the lock. Re-run once it finishes.' );
+
+			$incomplete[] = 'healing';
+			break;
+		}
+
+		$messages[] = array( 'log', 'Healing pass: ' . $oneshot['healed'] . ' drafts removed/evicted.' );
+
+		// Stop on a pass that reported incomplete without healing
+		// anything. With no budget the only way to reach that is a
+		// durable failure of the windowing query - a crashed or locked
+		// table, a lost grant after a restore, a proxy refusing the
+		// statement - and the cursor does not move, so re-entering
+		// re-issues the identical failing query for ever. The
+		// orphan-stamp drain below has always guarded this; these two
+		// did not, and one predicate resolved three ways across sibling
+		// paths is how that goes unnoticed.
+		if ( empty( $oneshot['complete'] ) && 0 === (int) $oneshot['healed'] ) {
+			$messages[] = array( 'warning', 'Healing pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
+
+			$incomplete[] = 'healing';
+			break;
+		}
+	} while ( empty( $oneshot['complete'] ) );
+
+	do {
+		$expired = bb_drafts_delete_expired( 0 );
+
+		if ( ! empty( $expired['locked'] ) ) {
+			$messages[] = array( 'warning', 'Expiry pass skipped: another sweep holds the lock. Re-run once it finishes.' );
+
+			$incomplete[] = 'expiry';
+			break;
+		}
+
+		$messages[] = array( 'log', 'Expiry pass: ' . $expired['deleted'] . ' expired drafts removed.' );
+
+		// See the healing drain above: no progress and not complete, with
+		// no budget in play, means a durable query failure rather than
+		// more work to do.
+		if ( empty( $expired['complete'] ) && 0 === (int) $expired['deleted'] ) {
+			$messages[] = array( 'warning', 'Expiry pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
+
+			$incomplete[] = 'expiry';
+			break;
+		}
+	} while ( empty( $expired['complete'] ) );
+
+	$stamp_abstentions     = 0;
+	$stamp_max_abstentions = 3;
+
+	do {
+		$stamp_pass = bb_drafts_release_orphaned_draft_stamps( 0 );
+
+		if ( ! empty( $stamp_pass['locked'] ) ) {
+			$messages[] = array( 'warning', 'Orphan-stamp sweep skipped: another sweep holds the lock. Re-run once it finishes.' );
+
+			$incomplete[] = 'stamps';
+			break;
+		}
+
+		$messages[] = array( 'log', 'Orphaned draft stamps released: ' . $stamp_pass['released'] . '.' );
+
+		// Three outcomes, and they need different handling.
+		//
+		// A pass that RELEASED something made real progress, so keep
+		// going; the number of stamps is finite, which terminates.
+		//
+		// A pass that ABSTAINED could not prove a release safe. That is
+		// transient, so retry a bounded number of times rather than
+		// giving up: on a busy community there is no "quieter moment" to
+		// wait for, and an operator who runs this command needs a way to
+		// actually drain the stamps. This is the escape hatch; an earlier
+		// revision broke out immediately here and left no way to make
+		// progress at all.
+		//
+		// Report the actual cause. This message used to state the ledger
+		// cap as the only possibility and tell the operator to raise it;
+		// there are now four causes, and for two of them that advice is
+		// simply wrong - another blog's sweep holding the network scan
+		// lock needs no action at all, and a lost scan window is a
+		// duration problem, not a capacity one.
+		//
+		// Anything else incomplete is budget/cursor work, and the loop
+		// continues as before.
+		if ( ! empty( $stamp_pass['abstained'] ) ) {
+			++$stamp_abstentions;
+
+			$abstain_reason = isset( $stamp_pass['reason'] ) ? $stamp_pass['reason'] : '';
+
+			switch ( $abstain_reason ) {
+				case 'scan_locked':
+					$abstain_detail = 'another site on this network is already running the reference scan';
+					$abstain_remedy = 'Nothing to do - re-run once it finishes.';
+					break;
+				case 'scan_window_lost':
+					$abstain_detail = 'the reference-recording window closed before this run finished, so concurrent draft saves may not have been recorded';
+					$abstain_remedy = 'Re-run; if it persists, the scan is outlasting its window and the draft table likely needs to be drained in smaller pieces.';
+					break;
+				case 'scan_incomplete':
+					$abstain_detail = 'the reference scan could not be completed, so the referenced set was not authoritative';
+					$abstain_remedy = 'Re-run; check the error log for a failed database query.';
+					break;
+				case 'candidate_query_failed':
+					$abstain_detail = 'the candidate query failed, so this pass could not tell an exhausted range from an unreadable one';
+					$abstain_remedy = 'Check the error log and the wp_posts / wp_postmeta tables, then re-run.';
+					break;
+				case 'ledger_overflow':
+				default:
+					$abstain_detail = 'more draft references arrived during the scan than the ledger could hold';
+					$abstain_remedy = 'Re-run later, or raise the cap with the bb_draft_pending_reference_cap filter if this persists.';
+					break;
+			}
+
+			if ( $stamp_abstentions >= $stamp_max_abstentions ) {
+				$messages[] = array(
+					'warning',
+					sprintf(
+						'Orphan-stamp sweep abstained %1$d times: %2$s, so no release could be proven safe. Nothing was released. %3$s',
+						$stamp_abstentions,
+						$abstain_detail,
+						$abstain_remedy
+					),
+				);
+
+				$incomplete[] = 'stamps';
+				break;
+			}
+
+			$messages[] = array(
+				'log',
+				sprintf(
+					'Orphan-stamp sweep abstained (%1$s); retrying (%2$d/%3$d).',
+					$abstain_detail,
+					$stamp_abstentions,
+					$stamp_max_abstentions
+				),
+			);
+
+			continue;
+		}
+
+		if ( empty( $stamp_pass['complete'] ) && 0 === (int) $stamp_pass['released'] ) {
+			$messages[] = array( 'warning', 'Orphan-stamp sweep made no progress and did not complete; stopping to avoid an unbounded loop. Re-run to continue.' );
+
+			$incomplete[] = 'stamps';
+			break;
+		}
+	} while ( empty( $stamp_pass['complete'] ) );
+
+	return array(
+		'messages'   => $messages,
+		'incomplete' => array_values( array_unique( $incomplete ) ),
+	);
+}
+
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	/**
 	 * Run or inspect the draft cleanup from the command line.
@@ -6599,6 +6786,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	 * : Report completion state and row counts without changing anything.
 	 *
 	 * @since BuddyBoss 3.7.1
+	 * @since BuddyBoss [BBVERSION] Exits non-zero when a pass is skipped or stops early, or when the status counts are partial.
 	 */
 	WP_CLI::add_command(
 		'bb drafts cleanup',
@@ -6608,6 +6796,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 				$total_rows   = 0;
 				$oversized    = 0;
 				$last_id      = 0;
+				$partial      = false;
 
 				do {
 					$batch   = bb_draft_get_rows_batch( $last_id, 500, false );
@@ -6623,6 +6812,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 								: 'Draft row scan could not complete: a query failed. The counts below are PARTIAL.'
 						);
 
+						$partial = true;
 						break;
 					}
 
@@ -6638,153 +6828,29 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 				WP_CLI::log( 'Draft rows: ' . $total_rows );
 				WP_CLI::log( 'Oversized rows among them: ' . $oversized );
 
+				// A script reading these counts must not take a partial scan for the total.
+				if ( $partial ) {
+					WP_CLI::error( 'The draft counts above are partial.' );
+				}
+
 				return;
 			}
 
-			// Drain fully regardless of size - the docblock promises completion.
-			do {
-				$oneshot = bb_drafts_oneshot_batch( 0 );
+			$result = bb_drafts_run_cleanup_passes();
 
-				// Another sweep holds the lock - do not spin. Same handling the
-				// expiry drain below uses.
-				if ( ! empty( $oneshot['locked'] ) ) {
-					WP_CLI::warning( 'Healing pass skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
+			foreach ( $result['messages'] as $message ) {
+				if ( 'warning' === $message[0] ) {
+					WP_CLI::warning( $message[1] );
+				} else {
+					WP_CLI::log( $message[1] );
 				}
+			}
 
-				WP_CLI::log( 'Healing pass: ' . $oneshot['healed'] . ' drafts removed/evicted.' );
+			if ( ! empty( $result['incomplete'] ) ) {
+				WP_CLI::error( 'Draft cleanup did not finish: ' . implode( ', ', $result['incomplete'] ) . '. Re-run once the cause reported above is resolved.' );
+			}
 
-				// Stop on a pass that reported incomplete without healing
-				// anything. With no budget the only way to reach that is a
-				// durable failure of the windowing query - a crashed or locked
-				// table, a lost grant after a restore, a proxy refusing the
-				// statement - and the cursor does not move, so re-entering
-				// re-issues the identical failing query for ever. The
-				// orphan-stamp drain below has always guarded this; these two
-				// did not, and one predicate resolved three ways across sibling
-				// paths is how that goes unnoticed.
-				if ( empty( $oneshot['complete'] ) && 0 === (int) $oneshot['healed'] ) {
-					WP_CLI::warning( 'Healing pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
-					break;
-				}
-			} while ( empty( $oneshot['complete'] ) );
-
-			do {
-				$expired = bb_drafts_delete_expired( 0 );
-
-				if ( ! empty( $expired['locked'] ) ) {
-					WP_CLI::warning( 'Expiry pass skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
-				}
-
-				WP_CLI::log( 'Expiry pass: ' . $expired['deleted'] . ' expired drafts removed.' );
-
-				// See the healing drain above: no progress and not complete, with
-				// no budget in play, means a durable query failure rather than
-				// more work to do.
-				if ( empty( $expired['complete'] ) && 0 === (int) $expired['deleted'] ) {
-					WP_CLI::warning( 'Expiry pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
-					break;
-				}
-			} while ( empty( $expired['complete'] ) );
-
-			$stamp_abstentions     = 0;
-			$stamp_max_abstentions = 3;
-
-			do {
-				$stamp_pass = bb_drafts_release_orphaned_draft_stamps( 0 );
-
-				if ( ! empty( $stamp_pass['locked'] ) ) {
-					WP_CLI::warning( 'Orphan-stamp sweep skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
-				}
-
-				WP_CLI::log( 'Orphaned draft stamps released: ' . $stamp_pass['released'] . '.' );
-
-				// Three outcomes, and they need different handling.
-				//
-				// A pass that RELEASED something made real progress, so keep
-				// going; the number of stamps is finite, which terminates.
-				//
-				// A pass that ABSTAINED could not prove a release safe. That is
-				// transient, so retry a bounded number of times rather than
-				// giving up: on a busy community there is no "quieter moment" to
-				// wait for, and an operator who runs this command needs a way to
-				// actually drain the stamps. This is the escape hatch; an earlier
-				// revision broke out immediately here and left no way to make
-				// progress at all.
-				//
-				// Report the actual cause. This message used to state the ledger
-				// cap as the only possibility and tell the operator to raise it;
-				// there are now four causes, and for two of them that advice is
-				// simply wrong - another blog's sweep holding the network scan
-				// lock needs no action at all, and a lost scan window is a
-				// duration problem, not a capacity one.
-				//
-				// Anything else incomplete is budget/cursor work, and the loop
-				// continues as before.
-				if ( ! empty( $stamp_pass['abstained'] ) ) {
-					++$stamp_abstentions;
-
-					$abstain_reason = isset( $stamp_pass['reason'] ) ? $stamp_pass['reason'] : '';
-
-					switch ( $abstain_reason ) {
-						case 'scan_locked':
-							$abstain_detail = 'another site on this network is already running the reference scan';
-							$abstain_remedy = 'Nothing to do - re-run once it finishes.';
-							break;
-						case 'scan_window_lost':
-							$abstain_detail = 'the reference-recording window closed before this run finished, so concurrent draft saves may not have been recorded';
-							$abstain_remedy = 'Re-run; if it persists, the scan is outlasting its window and the draft table likely needs to be drained in smaller pieces.';
-							break;
-						case 'scan_incomplete':
-							$abstain_detail = 'the reference scan could not be completed, so the referenced set was not authoritative';
-							$abstain_remedy = 'Re-run; check the error log for a failed database query.';
-							break;
-						case 'candidate_query_failed':
-							$abstain_detail = 'the candidate query failed, so this pass could not tell an exhausted range from an unreadable one';
-							$abstain_remedy = 'Check the error log and the wp_posts / wp_postmeta tables, then re-run.';
-							break;
-						case 'ledger_overflow':
-						default:
-							$abstain_detail = 'more draft references arrived during the scan than the ledger could hold';
-							$abstain_remedy = 'Re-run later, or raise the cap with the bb_draft_pending_reference_cap filter if this persists.';
-							break;
-					}
-
-					if ( $stamp_abstentions >= $stamp_max_abstentions ) {
-						WP_CLI::warning(
-							sprintf(
-								'Orphan-stamp sweep abstained %1$d times: %2$s, so no release could be proven safe. Nothing was released. %3$s',
-								$stamp_abstentions,
-								$abstain_detail,
-								$abstain_remedy
-							)
-						);
-
-						break;
-					}
-
-					WP_CLI::log(
-						sprintf(
-							'Orphan-stamp sweep abstained (%1$s); retrying (%2$d/%3$d).',
-							$abstain_detail,
-							$stamp_abstentions,
-							$stamp_max_abstentions
-						)
-					);
-
-					continue;
-				}
-
-				if ( empty( $stamp_pass['complete'] ) && 0 === (int) $stamp_pass['released'] ) {
-					WP_CLI::warning( 'Orphan-stamp sweep made no progress and did not complete; stopping to avoid an unbounded loop. Re-run to continue.' );
-
-					break;
-				}
-			} while ( empty( $stamp_pass['complete'] ) );
-
-				WP_CLI::success( 'Draft cleanup complete.' );
+			WP_CLI::success( 'Draft cleanup complete.' );
 		}
 	);
 }
