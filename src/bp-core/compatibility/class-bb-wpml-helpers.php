@@ -310,6 +310,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Reference: https://wpml.org/errata/buddyboss-alphabetical-sorting-issue-for-translated-taxonomy-fields-in-frontend/
 		 *
 		 * @since 2.7.40
+		 * @since BuddyBoss [BBVERSION] Sort on English pages when English is not the default language.
 		 *
 		 * @param string $html      The HTML output of the field.
 		 * @param object $field_obj The field object.
@@ -317,7 +318,15 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * @return string $html The sorted HTML output of the field.
 		 */
 		public function bb_wpml_profile_field_options_order( $html, $field_obj ) {
-			if ( class_exists( 'Sitepress' ) && 'en' !== apply_filters( 'wpml_current_language', null ) ) {
+			$current_lang = apply_filters( 'wpml_current_language', null );
+			$default_lang = apply_filters( 'wpml_default_language', null );
+
+			/*
+			 * Skip only an English page on an English default site. WPML registers the option
+			 * strings as English unless the admin changes it, so the default language page can
+			 * also show translated options and needs the sort.
+			 */
+			if ( class_exists( 'Sitepress' ) && ! ( 'en' === $current_lang && 'en' === $default_lang ) ) {
 				$order_by = ! empty( $field_obj->order_by ) ? $field_obj->order_by : 'asc';
 
 				if ( 'custom' === $order_by ) {
