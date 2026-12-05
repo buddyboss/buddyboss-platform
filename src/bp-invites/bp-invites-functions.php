@@ -34,6 +34,42 @@ function bp_get_invite_post_type() {
 }
 
 /**
+ * Check whether a user can revoke (delete) an email invite.
+ *
+ * Only posts of the invite post type qualify, and only the member who sent the
+ * invite or a community moderator may revoke it.
+ *
+ * @since BuddyBoss 3.6.2
+ *
+ * @param int $invite_id Invite post ID.
+ * @param int $user_id   User ID. Defaults to the logged-in user.
+ *
+ * @return bool
+ */
+function bb_invites_user_can_revoke( $invite_id, $user_id = 0 ) {
+	$invite_id = absint( $invite_id );
+	$user_id   = $user_id ? absint( $user_id ) : bp_loggedin_user_id();
+	$invite    = $invite_id ? get_post( $invite_id ) : null;
+
+	if ( empty( $invite ) || empty( $user_id ) || bp_get_invite_post_type() !== $invite->post_type ) {
+		return false;
+	}
+
+	$can_revoke = ( (int) $invite->post_author === $user_id ) || bp_user_can( $user_id, 'bp_moderate' );
+
+	/**
+	 * Filters whether a user can revoke an email invite.
+	 *
+	 * @since BuddyBoss 3.6.2
+	 *
+	 * @param bool    $can_revoke Whether the user can revoke the invite.
+	 * @param WP_Post $invite     Invite post.
+	 * @param int     $user_id    User ID.
+	 */
+	return (bool) apply_filters( 'bb_invites_user_can_revoke', $can_revoke, $invite, $user_id );
+}
+
+/**
  * Return labels used by the invite post type.
  *
  * @since BuddyBoss 1.0.0
@@ -224,9 +260,15 @@ function bp_invites_member_invite_register_screen_message() {
 		}
 		$inviters = array_unique( $inviters );
 
+		// This message is rendered on the public registration page, so its audience is by
+		// definition not a member yet. Resolved against the request viewer an admin previewing the
+		// page - or the inviter loading their own invitation link - would put name parts the site
+		// hides from everyone else into a page served to a stranger. Pin the resolution to the
+		// public, logged-out view, as bp_get_member_invites_wildcard_replace() does for the
+		// invitation email.
 		$inviters_names = array();
 		foreach ( $inviters as $inviter ) {
-			$inviters_names[] = bp_core_get_user_displayname( $inviter );
+			$inviters_names[] = bp_core_get_user_displayname( $inviter, bb_core_guest_viewer_id() );
 		}
 
 		if ( ! empty( $inviters_names ) ) {
@@ -252,7 +294,7 @@ function bp_invites_member_invite_register_screen_message() {
 			$bp_get_invitee_email_new = new WP_Query( $args );
 			$posts                    = $bp_get_invitee_email_new->posts;
 			$post_id                  = $posts[0]->ID;
-			$get_invite_profile_type  = get_post_meta( $post_id, '_bp_invitee_member_type', true );
+			$get_invite_profile_type  = bb_get_invite_allowed_member_type( $post_id );
 			if ( isset( $get_invite_profile_type ) && '' !== $get_invite_profile_type ) {
 				$member_type_post_id = bp_member_type_post_by_type( $get_invite_profile_type );
 				?>
@@ -415,7 +457,11 @@ function bp_get_invites_member_invite_url() {
 function bp_get_member_invites_wildcard_replace( $text, $email = false ) {
 	global $bp;
 
-	$inviter_name = bp_core_get_user_displayname( bp_loggedin_user_id() );
+	// The invitation is composed in the inviter's own session but is delivered to a plain email
+	// address - there is no member behind it. Resolved against the request viewer the inviter sees
+	// their own profile in full, so the email would carry name parts the site hides from everyone
+	// else. Pin the resolution to the public, logged-out view.
+	$inviter_name = bp_core_get_user_displayname( bp_loggedin_user_id(), bb_core_guest_viewer_id() );
 	$site_name    = get_bloginfo( 'name' );
 	$inviter_url  = bp_loggedin_user_domain();
 
@@ -497,7 +543,7 @@ function bp_invites_member_invite_activate_user( $user_id, $key, $user ) {
 			update_post_meta( get_the_ID(), '_bp_invitee_status', 1 );
 			update_post_meta( get_the_ID(), '_bp_invitee_registered_date', date( 'Y-m-d H:i:s' ) );
 
-			$member_type = get_post_meta( get_the_ID(), '_bp_invitee_member_type', true );
+			$member_type = bb_get_invite_allowed_member_type( get_the_ID() );
 			if ( isset( $member_type ) && ! empty( $member_type ) ) {
 				bp_set_member_type( $user_id, '' );
 				bp_set_member_type( $user_id, $member_type );
@@ -581,7 +627,7 @@ function bp_invites_member_invite_mark_register_user( $user_id ) {
 			update_post_meta( get_the_ID(), '_bp_invitee_status', 1 );
 			update_post_meta( get_the_ID(), '_bp_invitee_registered_date', date( 'Y-m-d H:i:s' ) );
 
-			$member_type = get_post_meta( get_the_ID(), '_bp_invitee_member_type', true );
+			$member_type = bb_get_invite_allowed_member_type( get_the_ID() );
 			if ( isset( $member_type ) && ! empty( $member_type ) ) {
 				bp_set_member_type( $user_id, '' );
 				bp_set_member_type( $user_id, $member_type );
@@ -654,7 +700,8 @@ function bb_get_member_invitation_query() {
 				array(
 					'taxonomy' => bp_get_email_tax_type(),
 					'field'    => 'term_id',
-					'terms'    => $term->term_id,
+					// The email type term is missing when the emails were never installed or were deleted.
+					'terms'    => ! empty( $term->term_id ) ? $term->term_id : 0,
 				),
 			),
 		);

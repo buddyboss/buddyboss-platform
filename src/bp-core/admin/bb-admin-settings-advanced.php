@@ -101,22 +101,26 @@ function bb_admin_settings_register_advanced_feature() {
 		)
 	);
 
-	// Side Panel 3: Telemetry (free users only).
-	if ( ! function_exists( 'bb_platform_pro' ) ) {
-		bb_register_side_panel(
-			'advanced',
-			'telemetry',
-			array(
-				'title'    => __( 'Telemetry', 'buddyboss' ),
-				'icon'     => array(
-					'type'  => 'font',
-					'class' => 'bb-icons-rl bb-icons-rl-cylinder',
-				),
-				'help_url' => 'https://www.buddyboss.com/usage-tracking/?utm_source=product&utm_medium=platform&utm_campaign=telemetry',
-				'order'    => 30,
-			)
-		);
-	}
+	/*
+	 * Side Panel 3: Telemetry.
+	 *
+	 * Paid sites are forced to "complete" reporting by
+	 * bb_force_telemetry_for_licensed_sites(), so the panel is read-only there:
+	 * it says reporting is on instead of offering a choice that has no effect.
+	 */
+	bb_register_side_panel(
+		'advanced',
+		'telemetry',
+		array(
+			'title'    => __( 'Telemetry', 'buddyboss' ),
+			'icon'     => array(
+				'type'  => 'font',
+				'class' => 'bb-icons-rl bb-icons-rl-cylinder',
+			),
+			'help_url' => 'https://www.buddyboss.com/usage-tracking/?utm_source=product&utm_medium=platform&utm_campaign=telemetry',
+			'order'    => 30,
+		)
+	);
 
 	// =========================================================================
 	// REGISTER FIELDS (delegated to sub-files)
@@ -125,10 +129,7 @@ function bb_admin_settings_register_advanced_feature() {
 	bb_advanced_register_general_fields();
 	bb_advanced_register_privacy_fields();
 
-	// Telemetry fields only for free users.
-	if ( ! function_exists( 'bb_platform_pro' ) ) {
-		bb_advanced_register_telemetry_fields();
-	}
+	bb_advanced_register_telemetry_fields();
 
 	/**
 	 * Fires after all Advanced settings panels are registered.

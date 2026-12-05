@@ -243,11 +243,58 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		 */
 		$args = apply_filters( 'bp_rest_media_get_items_query_args', $args, $request );
 
+		// Set to false when this viewer may see none of the requested media.
+		$can_see_media = true;
+
+		// Another member's user_id list skips the default privacy scopes, so only keep the privacy levels this viewer may see of that user.
+		if ( ! empty( $args['user_id'] ) && empty( $args['group_id'] ) && bp_loggedin_user_id() !== (int) $args['user_id'] && ! bp_current_user_can( 'bp_moderate' ) ) {
+			$allowed_privacy = bp_media_query_privacy( (int) $args['user_id'] );
+			$args['privacy'] = empty( $args['privacy'] ) ? $allowed_privacy : array_values( array_intersect( (array) $args['privacy'], $allowed_privacy ) );
+			$can_see_media   = ! empty( $args['privacy'] );
+		}
+
+		// Requested IDs are fetched without any privacy check, so only pass on the ones this viewer may open
+		// (core's per-media rule: owner, friends, groups, messages, forums and comments).
+		if ( $can_see_media && ! empty( $args['media_ids'] ) && ! bp_current_user_can( 'bp_moderate' ) ) {
+			$args['media_ids'] = array_values(
+				array_filter(
+					wp_parse_id_list( $args['media_ids'] ),
+					function ( $media_id ) {
+						$media = new BP_Media( $media_id );
+
+						// The uploader keeps their own message, forum or comment attachment, as in a single GET.
+						if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
+							return true;
+						}
+
+						$access = bb_media_user_can_access( $media_id, 'photo' );
+
+						// Single-item rule as well, so forum attachments follow the forums endpoint rule here too.
+						return ! empty( $access['can_view'] )
+							&& $this->bb_rest_viewer_can_access_item_group( $media->group_id )
+							&& ! $this->bb_rest_is_item_restricted( $media );
+					}
+				)
+			);
+
+			$can_see_media = ! empty( $args['media_ids'] );
+		}
+
 		if ( isset( $args['album_id'] ) && 0 === $args['album_id'] ) {
 			$args['album_id'] = 'existing-media';
 		}
 
-		$medias = $this->assemble_response_data( $args );
+		// Nothing this viewer may see: skip the query but keep the normal response flow (headers and the action below).
+		if ( $can_see_media ) {
+			$medias = $this->assemble_response_data( $args );
+		} else {
+			$medias = array(
+				'medias'         => array(),
+				'total'          => 0,
+				'has_more_items' => false,
+				'total_video'    => null,
+			);
+		}
 
 		$retval = array();
 		foreach ( $medias['medias'] as $media ) {
@@ -295,8 +342,9 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( true === $retval && ! empty( $request['group_id'] ) && bp_is_active( 'groups' ) ) {
+			// Group access is checked for the viewer; the request's user_id only filters whose items are listed.
 			$group       = groups_get_group( $request['group_id'] );
-			$user_id     = ( ! empty( $request['user_id'] ) ? $request['user_id'] : bp_loggedin_user_id() );
+			$user_id     = bp_loggedin_user_id();
 			$user_groups = groups_get_user_groups( $user_id );
 
 			if ( empty( $group->id ) ) {
@@ -419,7 +467,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			true === $retval
 			&& 'public' !== $media->privacy
 			&& ! bp_current_user_can( 'bp_moderate' )
-			&& true === $this->bp_rest_check_privacy_restriction( $media )
+			&& true === $this->bb_rest_is_item_restricted( $media )
 		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
@@ -979,7 +1027,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		$medias = BP_Media::get(
 			array(
 				'in'       => $media_ids,
-				'video'    => true,
+				'video'    => bp_is_active( 'video' ),
 				'per_page' => 0,
 			)
 		);
@@ -1016,7 +1064,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				} else {
 					$status[ $media->id ] = bp_media_delete( array( 'id' => $media->id ) );
 				}
-			} else {
+			} elseif ( bp_is_active( 'video' ) ) {
 				if ( ! bp_video_user_can_delete( $media->id ) ) {
 					$status[ $media->id ] = new WP_Error(
 						'bp_rest_authorization_required',
@@ -1028,6 +1076,15 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				} else {
 					$status[ $media->id ] = bp_video_delete( array( 'id' => $media->id ) );
 				}
+			} else {
+				// Video component is inactive, but video rows can remain in the shared bp_media table.
+				$status[ $media->id ] = new WP_Error(
+					'bp_rest_video_component_inactive',
+					__( 'Sorry, video support is not available on this site.', 'buddyboss' ),
+					array(
+						'status' => 400,
+					)
+				);
 			}
 		}
 
@@ -1342,6 +1399,208 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	}
 
 	/**
+	 * Whether the current viewer may see an item that belongs to a group.
+	 *
+	 * Core's per-item access check reads a comment upload's privacy from the post it was added to, and group posts
+	 * are stored as public, so uploads on comments in private or hidden groups would pass it. Items outside a group,
+	 * items in public groups and moderators are always allowed.
+	 *
+	 * @since BuddyBoss 3.8.1
+	 *
+	 * @param int $group_id Group ID the item belongs to.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_viewer_can_access_item_group( $group_id ) {
+		$group_id = (int) $group_id;
+
+		if ( empty( $group_id ) || ! bp_is_active( 'groups' ) || bp_current_user_can( 'bp_moderate' ) ) {
+			return true;
+		}
+
+		$group = groups_get_group( $group_id );
+
+		if ( empty( $group->id ) || 'public' === bp_get_group_status( $group ) ) {
+			return true;
+		}
+
+		return (bool) groups_is_user_member( bp_loggedin_user_id(), $group_id );
+	}
+
+	/**
+	 * Whether the current viewer is blocked from a single media item.
+	 *
+	 * The legacy bp_rest_check_privacy_restriction() only knows onlyme, loggedin, grouponly and friends. Message, forum
+	 * and comment attachments follow the site's per-item rule (bb_media_user_can_access()), the media item's group (comment
+	 * uploads take the post's privacy, and group posts are stored as public) and, for forum attachments, the forums
+	 * endpoint rule. The uploader keeps access to their own attachment, as in their own lists.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool True when the current viewer may not see the media item.
+	 */
+	public function bb_rest_is_item_restricted( $media ) {
+		if ( 'public' === $media->privacy || bp_current_user_can( 'bp_moderate' ) ) {
+			return false;
+		}
+
+		if ( true === $this->bp_rest_check_privacy_restriction( $media ) ) {
+			return true;
+		}
+
+		if ( ! in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true ) ) {
+			return false;
+		}
+
+		if ( $this->bb_rest_viewer_is_item_uploader( $media ) ) {
+			return false;
+		}
+
+		if ( ! $this->bb_rest_viewer_can_access_item_group( $this->bb_rest_get_item_group_id( $media ) ) || ! function_exists( 'bb_media_user_can_access' ) ) {
+			return true;
+		}
+
+		// BP_Media objects built from an ID don't carry the type, so tell videos apart by their attachment.
+		$is_video = isset( $media->type ) ? 'video' === $media->type : ( ! empty( $media->attachment_id ) && wp_attachment_is( 'video', $media->attachment_id ) );
+		$access   = bb_media_user_can_access( $media->id, $is_video ? 'video' : 'photo' );
+
+		if ( empty( $access['can_view'] ) ) {
+			return true;
+		}
+
+		if ( 'forums' === $media->privacy ) {
+			// The forum of the post in any status, so moderators keep access to held items, as on the website.
+			if ( function_exists( 'bb_media_get_item_forum_id' ) ) {
+				$forum_id = bb_media_get_item_forum_id( $media->id, $is_video ? 'video' : 'photo' );
+			} else {
+				$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
+				$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
+			}
+
+			return ! $this->bb_rest_viewer_can_read_item_forum( $forum_id );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the current viewer uploaded a message, forum or comment media item.
+	 *
+	 * The uploader keeps access to their own attachment, as in their own lists, also after leaving its group.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return bool
+	 */
+	protected function bb_rest_viewer_is_item_uploader( $media ) {
+		return in_array( $media->privacy, array( 'message', 'forums', 'comment' ), true )
+			&& is_user_logged_in()
+			&& bp_loggedin_user_id() === (int) $media->user_id;
+	}
+
+	/**
+	 * Group a media item belongs to, for the private group check.
+	 *
+	 * A comment attachment takes the group of the post it was added to, so a stored group_id of 0 can't make it pass.
+	 * Falls back to the stored group_id when the post is not a group post or can't be found.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param BP_Media $media Media object.
+	 *
+	 * @return int
+	 */
+	protected function bb_rest_get_item_group_id( $media ) {
+		$group_id = (int) $media->group_id;
+
+		if (
+			'comment' !== $media->privacy ||
+			empty( $media->activity_id ) ||
+			! bp_is_active( 'activity' ) ||
+			! function_exists( 'bb_get_activity_hierarchy' )
+		) {
+			return $group_id;
+		}
+
+		// The last entry is the top-level post of the comment thread.
+		$hierarchy = bb_get_activity_hierarchy( $media->activity_id );
+		$root      = ! empty( $hierarchy ) ? end( $hierarchy ) : array();
+
+		if ( empty( $root['id'] ) ) {
+			return $group_id;
+		}
+
+		$activity = new BP_Activity_Activity( (int) $root['id'] );
+
+		if ( ! empty( $activity->id ) && 'groups' === $activity->component && ! empty( $activity->item_id ) ) {
+			return (int) $activity->item_id;
+		}
+
+		return $group_id;
+	}
+
+	/**
+	 * Whether the current viewer may read the forum an attachment was posted in.
+	 *
+	 * Uses the Platform rule bb_forums_user_can_read_forum() when it exists, the same rule the website applies to forum
+	 * files, and otherwise the forums endpoint rule. Not bbp_user_can_view_forum(), which allows hidden and private
+	 * forums outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside
+	 * private and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum
+	 * outside a group, read_hidden_forums. An attachment whose forum can't be found is refused.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @param int $forum_id Forum ID.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_viewer_can_read_item_forum( $forum_id ) {
+		$forum_id = (int) $forum_id;
+
+		if ( bp_current_user_can( 'bp_moderate' ) ) {
+			return true;
+		}
+
+		if ( empty( $forum_id ) || ! bp_is_active( 'forums' ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'bb_forums_user_can_read_forum' ) ) {
+			return bb_forums_user_can_read_forum( $forum_id, bp_loggedin_user_id() );
+		}
+
+		if (
+			! class_exists( 'BP_REST_Forums_Endpoint' ) ||
+			! method_exists( 'BP_REST_Forums_Endpoint', 'bb_rest_member_can_read_forum' )
+		) {
+			return false;
+		}
+
+		$forum = get_post( $forum_id );
+
+		if ( empty( $forum ) || bbp_get_forum_post_type() !== $forum->post_type ) {
+			return false;
+		}
+
+		$forum_endpoint = new BP_REST_Forums_Endpoint();
+
+		if ( ! is_user_logged_in() ) {
+			return bbp_get_public_status_id() === $forum->post_status
+				&& ! bbp_is_forum_private( $forum->ID )
+				&& ! bbp_is_forum_hidden( $forum->ID )
+				&& $forum_endpoint->can_access_content( $forum->ID );
+		}
+
+		$post_type = get_post_type_object( $forum->post_type );
+
+		return current_user_can( $post_type->cap->read_post, $forum->ID ) && $forum_endpoint->bb_rest_member_can_read_forum( $forum->ID );
+	}
+
+	/**
 	 * Get medias.
 	 *
 	 * @param array|string $args All arguments and defaults are shared with BP_Media::get(),
@@ -1494,7 +1753,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( 'video' === $media->type ) {
+		if ( 'video' === $media->type && bp_is_active( 'video' ) ) {
 			add_filter( 'bb_check_ios_device', array( $this, 'bb_rest_disable_symlink' ), 1 );
 			$data['url'] = bb_video_get_symlink( $media->id );
 			remove_filter( 'bb_check_ios_device', array( $this, 'bb_rest_disable_symlink' ), 1 );
@@ -2080,8 +2339,13 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 
 	/**
 	 * Register custom field for the activity api.
+	 *
+	 * @since BuddyBoss 3.7.0 Registers the GIF REST fields only for a Platform build that still ships the GIF core.
 	 */
 	public function bp_rest_media_support() {
+
+		// GIF fields: owned by the BuddyBoss Add-ons giphy module, registered here only for an older Platform.
+		$register_gif_fields = $this->bp_rest_media_should_register_gif_fields();
 
 		// Activity Media.
 		bp_rest_register_field(
@@ -2098,20 +2362,22 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		// Activity Gif.
-		bp_rest_register_field(
-			'activity',      // Id of the BuddyPress component the REST field is about.
-			'media_gif', // Used into the REST response/request.
-			array(
-				'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
-				'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
-				'schema'          => array(
-					'description' => 'Activity Gifs.',
-					'type'        => 'object',
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
+		if ( $register_gif_fields ) {
+			// Activity Gif.
+			bp_rest_register_field(
+				'activity',      // Id of the BuddyPress component the REST field is about.
+				'media_gif', // Used into the REST response/request.
+				array(
+					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
+					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
+					'schema'          => array(
+						'description' => 'Activity Gifs.',
+						'type'        => 'object',
+						'context'     => array( 'embed', 'view', 'edit' ),
+					),
+				)
+			);
+		}
 
 		// Activity Comment Media.
 		register_rest_field(
@@ -2128,20 +2394,22 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		// Activity Comment Gif.
-		register_rest_field(
-			'activity_comments',      // Id of the BuddyPress component the REST field is about.
-			'media_gif', // Used into the REST response/request.
-			array(
-				'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
-				'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
-				'schema'          => array(
-					'description' => 'Topic Gifs.',
-					'type'        => 'object',
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
+		if ( $register_gif_fields ) {
+			// Activity Comment Gif.
+			register_rest_field(
+				'activity_comments',      // Id of the BuddyPress component the REST field is about.
+				'media_gif', // Used into the REST response/request.
+				array(
+					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
+					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
+					'schema'          => array(
+						'description' => 'Topic Gifs.',
+						'type'        => 'object',
+						'context'     => array( 'embed', 'view', 'edit' ),
+					),
+				)
+			);
+		}
 
 		// Added param to main activity to check the comment has access to upload media or not.
 		bp_rest_register_field(
@@ -2203,35 +2471,37 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		// Topic Media Gif Support.
-		register_rest_field(
-			'topics',
-			'bbp_media_gif',
-			array(
-				'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
-				'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
-				'schema'          => array(
-					'description' => 'Topic Gifs.',
-					'type'        => 'object',
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
+		if ( $register_gif_fields ) {
+			// Topic Media Gif Support.
+			register_rest_field(
+				'topics',
+				'bbp_media_gif',
+				array(
+					'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
+					'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
+					'schema'          => array(
+						'description' => 'Topic Gifs.',
+						'type'        => 'object',
+						'context'     => array( 'embed', 'view', 'edit' ),
+					),
+				)
+			);
 
-		// Reply Media Gif Support.
-		register_rest_field(
-			'reply',
-			'bbp_media_gif',
-			array(
-				'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
-				'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
-				'schema'          => array(
-					'description' => 'Topic Gifs.',
-					'type'        => 'object',
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
+			// Reply Media Gif Support.
+			register_rest_field(
+				'reply',
+				'bbp_media_gif',
+				array(
+					'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
+					'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
+					'schema'          => array(
+						'description' => 'Topic Gifs.',
+						'type'        => 'object',
+						'context'     => array( 'embed', 'view', 'edit' ),
+					),
+				)
+			);
+		}
 
 		// Messages Media Photo Support.
 		bp_rest_register_field(
@@ -2250,21 +2520,23 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		// Messages Media Gif Support.
-		bp_rest_register_field(
-			'messages',      // Id of the BuddyPress component the REST field is about.
-			'media_gif', // Used into the REST response/request.
-			array(
-				'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback_messages' ),
-				'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback_messages' ),
-				// The function to use to update the value of the REST Field.
-				'schema'          => array(                                // The example_field REST schema.
-					'description' => 'Message Gifs.',
-					'type'        => 'object',
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
+		if ( $register_gif_fields ) {
+			// Messages Media Gif Support.
+			bp_rest_register_field(
+				'messages',      // Id of the BuddyPress component the REST field is about.
+				'media_gif', // Used into the REST response/request.
+				array(
+					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback_messages' ),
+					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback_messages' ),
+					// The function to use to update the value of the REST Field.
+					'schema'          => array(                                // The example_field REST schema.
+						'description' => 'Message Gifs.',
+						'type'        => 'object',
+						'context'     => array( 'embed', 'view', 'edit' ),
+					),
+				)
+			);
+		}
 
 		// Added param to main activity to check the comment has access to upload gif or not.
 		bp_rest_register_field(
@@ -2455,7 +2727,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		// Set variable if current action is edit activity comment.
-		$is_edit_activity_comment = $bb_activity_comment_edit && 'activity_comment' === $value->type && isset( $_POST['edit_comment'] );
+		$is_edit_activity_comment = $bb_activity_comment_edit && 'activity_comment' === $value->type && isset( $_POST['edit_comment'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only flag; the REST request is authenticated.
 
 		if ( $is_edit_activity_comment ) {
 			$bb_activity_comment_edit_id = $value->id;
@@ -2581,6 +2853,34 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	}
 
 	/**
+	 * Whether this endpoint has to register the GIF REST fields itself.
+	 *
+	 * Animated GIFs moved from the BuddyBoss Platform into the BuddyBoss Add-ons
+	 * giphy module, which registers the `media_gif` / `bbp_media_gif` REST fields
+	 * itself (`bb_addons_giphy_rest_field_support()`, on `bp_rest_api_init`). A
+	 * Platform build that still ships the GIF core keeps that module dormant, so
+	 * without this fallback nobody would register the fields there.
+	 *
+	 * - Older Platform (GIF core present): `bp_media_activity_embed_gif()` is defined
+	 *   by the Platform and the Add-ons module never loads its REST file, so the
+	 *   fields are registered here.
+	 * - Newer Platform with the Add-ons giphy module active: the module defines both
+	 *   functions and registers the fields itself, so they are not registered here.
+	 * - Newer Platform without the Add-ons giphy module: neither function exists and
+	 *   the GIF feature is unavailable, so nothing is registered.
+	 *
+	 * The giphy module boots on `bp_include`, long before any REST request, so the
+	 * check is final by the time the endpoint registers its fields.
+	 *
+	 * @since BuddyBoss 3.7.0
+	 *
+	 * @return bool True when the GIF REST fields must be registered by this endpoint.
+	 */
+	protected function bp_rest_media_should_register_gif_fields() {
+		return function_exists( 'bp_media_activity_embed_gif' ) && ! function_exists( 'bb_addons_giphy_rest_field_support' );
+	}
+
+	/**
 	 * The function to use to get gif data of the activity REST Field.
 	 *
 	 * @param BP_Activity_Activity $activity  Activity Array.
@@ -2647,6 +2947,8 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	/**
 	 * The function to use to update the Gif data's value of the activity REST Field.
 	 *
+	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
+	 *
 	 * @param object $object     The BuddyPress component's object that was just created/updated during the request.
 	 *                           (in this case the BP_Activity_Activity object).
 	 * @param object $value      The value of the REST Field to save.
@@ -2682,7 +2984,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		// Set variable if current action is edit activity comment.
-		$is_edit_activity_comment = $bb_activity_comment_edit && 'activity_comment' === $value->type && isset( $_POST['edit_comment'] );
+		$is_edit_activity_comment = $bb_activity_comment_edit && 'activity_comment' === $value->type && isset( $_POST['edit_comment'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only flag; the REST request is authenticated.
 
 		if ( $is_edit_activity_comment ) {
 			$bb_activity_comment_edit_id = $value->id;
@@ -2699,8 +3001,9 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		$still = $object['url'];
-		$mp4   = $object['mp4'];
+		// GIF values are Giphy URLs; anything else is stored empty.
+		$still = ( isset( $object['url'] ) && is_string( $object['url'] ) && preg_match( '#^https?://#i', $object['url'] ) ) ? esc_url_raw( $object['url'], array( 'http', 'https' ) ) : '';
+		$mp4   = ( isset( $object['mp4'] ) && is_string( $object['mp4'] ) && preg_match( '#^https?://#i', $object['mp4'] ) ) ? esc_url_raw( $object['mp4'], array( 'http', 'https' ) ) : '';
 
 		if (
 			(
@@ -3019,6 +3322,8 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	 * The function to use to update the medias's value of the topic REST Field.
 	 * - from bp_media_forums_new_post_media_save();
 	 *
+	 * @since BuddyBoss 3.6.2 Only adopts the user's own unsaved media uploads.
+	 *
 	 * @param object $object     Value for the schema.
 	 * @param object $value      The value of the REST Field to save.
 	 *
@@ -3114,6 +3419,28 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 						$media_ids[] = $exisiting_media_id;
 						continue;
 					}
+				}
+
+				// Only the user's own unsaved upload can become a new item.
+				$can_adopt = function_exists( 'bb_user_can_adopt_attachment' )
+					? bb_user_can_adopt_attachment( $attachment_id )
+					// Older Platform without the helper: the user's own BuddyBoss upload, not yet bound to an item.
+					: (
+						is_numeric( $attachment_id ) &&
+						0 < bp_loggedin_user_id() &&
+						'attachment' === get_post_type( absint( $attachment_id ) ) &&
+						(int) get_post_field( 'post_author', absint( $attachment_id ) ) === bp_loggedin_user_id() &&
+						(
+							get_post_meta( absint( $attachment_id ), 'bp_media_upload', true ) ||
+							get_post_meta( absint( $attachment_id ), 'bp_video_upload', true ) ||
+							get_post_meta( absint( $attachment_id ), 'bp_document_upload', true )
+						) &&
+						! get_post_meta( absint( $attachment_id ), 'bp_media_id', true ) &&
+						! get_post_meta( absint( $attachment_id ), 'bp_video_id', true ) &&
+						! get_post_meta( absint( $attachment_id ), 'bp_document_id', true )
+					);
+				if ( ! $can_adopt ) {
+					continue;
 				}
 
 				// extract the nice title name.
@@ -3223,6 +3550,8 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	/**
 	 * The function to use to update the medias's value of the activity REST Field.
 	 *
+	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
+	 *
 	 * @param object $object Topics as a object.
 	 * @param object $value  The value of the REST Field to save.
 	 */
@@ -3231,6 +3560,10 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		$still   = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
 		$mp4     = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
 		$post_id = $value->ID;
+
+		// GIF values are Giphy URLs; anything else is stored empty.
+		$still = ( is_string( $still ) && preg_match( '#^https?://#i', $still ) ) ? esc_url_raw( $still, array( 'http', 'https' ) ) : '';
+		$mp4   = ( is_string( $mp4 ) && preg_match( '#^https?://#i', $mp4 ) ) ? esc_url_raw( $mp4, array( 'http', 'https' ) ) : '';
 
 		// Get current forum ID.
 		if ( 'reply' === $value->post_type ) {
@@ -3529,6 +3862,8 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 	/**
 	 * The function to use to update the medias's value of the activity REST Field.
 	 *
+	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
+	 *
 	 * @param object $object Message as a object.
 	 * @param object $value  The value of the REST Field to save.
 	 */
@@ -3537,6 +3872,10 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		$still      = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
 		$mp4        = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
 		$message_id = $value->id;
+
+		// GIF values are Giphy URLs; anything else is stored empty.
+		$still = ( is_string( $still ) && preg_match( '#^https?://#i', $still ) ) ? esc_url_raw( $still, array( 'http', 'https' ) ) : '';
+		$mp4   = ( is_string( $mp4 ) && preg_match( '#^https?://#i', $mp4 ) ) ? esc_url_raw( $mp4, array( 'http', 'https' ) ) : '';
 
 		$thread_id = $value->thread_id;
 
@@ -3695,7 +4034,11 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		if ( empty( $media->type ) || 'photo' === $media->type ) {
-			$media_privacy = bb_media_user_can_access( $media->id, 'photo' );
+			if ( empty( $media->type ) ) {
+				$media_privacy = bb_media_user_can_access( $media->id, 'album' );
+			} else {
+				$media_privacy = bb_media_user_can_access( $media->id, 'photo' );
+			}
 		} else {
 			$media_privacy           = bb_media_user_can_access( $media->id, 'video' );
 			$retval['upload_poster'] = 0;
@@ -3739,6 +4082,14 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				} elseif ( 0 === (int) $media->group_id && 0 !== (int) $media->album_id ) {
 					$retval['edit_album_privacy'] = $media->album_id;
 				}
+			}
+			// For album just unset the permissions that are not applicable.
+			if ( empty( $media->type ) ) {
+				unset( $retval['download'] );
+				unset( $retval['edit_privacy'] );
+				unset( $retval['edit_post_privacy'] );
+				unset( $retval['edit_album_privacy'] );
+				unset( $retval['move'] );
 			}
 
 			if ( isset( $media_privacy['can_delete'] ) && true === (bool) $media_privacy['can_delete'] ) {

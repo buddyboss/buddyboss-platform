@@ -380,6 +380,7 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 			'name'        => ( isset( $field['name'] ) && ! empty( $field['name'] ) ? $field['name'] : '' ),
 			'label'       => ( isset( $field['label'] ) && ! empty( $field['label'] ) ? wp_specialchars_decode( $field['label'], ENT_QUOTES ) : '' ),
 			'type'        => ( isset( $field['field'] ) && ! empty( $field['field'] ) ? $field['field'] : '' ),
+			'read_only'   => ( isset( $field['read_only'] ) ? (bool) $field['read_only'] : false ),
 			'value'       => ( isset( $field['value'] ) && ! empty( $field['value'] ) ? $field['value'] : '' ),
 			'placeholder' => ( isset( $field['placeholder'] ) && ! empty( $field['placeholder'] ) ? $field['placeholder'] : '' ),
 			'options'     => ( isset( $field['options'] ) && ! empty( $field['options'] ) ? $field['options'] : array() ),
@@ -453,6 +454,12 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 					'description' => esc_html__( 'The type the field.', 'buddyboss' ),
 					'readonly'    => true,
 					'type'        => 'string',
+				),
+				'read_only' => array(
+					'context'     => array( 'embed', 'view', 'edit' ),
+					'description' => esc_html__( 'Whether the field visibility level is locked by the site admin.', 'buddyboss' ),
+					'readonly'    => true,
+					'type'        => 'boolean',
 				),
 				'value'     => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
@@ -721,8 +728,18 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 
 					if ( ! empty( $group_data['fields'] ) ) {
 						$default_enabled_notifications = array_column( $group_data['fields'], 'default', 'key' );
-						$enabled_notification          = array_filter( array_combine( array_keys( $enabled_all_notification ), array_column( $enabled_all_notification, 'main' ) ) );
-						$enabled_notification          = array_merge( $default_enabled_notifications, $enabled_notification );
+						$enabled_notification          = array();
+
+						// Skip saved rows without 'main' so they fall back to the registered default.
+						if ( ! empty( $enabled_all_notification ) && is_array( $enabled_all_notification ) ) {
+							foreach ( $enabled_all_notification as $notification_key => $notification_value ) {
+								if ( is_array( $notification_value ) && isset( $notification_value['main'] ) ) {
+									$enabled_notification[ $notification_key ] = $notification_value['main'];
+								}
+							}
+						}
+
+						$enabled_notification = array_merge( $default_enabled_notifications, array_filter( $enabled_notification ) );
 
 						$group_data['fields'] = array_filter(
 							$group_data['fields'],
@@ -1029,11 +1046,18 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 	 * @return array|mixed|void
 	 */
 	public function get_profile_fields() {
-		$fields       = array();
+		$fields = array();
+
+		// BuddyPress memoizes the logged-in user at init, which is before REST header
+		// auth (application passwords, tokens) resolves — bp_loggedin_user_id() is then 0
+		// while WordPress already knows the user. Fall back so values and per-field
+		// options resolve for the authenticated member under every auth mode.
+		$user_id = bp_loggedin_user_id() ? bp_loggedin_user_id() : get_current_user_id();
+
 		$field_groups = bp_xprofile_get_groups(
 			array(
 				'fetch_fields'           => true,
-				'user_id'                => bp_loggedin_user_id(),
+				'user_id'                => $user_id,
 				'fetch_field_data'       => true,
 				'fetch_visibility_level' => true,
 			)
@@ -1058,12 +1082,17 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 							continue;
 						}
 
+						$field_visibility = BP_REST_XProfile_Fields_Endpoint::bb_rest_get_field_visibility_state( $field );
+						$is_allowed       = 'allowed' === $field_visibility;
+						$current_level    = xprofile_get_field_visibility_level( $field->id, $user_id );
+
 						$fields[] = array(
 							'name'        => 'field_' . $field->id,
 							'label'       => $field->name,
-							'field'       => ( ! empty( $this->bp_rest_get_xprofile_field_visibility( $field ) ) && 'allowed' === $this->bp_rest_get_xprofile_field_visibility( $field ) ) ? 'select' : '',
-							'value'       => xprofile_get_field_visibility_level( $field->id, bp_loggedin_user_id() ),
-							'options'     => array_column( bp_xprofile_get_visibility_levels(), 'label', 'id' ),
+							'field'       => $is_allowed ? 'select' : '',
+							'read_only'   => ! $is_allowed,
+							'value'       => $current_level,
+							'options'     => BP_REST_XProfile_Fields_Endpoint::bb_rest_get_field_visibility_options( $field, $user_id, $field_visibility, $current_level ),
 							'group_label' => '',
 						);
 					}
@@ -1158,6 +1187,8 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 	 * @param WP_REST_Request $request Full details about the request.
 	 *
 	 * @return array|bool|void
+	 * @since BuddyBoss 3.8.1 An unchanged email address containing an apostrophe or ampersand is no longer treated as changed.
+	 *                              The user is only updated when a new password is saved.
 	 */
 	public function update_general_fields( $request ) {
 		$post_fields = $request->get_param( 'fields' );
@@ -1194,7 +1225,10 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 			)
 		) {
 
-			$update_user = get_userdata( bp_displayed_user_id() );
+			// Only the fields this request can change are passed to wp_update_user().
+			$update_user = array(
+				'ID' => bp_displayed_user_id(),
+			);
 
 			/* Email Change Attempt ******************************************/
 
@@ -1202,11 +1236,13 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 
 				// What is missing from the profile page vs signup.
 				// let's double check the goodies.
-				$user_email     = sanitize_email( esc_html( trim( $post_fields['account_email'] ) ) );
+				// get_general_fields() returns the address through esc_attr(), so accept it back in that form.
+				$user_email     = sanitize_email( wp_specialchars_decode( $post_fields['account_email'], ENT_QUOTES ) );
 				$old_user_email = $bp->displayed_user->userdata->user_email;
 
 				// User is changing email address.
-				if ( $old_user_email !== $user_email ) {
+				// WordPress saves "&" as "&amp;", so compare with the plain text version of the saved address.
+				if ( wp_specialchars_decode( $old_user_email, ENT_QUOTES ) !== $user_email ) {
 
 					// Run some tests on the email address.
 					$email_checks = bp_core_validate_email_address( $user_email );
@@ -1254,7 +1290,7 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 
 						// We mark that the change has taken place so as to ensure a.
 						// success message, even though verification is still required.
-						$post_fields['account_email'] = $update_user->user_email;
+						$post_fields['account_email'] = $old_user_email;
 						$email_changed                = true;
 					}
 
@@ -1284,8 +1320,8 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 						( ! empty( $post_fields['current_password'] ) && $post_fields['current_password'] !== $post_fields['pass1'] )
 						|| is_super_admin()
 					) {
-						$update_user->user_pass = $post_fields['pass1'];
-						$pass_changed           = true;
+						$update_user['user_pass'] = $post_fields['pass1'];
+						$pass_changed             = true;
 
 						// The new password is the same as the current password.
 					} else {
@@ -1312,18 +1348,6 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 				$pass_error = 'empty';
 			}
 
-			// The structure of the $update_user object changed in WP 3.3, but wp_update_user() still expects the old format.
-			if ( isset( $update_user->data ) && is_object( $update_user->data ) ) {
-				$update_user = $update_user->data;
-				$update_user = get_object_vars( $update_user );
-
-				// Unset the password field to prevent it from emptying out the user's user_pass field in the database.
-				// @see wp_update_user().
-				if ( false === $pass_changed ) {
-					unset( $update_user['user_pass'] );
-				}
-			}
-
 			// Clear cached data, so that the changed settings take effect on the current page load.
 			clean_user_cache( bp_displayed_user_id() );
 
@@ -1334,10 +1358,16 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 				add_filter( 'send_password_change_email', '__return_false' );
 			}
 
+			// Only the password is saved here. A new email address waits for the
+			// verification link, so a request without a new password has nothing
+			// to write. Skipping wp_update_user() then also keeps an address with
+			// "&" as it is: WordPress re-encodes a saved "&amp;" on every update
+			// (https://core.trac.wordpress.org/ticket/16788).
 			if (
 				empty( $email_error )
-				&& ( empty( $pass_error ) )
-				&& ( wp_update_user( $update_user ) )
+				&& empty( $pass_error )
+				&& true === $pass_changed
+				&& wp_update_user( $update_user )
 			) {
 				$bp->displayed_user->userdata = bp_core_get_core_userdata( bp_displayed_user_id() );
 			}
@@ -1519,19 +1549,50 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 	 */
 	public function update_profile_fields( $request ) {
 		$post_fields = $request->get_param( 'fields' );
+		$feedback    = array();
+		$to_save     = array();
 
 		add_filter( 'bp_displayed_user_id', array( $this, 'bp_rest_get_displayed_user' ), 999 );
 
 		if ( ! empty( $post_fields ) ) {
-			// Save the visibility settings.
+			$user_id = bp_displayed_user_id();
+
 			foreach ( $post_fields as $field => $value ) {
 
 				$field_id = (int) str_replace( 'field_', '', $field );
 
-				if ( ! empty( $field_id ) && is_int( $field_id ) && ! empty( $value ) ) {
-					$visibility_level = $value;
-					xprofile_set_field_visibility_level( $field_id, bp_displayed_user_id(), $visibility_level );
+				if ( empty( $field_id ) || empty( $value ) ) {
+					continue;
 				}
+
+				$field_object = xprofile_get_field( $field_id, null, false );
+
+				// Skip an unknown/deleted field id rather than aborting the whole
+				// payload on it. Per-field semantics, matching the web settings screen
+				// and the sibling /xprofile/update endpoint.
+				if ( ! $field_object instanceof BP_XProfile_Field || empty( $field_object->id ) ) {
+					continue;
+				}
+
+				$validation = BP_REST_XProfile_Fields_Endpoint::bb_rest_validate_field_visibility_level(
+					$field_object,
+					$user_id,
+					$value
+				);
+
+				if ( is_wp_error( $validation ) ) {
+					$feedback[ 'field_' . $field_id ] = $validation->get_error_message();
+				} elseif ( true === $validation ) {
+					$to_save[ $field_id ] = (string) $value;
+				}
+			}
+
+			// Apply every valid change even when a sibling field was rejected; the
+			// rejected fields are reported back in $feedback. The web settings screen
+			// skips a locked field and saves the rest, and /xprofile/update saves each
+			// field's value while reporting its visibility error - this matches both.
+			foreach ( $to_save as $field_id => $visibility_level ) {
+				xprofile_set_field_visibility_level( $field_id, $user_id, $visibility_level );
 			}
 		}
 
@@ -1545,7 +1606,7 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 		remove_filter( 'bp_displayed_user_id', array( $this, 'bp_rest_get_displayed_user' ), 999 );
 
 		return array(
-			'error'  => false,
+			'error'  => empty( $feedback ) ? false : $feedback,
 			'notice' => false,
 		);
 	}
@@ -1719,29 +1780,9 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 	 *
 	 * @param BP_XProfile_Field $field_object Field Object.
 	 *
-	 * @return string
+	 * @return string 'allowed' or 'disabled'.
 	 */
 	public function bp_rest_get_xprofile_field_visibility( $field_object ) {
-		global $field;
-
-		// Get the field id into for user check.
-		$GLOBALS['profile_template']              = new stdClass();
-		$GLOBALS['profile_template']->in_the_loop = true;
-
-		// Setup current user id into global.
-		$field = $field_object;
-
-		return (
-		! bp_current_user_can( 'bp_xprofile_change_field_visibility' )
-			? 'disabled'
-			: (
-		(
-			! empty( $field->__get( 'allow_custom_visibility' ) )
-			&& 'allowed' === $field->__get( 'allow_custom_visibility' )
-			)
-			? $field->__get( 'allow_custom_visibility' )
-			: 'disabled'
-		)
-		);
+		return BP_REST_XProfile_Fields_Endpoint::bb_rest_get_field_visibility_state( $field_object );
 	}
 }

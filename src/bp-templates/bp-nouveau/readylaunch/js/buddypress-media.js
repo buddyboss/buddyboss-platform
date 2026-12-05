@@ -99,6 +99,10 @@ window.bp = window.bp || {};
 					dictMaxFilesExceeded         : bbRlVideo.video_dict_file_exceeded,
 					previewTemplate              : ForumVideoTemplate,
 					dictCancelUploadConfirmation : bbRlVideo.dictCancelUploadConfirmation,
+					chunking                     : true,
+					chunkSize                    : 30*1024*1024,
+					retryChunks                  : true,
+					retryChunksLimit             : 3,
 				}
 			);
 
@@ -266,6 +270,70 @@ window.bp = window.bp || {};
 					$videoCountSpan.text( formatNumber( videoCount ) + ' ' + videoLabel );
 				}
 			}
+		},
+
+		/**
+		 * Remove deleted item tiles from the single media album grid.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Array} ids Deleted media/video ids.
+		 */
+		removeAlbumTiles: function ( ids ) {
+			if ( ! ids || ! ids.length ) {
+				return;
+			}
+			$.each(
+				ids,
+				function ( index, value ) {
+					var $albumItem = $( '#media-stream ul.media-list li[data-id="' + value + '"]' );
+					if ( $albumItem.length ) {
+						$albumItem.remove();
+					}
+				}
+			);
+		},
+
+		/**
+		 * Handle a delete on the unified media album view (/media/albums/{id}).
+		 *
+		 * Renders the album empty-state when the mixed album has no items left,
+		 * otherwise removes the deleted tiles and refreshes the header counts.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} data       Server response data with album counts.
+		 * @param {Array}  deletedIds Deleted media/video ids.
+		 * @return {boolean} True when the media album view was handled.
+		 */
+		handleAlbumDelete: function ( data, deletedIds ) {
+			if ( ! $( '#buddypress #bp-media-single-album' ).length || 'undefined' === typeof data.album_id || 0 >= parseInt( data.album_id, 10 ) ) {
+				return false;
+			}
+
+			var albumTotal = parseInt( data.album_total_count, 10 );
+			var $stream    = $( '#media-stream' );
+
+			// A stale out-of-order response (rapid double delete) must not overwrite
+			// an already-rendered empty state with older, non-zero counts.
+			if ( 0 < albumTotal && ! $stream.find( 'ul.media-list' ).length ) {
+				return true;
+			}
+
+			if ( 0 === albumTotal ) {
+				$( '.bb-photos-actions, .bb-videos-actions' ).hide();
+				if ( data.album_empty_html && data.album_empty_html.length ) {
+					$stream.html( data.album_empty_html );
+				} else {
+					// Album is empty but no markup returned - clear the deleted tiles.
+					this.removeAlbumTiles( deletedIds );
+				}
+			} else {
+				this.removeAlbumTiles( deletedIds );
+			}
+
+			this.updateAlbumCounts( data );
+			return true;
 		},
 
 		/**
@@ -689,7 +757,7 @@ window.bp = window.bp || {};
 									$document.find( 'a.bb-rl-open-document-theatre[data-id="' + itemId + '"]' ).attr( 'href', response.data.url );
 								}
 							} else {
-								target.find( 'option[value="' + target.attr( 'data-privacy' ) + '"]' ).attr( 'selected', 'selected' );
+								target.val( target.attr( 'data-privacy' ) );
 								target.siblings( 'span' ).text( target.find( 'option[value="' + target.attr( 'data-privacy' ) + '"]' ).text() );
 								/* jshint ignore:start */
 								alert( response.data.feedback.replace( '&#039;', '\'' ) );
@@ -710,6 +778,7 @@ window.bp = window.bp || {};
 				attachment_id         = target.attr( 'data-item-attachment-id' ),
 				preview_attachment_id = target.attr( 'data-item-preview-attachment-id' ),
 				fromWhere             = target.attr( 'data-item-from' ),
+				self                  = this,
 				data                  = [];
 
 			if ( 'activity' !== fromWhere ) {
@@ -789,8 +858,9 @@ window.bp = window.bp || {};
 								if ( true === response.data.delete_activity ) {
 									$( 'body #buddypress .bb-rl-activity-list li#bb-rl-activity-' + activityId ).remove();
 									$( 'body .bb-rl-activity-media-elem.bb-rl-document-activity.' + id ).remove();
-									$( 'body .bb-rl-activity-comments li#bb-rl-acomment-' + activityId ).remove();
+									self.removeDeletedActivityComment( activityId );
 								} else {
+									self.removeDeletedItemsFromCommentEditData( activityId, 'document', [ id ] );
 									$( 'body #buddypress .bb-rl-activity-list li#bb-rl-activity-' + activityId ).replaceWith( response.data.activity_content );
 								}
 							}
@@ -798,6 +868,152 @@ window.bp = window.bp || {};
 					}
 				);
 			}
+		},
+
+		/**
+		 * Remove an activity comment that the server deleted together with its
+		 * last photo, document or video, and take it out of the parent activity's
+		 * comment count first - the same update a direct comment delete makes.
+		 *
+		 * The comment can be rendered more than once (feed, "view more comments"
+		 * modal, media theatre), so every copy updates the counts of its own
+		 * activity. The feed card behind the modal often does not render the
+		 * comment (it shows only the latest comments), so when the comment was
+		 * removed from the modal only, the feed card's count drops by the same
+		 * number, and the modal is flagged as updated so closing it re-syncs the
+		 * feed card from the server - as after a direct comment delete.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {number|string} commentId The deleted activity comment ID.
+		 */
+		removeDeletedActivityComment: function ( commentId ) {
+			var activity       = bp.Nouveau.Activity,
+				canUpdateCount = 'undefined' !== typeof activity && 'function' === typeof activity.updateCommentCountOnDelete && 'function' === typeof activity.decreaseActivityCommentCount,
+				modalDeleted   = {},
+				feedHasCopy    = {};
+
+			$( 'body .bb-rl-activity-comments li#bb-rl-acomment-' + commentId ).each(
+				function () {
+					var $commentLi    = $( this ),
+						$activityItem = $commentLi.closest( '.activity-item' ),
+						$modal        = $commentLi.closest( '#bb-rl-activity-modal' ),
+						$countScope   = $modal.length ? $modal : $activityItem,
+						activityId    = $activityItem.data( 'bp-activity-id' );
+
+					if ( canUpdateCount && $activityItem.length ) {
+						if ( $modal.length ) {
+							modalDeleted[ activityId ] = activity.getDeletedCommentsCount( $commentLi );
+						} else if ( $commentLi.closest( '#bb-rl-activity-stream' ).length ) {
+							feedHasCopy[ activityId ] = true;
+						}
+
+						activity.updateCommentCountOnDelete( $commentLi, $activityItem, $countScope.find( '.activity-state' ), $countScope.find( '.comments-count' ) );
+					}
+
+					$commentLi.remove();
+				}
+			);
+
+			$.each(
+				modalDeleted,
+				function ( activityId, deletedCount ) {
+					// Re-sync the feed card from the server when the modal closes.
+					activity.activityHasUpdates = true;
+					activity.currentActivityId  = activityId;
+
+					// A feed card that rendered the comment was updated by its own copy above.
+					if ( feedHasCopy[ activityId ] ) {
+						return;
+					}
+
+					$( '#bb-rl-activity-stream li.activity-item[data-bp-activity-id="' + activityId + '"]' ).not( '#bb-rl-activity-modal li' ).each(
+						function () {
+							var $feedItem = $( this );
+
+							activity.decreaseActivityCommentCount( $feedItem, $feedItem.find( '.activity-state' ), $feedItem.find( '.comments-count' ), deletedCount );
+						}
+					);
+				}
+			);
+		},
+
+		/**
+		 * Remove deleted photos, documents or videos from the edit data of an
+		 * activity comment the server kept. Without this, clicking Edit before a
+		 * reload shows the deleted item again and saving sends its ID back.
+		 *
+		 * Every rendered copy of the comment (feed, "view more comments" modal)
+		 * carries its own copy of the edit data, so all of them are updated.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {number|string} commentId The kept activity comment ID.
+		 * @param {string}        type      Edit data key: 'media', 'document' or 'video'.
+		 * @param {Array}         ids       The deleted item IDs.
+		 */
+		removeDeletedItemsFromCommentEditData: function ( commentId, type, ids ) {
+			var deletedIds = $.map(
+				[].concat( ids ),
+				function ( value ) {
+					return parseInt( value, 10 );
+				}
+			);
+
+			$( 'body li[data-bp-activity-comment-id="' + commentId + '"]' ).each(
+				function () {
+					var $commentLi = $( this ),
+						editData   = $commentLi.data( 'bp-activity-comment' );
+
+					if ( ! editData || ! Array.isArray( editData[ type ] ) ) {
+						return;
+					}
+
+					editData[ type ] = editData[ type ].filter(
+						function ( item ) {
+							return -1 === deletedIds.indexOf( parseInt( item.id, 10 ) );
+						}
+					);
+
+					$commentLi.data( 'bp-activity-comment', editData ).attr( 'data-bp-activity-comment', JSON.stringify( editData ) );
+				}
+			);
+		},
+
+		/**
+		 * Re-render the photo or video grid of an activity comment the server
+		 * kept, so its layout classes (`bb-media-length-N`, "+N more") match
+		 * the items that are left. Only the comment's own grid is replaced;
+		 * grids of its replies are not touched.
+		 *
+		 * Photo and document grids share `.bb-activity-media-wrap`, so a
+		 * marker child (the move dialog only the photo grid renders) tells
+		 * them apart.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {number|string} commentId    The kept activity comment ID.
+		 * @param {string}        wrapSelector Selector of the grid wrapper.
+		 * @param {string}        marker       Selector of a child only this grid has, or ''.
+		 * @param {string}        content      Fresh grid markup from the server, '' when none is left.
+		 */
+		refreshKeptCommentAttachments: function ( commentId, wrapSelector, marker, content ) {
+			$( 'body li[data-bp-activity-comment-id="' + commentId + '"]' ).each(
+				function () {
+					var $wraps = $( this ).find( '.bb-rl-acomment-content' ).first().children( wrapSelector ).filter(
+						function () {
+							return ! marker || $( this ).children( marker ).length > 0;
+						}
+					);
+
+					if ( content ) {
+						$wraps.first().replaceWith( content );
+						$wraps.slice( 1 ).remove();
+					} else {
+						$wraps.remove();
+					}
+				}
+			);
 		},
 
 		bp_ajax_media_request: function ( event, data ) {
@@ -953,8 +1169,26 @@ window.bp = window.bp || {};
 								if ( true === response.data.delete_activity ) {
 									$( 'body #buddypress .bb-rl-activity-list li#bb-rl-activity-' + activityId ).remove();
 									$( 'body .bb-rl-activity-media-elem.bb-rl-media-activity.' + id ).remove();
-									$( 'body .bb-rl-activity-comments li#bb-rl-acomment-' + activityId ).remove();
+									self.removeDeletedActivityComment( activityId );
+
+									// The selectors above also clear the "view more comments"
+									// modal's copy of the activity, which leaves the modal open
+									// as an empty shell. When the modal's list has been emptied,
+									// close it through its real close button so the close
+									// handler runs; hide the wrapper directly if a theme
+									// override renamed the button.
+									var $activityModal = $( '#bb-rl-activity-modal:visible' );
+									if ( $activityModal.length && 0 === $activityModal.find( '.bb-rl-modal-activity-body .bb-rl-activity-list li' ).length ) {
+										var $modalCloseButton = $activityModal.find( '.bb-rl-modal-activity-header .bb-rl-close-action-popup' );
+										if ( $modalCloseButton.length ) {
+											$modalCloseButton.trigger( 'click' );
+										} else {
+											$activityModal.closest( '.bb-rl-activity-model-wrapper' ).hide();
+										}
+									}
 								} else {
+									self.removeDeletedItemsFromCommentEditData( activityId, 'media', media );
+									self.refreshKeptCommentAttachments( activityId, '.bb-activity-media-wrap', '.bb-rl-media-move-photo', response.data.media_content );
 									$( 'body #buddypress .bb-rl-activity-list li#bb-rl-activity-' + activityId ).replaceWith( response.data.activity_content );
 								}
 							}
@@ -995,7 +1229,9 @@ window.bp = window.bp || {};
 										}
 									}
 
-									if ( 0 !== response.data.media_html_content.length ) {
+									if ( self.handleAlbumDelete( response.data, media ) ) {
+										// Single-album view handled: empty-state or tile removal + counts.
+									} else if ( 0 !== response.data.media_html_content.length ) {
 										if ( 0 === parseInt( response.data.media_personal_count ) ) {
 											$( '.bb-photos-actions' ).hide();
 											$( '#media-stream' ).html( response.data.media_html_content );
@@ -1020,11 +1256,6 @@ window.bp = window.bp || {};
 											}
 										);
 									}
-
-									// Update album counts if deleting from an album.
-									if ( response.data.album_total_count !== undefined ) {
-										self.updateAlbumCounts( response.data );
-										}
 								}
 							}
 						} else {
@@ -1084,7 +1315,9 @@ window.bp = window.bp || {};
 								}
 
 								// inject media.
-								if ( 0 !== response.data.media_html_content.length ) {
+								if ( self.handleAlbumDelete( response.data, media ) ) {
+									// Single-album view handled: empty-state or tile removal + counts.
+								} else if ( 0 !== response.data.media_html_content.length ) {
 									if ( 0 === parseInt( response.data.media_personal_count ) ) {
 										$( '.bb-photos-actions' ).hide();
 										$( '#media-stream' ).html( response.data.media_html_content );
@@ -2128,6 +2361,11 @@ window.bp = window.bp || {};
 					self.dropzone_obj[ dropzone_obj_key ]   = new Dropzone( dropzone_container[ 0 ], self.options );
 					self.dropzone_media[ dropzone_obj_key ] = [];
 
+					// Convert HEIC/HEIF photos to JPEG before upload.
+					if ( ! _.isUndefined( bp.HeicConverter ) ) {
+						bp.HeicConverter.attach( self.dropzone_obj[ dropzone_obj_key ] );
+					}
+
 					self.setupForumDropzoneEvents(
 						{
 							self              : self,
@@ -2430,6 +2668,16 @@ window.bp = window.bp || {};
 					// init dropzone.
 					self.dropzone_obj = new Dropzone( 'div#bp-group-messages-post-media-uploader', self.options );
 
+					// Convert HEIC/HEIF photos to JPEG before upload.
+					if ( ! _.isUndefined( bp.HeicConverter ) ) {
+						bp.HeicConverter.attach( self.dropzone_obj );
+
+						// Keep Send disabled while a HEIC photo converts to JPEG.
+						if ( 'function' === typeof bp.HeicConverter.disableWhileConverting ) {
+							bp.HeicConverter.disableWhileConverting( self.dropzone_obj, '#send_group_message_button' );
+						}
+					}
+
 					self.setupGroupMessageDropzoneEvents(
 						{
 							self              : self,
@@ -2686,6 +2934,22 @@ window.bp = window.bp || {};
 
 				self.dropzone_obj = new Dropzone( 'div#media-uploader', self.options );
 
+				// Convert HEIC/HEIF photos to JPEG before upload.
+				if ( ! _.isUndefined( bp.HeicConverter ) ) {
+					bp.HeicConverter.attach( self.dropzone_obj );
+
+					// Hide the submit buttons while a HEIC photo converts.
+					self.dropzone_obj.on(
+						'addedfile',
+						function ( file ) {
+							if ( bp.HeicConverter.handles( this, file ) ) {
+								$( '#bp-media-uploader-modal-title' ).text( bbRlMedia.i18n_strings.uploading + '...' );
+								$( '.bb-field-steps-1 #bp-media-photo-next, #bp-media-submit' ).hide();
+							}
+						}
+					);
+				}
+
 				self.dropzone_obj.on(
 					'sending',
 					function ( file, xhr, formData ) {
@@ -2729,6 +2993,8 @@ window.bp = window.bp || {};
 								$( file.previewElement ).find( '.dz-error-message span' ).text( response.data.feedback );
 							} else if ( file.status === 'error' && ( file.xhr && file.xhr.status === 0) ) { // update server error text to user friendly.
 								$( file.previewElement ).find( '.dz-error-message span' ).text( bbRlMedia.connection_lost_error );
+							} else if ( 'error' === file.status && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+								$( file.previewElement ).find( '.dz-error-message span' ).text( ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) ) );
 							}
 						} else {
 							if ( ! jQuery( '.media-error-popup' ).length ) {
@@ -2742,7 +3008,17 @@ window.bp = window.bp || {};
 				self.dropzone_obj.on(
 					'queuecomplete',
 					function () {
+						// A HEIC photo is still converting.
+						if ( this.getFilesWithStatus( Dropzone.ADDED ).length ) {
+							return;
+						}
+
 						$( '#bp-media-uploader-modal-title' ).text( bbRlMedia.i18n_strings.upload );
+
+						// Show them again when a HEIC photo failed to convert after another photo uploaded.
+						if ( self.dropzone_media.length ) {
+							$( '.bb-field-steps-1 #bp-media-photo-next, #bp-media-submit' ).show();
+						}
 					}
 				);
 
@@ -2757,7 +3033,7 @@ window.bp = window.bp || {};
 					'success',
 					function ( file, response ) {
 						if ( response.data.id ) {
-							file.id                  = response.id;
+							file.id                  = response.data.id;
 							response.data.uuid       = file.upload.uuid;
 							response.data.menu_order = self.dropzone_media.length;
 							response.data.album_id   = self.album_id;
@@ -2771,7 +3047,10 @@ window.bp = window.bp || {};
 							this.removeFile( file );
 						}
 
-						$( '.bb-field-steps-1 #bp-media-photo-next, #bp-media-submit' ).show();
+						// Keep them hidden while a HEIC photo is still converting.
+						if ( ! this.getFilesWithStatus( Dropzone.ADDED ).length ) {
+							$( '.bb-field-steps-1 #bp-media-photo-next, #bp-media-submit' ).show();
+						}
 						$( '.modal-container' ).addClass( 'modal-container--alert' );
 						$( '.bb-field-steps-1' ).addClass( 'controls-added' );
 						$( '#bp-media-add-more' ).show();
@@ -3003,6 +3282,8 @@ window.bp = window.bp || {};
 								$( file.previewElement ).find( '.dz-error-message span' ).text( response.data.feedback );
 							} else if ( file.status === 'error' && ( file.xhr && file.xhr.status === 0) ) { // update server error text to user friendly.
 								$( file.previewElement ).find( '.dz-error-message span' ).text( bbRlMedia.connection_lost_error );
+							} else if ( 'error' === file.status && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+								$( file.previewElement ).find( '.dz-error-message span' ).text( ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) ) );
 							}
 						} else {
 							if ( ! jQuery( '.document-error-popup' ).length ) {
@@ -3042,7 +3323,7 @@ window.bp = window.bp || {};
 					'success',
 					function ( file, response ) {
 						if ( response.data.id ) {
-							file.id                  = response.id;
+							file.id                  = response.data.id;
 							response.data.uuid       = file.upload.uuid;
 							response.data.menu_order = self.dropzone_media.length;
 							response.data.folder_id  = self.current_folder;
@@ -3339,6 +3620,12 @@ window.bp = window.bp || {};
 			if ( !$currentTarget || $currentTarget.length === 0 ) {
 				// Last resort: find any modal in the context, but this should rarely happen
 				$currentTarget = $contextContainer.find( '.bb-rl-media-move-file' ).first();
+			}
+
+			// Activity move popups are rendered before the document loop, so they share id "bb-rl-media-move-file-0".
+			// Give this one its own id, or folderLocationUI() binds its folder picker to the first popup on the page.
+			if ( $currentTarget.attr( 'id' ) && 1 < $( '[id="' + $currentTarget.attr( 'id' ) + '"]' ).length ) {
+				$currentTarget.attr( 'id', 'bb-rl-media-move-file-' + _.uniqueId( 'popup-' ) );
 			}
 
 			$currentTarget.find( '.bb-rl-location-folder-list-wrap .location-folder-list' ).remove();
@@ -3715,6 +4002,14 @@ window.bp = window.bp || {};
 
 			if ( matchStatus ) {
 				return; // prevent user to add not supported characters.
+			}
+
+			// Block an empty title before sending the request.
+			if ( '' === document_name_val ) {
+				document_edit.addClass( 'error' );
+				$errorBox.text( bbRlMedia.i18n_strings.title_required ).show();
+				event.preventDefault();
+				return;
 			}
 
 			// If nothing changed, just close the modal.
@@ -5464,6 +5759,16 @@ window.bp = window.bp || {};
 				dropzoneDataObj   = args.dropzoneDataObj,
 				dropzoneContainer = args.dropzoneContainer;
 
+			// Keep submit disabled while a HEIC photo converts to JPEG.
+			dropzoneObj.on(
+				'addedfile',
+				function ( file ) {
+					if ( ! _.isUndefined( bp.HeicConverter ) && bp.HeicConverter.handles( this, file ) ) {
+						target.closest( 'form' ).addClass( 'media-uploading' );
+					}
+				}
+			);
+
 			if ( 'video' === type ) {
 				dropzoneObj.on(
 					'addedfile',
@@ -5537,6 +5842,8 @@ window.bp = window.bp || {};
 							$( file.previewElement ).find( '.dz-error-message span' ).text( response.data.feedback );
 						} else if ( file.status === 'error' && ( file.xhr && file.xhr.status === 0) ) { // update server error text to user friendly.
 							$( file.previewElement ).find( '.dz-error-message span' ).text( bbRlMedia.connection_lost_error );
+						} else if ( file.status === 'error' && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+							$( file.previewElement ).find( '.dz-error-message span' ).text( ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) ) );
 						}
 					} else {
 						var subType = 'media' === type ? 'document' : type;
@@ -5578,7 +5885,12 @@ window.bp = window.bp || {};
 						$( file.previewElement ).find( '.dz-progress-count' ).text( '100% ' + bbRlVideo.i18n_strings.video_uploaded_text );
 						$( file.previewElement ).closest( '.dz-preview' ).addClass( 'dz-complete' );
 					}
-					if ( response.data.id ) {
+					if ( 'video' === type && true === file.upload.chunked ) {
+						// Chunked upload: Dropzone passes an empty response, read the final chunk response from the XHR.
+						response = JSON.parse( file.xhr.response );
+					}
+
+					if ( response.data && response.data.id ) {
 						file.id                  = response.data.id;
 						response.data.uuid       = file.upload.uuid;
 						response.data.menu_order = $( file.previewElement ).closest( '.dropzone' ).find( file.previewElement ).index() - 1;
@@ -5696,7 +6008,7 @@ window.bp = window.bp || {};
 			dropzoneObj.on(
 				'complete',
 				function ( file ) {
-					if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.files.length > 0 ) {
+					if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.getFilesWithStatus( Dropzone.ADDED ).length === 0 && this.files.length > 0 ) {
 						var formElement = target.closest( 'form' );
 						formElement.removeClass( 'media-uploading' );
 					}
@@ -5799,6 +6111,8 @@ window.bp = window.bp || {};
 							$( file.previewElement ).find( '.dz-error-message span' ).text( response.data.feedback );
 						} else if ( file.status === 'error' && ( file.xhr && file.xhr.status === 0) ) { // update server error text to user friendly.
 							$( file.previewElement ).find( '.dz-error-message span' ).text( bbRlMedia.connection_lost_error );
+						} else if ( file.status === 'error' && file.xhr && file.xhr.status >= 400 && 'string' === typeof response ) { // Non-JSON error body (e.g. proxy 413 page): show a readable message instead of raw HTML.
+							$( file.previewElement ).find( '.dz-error-message span' ).text( ( 413 === file.xhr.status ? bbRlMedia.upload_too_large_error : bbRlMedia.upload_server_error.replace( '{{statusCode}}', file.xhr.status ) ) );
 						}
 					} else {
 						var subType = 'media' === type ? 'document' : type;
@@ -5839,8 +6153,13 @@ window.bp = window.bp || {};
 						$( file.previewElement ).find( '.dz-progress-count' ).text( '100% ' + bbRlVideo.i18n_strings.video_uploaded_text );
 						$( file.previewElement ).closest( '.dz-preview' ).addClass( 'dz-complete' );
 					}
-					if ( response.data.id ) {
-						file.id                  = response.id;
+					if ( 'video' === type && true === file.upload.chunked ) {
+						// Chunked upload: Dropzone passes an empty response, read the final chunk response from the XHR.
+						response = JSON.parse( file.xhr.response );
+					}
+
+					if ( response.data && response.data.id ) {
+						file.id                  = response.data.id;
 						response.data.uuid       = file.upload.uuid;
 						response.data.menu_order = $( file.previewElement ).closest( '.dropzone' ).find( file.previewElement ).index() - 1;
 						response.data.group_id   = self.group_id;
@@ -7145,6 +7464,11 @@ window.bp = window.bp || {};
 			self.resetRemoveActivityCommentsData( action );
 
 			self.current_media = false;
+
+			if ( 'undefined' !== typeof bp.Nouveau.Activity && 'function' === typeof bp.Nouveau.Activity.syncPinPostActivityOnCloseTheatre ) {
+				bp.Nouveau.Activity.syncPinPostActivityOnCloseTheatre( target );
+			}
+
 			self.getParentActivityHtml( {
 				target : target,
 				action : action
@@ -7729,6 +8053,9 @@ window.bp = window.bp || {};
 						}
 						$infoSection.show();
 
+						if ( 'undefined' !== typeof bp.Nouveau.Activity && bp.Nouveau.Activity.syncPinIconToModal ) {
+							bp.Nouveau.Activity.syncPinIconToModal();
+						}
 						$infoSection.find( '.bb-activity-more-options-action' ).attr( 'data-balloon-pos', 'left' );
 
 						self.updateTheaterHeaderTitle(
@@ -7863,6 +8190,9 @@ window.bp = window.bp || {};
 							}
 							$( '.bb-media-info-section:visible' ).show();
 
+							if ( 'undefined' !== typeof bp.Nouveau.Activity && bp.Nouveau.Activity.syncPinIconToModal ) {
+								bp.Nouveau.Activity.syncPinIconToModal();
+							}
 							self.updateTheaterHeaderTitle(
 								{
 									wrapper : $( '.bb-rl-media-model-wrapper' ),
@@ -7898,6 +8228,36 @@ window.bp = window.bp || {};
 
 				$deleted_item.closest( 'li' ).remove();
 
+				// The server cascade-deletes every media/video attached to the activity,
+				// not just the item open in the theater - clear all of its tiles and
+				// refresh the single-album empty-state from the server's counts.
+				var respData = ( data.response && data.response.data ) ? data.response.data : false;
+				if ( respData ) {
+					var deletedIds   = [].concat( respData.deleted_media_ids || [], respData.deleted_video_ids || [] );
+					var albumHandled = false;
+					if ( 'undefined' !== typeof bp.Nouveau.Media && 'function' === typeof bp.Nouveau.Media.handleAlbumDelete ) {
+						albumHandled = bp.Nouveau.Media.handleAlbumDelete( respData, deletedIds );
+					}
+					if ( ! albumHandled ) {
+						// Directory and other non-album grids render one tile per
+						// cascade-deleted item - remove every sibling tile too, not
+						// just the one open in the theater. Media and video ids are
+						// separate sequences, so target each grid with its own list.
+						$.each(
+							respData.deleted_media_ids || [],
+							function ( index, value ) {
+								$( document ).find( '[data-bp-list="media"] .bb-rl-open-media-theatre[data-id="' + value + '"]' ).closest( 'li' ).remove();
+							}
+						);
+						$.each(
+							respData.deleted_video_ids || [],
+							function ( index, value ) {
+								$( document ).find( '[data-bp-list="video"] .bb-open-video-theatre[data-id="' + value + '"]' ).closest( 'li' ).remove();
+							}
+						);
+					}
+				}
+
 				if ( 0 === $deleted_item_parent_list.find( 'li:not(.load-more)' ).length ) {
 
 					// No item.
@@ -7912,25 +8272,51 @@ window.bp = window.bp || {};
 				}
 				$( document ).find( '[data-bp-list="activity"] .bb-rl-open-media-theatre[data-id="' + self.current_media.id + '"]' ).closest( '.bb-rl-activity-media-elem' ).remove();
 
-				var mediasLength = self.medias.length;
-				for ( i = 0; i < mediasLength; i++ ) {
+				// Remove every slide belonging to the deleted activity - the server
+				// cascade-deletes all of its rows. On current uploads each photo has
+				// its own hidden child activity, so only one slide matches; but data
+				// from older versions (before the per-photo sub-activity system) has
+				// several rows sharing one activity_id, and stopping at the first
+				// match (the old `break`) left sibling slides pointing at deleted
+				// photos - the theater arrows could then open a blank slide.
+				for ( i = self.medias.length - 1; i >= 0; i-- ) {
 					if ( self.medias[ i ].activity_id === data.id ) {
 						self.medias.splice( i, 1 );
-						break;
 					}
 				}
 
+				// Removing several slides can leave the pointer past the end; clamp so
+				// the navigation branches below keep their invariants.
+				if ( self.current_index > self.medias.length ) {
+					self.current_index = self.medias.length;
+				}
+
+				// next()/previous()/closeTheatre() derive the theatre wrapper from
+				// event.currentTarget, and this handler runs on a document-level
+				// custom event where currentTarget is `document` - hand the nav
+				// calls an event anchored to the media theatre wrapper instead.
+				var theatreEvent           = $.Event( 'click' );
+				theatreEvent.currentTarget = $( '.bb-rl-media-model-wrapper.bb-rl-media-theatre' ).get( 0 );
+
 				if ( 0 === self.current_index && self.current_index !== ( self.medias.length ) ) {
 					self.current_index = -1;
-					self.next( event );
+					self.next( theatreEvent );
 				} else if ( 0 === self.current_index && self.current_index === ( self.medias.length ) ) {
 					$( document ).find( '[data-bp-list="activity"] li.activity-item[data-bp-activity-id="' + self.current_media.activity_id + '"]' ).remove();
-					self.closeTheatre( event );
+
+					// Close via the real close button so the target chain resolves
+					// exactly like a user close (verified live in T1-RL).
+					var $closeMediaTheatre = $( '.bb-rl-close-media-theatre:visible' );
+					if ( $closeMediaTheatre.length ) {
+						$closeMediaTheatre.trigger( 'click' );
+					} else {
+						self.closeTheatre( theatreEvent );
+					}
 				} else if ( self.current_index === ( self.medias.length ) ) {
-					self.previous( event );
+					self.previous( theatreEvent );
 				} else {
 					self.current_index = -1;
-					self.next( event );
+					self.next( theatreEvent );
 				}
 			}
 			if ( self.is_open_document && typeof data !== 'undefined' && data.action === 'delete_activity' && self.current_document.activity_id === data.id ) {
@@ -8085,6 +8471,11 @@ window.bp = window.bp || {};
 				description   = parent_wrap.find( '#add-activity-description' ).val(),
 				attachment_id = parent_wrap.find( '#bp-attachment-id' ).val();
 
+			// The video script binds the same button; only save descriptions inside the media wrapper.
+			if ( ! parent_wrap.length ) {
+				return;
+			}
+
 			var data = {
 				'action': 'media_description_save',
 				'description': description,
@@ -8155,16 +8546,43 @@ window.bp = window.bp || {};
 						value   : privacy,
 						type    : 'document',
 					},
-					success: function () {
+					success: function ( response ) {
+						if ( ! response || ! response.success ) {
+							self.revertDocumentPrivacy( target, older_privacy, response );
+							return;
+						}
 						target.closest( '.bb-document-privacy-wrap' ).find( '.privacy' ).removeClass( 'loading' ).removeClass( older_privacy );
 						target.closest( '.bb-document-privacy-wrap' ).find( '.privacy' ).addClass( privacy );
 						target.closest( '.bb-document-privacy-wrap' ).find( '.bp-tooltip' ).attr( 'data-bp-tooltip', target.text() );
 					},
 					error  : function () {
-						target.closest( '.bb-document-privacy-wrap' ).find( '.privacy' ).removeClass( 'loading' );
+						self.revertDocumentPrivacy( target, older_privacy );
 					}
 				}
 			);
+		},
+
+		/**
+		 * Put the previous privacy back in the document viewer when the server refuses the change.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} target        Clicked privacy item.
+		 * @param {string} older_privacy Privacy before the change.
+		 * @param {Object} response      AJAX response, when there is one.
+		 */
+		revertDocumentPrivacy: function ( target, older_privacy, response ) {
+			var privacy_wrap = target.closest( '.bb-document-privacy-wrap' );
+
+			privacy_wrap.find( '.privacy' ).removeClass( 'loading' );
+			privacy_wrap.find( 'ul.document-privacy li' ).removeClass( 'selected' );
+			privacy_wrap.find( 'ul.document-privacy li[data-value="' + older_privacy + '"]' ).addClass( 'selected' );
+
+			if ( response && response.data && response.data.feedback ) {
+				/* jshint ignore:start */
+				alert( response.data.feedback.replace( '&#039;', '\'' ) );
+				/* jshint ignore:end */
+			}
 		},
 
 		resetActivityMedia: function ( activityId ) {
