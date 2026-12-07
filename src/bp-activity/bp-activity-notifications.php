@@ -569,8 +569,10 @@ add_action( 'bp_blogs_comment_sync_activity_comment', 'bp_activity_add_notificat
  */
 function bp_activity_remove_screen_notifications_single_post() {
 
-	$reply_id         = filter_input( INPUT_GET, 'rid', FILTER_VALIDATE_INT );
-	$comment_reply_id = filter_input( INPUT_GET, 'crid', FILTER_VALIDATE_INT );
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
+	$reply_id         = isset( $_GET['rid'] ) ? filter_var( wp_unslash( $_GET['rid'] ), FILTER_VALIDATE_INT ) : 0;
+	$comment_reply_id = isset( $_GET['crid'] ) ? filter_var( wp_unslash( $_GET['crid'] ), FILTER_VALIDATE_INT ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 	if (
 		! is_single()

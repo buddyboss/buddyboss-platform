@@ -1485,6 +1485,7 @@ function bb_notification_avatar_url_args( $args ) {
  * Notification renderable.
  *
  * @since BuddyBoss 2.0.5
+ * @since BuddyBoss [BBVERSION] Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
  *
  * @param object $notification_item Notification item.
  * @param string $format            Format of the notification.
@@ -1503,6 +1504,9 @@ function bb_notification_get_renderable_notifications( $notification_item, $form
 	if ( ! isset( $notification_item->total_count ) ) {
 		$notification_item->total_count = 1;
 	}
+
+	// Legacy callbacks do not receive the recipient; record it so their read tokens are signed for it.
+	$previous_render_user_id = bb_notification_render_user_id( isset( $notification_item->user_id ) ? (int) $notification_item->user_id : 0 );
 
 	$component_name = $notification_item->component_name;
 	// We prefer that extended profile component-related notifications use
@@ -1645,6 +1649,8 @@ function bb_notification_get_renderable_notifications( $notification_item, $form
 			$renderable = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', $ref_array );
 		}
 	}
+
+	bb_notification_render_user_id( $previous_render_user_id );
 
 	/**
 	 * Filter will return notifications data which will render.

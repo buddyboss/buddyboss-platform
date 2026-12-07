@@ -1082,9 +1082,10 @@ function bb_messages_hide_archived_notifications( $where_conditions, $args ) {
 /**
  * Whether the current request is a save of the legacy delayed-email settings form.
  *
- * The legacy Notifications settings tab posted `time_delay_email_notification` with the
- * `bp-notifications-options` nonce. A POST that carries the field without that nonce is not
- * a settings save, so it must not change the digest schedule.
+ * No settings form shipped with the plugin posts `time_delay_email_notification` with the
+ * `bp-notifications-options` nonce any more. This stays as a guarded entry point for legacy
+ * or third-party forms that still print that nonce. A POST that carries the field without a valid nonce is not a settings save,
+ * so it must not change the digest schedule.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -1100,6 +1101,9 @@ function bb_messages_is_delay_settings_save_request() {
 
 /**
  * Schedule an event on change notification settings.
+ *
+ * Only a legacy or third-party form that posts `time_delay_email_notification` together with
+ * a valid `bp-notifications-options` nonce reaches the rescheduling; no shipped form does.
  *
  * @since BuddyBoss 2.1.4
  * @since BuddyBoss [BBVERSION] Runs only for a request with a valid `bp-notifications-options` nonce.

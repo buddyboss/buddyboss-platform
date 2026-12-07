@@ -259,6 +259,27 @@ class BB_Tests_Messages_Digest_Email_Cron extends BP_UnitTestCase_Emails {
 	}
 
 	/**
+	 * Legacy save handler — a member without the moderate capability cannot change the digest
+	 * schedule, even with a valid settings nonce in the request.
+	 */
+	public function test_delay_post_from_a_member_does_not_change_the_digest_schedule() {
+		$this->set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		bp_update_option( 'delay_email_notification', 1 );
+		bp_update_option( 'time_delay_email_notification', 15 );
+		wp_schedule_event( time(), 'bb_schedule_15min', 'bb_digest_email_notifications_hook' );
+
+		$_POST['delay_email_notification']      = '1';
+		$_POST['time_delay_email_notification'] = '720';
+		$_POST['_wpnonce']                      = wp_create_nonce( 'bp-notifications-options' );
+
+		bb_schedule_event_on_update_notification_settings();
+
+		$this->assertSame( 'bb_schedule_15min', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+		$this->assertSame( 1, $this->count_digest_events() );
+		$this->assertSame( '15', (string) bp_get_option( 'time_delay_email_notification' ), 'The stored delay is untouched.' );
+	}
+
+	/**
 	 * S2 — after the Settings 2.0 save callback runs with the delay enabled, the digest event
 	 * must be scheduled in the same request (release: unscheduled, never rescheduled).
 	 */

@@ -786,7 +786,7 @@ function bb_forums_add_notification_metas( $notification ) {
  * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bb_forums_remove_screen_notifications() {
-	$reply_id = filter_input( INPUT_GET, 'rid', FILTER_VALIDATE_INT );
+	$reply_id = isset( $_GET['rid'] ) ? filter_var( wp_unslash( $_GET['rid'] ), FILTER_VALIDATE_INT ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
 
 	if ( empty( $reply_id ) ) {
 		return;

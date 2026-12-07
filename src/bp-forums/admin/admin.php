@@ -189,6 +189,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 * Add the admin menus
 		 *
 		 * @since bbPress (r2646)
+		 * @since BuddyBoss [BBVERSION] Checks the update request on the page's load action, before any output.
 		 *
 		 * @uses add_management_page() To add the Recount page in Tools section
 		 * @uses add_options_page() To add the Forums settings page in Settings
@@ -206,7 +207,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 				return;
 			}
 
-			add_submenu_page(
+			$hook = add_submenu_page(
 				'index.php',
 				__( 'Update Forums', 'buddyboss' ),
 				__( 'Update Forums', 'buddyboss' ),
@@ -214,6 +215,10 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 				'bbp-update',
 				array( $this, 'update_screen' )
 			);
+
+			if ( $hook ) {
+				add_action( 'load-' . $hook, array( $this, 'verify_update_request' ) );
+			}
 		}
 
 		/**
@@ -221,6 +226,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 *
 		 * @since bbPress (r3689)
 		 * @uses add_submenu_page() To add the Update Forums page in Updates
+		 * @since BuddyBoss [BBVERSION] Checks the update request on the page's load action, before any output.
 		 */
 		public function network_admin_menus() {
 
@@ -229,7 +235,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 				return;
 			}
 
-			add_submenu_page(
+			$hook = add_submenu_page(
 				'upgrade.php',
 				__( 'Update Forums', 'buddyboss' ),
 				__( 'Update Forums', 'buddyboss' ),
@@ -237,6 +243,53 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 				'bbpress-update',
 				array( $this, 'network_update_screen' )
 			);
+
+			if ( $hook ) {
+				add_action( 'load-' . $hook, array( $this, 'verify_network_update_request' ) );
+			}
+		}
+
+		/**
+		 * Refuse a forged forum update request before the admin page prints anything.
+		 *
+		 * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
+		 * standard 403 response instead of an error printed inside the admin page.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public function verify_update_request() {
+			self::verify_update_action( 'bbp-update' );
+		}
+
+		/**
+		 * Refuse a forged network forum update request before the admin page prints anything.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public function verify_network_update_request() {
+			self::verify_update_action( 'bbpress-update' );
+		}
+
+		/**
+		 * Check the capability and nonce when the request asks to run an update.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $action Update action name, also the nonce action.
+		 */
+		private static function verify_update_action( $action ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce is checked below.
+			$requested = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+
+			if ( $action !== $requested ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'manage_network' ) ) {
+				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss' ), 403 );
+			}
+
+			check_admin_referer( $action );
 		}
 
 		/**

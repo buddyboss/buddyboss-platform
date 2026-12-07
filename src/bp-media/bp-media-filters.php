@@ -833,10 +833,11 @@ function bp_media_message_validated_content( $validated_content, $content, $post
  * Add Import Media admin menu in tools
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Checks a posted import form on the page's load action, before any output.
  */
 function bp_media_import_admin_menu() {
 
-	add_submenu_page(
+	$hook = add_submenu_page(
 		'buddyboss-platform',
 		__( 'Import Media', 'buddyboss' ),
 		__( 'Import Media', 'buddyboss' ),
@@ -845,9 +846,33 @@ function bp_media_import_admin_menu() {
 		'bp_media_import_submenu_page'
 	);
 
+	if ( $hook ) {
+		add_action( 'load-' . $hook, 'bb_media_import_verify_request' );
+	}
+
 }
 
 add_action( bp_core_admin_hook(), 'bp_media_import_admin_menu' );
+
+/**
+ * Refuse a forged Import Media form post before the admin page prints anything.
+ *
+ * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
+ * standard 403 response and the import status is not touched.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_media_import_verify_request() {
+	if ( ! isset( $_POST['bp-media-import-submit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is checked below.
+		return;
+	}
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss' ), 403 );
+	}
+
+	check_admin_referer( 'bp-media-import' );
+}
 
 /**
  * Import Media menu page

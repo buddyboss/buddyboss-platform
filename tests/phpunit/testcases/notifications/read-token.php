@@ -39,6 +39,9 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 
 	public function tearDown(): void {
 		$_GET = array();
+		buddypress()->groups->current_group = null;
+		buddypress()->is_single_item        = false;
+		buddypress()->current_component     = '';
 		parent::tearDown();
 	}
 
@@ -279,5 +282,249 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 		wp_parse_str( (string) wp_parse_url( $link['link'], PHP_URL_QUERY ), $_GET );
 		$this->assertArrayHasKey( 'new', $_GET );
 		$this->assertTrue( bb_notification_verify_read_token( 'friends_new' ) );
+	}
+
+	/**
+	 * Render a notification the way the notification list does, in another member's request,
+	 * and return the link it printed.
+	 *
+	 * @param int $notification_id Notification ID.
+	 * @param int $viewer_id       Member whose request renders the link.
+	 *
+	 * @return string
+	 */
+	protected function render_link_in_request_of( $notification_id, $viewer_id ) {
+		$item = bp_notifications_get_notification( $notification_id );
+		$this->set_current_user( $viewer_id );
+
+		$rendered = bb_notification_get_renderable_notifications( $item, 'object' );
+		$this->set_current_user( $this->u1 );
+
+		return is_object( $rendered ) ? (string) $rendered->href : '';
+	}
+
+	/**
+	 * Load the query arguments of a link into the request, as opening it does.
+	 *
+	 * @param string $link Link.
+	 */
+	protected function open_link( $link ) {
+		$_GET = array();
+		wp_parse_str( (string) wp_parse_url( html_entity_decode( $link ), PHP_URL_QUERY ), $_GET );
+	}
+
+	/*
+	 * Handlers that mark notifications read from a link.
+	 */
+
+	public function test_single_post_rid_and_crid_links_mark_read_only_with_token() {
+		$post_id = self::factory()->post->create();
+		$a       = self::factory()->activity->create( array( 'user_id' => $this->u2 ) );
+		$reply   = $this->notification( $this->u1, 'activity', 'update_reply', $a );
+		$comment = $this->notification( $this->u1, 'activity', 'comment_reply', $a );
+
+		$this->setExpectedIncorrectUsage( 'WP_Block_Type_Registry::register' );
+		$this->go_to( get_permalink( $post_id ) );
+		$this->set_current_user( $this->u1 );
+
+		$_GET['rid'] = $reply;
+		bp_activity_remove_screen_notifications_single_post();
+		$this->assertSame( 1, $this->is_new( $reply ), 'rid without token: unchanged.' );
+
+		$_GET = array( 'crid' => $comment );
+		bp_activity_remove_screen_notifications_single_post();
+		$this->assertSame( 1, $this->is_new( $comment ), 'crid without token: unchanged.' );
+
+		$_GET = array( 'rid' => $reply );
+		$this->send_token( $reply, $this->u2 );
+		bp_activity_remove_screen_notifications_single_post();
+		$this->assertSame( 1, $this->is_new( $reply ), "Another member's token: unchanged." );
+
+		$_GET = array( 'rid' => $reply );
+		$this->send_token( $reply );
+		bp_activity_remove_screen_notifications_single_post();
+		$this->assertSame( 0, $this->is_new( $reply ), 'rid with token: read.' );
+
+		$_GET = array( 'crid' => $comment );
+		$this->send_token( $comment );
+		bp_activity_remove_screen_notifications_single_post();
+		$this->assertSame( 0, $this->is_new( $comment ), 'crid with token: read.' );
+	}
+
+	public function test_forums_rid_link_marks_read_only_with_token() {
+		$n = $this->notification( $this->u1, 'forums', 'bb_new_mention', 31 );
+
+		$_GET['rid'] = $n;
+		bb_forums_remove_screen_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), 'No token: unchanged.' );
+
+		$this->send_token( $n, $this->u2 );
+		bb_forums_remove_screen_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), "Another member's token: unchanged." );
+
+		$this->send_token( $n );
+		bb_forums_remove_screen_notifications();
+		$this->assertSame( 0, $this->is_new( $n ), 'Valid token: read.' );
+	}
+
+	public function test_friends_clear_friend_notifications_needs_token() {
+		$n = $this->notification( $this->u1, buddypress()->friends->id, 'friendship_accepted', $this->u2 );
+
+		$_GET['new'] = '';
+		friends_clear_friend_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), 'No token: unchanged.' );
+
+		$this->send_token( 'groups_n' );
+		friends_clear_friend_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), 'Token of another link type: unchanged.' );
+
+		$this->send_token( 'friends_new' );
+		friends_clear_friend_notifications();
+		$this->assertSame( 0, $this->is_new( $n ), 'Valid token: read.' );
+	}
+
+	public function test_group_details_n_link_marks_read_only_with_token() {
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$n = $this->notification( $this->u1, buddypress()->groups->id, 'bb_groups_details_updated', $g );
+
+		// Put the request on the single group screen without routing, which is not needed for the handler.
+		$bp                        = buddypress();
+		$bp->current_component     = $bp->groups->slug;
+		$bp->groups->current_group = groups_get_group( $g );
+		$bp->is_single_item        = true;
+		$this->assertTrue( bp_is_group_single() );
+
+		$_GET['n'] = '1';
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), 'No token: unchanged.' );
+
+		$this->send_token( 'groups_n', $this->u2 );
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), "Another member's token: unchanged." );
+
+		$this->send_token( 'groups_n' );
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( 0, $this->is_new( $n ), 'Valid token: read.' );
+	}
+
+	/*
+	 * Link builders: the token is for the member the notification belongs to, also when the
+	 * link is rendered during another member's request (web push, cron, a cached page).
+	 */
+
+	public function test_post_comment_link_token_is_for_the_recipient_when_built_in_the_senders_request() {
+		$post_id = self::factory()->post->create( array( 'post_author' => $this->u1 ) );
+		$c       = self::factory()->comment->create( array( 'comment_post_ID' => $post_id ) );
+		$n       = $this->notification( $this->u1, 'core', 'bb_posts_new_comment_reply', $c );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertStringContainsString( 'cid=' . $n, $link );
+		$this->open_link( $link );
+		$this->assertTrue( bb_notification_verify_read_token( $n ), 'The recipient can use the link.' );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( $n ), 'The sender cannot.' );
+	}
+
+	public function test_mention_link_token_is_for_the_recipient_when_built_in_the_senders_request() {
+		$post_id = self::factory()->post->create();
+		$c       = self::factory()->comment->create( array( 'comment_post_ID' => $post_id ) );
+		$n       = $this->notification( $this->u1, 'core', 'bb_new_mention', $c );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertStringContainsString( 'cid=' . $n, $link );
+		$this->open_link( $link );
+		$this->assertTrue( bb_notification_verify_read_token( $n ) );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( $n ) );
+	}
+
+	public function test_activity_class_link_token_is_for_the_recipient_when_built_in_the_senders_request() {
+		$a = self::factory()->activity->create( array( 'user_id' => $this->u1 ) );
+		$n = $this->notification( $this->u1, 'activity', 'bb_activity_comment', $a );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertStringContainsString( 'rid=' . $n, $link );
+		$this->open_link( $link );
+		$this->assertTrue( bb_notification_verify_read_token( $n ) );
+	}
+
+	public function test_friends_class_link_token_is_for_the_recipient_when_built_in_the_senders_request() {
+		$n = $this->notification( $this->u1, 'friends', 'bb_connections_new_request', $this->u2 );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertStringContainsString( 'new', (string) wp_parse_url( $link, PHP_URL_QUERY ) );
+		$this->open_link( $link );
+		$this->assertTrue( bb_notification_verify_read_token( 'friends_new' ) );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( 'friends_new' ) );
+	}
+
+	public function test_groups_class_link_token_is_for_the_recipient_when_built_in_the_senders_request() {
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$n = $this->notification( $this->u1, 'groups', 'bb_groups_new_invite', $g );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->open_link( $link );
+		$this->assertArrayHasKey( 'n', $_GET );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ) );
+	}
+
+	public function test_legacy_friends_link_token_is_for_the_recipient_when_built_in_another_members_request() {
+		$n = $this->notification( $this->u1, 'friends', 'friendship_request', $this->u2 );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->open_link( $link );
+		$this->assertArrayHasKey( 'new', $_GET );
+		$this->assertTrue( bb_notification_verify_read_token( 'friends_new' ), 'The recipient can use the link.' );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( 'friends_new' ), 'The viewer who rendered it cannot.' );
+	}
+
+	public function test_legacy_groups_link_token_is_for_the_recipient_when_built_in_another_members_request() {
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$n = $this->notification( $this->u1, 'groups', 'membership_request_accepted', $g );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->open_link( $link );
+		$this->assertArrayHasKey( 'n', $_GET );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ) );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ) );
+	}
+
+	public function test_legacy_activity_reply_link_token_is_for_the_recipient_when_built_in_another_members_request() {
+		$a = self::factory()->activity->create( array( 'user_id' => $this->u1 ) );
+		$n = $this->notification( $this->u1, 'activity', 'update_reply', $a );
+
+		$link = $this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertStringContainsString( 'rid=' . $n, $link );
+		$this->open_link( $link );
+		$this->assertTrue( bb_notification_verify_read_token( $n ) );
+
+		$this->set_current_user( $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( $n ) );
+	}
+
+	public function test_rendering_does_not_leak_the_recipient_into_later_tokens() {
+		$n = $this->notification( $this->u1, 'friends', 'friendship_request', $this->u2 );
+
+		$this->render_link_in_request_of( $n, $this->u2 );
+
+		$this->assertSame( 0, bb_notification_render_user_id(), 'The recipient is cleared after rendering.' );
+		$this->set_current_user( $this->u2 );
+		$this->assertSame( bb_notification_read_token( 'groups_n', $this->u2 ), bb_notification_read_token( 'groups_n' ), 'Without a recipient the logged-in member is used.' );
 	}
 }

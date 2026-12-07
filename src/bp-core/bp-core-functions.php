@@ -12745,6 +12745,32 @@ function bb_notification_read_token_key() {
 }
 
 /**
+ * Set or read the recipient of the notification that is being rendered.
+ *
+ * Legacy notification callbacks receive the notification ID, the item IDs and the count, but
+ * not the recipient. The renderer records the recipient here while a callback runs so that a
+ * link built inside it is signed for the member the notification belongs to, also when it is
+ * rendered during another member's request.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|null $user_id Recipient user ID to record, 0 to clear it, or null to only read it.
+ *
+ * @return int The recipient that was recorded before this call (0 when none).
+ */
+function bb_notification_render_user_id( $user_id = null ) {
+	static $current = 0;
+
+	$previous = $current;
+
+	if ( null !== $user_id ) {
+		$current = (int) $user_id;
+	}
+
+	return $previous;
+}
+
+/**
  * Create the read token for a notification link.
  *
  * The token is an HMAC of the scope and the recipient's user ID. It does not expire and
@@ -12756,11 +12782,16 @@ function bb_notification_read_token_key() {
  *
  * @param int|string $scope   Notification ID for links that name one notification, or a
  *                            fixed name (such as 'groups_n') for links that mark a type read.
- * @param int        $user_id Recipient user ID. Default: the logged-in user.
+ * @param int        $user_id Recipient user ID. Default: the recipient of the notification
+ *                            being rendered, otherwise the logged-in user.
  *
  * @return string Token, or an empty string when there is no user.
  */
 function bb_notification_read_token( $scope, $user_id = 0 ) {
+	if ( empty( $user_id ) ) {
+		$user_id = bb_notification_render_user_id();
+	}
+
 	$user_id = ! empty( $user_id ) ? (int) $user_id : (int) bp_loggedin_user_id();
 
 	if ( empty( $user_id ) || '' === (string) $scope ) {
@@ -12777,7 +12808,8 @@ function bb_notification_read_token( $scope, $user_id = 0 ) {
  *
  * @param string     $url     Notification link that carries a mark-read argument.
  * @param int|string $scope   Notification ID, or a fixed name for links that mark a type read.
- * @param int        $user_id Recipient user ID. Default: the logged-in user.
+ * @param int        $user_id Recipient user ID. Default: the recipient of the notification
+ *                            being rendered, otherwise the logged-in user.
  *
  * @return string Link with the token added, or the link unchanged when no token can be made.
  */
