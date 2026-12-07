@@ -91,17 +91,17 @@ BuddyBoss Platform connects to the services below only in the situations describ
 = BuddyBoss telemetry (opt-in) =
 
 * **What and when:** telemetry is **off by default**. Only if an administrator turns it on under BuddyBoss > Settings, the site periodically sends technical information to `https://analytics.buddyboss.com/wp-json/wp/v1/bb-telemetry`. The data is the site and admin URLs, the WordPress, PHP and database versions, the server software and operating system, multisite status, the installed plugins and themes with their versions, BuddyBoss component and feature settings, active integrations and admin tool usage, the number of activity topics, the status of earlier telemetry deliveries, and a random site ID. If a BuddyBoss licence was entered on the site, its plan, whether a key is stored and its activation status are included (never the key itself). If a supported e-commerce or course plugin is active (for example WooCommerce, MemberPress, LearnDash or LifterLMS), aggregate totals of its sales are included. Other BuddyBoss products installed on the site, such as the BuddyBoss App, can add their own aggregate counts (for example devices and languages). No member content, member personal data, admin email address or licence key is sent.
-* **Who provides it:** BuddyBoss. [Terms](https://www.buddyboss.com/terms-and-conditions/), [Privacy Policy](https://www.buddyboss.com/privacy-policy/).
+* **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = BuddyBoss help articles and integrations list (admin only) =
 
 * **What and when:** when an administrator opens the Help screen or the Integrations list in BuddyBoss > Settings, the site requests the help articles or the list of available integrations from `https://buddyboss.com`. The request carries the site's URL and the Platform version in its user agent, and nothing else.
-* **Who provides it:** BuddyBoss. [Terms](https://www.buddyboss.com/terms-and-conditions/), [Privacy Policy](https://www.buddyboss.com/privacy-policy/).
+* **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = BuddyBoss add-on and upgrade catalog (admin only) =
 
 * **What and when:** when an administrator opens BuddyBoss > Settings, and once a day in the background after an administrator has used the WordPress dashboard, the site fetches two small JSON files from `https://bb-features-marketing.s3.amazonaws.com` (the list of BuddyBoss add-ons that are not installed, and the descriptions and images shown in the upgrade windows of settings that need a paid add-on). The result is cached for six hours. The request is a plain download and carries no information about your site. When BuddyBoss > Settings shows those add-ons and upgrade windows, the administrator's browser loads their icons and pictures from the same address; as for any image, that request carries the browser's IP address and user agent.
-* **Who provides it:** BuddyBoss, hosted on Amazon S3. [Terms](https://www.buddyboss.com/terms-and-conditions/), [Privacy Policy](https://www.buddyboss.com/privacy-policy/).
+* **Who provides it:** BuddyBoss, hosted on Amazon S3. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = "Chat with Buddy" support assistant (admin only, on click) =
 
