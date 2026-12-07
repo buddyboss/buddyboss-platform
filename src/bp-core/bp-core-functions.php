@@ -831,12 +831,20 @@ function bp_core_on_directory_page_delete( $post_id ) {
 		return;
 	}
 
-	$page_ids       = bp_core_get_directory_page_ids( 'all' );
-	$component_name = array_search( $post_id, $page_ids );
-
-	if ( ! empty( $component_name ) ) {
-		unset( $page_ids[ $component_name ] );
+	// Use the stored map, the filtered one can hold translated page IDs (WPML).
+	$page_ids = bp_get_option( 'bp-pages', array() );
+	if ( empty( $page_ids ) || ! is_array( $page_ids ) ) {
+		return;
 	}
+
+	$component_name = array_search( (int) $post_id, array_map( 'intval', $page_ids ), true );
+
+	// Only save when the deleted post was a directory page.
+	if ( empty( $component_name ) ) {
+		return;
+	}
+
+	unset( $page_ids[ $component_name ] );
 
 	bp_core_update_directory_page_ids( $page_ids );
 }

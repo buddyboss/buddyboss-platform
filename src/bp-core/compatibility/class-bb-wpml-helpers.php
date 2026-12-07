@@ -60,6 +60,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 
 			add_filter( 'bp_core_get_root_domain', array( $this, 'bp_core_wpml_fix_get_root_domain' ) );
 			add_filter( 'bp_core_get_directory_page_ids', array( $this, 'bb_core_get_wpml_directory_page_ids' ), 10, 1 );
+			add_filter( 'pre_update_option_bp-pages', array( $this, 'bb_core_save_wpml_default_directory_page_ids' ), 10, 1 );
 
 			// Trigger function to delete profile completion data when switch language.
 			add_action( 'wpml_language_has_switched', 'bp_core_xprofile_clear_all_user_progress_cache' );
@@ -199,6 +200,37 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			// Loop through pages.
 			foreach ( $page_ids as $component_name => $page_id ) {
 				$page_ids[ $component_name ] = apply_filters( 'wpml_object_id', $page_id, get_post_type( $page_id ), true );
+			}
+
+			return $page_ids;
+		}
+
+		/**
+		 * Keep the stored BP Core pages in the default language, so a translated page ID is never saved.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array $page_ids BP Core pages ID about to be saved.
+		 *
+		 * @return array
+		 */
+		public function bb_core_save_wpml_default_directory_page_ids( $page_ids ) {
+			$default_language = apply_filters( 'wpml_default_language', null );
+
+			if ( empty( $default_language ) || ! is_array( $page_ids ) ) {
+				return $page_ids;
+			}
+
+			foreach ( $page_ids as $component_name => $page_id ) {
+				if ( empty( $page_id ) ) {
+					continue;
+				}
+
+				$default_page_id = apply_filters( 'wpml_object_id', $page_id, get_post_type( $page_id ), true, $default_language );
+
+				if ( ! empty( $default_page_id ) && (int) $default_page_id !== (int) $page_id ) {
+					$page_ids[ $component_name ] = (int) $default_page_id;
+				}
 			}
 
 			return $page_ids;
