@@ -221,6 +221,10 @@ class BB_Admin_Moderation_Ajax {
 			$show_when = 'content';
 		}
 
+		$existing_term = get_term( $term_id, self::TAXONOMY );
+		$name_changed  = ! is_wp_error( $existing_term ) && ! empty( $existing_term )
+			&& ( $existing_term->name !== $name || $existing_term->description !== $description );
+
 		$result = wp_update_term(
 			$term_id,
 			self::TAXONOMY,
@@ -238,9 +242,11 @@ class BB_Admin_Moderation_Ajax {
 			update_term_meta( $term_id, self::META_KEY, $show_when );
 		}
 
-		// Once an admin customises a default category, stop re-translating
-		// it back to the shipped English name/description at render time.
-		update_term_meta( $term_id, '_bp_moderation_category_customized', 1 );
+		// Only stop re-translating this default category once its name or
+		// description has actually been customised, not on every save.
+		if ( $name_changed ) {
+			update_term_meta( $term_id, '_bp_moderation_category_customized', 1 );
+		}
 
 		$term     = get_term( $term_id, self::TAXONOMY );
 		$meta_val = get_term_meta( $term_id, self::META_KEY, true );
