@@ -2377,7 +2377,7 @@ function bp_moderation_get_default_report_categories() {
  * @param WP_Term|object $term Term object.
  *
  * @since 3.5.1
- * 
+ *
  * @return WP_Term|object
  */
 function bp_moderation_maybe_translate_report_term( $term ) {
