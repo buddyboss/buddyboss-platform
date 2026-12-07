@@ -527,4 +527,50 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 		$this->set_current_user( $this->u2 );
 		$this->assertSame( bb_notification_read_token( 'groups_n', $this->u2 ), bb_notification_read_token( 'groups_n' ), 'Without a recipient the logged-in member is used.' );
 	}
+
+	public function test_a_throwing_callback_does_not_leave_its_recipient_behind() {
+		$bp                                    = buddypress();
+		$bp->bb_read_token_throw               = new stdClass();
+		$bp->bb_read_token_throw->notification_callback = static function () {
+			throw new RuntimeException( 'callback failed' );
+		};
+
+		$notification = (object) array(
+			'id'                => 1,
+			'user_id'           => $this->u1,
+			'item_id'           => 1,
+			'secondary_item_id' => 0,
+			'total_count'       => 1,
+			'component_name'    => 'bb_read_token_throw',
+			'component_action'  => 'throws',
+		);
+
+		bb_notification_render_user_id( $this->u2 );
+
+		$renders = array(
+			'template'   => static function () use ( $notification ) {
+				return bp_get_the_notification_description( clone $notification );
+			},
+			'renderable' => static function () use ( $notification ) {
+				return bb_notification_get_renderable_notifications( clone $notification, 'string', 'web' );
+			},
+		);
+
+		try {
+			foreach ( $renders as $label => $render ) {
+				$thrown = false;
+				try {
+					$render();
+				} catch ( RuntimeException $e ) {
+					$thrown = true;
+				}
+
+				$this->assertTrue( $thrown, $label . ': the callback exception reaches the caller.' );
+				$this->assertSame( $this->u2, bb_notification_render_user_id(), $label . ': the previous recipient is back after the exception.' );
+			}
+		} finally {
+			bb_notification_render_user_id( 0 );
+			unset( $bp->bb_read_token_throw );
+		}
+	}
 }

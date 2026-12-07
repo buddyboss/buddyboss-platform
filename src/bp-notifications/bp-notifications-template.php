@@ -516,35 +516,38 @@ function bp_get_the_notification_description( $notification = '' ) {
 	// Legacy callbacks do not receive the recipient; record it so their read tokens are signed for it.
 	$previous_render_user_id = bb_notification_render_user_id( isset( $notification->user_id ) ? (int) $notification->user_id : 0 );
 
-	// Callback function exists.
-	if ( isset( $bp->{ $notification->component_name }->notification_callback ) && is_callable( $bp->{ $notification->component_name }->notification_callback ) ) {
-		$description = call_user_func( $bp->{ $notification->component_name }->notification_callback, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->id, 'web' );
+	// Put the previous recipient back even when a component callback throws.
+	try {
+		// Callback function exists.
+		if ( isset( $bp->{ $notification->component_name }->notification_callback ) && is_callable( $bp->{ $notification->component_name }->notification_callback ) ) {
+			$description = call_user_func( $bp->{ $notification->component_name }->notification_callback, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->id, 'web' );
 
-		$description = apply_filters(
-			'bb_notifications_get_component_notification',
-			$description,
-			$notification->item_id,
-			$notification->secondary_item_id,
-			1,
-			'string',
-			$notification->component_action,
-			$notification->component_name,
-			$notification->id,
-			'web'
-		);
+			$description = apply_filters(
+				'bb_notifications_get_component_notification',
+				$description,
+				$notification->item_id,
+				$notification->secondary_item_id,
+				1,
+				'string',
+				$notification->component_action,
+				$notification->component_name,
+				$notification->id,
+				'web'
+			);
 
-		// @deprecated format_notification_function - 1.5
-	} elseif ( isset( $bp->{ $notification->component_name }->format_notification_function ) && function_exists( $bp->{ $notification->component_name }->format_notification_function ) ) {
-		$description = call_user_func( $bp->{ $notification->component_name }->format_notification_function, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1 );
+			// @deprecated format_notification_function - 1.5
+		} elseif ( isset( $bp->{ $notification->component_name }->format_notification_function ) && function_exists( $bp->{ $notification->component_name }->format_notification_function ) ) {
+			$description = call_user_func( $bp->{ $notification->component_name }->format_notification_function, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1 );
 
-		// Allow non BuddyPress components to hook in.
-	} else {
+			// Allow non BuddyPress components to hook in.
+		} else {
 
-		/** This filter is documented in bp-notifications/bp-notifications-functions.php */
-		$description = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', array( $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->component_action, $notification->component_name, $notification->id, 'web' ) );
+			/** This filter is documented in bp-notifications/bp-notifications-functions.php */
+			$description = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', array( $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->component_action, $notification->component_name, $notification->id, 'web' ) );
+		}
+	} finally {
+		bb_notification_render_user_id( $previous_render_user_id );
 	}
-
-	bb_notification_render_user_id( $previous_render_user_id );
 
 	/**
 	 * Filters the full-text description for a specific notification.
