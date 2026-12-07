@@ -50,7 +50,8 @@ class BB_Tests_Media_Orphan_Cleanup extends BP_UnitTestCase {
 			remove_filter( $filter[0], $filter[1], 10 );
 		}
 		wp_clear_scheduled_hook( 'bb_media_delete_orphaned_attachments_continue' );
-		delete_transient( 'bb_media_orphan_cleanup_lock' );
+		delete_option( 'bb_media_orphan_cleanup_cursor' );
+		$this->free_foreign_lock();
 
 		parent::tearDown();
 	}
@@ -116,6 +117,48 @@ class BB_Tests_Media_Orphan_Cleanup extends BP_UnitTestCase {
 		}
 
 		return $attachment_id;
+	}
+
+	/**
+	 * Store the media sweep lock the way another running sweep would.
+	 *
+	 * @param int $ttl Seconds until it expires; negative for an expired lock.
+	 */
+	protected function hold_foreign_lock( $ttl ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->base_prefix}options ( option_name, option_value, autoload ) VALUES ( %s, %s, 'no' ) ON DUPLICATE KEY UPDATE option_value = VALUES( option_value )", '_bb_lock_bb_media_orphan_cleanup_lock_' . get_current_blog_id(), ( time() + $ttl ) . '|foreign' ) );
+	}
+
+	/**
+	 * Delete the media sweep lock row.
+	 */
+	protected function free_foreign_lock() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->base_prefix}options WHERE option_name = %s", '_bb_lock_bb_media_orphan_cleanup_lock_' . get_current_blog_id() ) );
+	}
+
+	/**
+	 * Run the sweep as its follow-up event does.
+	 *
+	 * @return array Result of bb_delete_orphaned_uploads().
+	 */
+	protected function run_as_follow_up() {
+		$result = null;
+		$run    = function () use ( &$result ) {
+			$result = bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+		};
+
+		remove_action( 'bb_media_delete_orphaned_attachments_continue', 'bp_media_delete_orphaned_attachments' );
+		add_action( 'bb_media_delete_orphaned_attachments_continue', $run );
+		do_action( 'bb_media_delete_orphaned_attachments_continue' );
+		remove_action( 'bb_media_delete_orphaned_attachments_continue', $run );
+		add_action( 'bb_media_delete_orphaned_attachments_continue', 'bp_media_delete_orphaned_attachments' );
+
+		return $result;
 	}
 
 	/**
@@ -252,7 +295,7 @@ class BB_Tests_Media_Orphan_Cleanup extends BP_UnitTestCase {
 	 */
 	public function test_locked_run_does_nothing() {
 		$id = $this->make_upload();
-		set_transient( 'bb_media_orphan_cleanup_lock', 1, MINUTE_IN_SECONDS );
+		$this->hold_foreign_lock( MINUTE_IN_SECONDS );
 
 		$result = bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
 
@@ -297,5 +340,146 @@ class BB_Tests_Media_Orphan_Cleanup extends BP_UnitTestCase {
 		$this->assertNotNull( get_post( $marked ), 'draft-marked' );
 		$this->assertNotNull( get_post( $recent ), 'under six hours old' );
 		$this->assertNotNull( get_post( $document ), 'document is not a media orphan' );
+	}
+	/**
+	 * The time budget is checked before every delete, not only between
+	 * batches: a slow remote delete cannot hold one run past its budget by a
+	 * whole batch.
+	 */
+	public function test_budget_is_checked_before_each_delete() {
+		$ids = array();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$ids[] = $this->make_upload();
+		}
+		$this->limits( 10, 1 );
+		$slow = function () {
+			usleep( 400000 );
+		};
+		add_action( 'delete_attachment', $slow );
+
+		$started = microtime( true );
+		$result  = bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+		$elapsed = microtime( true ) - $started;
+
+		remove_action( 'delete_attachment', $slow );
+
+		$this->assertSame( 3, $result['deleted'], 'Three 0.4 s deletes fit a 1 s budget; the fourth is not started.' );
+		$this->assertFalse( $result['complete'] );
+		$this->assertLessThan( 1.6, $elapsed, 'The run ends within one delete of its budget.' );
+		$this->assertSame( 7, $this->remaining( $ids ) );
+	}
+
+	/**
+	 * The follow-up is scheduled before the first delete, so a run that dies
+	 * part-way still has one; a run that finishes removes it again.
+	 */
+	public function test_follow_up_is_scheduled_before_deleting_and_removed_when_done() {
+		$ids = array( $this->make_upload(), $this->make_upload() );
+		$this->limits( 10, 20 );
+		$seen = array();
+		$spy  = function () use ( &$seen ) {
+			$seen[] = wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' );
+		};
+		add_action( 'delete_attachment', $spy );
+
+		$result = bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+
+		remove_action( 'delete_attachment', $spy );
+
+		$this->assertTrue( $result['complete'] );
+		$this->assertCount( 2, $seen );
+		$this->assertNotFalse( $seen[0], 'The follow-up exists while the first file is deleted.' );
+		$this->assertFalse( wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' ), 'A finished run removes its follow-up.' );
+		$this->assertSame( 0, $this->remaining( $ids ) );
+	}
+
+	/**
+	 * A run that dies part-way through a batch leaves a follow-up and a cursor
+	 * past that batch; the follow-up carries on after it instead of starting
+	 * from the first ID and hitting the same file again.
+	 */
+	public function test_follow_up_resumes_after_a_run_that_died() {
+		$poison = $this->make_upload();
+		$second = $this->make_upload();
+		$rest   = array( $this->make_upload(), $this->make_upload() );
+		$this->limits( 2, 20 );
+		$die = function ( $post_id ) use ( $poison ) {
+			if ( (int) $post_id === $poison ) {
+				throw new RuntimeException( 'simulated fatal' );
+			}
+		};
+		add_action( 'delete_attachment', $die );
+
+		try {
+			bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+			$this->fail( 'Premise: the run dies.' );
+		} catch ( RuntimeException $e ) {
+			unset( $e );
+		}
+
+		$this->assertNotFalse( wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' ), 'The follow-up survives the dead run.' );
+		$this->assertSame( $second, (int) get_option( 'bb_media_orphan_cleanup_cursor' ), 'The cursor is past the batch that was being deleted.' );
+
+		$result = $this->run_as_follow_up();
+
+		remove_action( 'delete_attachment', $die );
+
+		$this->assertTrue( $result['complete'] );
+		$this->assertSame( 0, $this->remaining( $rest ), 'The follow-up deletes the files after the batch.' );
+		$this->assertNotNull( get_post( $poison ), 'The file that killed the run is left for the next daily run.' );
+		$this->assertFalse( get_option( 'bb_media_orphan_cleanup_cursor' ), 'A finished chain clears its cursor.' );
+	}
+
+	/**
+	 * A follow-up resumes from the cursor and does not retry a file whose
+	 * delete was vetoed earlier in the chain; the daily run starts again from
+	 * the first ID and retries it.
+	 */
+	public function test_follow_up_skips_files_that_failed_earlier_in_the_chain() {
+		$vetoed = $this->make_upload();
+		$later  = $this->make_upload();
+		$this->limits( 1, 20 );
+		$this->filter(
+			'pre_delete_attachment',
+			function ( $delete, $post ) use ( $vetoed ) {
+				return (int) $post->ID === $vetoed ? false : $delete;
+			},
+			2
+		);
+
+		update_option( 'bb_media_orphan_cleanup_cursor', $vetoed, false );
+		$tried = array();
+		$this->filter(
+			'pre_delete_attachment',
+			function ( $delete, $post ) use ( &$tried ) {
+				$tried[] = (int) $post->ID;
+				return $delete;
+			},
+			2
+		);
+
+		$this->run_as_follow_up();
+
+		$this->assertNotContains( $vetoed, $tried, 'The follow-up starts after the cursor.' );
+		$this->assertNull( get_post( $later ) );
+
+		$tried = array();
+		bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+
+		$this->assertContains( $vetoed, $tried, 'The daily run starts from the first ID again.' );
+	}
+
+	/**
+	 * A lock left by a run that died expires shortly after the budget, so the
+	 * follow-up can take it.
+	 */
+	public function test_expired_lock_of_a_dead_run_does_not_block_the_follow_up() {
+		$id = $this->make_upload();
+		$this->hold_foreign_lock( -1 );
+
+		$result = $this->run_as_follow_up();
+
+		$this->assertFalse( $result['locked'] );
+		$this->assertNull( get_post( $id ) );
 	}
 }

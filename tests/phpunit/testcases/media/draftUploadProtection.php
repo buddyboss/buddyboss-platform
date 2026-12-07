@@ -140,17 +140,56 @@ class BB_Tests_Media_Draft_Upload_Protection extends BP_UnitTestCase {
 	}
 
 	/**
-	 * With draft expiry off the release sweep never runs, so a mark would
-	 * never be released; nothing is marked.
+	 * With draft expiry off, drafts (the browser copy included) are kept for
+	 * ever, so their uploads are marked too: the six-hour cron must not delete
+	 * the file of a draft that was never saved to the server.
 	 */
-	public function test_no_mark_when_draft_expiry_is_off() {
-		$attachment               = $this->make_upload( $this->user_id );
+	public function test_upload_is_marked_when_draft_expiry_is_off() {
+		$attachment               = $this->make_upload( $this->user_id, gmdate( 'Y-m-d H:i:s', time() - 7 * HOUR_IN_SECONDS ) );
 		$_POST['bb_draft_upload'] = '1';
 		add_filter( 'bb_draft_retention_days', '__return_zero' );
 
 		do_action( 'bb_media_upload', $attachment );
 
+		$this->assertTrue( $this->is_marked( $attachment ) );
+
+		bp_media_delete_orphaned_attachments();
+
+		$this->assertNotNull( get_post( $attachment->ID ), 'The six-hour cron keeps it.' );
+	}
+
+	/**
+	 * Publishing a marked upload drops its mark, whether or not a stored draft
+	 * ever held it (a post published before its first autosave).
+	 */
+	public function test_publishing_a_marked_upload_drops_its_mark() {
+		$attachment               = $this->make_upload( $this->user_id );
+		$_POST['bb_draft_upload'] = '1';
+
+		do_action( 'bb_media_upload', $attachment );
+		$this->assertTrue( $this->is_marked( $attachment ), 'Premise: marked at upload.' );
+
+		update_post_meta( $attachment->ID, 'bp_media_saved', true );
+
 		$this->assertFalse( $this->is_marked( $attachment ) );
+	}
+
+	/**
+	 * The saved flag written as '0' (upload time) keeps the mark, and the
+	 * feature-image saved flag drops the feature-image mark.
+	 */
+	public function test_only_a_published_flag_drops_the_mark() {
+		$attachment = $this->make_upload( $this->user_id );
+		update_post_meta( $attachment->ID, 'bb_media_draft', '1' );
+		update_post_meta( $attachment->ID, 'bp_media_saved', '0' );
+
+		$this->assertTrue( $this->is_marked( $attachment ), 'An unsaved flag keeps the mark.' );
+
+		update_post_meta( $attachment->ID, 'bb_activity_post_feature_image_draft', '1' );
+		update_post_meta( $attachment->ID, 'bb_activity_post_feature_image_saved', '1' );
+
+		$this->assertSame( '', get_post_meta( $attachment->ID, 'bb_activity_post_feature_image_draft', true ) );
+		$this->assertTrue( $this->is_marked( $attachment ), 'The media mark is not the feature image\'s to drop.' );
 	}
 
 	/**

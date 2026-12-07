@@ -440,6 +440,8 @@ add_action( 'bp_notification_settings', 'forums_notification_settings', 11 );
  *                              the `evicted_draft_keys` response field.
  * @since BuddyBoss 3.7.1 Writes merge onto a fresh read of the row
  *                              instead of writing the whole row back.
+ * @since BuddyBoss [BBVERSION] Checks the revision and writes under the member's draft lock, reading the row from the database,
+ *                              and drops a save whose revision a publish has already taken over.
  */
 function bb_post_topic_reply_draft() {
 	if ( ! is_user_logged_in() || empty( $_POST['_wpnonce_post_topic_reply_draft'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce_post_topic_reply_draft'] ) ), 'post_topic_reply_draft_data' ) ) {
@@ -669,7 +671,16 @@ function bb_post_topic_reply_draft() {
 			// Never replace a stored version this composer did not show (see the
 			// activity handler). Recorded, not thrown, so the sibling merge still
 			// runs, like every other primary rejection here (GH1).
-			if ( ! bb_draft_base_matches( $existing_draft[ $draft_topic_reply['data_key'] ] ?? array(), bb_draft_request_base() ) ) {
+			if ( empty( $existing_draft[ $draft_topic_reply['data_key'] ] ) && bb_draft_revision_was_published( $user_id, (string) $draft_topic_reply['data_key'], ( isset( $draft_topic_reply['_draft_rev'] ) ? (string) $draft_topic_reply['_draft_rev'] : '' ) ) ) {
+				// The form published this text while this save was on its way
+				// (see the activity handler): storing it would offer the posted
+				// text back as a draft.
+				$primary_rejected  = true;
+				$primary_rejection = array(
+					'published'      => true,
+					'draft_activity' => false,
+				);
+			} elseif ( ! bb_draft_base_matches( isset( $existing_draft[ $draft_topic_reply['data_key'] ] ) ? $existing_draft[ $draft_topic_reply['data_key'] ] : array(), bb_draft_request_base() ) ) {
 				/** This action is documented in bp-templates/bp-nouveau/includes/activity/ajax.php */
 				do_action( 'bb_draft_conflict_rejected', $user_id, $usermeta_key . ':' . $draft_topic_reply['data_key'] );
 
@@ -1649,6 +1660,7 @@ function bb_post_topic_reply_draft() {
  * this endpoint before initializing the topic/reply forms.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Leaves out attachments that have since been published, and answers an optional check_attachments list.
  */
 function bb_get_topic_reply_drafts() {
 	if ( ! is_user_logged_in() || empty( $_POST['_wpnonce_post_topic_reply_draft'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce_post_topic_reply_draft'] ) ), 'post_topic_reply_draft_data' ) ) {
@@ -1754,13 +1766,42 @@ function bb_get_topic_reply_drafts() {
 		}
 	}
 
-	wp_send_json_success(
-		array(
-			'drafts'         => $drafts,
-			// Evictions whose hand-back never reached this browser.
-			'evicted_drafts' => $owed,
-		)
+	// Files posted since a draft was saved (another tab or device) are not
+	// offered back as unsent uploads; the stored row is unchanged.
+	$entries = array();
+
+	foreach ( $drafts as $draft_key => $draft_entry ) {
+		$entries[ 'draft:' . $draft_key ] = $draft_entry;
+	}
+
+	foreach ( (array) $owed as $owed_key => $owed_entry ) {
+		$entries[ 'owed:' . $owed_key ] = $owed_entry;
+	}
+
+	$drafts = array();
+	$owed   = array();
+
+	foreach ( bb_draft_drop_published_attachments( $entries ) as $entry_key => $entry ) {
+		if ( 0 === strpos( $entry_key, 'draft:' ) ) {
+			$drafts[ substr( $entry_key, 6 ) ] = $entry;
+		} else {
+			$owed[ substr( $entry_key, 5 ) ] = $entry;
+		}
+	}
+
+	$response = array(
+		'drafts'         => $drafts,
+		// Evictions whose hand-back never reached this browser.
+		'evicted_drafts' => $owed,
 	);
+
+	// A draft the browser restored from its own copy lists files the server
+	// has not filtered: tell it which of them to drop.
+	if ( isset( $_POST['check_attachments'] ) ) {
+		$response['drop_attachment_ids'] = bb_draft_attachments_to_drop( sanitize_text_field( wp_unslash( $_POST['check_attachments'] ) ), bp_loggedin_user_id() );
+	}
+
+	wp_send_json_success( $response );
 }
 
 /**

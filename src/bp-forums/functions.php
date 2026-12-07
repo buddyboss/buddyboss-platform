@@ -1789,18 +1789,47 @@ function bb_forums_topic_publish_draft_key( $fallback_key ) {
  *
  * @since BuddyBoss 3.7.1
  * @since BuddyBoss [BBVERSION] Releases the draft marks of the published draft's files.
+ * @since BuddyBoss [BBVERSION] Runs under the member's draft lock and records the published revisions, so an autosave
+ *                              still in flight cannot store the posted text again.
  *
  * @param int    $user_id        Owning user ID.
  * @param string $draft_data_key Inner draft key just published.
  * @return void
  */
 function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
-	$user_id      = (int) $user_id;
-	$usermeta_key = 'bb_user_topic_reply_draft';
+	$user_id = (int) $user_id;
 
 	if ( $user_id <= 0 ) {
 		return;
 	}
+
+	// Under the member's draft lock, like a draft save: the read-modify-write
+	// below must not interleave with a save writing the same row, and an
+	// autosave still running finishes first, so its revision is seen here.
+	$draft_locked = bb_draft_lock_user_drafts( $user_id );
+
+	bb_forums_delete_published_draft_key_locked( $user_id, $draft_data_key );
+
+	// An autosave the form sent just before publishing, and that reaches the
+	// server after this, must not store the posted text again.
+	if ( null !== bb_draft_request_base() ) {
+		bb_draft_record_published_revisions( $user_id, $draft_data_key, bb_draft_request_base() );
+	}
+
+	bb_draft_unlock_user_drafts( $user_id, $draft_locked );
+}
+
+/**
+ * Remove one published inner draft; the caller holds the member's draft lock.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $user_id        Owning user ID.
+ * @param string $draft_data_key Inner draft key just published.
+ * @return void
+ */
+function bb_forums_delete_published_draft_key_locked( $user_id, $draft_data_key ) {
+	$usermeta_key = 'bb_user_topic_reply_draft';
 
 	// Re-read on a fresh cache so a sibling another request wrote inside the
 	// publish window is not overwritten with this request's stale copy (M2).

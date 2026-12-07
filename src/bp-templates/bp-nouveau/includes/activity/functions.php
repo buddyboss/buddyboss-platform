@@ -83,6 +83,7 @@ function bp_nouveau_activity_enqueue_scripts() {
  * Localize the strings needed for the Activity Post form UI
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Adds draft_local_storage_full_message.
  *
  * @param array $params Associative array containing the JS Strings needed by scripts.
  *
@@ -368,6 +369,11 @@ function bp_nouveau_activity_localize_scripts( $params = array() ) {
 	// Budget eviction removes an OLDER draft to make room for this save. The
 	// member must be told, or drafts appear to vanish at random.
 	$activity_params['draft_evicted_message'] = __( 'You had too many saved drafts, so your oldest draft is now saved only in this browser.', 'buddyboss' );
+
+	// Shown once per page view when the browser refuses to keep the local copy
+	// of a draft (storage full); the server copy is still saved. Both the
+	// classic and ReadyLaunch composers read this from the same params.
+	$activity_params['draft_local_storage_full_message'] = __( 'Your draft is too large to keep in this browser. It is still saved to your account.', 'buddyboss' );
 
 	// The per-draft cap, so the composer can decide what to drop from an
 	// oversized payload instead of guessing at a threshold.

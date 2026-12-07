@@ -89,6 +89,9 @@ function bbp_insert_topic( $topic_data = array(), $topic_meta = array() ) {
 /**
  * Handles the front end topic submission
  *
+ * @since BuddyBoss [BBVERSION] Clears the draft the form posted in `bb_draft_key` (draft_topic on a form with a
+ *                              forum picker) instead of always the posted forum's draft.
+ *
  * @param string $action The requested action to compare this function to.
  * @uses bbp_add_error() To add an error message
  * @uses bbp_verify_nonce_request() To verify the nonce and check the referer

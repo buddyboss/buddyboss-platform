@@ -11370,9 +11370,46 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	 * @return bool
 	 */
 	private function hold_lock_is_held( $user_id ) {
-		$lock_key = 'bb_draft_hold_lock_' . (int) $user_id;
+		return $this->lock_row_exists( 'bb_draft_hold_lock_' . (int) $user_id );
+	}
 
-		return (bool) ( is_multisite() ? get_site_transient( $lock_key ) : get_transient( $lock_key ) );
+	/**
+	 * Whether a bb_draft_acquire_mutex() lock row is stored, read from the
+	 * database as another request would see it.
+	 *
+	 * @param string $name Lock name.
+	 * @return bool
+	 */
+	private function lock_row_exists( $name ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->base_prefix}options WHERE option_name = %s", '_bb_lock_' . $name ) );
+	}
+
+	/**
+	 * Store a lock row the way another request holding it would.
+	 *
+	 * @param string $name Lock name.
+	 * @param int    $ttl  Seconds until it expires; negative for an expired row.
+	 */
+	private function hold_foreign_lock( $name, $ttl = 10 ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->base_prefix}options ( option_name, option_value, autoload ) VALUES ( %s, %s, 'no' ) ON DUPLICATE KEY UPDATE option_value = VALUES( option_value )", '_bb_lock_' . $name, ( time() + $ttl ) . '|foreign' ) );
+	}
+
+	/**
+	 * Delete a lock row the way another request releasing it would.
+	 *
+	 * @param string $name Lock name.
+	 */
+	private function free_foreign_lock( $name ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->base_prefix}options WHERE option_name = %s", '_bb_lock_' . $name ) );
 	}
 
 	/**
@@ -11538,25 +11575,115 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	 */
 	public function test_user_draft_lock_is_exclusive_and_bounded() {
 		$user_id = self::factory()->user->create();
+		$name    = 'bb_draft_save_lock_' . $user_id;
 
 		$this->assertTrue( bb_draft_lock_user_drafts( $user_id ) );
 		$this->assertContains( $user_id, bb_draft_held_user_draft_locks() );
+		$this->assertTrue( $this->lock_row_exists( $name ), 'The lock is stored where every request sees it.' );
 
 		$started = microtime( true );
-		$this->assertFalse( bb_draft_acquire_lock( 'bb_draft_save_lock_' . $user_id, 10, is_multisite() ), 'A second taker is refused.' );
-		$this->assertFalse( bb_draft_lock_user_drafts( $user_id ), 'The wait gives up instead of blocking.' );
-		$this->assertLessThan( 2, microtime( true ) - $started, 'The wait is bounded.' );
+		$this->assertFalse( bb_draft_acquire_mutex( $name, 10 ), 'A second taker is refused.' );
+		$this->assertFalse( bb_draft_lock_user_drafts( $user_id ), 'A nested call takes nothing it would release.' );
+		$this->assertLessThan( 0.5, microtime( true ) - $started, 'A nested call does not wait on its own lock.' );
 
 		// Not taken by this call, so nothing is released.
 		bb_draft_unlock_user_drafts( $user_id, false );
 		$this->assertContains( $user_id, bb_draft_held_user_draft_locks() );
+		$this->assertTrue( $this->lock_row_exists( $name ) );
 
 		bb_draft_unlock_user_drafts( $user_id, true );
 		$this->assertNotContains( $user_id, bb_draft_held_user_draft_locks() );
+		$this->assertFalse( $this->lock_row_exists( $name ), 'Released in the database.' );
 		$this->assertTrue( bb_draft_lock_user_drafts( $user_id ), 'Released, so it can be taken again.' );
 
 		bb_draft_unlock_user_drafts( $user_id, true );
 		$this->assertFalse( bb_draft_lock_user_drafts( 0 ), 'No lock for a logged-out request.' );
+	}
+
+	/**
+	 * While another request holds the member lock, a save waits a bounded
+	 * time and then gives up without touching that request's lock.
+	 */
+	public function test_user_draft_lock_wait_is_bounded_while_another_request_holds_it() {
+		$user_id  = self::factory()->user->create();
+		$name     = 'bb_draft_save_lock_' . $user_id;
+		$attempts = function () {
+			return 4;
+		};
+
+		$this->hold_foreign_lock( $name );
+		add_filter( 'bb_draft_user_lock_attempts', $attempts );
+
+		$started = microtime( true );
+		$locked  = bb_draft_lock_user_drafts( $user_id );
+		$waited  = microtime( true ) - $started;
+
+		remove_filter( 'bb_draft_user_lock_attempts', $attempts );
+
+		$this->assertFalse( $locked );
+		$this->assertLessThan( 1, $waited, 'Four attempts, 50 ms apart.' );
+		$this->assertTrue( $this->lock_row_exists( $name ), 'The other request\'s lock is left alone.' );
+
+		bb_draft_unlock_user_drafts( $user_id, $locked );
+		$this->assertTrue( $this->lock_row_exists( $name ), 'A lock this request did not take is never released by it.' );
+
+		$this->free_foreign_lock( $name );
+	}
+
+	/**
+	 * A waiting request sees the lock as soon as the holder releases it in the
+	 * database, even with no persistent object cache: a retry reads storage,
+	 * not this request's cached copy.
+	 */
+	public function test_user_draft_lock_sees_a_release_by_another_request() {
+		$user_id = self::factory()->user->create();
+		$name    = 'bb_draft_save_lock_' . $user_id;
+
+		$this->hold_foreign_lock( $name );
+		$this->assertFalse( bb_draft_acquire_mutex( $name, 10 ), 'Held by the other request.' );
+
+		// The other request finishes and releases its lock.
+		$this->free_foreign_lock( $name );
+
+		$started = microtime( true );
+		$this->assertTrue( bb_draft_lock_user_drafts( $user_id ), 'The released lock is taken on the next attempt.' );
+		$this->assertLessThan( 0.2, microtime( true ) - $started, 'No wait once it is free.' );
+
+		bb_draft_unlock_user_drafts( $user_id, true );
+	}
+
+	/**
+	 * A lock left by a request that died is taken over once it expires, and
+	 * the request that outlived its lock cannot release the new holder's.
+	 */
+	public function test_mutex_takes_over_an_expired_lock_and_never_releases_another_holder() {
+		$name = 'bb_test_mutex_' . wp_generate_password( 6, false, false );
+
+		$this->hold_foreign_lock( $name, -5 );
+		$this->assertTrue( bb_draft_acquire_mutex( $name, 10 ), 'An expired lock is taken over.' );
+
+		// Simulate this request outliving its lock: another request takes it over.
+		$this->hold_foreign_lock( $name, 10 );
+		bb_draft_release_mutex( $name );
+
+		$this->assertTrue( $this->lock_row_exists( $name ), 'The other holder\'s lock is not released.' );
+
+		$this->free_foreign_lock( $name );
+	}
+
+	/**
+	 * Locks still held when the request ends are released at shutdown.
+	 */
+	public function test_mutex_is_released_at_shutdown() {
+		$name = 'bb_test_mutex_' . wp_generate_password( 6, false, false );
+
+		$this->assertTrue( bb_draft_acquire_mutex( $name, 10 ) );
+		$this->assertNotFalse( has_action( 'shutdown', 'bb_draft_release_held_mutexes' ) );
+
+		bb_draft_release_held_mutexes();
+
+		$this->assertFalse( $this->lock_row_exists( $name ) );
+		$this->assertFalse( bb_draft_mutex_is_held( $name ) );
 	}
 
 	/**
@@ -11566,9 +11693,9 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	public function test_pending_reference_record_marks_the_window_incomplete_when_locked_out() {
 		$token = bb_draft_reference_scan_begin();
 
-		$this->assertTrue( bb_draft_acquire_lock( 'bb_draft_pending_reference_lock', 5, true ) );
+		$this->hold_foreign_lock( 'bb_draft_pending_reference_lock', 5 );
 		bb_draft_record_pending_reference_ids( array( 42 ) );
-		bb_draft_release_lock( 'bb_draft_pending_reference_lock', true );
+		$this->free_foreign_lock( 'bb_draft_pending_reference_lock' );
 
 		$peek = bb_draft_peek_pending_reference_ids();
 		$this->assertTrue( $peek['overflow'], 'The sweep must abstain for this window.' );
@@ -11576,12 +11703,44 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 
 		bb_draft_record_pending_reference_ids( array( 43 ) );
 		$this->assertContains( 43, bb_draft_peek_pending_reference_ids()['ids'], 'With the lock free the ID is recorded.' );
-		$this->assertTrue( bb_draft_acquire_lock( 'bb_draft_pending_reference_lock', 5, true ), 'record() released its lock.' );
-		bb_draft_release_lock( 'bb_draft_pending_reference_lock', true );
+		$this->assertFalse( $this->lock_row_exists( 'bb_draft_pending_reference_lock' ), 'record() released its lock.' );
 
 		$end = bb_draft_reference_scan_end( $token );
 		$this->assertTrue( $end['overflow'] );
 		$this->assertSame( '', get_site_option( 'bb_draft_pending_reference_incomplete', '' ), 'Closing the window clears the flag.' );
+	}
+
+	/**
+	 * A ledger write sees what another request recorded a moment earlier,
+	 * even when this request cached the ledger before (an autoloaded option
+	 * on a single site is answered from the request's alloptions copy).
+	 */
+	public function test_pending_reference_ledger_is_read_from_storage() {
+		global $wpdb;
+
+		$token = bb_draft_reference_scan_begin();
+
+		bb_draft_record_pending_reference_ids( array( 51 ) );
+		$this->assertContains( 51, bb_draft_peek_pending_reference_ids()['ids'] );
+
+		// Another request records 52 directly in storage, behind this request's cache.
+		$ledger = get_site_option( 'bb_draft_pending_reference_ids' );
+		$ledger['ids'][52] = true;
+
+		if ( is_multisite() ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $wpdb->sitemeta, array( 'meta_value' => maybe_serialize( $ledger ) ), array( 'meta_key' => 'bb_draft_pending_reference_ids', 'site_id' => get_current_network_id() ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $ledger ) ), array( 'option_name' => 'bb_draft_pending_reference_ids' ) );
+		}
+
+		bb_draft_record_pending_reference_ids( array( 53 ) );
+
+		$ids = bb_draft_reference_scan_end( $token )['ids'];
+		$this->assertContains( 51, $ids );
+		$this->assertContains( 52, $ids, 'The other request\'s ID survives this request\'s write.' );
+		$this->assertContains( 53, $ids );
 	}
 
 	/**
@@ -11775,6 +11934,112 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 		$this->assertContains( 'expiry', $result['incomplete'] );
 		$this->assertStringContainsString( 'Healing pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
 		$this->assertStringContainsString( 'Expiry pass made no progress', $this->cleanup_messages( $result, 'warning' ) );
+	}
+
+	/**
+	 * Run `wp bb drafts cleanup` through a stand-in WP_CLI class that records
+	 * output and turns WP_CLI::error() into an exception, as the real one
+	 * turns it into exit code 1.
+	 *
+	 * @param array $assoc_args Command flags.
+	 * @return array {
+	 *     @type int      $exit  0, or 1 when WP_CLI::error() was called.
+	 *     @type string[] $calls 'level: message' lines in order.
+	 * }
+	 */
+	protected function run_cleanup_command( $assoc_args = array() ) {
+		if ( ! class_exists( 'WP_CLI' ) ) {
+			// phpcs:ignore Squiz.PHP.Eval.Discouraged -- a stand-in for the WP-CLI runner, which PHPUnit does not load.
+			eval(
+				'class WP_CLI {
+					public static $calls = array();
+					public static function log( $m ) { self::$calls[] = "log: " . $m; }
+					public static function warning( $m ) { self::$calls[] = "warning: " . $m; }
+					public static function success( $m ) { self::$calls[] = "success: " . $m; }
+					public static function error( $m ) { self::$calls[] = "error: " . $m; throw new RuntimeException( "wp-cli-exit-1" ); }
+				}'
+			);
+		}
+
+		if ( ! property_exists( 'WP_CLI', 'calls' ) ) {
+			$this->fail( 'A real WP_CLI class is loaded; this test needs the stand-in.' );
+		}
+
+		WP_CLI::$calls = array();
+		$exit          = 0;
+
+		try {
+			bb_drafts_cli_cleanup_command( array(), $assoc_args );
+		} catch ( RuntimeException $e ) {
+			if ( 'wp-cli-exit-1' !== $e->getMessage() ) {
+				throw $e;
+			}
+			$exit = 1;
+		}
+
+		return array(
+			'exit'  => $exit,
+			'calls' => WP_CLI::$calls,
+		);
+	}
+
+	/**
+	 * D13: the command exits 0 with Success when every pass finishes.
+	 */
+	public function test_cleanup_command_exits_zero_when_every_pass_finishes() {
+		$this->isolate_draft_maintenance();
+
+		$run = $this->run_cleanup_command();
+
+		$this->assertSame( 0, $run['exit'] );
+		$this->assertSame( 'success: Draft cleanup complete.', end( $run['calls'] ) );
+	}
+
+	/**
+	 * D13: a skipped pass makes the command exit 1, and Success is never
+	 * printed.
+	 */
+	public function test_cleanup_command_exits_non_zero_when_a_pass_is_skipped() {
+		$this->isolate_draft_maintenance();
+		set_site_transient( 'bb_draft_maintenance_lock', 1, MINUTE_IN_SECONDS );
+
+		$run = $this->run_cleanup_command();
+
+		delete_site_transient( 'bb_draft_maintenance_lock' );
+
+		$this->assertSame( 1, $run['exit'] );
+		$this->assertStringStartsWith( 'error: Draft cleanup did not finish: healing, expiry.', end( $run['calls'] ) );
+		$this->assertEmpty( preg_grep( '/^success:/', $run['calls'] ) );
+	}
+
+	/**
+	 * D13: `--status` exits 1 when the row scan could not finish, so a
+	 * script does not read partial counts as the total.
+	 */
+	public function test_cleanup_status_exits_non_zero_on_a_partial_scan() {
+		global $wpdb;
+
+		$this->isolate_draft_maintenance();
+
+		$break_scan = function ( $sql ) {
+			if ( false !== strpos( $sql, 'SELECT umeta_id, user_id, meta_key, LENGTH(meta_value) AS bytes' ) ) {
+				return 'SELECT * FROM bb_draft_no_such_table';
+			}
+			return $sql;
+		};
+		add_filter( 'query', $break_scan );
+		$suppress = $wpdb->suppress_errors( true );
+
+		$run = $this->run_cleanup_command( array( 'status' => true ) );
+
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break_scan );
+
+		$this->assertSame( 1, $run['exit'] );
+		$this->assertSame( 'error: The draft counts above are partial.', end( $run['calls'] ) );
+
+		$ok = $this->run_cleanup_command( array( 'status' => true ) );
+		$this->assertSame( 0, $ok['exit'], 'A full scan reports without failing.' );
 	}
 
 	/**
