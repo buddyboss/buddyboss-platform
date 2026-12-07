@@ -616,6 +616,13 @@ function bp_version_updater() {
 			bb_repair_empty_document_extensions_on_upgrade();
 		}
 
+		// DB version 23661 — member switching stored the original user's plain session token
+		// in the switched-to member's session data. Replace the values already stored with a
+		// keyed hash, in background batches (PROD-11016).
+		if ( $raw_db_version < 23661 ) {
+			bb_update_to_member_switching_session_hash();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -4895,6 +4902,147 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
 	}
 
 	bp_delete_option( 'bp_document_extensions_support' );
+}
+
+/**
+ * Queue the removal of plain session tokens stored by member switching.
+ *
+ * Before this release, switching to a member stored the original user's plain session token
+ * as `switched_from_session` in the member's `session_tokens` user meta. WordPress removes
+ * expired sessions only when it next writes that user's sessions, so the values stay for
+ * members who don't log in again. The background job replaces each value with the keyed hash
+ * that switching stores now.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_member_switching_session_hash() {
+	$is_already_run = get_transient( 'bb_update_to_member_switching_session_hash' );
+	if ( $is_already_run ) {
+		return;
+	}
+
+	bb_background_member_switching_session_hash();
+
+	set_transient( 'bb_update_to_member_switching_session_hash', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Register the background job that replaces plain member switching session tokens.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ *
+ * @return void
+ */
+function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
+	global $bb_background_updater, $wpdb;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$table_name = $bb_background_updater::$table_name;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$total_bg = $wpdb->get_row(
+		$wpdb->prepare(
+			"SELECT count(DISTINCT id) as total FROM {$table_name} WHERE `type` = %s AND `group` = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'member_switching_session_hash',
+			'bb_member_switching_session_hash'
+		)
+	);
+
+	// Ensure that the background job count does not exceed 4.
+	if ( ! empty( $total_bg->total ) && $total_bg->total > 4 ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'member_switching_session_hash',
+			'group'    => 'bb_member_switching_session_hash',
+			'priority' => 5,
+			'callback' => 'bb_member_switching_session_hash_batch',
+			'args'     => array( absint( $last_meta_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Replace plain member switching session tokens for one batch of users.
+ *
+ * Reads the `session_tokens` rows that still hold a `switched_from_session` key, in user meta
+ * ID order, and rewrites them with update_user_meta() so the object cache stays in sync.
+ * Sessions without the key are not changed. Registers the next batch until no row is left.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ * @param int $limit        Optional. Number of rows per batch. Default 100.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100 ) {
+	global $wpdb;
+
+	$limit = max( 1, absint( $limit ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND meta_value LIKE %s ORDER BY umeta_id ASC LIMIT %d",
+			'session_tokens',
+			absint( $last_meta_id ),
+			'%' . $wpdb->esc_like( 's:21:"switched_from_session";' ) . '%',
+			$limit
+		)
+	);
+
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	$user_ids = array_unique( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ) );
+	update_meta_cache( 'user', $user_ids );
+
+	foreach ( $user_ids as $user_id ) {
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+
+		if ( ! is_array( $sessions ) ) {
+			continue;
+		}
+
+		$changed = false;
+		foreach ( $sessions as $verifier => $session ) {
+			if ( ! is_array( $session ) || ! array_key_exists( 'switched_from_session', $session ) ) {
+				continue;
+			}
+
+			$plain = $session['switched_from_session'];
+			unset( $session['switched_from_session'] );
+
+			if ( ! isset( $session['switched_from_session_hash'] ) && is_string( $plain ) && '' !== $plain ) {
+				$session['switched_from_session_hash'] = bb_member_switching_hash_token( $plain );
+			}
+
+			$sessions[ $verifier ] = $session;
+			$changed               = true;
+		}
+
+		if ( $changed ) {
+			update_user_meta( $user_id, 'session_tokens', $sessions );
+		}
+	}
+
+	if ( count( $rows ) >= $limit ) {
+		$last_row = end( $rows );
+		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
+	}
 }
 
 /**
