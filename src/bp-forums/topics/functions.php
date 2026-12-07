@@ -467,7 +467,7 @@ function bbp_new_topic_handler( $action = '' ) {
 
 		// Delete draft data from the database - through the shared removal path
 		// that re-reads on a fresh cache, so publishing this topic does not
-		// overwrite a sibling draft another request wrote meanwhile (M2). The
+		// overwrite a sibling draft another request wrote meanwhile. The
 		// key is the one the form drafted under, which differs from the posted
 		// forum on a form with a forum picker.
 		$published_draft_key = bb_forums_topic_publish_draft_key( 'draft_discussion_' . $forum_id );

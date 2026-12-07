@@ -202,7 +202,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D1: a file another tab already posted is kept, and the handler still
+	 * A file another tab already posted is kept, and the handler still
 	 * answers success.
 	 */
 	public function test_published_file_is_kept() {
@@ -216,7 +216,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D2: a file another stored draft still lists is kept.
+	 * A file another stored draft still lists is kept.
 	 */
 	public function test_file_another_draft_uses_is_kept() {
 		$user_id = self::factory()->user->create();

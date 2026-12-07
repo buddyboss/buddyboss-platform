@@ -1514,6 +1514,16 @@ window.bp = window.bp || {};
 				function ( response ) {
 					bp.draft_fetch_in_progress = false;
 
+					// What the member typed in the composer while the fetch was in
+					// flight. While the composer is borrowed (suspendDraft()) its text
+					// belongs to the borrower, a share being written, and not to the
+					// member's draft: counting it would block saving and withhold the
+					// stored draft for the rest of the page view. The fetched draft is
+					// kept instead and loads when the composer next opens after
+					// resumeDraft().
+					var bbTypedContent = ( ! bp.draft_suspended && ! _.isUndefined( self.postForm ) && self.postForm.$el ) ?
+						$.trim( self.postForm.$el.find( '#bb-rl-whats-new' ).text().replace( /\u00a0/g, ' ' ) ) : '';
+
 					// Evictions whose hand-back never reached this browser.
 					// Typing in this composer before its draft loaded: a hand-back for
 					// this key would be replaced by that text, so it stays held on the
@@ -1523,7 +1533,7 @@ window.bp = window.bp || {};
 						(
 							( bp.draft_activity.data && '' !== bp.draft_activity.data ) ||
 							bp.draft_content_changed ||
-							( ! _.isUndefined( self.postForm ) && self.postForm.$el && '' !== $.trim( self.postForm.$el.find( '#bb-rl-whats-new' ).text().replace( /\u00a0/g, ' ' ) ) )
+							'' !== bbTypedContent
 						)
 					) {
 						window.bbDraftHandbackSkipKeys = window.bbDraftHandbackSkipKeys || {};
@@ -1562,9 +1572,6 @@ window.bp = window.bp || {};
 					// fetch. Read the composer's live content directly - the same
 					// content check the forum packs use - so a keystroke in that
 					// window is respected (M11).
-					var bbTypedContent = ( ! _.isUndefined( self.postForm ) && self.postForm.$el ) ?
-						$.trim( self.postForm.$el.find( '#bb-rl-whats-new' ).text().replace( /\u00a0/g, ' ' ) ) : '';
-
 					var hasLocalDraftData    = bp.draft_activity.data && '' !== bp.draft_activity.data,
 						memberStartedWriting = bp.draft_content_changed || '' !== bbTypedContent;
 

@@ -1873,7 +1873,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-15: an autosave that left the browser before the member pressed Post
+	 * An autosave that left the browser before the member pressed Post
 	 * and reaches the server after the publish does not bring the posted text
 	 * back as a draft.
 	 */
@@ -1909,7 +1909,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-15: an autosave that lands before the publish is replaced by it as
+	 * An autosave that lands before the publish is replaced by it as
 	 * before, and a draft of another key is not affected by the marker.
 	 */
 	public function test_publish_marker_only_covers_the_published_key_and_revisions() {
@@ -1934,7 +1934,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-15, forums: a reply autosave arriving after the reply was posted is
+	 * Forums: a reply autosave arriving after the reply was posted is
 	 * dropped, and the sibling drafts are kept.
 	 */
 	public function test_forum_autosave_arriving_after_the_publish_is_dropped() {
@@ -1983,7 +1983,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-7: publishing a file that no stored draft listed (posted before the
+	 * Publishing a file that no stored draft listed (posted before the
 	 * first autosave) drops its upload-time draft mark.
 	 */
 	public function test_publish_drops_the_mark_of_a_file_no_draft_listed() {
@@ -2011,7 +2011,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-8: a draft fetch does not offer files that were posted since the draft
+	 * A draft fetch does not offer files that were posted since the draft
 	 * was saved; the stored row is unchanged.
 	 */
 	public function test_fetch_leaves_out_files_posted_since_the_draft_was_saved() {
@@ -2044,7 +2044,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-8, browser copy: the fetch answers check_attachments with the files a
+	 * Browser copy: the fetch answers check_attachments with the files a
 	 * draft restored from the browser must drop - posted, gone, or not the
 	 * member's - and says nothing about the rest.
 	 */
@@ -2091,7 +2091,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-8, forums: the forum draft fetch leaves out posted files too.
+	 * Forums: the forum draft fetch leaves out posted files too.
 	 */
 	public function test_forum_fetch_leaves_out_files_posted_since_the_draft_was_saved() {
 		if ( ! function_exists( 'bb_get_topic_reply_drafts' ) ) {
@@ -2184,7 +2184,7 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D7 wiring: posting a topic from a form with a forum picker clears the
+	 * Posting a topic from a form with a forum picker clears the
 	 * draft_topic draft the form posted, through the real topic handler, and
 	 * keeps the posted forum's own draft.
 	 */

@@ -11842,7 +11842,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: a cleanup that finishes reports nothing incomplete, so the command
+	 * A cleanup that finishes reports nothing incomplete, so the command
 	 * exits 0.
 	 */
 	public function test_cleanup_passes_report_nothing_incomplete_when_they_finish() {
@@ -11857,7 +11857,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: when another sweep holds the maintenance lock the healing and expiry
+	 * When another sweep holds the maintenance lock the healing and expiry
 	 * passes are skipped, and the result says so instead of reporting success.
 	 */
 	public function test_cleanup_passes_report_healing_and_expiry_skipped_on_a_held_lock() {
@@ -11874,7 +11874,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: a held stamp-sweep lock marks the stamp sweep incomplete.
+	 * A held stamp-sweep lock marks the stamp sweep incomplete.
 	 */
 	public function test_cleanup_passes_report_stamp_sweep_skipped_on_a_held_lock() {
 		$this->isolate_draft_maintenance();
@@ -11889,7 +11889,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: three abstentions stop the stamp sweep, report the real cause and
+	 * Three abstentions stop the stamp sweep, report the real cause and
 	 * mark it incomplete.
 	 */
 	public function test_cleanup_passes_report_stamp_sweep_incomplete_after_three_abstentions() {
@@ -11907,7 +11907,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: a pass that stops because a query keeps failing is reported
+	 * A pass that stops because a query keeps failing is reported
 	 * incomplete.
 	 */
 	public function test_cleanup_passes_report_a_pass_that_made_no_progress() {
@@ -11984,7 +11984,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: the command exits 0 with Success when every pass finishes.
+	 * The command exits 0 with Success when every pass finishes.
 	 */
 	public function test_cleanup_command_exits_zero_when_every_pass_finishes() {
 		$this->isolate_draft_maintenance();
@@ -11996,7 +11996,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: a skipped pass makes the command exit 1, and Success is never
+	 * A skipped pass makes the command exit 1, and Success is never
 	 * printed.
 	 */
 	public function test_cleanup_command_exits_non_zero_when_a_pass_is_skipped() {
@@ -12013,7 +12013,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D13: `--status` exits 1 when the row scan could not finish, so a
+	 * `--status` exits 1 when the row scan could not finish, so a
 	 * script does not read partial counts as the total.
 	 */
 	public function test_cleanup_status_exits_non_zero_on_a_partial_scan() {
@@ -12056,7 +12056,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M13): when another blog holds the network reference-scan lock the
+	 * When another blog holds the network reference-scan lock the
 	 * sweep abstains with 'scan_locked', releases nothing, gives its own lock
 	 * back and queues a retry.
 	 */
@@ -12091,7 +12091,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M1b-d, M2): every abstention after the scan started gives the
+	 * Every abstention after the scan started gives the
 	 * network scan lock back and reports its own reason, and none releases a
 	 * stamp. A lost window leaves the other run's window alone.
 	 *
@@ -12153,7 +12153,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M2, M2b, M2c): refresh extends only the window it was given and
+	 * Refresh extends only the window it was given and
 	 * never brings back a window another run replaced.
 	 */
 	public function test_reference_scan_refresh_extends_only_its_own_window() {
@@ -12172,7 +12172,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M4b): the expiry sweep yields to the shared maintenance lock even
+	 * The expiry sweep yields to the shared maintenance lock even
 	 * when neither of the older locks is held.
 	 */
 	public function test_expiry_sweep_yields_to_the_maintenance_lock_alone() {
@@ -12193,7 +12193,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M4c): the one-shot healing pass yields to the maintenance lock alone.
+	 * The one-shot healing pass yields to the maintenance lock alone.
 	 */
 	public function test_oneshot_yields_to_the_maintenance_lock_alone() {
 		$this->isolate_draft_maintenance();
@@ -12243,7 +12243,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M5a): the expiry drain renews the maintenance lock each window.
+	 * The expiry drain renews the maintenance lock each window.
 	 */
 	public function test_expiry_drain_refreshes_the_maintenance_lock_each_window() {
 		$this->isolate_draft_maintenance();
@@ -12260,7 +12260,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M5b): the one-shot drain renews the maintenance lock each window.
+	 * The one-shot drain renews the maintenance lock each window.
 	 */
 	public function test_oneshot_drain_refreshes_the_maintenance_lock_each_window() {
 		$this->isolate_draft_maintenance();
@@ -12290,7 +12290,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M6): the sweep releases stale stamps on documents and videos, not
+	 * The sweep releases stale stamps on documents and videos, not
 	 * only photos, and keeps the stamp of a file a stored draft still holds.
 	 *
 	 * @dataProvider data_media_saved_keys
@@ -12315,7 +12315,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11: a feature-image marker is only read against the feature-image
+	 * A feature-image marker is only read against the feature-image
 	 * saved flag, never against another type's.
 	 */
 	public function test_stamp_sweep_never_reads_a_marker_against_another_types_saved_flag() {
@@ -12367,7 +12367,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M7c): a save that does not fit next to the member's other meta is
+	 * A save that does not fit next to the member's other meta is
 	 * refused as 'meta_budget'.
 	 */
 	public function test_meta_budget_refusal_reports_meta_budget() {
@@ -12384,7 +12384,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M7, M7b): when the member's other meta is small, a save over the
+	 * When the member's other meta is small, a save over the
 	 * draft headroom evicts the oldest draft instead of being refused.
 	 */
 	public function test_meta_budget_evicts_drafts_down_to_the_headroom() {
@@ -12401,7 +12401,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M8): a non-base64 data: URI is stripped by the activity save
+	 * A non-base64 data: URI is stripped by the activity save
 	 * handler too, through the slash round-trip.
 	 */
 	public function test_activity_draft_save_strips_a_non_base64_data_uri_through_the_handler() {
@@ -12459,7 +12459,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M9, M10): disposing a whole forum row releases the stamps of its
+	 * Disposing a whole forum row releases the stamps of its
 	 * own inner drafts; only other rows can keep a file.
 	 */
 	public function test_dispose_whole_forum_row_releases_its_own_inner_stamps() {
@@ -12474,7 +12474,7 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D11 (M9, M9b): the whole-row collector leaves the excluded forum row
+	 * The whole-row collector leaves the excluded forum row
 	 * out entirely.
 	 */
 	public function test_collect_other_row_referenced_ids_excludes_the_whole_forum_row() {
