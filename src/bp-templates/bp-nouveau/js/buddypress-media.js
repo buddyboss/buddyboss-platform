@@ -2797,6 +2797,19 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Whether a forum form keeps drafts: a new topic or reply, not an edit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} $el Element inside the form.
+		 *
+		 * @return {boolean} True for a new topic or reply form.
+		 */
+		isDraftForumForm: function ( $el ) {
+			return 0 === String( $el.closest( 'form' ).find( '#bbp_post_action' ).val() || '' ).indexOf( 'bbp-new-' );
+		},
+
 		openForumsUploader: function ( event ) {
 			var self = this, target = $( event.currentTarget ),
 				dropzone_container = target.closest( 'form' ).find( '#forums-post-media-uploader' ),
@@ -2841,6 +2854,12 @@ window.bp = window.bp || {};
 						function ( file, xhr, formData ) {
 							formData.append( 'action', 'media_upload' );
 							formData.append('_wpnonce', BP_Nouveau.nonces.media);
+
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
 
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {
@@ -2942,7 +2961,7 @@ window.bp = window.bp || {};
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
 											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id );
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -3625,6 +3644,12 @@ window.bp = window.bp || {};
 							formData.append( 'action', 'document_document_upload' );
 							formData.append( '_wpnonce', BP_Nouveau.nonces.media );
 
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
+
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {
 								forumId = $( '#bbp_forum_id' ).val();
@@ -3751,7 +3776,7 @@ window.bp = window.bp || {};
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
 											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id );
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -3928,6 +3953,12 @@ window.bp = window.bp || {};
 							formData.append( 'action', 'video_upload' );
 							formData.append( '_wpnonce', BP_Nouveau.nonces.video );
 
+							// A new topic or reply keeps a draft, so mark the upload as a
+							// draft file at once (bb_draft_protect_upload()).
+							if ( self.isDraftForumForm( target ) ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
+
 							var forumId = 0;
 							if ( $( '#bbp_forum_id' ).length ) {
 								forumId = $( '#bbp_forum_id' ).val();
@@ -4088,7 +4119,7 @@ window.bp = window.bp || {};
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
 											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id );
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -5351,12 +5382,50 @@ window.bp = window.bp || {};
 
 		},
 
-		removeAttachment: function ( id ) {
+		/**
+		 * Draft key of the forum composer a file is removed from.
+		 *
+		 * Sent with media_delete_attachment (bb_draft_key) so the server sets
+		 * that draft aside when it checks whether the file is still in use: a
+		 * file only this draft lists is deleted at once, one another draft or
+		 * a post uses is kept. Empty for a form the draft script does not
+		 * manage (bp.Nouveau.TopicReplyDraft).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {jQuery} $target An element inside the composer form.
+		 * @return {string} The draft key, or ''.
+		 */
+		forumDraftKey: function ( $target ) {
+			var $form = $( $target ).closest( 'form' );
+
+			if ( ! $form.length || true !== $form.data( 'bbDraftComposer' ) || 'function' !== typeof bp.Nouveau.TopicReplyDraftFormKey ) {
+				return '';
+			}
+
+			return bp.Nouveau.TopicReplyDraftFormKey( $form ) || '';
+		},
+
+		/**
+		 * Delete an upload the member removed from a composer.
+		 *
+		 * @since BuddyBoss [BBVERSION] Accepts the composer's draft key.
+		 *
+		 * @param {number} id        Attachment ID.
+		 * @param {string} draft_key Optional. Draft key of the composer the file is
+		 *                           removed from; the server then deletes a file only
+		 *                           that draft lists instead of keeping it for it.
+		 */
+		removeAttachment: function ( id, draft_key ) {
 			var data = {
 				'action': 'media_delete_attachment',
 				'_wpnonce': BP_Nouveau.nonces.media,
 				'id': id
 			};
+
+			if ( draft_key && 'string' === typeof draft_key ) {
+				data.bb_draft_key = draft_key;
+			}
 
 			$.ajax(
 				{

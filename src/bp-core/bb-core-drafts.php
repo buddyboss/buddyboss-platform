@@ -740,6 +740,168 @@ function bb_draft_collect_attachment_ids( $draft ) {
 }
 
 /**
+ * Whether an attachment has already been published.
+ *
+ * Uses the saved flag of each upload type, the same test the composer's
+ * delete guard uses ({@see bb_draft_attachment_is_in_use()}).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $attachment_id Attachment ID.
+ * @return bool
+ */
+function bb_draft_attachment_is_published( $attachment_id ) {
+	foreach ( array( 'bp_media_saved', 'bp_document_saved', 'bp_video_saved', 'bb_activity_post_feature_image_saved' ) as $saved_key ) {
+		if ( ! empty( get_post_meta( (int) $attachment_id, $saved_key, true ) ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Of the attachment IDs a browser-kept draft lists, those it must not offer
+ * as unsent uploads.
+ *
+ * A draft restored from the browser's own copy never goes through the
+ * server fetch, so {@see bb_draft_drop_published_attachments()} does not see
+ * it. The composer sends the IDs that copy lists and drops the ones returned
+ * here: files already posted, files that no longer exist, and files that are
+ * not the member's. The three cases are reported together so the answer does
+ * not tell a member whether someone else's attachment exists or was posted.
+ *
+ * Costs two queries at most (posts and their meta, each primed in one go),
+ * and only when the browser sends a list.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int[] $attachment_ids IDs listed by the browser copy.
+ * @param int   $user_id        Member the draft belongs to.
+ * @return int[] IDs to drop, in the order given.
+ */
+function bb_draft_attachments_to_drop( $attachment_ids, $user_id ) {
+	$attachment_ids = array_slice( wp_parse_id_list( $attachment_ids ), 0, 100 );
+
+	if ( empty( $attachment_ids ) ) {
+		return array();
+	}
+
+	_prime_post_caches( $attachment_ids, false, true );
+
+	$drop = array();
+
+	foreach ( $attachment_ids as $attachment_id ) {
+		$attachment = get_post( $attachment_id );
+
+		if (
+			! $attachment instanceof WP_Post
+			|| 'attachment' !== $attachment->post_type
+			|| (int) $attachment->post_author !== (int) $user_id
+			|| bb_draft_attachment_is_published( $attachment_id )
+		) {
+			$drop[] = $attachment_id;
+		}
+	}
+
+	return $drop;
+}
+
+/**
+ * Remove already-published attachments from draft entries before they are
+ * handed to the browser.
+ *
+ * A draft can still list a file that has since been posted - the post went
+ * through in another tab or device, or the publish response never reached the
+ * browser. Restoring the draft showed that file as an unsent upload: removing
+ * it asked the server to delete a published file, and posting it again was
+ * silently refused because the file already belongs to a post. The stored
+ * row is left as it is; only the copy sent to the browser drops those files.
+ *
+ * Handles the activity shape (`media`/`document`/`video` arrays and the
+ * feature image) and the forum shape (`bbp_media`/`bbp_document`/`bbp_video`
+ * JSON strings). The meta of every listed file is loaded in one query.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $entries Draft entries (each an array with a `data` member), keyed as the caller likes.
+ * @return array The entries, with published attachments removed.
+ */
+function bb_draft_drop_published_attachments( $entries ) {
+	if ( empty( $entries ) || ! is_array( $entries ) ) {
+		return $entries;
+	}
+
+	$ids = array();
+
+	foreach ( $entries as $entry ) {
+		if ( is_array( $entry ) ) {
+			$ids = array_merge( $ids, bb_draft_collect_attachment_ids( $entry ) );
+		}
+	}
+
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+
+	if ( empty( $ids ) ) {
+		return $entries;
+	}
+
+	update_meta_cache( 'post', $ids );
+
+	$published = array();
+
+	foreach ( $ids as $id ) {
+		if ( bb_draft_attachment_is_published( $id ) ) {
+			$published[ $id ] = true;
+		}
+	}
+
+	if ( empty( $published ) ) {
+		return $entries;
+	}
+
+	$keep = function ( $item ) use ( $published ) {
+		return ! ( is_array( $item ) && ! empty( $item['id'] ) && isset( $published[ (int) $item['id'] ] ) );
+	};
+
+	foreach ( $entries as $entry_key => $entry ) {
+		if ( ! is_array( $entry ) || empty( $entry['data'] ) || ! is_array( $entry['data'] ) ) {
+			continue;
+		}
+
+		foreach ( array( 'media', 'document', 'video' ) as $type ) {
+			if ( ! empty( $entry['data'][ $type ] ) && is_array( $entry['data'][ $type ] ) ) {
+				$entries[ $entry_key ]['data'][ $type ] = array_values( array_filter( $entry['data'][ $type ], $keep ) );
+			}
+		}
+
+		foreach ( array( 'bbp_media', 'bbp_document', 'bbp_video' ) as $type ) {
+			if ( empty( $entry['data'][ $type ] ) || ! is_string( $entry['data'][ $type ] ) ) {
+				continue;
+			}
+
+			$items = json_decode( $entry['data'][ $type ], true );
+
+			if ( ! is_array( $items ) ) {
+				continue;
+			}
+
+			$kept = array_values( array_filter( $items, $keep ) );
+
+			if ( count( $kept ) !== count( $items ) ) {
+				$entries[ $entry_key ]['data'][ $type ] = wp_json_encode( $kept );
+			}
+		}
+
+		if ( ! empty( $entry['data']['bb_activity_post_feature_image']['id'] ) && isset( $published[ (int) $entry['data']['bb_activity_post_feature_image']['id'] ] ) ) {
+			unset( $entries[ $entry_key ]['data']['bb_activity_post_feature_image'] );
+		}
+	}
+
+	return $entries;
+}
+
+/**
  * Strip the video poster frames a stored draft does not need to keep.
  *
  * `js_preview` is a `canvas.toDataURL()` PNG of the first video frame, up to
@@ -1734,6 +1896,109 @@ function bb_draft_activity_publish_key( $fallback_key, $user_id ) {
 }
 
 /**
+ * Remember the draft revisions a publish has just taken over.
+ *
+ * A publish disposes of the composer's draft, but an autosave the composer
+ * sent just before it can still be running on the server. When that autosave
+ * reaches its write after the publish (it was queued behind another request,
+ * or it was slower), it finds no stored draft, passes the revision check and
+ * stores the text that was just posted, which the composer then offers back
+ * as a draft. The composer sends the in-flight autosave's revision with the
+ * publish, so those revisions are recorded here and a save that carries one
+ * of them is dropped ({@see bb_draft_revision_was_published()}).
+ *
+ * Kept in one usermeta row per member, `bb_draft_published_revs`, and only
+ * for ten minutes: an in-flight save older than that is not realistic.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $user_id   Publishing member.
+ * @param string   $draft_key Draft key: the activity meta key, or the forum inner key.
+ * @param string[] $revisions Revisions the publish was built on.
+ * @return void
+ */
+function bb_draft_record_published_revisions( $user_id, $draft_key, $revisions ) {
+	$user_id   = (int) $user_id;
+	$revisions = array_values(
+		array_filter(
+			(array) $revisions,
+			function ( $rev ) {
+				return is_string( $rev ) && preg_match( '/^[A-Za-z0-9]{8,32}$/', $rev );
+			}
+		)
+	);
+
+	if ( $user_id <= 0 || '' === (string) $draft_key || empty( $revisions ) ) {
+		return;
+	}
+
+	$now    = time();
+	$record = bb_draft_get_published_revisions( $user_id );
+
+	$record[ (string) $draft_key ] = array(
+		'revs' => array_slice( $revisions, -8 ),
+		'at'   => $now,
+	);
+
+	update_user_meta( $user_id, 'bb_draft_published_revs', $record );
+}
+
+/**
+ * The member's recently published draft revisions, expired entries removed.
+ *
+ * Read from the database, not this request's cached copy: the publish that
+ * wrote it ran in another request.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id Member.
+ * @return array Draft key => array( 'revs' => string[], 'at' => int ).
+ */
+function bb_draft_get_published_revisions( $user_id ) {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- written by another request; the cached copy may be stale.
+	$raw    = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = 'bb_draft_published_revs' LIMIT 1", (int) $user_id ) );
+	$record = null === $raw ? array() : bb_draft_safe_unserialize( $raw );
+	$cutoff = time() - 10 * MINUTE_IN_SECONDS;
+
+	if ( ! is_array( $record ) ) {
+		return array();
+	}
+
+	foreach ( $record as $key => $entry ) {
+		if ( ! is_array( $entry ) || empty( $entry['revs'] ) || ! is_array( $entry['revs'] ) || ( empty( $entry['at'] ) ? 0 : (int) $entry['at'] ) < $cutoff ) {
+			unset( $record[ $key ] );
+		}
+	}
+
+	return $record;
+}
+
+/**
+ * Whether a draft save carries a revision a publish has already taken over.
+ *
+ * Only consulted when no draft is stored under the key, which is the state a
+ * publish leaves behind, so a normal autosave pays nothing for it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $user_id   Member.
+ * @param string $draft_key Draft key: the activity meta key, or the forum inner key.
+ * @param string $revision  Revision the save would store.
+ * @return bool True when the save must not store its text.
+ */
+function bb_draft_revision_was_published( $user_id, $draft_key, $revision ) {
+	if ( ! is_string( $revision ) || '' === $revision ) {
+		return false;
+	}
+
+	$record = bb_draft_get_published_revisions( $user_id );
+
+	return isset( $record[ (string) $draft_key ] ) && in_array( $revision, $record[ (string) $draft_key ]['revs'], true );
+}
+
+/**
  * The member-facing message for a refused, conflicting draft save.
  *
  * @since BuddyBoss 3.7.1
@@ -2143,6 +2408,7 @@ function bb_draft_promote_evicted( $user_id, $wanted ) {
  * left behind by a dead request never blocks a save.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Uses bb_draft_acquire_mutex(), so the lock excludes other requests and a release is seen without a persistent object cache.
  *
  * @param int $user_id User ID.
  * @return bool Whether this request took the lock (and must release it).
@@ -2150,8 +2416,13 @@ function bb_draft_promote_evicted( $user_id, $wanted ) {
 function bb_draft_lock_evicted_hold( $user_id ) {
 	$key = 'bb_draft_hold_lock_' . (int) $user_id;
 
+	// Held further up this request: the caller there releases it.
+	if ( bb_draft_mutex_is_held( $key ) ) {
+		return false;
+	}
+
 	for ( $attempt = 0; $attempt < 10; $attempt++ ) {
-		if ( bb_draft_acquire_lock( $key, 5, is_multisite() ) ) {
+		if ( bb_draft_acquire_mutex( $key, 5 ) ) {
 			return true;
 		}
 
@@ -2165,6 +2436,7 @@ function bb_draft_lock_evicted_hold( $user_id ) {
  * Release the lock taken by {@see bb_draft_lock_evicted_hold()}.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Releases the lock taken with bb_draft_acquire_mutex().
  *
  * @param int  $user_id User ID.
  * @param bool $locked  Whether the lock was taken.
@@ -2172,7 +2444,133 @@ function bb_draft_lock_evicted_hold( $user_id ) {
  */
 function bb_draft_unlock_evicted_hold( $user_id, $locked ) {
 	if ( $locked ) {
-		bb_draft_release_lock( 'bb_draft_hold_lock_' . (int) $user_id, is_multisite() );
+		bb_draft_release_mutex( 'bb_draft_hold_lock_' . (int) $user_id );
+	}
+}
+
+/**
+ * Take the per-member lock around a draft save or discard.
+ *
+ * The save handlers check the stored revision, then spend a while on caps,
+ * kses and attachment checks before they write. Two saves for the same member
+ * (an autosave still in flight when the page-close save arrives, or two tabs)
+ * could both pass the check and the older one then wrote last, replacing the
+ * newer text. Holding this lock from the revision check to the write keeps
+ * the two apart. Draft usermeta is network-wide, so the lock is too.
+ *
+ * The lock is an atomic database row ({@see bb_draft_acquire_mutex()}), so
+ * only one request holds it and a waiting request sees the release at once,
+ * with or without a persistent object cache. A save waits up to one second
+ * for a holder (a normal save finishes well inside that), then proceeds
+ * regardless, so a slow or dead holder never blocks the member's save; a lock
+ * left by a request that died expires after ten seconds. A lock taken here is
+ * released by {@see bb_draft_unlock_user_drafts()} or, on any early exit such
+ * as wp_send_json_error(), at shutdown.
+ *
+ * A request that already holds the member's lock gets false (it took nothing
+ * new and must not release it); the lock stays held for the outer caller.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id User ID.
+ * @return bool Whether this request took the lock (and must release it).
+ */
+function bb_draft_lock_user_drafts( $user_id ) {
+	$user_id = (int) $user_id;
+
+	if ( $user_id <= 0 || in_array( $user_id, bb_draft_held_user_draft_locks(), true ) ) {
+		return false;
+	}
+
+	/**
+	 * Filters how many times a draft save tries to take the member's draft
+	 * lock, 50 ms apart, before it proceeds without it.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $attempts Attempts. Default 20 (one second).
+	 * @param int $user_id  User ID.
+	 */
+	$attempts = max( 1, (int) apply_filters( 'bb_draft_user_lock_attempts', 20, $user_id ) );
+
+	for ( $attempt = 0; $attempt < $attempts; $attempt++ ) {
+		if ( $attempt > 0 ) {
+			usleep( 50000 );
+		}
+
+		if ( bb_draft_acquire_mutex( 'bb_draft_save_lock_' . $user_id, 10 ) ) {
+			bb_draft_held_user_draft_locks( $user_id, true );
+
+			if ( ! has_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' ) ) {
+				add_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' );
+			}
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Release the lock taken by {@see bb_draft_lock_user_drafts()}.
+ *
+ * Safe to call more than once: only a lock this request still holds is
+ * released.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int  $user_id User ID.
+ * @param bool $locked  Whether the lock was taken.
+ * @return void
+ */
+function bb_draft_unlock_user_drafts( $user_id, $locked ) {
+	$user_id = (int) $user_id;
+
+	if ( $locked && in_array( $user_id, bb_draft_held_user_draft_locks(), true ) ) {
+		bb_draft_held_user_draft_locks( $user_id, false );
+		bb_draft_release_mutex( 'bb_draft_save_lock_' . $user_id );
+	}
+}
+
+/**
+ * Track the member draft locks this request holds.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int       $user_id Optional. User ID to add or remove.
+ * @param bool|null $hold    Optional. True to record the lock, false to drop
+ *                           it, null to only read.
+ * @return int[] User IDs whose lock this request holds.
+ */
+function bb_draft_held_user_draft_locks( $user_id = 0, $hold = null ) {
+	static $held = array();
+
+	$user_id = (int) $user_id;
+
+	if ( $user_id > 0 && true === $hold ) {
+		$held[ $user_id ] = $user_id;
+	} elseif ( $user_id > 0 && false === $hold ) {
+		unset( $held[ $user_id ] );
+	}
+
+	return array_values( $held );
+}
+
+/**
+ * Release every member draft lock still held when the request ends.
+ *
+ * The save handlers leave through wp_send_json_error() on every refusal,
+ * which dies before their own release runs; without this the lock would stay
+ * until its timeout and delay the member's next save.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_draft_release_held_user_draft_locks() {
+	foreach ( bb_draft_held_user_draft_locks() as $user_id ) {
+		bb_draft_unlock_user_drafts( $user_id, true );
 	}
 }
 
@@ -2806,6 +3204,95 @@ function bb_draft_attachment_is_eviction_protected( $attachment_id ) {
 	}
 
 	return 1 > $retention_seconds || (int) $ledger[ $attachment_id ] >= $cutoff;
+}
+
+/**
+ * Whether an uploaded attachment is still in use and must survive a composer
+ * "remove file" request.
+ *
+ * A restored draft lists its files as unsent uploads, so removing one (or
+ * discarding the draft) asks the server to delete the file. When the same
+ * file was already posted from another tab or device, deleting it removes it
+ * from the published activity, forum post or message, and takes a post with
+ * no text down with it. A file counts as in use once its `bp_*_saved` flag is
+ * set. The flag, not `bp_*_id`, is the test: message uploads get a media row
+ * at upload time but stay unsaved until the message is sent.
+ *
+ * A file is also in use while any stored draft of its owner still references
+ * it, or while an evicted draft handed back to the browser holds it. Two
+ * drafts can share one file (the shared forum reply modal, or an activity and
+ * a group draft), and discarding one of them must not delete the file under
+ * the other.
+ *
+ * A request that names the draft it came from (`$exclude_draft_key`) does
+ * not count that draft: a file only the requesting draft lists is not in use,
+ * so "Remove file" and "Discard Draft" delete it at once even after the draft
+ * has autosaved. A request that names none (an older composer script, the
+ * API) keeps every file any stored draft lists; discarding that draft, or the
+ * orphan-stamp sweep once the retention window ends, then releases the
+ * file's stamp, and the orphan-attachment cron removes it.
+ * The owner's drafts are checked, not the requester's, so a moderator's
+ * request is judged the same way.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $attachment_id     Attachment ID.
+ * @param int    $user_id           Attachment owner (post author).
+ * @param string $exclude_draft_key Optional. The owner's draft the request comes
+ *                                  from, not counted as a use: an activity draft
+ *                                  meta key (`draft_user`, `draft_user_{id}`,
+ *                                  `draft_group_{id}`) or a forum draft key
+ *                                  (`draft_discussion_{id}`, `draft_reply_{id}`,
+ *                                  `draft_topic`). Default '' (every draft counts).
+ * @return bool True when the file must be kept.
+ */
+function bb_draft_attachment_is_in_use( $attachment_id, $user_id, $exclude_draft_key = '' ) {
+	$attachment_id     = (int) $attachment_id;
+	$in_use            = false;
+	$exclude_draft_key = is_string( $exclude_draft_key ) ? $exclude_draft_key : '';
+
+	if ( $attachment_id > 0 ) {
+		foreach ( array( 'bp_media_saved', 'bp_document_saved', 'bp_video_saved' ) as $saved_key ) {
+			if ( ! empty( get_post_meta( $attachment_id, $saved_key, true ) ) ) {
+				$in_use = true;
+				break;
+			}
+		}
+
+		if ( ! $in_use ) {
+			$in_use = bb_draft_attachment_is_eviction_protected( $attachment_id );
+		}
+
+		if ( ! $in_use ) {
+			if ( preg_match( '/^draft_(user|group)(_\d+)?$/D', $exclude_draft_key ) ) {
+				// Every draft row except the requesting activity draft.
+				$referenced = bb_draft_collect_other_referenced_ids( (int) $user_id, $exclude_draft_key, '' );
+			} elseif ( preg_match( '/^draft_(discussion|reply|topic)(_\d+){0,2}$/D', $exclude_draft_key ) ) {
+				// Every draft except the requesting forum entry; its siblings
+				// in the aggregated forum row still count.
+				$referenced = bb_draft_collect_other_referenced_ids( (int) $user_id, 'bb_user_topic_reply_draft', $exclude_draft_key );
+			} else {
+				// An empty exclude key skips no row, so this is every attachment
+				// the owner's stored drafts reference, forum inner drafts included.
+				$referenced = bb_draft_collect_other_row_referenced_ids( (int) $user_id, '' );
+			}
+
+			$in_use = in_array( $attachment_id, $referenced, true );
+		}
+	}
+
+	/**
+	 * Filters whether an uploaded attachment is still in use and must survive
+	 * a composer "remove file" request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $in_use            True when the file must be kept.
+	 * @param int    $attachment_id     Attachment ID.
+	 * @param int    $user_id           Attachment owner (post author).
+	 * @param string $exclude_draft_key The requesting draft's key, or ''.
+	 */
+	return (bool) apply_filters( 'bb_draft_attachment_is_in_use', $in_use, $attachment_id, (int) $user_id, $exclude_draft_key );
 }
 
 /**
@@ -4813,6 +5300,167 @@ function bb_draft_release_lock( $key, $network = false ) {
 }
 
 /**
+ * Take a short-lived mutual-exclusion lock that every request sees at once.
+ *
+ * {@see bb_draft_acquire_lock()} stores its lock as a transient. Without a
+ * persistent object cache that is a check-then-set, so two requests can both
+ * take it, and a request that found it held keeps reading its own cached copy:
+ * it never sees the holder release it, waits out its retries and then carries
+ * on unlocked. The per-member save lock, the evicted-hold lock and the
+ * pending-reference ledger lock need real exclusion, so they use this instead.
+ *
+ * The lock is one row in the main site's options table, which exists on every
+ * install and is shared by every site of a network, so a lock is install-wide.
+ * The name must therefore carry any scope (user ID, blog ID) itself. Taking it
+ * is a single `INSERT IGNORE` against the unique `option_name` key: exactly one
+ * request can insert the row. The row holds its expiry and a per-request token.
+ * A row past its expiry (left by a request that died) is taken over with an
+ * `UPDATE ... WHERE option_value = <the expired value>`, which again only one
+ * request can win. Release deletes the row only while it still holds this
+ * request's token, so a request that outlived its lock cannot release a lock
+ * another request has taken over since. Every read goes to the database, never
+ * to the object cache, so it behaves the same with or without Redis or
+ * Memcached, and on single site and multisite.
+ *
+ * MySQL `GET_LOCK()` was not used: database drop-ins that split reads and
+ * writes (HyperDB, LudicrousDB) can send it to a replica, and on Galera
+ * clusters it is local to one node, so two requests could both hold it.
+ *
+ * Every lock still held when the request ends is released at shutdown. A
+ * lock this request already holds is not taken again: the call returns false
+ * at once (see {@see bb_draft_mutex_is_held()}).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $name    Lock name, unique install-wide. At most 150 characters.
+ * @param int    $timeout Seconds after which another request may take the lock over.
+ * @return bool True when this request now holds the lock.
+ */
+function bb_draft_acquire_mutex( $name, $timeout ) {
+	global $wpdb;
+
+	$option = '_bb_lock_' . substr( (string) $name, 0, 150 );
+	$table  = $wpdb->base_prefix . 'options';
+	$now    = time();
+	$value  = ( $now + max( 1, (int) $timeout ) ) . '|' . wp_generate_password( 12, false, false );
+	$held   = bb_draft_held_mutexes();
+
+	if ( isset( $held[ $option ] ) ) {
+		// Already held by this request: the caller did not take it and must
+		// not release it under the code that did.
+		return false;
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- an atomic insert is the lock; a cached read would defeat it.
+	$inserted = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} ( option_name, option_value, autoload ) VALUES ( %s, %s, 'no' )", $option, $value ) );
+
+	if ( 1 !== (int) $inserted ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$current = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$table} WHERE option_name = %s LIMIT 1", $option ) );
+
+		if ( null === $current || (int) strtok( (string) $current, '|' ) >= $now ) {
+			// Held and current, or released a moment ago: the caller retries.
+			return false;
+		}
+
+		// Expired: its holder died. Take it over, unless another request
+		// already did.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$inserted = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET option_value = %s WHERE option_name = %s AND option_value = %s", $value, $option, $current ) );
+
+		if ( 1 !== (int) $inserted ) {
+			return false;
+		}
+	}
+
+	bb_draft_held_mutexes( $option, $value );
+
+	if ( ! has_action( 'shutdown', 'bb_draft_release_held_mutexes' ) ) {
+		add_action( 'shutdown', 'bb_draft_release_held_mutexes' );
+	}
+
+	return true;
+}
+
+/**
+ * Release a lock taken with {@see bb_draft_acquire_mutex()}.
+ *
+ * Does nothing when this request does not hold it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $name Lock name, as passed to bb_draft_acquire_mutex().
+ * @return void
+ */
+function bb_draft_release_mutex( $name ) {
+	global $wpdb;
+
+	$option = 0 === strpos( (string) $name, '_bb_lock_' ) ? (string) $name : '_bb_lock_' . substr( (string) $name, 0, 150 );
+	$held   = bb_draft_held_mutexes();
+
+	if ( ! isset( $held[ $option ] ) ) {
+		return;
+	}
+
+	bb_draft_held_mutexes( $option, false );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->base_prefix}options WHERE option_name = %s AND option_value = %s", $option, $held[ $option ] ) );
+}
+
+/**
+ * Whether this request holds a lock taken with {@see bb_draft_acquire_mutex()}.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $name Lock name.
+ * @return bool
+ */
+function bb_draft_mutex_is_held( $name ) {
+	$held = bb_draft_held_mutexes();
+
+	return isset( $held[ '_bb_lock_' . substr( (string) $name, 0, 150 ) ] );
+}
+
+/**
+ * Track the locks from {@see bb_draft_acquire_mutex()} this request holds.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string            $option Optional. Lock row name to record or drop.
+ * @param string|false|null $value  Optional. The row value to record, false to
+ *                                  drop it, null to only read.
+ * @return array<string,string> Row name => row value of every lock held.
+ */
+function bb_draft_held_mutexes( $option = '', $value = null ) {
+	static $held = array();
+
+	if ( '' !== $option && is_string( $value ) ) {
+		$held[ $option ] = $value;
+	} elseif ( '' !== $option && false === $value ) {
+		unset( $held[ $option ] );
+	}
+
+	return $held;
+}
+
+/**
+ * Release every {@see bb_draft_acquire_mutex()} lock still held at shutdown.
+ *
+ * A handler that leaves through wp_send_json_error() dies before its own
+ * release runs.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_draft_release_held_mutexes() {
+	foreach ( array_keys( bb_draft_held_mutexes() ) as $option ) {
+		bb_draft_release_mutex( $option );
+	}
+}
+
+/**
  * Maximum attachment IDs the pending-reference ledger will hold for one scan.
  *
  * The ledger only ever collects references added DURING a reference scan, so on
@@ -4878,6 +5526,7 @@ function bb_draft_reference_scan_is_active() {
  * not to be referenced just keeps its stamp for one more cycle.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Writes under an atomic lock and reads the ledger from storage, so concurrent saves do not lose IDs without a persistent object cache; a save that cannot take the lock marks the scan window incomplete.
  *
  * @param int[] $attachment_ids Attachment IDs the just-written draft keeps.
  * @return void
@@ -4887,7 +5536,56 @@ function bb_draft_record_pending_reference_ids( $attachment_ids ) {
 		return;
 	}
 
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	// Two saves recording at once each read the ledger, added their own IDs and
+	// wrote it back, so the later write dropped the earlier one's IDs and the
+	// sweep could release the stamp of a file a live draft had just added. The
+	// ledger is network-wide, so the lock is too. When it cannot be taken in a
+	// short wait, the window is marked incomplete instead: the sweep then
+	// abstains, which is the safe direction.
+	$locked = false;
+
+	// Held further up this request (a nested record): write under it.
+	if ( bb_draft_mutex_is_held( 'bb_draft_pending_reference_lock' ) ) {
+		bb_draft_record_pending_reference_ids_locked( $attachment_ids );
+
+		return;
+	}
+
+	for ( $attempt = 0; $attempt < 10; $attempt++ ) {
+		if ( $attempt > 0 ) {
+			usleep( 20000 );
+		}
+
+		if ( bb_draft_acquire_mutex( 'bb_draft_pending_reference_lock', 5 ) ) {
+			$locked = true;
+			break;
+		}
+	}
+
+	if ( ! $locked ) {
+		bb_draft_mark_reference_scan_incomplete();
+
+		return;
+	}
+
+	bb_draft_record_pending_reference_ids_locked( $attachment_ids );
+
+	bb_draft_release_mutex( 'bb_draft_pending_reference_lock' );
+}
+
+/**
+ * Add attachment IDs to the pending-reference ledger. The caller holds the
+ * ledger lock ({@see bb_draft_record_pending_reference_ids()}).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int[] $attachment_ids Attachment IDs the just-written draft keeps.
+ * @return void
+ */
+function bb_draft_record_pending_reference_ids_locked( $attachment_ids ) {
+	// Read the stored ledger, not a copy this request cached earlier: another
+	// request may have written it since.
+	$ledger = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
 
 	if ( ! is_array( $ledger ) ) {
 		$ledger = array();
@@ -4947,6 +5645,7 @@ function bb_draft_record_pending_reference_ids( $attachment_ids ) {
  * the ledger - otherwise it cannot tell its own window from a replacement.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Clears the incomplete-window flag when a new window opens.
  *
  * @return string Token identifying the window that was just opened.
  */
@@ -4954,6 +5653,7 @@ function bb_draft_reference_scan_begin() {
 	$token = uniqid( 'bbdrs', true );
 
 	delete_site_option( 'bb_draft_pending_reference_ids' );
+	delete_site_option( 'bb_draft_pending_reference_incomplete' );
 	set_site_transient( 'bb_draft_reference_scan_active', $token, 30 * MINUTE_IN_SECONDS );
 
 	return $token;
@@ -5023,22 +5723,24 @@ function bb_draft_reference_scan_refresh( $token ) {
  * the next run.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Reads the ledger from storage, and reports overflow when a save could not record its IDs in this window.
  *
  * @return array{ids:int[],overflow:bool} Recorded IDs, and whether the cap was hit.
  */
 function bb_draft_peek_pending_reference_ids() {
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	$ledger     = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
+	$incomplete = bb_draft_reference_scan_is_incomplete( bb_draft_reference_scan_token() );
 
 	if ( ! is_array( $ledger ) ) {
 		return array(
 			'ids'      => array(),
-			'overflow' => false,
+			'overflow' => $incomplete,
 		);
 	}
 
 	return array(
 		'ids'      => isset( $ledger['ids'] ) && is_array( $ledger['ids'] ) ? array_keys( $ledger['ids'] ) : array(),
-		'overflow' => ! empty( $ledger['overflow'] ),
+		'overflow' => $incomplete || ! empty( $ledger['overflow'] ),
 	);
 }
 
@@ -5046,6 +5748,7 @@ function bb_draft_peek_pending_reference_ids() {
  * Close a reference-scan window and return what was recorded during it.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Reads the ledger from storage, and reports overflow when a save could not record its IDs in this window.
  *
  * @param string $token Optional. The token this caller received from
  *                      {@see bb_draft_reference_scan_begin()}. When given, the
@@ -5068,22 +5771,151 @@ function bb_draft_reference_scan_end( $token = '' ) {
 		);
 	}
 
-	$ledger = get_site_option( 'bb_draft_pending_reference_ids', array() );
+	$ledger     = bb_draft_fresh_site_option( 'bb_draft_pending_reference_ids', array() );
+	$incomplete = bb_draft_reference_scan_is_incomplete( bb_draft_reference_scan_token() );
 
 	delete_site_transient( 'bb_draft_reference_scan_active' );
 	delete_site_option( 'bb_draft_pending_reference_ids' );
+	delete_site_option( 'bb_draft_pending_reference_incomplete' );
 
 	if ( ! is_array( $ledger ) ) {
 		return array(
 			'ids'      => array(),
-			'overflow' => false,
+			'overflow' => $incomplete,
 		);
 	}
 
 	return array(
 		'ids'      => isset( $ledger['ids'] ) && is_array( $ledger['ids'] ) ? array_keys( $ledger['ids'] ) : array(),
-		'overflow' => ! empty( $ledger['overflow'] ),
+		'overflow' => $incomplete || ! empty( $ledger['overflow'] ),
 	);
+}
+
+/**
+ * Mark the open reference-scan window as incomplete.
+ *
+ * Used when a change cannot be recorded in the pending-reference ledger: the
+ * caller could not say which attachments it kept, or could not take the
+ * ledger lock. The sweep then abstains for this window. Every writer stores
+ * the same value (the open window's token), so writers racing on this flag
+ * lose nothing, unlike the ledger itself.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_draft_mark_reference_scan_incomplete() {
+	$token = bb_draft_reference_scan_token();
+
+	if ( '' !== $token ) {
+		update_site_option( 'bb_draft_pending_reference_incomplete', $token );
+	}
+}
+
+/**
+ * Whether a reference-scan window was marked incomplete.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $token Token of the window to check.
+ * @return bool True when that window cannot prove its ledger complete.
+ */
+function bb_draft_reference_scan_is_incomplete( $token ) {
+	$token = (string) $token;
+
+	return '' !== $token && bb_draft_fresh_site_option( 'bb_draft_pending_reference_incomplete', '' ) === $token;
+}
+
+/**
+ * Read a network option from storage rather than this request's copy.
+ *
+ * The get_site_option() answer comes from this request's copy once it has read the
+ * option: without a persistent object cache from the first read, and with
+ * Redis or Memcached from the drop-in's per-request copy. On a single site an
+ * autoloaded option is also answered from the request's `alloptions` copy, so
+ * dropping the option's own cache key is not enough. The scan ledger and its
+ * incomplete flag are written by other requests while a sweep runs, so they
+ * are read here straight from the database. The request's cached copy is then
+ * brought in line with what was read, so a later update_site_option() compares
+ * against the stored value and does not skip a write it needs.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $name          Option name.
+ * @param mixed  $default_value Value when the option does not exist.
+ * @return mixed
+ */
+function bb_draft_fresh_site_option( $name, $default_value = false ) {
+	global $wpdb;
+
+	if ( is_multisite() ) {
+		$network_id = get_current_network_id();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the point is to bypass every cache.
+		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d LIMIT 1", $name, $network_id ) );
+
+		$notoptions_key = $network_id . ':notoptions';
+		$notoptions     = wp_cache_get( $notoptions_key, 'site-options' );
+
+		if ( null === $raw ) {
+			wp_cache_delete( $network_id . ':' . $name, 'site-options' );
+
+			if ( ! is_array( $notoptions ) ) {
+				$notoptions = array();
+			}
+			$notoptions[ $name ] = true;
+			wp_cache_set( $notoptions_key, $notoptions, 'site-options' );
+
+			return $default_value;
+		}
+
+		$value = maybe_unserialize( $raw );
+
+		if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
+			unset( $notoptions[ $name ] );
+			wp_cache_set( $notoptions_key, $notoptions, 'site-options' );
+		}
+		wp_cache_set( $network_id . ':' . $name, $value, 'site-options' );
+
+		return $value;
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the point is to bypass every cache.
+	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) );
+
+	$alloptions = wp_cache_get( 'alloptions', 'options' );
+	$notoptions = wp_cache_get( 'notoptions', 'options' );
+
+	if ( is_array( $alloptions ) && array_key_exists( $name, $alloptions ) ) {
+		if ( null === $raw ) {
+			unset( $alloptions[ $name ] );
+		} else {
+			$alloptions[ $name ] = $raw;
+		}
+		wp_cache_set( 'alloptions', $alloptions, 'options' );
+	}
+
+	if ( null === $raw ) {
+		wp_cache_delete( $name, 'options' );
+
+		if ( ! is_array( $notoptions ) ) {
+			$notoptions = array();
+		}
+		$notoptions[ $name ] = true;
+		wp_cache_set( 'notoptions', $notoptions, 'options' );
+
+		return $default_value;
+	}
+
+	if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
+		unset( $notoptions[ $name ] );
+		wp_cache_set( 'notoptions', $notoptions, 'options' );
+	}
+
+	if ( ! is_array( $alloptions ) || ! array_key_exists( $name, $alloptions ) ) {
+		wp_cache_set( $name, $raw, 'options' );
+	}
+
+	return maybe_unserialize( $raw );
 }
 
 /**
@@ -5183,6 +6015,7 @@ function bb_draft_get_referenced_cache_token() {
  * kept set.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Marks the scan window incomplete instead of overwriting the ledger.
  *
  * @param int[]|null $kept_attachment_ids Attachment IDs the just-written draft
  *                                        still references. Default null
@@ -5226,7 +6059,11 @@ function bb_draft_invalidate_referenced_cache( $kept_attachment_ids = null ) {
 		//
 		// This is why the livelock fix is safe: it relaxes the guard ONLY for
 		// callers that say exactly which attachments they kept.
-		update_site_option( 'bb_draft_pending_reference_ids', array( 'overflow' => true ) );
+		//
+		// A separate flag, not an overflow write into the ledger: a recorder
+		// that read the ledger before this point would write its IDs back over
+		// the overflow marker and the window would look complete again.
+		bb_draft_mark_reference_scan_incomplete();
 	}
 
 	delete_site_transient( 'bb_draft_referenced_stamp_ids' );
@@ -5989,6 +6826,298 @@ add_action( 'bb_draft_stamp_release_hook', 'bb_drafts_release_orphaned_draft_sta
 add_action( 'bb_draft_stamp_release_retry', 'bb_drafts_release_orphaned_draft_stamps' );
 
 /**
+ * Protect a file uploaded from a draft composer from the moment it uploads.
+ *
+ * A file attached in the activity or forum composer was protected only once
+ * the first server draft save landed, up to 20 seconds later, or at page close
+ * through the unload beacon. When no save ever landed (a mobile browser that
+ * does not fire beforeunload, a killed tab, a crash, offline at close) the
+ * file kept no draft mark, the daily orphan cron deleted it once it was six
+ * hours old, and the draft restored from the browser came back with a broken
+ * attachment.
+ *
+ * Composers that keep drafts send `bb_draft_upload`. Their uploads get the
+ * draft mark at once, so the orphan crons leave them alone. A file no draft
+ * ever references loses the mark through the orphan-stamp sweep after the
+ * retention window, and the orphan cron then removes it. Album, message and
+ * comment uploads do not send the flag and are reaped as before.
+ *
+ * With draft expiry turned off (retention 0) drafts, including the copy kept
+ * in the browser, are kept for ever, and so are the files they reference:
+ * the stamp sweep keeps every mark then. The upload is marked the same way,
+ * so a draft that was never saved to the server keeps its file too, instead
+ * of losing it to the six-hour cron. The mark is removed as soon as the file
+ * is published ({@see bb_draft_release_mark_of_published_file()}) or the
+ * draft is discarded.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_Post|object $attachment Uploaded attachment.
+ * @return void
+ */
+function bb_draft_protect_upload( $attachment ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs inside the nonce-checked upload handlers.
+	if ( ! wp_doing_ajax() || empty( $_POST['bb_draft_upload'] ) || empty( $attachment->ID ) ) {
+		return;
+	}
+
+	if ( ! bb_user_can_manage_draft_attachment( (int) $attachment->ID, false ) ) {
+		return;
+	}
+
+	update_post_meta( (int) $attachment->ID, 'bb_media_draft', '1' );
+}
+add_action( 'bb_media_upload', 'bb_draft_protect_upload' );
+add_action( 'bb_document_upload', 'bb_draft_protect_upload' );
+add_action( 'bb_video_upload', 'bb_draft_protect_upload' );
+
+/**
+ * Drop the draft mark from a file once it is published.
+ *
+ * Composer uploads are marked as draft files at upload time
+ * ({@see bb_draft_protect_upload()}), and a stored draft marks its files too.
+ * Publishing released only the marks of the files the stored draft held, so a
+ * post published before its first autosave, or a file attached after it, kept
+ * `bb_media_draft` on a published file for good. Every publish path - activity,
+ * forum topic and reply, comment, the REST API, the Add-ons document and
+ * video handlers - sets the file's saved flag, so the mark is dropped there.
+ * A saved file is never selected by the orphan crons or the stamp sweep, so
+ * the mark has no further use, whatever drafts still list the file.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $meta_id    Meta row ID (unused).
+ * @param int    $object_id  Attachment ID.
+ * @param string $meta_key   Meta key just written.
+ * @param mixed  $meta_value Meta value just written.
+ * @return void
+ */
+function bb_draft_release_mark_of_published_file( $meta_id, $object_id, $meta_key, $meta_value ) {
+	global $wpdb;
+
+	$marks = array(
+		'bp_media_saved'                       => 'bb_media_draft',
+		'bp_document_saved'                    => 'bb_media_draft',
+		'bp_video_saved'                       => 'bb_media_draft',
+		'bb_activity_post_feature_image_saved' => 'bb_activity_post_feature_image_draft',
+	);
+
+	if ( ! isset( $marks[ $meta_key ] ) || empty( $meta_value ) || '0' === (string) $meta_value ) {
+		return;
+	}
+
+	// One DELETE, without a read first: the meta cache was just dropped by
+	// the write that called this, so checking for the mark would cost a
+	// query of its own.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the cache is cleared below.
+	$removed = $wpdb->delete(
+		$wpdb->postmeta,
+		array(
+			'post_id'  => (int) $object_id,
+			'meta_key' => $marks[ $meta_key ], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		),
+		array( '%d', '%s' )
+	);
+
+	if ( $removed ) {
+		wp_cache_delete( (int) $object_id, 'post_meta' );
+	}
+}
+add_action( 'added_post_meta', 'bb_draft_release_mark_of_published_file', 10, 4 );
+add_action( 'updated_post_meta', 'bb_draft_release_mark_of_published_file', 10, 4 );
+
+/**
+ * Delete abandoned uploads in bounded batches.
+ *
+ * The media, document and video orphan crons used to select every abandoned
+ * upload in one unbounded query and delete them all in one request. On a
+ * community with a large backlog (the cron was off for a while, or members
+ * abandon many uploads) that request ran past the PHP and web-server time
+ * limits, stopped part-way through a delete, and ran the same unbounded query
+ * again the next day. With Offload Media active each delete is also a remote
+ * API call.
+ *
+ * An abandoned upload is an attachment whose `$saved_key` meta is '0', that
+ * carries no `bb_media_draft` mark, and that was uploaded more than six hours
+ * ago - the same rule the crons always used. This walks those attachments by
+ * ID in batches, re-checks each one against fresh meta just before deleting
+ * it (a draft save or a publish can land between the select and the delete),
+ * and checks the time budget before every delete.
+ *
+ * A run that can stop early schedules `$continue_hook` before it deletes
+ * anything, so a run killed part-way (a PHP time limit, a remote delete that
+ * hangs) still has a follow-up; a run that reaches the end removes the event
+ * it scheduled. The position is kept in a per-blog cursor option: it moves to
+ * the end of each batch before the batch is deleted and to the last examined
+ * ID when the budget stops the run. A follow-up run resumes from the cursor;
+ * the daily run starts again from the first ID. So a file whose delete fails,
+ * is vetoed, or kills the request is passed over by the rest of that chain
+ * and retried on the next daily run. A lock that expires shortly after the
+ * budget keeps a manual run, the cron and a follow-up from deleting the same
+ * files at once, without blocking the follow-up of a run that died.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $saved_key     Saved-flag meta key: 'bp_media_saved', 'bp_document_saved' or 'bp_video_saved'.
+ * @param string $type          Upload type passed to the filters: 'media', 'document' or 'video'.
+ * @param string $continue_hook Single-event hook that runs the caller again when the budget runs out.
+ *
+ * @return array {
+ *     @type int  $deleted  Attachments deleted this run.
+ *     @type bool $complete Whether the run reached the end of the abandoned uploads.
+ *     @type bool $locked   Whether another run held the lock, so nothing was done.
+ * }
+ */
+function bb_delete_orphaned_uploads( $saved_key, $type, $continue_hook ) {
+	global $wpdb;
+
+	$result = array(
+		'deleted'  => 0,
+		'complete' => false,
+		'locked'   => false,
+	);
+
+	$type = sanitize_key( $type );
+
+	/**
+	 * Filters how many abandoned uploads the orphan cron selects and deletes per batch.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $batch_size Attachments per batch. Default 100.
+	 * @param string $type       Upload type: 'media', 'document' or 'video'.
+	 */
+	$batch_size = max( 1, (int) apply_filters( 'bb_orphaned_attachments_batch_size', 100, $type ) );
+
+	/**
+	 * Filters how many seconds one orphan cron run may spend deleting.
+	 *
+	 * The budget is checked before each delete. When it runs out the run
+	 * stops and a follow-up event carries on about a minute later. Return 0
+	 * for no limit.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int    $time_budget Seconds. Default 20.
+	 * @param string $type        Upload type: 'media', 'document' or 'video'.
+	 */
+	$time_budget = max( 0, (int) apply_filters( 'bb_orphaned_attachments_time_budget', 20, $type ) );
+
+	// The lock outlives the budget by a minute, so a run that dies frees it
+	// before its follow-up event (scheduled further out) runs.
+	$lock_ttl   = $time_budget ? $time_budget + MINUTE_IN_SECONDS : 10 * MINUTE_IN_SECONDS;
+	$lock_name  = 'bb_' . $type . '_orphan_cleanup_lock_' . get_current_blog_id();
+	$cursor_key = 'bb_' . $type . '_orphan_cleanup_cursor';
+
+	if ( ! bb_draft_acquire_mutex( $lock_name, $lock_ttl ) ) {
+		$result['locked'] = true;
+
+		return $result;
+	}
+
+	$started   = microtime( true );
+	$cutoff    = gmdate( 'Y-m-d H:i:s', time() - 6 * HOUR_IN_SECONDS );
+	$scheduled = 0;
+
+	// A follow-up run resumes where the previous run stopped; the daily run
+	// starts from the first ID.
+	if ( doing_action( $continue_hook ) ) {
+		$last_id = (int) get_option( $cursor_key, 0 );
+	} else {
+		$last_id = 0;
+		delete_option( $cursor_key );
+	}
+
+	// Scheduled before anything is deleted, so a run that dies still has one.
+	if ( $time_budget && ! wp_next_scheduled( $continue_hook ) ) {
+		$scheduled = time() + $lock_ttl + 30;
+		wp_schedule_single_event( $scheduled, $continue_hook );
+	}
+
+	try {
+		while ( true ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron selection over postmeta; the result is a moving cursor and must not be cached.
+			$ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT p.ID
+					FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} saved ON ( p.ID = saved.post_id AND saved.meta_key = %s AND saved.meta_value = '0' )
+					LEFT JOIN {$wpdb->postmeta} mark ON ( p.ID = mark.post_id AND mark.meta_key = 'bb_media_draft' )
+					WHERE p.post_type = 'attachment'
+						AND p.post_status = 'inherit'
+						AND p.post_date_gmt < %s
+						AND mark.post_id IS NULL
+						AND p.ID > %d
+					GROUP BY p.ID
+					ORDER BY p.ID ASC
+					LIMIT %d",
+					$saved_key,
+					$cutoff,
+					$last_id,
+					$batch_size
+				)
+			);
+
+			if ( empty( $ids ) ) {
+				$result['complete'] = true;
+				break;
+			}
+
+			$ids = array_map( 'intval', $ids );
+
+			// Past this batch before deleting it: if the request dies here,
+			// the follow-up does not stall on the file that killed it.
+			update_option( $cursor_key, max( $ids ), false );
+
+			$out_of_time = false;
+
+			foreach ( $ids as $id ) {
+				if ( $time_budget && ( microtime( true ) - $started ) >= $time_budget ) {
+					$out_of_time = true;
+					break;
+				}
+
+				$last_id = $id;
+
+				// Read the meta fresh: another request can mark the file as a
+				// draft file, or publish it, while this batch is deleting.
+				wp_cache_delete( $id, 'post_meta' );
+
+				if ( '0' !== (string) get_post_meta( $id, $saved_key, true ) || metadata_exists( 'post', $id, 'bb_media_draft' ) ) {
+					continue;
+				}
+
+				if ( wp_delete_attachment( $id, true ) ) {
+					++$result['deleted'];
+				}
+			}
+
+			if ( $out_of_time ) {
+				update_option( $cursor_key, $last_id, false );
+				break;
+			}
+
+			if ( count( $ids ) < $batch_size ) {
+				$result['complete'] = true;
+				break;
+			}
+		}
+	} finally {
+		if ( $result['complete'] ) {
+			delete_option( $cursor_key );
+
+			if ( $scheduled ) {
+				wp_unschedule_event( $scheduled, $continue_hook );
+			}
+		}
+
+		bb_draft_release_mutex( $lock_name );
+	}
+
+	return $result;
+}
+
+/**
  * Re-arm this blog's orphan-stamp sweep after it abstained.
  *
  * The sweep runs on every blog, but the reference scan it depends on is
@@ -6103,207 +7232,276 @@ function bb_drafts_unschedule_cleanup() {
 }
 add_action( 'bp_deactivation', 'bb_drafts_unschedule_cleanup' );
 
-if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	/**
-	 * Run or inspect the draft cleanup from the command line.
-	 *
-	 * Doubles as the support/VIP verification tool: `--status` reports
-	 * whether the upgrade one-shot finished (the signal that mu-plugin
-	 * workarounds can be removed), and a plain run drains both the healing
-	 * and expiry passes to completion without depending on cron.
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--status]
-	 * : Report completion state and row counts without changing anything.
-	 *
-	 * @since BuddyBoss 3.7.1
-	 */
-	WP_CLI::add_command(
-		'bb drafts cleanup',
-		function ( $args, $assoc_args ) {
-			if ( isset( $assoc_args['status'] ) ) {
-				$oneshot_done = (int) get_site_option( 'bb_draft_oneshot_done', 0 );
-				$total_rows   = 0;
-				$oversized    = 0;
-				$last_id      = 0;
+/**
+ * Drain the draft cleanup passes to completion and report what happened.
+ *
+ * Runs the healing pass, the expiry pass and the orphan-stamp sweep with no
+ * time budget, the way `wp bb drafts cleanup` does. A pass stops early when
+ * another sweep holds its lock, when it makes no progress (a durable query
+ * failure), or, for the stamp sweep, after three abstentions. The command
+ * used to print "Success" and exit 0 after any of those, so a script chaining
+ * on it could not tell a skipped or stalled cleanup from a finished one.
+ *
+ * Kept outside the WP-CLI command so it can be tested; the command prints the
+ * messages and fails when `incomplete` is not empty.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array {
+ *     @type array    $messages   Ordered array( 'log'|'warning', string ) pairs.
+ *     @type string[] $incomplete Passes that did not finish: 'healing', 'expiry', 'stamps'.
+ * }
+ */
+function bb_drafts_run_cleanup_passes() {
+	$messages   = array();
+	$incomplete = array();
 
-				do {
-					$batch   = bb_draft_get_rows_batch( $last_id, 500, false );
-					$last_id = $batch['last_id'];
+	// Drain fully regardless of size - the docblock promises completion.
+	do {
+		$oneshot = bb_drafts_oneshot_batch( 0 );
 
-					// Reporting a partial count as if it were the total is its own
-					// small harm: an operator sizing the migration would read
-					// "Draft rows: 0" off a failed query (BLOCKER-2).
-					if ( ! empty( $batch['failed'] ) || ! empty( $batch['declined'] ) ) {
-						WP_CLI::warning(
-							! empty( $batch['declined'] )
-								? 'Draft row scan declined: a bp_get_user_meta_key filter this code cannot invert is active, so stored keys cannot be matched to drafts. The counts below are PARTIAL.'
-								: 'Draft row scan could not complete: a query failed. The counts below are PARTIAL.'
-						);
+		// Another sweep holds the lock - do not spin. Same handling the
+		// expiry drain below uses.
+		if ( ! empty( $oneshot['locked'] ) ) {
+			$messages[] = array( 'warning', 'Healing pass skipped: another sweep holds the lock. Re-run once it finishes.' );
 
-						break;
-					}
+			$incomplete[] = 'healing';
+			break;
+		}
 
-					foreach ( $batch['rows'] as $row ) {
-						$total_rows++;
-						if ( (int) $row['bytes'] > bb_draft_max_size() ) {
-							$oversized++;
-						}
-					}
-				} while ( $batch['has_more'] );
+		$messages[] = array( 'log', 'Healing pass: ' . $oneshot['healed'] . ' drafts removed/evicted.' );
 
-				WP_CLI::log( 'One-shot complete: ' . ( $oneshot_done ? 'yes' : 'no' ) );
-				WP_CLI::log( 'Draft rows: ' . $total_rows );
-				WP_CLI::log( 'Oversized rows among them: ' . $oversized );
+		// Stop on a pass that reported incomplete without healing
+		// anything. With no budget the only way to reach that is a
+		// durable failure of the windowing query - a crashed or locked
+		// table, a lost grant after a restore, a proxy refusing the
+		// statement - and the cursor does not move, so re-entering
+		// re-issues the identical failing query for ever. The
+		// orphan-stamp drain below has always guarded this; these two
+		// did not, and one predicate resolved three ways across sibling
+		// paths is how that goes unnoticed.
+		if ( empty( $oneshot['complete'] ) && 0 === (int) $oneshot['healed'] ) {
+			$messages[] = array( 'warning', 'Healing pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
 
-				return;
+			$incomplete[] = 'healing';
+			break;
+		}
+	} while ( empty( $oneshot['complete'] ) );
+
+	do {
+		$expired = bb_drafts_delete_expired( 0 );
+
+		if ( ! empty( $expired['locked'] ) ) {
+			$messages[] = array( 'warning', 'Expiry pass skipped: another sweep holds the lock. Re-run once it finishes.' );
+
+			$incomplete[] = 'expiry';
+			break;
+		}
+
+		$messages[] = array( 'log', 'Expiry pass: ' . $expired['deleted'] . ' expired drafts removed.' );
+
+		// See the healing drain above: no progress and not complete, with
+		// no budget in play, means a durable query failure rather than
+		// more work to do.
+		if ( empty( $expired['complete'] ) && 0 === (int) $expired['deleted'] ) {
+			$messages[] = array( 'warning', 'Expiry pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
+
+			$incomplete[] = 'expiry';
+			break;
+		}
+	} while ( empty( $expired['complete'] ) );
+
+	$stamp_abstentions     = 0;
+	$stamp_max_abstentions = 3;
+
+	do {
+		$stamp_pass = bb_drafts_release_orphaned_draft_stamps( 0 );
+
+		if ( ! empty( $stamp_pass['locked'] ) ) {
+			$messages[] = array( 'warning', 'Orphan-stamp sweep skipped: another sweep holds the lock. Re-run once it finishes.' );
+
+			$incomplete[] = 'stamps';
+			break;
+		}
+
+		$messages[] = array( 'log', 'Orphaned draft stamps released: ' . $stamp_pass['released'] . '.' );
+
+		// Three outcomes, and they need different handling.
+		//
+		// A pass that RELEASED something made real progress, so keep
+		// going; the number of stamps is finite, which terminates.
+		//
+		// A pass that ABSTAINED could not prove a release safe. That is
+		// transient, so retry a bounded number of times rather than
+		// giving up: on a busy community there is no "quieter moment" to
+		// wait for, and an operator who runs this command needs a way to
+		// actually drain the stamps. This is the escape hatch; an earlier
+		// revision broke out immediately here and left no way to make
+		// progress at all.
+		//
+		// Report the actual cause. This message used to state the ledger
+		// cap as the only possibility and tell the operator to raise it;
+		// there are now four causes, and for two of them that advice is
+		// simply wrong - another blog's sweep holding the network scan
+		// lock needs no action at all, and a lost scan window is a
+		// duration problem, not a capacity one.
+		//
+		// Anything else incomplete is budget/cursor work, and the loop
+		// continues as before.
+		if ( ! empty( $stamp_pass['abstained'] ) ) {
+			++$stamp_abstentions;
+
+			$abstain_reason = isset( $stamp_pass['reason'] ) ? $stamp_pass['reason'] : '';
+
+			switch ( $abstain_reason ) {
+				case 'scan_locked':
+					$abstain_detail = 'another site on this network is already running the reference scan';
+					$abstain_remedy = 'Nothing to do - re-run once it finishes.';
+					break;
+				case 'scan_window_lost':
+					$abstain_detail = 'the reference-recording window closed before this run finished, so concurrent draft saves may not have been recorded';
+					$abstain_remedy = 'Re-run; if it persists, the scan is outlasting its window and the draft table likely needs to be drained in smaller pieces.';
+					break;
+				case 'scan_incomplete':
+					$abstain_detail = 'the reference scan could not be completed, so the referenced set was not authoritative';
+					$abstain_remedy = 'Re-run; check the error log for a failed database query.';
+					break;
+				case 'candidate_query_failed':
+					$abstain_detail = 'the candidate query failed, so this pass could not tell an exhausted range from an unreadable one';
+					$abstain_remedy = 'Check the error log and the wp_posts / wp_postmeta tables, then re-run.';
+					break;
+				case 'ledger_overflow':
+				default:
+					$abstain_detail = 'more draft references arrived during the scan than the ledger could hold';
+					$abstain_remedy = 'Re-run later, or raise the cap with the bb_draft_pending_reference_cap filter if this persists.';
+					break;
 			}
 
-			// Drain fully regardless of size - the docblock promises completion.
-			do {
-				$oneshot = bb_drafts_oneshot_batch( 0 );
+			if ( $stamp_abstentions >= $stamp_max_abstentions ) {
+				$messages[] = array(
+					'warning',
+					sprintf(
+						'Orphan-stamp sweep abstained %1$d times: %2$s, so no release could be proven safe. Nothing was released. %3$s',
+						$stamp_abstentions,
+						$abstain_detail,
+						$abstain_remedy
+					),
+				);
 
-				// Another sweep holds the lock - do not spin. Same handling the
-				// expiry drain below uses.
-				if ( ! empty( $oneshot['locked'] ) ) {
-					WP_CLI::warning( 'Healing pass skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
-				}
+				$incomplete[] = 'stamps';
+				break;
+			}
 
-				WP_CLI::log( 'Healing pass: ' . $oneshot['healed'] . ' drafts removed/evicted.' );
+			$messages[] = array(
+				'log',
+				sprintf(
+					'Orphan-stamp sweep abstained (%1$s); retrying (%2$d/%3$d).',
+					$abstain_detail,
+					$stamp_abstentions,
+					$stamp_max_abstentions
+				),
+			);
 
-				// Stop on a pass that reported incomplete without healing
-				// anything. With no budget the only way to reach that is a
-				// durable failure of the windowing query - a crashed or locked
-				// table, a lost grant after a restore, a proxy refusing the
-				// statement - and the cursor does not move, so re-entering
-				// re-issues the identical failing query for ever. The
-				// orphan-stamp drain below has always guarded this; these two
-				// did not, and one predicate resolved three ways across sibling
-				// paths is how that goes unnoticed.
-				if ( empty( $oneshot['complete'] ) && 0 === (int) $oneshot['healed'] ) {
-					WP_CLI::warning( 'Healing pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
-					break;
-				}
-			} while ( empty( $oneshot['complete'] ) );
-
-			do {
-				$expired = bb_drafts_delete_expired( 0 );
-
-				if ( ! empty( $expired['locked'] ) ) {
-					WP_CLI::warning( 'Expiry pass skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
-				}
-
-				WP_CLI::log( 'Expiry pass: ' . $expired['deleted'] . ' expired drafts removed.' );
-
-				// See the healing drain above: no progress and not complete, with
-				// no budget in play, means a durable query failure rather than
-				// more work to do.
-				if ( empty( $expired['complete'] ) && 0 === (int) $expired['deleted'] ) {
-					WP_CLI::warning( 'Expiry pass made no progress and did not complete; stopping to avoid an unbounded loop. Check the error log for a failed database query, then re-run.' );
-					break;
-				}
-			} while ( empty( $expired['complete'] ) );
-
-			$stamp_abstentions     = 0;
-			$stamp_max_abstentions = 3;
-
-			do {
-				$stamp_pass = bb_drafts_release_orphaned_draft_stamps( 0 );
-
-				if ( ! empty( $stamp_pass['locked'] ) ) {
-					WP_CLI::warning( 'Orphan-stamp sweep skipped: another sweep holds the lock. Re-run once it finishes.' );
-					break;
-				}
-
-				WP_CLI::log( 'Orphaned draft stamps released: ' . $stamp_pass['released'] . '.' );
-
-				// Three outcomes, and they need different handling.
-				//
-				// A pass that RELEASED something made real progress, so keep
-				// going; the number of stamps is finite, which terminates.
-				//
-				// A pass that ABSTAINED could not prove a release safe. That is
-				// transient, so retry a bounded number of times rather than
-				// giving up: on a busy community there is no "quieter moment" to
-				// wait for, and an operator who runs this command needs a way to
-				// actually drain the stamps. This is the escape hatch; an earlier
-				// revision broke out immediately here and left no way to make
-				// progress at all.
-				//
-				// Report the actual cause. This message used to state the ledger
-				// cap as the only possibility and tell the operator to raise it;
-				// there are now four causes, and for two of them that advice is
-				// simply wrong - another blog's sweep holding the network scan
-				// lock needs no action at all, and a lost scan window is a
-				// duration problem, not a capacity one.
-				//
-				// Anything else incomplete is budget/cursor work, and the loop
-				// continues as before.
-				if ( ! empty( $stamp_pass['abstained'] ) ) {
-					++$stamp_abstentions;
-
-					$abstain_reason = isset( $stamp_pass['reason'] ) ? $stamp_pass['reason'] : '';
-
-					switch ( $abstain_reason ) {
-						case 'scan_locked':
-							$abstain_detail = 'another site on this network is already running the reference scan';
-							$abstain_remedy = 'Nothing to do - re-run once it finishes.';
-							break;
-						case 'scan_window_lost':
-							$abstain_detail = 'the reference-recording window closed before this run finished, so concurrent draft saves may not have been recorded';
-							$abstain_remedy = 'Re-run; if it persists, the scan is outlasting its window and the draft table likely needs to be drained in smaller pieces.';
-							break;
-						case 'scan_incomplete':
-							$abstain_detail = 'the reference scan could not be completed, so the referenced set was not authoritative';
-							$abstain_remedy = 'Re-run; check the error log for a failed database query.';
-							break;
-						case 'candidate_query_failed':
-							$abstain_detail = 'the candidate query failed, so this pass could not tell an exhausted range from an unreadable one';
-							$abstain_remedy = 'Check the error log and the wp_posts / wp_postmeta tables, then re-run.';
-							break;
-						case 'ledger_overflow':
-						default:
-							$abstain_detail = 'more draft references arrived during the scan than the ledger could hold';
-							$abstain_remedy = 'Re-run later, or raise the cap with the bb_draft_pending_reference_cap filter if this persists.';
-							break;
-					}
-
-					if ( $stamp_abstentions >= $stamp_max_abstentions ) {
-						WP_CLI::warning(
-							sprintf(
-								'Orphan-stamp sweep abstained %1$d times: %2$s, so no release could be proven safe. Nothing was released. %3$s',
-								$stamp_abstentions,
-								$abstain_detail,
-								$abstain_remedy
-							)
-						);
-
-						break;
-					}
-
-					WP_CLI::log(
-						sprintf(
-							'Orphan-stamp sweep abstained (%1$s); retrying (%2$d/%3$d).',
-							$abstain_detail,
-							$stamp_abstentions,
-							$stamp_max_abstentions
-						)
-					);
-
-					continue;
-				}
-
-				if ( empty( $stamp_pass['complete'] ) && 0 === (int) $stamp_pass['released'] ) {
-					WP_CLI::warning( 'Orphan-stamp sweep made no progress and did not complete; stopping to avoid an unbounded loop. Re-run to continue.' );
-
-					break;
-				}
-			} while ( empty( $stamp_pass['complete'] ) );
-
-				WP_CLI::success( 'Draft cleanup complete.' );
+			continue;
 		}
+
+		if ( empty( $stamp_pass['complete'] ) && 0 === (int) $stamp_pass['released'] ) {
+			$messages[] = array( 'warning', 'Orphan-stamp sweep made no progress and did not complete; stopping to avoid an unbounded loop. Re-run to continue.' );
+
+			$incomplete[] = 'stamps';
+			break;
+		}
+	} while ( empty( $stamp_pass['complete'] ) );
+
+	return array(
+		'messages'   => $messages,
+		'incomplete' => array_values( array_unique( $incomplete ) ),
 	);
+}
+
+/**
+ * Run or inspect the draft cleanup from the command line.
+ *
+ * Doubles as the support/VIP verification tool: `--status` reports
+ * whether the upgrade one-shot finished (the signal that mu-plugin
+ * workarounds can be removed), and a plain run drains both the healing
+ * and expiry passes to completion without depending on cron.
+ *
+ * ## OPTIONS
+ *
+ * [--status]
+ * : Report completion state and row counts without changing anything.
+ *
+ * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Exits non-zero when a pass is skipped or stops early, or when the status counts are partial.
+ *                               Moved from a closure to a named function so the exit can be tested.
+ *
+ * @param array $args       Positional arguments (unused).
+ * @param array $assoc_args Associative arguments.
+ */
+function bb_drafts_cli_cleanup_command( $args, $assoc_args ) {
+	if ( isset( $assoc_args['status'] ) ) {
+		$oneshot_done = (int) get_site_option( 'bb_draft_oneshot_done', 0 );
+		$total_rows   = 0;
+		$oversized    = 0;
+		$last_id      = 0;
+		$partial      = false;
+
+		do {
+			$batch   = bb_draft_get_rows_batch( $last_id, 500, false );
+			$last_id = $batch['last_id'];
+
+			// Reporting a partial count as if it were the total is its own
+			// small harm: an operator sizing the migration would read
+			// "Draft rows: 0" off a failed query (BLOCKER-2).
+			if ( ! empty( $batch['failed'] ) || ! empty( $batch['declined'] ) ) {
+				WP_CLI::warning(
+					! empty( $batch['declined'] )
+						? 'Draft row scan declined: a bp_get_user_meta_key filter this code cannot invert is active, so stored keys cannot be matched to drafts. The counts below are PARTIAL.'
+						: 'Draft row scan could not complete: a query failed. The counts below are PARTIAL.'
+				);
+
+				$partial = true;
+				break;
+			}
+
+			foreach ( $batch['rows'] as $row ) {
+				++$total_rows;
+				if ( (int) $row['bytes'] > bb_draft_max_size() ) {
+					++$oversized;
+				}
+			}
+		} while ( $batch['has_more'] );
+
+		WP_CLI::log( 'One-shot complete: ' . ( $oneshot_done ? 'yes' : 'no' ) );
+		WP_CLI::log( 'Draft rows: ' . $total_rows );
+		WP_CLI::log( 'Oversized rows among them: ' . $oversized );
+
+		// A script reading these counts must not take a partial scan for the total.
+		if ( $partial ) {
+			WP_CLI::error( 'The draft counts above are partial.' );
+		}
+
+		return;
+	}
+
+	$result = bb_drafts_run_cleanup_passes();
+
+	foreach ( $result['messages'] as $message ) {
+		if ( 'warning' === $message[0] ) {
+			WP_CLI::warning( $message[1] );
+		} else {
+			WP_CLI::log( $message[1] );
+		}
+	}
+
+	if ( ! empty( $result['incomplete'] ) ) {
+		WP_CLI::error( 'Draft cleanup did not finish: ' . implode( ', ', $result['incomplete'] ) . '. Re-run once the cause reported above is resolved.' );
+	}
+
+	WP_CLI::success( 'Draft cleanup complete.' );
+}
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	WP_CLI::add_command( 'bb drafts cleanup', 'bb_drafts_cli_cleanup_command' );
 }

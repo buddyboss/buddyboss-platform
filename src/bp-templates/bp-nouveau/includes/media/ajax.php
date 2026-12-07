@@ -1166,6 +1166,9 @@ function bp_nouveau_ajax_media_get_activity() {
  * Delete attachment with its files
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Keeps a file that is published or still used by another draft, and returns success
+ *                              without deleting it. The composer may send its draft key (`bb_draft_key`), so a file
+ *                              only its own draft uses is deleted at once.
  */
 function bp_nouveau_ajax_media_delete_attachment() {
 	$response = array(
@@ -1179,8 +1182,9 @@ function bp_nouveau_ajax_media_delete_attachment() {
 		wp_send_json_error( $response );
 	}
 
-	// Use default nonce.
-	$nonce = bb_filter_input_string( INPUT_POST, '_wpnonce' );
+	// Use default nonce. Read from $_POST (same value as the raw request body)
+	// so the handler can be driven in-process by the test suite.
+	$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
 	$check = 'bp_nouveau_media';
 
 	// Nonce check!
@@ -1188,7 +1192,7 @@ function bp_nouveau_ajax_media_delete_attachment() {
 		wp_send_json_error( $response );
 	}
 
-	$id = filter_input( INPUT_POST, 'id', FILTER_VALIDATE_INT );
+	$id = isset( $_POST['id'] ) && is_scalar( $_POST['id'] ) ? filter_var( wp_unslash( $_POST['id'] ), FILTER_VALIDATE_INT ) : false;
 
 	if ( empty( $id ) ) {
 		$response['feedback'] = sprintf(
@@ -1218,6 +1222,21 @@ function bp_nouveau_ajax_media_delete_attachment() {
 		);
 
 		wp_send_json_error( $response );
+	}
+
+	// The composer names the draft it is editing. Only the owner's own draft
+	// is set aside: a file only that draft lists is deleted now, while one
+	// another draft or published content still uses is kept.
+	$draft_key = '';
+
+	if ( isset( $_POST['bb_draft_key'] ) && is_string( $_POST['bb_draft_key'] ) && bp_loggedin_user_id() === (int) $attachment->post_author ) {
+		$draft_key = sanitize_text_field( wp_unslash( $_POST['bb_draft_key'] ) );
+	}
+
+	// A file already posted elsewhere (another tab, another device) is kept;
+	// the composer has already dropped it from its own list.
+	if ( bb_draft_attachment_is_in_use( $id, (int) $attachment->post_author, $draft_key ) ) {
+		wp_send_json_success();
 	}
 
 	// delete attachment with its meta.

@@ -464,6 +464,12 @@
 			display: block;
 		}
 
+		// The draft notices belong to the composer, not its privacy screen.
+		.bb-draft-save-feedback,
+		.bb-draft-retention-note {
+			display: none;
+		}
+
 		&:not(.focus-in--group) .bb-rl-privacy-status-form-footer {
 			visibility: hidden;
 			height: 0;

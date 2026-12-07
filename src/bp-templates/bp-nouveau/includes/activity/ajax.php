@@ -835,6 +835,8 @@ function bp_nouveau_ajax_get_activity_objects() {
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.8.1 Turned-off commenting no longer blocks editing the activity.
+ * @since BuddyBoss [BBVERSION] Removes the published draft through bb_draft_dispose(), which honours the filtered meta key and releases the draft marks of its files.
+ * @since BuddyBoss [BBVERSION] Removes the draft under the member's draft lock and records its revisions, so an autosave still in flight cannot store the posted text again.
  *
  * @return string JSON reply.
  */
@@ -1267,12 +1269,27 @@ function bp_nouveau_ajax_post_update() {
 		);
 	}
 
+	// Under the member's draft lock, like a draft save: an autosave that is
+	// still running finishes its write first, and the check below then sees it.
+	$draft_locked = bb_draft_lock_user_drafts( bp_loggedin_user_id() );
+
 	// Delete draft activity - only the composer's own draft, and only a version it showed.
 	$draft_activity_meta_key = bb_draft_activity_publish_key( $draft_activity_meta_key, bp_loggedin_user_id() );
 
+	// The shared disposal path, as a discard uses: it removes the row under the
+	// filtered meta key the writers use, refreshes the size memo, and releases
+	// the draft marks of the draft's files except those another stored draft
+	// still references. A raw delete_user_meta() missed a filtered key, so the
+	// posted draft came back, and left the published files marked as drafts.
 	if ( '' !== $draft_activity_meta_key ) {
-		delete_user_meta( bp_loggedin_user_id(), $draft_activity_meta_key );
+		bb_draft_dispose( bp_loggedin_user_id(), $draft_activity_meta_key );
+
+		// An autosave the composer sent just before publishing, and that
+		// reaches the server after this, must not store the posted text again.
+		bb_draft_record_published_revisions( bp_loggedin_user_id(), $draft_activity_meta_key, (array) bb_draft_request_base() );
 	}
+
+	bb_draft_unlock_user_drafts( bp_loggedin_user_id(), $draft_locked );
 
 	$activity_args = array(
 		'include'     => $activity_id,
@@ -1340,6 +1357,8 @@ function bp_nouveau_ajax_post_update() {
  * @since BuddyBoss 3.6.1 Only flags or deletes the user's own unsaved draft attachments.
  * @since BuddyBoss 3.7.1 Added the size caps, the key validation and
  *                              the `evicted_draft_keys` response field.
+ * @since BuddyBoss [BBVERSION] Checks the revision and writes under the member's draft lock, reading the stored draft from the
+ *                              database, and drops a save whose revision a publish has already taken over.
  */
 function bb_nouveau_ajax_post_draft_activity() {
 	if ( ! is_user_logged_in() || empty( $_POST['_wpnonce_post_draft'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce_post_draft'] ) ), 'post_draft_activity' ) ) {
@@ -1416,6 +1435,13 @@ function bb_nouveau_ajax_post_draft_activity() {
 			);
 		}
 
+		// Hold the member's draft lock from the revision check below to the
+		// write, so an autosave still in flight and the page-close save cannot
+		// both pass the check and leave the older text stored. Every refusal
+		// below dies through wp_send_json_error(); the lock is then released
+		// at shutdown.
+		$draft_locked = bb_draft_lock_user_drafts( $draft_user_id );
+
 		if ( isset( $draft_activity['post_action'] ) && 'update' === $draft_activity['post_action'] ) {
 
 			// Protect the member's uploads BEFORE any cap can refuse this draft.
@@ -1435,8 +1461,28 @@ function bb_nouveau_ajax_post_draft_activity() {
 			// lazy fetch that had not landed, a handed-back copy older than a
 			// save from another device, a second tab behind the first. The
 			// uploads above stay protected; the stored draft is returned so the
-			// browser can keep it (bb_draft_base_matches()).
-			$stored_draft_entry = bp_get_user_meta( $draft_user_id, $draft_activity['data_key'], true );
+			// browser can keep it (bb_draft_base_matches()). Read from the
+			// database, not the request's cached copy, so a save that finished
+			// while this request waited for the lock is seen.
+			$stored_draft_entry = bb_draft_fresh_value( $draft_user_id, $draft_activity['data_key'], true ) ?? '';
+
+			// The composer published this text while this save was on its
+			// way: the publish disposed of the draft and recorded this
+			// revision. Storing it now would offer the posted text back as a
+			// draft, so the save is dropped as if it were a discard.
+			if ( empty( $stored_draft_entry ) && bb_draft_revision_was_published( $draft_user_id, $draft_activity['data_key'], ( isset( $draft_activity['_draft_rev'] ) ? (string) $draft_activity['_draft_rev'] : '' ) ) ) {
+				bb_draft_unlock_user_drafts( $draft_user_id, $draft_locked );
+
+				$draft_activity['data'] = false;
+
+				wp_send_json_success(
+					array(
+						'draft_activity'     => $draft_activity,
+						'evicted_draft_keys' => array(),
+						'evicted_drafts'     => bb_draft_handback( $draft_user_id ),
+					)
+				);
+			}
 
 			if ( ! bb_draft_base_matches( $stored_draft_entry, bb_draft_request_base() ) ) {
 				/**
@@ -1884,8 +1930,9 @@ function bb_nouveau_ajax_post_draft_activity() {
 		} else {
 			// Dispose strictly from the STORED draft - the client payload's
 			// attachment lists are never used for deletion, so a crafted request
-			// cannot delete attachments the draft never referenced.
-			$stored_draft = bp_get_user_meta( $draft_user_id, $draft_activity['data_key'], true );
+			// cannot delete attachments the draft never referenced. Read fresh
+			// for the same reason as the save branch.
+			$stored_draft = bb_draft_fresh_value( $draft_user_id, $draft_activity['data_key'], true ) ?? '';
 
 			// A discard only removes the version the composer showed. A composer
 			// that never loaded the stored draft (a failed fetch, a stale tab)
@@ -1956,6 +2003,8 @@ function bb_nouveau_ajax_post_draft_activity() {
 
 			$draft_activity['data'] = false;
 		}
+
+		bb_draft_unlock_user_drafts( $draft_user_id, $draft_locked );
 	}
 
 	wp_send_json_success(
@@ -1978,6 +2027,7 @@ function bb_nouveau_ajax_post_draft_activity() {
  * rights must still be able to read their own stored draft.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Leaves out attachments that have since been published, and answers an optional check_attachments list.
  */
 function bb_nouveau_ajax_get_draft_activity() {
 	if ( ! is_user_logged_in() || empty( $_POST['_wpnonce_post_draft'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce_post_draft'] ) ), 'post_draft_activity' ) ) {
@@ -2025,13 +2075,34 @@ function bb_nouveau_ajax_get_draft_activity() {
 		}
 	}
 
-	wp_send_json_success(
-		array(
-			'draft_activity' => ( ! empty( $draft_activity ) && is_array( $draft_activity ) ) ? $draft_activity : false,
-			// Evictions whose hand-back never reached this browser.
-			'evicted_drafts' => $owed,
-		)
+	// Files posted since the draft was saved (another tab or device) are not
+	// offered back as unsent uploads; the stored row is unchanged.
+	$entries = (array) $owed;
+
+	if ( ! empty( $draft_activity ) && is_array( $draft_activity ) ) {
+		$entries["\0draft"] = $draft_activity;
+	}
+
+	$entries = bb_draft_drop_published_attachments( $entries );
+
+	if ( isset( $entries["\0draft"] ) ) {
+		$draft_activity = $entries["\0draft"];
+		unset( $entries["\0draft"] );
+	}
+
+	$response = array(
+		'draft_activity' => ( ! empty( $draft_activity ) && is_array( $draft_activity ) ) ? $draft_activity : false,
+		// Evictions whose hand-back never reached this browser.
+		'evicted_drafts' => $entries,
 	);
+
+	// A draft the browser restored from its own copy lists files the server
+	// has not filtered: tell it which of them to drop.
+	if ( isset( $_POST['check_attachments'] ) ) {
+		$response['drop_attachment_ids'] = bb_draft_attachments_to_drop( sanitize_text_field( wp_unslash( $_POST['check_attachments'] ) ), $user_id );
+	}
+
+	wp_send_json_success( $response );
 }
 
 /**

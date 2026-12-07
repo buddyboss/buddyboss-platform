@@ -1730,6 +1730,43 @@ function bb_forums_trim_draft_row( $draft_row, $protect_key, $user_id, $max_byte
 }
 
 /**
+ * The forum draft key a successful topic publish may clear.
+ *
+ * The topic form sends the key it was drafting under. A form with a forum
+ * picker drafts under `draft_topic` (or the forum it opened with), while the
+ * publish handler only knew the forum the topic was posted to, so the posted
+ * text stayed stored and the form offered it again. The posted key is used
+ * when it is a topic draft key; anything else clears nothing. A request
+ * without the key (an older cached script, or a request not sent by the
+ * form) keeps the previous behaviour and clears `$fallback_key`.
+ *
+ * Whether the stored version may be cleared is still decided by
+ * {@see bb_forums_delete_published_draft_key()}, against the revision the
+ * form showed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $fallback_key Key derived from the forum the topic was posted to.
+ * @return string Inner draft key to clear, or '' to clear nothing.
+ */
+function bb_forums_topic_publish_draft_key( $fallback_key ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside the nonce-checked topic handler.
+	if ( ! isset( $_POST['bb_draft_key'] ) || ! is_string( $_POST['bb_draft_key'] ) ) {
+		return $fallback_key;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside the nonce-checked topic handler.
+	$data_key = sanitize_text_field( wp_unslash( $_POST['bb_draft_key'] ) );
+	$context  = bb_draft_topic_reply_key_context( $data_key );
+
+	if ( empty( $context ) || 'topic' !== $context['object'] ) {
+		return '';
+	}
+
+	return $data_key;
+}
+
+/**
  * Remove one published inner draft from the aggregated forum draft row.
  *
  * The topic/reply publish handlers used to read the whole aggregate row once,
@@ -1747,19 +1784,52 @@ function bb_forums_trim_draft_row( $draft_row, $protect_key, $user_id, $max_byte
  * This gives the publish path the save handler's three steps: drop the cache,
  * re-read, and remove only the one key - so a concurrent sibling survives.
  *
+ * The published entry's files lose their draft marks, like a discard, except
+ * those a remaining entry or another stored draft still references.
+ *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Releases the draft marks of the published draft's files.
+ * @since BuddyBoss [BBVERSION] Runs under the member's draft lock and records the published revisions, so an autosave
+ *                              still in flight cannot store the posted text again.
  *
  * @param int    $user_id        Owning user ID.
  * @param string $draft_data_key Inner draft key just published.
  * @return void
  */
 function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
-	$user_id      = (int) $user_id;
-	$usermeta_key = 'bb_user_topic_reply_draft';
+	$user_id = (int) $user_id;
 
 	if ( $user_id <= 0 ) {
 		return;
 	}
+
+	// Under the member's draft lock, like a draft save: the read-modify-write
+	// below must not interleave with a save writing the same row, and an
+	// autosave still running finishes first, so its revision is seen here.
+	$draft_locked = bb_draft_lock_user_drafts( $user_id );
+
+	bb_forums_delete_published_draft_key_locked( $user_id, $draft_data_key );
+
+	// An autosave the form sent just before publishing, and that reaches the
+	// server after this, must not store the posted text again.
+	if ( null !== bb_draft_request_base() ) {
+		bb_draft_record_published_revisions( $user_id, $draft_data_key, bb_draft_request_base() );
+	}
+
+	bb_draft_unlock_user_drafts( $user_id, $draft_locked );
+}
+
+/**
+ * Remove one published inner draft; the caller holds the member's draft lock.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $user_id        Owning user ID.
+ * @param string $draft_data_key Inner draft key just published.
+ * @return void
+ */
+function bb_forums_delete_published_draft_key_locked( $user_id, $draft_data_key ) {
+	$usermeta_key = 'bb_user_topic_reply_draft';
 
 	// Re-read on a fresh cache so a sibling another request wrote inside the
 	// publish window is not overwritten with this request's stale copy (M2).
@@ -1782,6 +1852,9 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 		return;
 	}
 
+	$published_entry = array();
+	$retain_ids      = array();
+
 	if ( isset( $existing_draft[ $draft_data_key ] ) ) {
 		// Clear it only when the form was showing this version. A draft the
 		// form never loaded, or a newer one another tab saved, stays stored. A
@@ -1790,7 +1863,13 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 			return;
 		}
 
+		$published_entry = $existing_draft[ $draft_data_key ];
 		unset( $existing_draft[ $draft_data_key ] );
+
+		// Read before the write, release after it, as every draft removal does.
+		if ( bb_draft_collect_attachment_ids( $published_entry ) ) {
+			$retain_ids = bb_draft_collect_other_row_referenced_ids( $user_id, $usermeta_key );
+		}
 	}
 
 	// An emptied aggregate row is deleted, never written back as array() - a
@@ -1810,4 +1889,10 @@ function bb_forums_delete_published_draft_key( $user_id, $draft_data_key ) {
 	// draft mutator - both the delete and the update above change the member's
 	// total usermeta bytes, so a memo primed earlier in the request goes stale.
 	bb_draft_flush_user_meta_sizes( $user_id );
+
+	// The published entry's files are now part of the post; drop their draft
+	// marks, keeping any a remaining entry or another draft row references.
+	if ( ! empty( $published_entry ) ) {
+		bb_draft_unstamp_attachments( $published_entry, $user_id, $existing_draft, $retain_ids );
+	}
 }

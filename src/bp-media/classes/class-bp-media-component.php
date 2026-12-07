@@ -232,6 +232,8 @@ class BP_Media_Component extends BP_Component {
 		}
 
 		add_action( 'bp_media_delete_orphaned_attachments_hook', 'bp_media_delete_orphaned_attachments' );
+		// Follow-up run when one run's time budget ran out (bb_delete_orphaned_uploads()).
+		add_action( 'bb_media_delete_orphaned_attachments_continue', 'bp_media_delete_orphaned_attachments' );
 
 		parent::setup_actions();
 	}
