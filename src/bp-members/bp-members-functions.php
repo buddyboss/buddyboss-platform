@@ -4142,8 +4142,11 @@ function bp_member_switching_get_auth_cookie() {
  * @since BuddyBoss 1.0.0
  * @since BuddyBoss [BBVERSION] Stores a keyed hash of the original user's session token
  *                              (`switched_from_session_hash`) instead of the plain token. A chained
- *                              switch keeps pointing at the original user and ends the intermediate
- *                              switched session. The session filter is added only when switching to
+ *                              switch, from a session that was itself created by switching from the
+ *                              user in the switching cookies, keeps pointing at that original user
+ *                              and ends the intermediate switched session. Any other session is never
+ *                              ended here; the switch starts a new list from the current user. The
+ *                              session filter is added only when switching to
  *                              a user and is removed right after the new session is created.
  *
  * @param  int  $user_id The ID of the user to switch to.
@@ -4170,21 +4173,26 @@ function bp_member_switch_to( $user_id, $remember = false, $set_old_user = true 
 		// Switching to another user.
 		$new_token     = '';
 		$original_user = ! empty( $auth_cookie ) ? BP_Core_Members_Switching::get_old_user() : false;
+		$old_session   = $original_user ? bb_member_switching_get_current_session() : null;
 
 		if (
 			$original_user &&
 			(int) $original_user->ID !== (int) $old_user_id &&
 			! empty( $cookie_parts['token'] ) &&
-			BP_Core_Members_Switching::authenticate_old_user( $original_user )
+			BP_Core_Members_Switching::authenticate_old_user( $original_user ) &&
+			isset( $old_session['switched_from_id'] ) &&
+			(int) $old_session['switched_from_id'] === (int) $original_user->ID
 		) {
-			// Chained switch: the switching cookies keep pointing at the original user, and the
-			// intermediate switched session is ended so it does not outlive the switch.
+			// Chained switch: the current session was created by switching from the original user.
+			// The switching cookies keep pointing at the original user, and the intermediate
+			// switched session is ended so it does not outlive the switch.
 			$switched_from_id    = (int) $original_user->ID;
 			$switched_from_token = $cookie_parts['token'];
 			$intermediate_token  = $old_token;
 		} else {
 			if ( ! empty( $auth_cookie ) ) {
-				// Switching cookies left over from a switch that has ended: start a new list.
+				// Switching cookies left over from a switch that has ended, or a current session
+				// that was not created by switching from the cookies' user: start a new list.
 				unset( $_COOKIE[ BP_MEMBER_SWITCHING_COOKIE ], $_COOKIE[ BP_MEMBER_SWITCHING_SECURE_COOKIE ] );
 			}
 

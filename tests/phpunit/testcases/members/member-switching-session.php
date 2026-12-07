@@ -32,6 +32,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 */
 	protected $request_method = null;
 
+	/**
+	 * User IDs and schemes of the auth cookies generated during the test.
+	 *
+	 * @var array[]
+	 */
+	protected $generated_cookies = array();
+
 	public function set_up() {
 		parent::set_up();
 
@@ -71,6 +78,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		remove_action( 'set_logged_in_cookie', array( $this, 'capture_logged_in_cookie' ), 10 );
 		remove_filter( 'wp_redirect', array( $this, 'throw_on_redirect' ), 1 );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
 
 		parent::tear_down();
 	}
@@ -85,6 +93,20 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 			'user_id'    => $user_id,
 			'token'      => $token,
 		);
+	}
+
+	/**
+	 * Record every auth cookie generated, including the switching cookies, which are never sent
+	 * in tests (`send_auth_cookies` is false).
+	 */
+	public function capture_generated_cookie( $cookie, $user_id, $expiration, $scheme, $token ) {
+		$this->generated_cookies[] = array(
+			'user_id' => (int) $user_id,
+			'scheme'  => $scheme,
+			'token'   => $token,
+		);
+
+		return $cookie;
 	}
 
 	/**
@@ -326,7 +348,29 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$admin_token = $this->login( $admin );
 		$token1      = $this->switch_to( $member1, $admin, $admin_token );
-		$token2      = $this->switch_to( $member2, $admin, $admin_token );
+
+		// Second switch without the helper, so the switching cookies the code leaves are checked.
+		$switching_cookies = array();
+		foreach ( array( BP_MEMBER_SWITCHING_COOKIE, BP_MEMBER_SWITCHING_SECURE_COOKIE, BP_MEMBER_SWITCHING_OLDUSER_COOKIE ) as $name ) {
+			$switching_cookies[ $name ] = isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null;
+		}
+
+		$this->generated_cookies = array();
+		$this->last_login        = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member2 ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		foreach ( $switching_cookies as $name => $value ) {
+			$this->assertSame( $value, isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null, "{$name} still points at the original user." );
+		}
+		foreach ( $this->generated_cookies as $generated ) {
+			$this->assertSame( $member2, $generated['user_id'], 'No switching cookie is generated for the intermediate or original user.' );
+		}
+		$this->assertNotEmpty( $this->generated_cookies );
+
+		$token2                      = $this->last_login['token'];
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
 
 		$this->assertFalse( $this->session_exists( $member1, $token1 ), 'The intermediate switched session is ended.' );
 
@@ -344,6 +388,79 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertStringContainsString( 'switched_back=true', $result );
 		$this->assertSame( $admin, get_current_user_id() );
 		$this->assertFalse( $this->session_exists( $member2, $token2 ) );
+	}
+
+	/**
+	 * Switching cookies left over from an ended switch: a new list starts from the current user.
+	 */
+	public function test_switch_with_stale_switching_cookies_starts_new_list() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$gone   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$gone_token = WP_Session_Tokens::get_instance( $gone )->create( time() + DAY_IN_SECONDS );
+		$this->set_switching_cookies( $gone, $gone_token );
+		WP_Session_Tokens::get_instance( $gone )->destroy( $gone_token );
+
+		$admin_token = $this->login( $admin );
+
+		$this->generated_cookies = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		// The stale list is dropped from the request, so the new one starts with the current user.
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
+
+		$original = wp_list_filter( $this->generated_cookies, array( 'user_id' => $admin ) );
+		$this->assertNotEmpty( $original, 'Switching cookies are generated for the current user.' );
+		foreach ( $original as $generated ) {
+			$this->assertSame( $admin_token, $generated['token'] );
+		}
+		$this->assertEmpty( wp_list_filter( $this->generated_cookies, array( 'user_id' => $gone ) ) );
+
+		$this->assertTrue( $this->session_exists( $admin, $admin_token ), 'The current user\'s session is kept.' );
+
+		$session = $this->session( $member, $this->last_login['token'] );
+		$this->assertSame( $admin, $session['switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['switched_from_session_hash'] );
+
+		// Like a browser: the new switching cookies point at the current user, who switches back.
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
+		$this->set_switching_cookies( $admin, $admin_token );
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringContainsString( 'switched_back=true', $result );
+		$this->assertSame( $admin, get_current_user_id() );
+	}
+
+	/**
+	 * A normal session in a browser that still holds another admin's valid switching cookies is not
+	 * treated as an intermediate switched session.
+	 */
+	public function test_switch_from_normal_session_with_foreign_switching_cookies_keeps_it() {
+		$admin1 = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$admin2 = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin1_token = WP_Session_Tokens::get_instance( $admin1 )->create( time() + DAY_IN_SECONDS );
+		$this->set_switching_cookies( $admin1, $admin1_token );
+
+		$admin2_token = $this->login( $admin2 );
+		$this->assertSame( $admin1, BP_Core_Members_Switching::get_old_user()->ID, 'The foreign switching cookies are valid.' );
+
+		$this->last_login = array();
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member ) );
+
+		$this->assertTrue( $this->session_exists( $admin2, $admin2_token ), 'The normal session is not ended.' );
+		$this->assertTrue( $this->session_exists( $admin1, $admin1_token ) );
+
+		$session = $this->session( $member, $this->last_login['token'] );
+		$this->assertSame( $admin2, $session['switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin2_token ), $session['switched_from_session_hash'] );
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
 	}
 
 	/**
