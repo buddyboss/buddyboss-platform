@@ -912,6 +912,7 @@ function bb_post_new_comment_reply_notification_helper( $comment_ID, $comment ) 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
+ * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bb_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {
@@ -934,8 +935,8 @@ function bb_core_read_blog_comment_notification() {
 		$comment_id = (int) $_GET['cid'];
 	}
 
-	// Mark individual notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$updated = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,

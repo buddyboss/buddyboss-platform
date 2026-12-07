@@ -73,7 +73,7 @@ function bp_activity_format_notifications( $action, $item_id, $secondary_item_id
 				$text   = sprintf( __( 'You have %1$d new replies', 'buddyboss' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
-				$link = add_query_arg( 'rid', (int) $id, bp_activity_get_permalink( $activity_id ) );
+				$link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $id, bp_activity_get_permalink( $activity_id ) ), (int) $id );
 				$text = sprintf( __( '%1$s commented on one of your updates', 'buddyboss' ), $user_fullname );
 			}
 			break;
@@ -88,7 +88,7 @@ function bp_activity_format_notifications( $action, $item_id, $secondary_item_id
 				$text   = sprintf( __( 'You have %1$d new comment replies', 'buddyboss' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
-				$link = add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_id ) );
+				$link = bb_notification_add_read_token( add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_id ) ), (int) $id );
 				$text = sprintf( __( '%1$s replied to one of your activity comments', 'buddyboss' ), $user_fullname );
 			}
 			break;
@@ -391,6 +391,7 @@ add_action( 'bp_activity_clear_new_mentions', 'bp_activity_remove_screen_notific
  *
  * @since BuddyPress 2.0.0
  * @since BuddyPress 3.2.0 Marks replies to parent update and replies to an activity comment as read.
+ * @since BuddyBoss [BBVERSION] Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token.
  *
  * @param BP_Activity_Activity $activity Activity object.
  */
@@ -414,8 +415,8 @@ function bp_activity_remove_screen_notifications_single_activity_permalink( $act
 		$comment_id = (int) $_GET['crid'];
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -436,9 +437,14 @@ add_action( 'bp_activity_screen_single_activity_permalink', 'bp_activity_remove_
  * here. See {@link bp_activity_format_notifications()} for more info.
  *
  * @since BuddyPress 2.6.0
+ * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bp_activity_remove_screen_notifications_for_non_mentions() {
 	if ( false === is_singular() || false === is_user_logged_in() || empty( $_GET['nid'] ) ) {
+		return;
+	}
+
+	if ( ! bb_notification_verify_read_token( (int) $_GET['nid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the read token is the check.
 		return;
 	}
 
@@ -559,6 +565,7 @@ add_action( 'bp_blogs_comment_sync_activity_comment', 'bp_activity_add_notificat
  * Mark notifications as read when a user visits an single post.
  *
  * @since BuddyBoss 1.5.4
+ * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bp_activity_remove_screen_notifications_single_post() {
 
@@ -585,8 +592,8 @@ function bp_activity_remove_screen_notifications_single_post() {
 		$comment_id = (int) $comment_reply_id;
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$updated = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,

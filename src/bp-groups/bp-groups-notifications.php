@@ -496,7 +496,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			if ( (int) $total_items > 1 ) {
 				$text              = sprintf( __( '%1$d new membership requests for the group "%2$s"', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = $group_link . 'admin/membership-requests/?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -549,7 +549,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			} else {
 				$user_fullname     = bp_core_get_user_displayname( $requesting_user_id );
 				$text              = sprintf( __( '%1$s requests membership for the group: %2$s', 'buddyboss' ), $user_fullname, $group->name );
-				$notification_link = $group_link . 'admin/membership-requests/?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -613,7 +613,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			if ( (int) $total_items > 1 ) {
 				$text              = sprintf( __( '%d accepted group membership requests', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+				$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -659,7 +659,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			} else {
 				$text              = sprintf( __( 'Membership for group "%s" accepted', 'buddyboss' ), $group->name );
 				$filter            = 'bp_groups_single_membership_request_accepted_notification';
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -716,7 +716,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			if ( (int) $total_items > 1 ) {
 				$text              = sprintf( __( '%d rejected group membership requests', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+				$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -761,7 +761,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 				}
 			} else {
 				$text              = sprintf( __( 'Membership for group "%s" rejected', 'buddyboss' ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -818,7 +818,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			if ( (int) $total_items > 1 ) {
 				$text              = sprintf( __( 'You were promoted to the role of %1$s in %2$d groups', 'buddyboss' ), strtolower( get_group_role_label( $group_id, 'organizer_singular_label_name' ) ), (int) $total_items );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+				$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -858,7 +858,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 				}
 			} else {
 				$text              = sprintf( __( 'You were promoted to the role of %1$s in the group "%2$s"', 'buddyboss' ), strtolower( get_group_role_label( $group_id, 'organizer_singular_label_name' ) ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -913,7 +913,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			if ( (int) $total_items > 1 ) {
 				$text              = sprintf( __( 'You were promoted to a %1$s in %2$d groups', 'buddyboss' ), strtolower( get_group_role_label( $group_id, 'moderator_singular_label_name' ) ), (int) $total_items );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+				$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -953,7 +953,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 				}
 			} else {
 				$text              = sprintf( __( 'You were promoted to a %1$s in the group "%2$s"', 'buddyboss' ), strtolower( get_group_role_label( $group_id, 'moderator_singular_label_name' ) ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -1004,7 +1004,7 @@ function groups_format_notifications( $action, $item_id, $secondary_item_id, $to
 			$group_link = bp_get_group_permalink( $group );
 			$amount     = 'single';
 
-			$notification_link = bp_loggedin_user_domain() . bp_get_groups_slug() . '/invites/?n=1';
+			$notification_link = bb_notification_add_read_token( bp_loggedin_user_domain() . bp_get_groups_slug() . '/invites/?n=1', 'groups_n' );
 
 			if ( (int) $total_items > 1 ) {
 				$text   = sprintf( __( 'You have %d new group invitations', 'buddyboss' ), (int) $total_items );
@@ -1228,11 +1228,12 @@ add_action( 'groups_membership_rejected', 'bp_groups_accept_request_mark_notific
  * Mark notifications read when a member views their group memberships.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token.
  */
 function bp_groups_screen_my_groups_mark_notifications() {
 
 	// Delete group request notifications for the user.
-	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) ) {
+	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bb_notification_verify_read_token( 'groups_n' ) ) {
 
 		// Get the necessary ID's.
 		$group_id = buddypress()->groups->id;
@@ -1556,9 +1557,10 @@ function bb_groups_notification_groups_updated( $group_id = 0 ) {
  * Mark group detail update notifications as read when a member views their group.
  *
  * @since BuddyBoss 1.9.3
+ * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token.
  */
 function bb_groups_group_details_update_mark_notifications() {
-	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() ) {
+	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) {
 
 		// Get the necessary ID's.
 		$group_id = bp_get_current_group_id();

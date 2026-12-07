@@ -12726,3 +12726,96 @@ function bb_get_url_preview_user_agent() {
 	 */
 	return apply_filters( 'bb_url_preview_user_agent', $user_agent );
 }
+
+/**
+ * Query argument that carries the notification read token.
+ *
+ * Notification links mark a notification read when they are opened (`?cid=`, `?rid=`,
+ * `?crid=`, `?nid=`, `?n=`, `?new`). The token is sent beside those arguments so that a
+ * link planted on another page cannot mark a member's notifications read. It has its own
+ * key so it never collides with the `_wpnonce` that activity delete and spam links already
+ * carry next to `?cid=`.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string Query argument name.
+ */
+function bb_notification_read_token_key() {
+	return 'bb_rt';
+}
+
+/**
+ * Create the read token for a notification link.
+ *
+ * The token is an HMAC of the scope and the recipient's user ID. It does not expire and
+ * does not depend on the session, so the same link works when it is rendered by cron, by
+ * another member's request (web push) or from a cached copy, and it only verifies for the
+ * member the notification belongs to. Creating it runs no database query.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|string $scope   Notification ID for links that name one notification, or a
+ *                            fixed name (such as 'groups_n') for links that mark a type read.
+ * @param int        $user_id Recipient user ID. Default: the logged-in user.
+ *
+ * @return string Token, or an empty string when there is no user.
+ */
+function bb_notification_read_token( $scope, $user_id = 0 ) {
+	$user_id = ! empty( $user_id ) ? (int) $user_id : (int) bp_loggedin_user_id();
+
+	if ( empty( $user_id ) || '' === (string) $scope ) {
+		return '';
+	}
+
+	return substr( wp_hash( 'bb_notification_read|' . $scope . '|' . $user_id, 'nonce' ), -12 );
+}
+
+/**
+ * Add the read token to a notification link.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string     $url     Notification link that carries a mark-read argument.
+ * @param int|string $scope   Notification ID, or a fixed name for links that mark a type read.
+ * @param int        $user_id Recipient user ID. Default: the logged-in user.
+ *
+ * @return string Link with the token added, or the link unchanged when no token can be made.
+ */
+function bb_notification_add_read_token( $url, $scope, $user_id = 0 ) {
+	$token = bb_notification_read_token( $scope, $user_id );
+
+	if ( empty( $url ) || '' === $token ) {
+		return $url;
+	}
+
+	return add_query_arg( bb_notification_read_token_key(), $token, $url );
+}
+
+/**
+ * Check the read token sent with the current request.
+ *
+ * Mark-read handlers call this before they change anything. When it returns false the
+ * handler skips the write only; the page still loads.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|string $scope Notification ID, or the fixed name the link was created with.
+ *
+ * @return bool True when the request carries a valid token for the logged-in user.
+ */
+function bb_notification_verify_read_token( $scope ) {
+	$key = bb_notification_read_token_key();
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- this is the token check.
+	if ( empty( $_GET[ $key ] ) || ! is_string( $_GET[ $key ] ) ) {
+		return false;
+	}
+
+	$expected = bb_notification_read_token( $scope );
+	if ( '' === $expected ) {
+		return false;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- this is the token check.
+	return hash_equals( $expected, sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) );
+}

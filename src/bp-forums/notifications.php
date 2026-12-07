@@ -783,6 +783,7 @@ function bb_forums_add_notification_metas( $notification ) {
  * Mark notifications as read when a user visits an particular discussion/reply.
  *
  * @since BuddyBoss 2.3.0
+ * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bb_forums_remove_screen_notifications() {
 	$reply_id = filter_input( INPUT_GET, 'rid', FILTER_VALIDATE_INT );
@@ -798,8 +799,8 @@ function bb_forums_remove_screen_notifications() {
 
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$success = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,

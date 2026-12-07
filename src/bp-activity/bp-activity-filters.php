@@ -2354,7 +2354,7 @@ function bp_activity_new_at_mention_permalink( $link, $item_id, $secondary_item_
 
 		if ( ! empty( $notification ) ) {
 			$id   = current( $notification )->id;
-			$link = add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_obj->id ) );
+			$link = bb_notification_add_read_token( add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_obj->id ) ), (int) $id );
 		}
 	}
 

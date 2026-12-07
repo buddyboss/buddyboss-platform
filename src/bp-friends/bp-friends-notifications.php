@@ -50,7 +50,7 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
 			break;
 
 		case 'friendship_request':
-			$link = bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new';
+			$link = bb_notification_add_read_token( bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new', 'friends_new' );
 
 			$action = 'request';
 
@@ -150,9 +150,10 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
  * Clear friend-related notifications when ?new=1
  *
  * @since BuddyPress 1.2.0
+ * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
  */
 function friends_clear_friend_notifications() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) {
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_accepted' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_request_accepted' );
 	}
@@ -163,9 +164,10 @@ add_action( 'bp_activity_screen_my_activity', 'friends_clear_friend_notification
  * Delete any friendship request notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
  */
 function bp_friends_mark_friendship_request_notifications_by_type() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) {
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_request' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_new_request' );
 	}
