@@ -161,7 +161,7 @@ bb_compat_import_constants();
  * arrives here while plugins load. For such a request, the URL path of the renamed file when it
  * exists; '' otherwise (including for any request that is not an old Platform path).
  *
- * @param string  Request URI (path and query).
+ * @param string $uri Request URI (path and query).
  * @return string Redirect target, or ''.
  */
 function bb_compat_old_path_target( $uri ) {
