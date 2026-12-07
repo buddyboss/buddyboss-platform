@@ -295,7 +295,9 @@ module.exports = function (grunt) {
 						dest: BUILD_DIR,
 						dot: true,
 						expand: true,
-						src: ['**', '!**/.{svn,git}/**', '!**/readylaunch/css/sass/**'].concat( BP_EXCLUDED_MISC )
+						// includes/Library: git-ignored wrappers of the removed zipstream-php and php-ffmpeg
+						// libraries, left behind by `composer scoper` runs from before PROD-11021.
+						src: ['**', '!**/.{svn,git}/**', '!**/readylaunch/css/sass/**', '!includes/Library/**'].concat( BP_EXCLUDED_MISC )
 					},
 					{
 						dest: BUILD_DIR,
