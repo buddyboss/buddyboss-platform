@@ -853,6 +853,7 @@ add_action( bp_core_admin_hook(), 'bp_media_import_admin_menu' );
  * Import Media menu page
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] The Run / Re-Run Migration form carries a nonce that is checked before the import is reset.
  */
 function bp_media_import_submenu_page() {
 	global $wpdb;
@@ -868,7 +869,9 @@ function bp_media_import_submenu_page() {
 	}
 
 	$is_updating = false;
-	if ( isset( $_POST['bp-media-import-submit'] ) && ! $check ) {
+	if ( isset( $_POST['bp-media-import-submit'] ) && ! $check && current_user_can( 'manage_options' ) ) {
+		check_admin_referer( 'bp-media-import' );
+
 		if ( 'done' != $bp_media_import_status || isset( $_POST['bp-media-re-run-import'] ) ) {
 			update_option( 'bp_media_import_status', 'reset_albums' );
 			$is_updating = true;
@@ -896,6 +899,7 @@ function bp_media_import_submenu_page() {
 		<div class="bp-admin-card section-bp-member-type-import">
 			<div class="boss-import-area">
 				<form id="bp-member-type-import-form" method="post" action="">
+					<?php wp_nonce_field( 'bp-media-import' ); ?>
 					<div class="import-panel-content">
 						<h2>
 							<?php
@@ -966,7 +970,7 @@ function bp_media_import_submenu_page() {
 							<p>
 								<label id="bp-media-import-msg"></label>
 							</p>
-							<input type="hidden" value="bp-media-import-updating" id="bp-media-import-updating"/>
+							<input type="hidden" value="bp-media-import-updating" id="bp-media-import-updating" data-nonce="<?php echo esc_attr( wp_create_nonce( 'bp_media_import_status_request' ) ); ?>"/>
 							<?php if ( ! empty( $albums_ids ) || ! empty( $media_ids ) ) { ?>
 								<input type="hidden" value="1" name="bp-media-re-run-import"
 									   id="bp-media-re-run-import"/>
