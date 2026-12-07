@@ -2919,7 +2919,7 @@ function bp_get_activity_css_class() {
 		$class .= ' mini';
 	}
 
-	if ( bp_activity_get_comment_count() && bp_activity_can_comment() ) {
+	if ( bp_activity_get_comment_count() && bb_activity_can_view_comments() ) {
 		$class .= ' has-comments';
 	}
 
@@ -3341,6 +3341,98 @@ function bp_activity_can_comment_reply( $comment = false ) {
 	 * @param object $comment     Current comment object being checked on.
 	 */
 	return (bool) apply_filters( 'bp_activity_can_comment_reply', $can_comment, $comment );
+}
+
+/**
+ * Get or set whether the running "can comment" check only decides if existing comments are displayed.
+ *
+ * Callbacks hooked to 'bp_activity_can_comment' and 'bp_activity_can_comment_reply' can read this
+ * to tell a display check from a check for posting a comment.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool|null $is_view_check Optional. Pass a boolean to set the state. Default null.
+ *
+ * @return bool True while a display check is running.
+ */
+function bb_activity_is_comments_view_check( $is_view_check = null ) {
+	static $view_check = false;
+
+	if ( null !== $is_view_check ) {
+		$view_check = (bool) $is_view_check;
+	}
+
+	return $view_check;
+}
+
+/**
+ * Determine if the existing comments of the current activity item can be displayed.
+ *
+ * Posting a comment keeps using bp_activity_can_comment(). Displaying follows the same rules,
+ * except the ones that only apply to posting, such as membership of a public group.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True if the existing comments can be displayed.
+ */
+function bb_activity_can_view_comments() {
+	$can_view = bp_activity_can_comment();
+
+	if ( ! $can_view ) {
+		bb_activity_is_comments_view_check( true );
+
+		try {
+			$can_view = bp_activity_can_comment();
+		} finally {
+			bb_activity_is_comments_view_check( false );
+		}
+	}
+
+	/**
+	 * Filters whether the existing comments of an activity item can be displayed.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $can_view Whether the existing comments can be displayed.
+	 */
+	return (bool) apply_filters( 'bb_activity_can_view_comments', $can_view );
+}
+
+/**
+ * Determine if the existing replies of an activity comment can be displayed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool|object $comment Optional. Activity comment. Defaults to the current comment in the loop.
+ *
+ * @return bool True if the existing replies can be displayed.
+ */
+function bb_activity_can_view_comment_replies( $comment = false ) {
+	if ( empty( $comment ) ) {
+		$comment = bp_activity_current_comment();
+	}
+
+	$can_view = bp_activity_can_comment_reply( $comment );
+
+	if ( ! $can_view ) {
+		bb_activity_is_comments_view_check( true );
+
+		try {
+			$can_view = bp_activity_can_comment_reply( $comment );
+		} finally {
+			bb_activity_is_comments_view_check( false );
+		}
+	}
+
+	/**
+	 * Filters whether the existing replies of an activity comment can be displayed.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool        $can_view Whether the existing replies can be displayed.
+	 * @param bool|object $comment  Activity comment.
+	 */
+	return (bool) apply_filters( 'bb_activity_can_view_comment_replies', $can_view, $comment );
 }
 
 /**

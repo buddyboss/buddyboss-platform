@@ -614,6 +614,15 @@ function bp_groups_filter_activity_can_comment( $retval, $activity = null ) {
 		return $retval;
 	}
 
+	// Viewing existing comments on a public group's activity does not require membership.
+	if ( function_exists( 'bb_activity_is_comments_view_check' ) && bb_activity_is_comments_view_check() ) {
+		$group = groups_get_group( $group_id );
+
+		if ( ! empty( $group->id ) && 'public' === $group->status ) {
+			return $retval;
+		}
+	}
+
 	// If current user is not a group member or is banned, user cannot comment.
 	if ( ! bp_current_user_can( 'bp_moderate' ) &&
 		( ! groups_is_user_member( bp_loggedin_user_id(), $group_id ) || groups_is_user_banned( bp_loggedin_user_id(), $group_id ) )
