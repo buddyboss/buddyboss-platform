@@ -4898,21 +4898,23 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
 }
 
 /**
- * Minimum BuddyBoss Add-ons version this Platform needs.
+ * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
  *
- * Reads the floor from the version-compatibility notice so both stay in sync;
- * that file is admin-only, hence the fallback.
+ * Reads the floor from the version-compatibility notice file; that file is
+ * admin-only, hence the fallback. The version the update notice asks for can be
+ * higher, see bb_platform_3_addons_required_version().
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION] Reads bb_platform_3_addons_components_required_version().
  *
  * @return string Minimum Add-ons version.
  */
 function bb_get_addons_required_version() {
-	if ( ! function_exists( 'bb_platform_3_addons_required_version' ) ) {
+	if ( ! function_exists( 'bb_platform_3_addons_components_required_version' ) ) {
 		require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-version-compatibility-notices.php';
 	}
 
-	return bb_platform_3_addons_required_version();
+	return bb_platform_3_addons_components_required_version();
 }
 
 /**

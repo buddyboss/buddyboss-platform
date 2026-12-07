@@ -623,6 +623,13 @@ class BuddyPress {
 	 * @param string $class
 	 */
 	public function autoload( $class ) {
+		// BuddyBoss Add-ons older than 1.3.7 can still ask for the removed library wrapper.
+		// @todo: Remove after 3 release.
+		if ( 'BuddyBoss\Library\Composer' === $class ) {
+			require_once $this->plugin_dir . 'bp-core/compatibility/class-bb-library-composer-compat.php';
+			return;
+		}
+
 		$class_parts = explode( '_', strtolower( $class ) );
 
 		if ( 'bp' !== $class_parts[0] && 'bb' !== $class_parts[0] ) {
