@@ -41,7 +41,7 @@ function groups_screen_group_admin_edit_details() {
 					'group_id'       => isset( $_POST['group-id'] ) ? (int) $_POST['group-id'] : 0,
 					'name'           => $_POST['group-name'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group name, filtered by wp_filter_kses() on groups_group_name_before_save, which expects slashed data.
 					'slug'           => null, // @TODO: Add to settings pane? If yes, editable by site admin only, or allow group admins to do this?
-					'description'    => $_POST['group-desc'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group description, filtered by bp_groups_filter_kses() on groups_group_description_before_save.
+					'description'    => isset( $_POST['group-desc'] ) ? $_POST['group-desc'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group description, filtered by bp_groups_filter_kses() on groups_group_description_before_save.
 					'notify_members' => $group_notify_members,
 					'parent_id'      => isset( $_POST['parent-id'] ) ? (int) $_POST['parent-id'] : 0
 				)

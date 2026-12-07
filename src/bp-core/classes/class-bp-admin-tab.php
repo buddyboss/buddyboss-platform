@@ -444,7 +444,7 @@ if ( ! class_exists( 'BP_Admin_Tab' ) ) :
 					) {
 
 						unset( $_POST[ $setting_name ]['placeholder_priority_index'] );
-						$value = $_POST[ $setting_name ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in maybe_save_admin_settings().
+						$value = isset( $_POST[ $setting_name ] ) ? map_deep( wp_unslash( $_POST[ $setting_name ] ), 'sanitize_text_field' ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in maybe_save_admin_settings().
 
 						if ( 'bb-domain-restrictions' === $setting_name ) {
 

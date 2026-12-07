@@ -92,7 +92,7 @@ function groups_action_create_group() {
 				array(
 					'group_id'     => $new_group_id,
 					'name'         => $_POST['group-name'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group name, filtered by wp_filter_kses() on groups_group_name_before_save, which expects slashed data.
-					'description'  => $_POST['group-desc'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group description, filtered by bp_groups_filter_kses() on groups_group_description_before_save.
+					'description'  => isset( $_POST['group-desc'] ) ? $_POST['group-desc'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- group description, filtered by bp_groups_filter_kses() on groups_group_description_before_save.
 					'slug'         => groups_check_slug( sanitize_title( wp_unslash( $_POST['group-name'] ) ) ),
 					'date_created' => bp_core_current_time(),
 					'status'       => 'public',

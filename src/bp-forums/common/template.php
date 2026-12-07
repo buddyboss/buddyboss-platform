@@ -2022,7 +2022,7 @@ function bbp_split_topic_form_fields() {
 	?>
 
 	<input type="hidden" name="action"       id="bbp_post_action" value="bbp-split-topic" />
-	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo absint( wp_unslash( $_GET['reply_id'] ) ); ?>" />
+	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo isset( $_GET['reply_id'] ) ? absint( wp_unslash( $_GET['reply_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only pre-fills the hidden reply id of the split form; nothing is changed until the form is posted with its 'bbp-split-topic_' nonce. ?>" />
 
 	<?php
 	wp_nonce_field( 'bbp-split-topic_' . bbp_get_topic_id() );
@@ -2039,7 +2039,7 @@ function bbp_move_reply_form_fields() {
 	?>
 
 	<input type="hidden" name="action"       id="bbp_post_action" value="bbp-move-reply" />
-	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo absint( wp_unslash( $_GET['reply_id'] ) ); ?>" />
+	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo isset( $_GET['reply_id'] ) ? absint( wp_unslash( $_GET['reply_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only pre-fills the hidden reply id of the move form; nothing is changed until the form is posted with its 'bbp-move-reply_' nonce. ?>" />
 
 	<?php
 	wp_nonce_field( 'bbp-move-reply_' . bbp_get_reply_id() );

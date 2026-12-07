@@ -322,13 +322,13 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 				add_action( 'muplugins_loaded', 'bp_core_unset_bbpress_buddypress_active', 10000 );
 			}
 
-			if ( empty( $_GET['action'] ) || $_GET['action'] != 'activate' ) {
+			if ( empty( $_GET['action'] ) || $_GET['action'] != 'activate' ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only decides which in-memory active-plugins filters are attached for this page load of plugins.php; nothing is saved here and WordPress core verifies the nonce of the plugin action itself.
 
 				add_action( 'admin_init', 'bp_core_unset_bbpress_buddypress_active', 100000 );
 
 				add_filter( 'all_plugins', 'bp_core_unset_bbpress_buddypress_active_all_plugins', - 1 );
 
-				if ( isset( $_REQUEST['checked'] ) ) {
+				if ( isset( $_REQUEST['checked'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only decides whether an in-memory active-plugins filter is attached on load-plugins.php; nothing is saved here and WordPress core verifies the nonce of the bulk action itself.
 					add_action( 'load-plugins.php', 'bp_core_set_bbpress_buddypress_on_admin_notices', - 1 );
 				}
 			}

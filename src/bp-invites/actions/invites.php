@@ -63,13 +63,13 @@ function bp_member_invite_submit() {
 	$invite_duplicate_array  = array();
 	$duplicate_email_inputs  = array();
 
-	foreach ( $_POST['email'] as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
+	foreach ( ( isset( $_POST['email'] ) && is_array( $_POST['email'] ) ? $_POST['email'] : array() ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
 
 		// Ignore duplicate email input.
-		if ( in_array( $_POST['email'][ $key ][0], $duplicate_email_inputs, true ) ) {
+		if ( isset( $_POST['email'][ $key ][0] ) && in_array( $_POST['email'][ $key ][0], $duplicate_email_inputs, true ) ) {
 			continue;
 		}
-		$duplicate_email_inputs[] = strtolower( trim( $_POST['email'][ $key ][0] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with the other submitted rows to skip duplicates; the address is sanitised with sanitize_email( wp_unslash() ) before it is used.
+		$duplicate_email_inputs[] = isset( $_POST['email'][ $key ][0] ) ? strtolower( trim( $_POST['email'][ $key ][0] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with the other submitted rows to skip duplicates; the address is sanitised with sanitize_email( wp_unslash() ) before it is used.
 
 		/*
 		 * Sanitize and gate the invitee Profile Type before it is stored.
@@ -92,7 +92,7 @@ function bp_member_invite_submit() {
 			$bb_invitee_member_type = '';
 		}
 
-		if ( isset( $_POST['email'][ $key ][0] ) && '' !== $_POST['invitee'][ $key ][0] && '' !== $_POST['email'][ $key ][0] && is_email( $_POST['email'][ $key ][0] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with an empty string and validated with is_email(); sanitised with sanitize_email( wp_unslash() ) before it is used.
+		if ( isset( $_POST['email'][ $key ][0] ) && ( ! isset( $_POST['invitee'][ $key ][0] ) || '' !== $_POST['invitee'][ $key ][0] ) && '' !== $_POST['email'][ $key ][0] && is_email( $_POST['email'][ $key ][0] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with an empty string and validated with is_email(); sanitised with sanitize_email( wp_unslash() ) before it is used.
 			if ( email_exists( (string) sanitize_email( wp_unslash( $_POST['email'][ $key ][0] ) ) ) ) {
 				$invite_exists_array[] = sanitize_email( wp_unslash( $_POST['email'][ $key ][0] ) );
 			} elseif ( bb_is_email_address_already_invited( sanitize_email( wp_unslash( $_POST['email'][ $key ][0] ) ), bp_loggedin_user_id() ) ) {
