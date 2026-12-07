@@ -2264,11 +2264,6 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 						'dependencies' => array( 'bp-nouveau', 'json2', 'wp-backbone' ),
 						'footer'       => true,
 					),
-					'bp-nouveau-magnific-popup' => array(
-						'file'         => buddypress()->plugin_url . 'bp-core/js/vendor/magnific-popup.js',
-						'dependencies' => array( 'jquery' ),
-						'footer'       => false,
-					),
 					'guillotine-js'             => array(
 						'file'         => buddypress()->plugin_url . 'bp-templates/bp-nouveau/js/jquery.guillotine.min.js',
 						'dependencies' => array( 'jquery' ),

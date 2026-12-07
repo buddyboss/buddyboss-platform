@@ -276,6 +276,101 @@ add_action( 'bp_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 add_action( 'bp_admin_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 
 /**
+ * Scripts for the inline popup used by the register, login, moderation and add-on screens.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array Script definitions keyed by handle.
+ */
+function bb_core_get_popup_scripts() {
+	$min = bp_core_get_minified_asset_suffix();
+	$url = buddypress()->plugin_url . 'bp-core/js/';
+
+	return array(
+		'bb-a11y-dialog'  => array(
+			'file'         => "{$url}vendor/a11y-dialog{$min}.js",
+			'dependencies' => array(),
+			'version'      => '8.1.5',
+			'footer'       => false,
+		),
+		'bb-popup'        => array(
+			'file'         => "{$url}bb-popup{$min}.js",
+			'dependencies' => array( 'jquery', 'bb-a11y-dialog' ),
+			'footer'       => false,
+		),
+		'bb-popup-compat' => array(
+			'file'         => "{$url}bb-popup-compat{$min}.js",
+			'dependencies' => array( 'bb-popup' ),
+			'footer'       => false,
+		),
+	);
+}
+
+/**
+ * Whether scripts written for the previous popup library may be running on the site.
+ *
+ * BuddyBoss Platform Pro turns this off from the version that uses bb-popup.js.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_core_is_legacy_popup_required() {
+	/**
+	 * Filters whether the compatibility script for the previous popup library is loaded.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $required True when BuddyBoss Platform Pro is active.
+	 */
+	return (bool) apply_filters( 'bb_core_is_legacy_popup_required', function_exists( 'bb_platform_pro' ) );
+}
+
+/**
+ * Take over an older add-on's request for the popup library file Platform no longer ships.
+ *
+ * Runs before the theme's enqueue at the same priority, so a theme that
+ * bundles its own copy under this handle still loads it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_core_release_legacy_popup_handle() {
+	if ( ! bb_core_is_legacy_popup_required() ) {
+		return;
+	}
+
+	$script = wp_scripts()->query( 'bp-nouveau-magnific-popup', 'registered' );
+	if ( ! $script || false === strpos( (string) $script->src, 'bp-core/js/vendor/magnific-popup.js' ) ) {
+		return;
+	}
+
+	wp_dequeue_script( 'bp-nouveau-magnific-popup' );
+	wp_deregister_script( 'bp-nouveau-magnific-popup' );
+	wp_enqueue_script( 'bb-popup' );
+}
+add_action( 'wp_enqueue_scripts', 'bb_core_release_legacy_popup_handle', 20 );
+
+/**
+ * Load the compatibility script when nothing else on the page provides the previous popup library.
+ *
+ * Runs once the queue is final: ReadyLaunch drops theme scripts at the end of wp_enqueue_scripts.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_core_enqueue_legacy_popup() {
+	if (
+		! bb_core_is_legacy_popup_required() ||
+		! wp_script_is( 'bb-popup' ) ||
+		wp_script_is( 'bp-nouveau-magnific-popup' )
+	) {
+		return;
+	}
+
+	wp_enqueue_script( 'bb-popup-compat' );
+}
+add_action( 'wp_head', 'bb_core_enqueue_legacy_popup', 8 );
+
+/**
  * Register styles commonly used by BuddyPress.
  *
  * @since BuddyPress 2.1.0

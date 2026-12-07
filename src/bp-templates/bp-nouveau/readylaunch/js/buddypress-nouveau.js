@@ -3237,7 +3237,7 @@ window.bp = window.bp || {};
 				$modalDismiss.click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
@@ -3259,14 +3259,14 @@ window.bp = window.bp || {};
 			}
 			var blockMember = $( '#bb-rl-message-threads .block-member' );
 			if ( blockMember.length > 0 ) {
-				blockMember.magnificPopup(
+				blockMember.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -3306,21 +3306,21 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				blockMember.magnificPopup(
+				blockMember.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
 		reportPopUp: function () {
 			var $reportContentAndBlockMember = $( '.report-content, .block-member' );
 			if ( $reportContentAndBlockMember.length > 0 ) {
-				$reportContentAndBlockMember.magnificPopup(
+				$reportContentAndBlockMember.bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -3523,7 +3523,7 @@ window.bp = window.bp || {};
 		reportedPopup: function () {
 			var $reportedContent = $( '.reported-content' );
 			if ( $reportedContent.length > 0 ) {
-				$reportedContent.magnificPopup(
+				$reportedContent.bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -5119,7 +5119,7 @@ window.bp = window.bp || {};
 			var $modal = $( popupSelector );
 
 			if ( $modal.length ) {
-				$modal.magnificPopup(
+				$modal.bbPopup(
 					{
 						type            : 'inline',
 						preloader       : false,

@@ -320,7 +320,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 		<script>
 			jQuery( document ).ready( function () {
 				if ( jQuery('.popup-modal-register').length ) {
-					jQuery('.popup-modal-register').magnificPopup({
+					jQuery('.popup-modal-register').bbPopup({
 						type: 'inline',
 						preloader: false,
 						fixedContentPos: true,
@@ -328,11 +328,11 @@ class BP_Nouveau extends BP_Theme_Compat {
 					});
 					jQuery('.popup-modal-dismiss').click(function (e) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						jQuery.bbPopup.close();
 					});
 				}
 				if ( jQuery('.popup-modal-login').length ) {
-					jQuery('.popup-modal-login').magnificPopup({
+					jQuery('.popup-modal-login').bbPopup({
 						type: 'inline',
 						preloader: false,
 						fixedBgPos: true,
@@ -340,7 +340,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 					});
 					jQuery('.popup-modal-dismiss').click(function (e) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						jQuery.bbPopup.close();
 					});
 				}
 			});
@@ -523,11 +523,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 			);
 		}
 
-		$scripts['bp-nouveau-magnific-popup'] = array(
-			'file'         => buddypress()->plugin_url . 'bp-core/js/vendor/magnific-popup.js',
-			'dependencies' => array( 'jquery' ),
-			'footer'       => false,
-		);
+		$scripts = array_merge( $scripts, bb_core_get_popup_scripts() );
 
 		if ( bp_is_active( 'media' ) ) {
 
@@ -585,9 +581,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 */
 	public function enqueue_scripts() {
 
-		if ( bp_is_register_page() || ( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) || bp_is_active( 'moderation' ) ) {
-			wp_enqueue_script( 'bp-nouveau-magnific-popup' );
-		}
+		wp_enqueue_script( 'bb-popup' );
 
 		wp_enqueue_script( 'bp-nouveau' );
 		wp_enqueue_script( 'guillotine-js' );

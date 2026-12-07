@@ -3601,7 +3601,7 @@ window.bp = window.bp || {};
 		},
 		registerPopUp: function () {
 			if ( $( '.popup-modal-register' ).length ) {
-				$( '.popup-modal-register' ).magnificPopup(
+				$( '.popup-modal-register' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3614,14 +3614,14 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
 		},
 		loginPopUp: function () {
 			if ( $( '.popup-modal-login' ).length ) {
-				$( '.popup-modal-login' ).magnificPopup(
+				$( '.popup-modal-login' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3634,7 +3634,7 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
@@ -3655,14 +3655,14 @@ window.bp = window.bp || {};
 				mf_content.find( '.bp-nonce' ).val( nonce );
 			}
 			if ( $( '#message-threads .block-member' ).length > 0 ) {
-				$( '#message-threads .block-member' ).magnificPopup(
+				$( '#message-threads .block-member' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -3702,20 +3702,20 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				$( '#message-threads .report-content' ).magnificPopup(
+				$( '#message-threads .report-content' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
 		reportPopUp: function () {
 			if ( $( '.report-content, .block-member' ).length > 0 ) {
-				$( '.report-content, .block-member' ).magnificPopup(
+				$( '.report-content, .block-member' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -3898,7 +3898,7 @@ window.bp = window.bp || {};
 		},
 		reportedPopup: function () {
 			if ( $( '.reported-content' ).length > 0 ) {
-				$( '.reported-content' ).magnificPopup(
+				$( '.reported-content' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
