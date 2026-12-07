@@ -576,7 +576,8 @@ function bb_media_ajax_check_ffmpeg_status() {
 		);
 	}
 
-	$has_ffmpeg_class = class_exists( 'BuddyBossPlatform\FFMpeg\FFMpeg' ) || class_exists( 'FFMpeg\FFMpeg' );
+	// The FFmpeg PHP library ships with BuddyBoss Add-ons (Video), not with Platform.
+	$has_ffmpeg_class = function_exists( 'bb_addons_library_class' ) && '' !== bb_addons_library_class( 'FFMpeg\FFMpeg' );
 
 	if ( ! $has_ffmpeg_class ) {
 		// FFmpeg library not installed at all.

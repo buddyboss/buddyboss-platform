@@ -15,8 +15,6 @@ return array(
 	'whitelist' => array(
 		// Composer and vendor namespaces.
 		'Composer\\*',
-		'MyCLabs',
-		'MyCLabs\\*',
 
 		// Global namespace classes and functions that should not be prefixed.
 		'\\WP_*',
@@ -98,11 +96,6 @@ return array(
 
 	'patchers'  => array(
 		function ( $file_path, $prefix, $contents ) {
-			// Check the file path and possibly return the original contents.
-			if ( strpos( $file_path, 'myclabs/php-enum' ) !== false ) {
-				return file_get_contents( $file_path ); // Revert to original contents.
-			}
-
 			// Fix any WordPress core classes that might have been prefixed.
 			$contents = str_replace(
 				array(
