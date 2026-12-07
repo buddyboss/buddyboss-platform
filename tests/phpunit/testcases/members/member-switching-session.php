@@ -39,6 +39,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 */
 	protected $generated_cookies = array();
 
+	/**
+	 * Row changed by change_row_once() on the first `salt` call, as array( user_id, new_sessions ).
+	 *
+	 * @var array|null
+	 */
+	protected $change_row = null;
+
 	public function set_up() {
 		parent::set_up();
 
@@ -79,6 +86,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		remove_filter( 'wp_redirect', array( $this, 'throw_on_redirect' ), 1 );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+		remove_filter( 'salt', array( $this, 'change_row_once' ), 10 );
+		remove_filter( 'query', array( $this, 'fail_session_hash_writes' ), 10 );
 
 		parent::tear_down();
 	}
@@ -107,6 +116,38 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		);
 
 		return $cookie;
+	}
+
+	/**
+	 * Simulate another request writing the user's sessions between the batch's read and write.
+	 *
+	 * Hooked to `salt`, which the batch reaches through bb_member_switching_hash_token() after it
+	 * has read the row and before it writes it back.
+	 */
+	public function change_row_once( $salt ) {
+		global $wpdb;
+
+		if ( $this->change_row ) {
+			list( $user_id, $sessions ) = $this->change_row;
+			$this->change_row           = null;
+
+			// Like a concurrent request: the database row and the shared cache change together.
+			$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( $sessions ) ), array( 'user_id' => $user_id, 'meta_key' => 'session_tokens' ) ); // phpcs:ignore
+			wp_cache_delete( $user_id, 'user_meta' );
+		}
+
+		return $salt;
+	}
+
+	/**
+	 * Make every compare-and-swap write of the upgrade batch match no row.
+	 */
+	public function fail_session_hash_writes( $query ) {
+		if ( 0 === strpos( $query, 'UPDATE ' ) && false !== strpos( $query, 'meta_value = BINARY' ) ) {
+			$query .= ' AND 1 = 0';
+		}
+
+		return $query;
 	}
 
 	/**
@@ -720,5 +761,102 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
 		bb_member_switching_session_hash_batch( 0, 1 );
 		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ) ); // phpcs:ignore
+	}
+
+	/**
+	 * D-1: a row another request changes between the batch's read and write is not overwritten.
+	 */
+	public function test_upgrade_batch_does_not_overwrite_row_changed_in_between() {
+		$user_id = self::factory()->user->create();
+
+		$legacy  = hash( 'sha256', 'member-token' );
+		$other   = hash( 'sha256', 'other-token' );
+		$added   = hash( 'sha256', 'added-token' );
+		$initial = array(
+			$legacy => array(
+				'expiration'            => time() + DAY_IN_SECONDS,
+				'switched_from_id'      => 1,
+				'switched_from_session' => 'admin-plain-token',
+			),
+			$other  => array(
+				'expiration' => time() + DAY_IN_SECONDS,
+				'login'      => time(),
+			),
+		);
+		update_user_meta( $user_id, 'session_tokens', $initial );
+
+		// In between: the other session logs out and a new session logs in.
+		$changed = $initial;
+		unset( $changed[ $other ] );
+		$changed[ $added ] = array(
+			'expiration' => time() + DAY_IN_SECONDS,
+			'login'      => time(),
+		);
+		$this->change_row = array( $user_id, $changed );
+		add_filter( 'salt', array( $this, 'change_row_once' ), 10 );
+
+		bb_member_switching_session_hash_batch( 0, 100 );
+
+		remove_filter( 'salt', array( $this, 'change_row_once' ), 10 );
+		$this->assertNull( $this->change_row, 'The row was changed between read and write.' );
+
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+
+		$this->assertArrayNotHasKey( $other, $sessions, 'The destroyed session stays destroyed.' );
+		$this->assertArrayHasKey( $added, $sessions, 'The new session is kept.' );
+		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['switched_from_session_hash'] );
+		$this->assertStringNotContainsString( 'admin-plain-token', serialize( $sessions ) );
+	}
+
+	/**
+	 * D-1: a row that could not be written is tried again once by the next batch, then skipped.
+	 */
+	public function test_upgrade_batch_retries_unwritten_row_once() {
+		global $wpdb, $bb_background_updater;
+
+		if ( empty( $bb_background_updater ) ) {
+			$this->markTestSkipped( 'Background updater is not loaded.' );
+		}
+
+		$table = $bb_background_updater::$table_name;
+		$jobs  = function () use ( $wpdb, $table ) {
+			$data = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
+
+			return array_map( 'maybe_unserialize', $data );
+		};
+		$jobs();
+
+		$user_id = self::factory()->user->create();
+		update_user_meta(
+			$user_id,
+			'session_tokens',
+			array(
+				hash( 'sha256', 't' ) => array(
+					'expiration'            => time() + DAY_IN_SECONDS,
+					'switched_from_id'      => 1,
+					'switched_from_session' => 'plain-token',
+				),
+			)
+		);
+		$meta_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = 'session_tokens'", $user_id ) ); // phpcs:ignore
+
+		add_filter( 'query', array( $this, 'fail_session_hash_writes' ), 10 );
+
+		// A batch that is not full would normally queue nothing; the unwritten row is queued again.
+		bb_member_switching_session_hash_batch( $meta_id - 2, 100 );
+		$queued = $jobs();
+		$this->assertCount( 1, $queued );
+		$this->assertSame( $meta_id - 1, $queued[0]['args'][0] );
+
+		// The retry fails too: the batch moves on and queues nothing more.
+		bb_member_switching_session_hash_batch( $queued[0]['args'][0], 100 );
+		$this->assertCount( 0, $jobs() );
+
+		remove_filter( 'query', array( $this, 'fail_session_hash_writes' ), 10 );
+
+		bb_member_switching_session_hash_batch( $meta_id - 1, 100 );
+		$this->assertStringNotContainsString( 'plain-token', serialize( get_user_meta( $user_id, 'session_tokens', true ) ) );
 	}
 }

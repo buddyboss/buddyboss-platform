@@ -4977,8 +4977,16 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
  * Replace plain member switching session tokens for one batch of users.
  *
  * Reads the `session_tokens` rows that still hold a `switched_from_session` key, in user meta
- * ID order, and rewrites them with update_user_meta() so the object cache stays in sync.
- * Sessions without the key are not changed. Registers the next batch until no row is left.
+ * ID order, straight from the database. Each row is rewritten only if it still holds, byte for
+ * byte, the value that was read: the UPDATE matches the row's `umeta_id` and its stored
+ * `meta_value`. A row that changed in between (a logout, a login, a destroyed session) is
+ * therefore never overwritten with the older sessions. It is read again and rewritten from the
+ * new value, up to three times. A row that is gone by then, or no longer holds the key, needs
+ * no change. A row that still could not be written makes the next batch start again just
+ * before it, once; if it fails again there, the batch moves on and the row keeps its value
+ * until WordPress drops the expired session. The user meta cache of each rewritten user is
+ * cleared so the next read loads the new value. Sessions without the key are not changed.
+ * Registers the next batch until no row is left.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -4990,14 +4998,15 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
 function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100 ) {
 	global $wpdb;
 
-	$limit = max( 1, absint( $limit ) );
+	$last_meta_id = absint( $last_meta_id );
+	$limit        = max( 1, absint( $limit ) );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND meta_value LIKE %s ORDER BY umeta_id ASC LIMIT %d",
+			"SELECT umeta_id, user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND meta_value LIKE %s ORDER BY umeta_id ASC LIMIT %d",
 			'session_tokens',
-			absint( $last_meta_id ),
+			$last_meta_id,
 			'%' . $wpdb->esc_like( 's:21:"switched_from_session";' ) . '%',
 			$limit
 		)
@@ -5007,39 +5016,86 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 		return;
 	}
 
-	$user_ids = array_unique( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ) );
-	update_meta_cache( 'user', $user_ids );
+	$retry_from = 0;
 
-	foreach ( $user_ids as $user_id ) {
-		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+	foreach ( $rows as $row ) {
+		$meta_id = (int) $row->umeta_id;
+		$raw     = $row->meta_value;
+		$settled = false;
 
-		if ( ! is_array( $sessions ) ) {
-			continue;
-		}
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$sessions = maybe_unserialize( $raw );
 
-		$changed = false;
-		foreach ( $sessions as $verifier => $session ) {
-			if ( ! is_array( $session ) || ! array_key_exists( 'switched_from_session', $session ) ) {
-				continue;
+			if ( ! is_array( $sessions ) ) {
+				$settled = true;
+				break;
 			}
 
-			$plain = $session['switched_from_session'];
-			unset( $session['switched_from_session'] );
+			$changed = false;
+			foreach ( $sessions as $verifier => $session ) {
+				if ( ! is_array( $session ) || ! array_key_exists( 'switched_from_session', $session ) ) {
+					continue;
+				}
 
-			if ( ! isset( $session['switched_from_session_hash'] ) && is_string( $plain ) && '' !== $plain ) {
-				$session['switched_from_session_hash'] = bb_member_switching_hash_token( $plain );
+				$plain = $session['switched_from_session'];
+				unset( $session['switched_from_session'] );
+
+				if ( ! isset( $session['switched_from_session_hash'] ) && is_string( $plain ) && '' !== $plain ) {
+					$session['switched_from_session_hash'] = bb_member_switching_hash_token( $plain );
+				}
+
+				$sessions[ $verifier ] = $session;
+				$changed               = true;
 			}
 
-			$sessions[ $verifier ] = $session;
-			$changed               = true;
+			if ( ! $changed ) {
+				$settled = true;
+				break;
+			}
+
+			// Compare-and-swap: write only if the row still holds, byte for byte, the value that was read.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = BINARY %s",
+					maybe_serialize( $sessions ),
+					$meta_id,
+					'session_tokens',
+					$raw
+				)
+			);
+
+			if ( $updated ) {
+				wp_cache_delete( (int) $row->user_id, 'user_meta' );
+				$settled = true;
+				break;
+			}
+
+			// The row changed or is gone: read it again from the database.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$raw = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT meta_value FROM {$wpdb->usermeta} WHERE umeta_id = %d AND meta_key = %s",
+					$meta_id,
+					'session_tokens'
+				)
+			);
+
+			if ( null === $raw ) {
+				$settled = true;
+				break;
+			}
 		}
 
-		if ( $changed ) {
-			update_user_meta( $user_id, 'session_tokens', $sessions );
+		if ( ! $settled && ! $retry_from && $meta_id - 1 !== $last_meta_id ) {
+			$retry_from = $meta_id;
 		}
 	}
 
-	if ( count( $rows ) >= $limit ) {
+	if ( $retry_from ) {
+		// Start the next batch just before the row that could not be written.
+		bb_background_member_switching_session_hash( $retry_from - 1 );
+	} elseif ( count( $rows ) >= $limit ) {
 		$last_row = end( $rows );
 		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
 	}
