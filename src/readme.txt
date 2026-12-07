@@ -89,12 +89,12 @@ BuddyBoss Community connects to the services below only in the situations descri
 = BuddyBoss telemetry (opt-in) =
 
 * **What and when:** telemetry is **off by default**. Only if an administrator turns it on under BuddyBoss > Settings, the site periodically sends technical information to `https://analytics.buddyboss.com/wp-json/wp/v1/bb-telemetry`. The data is the site and admin URLs, the WordPress, PHP and database versions, the server software and operating system, multisite status, the installed plugins and themes with their versions, BuddyBoss component and feature settings, active integrations and admin tool usage, the number of activity topics, the status of earlier telemetry deliveries, and a random site ID. If a supported e-commerce or course plugin is active (for example WooCommerce, MemberPress, LearnDash or LifterLMS), aggregate totals of its sales are included. Other BuddyBoss products installed on the site, such as the BuddyBoss App, can add their own aggregate counts (for example devices and languages). No member content, member personal data, admin email address or licence key is sent.
-* **Who provides it:** BuddyBoss. [Terms](https://www.buddyboss.com/terms-and-conditions/), [Privacy Policy](https://www.buddyboss.com/privacy-policy/).
+* **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = BuddyBoss help articles and integrations list (admin only) =
 
 * **What and when:** when an administrator opens the Help screen in BuddyBoss > Settings, the site requests the help articles from `https://buddyboss.com`. The request carries the site's URL and the Platform version in its user agent, and nothing else.
-* **Who provides it:** BuddyBoss. [Terms](https://www.buddyboss.com/terms-and-conditions/), [Privacy Policy](https://www.buddyboss.com/privacy-policy/).
+* **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = "Chat with Buddy" support assistant (admin only, on click) =
 
