@@ -72,7 +72,7 @@ return ( static function () {
 		// Record, once, the date this site switched from the WordPress.org edition. Telemetry
 		// reports it as `bb_wporg_origin`, so a site that moved to this edition can be counted.
 		foreach ( $other as $plugin ) {
-			if ( 'buddyboss-community-social-network-groups-forums-messaging' === dirname( $plugin ) ) {
+			if ( 'buddyboss-community-social-network-groups-forums' === dirname( $plugin ) ) {
 				if ( '' === (string) get_site_option( 'bb_wporg_origin', '' ) ) {
 					update_site_option( 'bb_wporg_origin', gmdate( 'Y-m-d' ) );
 				}
