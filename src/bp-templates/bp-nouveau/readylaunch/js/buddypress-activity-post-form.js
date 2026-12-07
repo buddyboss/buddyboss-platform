@@ -95,8 +95,20 @@ window.bp = window.bp || {};
 	bp.draft_conflict        = false;
 	bp.draft_save_blocked    = false;
 
-	// Set by suspendDraft() while another feature borrows the composer.
+	// Set by suspendDraft() while another feature borrows the composer, and
+	// the timer that ends a borrow whose composer never opened.
 	bp.draft_suspended       = false;
+	bp.draft_suspend_timer   = false;
+
+	// Local copy state (watchOtherTabDrafts(), checkAndStoreDraftToLocalStorage()):
+	// the draft data this tab held when another tab stored a newer copy, whether
+	// this tab now leaves the local copy to that tab, and whether a refused
+	// local write was reported. The revisions a discard or publish removed
+	// (deletedDraftRevs()), while the next fetch decides what to show.
+	bp.draft_local_written     = '';
+	bp.draft_local_yielded     = false;
+	bp.draft_local_full_notice = false;
+	bp.draft_deleted_revs      = false;
 
 	// Held-draft hand-back state (handleHeldRefusal()): keys whose hand-back
 	// this browser could not store, whether the conflict is that case, the
@@ -133,6 +145,7 @@ window.bp = window.bp || {};
 			this.syncDraftActivity();
 			this.setupPasteImageGuard();
 			this.reloadWindow();
+			this.watchOtherTabDrafts();
 		},
 
 		postFormView: function () {
@@ -488,6 +501,11 @@ window.bp = window.bp || {};
 			// Delay content application to ensure emojioneArea should not override the content.
 			setTimeout( function() {
 				self.postForm.$el.find( '#bb-rl-whats-new' ).html( activity_data.content );
+
+				// A restored draft (no activity ID) stores emoji as characters.
+				if ( ! ( 0 < parseInt( activity_data.id, 10 ) ) ) {
+					self.wrapDraftEmoji( self.postForm.$el.find( '#bb-rl-whats-new' ) );
+				}
 			}, 0 );
 
 			self.postForm.$el.find( '#bb-rl-whats-new-title' ).val( activity_data.post_title );
@@ -1026,7 +1044,7 @@ window.bp = window.bp || {};
 				bp.draft_activity.data_key = activityDraftKey; // Save back to the object.
 				var draft_data             = localStorage.getItem( activityDraftKey );
 				if ( ! _.isUndefined( draft_data ) && null !== draft_data && 0 < draft_data.length ) {
-					if ( 'deleted' !== $.cookie( activityDraftKey ) ) {
+					if ( null === this.deletedDraftRevs( activityDraftKey ) ) {
 						// Parse data with JSON.
 						// A corrupted value - a partial write from a crashed/killed
 						// tab, a leftover from an incompatible older client, or
@@ -1229,9 +1247,108 @@ window.bp = window.bp || {};
 			return url;
 		},
 
+		/**
+		 * Show a restored draft's emoji as the emoji picker's images again.
+		 *
+		 * A draft stores emoji as characters on purpose (collectDraftActivity()),
+		 * so the text survives kses and publishing keeps it. Restoring put the
+		 * characters back as plain text. Each emoji character becomes the
+		 * picker's `img.emojioneemoji` again, with the character itself in
+		 * alt and data-emoji-char: publish and the draft save turn exactly that
+		 * class back into the same character. Only characters in the emoji
+		 * library's own list are converted (the list the picker inserts from),
+		 * and nothing changes when the library is not loaded.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {jQuery} $content The composer's content element.
+		 *
+		 * @return {void}
+		 */
+		wrapDraftEmoji: function ( $content ) {
+			var lib = window.emojione;
+
+			if ( ! $content || ! $content.length || ! lib || ! lib.emojioneList || 'function' !== typeof lib.escapeRegExp || 'function' !== typeof lib.unicodeCharRegex || 'function' !== typeof lib.shortnameConversionMap ) {
+				return;
+			}
+
+			// Every emoji the library knows, longest sequence first - the same
+			// list emojione.toShort() matches. Built once per page.
+			if ( ! this.draftEmojiPattern ) {
+				this.draftEmojiPattern = new RegExp( '(?:' + lib.escapeRegExp( lib.unicodeCharRegex() ) + ')', 'g' );
+				this.draftEmojiMap     = lib.shortnameConversionMap();
+			}
+
+			var imageType = lib.imageType || 'png',
+				settings  = window._wpemojiSettings,
+				imagePath = 'svg' === imageType ?
+					( settings && settings.svgUrl ? settings.svgUrl : 'https://s.w.org/images/core/emoji/12.0.0-1/svg/' ) :
+					( settings && settings.baseUrl ? settings.baseUrl : 'https://s.w.org/images/core/emoji/12.0.0-1/72x72/' ),
+				pattern   = this.draftEmojiPattern,
+				charMap   = this.draftEmojiMap,
+				doc       = $content[ 0 ].ownerDocument,
+				walker    = doc.createTreeWalker( $content[ 0 ], 4 ), // NodeFilter.SHOW_TEXT.
+				textNodes = [],
+				node;
+
+			while ( ( node = walker.nextNode() ) ) {
+				textNodes.push( node );
+			}
+
+			_.each(
+				textNodes,
+				function ( textNode ) {
+					var value = textNode.nodeValue,
+						last  = 0,
+						frag  = null,
+						match;
+
+					pattern.lastIndex = 0;
+
+					while ( ( match = pattern.exec( value ) ) ) {
+						var chr = match[ 0 ];
+
+						if ( ! chr.length ) {
+							pattern.lastIndex++;
+							continue;
+						}
+
+						var entry = charMap[ chr ] ? lib.emojioneList[ charMap[ chr ] ] : null;
+
+						if ( ! entry || ! entry.uc_output ) {
+							continue;
+						}
+
+						var img = doc.createElement( 'img' );
+						img.className = 'emojioneemoji';
+						img.setAttribute( 'alt', chr );
+						img.setAttribute( 'data-emoji-char', chr );
+						img.setAttribute( 'src', imagePath + entry.uc_output + '.' + imageType );
+
+						frag = frag || doc.createDocumentFragment();
+						frag.appendChild( doc.createTextNode( value.slice( last, match.index ) ) );
+						frag.appendChild( img );
+						last = match.index + chr.length;
+					}
+
+					if ( frag ) {
+						frag.appendChild( doc.createTextNode( value.slice( last ) ) );
+						textNode.parentNode.replaceChild( frag, textNode );
+					}
+				}
+			);
+		},
+
 		displayDraftActivity: function () {
 			// The composer is borrowed (suspendDraft()): leave the member's draft alone.
 			if ( bp.draft_suspended ) {
+				return;
+			}
+
+			// A copy from this browser whose files are still being checked
+			// (checkLocalDraftAttachments()) is shown once the answer is in.
+			if ( 'pending' === bp.draft_attachment_check ) {
+				bp.draft_display_after_check = true;
 				return;
 			}
 
@@ -1311,10 +1428,26 @@ window.bp = window.bp || {};
 
 		syncDraftActivity: function () {
 			var self = this;
+			// A draft restored from this browser's own copy never passes the
+			// server's filter for files posted since: ask once which to drop.
+			if ( bp.draft_activity.data && '' !== bp.draft_activity.data ) {
+				self.checkLocalDraftAttachments();
+			}
+
 			if ( ! bp.draft_activity.data || '' === bp.draft_activity.data ) {
 
 				const draftKey = bp.draft_activity.data_key;
-				if ( 'deleted' === $.cookie( bp.draft_activity.data_key ) ) {
+				var deleted_revs = self.deletedDraftRevs( bp.draft_activity.data_key );
+
+				// A discard or publish in this browser left the deleted marker.
+				// When the marker names the revisions it removed, the stored
+				// draft is still fetched and only those stay hidden
+				// (deletedDraftHidden()), so a draft saved later on another
+				// device shows. A marker that names none hides every source on
+				// this load, as before.
+				bp.draft_deleted_revs = ( deleted_revs && deleted_revs.length ) ? deleted_revs : false;
+
+				if ( deleted_revs && ! deleted_revs.length ) {
 					// A discard whose server delete may not have landed yet - never
 					// resurrect the draft from any source on this load.
 					bp.draft_activity.data             = false;
@@ -1326,7 +1459,7 @@ window.bp = window.bp || {};
 					// settle a deferred draft-loaded event and the public event would
 					// never fire at all. Mark it settled here.
 					bp.draft_fetch_settled = true;
-				} else if ( ! _.isUndefined( bbRlActivity.params.draft_activity.data_key ) ) {
+				} else if ( ! _.isUndefined( bbRlActivity.params.draft_activity.data_key ) && ! self.deletedDraftHidden( bbRlActivity.params.draft_activity ) ) {
 					bp.old_draft_data = bbRlActivity.params.draft_activity.data;
 					bp.draft_activity = bbRlActivity.params.draft_activity;
 					bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bp.old_draft_data );
@@ -1409,6 +1542,13 @@ window.bp = window.bp || {};
 					bp.draft_tick_retry_attempts = 0;
 
 					if ( ! response.draft_activity || ! response.draft_activity.data ) {
+						self.settleDeferredDraftLoadedEvent();
+						return;
+					}
+
+					// Loaded after a discard or publish in this browser: keep the
+					// draft it removed hidden (deletedDraftHidden()).
+					if ( self.deletedDraftHidden( response.draft_activity ) ) {
 						self.settleDeferredDraftLoadedEvent();
 						return;
 					}
@@ -3084,6 +3224,18 @@ window.bp = window.bp || {};
 				return;
 			}
 
+			// Another tab stored a newer copy of this key and nothing was typed
+			// here since (watchOtherTabDrafts()): writing now would replace it
+			// with this tab's older text. Typing here makes this tab's copy the
+			// newest again.
+			if ( bp.draft_local_yielded && draft_activity.data_key === bp.draft_activity.data_key ) {
+				if ( bp.Nouveau.Activity.postForm.canonicalDraftJson( draft_activity.data || false ) === bp.draft_local_written ) {
+					return;
+				}
+
+				bp.draft_local_yielded = false;
+			}
+
 			if ( draft_activity && draft_activity.data_key === bp.draft_activity.data_key ) {
 				draft_activity = _.extend(
 					{},
@@ -3152,6 +3304,13 @@ window.bp = window.bp || {};
 				// server on its own tick - so a quota rejection or a private
 				// window costs this session its local copy and nothing else.
 				// Production code here must not write to the console.
+
+				// The browser refused the write (storage full or blocked). The copy
+				// already stored is older than the composer, and a reload would
+				// restore it, so remove it and rely on the server draft (autosave
+				// and the page-close save). A copy marked pending may be the only
+				// copy of a draft the server does not hold, so that one stays.
+				bp.Nouveau.Activity.postForm.dropStaleLocalDraft( draft_activity && draft_activity.data_key );
 			}
 		},
 
@@ -3738,8 +3897,9 @@ window.bp = window.bp || {};
 				// that copy, shows the server's draft, and stores it over the copy
 				// (NEW-HF-4). A reload racing the discard itself still sees the
 				// marker, because it is cleared only once new text is sent.
-				if ( 'deleted' === $.cookie( bp.draft_activity.data_key ) ) {
+				if ( null !== bp.Nouveau.Activity.postForm.deletedDraftRevs( bp.draft_activity.data_key ) ) {
 					$.removeCookie( bp.draft_activity.data_key );
+					bp.draft_deleted_revs = false;
 				}
 			}
 
@@ -4032,8 +4192,25 @@ window.bp = window.bp || {};
 			var self      = this,
 				held_copy = is_send_server ? null : this.heldCopyToKeep( bp.draft_activity.data_key );
 
-			// Delete the activity from the database.
-			$.cookie( bp.draft_activity.data_key, 'deleted' );
+			// Delete the activity from the database. The deleted marker names the
+			// revisions this draft had here (and a save still in flight), so the
+			// next load can tell it from a draft saved later on another device
+			// (deletedDraftHidden()).
+			var deleted_revs = _.without(
+				_.compact(
+					_.uniq(
+						( bp.draft_base || [] ).concat(
+							[
+								bp.draft_activity._draft_rev,
+								( bp.draft_inflight && bp.draft_inflight.key === bp.draft_activity.data_key ) ? bp.draft_inflight.rev : ''
+							]
+						)
+					)
+				),
+				'none'
+			).slice( -10 );
+
+			$.cookie( bp.draft_activity.data_key, deleted_revs.length ? 'deleted:' + deleted_revs.join( ',' ) : 'deleted' );
 			bp.draft_pending_sync = false;
 			bp.draft_activity.post_action = 'delete';
 			if ( is_send_server ) {
@@ -4179,6 +4356,243 @@ window.bp = window.bp || {};
 		},
 
 		/**
+		 * Draft key to send when a file is removed from this composer.
+		 *
+		 * Sent with media_delete_attachment (bb_draft_key) so the server sets
+		 * this composer's own draft aside when it checks whether the file is
+		 * still in use: a file only this draft lists is deleted at once, one
+		 * another draft or a post uses is kept. Empty while the composer is
+		 * borrowed (suspendDraft()) or edits a posted activity, whose files
+		 * are not the member's draft.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {string} The draft key, or ''.
+		 */
+		removalDraftKey: function () {
+			if ( bp.draft_suspended || _.isUndefined( bp.draft_activity ) || ! bp.draft_activity.data_key || 'edit' === bp.draft_activity.display_post ) {
+				return '';
+			}
+
+			return String( bp.draft_activity.data_key );
+		},
+
+		/**
+		 * Attachment IDs a draft lists: photos, documents, videos and the feature image.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} data Draft data.
+		 * @return {Array} Up to 100 attachment IDs.
+		 */
+		draftAttachmentIds: function ( data ) {
+			var ids = [];
+
+			if ( ! data || 'object' !== typeof data ) {
+				return ids;
+			}
+
+			_.each(
+				[ 'media', 'document', 'video' ],
+				function ( type ) {
+					_.each(
+						_.isArray( data[ type ] ) ? data[ type ] : [],
+						function ( item ) {
+							var id = item ? parseInt( item.id, 10 ) : 0;
+
+							if ( 0 < id ) {
+								ids.push( id );
+							}
+						}
+					);
+				}
+			);
+
+			if ( data.bb_activity_post_feature_image && 0 < parseInt( data.bb_activity_post_feature_image.id, 10 ) ) {
+				ids.push( parseInt( data.bb_activity_post_feature_image.id, 10 ) );
+			}
+
+			return _.uniq( ids ).slice( 0, 100 );
+		},
+
+		/**
+		 * Remove the named files from draft data, in place.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} data Draft data.
+		 * @param {Array}  ids  Attachment IDs to remove.
+		 * @return {number} How many were removed.
+		 */
+		dropDraftAttachments: function ( data, ids ) {
+			var gone    = {},
+				removed = 0;
+
+			if ( ! data || 'object' !== typeof data || ! ids || ! ids.length ) {
+				return 0;
+			}
+
+			_.each(
+				ids,
+				function ( id ) {
+					gone[ parseInt( id, 10 ) ] = true;
+				}
+			);
+
+			_.each(
+				[ 'media', 'document', 'video' ],
+				function ( type ) {
+					if ( ! _.isArray( data[ type ] ) ) {
+						return;
+					}
+
+					var kept = _.filter(
+						data[ type ],
+						function ( item ) {
+							return ! ( item && gone[ parseInt( item.id, 10 ) ] );
+						}
+					);
+
+					removed     += data[ type ].length - kept.length;
+					data[ type ] = kept;
+				}
+			);
+
+			if ( data.bb_activity_post_feature_image && gone[ parseInt( data.bb_activity_post_feature_image.id, 10 ) ] ) {
+				delete data.bb_activity_post_feature_image;
+				removed++;
+			}
+
+			return removed;
+		},
+
+		/**
+		 * Ask once which files of a draft restored from this browser to drop.
+		 *
+		 * The server leaves out files posted since a draft was saved (another
+		 * tab or device, or a publish whose response was lost), but a copy
+		 * restored from localStorage never reaches that filter, so those files
+		 * showed as unsent uploads. When the copy lists files, the draft read
+		 * is sent with check_attachments and the files in drop_attachment_ids
+		 * (posted, gone or not the member's) are removed from the copy. A
+		 * composer opened before the answer shows the draft once it is in
+		 * (displayDraftActivity()). One request per such page view.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {void}
+		 */
+		checkLocalDraftAttachments: function () {
+			var self = this,
+				held = bp.draft_activity.data,
+				key  = bp.draft_activity.data_key,
+				ids;
+
+			if ( bp.draft_attachment_check || ! key || ! held || 'object' !== typeof held ) {
+				return;
+			}
+
+			ids = self.draftAttachmentIds( held );
+
+			if ( ! ids.length ) {
+				return;
+			}
+
+			bp.draft_attachment_check = 'pending';
+
+			bp.ajax.post(
+				'bb_get_draft_activity',
+				{
+					_wpnonce_post_draft: bbRlActivity.params.post_draft_nonce,
+					data_key: key,
+					object: bp.draft_activity.object,
+					item_id: bbRlActivity.params.item_id,
+					check_attachments: ids.join( ',' )
+				}
+			).done(
+				function ( response ) {
+					var drop = ( response && _.isArray( response.drop_attachment_ids ) ) ? response.drop_attachment_ids : [];
+
+					if ( ! drop.length ) {
+						return;
+					}
+
+					self.dropDraftAttachments( held, drop );
+
+					if ( key === bp.draft_activity.data_key && bp.draft_activity.data && bp.draft_activity.data !== held ) {
+						self.dropDraftAttachments( bp.draft_activity.data, drop );
+					}
+
+					try {
+						var copy = JSON.parse( localStorage.getItem( key ) || 'null' );
+
+						if ( copy && copy.data && self.dropDraftAttachments( copy.data, drop ) ) {
+							localStorage.setItem( key, JSON.stringify( copy ) );
+						}
+					} catch ( e ) {
+						// The copy only got smaller; a refused write leaves the files
+						// listed, which the server's delete guard keeps safe.
+					}
+				}
+			).always(
+				function () {
+					var deferred = bp.draft_display_after_check;
+
+					bp.draft_attachment_check    = 'done';
+					bp.draft_display_after_check = false;
+
+					self.showCheckedDraft( held, key, deferred );
+				}
+			);
+		},
+
+		/**
+		 * Put the checked draft back in memory, and show it in a composer opened meanwhile.
+		 *
+		 * An empty composer closed while the check was running clears the
+		 * draft from memory (collectDraftActivity()), so it is restored from the
+		 * copy that was checked. Text the member typed meanwhile is kept and the
+		 * draft is not loaded over it, the same rule as the server read.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object}  held     The checked draft data.
+		 * @param {string}  key      Its draft key.
+		 * @param {boolean} deferred Whether a composer waited for the check.
+		 * @return {void}
+		 */
+		showCheckedDraft: function ( held, key, deferred ) {
+			var $form = ( ! _.isUndefined( this.postForm ) && this.postForm.$el ) ? this.postForm.$el : null,
+				typed = $form ? $.trim( $form.find( '#bb-rl-whats-new' ).text().replace( /\u00a0/g, ' ' ) ) : '';
+
+			if ( key !== bp.draft_activity.data_key ) {
+				return;
+			}
+
+			if ( bp.draft_content_changed || '' !== typed ) {
+				if ( deferred ) {
+					// What the member typed is not based on the stored draft,
+					// so it must not be saved over it in this page view.
+					bp.draft_save_blocked = true;
+
+					if ( bbRlActivity.params.draft_not_restored_message ) {
+						this.showDraftFeedback( bbRlActivity.params.draft_not_restored_message );
+					}
+				}
+
+				return;
+			}
+
+			if ( ! bp.draft_activity.data ) {
+				bp.draft_activity.data = held;
+			}
+
+			if ( deferred && $form && $( 'body' ).hasClass( 'bb-rl-activity-modal-open' ) && ! $form.hasClass( 'bb-rl-activity-edit' ) ) {
+				this.displayDraftActivity();
+			}
+		},
+
+		/**
 		 * Pause the member's draft while another feature borrows the composer.
 		 *
 		 * Activity Sharing writes a share in the member's own composer. Until
@@ -4190,12 +4604,28 @@ window.bp = window.bp || {};
 		 * stored draft, its local copy and its files stay as they are.
 		 *
 		 * Idempotent. Call resumeDraft() when the composer is handed back.
+		 * The pause also ends on its own, so a borrower that fails or loses
+		 * track of the composer cannot leave the draft paused for the rest of
+		 * the page view: closing the composer ends it (resetForm()), and so
+		 * does a composer that is still not open a minute after the pause.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 */
 		suspendDraft: function () {
 			bp.draft_suspended = true;
 			this.clearDraftInterval();
+
+			clearTimeout( bp.draft_suspend_timer );
+			bp.draft_suspend_timer = setTimeout(
+				function () {
+					bp.draft_suspend_timer = false;
+
+					if ( bp.draft_suspended && ! $( 'body' ).hasClass( 'bb-rl-activity-modal-open' ) ) {
+						bp.Nouveau.Activity.postForm.resumeDraft();
+					}
+				},
+				60000
+			);
 		},
 
 		/**
@@ -4208,6 +4638,193 @@ window.bp = window.bp || {};
 		 */
 		resumeDraft: function () {
 			bp.draft_suspended = false;
+
+			clearTimeout( bp.draft_suspend_timer );
+			bp.draft_suspend_timer = false;
+		},
+
+		/**
+		 * The deleted marker a discard or publish leaves for its key.
+		 *
+		 * The marker names the revisions the removed draft had in this browser
+		 * (resetDraftActivity()), so a later load can tell that draft, or an
+		 * autosave of it that landed after the delete, from a draft saved
+		 * afterwards on another device or tab.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {string} key Draft key.
+		 *
+		 * @return {Array|null} The removed revisions, an empty array for a marker that names none, or null when there is no marker.
+		 */
+		deletedDraftRevs: function ( key ) {
+			var value = key ? $.cookie( key ) : null;
+
+			if ( ! value || 0 !== String( value ).indexOf( 'deleted' ) ) {
+				return null;
+			}
+
+			return _.compact( String( value ).slice( 7 ).replace( /^:/, '' ).split( ',' ) );
+		},
+
+		/**
+		 * Whether a stored draft is the one a discard or publish here removed.
+		 *
+		 * Applies only while the deleted marker names revisions
+		 * (syncDraftActivity()). A removed revision stays hidden, and the
+		 * member's next save may replace it. Any other draft was saved after
+		 * the discard, so the marker is dropped and the draft is shown.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} draft Stored draft entry.
+		 *
+		 * @return {boolean} True when the draft stays hidden.
+		 */
+		deletedDraftHidden: function ( draft ) {
+			if ( ! bp.draft_deleted_revs || ! draft ) {
+				return false;
+			}
+
+			var rev = String( draft._draft_rev || '' );
+
+			if ( rev && -1 !== _.indexOf( bp.draft_deleted_revs, rev ) ) {
+				bp.draft_base = [ rev ];
+
+				return true;
+			}
+
+			bp.draft_deleted_revs = false;
+			$.removeCookie( bp.draft_activity.data_key );
+
+			return false;
+		},
+
+		/**
+		 * Remove a local copy the browser no longer lets this tab update.
+		 *
+		 * Tells the member once per page view when a message is available.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {string} key Draft key whose write was refused.
+		 *
+		 * @return {void}
+		 */
+		dropStaleLocalDraft: function ( key ) {
+			if ( ! key ) {
+				return;
+			}
+
+			try {
+				var stale = JSON.parse( localStorage.getItem( key ) || 'null' );
+
+				if ( ! stale || true !== stale.bb_draft_pending_sync ) {
+					localStorage.removeItem( key );
+				}
+			} catch ( e ) {
+				// Storage is unavailable or the copy is unreadable: nothing to keep.
+				try {
+					localStorage.removeItem( key );
+				} catch ( err ) {
+					// Storage is blocked altogether.
+				}
+			}
+
+			if ( ! bp.draft_local_full_notice && key === bp.draft_activity.data_key && bbRlActivity.params.draft_local_storage_full_message ) {
+				bp.draft_local_full_notice = true;
+				this.showTransientDraftFeedback( bbRlActivity.params.draft_local_storage_full_message );
+			}
+		},
+
+		/**
+		 * Keep this tab in step with the draft copy another tab stores.
+		 *
+		 * Every tab with the composer shares one local copy per key and
+		 * rewrites it every 3 seconds, so the tab that ticked last won, even
+		 * with older text. When another tab stores this key and nothing was
+		 * typed here since this tab's own copy, a closed composer takes the new
+		 * copy (it shows when the composer opens), and an open composer stops
+		 * writing until the member types in it again. A copy removed by a
+		 * discard or publish (the deleted marker is set) is dropped from a
+		 * closed composer. The server copy keeps its own revision check.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {void}
+		 */
+		watchOtherTabDrafts: function () {
+			var self = this;
+
+			window.addEventListener(
+				'storage',
+				function ( event ) {
+					var key = bp.draft_activity ? bp.draft_activity.data_key : false;
+
+					if ( ! key || event.key !== key ) {
+						return;
+					}
+
+					var ours = self.canonicalDraftJson( bp.draft_activity.data || false ),
+						prev = null,
+						copy = null;
+
+					try {
+						prev = JSON.parse( event.oldValue || 'null' );
+						copy = JSON.parse( event.newValue || 'null' );
+					} catch ( e ) {
+						return;
+					}
+
+					// Text typed here that this tab has not stored yet is newer
+					// than the other tab's copy: this tab's next write keeps it.
+					if ( ! bp.draft_local_yielded && bp.draft_activity.data && ours !== self.canonicalDraftJson( ( prev && prev.data ) || false ) ) {
+						return;
+					}
+
+					var is_open = $( 'body' ).hasClass( 'bb-rl-activity-modal-open' ) && ! $( '#bb-rl-whats-new-form' ).hasClass( 'bb-rl-activity-edit' );
+
+					if ( ! copy || ! copy.data ) {
+						// Removed by another tab. Only a discard or publish (the
+						// deleted marker) means this draft is gone.
+						if ( null === event.newValue && null !== self.deletedDraftRevs( key ) ) {
+							bp.draft_local_written = ours;
+							bp.draft_local_yielded = true;
+
+							if ( ! is_open ) {
+								bp.draft_activity.data = false;
+								bp.old_draft_data      = false;
+								bp.draft_local_written = self.canonicalDraftJson( false );
+							}
+						}
+
+						return;
+					}
+
+					// Same per-browser privacy rule as getCurrentDraftActivity().
+					var owner   = ! _.isUndefined( copy.data.user_id ) ? parseInt( copy.data.user_id, 10 ) : 0,
+						current = parseInt( bbRlActivity.params.user_id, 10 );
+
+					if ( owner && current && owner !== current ) {
+						return;
+					}
+
+					if ( is_open ) {
+						bp.draft_local_written = ours;
+						bp.draft_local_yielded = true;
+
+						return;
+					}
+
+					bp.draft_activity.data       = copy.data;
+					bp.old_draft_data            = copy.data;
+					bp.draft_base                = self.draftBaseFrom( copy );
+					bp.draft_activity._draft_rev = copy._draft_rev;
+					bp.draft_pending_sync        = true === copy.bb_draft_pending_sync;
+					bp.draft_local_written       = self.canonicalDraftJson( copy.data );
+					bp.draft_local_yielded       = false;
+				}
+			);
 		},
 
 		clearDraftInterval: function () {
@@ -8213,6 +8830,12 @@ window.bp = window.bp || {};
 				this.$el.find( '.bb-rl-whats-new-form-footer' ).remove();
 
 				this.updateMultiMediaOptions();
+
+				// Closing the composer ends any borrow (suspendDraft()). The member's
+				// draft loads again the next time the composer opens.
+				if ( bp.draft_suspended ) {
+					bp.Nouveau.Activity.postForm.resumeDraft();
+				}
 			},
 
 			cleanFeedback: function () {
@@ -8529,7 +9152,9 @@ window.bp = window.bp || {};
 					bp.draft_base = publish_draft_base.slice( 0 );
 				}
 
-				data.bb_draft_key  = ( ! edit && ! _.isUndefined( bp.draft_activity ) && bp.draft_activity.data_key ) ? bp.draft_activity.data_key : '';
+				// A post written while the composer is borrowed (suspendDraft()) is
+				// not the member's draft, so it must not dispose of it.
+				data.bb_draft_key  = ( ! edit && ! bp.draft_suspended && ! _.isUndefined( bp.draft_activity ) && bp.draft_activity.data_key ) ? bp.draft_activity.data_key : '';
 				data.bb_draft_base = publish_draft_base.join( ',' );
 
 				if ( bp.draft_ajax_request ) {

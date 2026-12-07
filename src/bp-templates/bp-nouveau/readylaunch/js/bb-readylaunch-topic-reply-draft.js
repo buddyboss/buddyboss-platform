@@ -42,6 +42,10 @@ window.bp = window.bp || {};
 				return;
 			}
 
+			// Marks a form whose files belong to the member's draft, so a
+			// Remove file request can name that draft (bp.Nouveau.Media.forumDraftKey()).
+			this.currentForm.data( 'bbDraftComposer', true );
+
 			this.setupGlobals();
 			this.snapshotInitialContent();
 			this.addListeners();
@@ -207,19 +211,10 @@ window.bp = window.bp || {};
 			}
 
 			if ( ! $( 'body' ).hasClass( 'activity' ) ) {
-				// This will work only for Chrome.
-				window.onbeforeunload = function ( event ) {
-					if ( 'undefined' !== typeof event ) {
-						self.setupOnReloadWindow();
-					}
-				};
-
-				// This will work only for other browsers.
-				window.unload = function ( event ) {
-					if ( 'undefined' !== typeof event ) {
-						self.setupOnReloadWindow();
-					}
-				};
+				// Save on page close. One shared listener flushes every composer
+				// on the page: a window.onbeforeunload set per form kept only the
+				// last form's handler (and replaced any other script's).
+				bbDraftAddUnloadComposer( self );
 			}
 
 			// Submit the topic form.
@@ -3211,6 +3206,60 @@ window.bp = window.bp || {};
 		};
 	};
 
+	/**
+	 * Composers whose draft is saved when the page closes.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @type {Array}
+	 */
+	var bbDraftUnloadComposers = [];
+
+	/**
+	 * Save every registered composer's draft on page close.
+	 *
+	 * Each composer sends only when it has unsaved changes
+	 * (postTopicReplyDraft()). One composer failing does not stop the others.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return {void}
+	 */
+	var bbDraftFlushComposersOnUnload = function () {
+		for ( var i = 0; i < bbDraftUnloadComposers.length; i++ ) {
+			try {
+				bbDraftUnloadComposers[ i ].setupOnReloadWindow();
+			} catch ( e ) {
+				// Keep saving the other composers.
+			}
+		}
+	};
+
+	/**
+	 * Register a composer for the page-close save.
+	 *
+	 * The first composer adds the single `beforeunload` listener. A listener,
+	 * not window.onbeforeunload, so another script's handler is neither
+	 * replaced nor cleared.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {Object} composer A bp.Nouveau.TopicReplyDraft instance.
+	 *
+	 * @return {void}
+	 */
+	var bbDraftAddUnloadComposer = function ( composer ) {
+		if ( -1 !== bbDraftUnloadComposers.indexOf( composer ) ) {
+			return;
+		}
+
+		bbDraftUnloadComposers.push( composer );
+
+		if ( 1 === bbDraftUnloadComposers.length ) {
+			window.addEventListener( 'beforeunload', bbDraftFlushComposersOnUnload );
+		}
+	};
+
 	// A discard clears localStorage immediately while its XHR is still in
 	// flight. A reload landing in that window re-renders has_draft as true and
 	// the lazy fetch hands the just-discarded draft straight back. The activity
@@ -4189,6 +4238,196 @@ window.bp = window.bp || {};
 	};
 
 	/**
+	 * Draft key of a forum form, for the media script.
+	 *
+	 * A Remove file request sends it (bb_draft_key on media_delete_attachment)
+	 * so the server sets this draft aside when it checks whether the file is
+	 * still in use: a file only this draft lists is deleted at once.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {jQuery} $form Topic or reply form.
+	 * @return {string} The key, or ''.
+	 */
+	bp.Nouveau.TopicReplyDraftFormKey = function ( $form ) {
+		return bbDraftFormKey( $( $form ) );
+	};
+
+	/**
+	 * Attachment IDs a forum draft lists.
+	 *
+	 * The forum composer stores each upload list as a JSON string
+	 * (bbp_media, bbp_document, bbp_video).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {Object} data Draft data.
+	 * @return {Array} Attachment IDs.
+	 */
+	var bbDraftCopyAttachmentIds = function ( data ) {
+		var ids = [];
+
+		_.each(
+			[ 'bbp_media', 'bbp_document', 'bbp_video' ],
+			function ( type ) {
+				var items = data ? data[ type ] : null;
+
+				if ( 'string' === typeof items && items.length ) {
+					try {
+						items = JSON.parse( items );
+					} catch ( e ) {
+						items = null;
+					}
+				}
+
+				_.each(
+					_.isArray( items ) ? items : [],
+					function ( item ) {
+						var id = item ? parseInt( item.id, 10 ) : 0;
+
+						if ( 0 < id ) {
+							ids.push( id );
+						}
+					}
+				);
+			}
+		);
+
+		return _.uniq( ids );
+	};
+
+	/**
+	 * Local copies on this page that list files, and those files.
+	 *
+	 * A copy restored from this browser never passes the server's filter for
+	 * files posted since it was saved (another tab or device, or a publish
+	 * whose response was lost). They would show as unsent uploads.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return {Object} { keys: draft keys, ids: up to 100 attachment IDs }.
+	 */
+	var bbDraftLocalAttachments = function () {
+		var keys = [],
+			ids  = [];
+
+		if ( 'undefined' === typeof BP_Nouveau.forums || ! BP_Nouveau.forums.params || ! ( 0 < parseInt( BP_Nouveau.forums.params.bb_current_user_id, 10 ) ) ) {
+			return { keys: keys, ids: ids };
+		}
+
+		forms.each(
+			function () {
+				var key = bbDraftFormKey( $( this ) ),
+					copy,
+					found;
+
+				if ( ! key || -1 !== keys.indexOf( key ) ) {
+					return;
+				}
+
+				try {
+					copy = JSON.parse( localStorage.getItem( key ) || 'null' );
+				} catch ( e ) {
+					copy = null;
+				}
+
+				if ( ! copy || ! copy.data || bbDraftCopyIsForeign( copy ) ) {
+					return;
+				}
+
+				found = bbDraftCopyAttachmentIds( copy.data );
+
+				if ( found.length ) {
+					keys.push( key );
+					ids = ids.concat( found );
+				}
+			}
+		);
+
+		return { keys: keys, ids: _.uniq( ids ).slice( 0, 100 ) };
+	};
+
+	/**
+	 * Remove files the server named from this page's local copies.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {Array} keys Draft keys whose copies listed files.
+	 * @param {Array} drop Attachment IDs to remove (drop_attachment_ids).
+	 * @return {void}
+	 */
+	var bbDraftDropLocalAttachments = function ( keys, drop ) {
+		var gone = {};
+
+		_.each(
+			drop,
+			function ( id ) {
+				gone[ parseInt( id, 10 ) ] = true;
+			}
+		);
+
+		_.each(
+			keys,
+			function ( key ) {
+				var copy,
+					changed = false;
+
+				try {
+					copy = JSON.parse( localStorage.getItem( key ) || 'null' );
+				} catch ( e ) {
+					copy = null;
+				}
+
+				if ( ! copy || ! copy.data ) {
+					return;
+				}
+
+				_.each(
+					[ 'bbp_media', 'bbp_document', 'bbp_video' ],
+					function ( type ) {
+						var items = copy.data[ type ],
+							as_string = 'string' === typeof items,
+							kept;
+
+						if ( as_string && items.length ) {
+							try {
+								items = JSON.parse( items );
+							} catch ( e ) {
+								items = null;
+							}
+						}
+
+						if ( ! _.isArray( items ) ) {
+							return;
+						}
+
+						kept = _.filter(
+							items,
+							function ( item ) {
+								return ! ( item && gone[ parseInt( item.id, 10 ) ] );
+							}
+						);
+
+						if ( kept.length !== items.length ) {
+							copy.data[ type ] = as_string ? JSON.stringify( kept ) : kept;
+							changed           = true;
+						}
+					}
+				);
+
+				if ( changed ) {
+					try {
+						localStorage.setItem( key, JSON.stringify( copy ) );
+					} catch ( e ) {
+						// The copy only got smaller; a refused write leaves the
+						// files listed, which the server's delete guard keeps safe.
+					}
+				}
+			}
+		);
+	};
+
+	/**
 	 * Whether a local copy is stamped with another member.
 	 *
 	 * Same rule as the restore (#7): an ownerless copy is the release client's
@@ -4559,12 +4798,18 @@ window.bp = window.bp || {};
 	// so it only exists once its `var` line has run (NEW-1).
 	bbDraftSweepExpired();
 
+	// Local copies that list files are checked with the same read, before the
+	// forms show them, so it also runs when the server holds no draft here.
+	var bbDraftLocalFiles = bbDraftLocalAttachments();
+
 	if (
 		0 < forms.length &&
 		'undefined' !== typeof BP_Nouveau.forums &&
-		true === BP_Nouveau.forums.has_draft &&
-		bbDraftPageHasDraft() &&
-		$.isEmptyObject( BP_Nouveau.forums.draft )
+		$.isEmptyObject( BP_Nouveau.forums.draft ) &&
+		(
+			( true === BP_Nouveau.forums.has_draft && bbDraftPageHasDraft() ) ||
+			0 < bbDraftLocalFiles.ids.length
+		)
 	) {
 		// Capture what each form arrived with BEFORE the request goes out.
 		// start() runs inside .always(), so a snapshot taken there would already
@@ -4638,12 +4883,15 @@ window.bp = window.bp || {};
 					type: 'POST',
 					url: BP_Nouveau.ajaxurl,
 					timeout: 15000,
-					data: {
-						action: 'bb_get_topic_reply_drafts',
-						_wpnonce_post_topic_reply_draft: BP_Nouveau.forums.nonces.post_topic_reply_draft,
-						prefixes: bbDraftKeyPrefixes().join( ',' ),
-						bb_draft_evicted_ack: fetch_acks.join( ',' )
-					}
+					data: _.extend(
+						{
+							action: 'bb_get_topic_reply_drafts',
+							_wpnonce_post_topic_reply_draft: BP_Nouveau.forums.nonces.post_topic_reply_draft,
+							prefixes: bbDraftKeyPrefixes().join( ',' ),
+							bb_draft_evicted_ack: fetch_acks.join( ',' )
+						},
+						bbDraftLocalFiles.ids.length ? { check_attachments: bbDraftLocalFiles.ids.join( ',' ) } : {}
+					)
 				}
 			).done(
 				function ( response ) {
@@ -4680,6 +4928,13 @@ window.bp = window.bp || {};
 						);
 
 						BP_Nouveau.forums.draft = drafts;
+					}
+
+					// Files of the local copies that were posted since, are gone
+					// or are not this member's: drop them before the forms show
+					// the copies.
+					if ( bbDraftLocalFiles.keys.length && response.data && _.isArray( response.data.drop_attachment_ids ) && response.data.drop_attachment_ids.length ) {
+						bbDraftDropLocalAttachments( bbDraftLocalFiles.keys, response.data.drop_attachment_ids );
 					}
 
 					BP_Nouveau.forums.draft_fetch_failed = false;

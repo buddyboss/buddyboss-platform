@@ -1695,7 +1695,9 @@ a.layout-grid-view {
 #whats-new-form.focus-in--privacy #editor-toolbar,
 #whats-new-form.focus-in--privacy #whats-new-attachments,
 #whats-new-form.focus-in--privacy .whats-new-form-footer,
-#whats-new-form.focus-in--privacy #message-feedabck {
+#whats-new-form.focus-in--privacy #message-feedabck,
+#whats-new-form.focus-in--privacy .bb-draft-save-feedback,
+#whats-new-form.focus-in--privacy .bb-draft-retention-note {
   display: none;
 }
 
