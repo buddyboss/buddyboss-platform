@@ -248,7 +248,42 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-1: the plain token is not stored; a keyed hash and the original user ID are.
+	 * Write a user's sessions straight to the database, like code from before the update did,
+	 * without the filters that run on `session_tokens` writes.
+	 *
+	 * @param int   $user_id  User ID.
+	 * @param array $sessions Sessions to store.
+	 */
+	protected function store_legacy_sessions( $user_id, $sessions ) {
+		global $wpdb;
+
+		$value   = maybe_serialize( $sessions );
+		$meta_id = $wpdb->get_var( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = 'session_tokens'", $user_id ) ); // phpcs:ignore
+
+		if ( $meta_id ) {
+			$wpdb->update( $wpdb->usermeta, array( 'meta_value' => $value ), array( 'umeta_id' => $meta_id ) ); // phpcs:ignore
+		} else {
+			$wpdb->insert( $wpdb->usermeta, array( 'user_id' => $user_id, 'meta_key' => 'session_tokens', 'meta_value' => $value ) ); // phpcs:ignore
+		}
+
+		wp_cache_delete( $user_id, 'user_meta' );
+	}
+
+	/**
+	 * Read a user's `session_tokens` row straight from the database.
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return string|null
+	 */
+	protected function raw_sessions( $user_id ) {
+		global $wpdb;
+
+		return $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = 'session_tokens'", $user_id ) ); // phpcs:ignore
+	}
+
+	/**
+	 * Switching stores the original user ID and a keyed hash of their session token, never the plain token.
 	 */
 	public function test_switch_to_stores_keyed_hash_not_plain_token() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -268,7 +303,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-5: the session filter is removed once the switched session exists.
+	 * The session filter is removed once the switched session exists, so later sessions carry no switch data.
 	 */
 	public function test_session_filter_is_removed_after_switch() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -319,7 +354,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-4: a stored hash that does not match the original session is refused and the switch ends.
+	 * A stored hash that does not match the original session is refused and the switch ends.
 	 */
 	public function test_switch_back_refused_when_hash_does_not_match() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -342,7 +377,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-4: a session written by the previous code (plain value) switches back once.
+	 * A session written before the update (plain value) switches back once.
 	 */
 	public function test_legacy_plain_value_switches_back_once() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -356,7 +391,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$session['switched_from_session'] = $admin_token;
 		$sessions = get_user_meta( $member, 'session_tokens', true );
 		$sessions[ hash( 'sha256', $member_token ) ] = $session;
-		update_user_meta( $member, 'session_tokens', $sessions );
+		$this->store_legacy_sessions( $member, $sessions );
 
 		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
 		$this->assertFalse( bb_member_switching_verify_switched_session( $admin, 'wrong-token' ) );
@@ -369,9 +404,30 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-4: a session record without either key (custom session manager) does not block switch back.
+	 * A custom session manager that stores no switch data does not block switch back.
 	 */
 	public function test_session_without_switch_keys_does_not_block_switch_back() {
+		add_filter( 'session_token_manager', array( $this, 'session_manager_without_extra_data' ) );
+
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token  = $this->login( $admin );
+		$member_token = $this->switch_to( $member, $admin, $admin_token );
+
+		$this->assertArrayNotHasKey( 'switched_from_id', $this->session( $member, $member_token ), 'The manager drops the switch data.' );
+		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringContainsString( 'switched_back=true', $result );
+		$this->assertSame( $admin, get_current_user_id() );
+	}
+
+	/**
+	 * With the default session manager, which always stores the switch data, a current session
+	 * without that data is refused at switch back and the switch ends with a login prompt.
+	 */
+	public function test_switch_back_refused_for_session_without_switch_data_with_default_manager() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		$member = self::factory()->user->create();
 
@@ -379,16 +435,78 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$member_token = $this->login( $member );
 		$this->set_switching_cookies( $admin, $admin_token );
 
-		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+		$this->assertFalse( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+
+		// No session record for the current user at all.
+		unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+		$this->assertSame( '', wp_get_session_token() );
+		$this->assertFalse( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+
+		$_COOKIE[ LOGGED_IN_COOKIE ] = wp_generate_auth_cookie( $member, time() + DAY_IN_SECONDS, 'logged_in', $member_token );
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringContainsString( 'bb_switch_ended=1', $result );
+		$this->assertSame( 0, get_current_user_id() );
+		$this->assertFalse( $this->session_exists( $member, $member_token ) );
+	}
+
+	/**
+	 * An original user who had no session token on the switch request (for example signed in by
+	 * a custom authentication method) can switch back: no hash of an empty token is stored, and
+	 * the switched session is accepted because the original session can't be checked.
+	 */
+	public function test_switch_back_works_when_original_user_had_no_session_token() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		wp_set_current_user( $admin );
+		$this->assertSame( '', wp_get_session_token() );
+
+		$this->generated_cookies = array();
+		$this->last_login        = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		$scheme   = BP_Core_Members_Switching::secure_auth_cookie() ? 'secure_auth' : 'auth';
+		$original = array_values( wp_list_filter( $this->generated_cookies, array( 'user_id' => $admin, 'scheme' => $scheme ) ) );
+		$this->assertCount( 1, $original, 'A switching auth cookie is generated for the original user.' );
+		$this->assertNotEmpty( $original[0]['token'] );
+
+		$member_token = $this->last_login['token'];
+		$session      = $this->session( $member, $member_token );
+		$this->assertSame( $admin, $session['switched_from_id'] );
+		$this->assertArrayNotHasKey( 'switched_from_session_hash', $session, 'No hash of an empty token is stored.' );
+
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
+		$this->set_switching_cookies( $admin, $original[0]['token'] );
 
 		$result = $this->run_switch_back( $admin );
 		$this->assertStringContainsString( 'switched_back=true', $result );
 		$this->assertSame( $admin, get_current_user_id() );
-		unset( $member_token );
+		$this->assertFalse( $this->session_exists( $member, $member_token ) );
 	}
 
 	/**
-	 * C-2: a chained switch keeps pointing at the original user and ends the intermediate session.
+	 * A stored hash that is empty can't be checked, the same as a missing one.
+	 */
+	public function test_empty_stored_hash_is_treated_as_unchecked() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token  = $this->login( $admin );
+		$member_token = $this->switch_to( $member, $admin, $admin_token );
+
+		$sessions = get_user_meta( $member, 'session_tokens', true );
+		$sessions[ hash( 'sha256', $member_token ) ]['switched_from_session_hash'] = '';
+		update_user_meta( $member, 'session_tokens', $sessions );
+
+		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+		$this->assertFalse( bb_member_switching_verify_switched_session( $admin + 1000, $admin_token ), 'The original user ID is still checked.' );
+	}
+
+	/**
+	 * A chained switch keeps pointing at the original user and ends the intermediate session.
 	 */
 	public function test_chained_switch_points_at_original_user_and_ends_intermediate_session() {
 		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -599,7 +717,148 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-3: original sessions destroyed -> the switched session is logged out with a login prompt.
+	 * Ways a session switched by the code before the update can be stored.
+	 *
+	 * @return array[]
+	 */
+	public function data_legacy_session_storage() {
+		return array(
+			'plain token, never rewritten' => array( true ),
+			'rewritten on a later write'   => array( false ),
+		);
+	}
+
+	/**
+	 * A chained switch from a session created before the update (admin -> A -> B, where B's
+	 * session names A as the original user) can't be checked: the switching cookies keep
+	 * pointing at the admin, B's session is kept, and switching back returns to the admin.
+	 *
+	 * @dataProvider data_legacy_session_storage
+	 *
+	 * @param bool $plain Whether the legacy session still holds the plain token.
+	 */
+	public function test_chained_switch_from_legacy_session_keeps_original_user( $plain ) {
+		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member1 = self::factory()->user->create();
+		$member2 = self::factory()->user->create();
+		$member3 = self::factory()->user->create();
+
+		$admin_token = $this->login( $admin );
+		$token1      = $this->switch_to( $member1, $admin, $admin_token );
+
+		// The code before the update chained member1 -> member2 like this.
+		$token2   = $this->login( $member2 );
+		$sessions = get_user_meta( $member2, 'session_tokens', true );
+
+		$sessions[ hash( 'sha256', $token2 ) ]['switched_from_id']      = $member1;
+		$sessions[ hash( 'sha256', $token2 ) ]['switched_from_session'] = $token1;
+
+		if ( $plain ) {
+			$this->store_legacy_sessions( $member2, $sessions );
+		} else {
+			update_user_meta( $member2, 'session_tokens', $sessions );
+		}
+		$this->set_switching_cookies( $admin, $admin_token );
+
+		$switching_cookies = array();
+		foreach ( array( BP_MEMBER_SWITCHING_COOKIE, BP_MEMBER_SWITCHING_SECURE_COOKIE, BP_MEMBER_SWITCHING_OLDUSER_COOKIE ) as $name ) {
+			$switching_cookies[ $name ] = isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null;
+		}
+
+		$this->generated_cookies = array();
+		$this->last_login        = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member3 ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		foreach ( $switching_cookies as $name => $value ) {
+			$this->assertSame( $value, isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null, "{$name} still points at the original user." );
+		}
+		$this->assertNotEmpty( $this->generated_cookies );
+		foreach ( $this->generated_cookies as $generated ) {
+			$this->assertSame( $member3, $generated['user_id'], 'No switching cookie is generated for the intermediate user.' );
+		}
+
+		$this->assertTrue( $this->session_exists( $member2, $token2 ), 'A session that can\'t be checked is not ended.' );
+
+		$token3  = $this->last_login['token'];
+		$session = $this->session( $member3, $token3 );
+		$this->assertSame( $admin, $session['switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['switched_from_session_hash'] );
+
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringContainsString( 'switched_back=true', $result );
+		$this->assertSame( $admin, get_current_user_id() );
+		$this->assertFalse( $this->session_exists( $member3, $token3 ) );
+	}
+
+	/**
+	 * Every write of a user's sessions replaces a plain token left by the code before the update
+	 * with the keyed hash, so values written after the upgrade batch passed are cleaned up too.
+	 * Sessions without that key are written unchanged.
+	 */
+	public function test_session_tokens_write_replaces_legacy_plain_token() {
+		$user_id = self::factory()->user->create();
+		$legacy  = hash( 'sha256', 'member-token' );
+		$own     = hash( 'sha256', 'own-token' );
+		$normal  = array(
+			'expiration' => time() + DAY_IN_SECONDS,
+			'login'      => time(),
+		);
+
+		update_user_meta(
+			$user_id,
+			'session_tokens',
+			array(
+				$legacy => array(
+					'expiration'            => time() + DAY_IN_SECONDS,
+					'switched_from_id'      => 1,
+					'switched_from_session' => 'admin-plain-token',
+				),
+				$own    => $normal,
+			)
+		);
+
+		$this->assertStringNotContainsString( 'admin-plain-token', $this->raw_sessions( $user_id ) );
+
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['switched_from_session_hash'] );
+		$this->assertSame( 1, $sessions[ $legacy ]['switched_from_id'] );
+		$this->assertTrue( $sessions[ $legacy ]['switched_from_legacy'] );
+		$this->assertSame( $normal, $sessions[ $own ] );
+	}
+
+	/**
+	 * A login (a new session for the user) after the upgrade batch has passed, or after a server
+	 * still on the old code wrote a plain token, removes the plain token from the stored row.
+	 */
+	public function test_new_session_replaces_legacy_plain_token_written_later() {
+		$user_id = self::factory()->user->create();
+
+		$this->store_legacy_sessions(
+			$user_id,
+			array(
+				hash( 'sha256', 'member-token' ) => array(
+					'expiration'            => time() + DAY_IN_SECONDS,
+					'switched_from_id'      => 1,
+					'switched_from_session' => 'admin-plain-token',
+				),
+			)
+		);
+		$this->assertStringContainsString( 'admin-plain-token', $this->raw_sessions( $user_id ) );
+
+		$token = WP_Session_Tokens::get_instance( $user_id )->create( time() + DAY_IN_SECONDS );
+
+		$this->assertStringNotContainsString( 'admin-plain-token', $this->raw_sessions( $user_id ) );
+		$this->assertTrue( $this->session_exists( $user_id, $token ) );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $this->session( $user_id, 'member-token' )['switched_from_session_hash'] );
+	}
+
+	/**
+	 * When the original sessions are destroyed, the switched session is logged out with a login prompt.
 	 */
 	public function test_orphaned_switch_is_logged_out_with_login_prompt() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -645,7 +904,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-3: the switch-back URL itself asks to log in instead of "Could not switch users."
+	 * After the original session has ended, the switch-back URL asks to log in instead of "Could not switch users."
 	 */
 	public function test_switch_back_url_after_original_session_ended_asks_to_log_in() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -664,7 +923,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-3 guard: a session that was not created by switching is never logged out.
+	 * A session that was not created by switching is never logged out as an orphaned switch.
 	 */
 	public function test_not_orphaned_without_switched_session() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -685,7 +944,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-3: the login screen asks to log in again.
+	 * The login screen asks to log in again after a switched session was ended.
 	 */
 	public function test_login_message_after_switch_ended() {
 		wp_set_current_user( 0 );
@@ -699,7 +958,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-6: logging in while switched ends the switched session and the original session.
+	 * Logging in while switched ends the switched session and the original session.
 	 */
 	public function test_login_while_switched_ends_switched_and_original_sessions() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -715,7 +974,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-6: logging out while switched ends the original session too.
+	 * Logging out while switched ends the original session too.
 	 */
 	public function test_logout_while_switched_ends_original_session() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -732,7 +991,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-6 guard: on login, only a switched session of the previous logged-in cookie is ended.
+	 * On login, only a switched session of the previous logged-in cookie is ended.
 	 */
 	public function test_login_keeps_previous_session_that_was_not_switched() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -749,7 +1008,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * C-6 guard: logging in without switching cookies leaves other sessions alone.
+	 * Logging in without switching cookies leaves other sessions alone.
 	 */
 	public function test_login_without_switching_cookies_keeps_sessions() {
 		$admin       = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -761,7 +1020,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D-1: the upgrade batch replaces stored plain values with the keyed hash.
+	 * The upgrade batch replaces stored plain values with the keyed hash.
 	 */
 	public function test_upgrade_batch_replaces_plain_tokens_with_hash() {
 		$legacy = self::factory()->user->create();
@@ -778,7 +1037,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 				'login'      => time(),
 			),
 		);
-		update_user_meta( $legacy, 'session_tokens', $legacy_sessions );
+		$this->store_legacy_sessions( $legacy, $legacy_sessions );
 
 		$plain_sessions = array(
 			hash( 'sha256', 'x' ) => array(
@@ -800,6 +1059,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'switched_from_session', $session );
 		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $session['switched_from_session_hash'] );
 		$this->assertSame( 1, $session['switched_from_id'] );
+		$this->assertTrue( $session['switched_from_legacy'], 'The session stays marked as created before the update.' );
 		$this->assertSame( $legacy_sessions[ hash( 'sha256', 'own-token' ) ], $sessions[ hash( 'sha256', 'own-token' ) ] );
 		$this->assertStringNotContainsString( 'admin-plain-token', serialize( $sessions ) );
 
@@ -811,7 +1071,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D-1: a full batch queues the next batch after the last handled row.
+	 * A full batch queues the next batch after the last handled row.
 	 */
 	public function test_upgrade_batch_queues_next_batch() {
 		global $wpdb, $bb_background_updater;
@@ -825,9 +1085,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$users = self::factory()->user->create_many( 2 );
 		foreach ( $users as $user_id ) {
-			update_user_meta(
+			$this->store_legacy_sessions(
 				$user_id,
-				'session_tokens',
 				array(
 					hash( 'sha256', 't' . $user_id ) => array(
 						'expiration'            => time() + DAY_IN_SECONDS,
@@ -862,7 +1121,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D-1: a row another request changes between the batch's read and write is not overwritten.
+	 * A row another request changes between the batch's read and write is not overwritten.
 	 */
 	public function test_upgrade_batch_does_not_overwrite_row_changed_in_between() {
 		$user_id = self::factory()->user->create();
@@ -881,7 +1140,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 				'login'      => time(),
 			),
 		);
-		update_user_meta( $user_id, 'session_tokens', $initial );
+		$this->store_legacy_sessions( $user_id, $initial );
 
 		// In between: the other session logs out and a new session logs in.
 		$changed = $initial;
@@ -922,7 +1181,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 				'switched_from_session' => 'admin-plain-token',
 			),
 		);
-		update_user_meta( $user_id, 'session_tokens', $initial );
+		$this->store_legacy_sessions( $user_id, $initial );
 
 		// In between: the stored value changes only in letter case.
 		$changed = $initial;
@@ -942,7 +1201,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * D-1: a row that could not be written is tried again once by the next batch, then skipped.
+	 * A row that could not be written is tried again once by the next batch, then skipped.
 	 */
 	public function test_upgrade_batch_retries_unwritten_row_once() {
 		global $wpdb, $bb_background_updater;
@@ -961,9 +1220,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$jobs();
 
 		$user_id = self::factory()->user->create();
-		update_user_meta(
+		$this->store_legacy_sessions(
 			$user_id,
-			'session_tokens',
 			array(
 				hash( 'sha256', 't' ) => array(
 					'expiration'            => time() + DAY_IN_SECONDS,

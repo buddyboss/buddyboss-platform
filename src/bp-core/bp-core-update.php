@@ -4988,6 +4988,10 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
  * cleared so the next read loads the new value. Sessions without the key are not changed.
  * Registers the next batch until no row is left.
  *
+ * Each value is rewritten by `bb_member_switching_hash_legacy_sessions()`, which also marks the
+ * session with `switched_from_legacy` and runs on every later write of `session_tokens`, so a
+ * value written back after this batch passed is replaced then.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
@@ -5031,24 +5035,9 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 				break;
 			}
 
-			$changed = false;
-			foreach ( $sessions as $verifier => $session ) {
-				if ( ! is_array( $session ) || ! array_key_exists( 'switched_from_session', $session ) ) {
-					continue;
-				}
+			$hashed = bb_member_switching_hash_legacy_sessions( $sessions );
 
-				$plain = $session['switched_from_session'];
-				unset( $session['switched_from_session'] );
-
-				if ( ! isset( $session['switched_from_session_hash'] ) && is_string( $plain ) && '' !== $plain ) {
-					$session['switched_from_session_hash'] = bb_member_switching_hash_token( $plain );
-				}
-
-				$sessions[ $verifier ] = $session;
-				$changed               = true;
-			}
-
-			if ( ! $changed ) {
+			if ( $hashed === $sessions ) {
 				$settled = true;
 				break;
 			}
@@ -5058,7 +5047,7 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 			$updated = $wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = CAST( %s AS BINARY )",
-					maybe_serialize( $sessions ),
+					maybe_serialize( $hashed ),
 					$meta_id,
 					'session_tokens',
 					$raw

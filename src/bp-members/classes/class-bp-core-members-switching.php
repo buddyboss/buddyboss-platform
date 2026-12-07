@@ -119,6 +119,9 @@ class BP_Core_Members_Switching {
 	 * Loads localisation files and routes actions depending on the 'action' query var.
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss [BBVERSION] Switch back logs out a switched session whose original session has
+	 *                              ended, and refuses switch back (asking to log in again) when the
+	 *                              switched session does not match the original session.
 	 */
 	public function action_init() {
 
