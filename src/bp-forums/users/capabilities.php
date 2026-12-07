@@ -204,14 +204,6 @@ function bbp_profile_update_role( $user_id = 0 ) {
 		return;
 	}
 
-	// Bail if the request does not come from this user's profile form.
-	if (
-		empty( $_POST['_wpnonce'] ) ||
-		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'update-user_' . $user_id )
-	) {
-		return;
-	}
-
 	// Fromus role we want the user to have
 	$new_role    = sanitize_text_field( wp_unslash( $_POST['bbp-forums-role'] ) );
 	$forums_role = bbp_get_user_role( $user_id );
@@ -228,6 +220,14 @@ function bbp_profile_update_role( $user_id = 0 ) {
 
 	// Bail if current user cannot promote the passing user
 	if ( ! current_user_can( 'promote_user', $user_id ) ) {
+		return;
+	}
+
+	// Bail if the request does not come from this user's profile form.
+	if (
+		empty( $_POST['_wpnonce'] ) ||
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'update-user_' . $user_id )
+	) {
 		return;
 	}
 
