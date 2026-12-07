@@ -218,9 +218,9 @@ class BBoss_Messages_Notices_Admin {
 
 			</div>
 
-			<?php if ( isset( $_GET['success'] ) || isset( $_GET['error'] ) ) : ?>
+			<?php if ( isset( $_GET['success'] ) || isset( $_GET['error'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only decides whether the result notice is shown after the redirect; nothing is changed. ?>
 
-				<div id="message" class="<?php echo isset( $_GET['success'] ) ? 'updated' : 'error'; ?>">
+				<div id="message" class="<?php echo isset( $_GET['success'] ) ? 'updated' : 'error'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only picks the CSS class of the result notice; nothing is changed. ?>">
 
 					<p>
 						<?php

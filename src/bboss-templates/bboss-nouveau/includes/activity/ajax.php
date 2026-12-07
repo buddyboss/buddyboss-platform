@@ -734,7 +734,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 		array(
 			'id'          => $edit_comment_id,
 			'activity_id' => sanitize_text_field( wp_unslash( $_POST['form_id'] ) ),
-			'content'     => $_POST['content'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
+			'content'     => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
 			'parent_id'   => sanitize_text_field( wp_unslash( $_POST['comment_id'] ) ),
 			'skip_error'  => false === $content ? false : true, // Pass true when $content will be not empty.
 		)

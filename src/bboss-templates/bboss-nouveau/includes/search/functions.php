@@ -78,7 +78,7 @@ function bboss_nouveau_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = $_GET['s']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
+		$data['search_term'] = $_GET['s']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term is only handed to the search script as is (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax where BP_Search::sanitize_args() runs sanitize_text_field() on it; unslashing it here would change the term the script sends.
 	}
 
 	if ( bboss_is_active( 'forums' ) ) {
@@ -257,7 +257,7 @@ function bboss_rl_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = $_GET['s']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
+		$data['search_term'] = $_GET['s']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term is only handed to the search script as is (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax where BP_Search::sanitize_args() runs sanitize_text_field() on it; unslashing it here would change the term the script sends.
 	}
 
 	$min = bboss_core_get_minified_asset_suffix();

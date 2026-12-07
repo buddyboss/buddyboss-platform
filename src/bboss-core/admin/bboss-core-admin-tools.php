@@ -1245,7 +1245,7 @@ if ( function_exists( 'bboss_admin_assign_member_type' ) && ! function_exists( '
 
 function bboss_admin_repair_nickname_value() {
 
-	$offset = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0;
+	$offset = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- repair-tool callback, not a request handler: it is not hooked and not listed in bp_admin_repair_list(); repair callbacks are only run by bp_admin_repair_tools_wrapper_function(), which verifies the 'bp-do-counts' nonce first.
 
 	$args  = array(
 		'number' => 50,
