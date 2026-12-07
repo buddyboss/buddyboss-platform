@@ -1525,6 +1525,8 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 		 * Dequeue all styles and scripts except the ones with the allowed suffix.
 		 *
 		 * @since BuddyBoss 2.9.00
+		 * @since BuddyBoss [BBVERSION] Platform's own assets are recognised by the plugin URL, not only by the
+		 *                              `buddyboss-platform` folder name.
 		 */
 		public function bb_dequeue_styles() {
 			global $wp_styles, $wp_scripts;
@@ -1541,6 +1543,9 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				'query-monitor',
 			);
 
+			// Platform's own URL, whatever its folder is called or wherever the plugins directory lives.
+			$own_url = defined( 'BP_PLUGIN_URL' ) ? (string) constant( 'BP_PLUGIN_URL' ) : '';
+
 			// Dequeue and deregister scripts.
 			foreach ( $wp_scripts->queue as $handle ) {
 				$src = $wp_scripts->registered[ $handle ]->src ?? '';
@@ -1548,6 +1553,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				if (
 					false === strpos( $src, '/wp-includes/' ) &&
 					false === strpos( $src, '/buddyboss-platform/' ) &&
+					( '' === $own_url || false === strpos( $src, $own_url ) ) &&
 					false === strpos( $src, '/buddyboss-platform-pro/' ) &&
 					false === strpos( $src, '/buddyboss-addons/' ) &&
 					false === strpos( $src, '/sfwd-lms/' ) &&
@@ -1568,6 +1574,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 					(
 						false === strpos( $src, '/wp-includes/' ) &&
 						false === strpos( $src, '/buddyboss-platform/' ) &&
+						( '' === $own_url || false === strpos( $src, $own_url ) ) &&
 						false === strpos( $src, '/buddyboss-platform-pro/' ) &&
 						false === strpos( $src, '/buddyboss-addons/' ) &&
 						false === strpos( $src, '/sfwd-lms/' ) &&
