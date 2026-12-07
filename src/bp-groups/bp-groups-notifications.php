@@ -1233,7 +1233,7 @@ add_action( 'groups_membership_rejected', 'bp_groups_accept_request_mark_notific
 function bp_groups_screen_my_groups_mark_notifications() {
 
 	// Delete group request notifications for the user.
-	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bb_notification_verify_read_token( 'groups_n' ) ) {
+	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bb_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 
 		// Get the necessary ID's.
 		$group_id = buddypress()->groups->id;
@@ -1560,7 +1560,7 @@ function bb_groups_notification_groups_updated( $group_id = 0 ) {
  * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token.
  */
 function bb_groups_group_details_update_mark_notifications() {
-	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) {
+	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 
 		// Get the necessary ID's.
 		$group_id = bp_get_current_group_id();

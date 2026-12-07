@@ -153,7 +153,7 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
  * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
  */
 function friends_clear_friend_notifications() {
-	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_accepted' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_request_accepted' );
 	}
@@ -167,7 +167,7 @@ add_action( 'bp_activity_screen_my_activity', 'friends_clear_friend_notification
  * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
  */
 function bp_friends_mark_friendship_request_notifications_by_type() {
-	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_request' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_new_request' );
 	}
