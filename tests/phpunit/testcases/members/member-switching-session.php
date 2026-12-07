@@ -88,6 +88,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
 		remove_filter( 'salt', array( $this, 'change_row_once' ), 10 );
 		remove_filter( 'query', array( $this, 'fail_session_hash_writes' ), 10 );
+		remove_filter( 'session_token_manager', array( $this, 'session_manager_without_extra_data' ) );
 
 		parent::tear_down();
 	}
@@ -148,6 +149,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		}
 
 		return $query;
+	}
+
+	/**
+	 * Use a session manager that stores no extra session data.
+	 */
+	public function session_manager_without_extra_data() {
+		return 'BB_Tests_Session_Tokens_Without_Extra_Data';
 	}
 
 	/**
@@ -500,6 +508,92 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$session = $this->session( $member, $this->last_login['token'] );
 		$this->assertSame( $admin2, $session['switched_from_id'] );
 		$this->assertSame( bb_member_switching_hash_token( $admin2_token ), $session['switched_from_session_hash'] );
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
+		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
+	}
+
+	/**
+	 * A custom session manager that stores no switch data: a chained switch keeps the switching
+	 * cookies on the original user and does not end the intermediate session, which can't be
+	 * shown to be a switched session.
+	 */
+	public function test_chained_switch_with_manager_without_extra_data_keeps_original_user() {
+		add_filter( 'session_token_manager', array( $this, 'session_manager_without_extra_data' ) );
+
+		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member1 = self::factory()->user->create();
+		$member2 = self::factory()->user->create();
+
+		$admin_token = $this->login( $admin );
+		$token1      = $this->switch_to( $member1, $admin, $admin_token );
+
+		$session1 = $this->session( $member1, $token1 );
+		$this->assertIsArray( $session1 );
+		$this->assertArrayNotHasKey( 'switched_from_id', $session1, 'The manager drops the switch data.' );
+
+		$switching_cookies = array();
+		foreach ( array( BP_MEMBER_SWITCHING_COOKIE, BP_MEMBER_SWITCHING_SECURE_COOKIE, BP_MEMBER_SWITCHING_OLDUSER_COOKIE ) as $name ) {
+			$switching_cookies[ $name ] = isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null;
+		}
+
+		$this->generated_cookies = array();
+		$this->last_login        = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member2 ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		foreach ( $switching_cookies as $name => $value ) {
+			$this->assertSame( $value, isset( $_COOKIE[ $name ] ) ? $_COOKIE[ $name ] : null, "{$name} still points at the original user." );
+		}
+		$this->assertNotEmpty( $this->generated_cookies );
+		foreach ( $this->generated_cookies as $generated ) {
+			$this->assertSame( $member2, $generated['user_id'], 'No switching cookie is generated for the intermediate user.' );
+		}
+
+		$this->assertTrue( $this->session_exists( $member1, $token1 ), 'A session that can\'t be checked is not ended.' );
+		$this->assertTrue( $this->session_exists( $admin, $admin_token ) );
+
+		$token2                      = $this->last_login['token'];
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringContainsString( 'switched_back=true', $result );
+		$this->assertSame( $admin, get_current_user_id() );
+		$this->assertFalse( $this->session_exists( $member2, $token2 ) );
+	}
+
+	/**
+	 * Valid switching cookies for one admin, and a current session switched from a different
+	 * user: the session is kept and a new list starts from the current user.
+	 */
+	public function test_switch_from_session_switched_from_other_user_starts_new_list() {
+		$admin1 = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$admin2 = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+		$other  = self::factory()->user->create();
+
+		$admin1_token = WP_Session_Tokens::get_instance( $admin1 )->create( time() + DAY_IN_SECONDS );
+		$this->set_switching_cookies( $admin1, $admin1_token );
+
+		$admin2_token = $this->login( $admin2 );
+		$admin2_token = $this->switch_to( $member, $admin2, $admin2_token );
+
+		// The browser now holds admin1's switching cookies with member's session switched from admin2.
+		$this->set_switching_cookies( $admin1, $admin1_token );
+		$this->assertSame( $admin2, $this->session( $member, $admin2_token )['switched_from_id'] );
+
+		$this->generated_cookies = array();
+		$this->last_login        = array();
+		add_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10, 5 );
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $other ) );
+		remove_filter( 'auth_cookie', array( $this, 'capture_generated_cookie' ), 10 );
+
+		$this->assertTrue( $this->session_exists( $member, $admin2_token ), 'The session is not ended.' );
+		$this->assertEmpty( wp_list_filter( $this->generated_cookies, array( 'user_id' => $admin1 ) ) );
+		$this->assertNotEmpty( wp_list_filter( $this->generated_cookies, array( 'user_id' => $member ) ), 'A new list starts from the current user.' );
+
+		$session = $this->session( $other, $this->last_login['token'] );
+		$this->assertSame( $member, $session['switched_from_id'] );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
 	}
@@ -858,5 +952,20 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		bb_member_switching_session_hash_batch( $meta_id - 1, 100 );
 		$this->assertStringNotContainsString( 'plain-token', serialize( get_user_meta( $user_id, 'session_tokens', true ) ) );
+	}
+}
+
+/**
+ * Session manager that keeps only the core session fields, like a custom
+ * `session_token_manager` that does not store extra session data.
+ */
+class BB_Tests_Session_Tokens_Without_Extra_Data extends WP_User_Meta_Session_Tokens {
+
+	protected function update_session( $verifier, $session = null ) {
+		if ( is_array( $session ) ) {
+			$session = array_intersect_key( $session, array_flip( array( 'expiration', 'ip', 'ua', 'login' ) ) );
+		}
+
+		parent::update_session( $verifier, $session );
 	}
 }

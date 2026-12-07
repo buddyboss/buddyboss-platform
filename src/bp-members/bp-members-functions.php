@@ -4144,10 +4144,16 @@ function bp_member_switching_get_auth_cookie() {
  *                              (`switched_from_session_hash`) instead of the plain token. A chained
  *                              switch, from a session that was itself created by switching from the
  *                              user in the switching cookies, keeps pointing at that original user
- *                              and ends the intermediate switched session. Any other session is never
- *                              ended here; the switch starts a new list from the current user. The
- *                              session filter is added only when switching to
- *                              a user and is removed right after the new session is created.
+ *                              and ends the intermediate switched session. When the current session
+ *                              can't be checked (there is no session record, or it carries no switch
+ *                              data because a custom `session_token_manager` does not store extra
+ *                              session data), valid switching cookies for another user are kept as
+ *                              before, but the current session is not ended. A session that was
+ *                              switched from a different user, or a normal session stored by the
+ *                              default session manager, is never ended here; the switch starts a new
+ *                              list from the current user. The session filter is added only when
+ *                              switching to a user and is removed right after the new session is
+ *                              created.
  *
  * @param  int  $user_id The ID of the user to switch to.
  * @param  bool $remember Optional. Whether to 'remember' the user in the form of a persistent browser cookie. Default false.
@@ -4174,21 +4180,33 @@ function bp_member_switch_to( $user_id, $remember = false, $set_old_user = true 
 		$new_token     = '';
 		$original_user = ! empty( $auth_cookie ) ? BP_Core_Members_Switching::get_old_user() : false;
 		$old_session   = $original_user ? bb_member_switching_get_current_session() : null;
+		$from_original = false;
+		$unverifiable  = false;
 
 		if (
 			$original_user &&
 			(int) $original_user->ID !== (int) $old_user_id &&
 			! empty( $cookie_parts['token'] ) &&
-			BP_Core_Members_Switching::authenticate_old_user( $original_user ) &&
-			isset( $old_session['switched_from_id'] ) &&
-			(int) $old_session['switched_from_id'] === (int) $original_user->ID
+			BP_Core_Members_Switching::authenticate_old_user( $original_user )
 		) {
-			// Chained switch: the current session was created by switching from the original user.
-			// The switching cookies keep pointing at the original user, and the intermediate
-			// switched session is ended so it does not outlive the switch.
+			if ( isset( $old_session['switched_from_id'] ) ) {
+				$from_original = (int) $old_session['switched_from_id'] === (int) $original_user->ID;
+			} elseif ( null === $old_session ) {
+				$unverifiable = true;
+			} elseif ( ! isset( $old_session['switched_from_session'] ) && ! isset( $old_session['switched_from_session_hash'] ) ) {
+				// The default session manager stores the switch data, so a session it holds without
+				// that data is a normal session. A custom manager may drop it, so it can't be told apart.
+				$unverifiable = 'WP_User_Meta_Session_Tokens' !== get_class( WP_Session_Tokens::get_instance( $old_user_id ) );
+			}
+		}
+
+		if ( $from_original || $unverifiable ) {
+			// Chained switch: the switching cookies keep pointing at the original user. The
+			// intermediate session is ended only when it was created by switching from the original
+			// user, so it does not outlive the switch. A session that can't be checked is kept.
 			$switched_from_id    = (int) $original_user->ID;
 			$switched_from_token = $cookie_parts['token'];
-			$intermediate_token  = $old_token;
+			$intermediate_token  = $from_original ? $old_token : '';
 		} else {
 			if ( ! empty( $auth_cookie ) ) {
 				// Switching cookies left over from a switch that has ended, or a current session
