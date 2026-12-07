@@ -222,7 +222,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 		array(
 			'recipients'   => $recipients,
 			'subject'      => wp_trim_words( isset( $_POST['subject'] ) ? $_POST['subject'] : '', messages_get_default_subject_length() ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
-			'content'      => $_POST['message_content'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+			'content'      => isset( $_POST['message_content'] ) ? $_POST['message_content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 			'error_type'   => 'wp_error',
 			'mark_visible' => true,
 		)
@@ -559,7 +559,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 			array(
 				'thread_id'    => $thread_id,
 				'subject'      => ! empty( $_POST['subject'] ) ? $_POST['subject'] : false, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
-				'content'      => $_POST['content'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+				'content'      => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 				'date_sent'    => $date_sent,
 				'mark_visible' => false,
 				'error_type'   => 'wp_error',
@@ -572,7 +572,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 			array(
 				'thread_id'    => $thread_id,
 				'subject'      => false,
-				'content'      => $_POST['content'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+				'content'      => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 				'date_sent'    => $date_sent,
 				'mark_visible' => false,
 				'error_type'   => 'wp_error',

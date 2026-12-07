@@ -869,7 +869,7 @@ function bboss_media_import_submenu_page() {
 	}
 
 	$is_updating = false;
-	if ( isset( $_POST['bp-media-import-submit'] ) && ! $check ) {
+	if ( isset( $_POST['bp-media-import-submit'], $_POST['bp-media-import-nonce'] ) && ! $check && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['bp-media-import-nonce'] ) ), 'bp-media-import' ) ) {
 		if ( 'done' != $bp_media_import_status || isset( $_POST['bp-media-re-run-import'] ) ) {
 			update_option( 'bp_media_import_status', 'reset_albums' );
 			$is_updating = true;
@@ -897,6 +897,7 @@ function bboss_media_import_submenu_page() {
 		<div class="bp-admin-card section-bp-member-type-import">
 			<div class="boss-import-area">
 				<form id="bp-member-type-import-form" method="post" action="">
+					<?php wp_nonce_field( 'bp-media-import', 'bp-media-import-nonce' ); ?>
 					<div class="import-panel-content">
 						<h2>
 							<?php

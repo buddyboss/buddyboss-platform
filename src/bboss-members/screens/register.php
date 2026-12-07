@@ -226,7 +226,7 @@ function bboss_core_screen_signup() {
 			$active_signup = bboss_core_get_root_option( 'registration' );
 
 			if ( 'blog' == $active_signup || 'all' == $active_signup ) {
-				$blog_details = bboss_core_validate_blog_signup( $_POST['signup_blog_url'], $_POST['signup_blog_title'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the site name and title are validated by wpmu_validate_blog_signup().
+				$blog_details = bboss_core_validate_blog_signup( isset( $_POST['signup_blog_url'] ) ? $_POST['signup_blog_url'] : null, isset( $_POST['signup_blog_title'] ) ? $_POST['signup_blog_title'] : null ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the site name and title are validated by wpmu_validate_blog_signup().
 
 				// If there are errors with blog details, set them for display.
 				if ( ! empty( $blog_details['errors']->errors['blogname'] ) ) {

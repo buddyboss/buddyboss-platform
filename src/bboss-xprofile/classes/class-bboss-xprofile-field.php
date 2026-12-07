@@ -1397,7 +1397,7 @@ class BBoss_XProfile_Field {
 			?>
 
 
-			<?php if ( ( ! empty( $message ) ) || ( isset( $_GET['type'] ) && 'updated' === $_GET['type'] ) ) : ?>
+			<?php if ( ( ! empty( $message ) ) || ( isset( $_GET['type'] ) && 'updated' === $_GET['type'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only decides whether the "field saved" notice is shown; nothing is changed. ?>
 
 				<?php
 				if ( isset( $_GET['type'] ) && 'updated' === $_GET['type'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only picks the notice to show.

@@ -1155,7 +1155,7 @@ function bboss_avatar_ajax_upload() {
 
 	// We need it to carry on.
 	if ( ! empty( $_POST['bp_params'] ) ) {
-		$bp_params = $_POST['bp_params'];
+		$bp_params = map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' );
 	} else {
 		bboss_attachments_json_response( false, $is_html4 );
 	}
