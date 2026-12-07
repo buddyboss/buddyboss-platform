@@ -261,7 +261,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 
 					<div class="bp-members-list-hook">
 						<?php if ( $member_loop_has_content ) { ?>
-							<a class="more-action-button" href="#" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>"><i class="bb-icon-menu-dots-h"></i></a>
+							<a class="more-action-button" href="#" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums' ); ?>"><i class="bb-icon-menu-dots-h"></i></a>
 						<?php } ?>
 						<div class="bp-members-list-hook-inner">
 							<?php bboss_nouveau_member_hook( '', 'members_list_item' ); ?>
@@ -270,9 +270,9 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 
 					<?php if ( ! empty( $member_switch_button ) || ! empty( $member_report_button ) || ! empty( $member_block_button ) ) { ?>
 						<div class="bb_more_options member-dropdown bb-rl-context-wrap">
-							<a href="#" class="bb-rl-context-btn bb_more_options_action bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'More Options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>" aria-label="<?php esc_attr_e( 'More Options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+							<a href="#" class="bb-rl-context-btn bb_more_options_action bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'More Options', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'More Options', 'buddyboss-community-social-network-groups-forums' ); ?>">
 								<i class="bb-icons-rl-dots-three"></i>
-								<span class="bp-screen-reader-text"><?php esc_html_e( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+								<span class="bp-screen-reader-text"><?php esc_html_e( 'More options', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 							</a>
 							<div class="bb_more_options_list bb_more_dropdown bb-rl-context-dropdown">
 								<?php bboss_get_template_part( 'common/more-options-view' ); ?>
@@ -300,7 +300,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 			$next_page_url = add_query_arg( $members_template->pag_arg, (int) $members_template->pag_page + 1, '' );
 			?>
 			<li class="load-more bb-rl-load-more">
-				<a class="bb-rl-button bb-rl-button--brandFill" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+				<a class="bb-rl-button bb-rl-button--brandFill" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 			</li>
 			<?php
 		endif;
@@ -333,7 +333,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 			<div class="bb-rl-modal-wrapper">
 				<div class="bb-rl-modal-container">
 					<header class="bb-rl-modal-header">
-						<h4><span class="target_name"><?php echo esc_html__( 'Remove Connection', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span></h4>
+						<h4><span class="target_name"><?php echo esc_html__( 'Remove Connection', 'buddyboss-community-social-network-groups-forums' ); ?></span></h4>
 						<a class="bb-close-remove-connection bb-rl-modal-close-button" href="#">
 							<span class="bb-icons-rl-x"></span>
 						</a>
@@ -343,15 +343,15 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 							<?php
 								printf(
 								/* translators: %s: The member name with HTML tags */
-									esc_html__( 'Are you sure you want to remove %s from your connections?', 'buddyboss-community-social-network-groups-forums-messaging' ),
+									esc_html__( 'Are you sure you want to remove %s from your connections?', 'buddyboss-community-social-network-groups-forums' ),
 									'<span class="bb-user-name"></span>'
 								);
 								?>
 						</p>
 					</div>
 					<footer class="bb-rl-modal-footer flex items-center">
-						<a class="bb-close-remove-connection bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
-						<a class="button push-right bb-confirm-remove-connection bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Confirm', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+						<a class="bb-close-remove-connection bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
+						<a class="button push-right bb-confirm-remove-connection bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Confirm', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 					</footer>
 				</div>
 			</div>
@@ -371,49 +371,49 @@ if ( ! $bb_is_load_more_request && bboss_is_active( 'moderation' ) && is_user_lo
 			<div class="bb-rl-modal-wrapper">
 				<div class="bb-rl-modal-container">
 					<header class="bb-rl-modal-header">
-						<h4><span class="target_name"><?php echo esc_html__( 'Block Member?', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span></h4>
+						<h4><span class="target_name"><?php echo esc_html__( 'Block Member?', 'buddyboss-community-social-network-groups-forums' ); ?></span></h4>
 						<a class="bb-rl-close-block-member bb-rl-modal-close-button" href="#">
 							<span class="bb-icons-rl-x"></span>
 						</a>
 					</header>
 					<div class="bb-rl-block-member-content bb-rl-modal-content">
 						<p>
-							<?php esc_html_e( 'Please confirm you want to block this member.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+							<?php esc_html_e( 'Please confirm you want to block this member.', 'buddyboss-community-social-network-groups-forums' ); ?>
 						</p>
 						<div>
-							<?php esc_html_e( 'You will no longer be able to:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+							<?php esc_html_e( 'You will no longer be able to:', 'buddyboss-community-social-network-groups-forums' ); ?>
 						</div>
 						<ul>
 							<?php if ( bboss_is_active( 'activity' ) ) : ?>
 								<li>
 									<?php
-										esc_html_e( 'See blocked member\'s posts', 'buddyboss-community-social-network-groups-forums-messaging' );
+										esc_html_e( 'See blocked member\'s posts', 'buddyboss-community-social-network-groups-forums' );
 									?>
 								</li>
 							<?php endif; ?>
 							<li>
 								<?php
-									esc_html_e( 'Mention this member in posts', 'buddyboss-community-social-network-groups-forums-messaging' );
+									esc_html_e( 'Mention this member in posts', 'buddyboss-community-social-network-groups-forums' );
 								?>
 							</li>
 							<?php if ( bboss_is_active( 'groups' ) ) : ?>
 								<li>
 									<?php
-										esc_html_e( 'Invite this member to groups', 'buddyboss-community-social-network-groups-forums-messaging' );
+										esc_html_e( 'Invite this member to groups', 'buddyboss-community-social-network-groups-forums' );
 									?>
 								</li>
 							<?php endif; ?>
 							<?php if ( bboss_is_active( 'messages' ) ) : ?>
 								<li>
 									<?php
-										esc_html_e( 'Message this member', 'buddyboss-community-social-network-groups-forums-messaging' );
+										esc_html_e( 'Message this member', 'buddyboss-community-social-network-groups-forums' );
 									?>
 								</li>
 							<?php endif; ?>
 							<?php if ( bboss_is_active( 'friends' ) ) : ?>
 								<li>
 									<?php
-										esc_html_e( 'Add this member as a connection', 'buddyboss-community-social-network-groups-forums-messaging' );
+										esc_html_e( 'Add this member as a connection', 'buddyboss-community-social-network-groups-forums' );
 									?>
 								</li>
 							<?php endif; ?>
@@ -424,18 +424,18 @@ if ( ! $bb_is_load_more_request && bboss_is_active( 'moderation' ) && is_user_lo
 								<?php
 								printf(
 									/* translators: 1: "Please note:" label, 2: notice message text. */
-									wp_kses( __( '<span>%1$s</span> %2$s', 'buddyboss-community-social-network-groups-forums-messaging' ), array( 'span' => array() ) ),
-									esc_html__( 'Please note:', 'buddyboss-community-social-network-groups-forums-messaging' ),
-									esc_html__( 'This action will also remove this member from your connections and send a report to the site admin.', 'buddyboss-community-social-network-groups-forums-messaging' )
+									wp_kses( __( '<span>%1$s</span> %2$s', 'buddyboss-community-social-network-groups-forums' ), array( 'span' => array() ) ),
+									esc_html__( 'Please note:', 'buddyboss-community-social-network-groups-forums' ),
+									esc_html__( 'This action will also remove this member from your connections and send a report to the site admin.', 'buddyboss-community-social-network-groups-forums' )
 								);
 								?>
 							<?php endif; ?>
 
-							<?php esc_html_e( 'Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+							<?php esc_html_e( 'Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums' ); ?>
 						</div>
 					</div>
 					<footer class="bb-rl-modal-footer flex items-center">
-						<a class="bb-rl-close-block-member bb-rl-close-modal bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+						<a class="bb-rl-close-block-member bb-rl-close-modal bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 						<input type="submit" name="block-member-submit" id="bb-rl-submit-block-member" form="bb-rl-block-member-form" value="Confirm" class="bb-rl-button bb-rl-button--brandFill bb-rl-button--small">
 					</footer>
 				</div>

@@ -1170,23 +1170,23 @@ function bboss_activity_edit_times( $time = null ) {
 		array(
 			'thirty_days' => array(
 				'value' => ( 60 * 60 * 24 * 30 ),
-				'label' => __( '30 Days', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( '30 Days', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'seven_days'  => array(
 				'value' => ( 60 * 60 * 24 * 7 ),
-				'label' => __( '7 Days', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( '7 Days', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'one_day'     => array(
 				'value' => ( 60 * 60 * 24 ),
-				'label' => __( '1 Day', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( '1 Day', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'one_hour'    => array(
 				'value' => ( 60 * 60 ),
-				'label' => __( '1 Hour', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( '1 Hour', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'ten_minutes' => array(
 				'value' => ( 60 * 10 ),
-				'label' => __( '10 Minutes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( '10 Minutes', 'buddyboss-community-social-network-groups-forums' ),
 			),
 		)
 	);
@@ -2782,12 +2782,12 @@ function bboss_custom_logout_redirection( $default = '' ) {
 function bboss_get_all_reactions() {
 	return array(
 		'activity'         => array(
-			'label'     => esc_html__( 'Activity posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => esc_html__( 'Activity posts', 'buddyboss-community-social-network-groups-forums' ),
 			'disabled'  => ! bboss_is_active( 'activity' ),
 			'component' => 'activity',
 		),
 		'activity_comment' => array(
-			'label'     => esc_html__( 'Activity comments', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => esc_html__( 'Activity comments', 'buddyboss-community-social-network-groups-forums' ),
 			'disabled'  => ! bboss_is_active( 'activity' ),
 			'component' => 'activity',
 		),
@@ -3013,51 +3013,51 @@ function bboss_get_activity_filter_options_labels( $context = 'default' ) {
 	$filters = array(
 		'all'        => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( 'All Updates', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'All Updates', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( 'all updates', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'all updates', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'just-me'    => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( 'Created by Me', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Created by Me', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( 'created by me', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'created by me', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'favorites'  => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( "I've Reacted To", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( "I've Reacted To", 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( "I've reacted to", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( "I've reacted to", 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'groups'     => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( 'From My Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'From My Groups', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( 'from my groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'from my groups', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'friends'    => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( 'From My Connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'From My Connections', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( 'from my connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'from my connections', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'mentions'   => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( "I'm Mentioned In", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( "I'm Mentioned In", 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( "I'm mentioned in", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( "I'm mentioned in", 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'following'  => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( "I'm Following", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( "I'm Following", 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( "I'm following", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( "I'm following", 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'unanswered' => array(
 			/* translators: Activity filter label shown in dropdown menus */
-			'default'      => __( 'Unanswered', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Unanswered', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Activity filter label shown after "Show:" text - use lowercase */
-			'show_context' => __( 'unanswered', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'unanswered', 'buddyboss-community-social-network-groups-forums' ),
 		),
 	);
 
@@ -3140,39 +3140,39 @@ function bboss_get_activity_timeline_filter_options_labels( $context = 'default'
 	$filters = array(
 		'just-me'   => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'Personal Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Personal Posts', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'personal posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'personal posts', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'favorites' => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'Reacted To', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Reacted To', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'reacted to', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'reacted to', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'groups'    => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'From Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'From Groups', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'from groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'from groups', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'friends'   => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'From Connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'From Connections', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'from connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'from connections', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'mentions'  => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'Mentioned In', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Mentioned In', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'mentioned in', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'mentioned in', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'following' => array(
 			/* translators: Timeline filter label shown in dropdown menus */
-			'default'      => __( 'Following', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'      => __( 'Following', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Timeline filter label shown after "Show:" text - use lowercase if grammatically appropriate in your language */
-			'show_context' => __( 'following', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'show_context' => __( 'following', 'buddyboss-community-social-network-groups-forums' ),
 		),
 	);
 
@@ -3253,15 +3253,15 @@ function bboss_get_activity_sorting_options_labels( $context = 'default' ) {
 	$sorting_options = array(
 		'date_recorded' => array(
 			/* translators: Sorting option label shown in dropdown menus */
-			'default'    => __( 'New Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'    => __( 'New Posts', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Sorting option label shown after "by" text - use lowercase if grammatically appropriate in your language */
-			'by_context' => __( 'new posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'by_context' => __( 'new posts', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'date_updated'  => array(
 			/* translators: Sorting option label shown in dropdown menus */
-			'default'    => __( 'Recent Activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'default'    => __( 'Recent Activity', 'buddyboss-community-social-network-groups-forums' ),
 			/* translators: Sorting option label shown after "by" text - use lowercase if grammatically appropriate in your language */
-			'by_context' => __( 'recent activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'by_context' => __( 'recent activity', 'buddyboss-community-social-network-groups-forums' ),
 		),
 	);
 

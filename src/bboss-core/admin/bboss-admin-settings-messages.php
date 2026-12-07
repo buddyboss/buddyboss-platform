@@ -29,8 +29,8 @@ function bboss_admin_settings_register_messages_feature() {
 	bboss_register_feature(
 		'messages',
 		array(
-			'label'              => __( 'Private Messaging', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'        => __( 'Allow members to send private messages to other users or within social groups.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'              => __( 'Private Messaging', 'buddyboss-community-social-network-groups-forums' ),
+			'description'        => __( 'Allow members to send private messages to other users or within social groups.', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'               => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-chats-circle',
@@ -64,7 +64,7 @@ function bboss_admin_settings_register_messages_feature() {
 		'messages',
 		'messaging_notifications',
 		array(
-			'title'      => __( 'Messaging Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Messaging Notifications', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-bell-simple',
@@ -102,7 +102,7 @@ function bboss_admin_settings_register_messages_feature() {
 			'messaging_notifications',
 			'messaging_notifications',
 			array(
-				'title'       => __( 'Messaging Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'title'       => __( 'Messaging Notifications', 'buddyboss-community-social-network-groups-forums' ),
 				'description' => '',
 				'order'       => 10,
 				'help_url'    => '636152',
@@ -145,7 +145,7 @@ function bboss_admin_settings_register_messages_feature() {
 					'type'        => 'notice',
 					'description' => sprintf(
 						/* translators: %s: Live Messages link. */
-						__( 'When using %s, we recommend enabling these settings to ensure the optimal experience for your members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'When using %s, we recommend enabling these settings to ensure the optimal experience for your members.', 'buddyboss-community-social-network-groups-forums' ),
 						'<a href="' . esc_url(
 							add_query_arg(
 								array(
@@ -154,7 +154,7 @@ function bboss_admin_settings_register_messages_feature() {
 								),
 								admin_url( 'admin.php' )
 							)
-						) . '">' . __( 'Live Messages', 'buddyboss-community-social-network-groups-forums-messaging' ) . '</a>'
+						) . '">' . __( 'Live Messages', 'buddyboss-community-social-network-groups-forums' ) . '</a>'
 					),
 					'notice_type' => 'warning',
 					'conditional' => array(
@@ -176,10 +176,10 @@ function bboss_admin_settings_register_messages_feature() {
 				'messaging_notifications',
 				array(
 					'name'              => 'hide_message_notification',
-					'label'             => __( 'Hide From Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label'             => __( 'Hide From Notifications', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'toggle',
-					'description'       => __( 'Hide messages from notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'help_text'         => __( 'When enabled, notifications for group and private messages will not appear in a member\'s notification list or count toward unread notifications. However, they will still be sent externally (email, web, or app) and shown in the member\'s message list, including the unread message count.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Hide messages from notifications', 'buddyboss-community-social-network-groups-forums' ),
+					'help_text'         => __( 'When enabled, notifications for group and private messages will not appear in a member\'s notification list or count toward unread notifications. However, they will still be sent externally (email, web, or app) and shown in the member\'s message list, including the unread message count.', 'buddyboss-community-social-network-groups-forums' ),
 					'default'           => absint( bboss_get_option( 'hide_message_notification', 1 ) ),
 					'sanitize_callback' => 'absint',
 					'order'             => 10,
@@ -194,10 +194,10 @@ function bboss_admin_settings_register_messages_feature() {
 			'messaging_notifications',
 			array(
 				'name'              => 'delay_email_notification',
-				'label'             => __( 'Delay Email Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Delay Email Notifications', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
-				'description'       => __( 'Delay email notifications for new messages', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'help_text'         => __( 'When enabled, email notifications for new group and private messages will be delayed, giving members time to read them on your site. After the delay, emails are sent only if the messages remain unread. Multiple unread messages in the same conversation will be combined into a single email notification.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Delay email notifications for new messages', 'buddyboss-community-social-network-groups-forums' ),
+				'help_text'         => __( 'When enabled, email notifications for new group and private messages will be delayed, giving members time to read them on your site. After the delay, emails are sent only if the messages remain unread. Multiple unread messages in the same conversation will be combined into a single email notification.', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => absint( bboss_get_option( 'delay_email_notification', 1 ) ),
 				'sanitize_callback' => 'absint',
 				'order'             => 20,
@@ -221,7 +221,7 @@ function bboss_admin_settings_register_messages_feature() {
 			'messaging_notifications',
 			array(
 				'name'              => 'time_delay_email_notification',
-				'label'             => __( 'Delay Message Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Delay Message Notifications', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'select',
 				'description'       => '',
 				'options'           => $delay_options,

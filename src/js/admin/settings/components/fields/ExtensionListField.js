@@ -186,7 +186,7 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 		} );
 
 		if ( isDuplicate ) {
-			setModalError( __( 'This extension already exists.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setModalError( __( 'This extension already exists.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -208,7 +208,7 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 
 		// MIME type is required.
 		if ( ! mimeType ) {
-			setModalError( __( 'MIME type is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setModalError( __( 'MIME type is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -353,7 +353,7 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 										handleRemoveExtension( option.value );
 									} }
 									disabled={ disabled }
-									aria-label={ __( 'Remove extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									aria-label={ __( 'Remove extension', 'buddyboss-community-social-network-groups-forums' ) }
 								>
 									<i className="bb-icons-rl bb-icons-rl-x-circle" />
 								</button>
@@ -380,13 +380,13 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 					disabled={ disabled }
 				>
 					<i className="bb-icons-rl bb-icons-rl-plus" />
-					<span>{ field.add_button_label || __( 'Add Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+					<span>{ field.add_button_label || __( 'Add Extension', 'buddyboss-community-social-network-groups-forums' ) }</span>
 				</button>
 			) }
 
 			{ isModalOpen && (
 				<Modal
-					title={ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					title={ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums' ) }
 					onRequestClose={ handleCloseModal }
 					className="bb-extension-modal bb-admin-settings-modal"
 					overlayClassName="bb-extension-modal-overlay"
@@ -400,7 +400,7 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 						) }
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextControl
 								value={ newExtension }
@@ -408,24 +408,24 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 									setNewExtension( val );
 									setModalError( '' );
 								} }
-								placeholder={ __( 'Enter an extension (e.g., .extension)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								placeholder={ __( 'Enter an extension (e.g., .extension)', 'buddyboss-community-social-network-groups-forums' ) }
 								__nextHasNoMarginBottom
 							/>
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Description', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextareaControl
 								value={ newDescription }
 								onChange={ setNewDescription }
-								placeholder={ __( 'Enter a short description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								placeholder={ __( 'Enter a short description', 'buddyboss-community-social-network-groups-forums' ) }
 								__nextHasNoMarginBottom
 							/>
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-extension-modal__mime-row">
 								<TextControl
@@ -434,7 +434,7 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 										setNewMimeType( val );
 										setModalError( '' );
 									} }
-									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums' ) }
 									__nextHasNoMarginBottom
 								/>
 								<Button
@@ -445,12 +445,12 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 										mimeChecker.setMimeCheckerResult( '' );
 									} }
 								>
-									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 							{ ! mimeChecker.isMimeCheckerOpen && ! newMimeType.trim() && (
 								<p className="bb-extension-modal__field-hint">
-									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums' ) }
 								</p>
 							) }
 						</div>
@@ -467,14 +467,14 @@ export function ExtensionListField( { field, value, onChange, disabled, sanitize
 							variant="secondary"
 							onClick={ handleCloseModal }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
 							onClick={ handleSaveExtension }
 							disabled={ ! newExtension.trim() || ! newMimeType.trim() }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</Modal>

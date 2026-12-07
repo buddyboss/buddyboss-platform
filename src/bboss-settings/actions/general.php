@@ -199,19 +199,19 @@ function bboss_settings_action_general() {
 	// Email feedback.
 	switch ( $email_error ) {
 		case 'invalid':
-			$feedback['email_invalid'] = __( 'That email address is invalid. Check the formatting and try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['email_invalid'] = __( 'That email address is invalid. Check the formatting and try again.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'blocked':
-			$feedback['email_blocked'] = __( 'That email address is currently unavailable for use.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['email_blocked'] = __( 'That email address is currently unavailable for use.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'taken':
-			$feedback['email_taken'] = __( 'That email address is already taken.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['email_taken'] = __( 'That email address is already taken.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'empty':
-			$feedback['email_empty'] = __( 'Email address cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['email_empty'] = __( 'Email address cannot be empty.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'bb_restricted_email':
-			$feedback['bb_restricted_email'] = __( 'This email address or domain has been blacklisted. If you think you are seeing this in error, please contact the site administrator.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['bb_restricted_email'] = __( 'This email address or domain has been blacklisted. If you think you are seeing this in error, please contact the site administrator.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case false:
 			// No change.
@@ -221,16 +221,16 @@ function bboss_settings_action_general() {
 	// Password feedback.
 	switch ( $pass_error ) {
 		case 'invalid':
-			$feedback['pass_error'] = __( 'Your current password is invalid.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['pass_error'] = __( 'Your current password is invalid.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'mismatch':
-			$feedback['pass_mismatch'] = __( 'The new password fields did not match.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['pass_mismatch'] = __( 'The new password fields did not match.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'empty':
-			$feedback['pass_empty'] = __( 'One of the password fields was empty.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['pass_empty'] = __( 'One of the password fields was empty.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case 'same':
-			$feedback['pass_same'] = __( 'The new password must be different from the current password.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['pass_same'] = __( 'The new password must be different from the current password.', 'buddyboss-community-social-network-groups-forums' );
 			break;
 		case false:
 			// No change.
@@ -295,7 +295,7 @@ function bboss_settings_action_general() {
 			true === $email_changed
 		)
 	) {
-		$feedback[]    = __( 'Your settings have been saved.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback[]    = __( 'Your settings have been saved.', 'buddyboss-community-social-network-groups-forums' );
 		$feedback_type = 'success';
 
 		// Some kind of errors occurred.
@@ -306,9 +306,9 @@ function bboss_settings_action_general() {
 		false === $email_changed
 	) {
 		if ( bboss_is_my_profile() ) {
-			$feedback['nochange'] = __( 'No changes were made to your account.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['nochange'] = __( 'No changes were made to your account.', 'buddyboss-community-social-network-groups-forums' );
 		} else {
-			$feedback['nochange'] = __( 'No changes were made to this account.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback['nochange'] = __( 'No changes were made to this account.', 'buddyboss-community-social-network-groups-forums' );
 		}
 	}
 
@@ -365,10 +365,10 @@ function bboss_settings_verify_email_change() {
 			bboss_delete_user_meta( bboss_displayed_user_id(), 'pending_email_change' );
 
 			// Post a success message and redirect.
-			bboss_core_add_message( __( 'You have successfully verified your new email address.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			bboss_core_add_message( __( 'You have successfully verified your new email address.', 'buddyboss-community-social-network-groups-forums' ) );
 		} else {
 			// Unknown error.
-			bboss_core_add_message( __( 'There was a problem verifying your new email address. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ), 'error' );
+			bboss_core_add_message( __( 'There was a problem verifying your new email address. Please try again.', 'buddyboss-community-social-network-groups-forums' ), 'error' );
 		}
 
 		bboss_core_redirect( $redirect_to );
@@ -380,7 +380,7 @@ function bboss_settings_verify_email_change() {
 
 		if ( $nonce_check ) {
 			bboss_delete_user_meta( bboss_displayed_user_id(), 'pending_email_change' );
-			bboss_core_add_message( __( 'You have successfully dismissed your pending email change.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			bboss_core_add_message( __( 'You have successfully dismissed your pending email change.', 'buddyboss-community-social-network-groups-forums' ) );
 		}
 
 		bboss_core_redirect( $redirect_to );

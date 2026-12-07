@@ -678,7 +678,7 @@ export function AsyncSelectField( { id, value, onChange, asyncAction, asyncExtra
 	// The trigger no longer accepts typing (search lives inside the dropdown
 	// per the design contract), so we render the current selection verbatim
 	// and fall back to the placeholder when nothing is selected.
-	var triggerLabel = selectedLabel || placeholder || __( 'Select…', 'buddyboss-community-social-network-groups-forums-messaging' );
+	var triggerLabel = selectedLabel || placeholder || __( 'Select…', 'buddyboss-community-social-network-groups-forums' );
 
 	return (
 		<div
@@ -728,7 +728,7 @@ export function AsyncSelectField( { id, value, onChange, asyncAction, asyncExtra
 							value={ search }
 							onChange={ handleSearchChange }
 							onKeyDown={ handleKeyDown }
-							placeholder={ __( 'Search…', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							placeholder={ __( 'Search…', 'buddyboss-community-social-network-groups-forums' ) }
 							autoComplete="off"
 							aria-controls={ idsRef.current.listbox }
 							aria-activedescendant={ activeIndex >= 0 && activeIndex < displayResults.length
@@ -751,7 +751,7 @@ export function AsyncSelectField( { id, value, onChange, asyncAction, asyncExtra
 							aria-live="polite"
 						>
 							<Spinner />
-							<span className="screen-reader-text">{ __( 'Loading results', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+							<span className="screen-reader-text">{ __( 'Loading results', 'buddyboss-community-social-network-groups-forums' ) }</span>
 						</div>
 					) }
 
@@ -762,8 +762,8 @@ export function AsyncSelectField( { id, value, onChange, asyncAction, asyncExtra
 							aria-live="polite"
 						>
 							{ search
-								? __( 'No results found.', 'buddyboss-community-social-network-groups-forums-messaging' )
-								: __( 'No options available.', 'buddyboss-community-social-network-groups-forums-messaging' )
+								? __( 'No results found.', 'buddyboss-community-social-network-groups-forums' )
+								: __( 'No options available.', 'buddyboss-community-social-network-groups-forums' )
 							}
 						</div>
 					) }
@@ -819,8 +819,8 @@ export function AsyncSelectField( { id, value, onChange, asyncAction, asyncExtra
 								disabled={ isLoadingMore }
 							>
 								{ isLoadingMore
-									? __( 'Loading…', 'buddyboss-community-social-network-groups-forums-messaging' )
-									: __( 'Load more', 'buddyboss-community-social-network-groups-forums-messaging' )
+									? __( 'Loading…', 'buddyboss-community-social-network-groups-forums' )
+									: __( 'Load more', 'buddyboss-community-social-network-groups-forums' )
 								}
 							</button>
 						</div>

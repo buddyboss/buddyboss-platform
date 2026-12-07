@@ -82,29 +82,29 @@ export const FinishScreen = ({ stepData }) => {
                     <div className="bb-rl-finish-actions">
                         <div className="bb-rl-finish-action">
                             <div className="bb-rl-finish-action-content">
-                                <h2>{__('View Community', 'buddyboss-community-social-network-groups-forums-messaging')}</h2>
-                                <p>{__('See a live preview of your community\'s front-end.', 'buddyboss-community-social-network-groups-forums-messaging')}</p>
+                                <h2>{__('View Community', 'buddyboss-community-social-network-groups-forums')}</h2>
+                                <p>{__('See a live preview of your community\'s front-end.', 'buddyboss-community-social-network-groups-forums')}</p>
                             </div>
                             <a href={safeSiteUrl()} className="bb-rl-finish-action-button">
-                                {__('View Site', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                {__('View Site', 'buddyboss-community-social-network-groups-forums')}
                             </a>
                         </div>
                         <div className="bb-rl-finish-action">
                             <div className="bb-rl-finish-action-content">
-                                <h2>{__('ReadyLaunch Settings', 'buddyboss-community-social-network-groups-forums-messaging')}</h2>
-                                <p>{__('Tailor styles, pages, and widgets to match your brand.', 'buddyboss-community-social-network-groups-forums-messaging')}</p>
+                                <h2>{__('ReadyLaunch Settings', 'buddyboss-community-social-network-groups-forums')}</h2>
+                                <p>{__('Tailor styles, pages, and widgets to match your brand.', 'buddyboss-community-social-network-groups-forums')}</p>
                             </div>
                             <a href={safeAdminUrl( 'admin.php?page=bb-settings&tab=appearance&panel=general' )} className="bb-rl-finish-action-button">
-                                {__('Open Settings', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                {__('Open Settings', 'buddyboss-community-social-network-groups-forums')}
                             </a>
                         </div>
                         <div className="bb-rl-finish-action">
                             <div className="bb-rl-finish-action-content">
-                                <h2>{__('Platform Settings', 'buddyboss-community-social-network-groups-forums-messaging')}</h2>
-                                <p>{__('Fine-tune features, permissions, and community rules.', 'buddyboss-community-social-network-groups-forums-messaging')}</p>
+                                <h2>{__('Platform Settings', 'buddyboss-community-social-network-groups-forums')}</h2>
+                                <p>{__('Fine-tune features, permissions, and community rules.', 'buddyboss-community-social-network-groups-forums')}</p>
                             </div>
                             <a href={safeAdminUrl( 'admin.php?page=bb-settings' )} className="bb-rl-finish-action-button">
-                                {__('Open Settings', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                {__('Open Settings', 'buddyboss-community-social-network-groups-forums')}
                             </a>
                         </div>
                     </div>

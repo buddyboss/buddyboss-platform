@@ -98,7 +98,7 @@ function bboss_core_screen_signup() {
 
 		// Check that both password fields are filled in.
 		if ( empty( $_POST['signup_password'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-			$bp->signup->errors['signup_password'] = __( 'Please make sure to enter your password.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$bp->signup->errors['signup_password'] = __( 'Please make sure to enter your password.', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		// if email opt enabled.
@@ -106,12 +106,12 @@ function bboss_core_screen_signup() {
 
 			// Check that both password fields are filled in.
 			if ( empty( $_POST['signup_email'] ) || empty( $_POST['signup_email_confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-				$bp->signup->errors['signup_email'] = __( 'Please make sure to enter your email twice.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$bp->signup->errors['signup_email'] = __( 'Please make sure to enter your email twice.', 'buddyboss-community-social-network-groups-forums' );
 			}
 
 			// Check that the passwords match.
 			if ( ( ! empty( $_POST['signup_email'] ) && ! empty( $_POST['signup_email_confirm'] ) ) && strcasecmp( $_POST['signup_email'], $_POST['signup_email_confirm'] ) !== 0 ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the two addresses are only compared with each other.
-				$bp->signup->errors['signup_email'] = __( 'The emails entered do not match.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$bp->signup->errors['signup_email'] = __( 'The emails entered do not match.', 'buddyboss-community-social-network-groups-forums' );
 			}
 		}
 
@@ -120,12 +120,12 @@ function bboss_core_screen_signup() {
 
 			// Check that both password fields are filled in.
 			if ( empty( $_POST['signup_password'] ) || empty( $_POST['signup_password_confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-				$bp->signup->errors['signup_password'] = __( 'Please make sure to enter your password twice.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$bp->signup->errors['signup_password'] = __( 'Please make sure to enter your password twice.', 'buddyboss-community-social-network-groups-forums' );
 			}
 
 			// Check that the passwords match.
 			if ( ( ! empty( $_POST['signup_password'] ) && ! empty( $_POST['signup_password_confirm'] ) ) && $_POST['signup_password'] != $_POST['signup_password_confirm'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-				$bp->signup->errors['signup_password'] = __( 'The passwords entered do not match.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$bp->signup->errors['signup_password'] = __( 'The passwords entered do not match.', 'buddyboss-community-social-network-groups-forums' );
 			}
 		}
 
@@ -161,7 +161,7 @@ function bboss_core_screen_signup() {
 								<span class="bp-icon" aria-hidden="true"></span>
 								<p>%s</p>
 							</div>',
-							__( 'This is a required field.', 'buddyboss-community-social-network-groups-forums-messaging' )
+							__( 'This is a required field.', 'buddyboss-community-social-network-groups-forums' )
 						);
 					} else {
 						// Validate xprofile.
@@ -210,7 +210,7 @@ function bboss_core_screen_signup() {
 								<span class="bp-icon" aria-hidden="true"></span>
 								<p>%s</p>
 							</div>',
-							__( 'Please select a valid profile type.', 'buddyboss-community-social-network-groups-forums-messaging' )
+							__( 'Please select a valid profile type.', 'buddyboss-community-social-network-groups-forums' )
 						);
 					}
 				}
@@ -248,7 +248,7 @@ function bboss_core_screen_signup() {
 
 		// Adding error message for the legal agreement checkbox.
 		if ( true === bboss_register_legal_agreement() && empty( $_POST['legal_agreement'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-			$bp->signup->errors['legal_agreement'] = __( 'This is a required field.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$bp->signup->errors['legal_agreement'] = __( 'This is a required field.', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		// Add any errors to the action for the field in the template for display.
@@ -417,12 +417,12 @@ function bboss_signup_check_email_username() {
 		$posted_email_confirm = isset( $_POST['signup_email_confirm'] ) ? sanitize_email( wp_unslash( $_POST['signup_email_confirm'] ) ) : '';
 
 		if ( empty( $posted_email ) || empty( $posted_email_confirm ) ) {
-			$signup_email = __( 'Please make sure to enter your email twice.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$signup_email = __( 'Please make sure to enter your email twice.', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		// Check that the passwords match.
 		if ( ( ! empty( $posted_email ) && ! empty( $posted_email_confirm ) ) && strcasecmp( $posted_email, $posted_email_confirm ) !== 0 ) {
-			$signup_email = __( 'The emails entered do not match.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$signup_email = __( 'The emails entered do not match.', 'buddyboss-community-social-network-groups-forums' );
 		}
 	}
 	$nickname_field = 'field_' . bboss_xprofile_nickname_field_id();

@@ -28,7 +28,7 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 			<h2 class="bps-form-title widget-title"><?php echo esc_html( $search_form_data->title ); ?></h2>
 			<p class="clear-from-wrap">
 				<a href='javascript:void(0);' onclick="return bp_ps_clear_form_elements(this);">
-					<i class="bb-icons-rl-arrow-counter-clockwise"></i><?php esc_html_e( 'Reset', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+					<i class="bb-icons-rl-arrow-counter-clockwise"></i><?php esc_html_e( 'Reset', 'buddyboss-community-social-network-groups-forums' ); ?>
 				</a>
 			</p>
 		</div>
@@ -80,14 +80,14 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 
 						case 'date_range':
 							?>
-							<span class="date-from date-label"><?php esc_html_e( 'From', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+							<span class="date-from date-label"><?php esc_html_e( 'From', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 							<div class="date-wrapper">
 								<select name="<?php echo esc_attr( $field_name . '[min][day]' ); ?>">
 										<?php
 										printf(
 											'<option value="" %1$s>%2$s</option>',
 											selected( $field_value['min']['day'], 0, false ),
-											/* translators: no option picked in select box */ esc_html__( 'Select Day', 'buddyboss-community-social-network-groups-forums-messaging' )
+											/* translators: no option picked in select box */ esc_html__( 'Select Day', 'buddyboss-community-social-network-groups-forums' )
 										);
 
 										for ( $i = 1; $i < 32; ++$i ) {
@@ -105,25 +105,25 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 								<select name="<?php echo esc_attr( $field_name . '[min][month]' ); ?>">
 									<?php
 									$months = array(
-										__( 'January', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'February', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'March', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'April', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'May', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'June', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'July', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'August', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'September', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'October', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'November', 'buddyboss-community-social-network-groups-forums-messaging' ),
-										__( 'December', 'buddyboss-community-social-network-groups-forums-messaging' ),
+										__( 'January', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'February', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'March', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'April', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'May', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'June', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'July', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'August', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'September', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'October', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'November', 'buddyboss-community-social-network-groups-forums' ),
+										__( 'December', 'buddyboss-community-social-network-groups-forums' ),
 									);
 
 									printf(
 										'<option value="" %1$s>%2$s</option>',
 										selected( $field_value['min']['month'], 0, false ),
 										/* translators: no option picked in select box */
-										esc_html__( 'Select Month', 'buddyboss-community-social-network-groups-forums-messaging' )
+										esc_html__( 'Select Month', 'buddyboss-community-social-network-groups-forums' )
 									);
 
 									for ( $i = 0; $i < 12; ++$i ) {
@@ -145,7 +145,7 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 										'<option value="" %1$s>%2$s</option>',
 										selected( $field_value['min']['year'], 0, false ),
 										/* translators: no option picked in select box */
-										esc_html__( 'Select Year', 'buddyboss-community-social-network-groups-forums-messaging' )
+										esc_html__( 'Select Year', 'buddyboss-community-social-network-groups-forums' )
 									);
 
 										$date_range_type = bboss_xprofile_get_meta( $field->id, 'field', 'range_type', true );
@@ -175,14 +175,14 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 								</select>
 							</div>
 
-							<span class="date-to date-label"><?php esc_html_e( 'To', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+							<span class="date-to date-label"><?php esc_html_e( 'To', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 							<div class="date-wrapper">
 								<select name="<?php echo esc_attr( $field_name . '[max][day]' ); ?>">
 										<?php
 										printf(
 											'<option value="" %1$s>%2$s</option>',
 											selected( $field_value['max']['day'], 0, false ),
-											/* translators: no option picked in select box */ esc_html__( 'Select Day', 'buddyboss-community-social-network-groups-forums-messaging' )
+											/* translators: no option picked in select box */ esc_html__( 'Select Day', 'buddyboss-community-social-network-groups-forums' )
 										);
 
 										for ( $i = 1; $i < 32; ++$i ) {
@@ -203,7 +203,7 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 										'<option value="" %1$s>%2$s</option>',
 										selected( $field_value['max']['month'], 0, false ),
 										/* translators: no option picked in select box */
-										esc_html__( 'Select Month', 'buddyboss-community-social-network-groups-forums-messaging' )
+										esc_html__( 'Select Month', 'buddyboss-community-social-network-groups-forums' )
 									);
 
 									for ( $i = 0; $i < 12; ++$i ) {
@@ -225,7 +225,7 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 										'<option value="" %1$s>%2$s</option>',
 										selected( $field_value['max']['year'], 0, false ),
 										/* translators: no option picked in select box */
-										esc_html__( 'Select Year', 'buddyboss-community-social-network-groups-forums-messaging' )
+										esc_html__( 'Select Year', 'buddyboss-community-social-network-groups-forums' )
 									);
 									for ( $i = $end; $i >= $start; $i-- ) {
 										printf(
@@ -270,12 +270,12 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 							break;
 
 						case 'distance':
-							$of          = __( 'of', 'buddyboss-community-social-network-groups-forums-messaging' );
-							$km          = __( 'km', 'buddyboss-community-social-network-groups-forums-messaging' );
-							$miles       = __( 'miles', 'buddyboss-community-social-network-groups-forums-messaging' );
-							$placeholder = __( 'Start typing, then select a location', 'buddyboss-community-social-network-groups-forums-messaging' );
+							$of          = __( 'of', 'buddyboss-community-social-network-groups-forums' );
+							$km          = __( 'km', 'buddyboss-community-social-network-groups-forums' );
+							$miles       = __( 'miles', 'buddyboss-community-social-network-groups-forums' );
+							$placeholder = __( 'Start typing, then select a location', 'buddyboss-community-social-network-groups-forums' );
 							$icon_url    = bboss()->plugin_url . 'bboss-core/profile-search/templates/members/locator.png';
-							$icon_title  = __( 'get current location', 'buddyboss-community-social-network-groups-forums-messaging' );
+							$icon_title  = __( 'get current location', 'buddyboss-community-social-network-groups-forums' );
 							?>
 
 							<input type="number" min="1" name="<?php echo esc_attr( $field_name . '[distance]' ); ?>" value="<?php echo esc_attr( $field_value['distance'] ); ?>"/>
@@ -388,7 +388,7 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 			}
 		} else {
 			?>
-			<p class="no-field"><?php esc_html_e( 'Please add fields to search members.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+			<p class="no-field"><?php esc_html_e( 'Please add fields to search members.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 			<?php
 		}
 		?>
@@ -398,8 +398,8 @@ $search_form_data = bboss_profile_search_escaped_form_data( $form_id );
 		if ( isset( $search_form_data->fields ) && ! empty( $search_form_data->fields ) && count( $search_form_data->fields ) > 1 ) {
 			?>
 			<div class="submit-wrapper">
-				<a href="#" class="bb-rl-profile-search-cancel bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
-				<input type="submit" class="submit" value="<?php esc_html_e( 'Apply Filters', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>"/>
+				<a href="#" class="bb-rl-profile-search-cancel bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
+				<input type="submit" class="submit" value="<?php esc_html_e( 'Apply Filters', 'buddyboss-community-social-network-groups-forums' ); ?>"/>
 			</div>
 		<?php } ?>
 

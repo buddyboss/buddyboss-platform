@@ -29,8 +29,8 @@ function bboss_admin_settings_register_members_feature() {
 	bboss_register_feature(
 		'members',
 		array(
-			'label'              => __( 'Member Profiles', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'        => __( 'Create customizable member profiles with extended fields, avatars, cover images, profile types, and member directories.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'              => __( 'Member Profiles', 'buddyboss-community-social-network-groups-forums' ),
+			'description'        => __( 'Create customizable member profiles with extended fields, avatars, cover images, profile types, and member directories.', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'               => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-user-square',
@@ -74,7 +74,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_name',
 		array(
-			'title'      => __( 'Profile Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Profile Name', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-identification-card',
@@ -90,7 +90,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_image',
 		array(
-			'title'      => __( 'Profile Image', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Profile Image', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-image',
@@ -115,7 +115,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'member_directory',
 		array(
-			'title'      => __( 'Member Directory', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Member Directory', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-grid-nine',
@@ -132,7 +132,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'member_connection',
 		array(
-			'title'      => __( 'Member Connection', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Member Connection', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-user-plus',
@@ -158,7 +158,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_fields',
 		array(
-			'title'      => __( 'Profile Fields', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Profile Fields', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-user-list',
@@ -183,7 +183,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_types',
 		array(
-			'title'    => __( 'Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Profile Types', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'     => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-tag',
@@ -206,7 +206,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_search',
 		array(
-			'title'      => __( 'Profile Search', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Profile Search', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-magnifying-glass-plus',
@@ -222,7 +222,7 @@ function bboss_admin_settings_register_members_feature() {
 		'members',
 		'profile_navigation',
 		array(
-			'title'      => __( 'Profile Navigation', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Profile Navigation', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-tabs',

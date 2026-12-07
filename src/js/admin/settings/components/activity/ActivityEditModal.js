@@ -245,7 +245,7 @@ export function ActivityEditModal( { isOpen, activity, activityActions, onClose,
 
 	return (
 		<Modal
-			title={ __( 'Edit Activity', 'buddyboss-community-social-network-groups-forums-messaging' ) + ' #' + activity.id }
+			title={ __( 'Edit Activity', 'buddyboss-community-social-network-groups-forums' ) + ' #' + activity.id }
 			onRequestClose={ onClose }
 			className="bb-activity-edit-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -268,7 +268,7 @@ export function ActivityEditModal( { isOpen, activity, activityActions, onClose,
 						rel="noopener noreferrer"
 						className="bb-activity-edit-modal__view-link"
 					>
-						{ __( 'View Activity', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'View Activity', 'buddyboss-community-social-network-groups-forums' ) }
 						<i className="bb-icons-rl bb-icons-rl-arrow-up-right"></i>
 					</a>
 				</div>
@@ -278,7 +278,7 @@ export function ActivityEditModal( { isOpen, activity, activityActions, onClose,
 						onClick={ onClose }
 						disabled={ isSaving }
 					>
-						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 					<Button
 						variant="primary"
@@ -286,7 +286,7 @@ export function ActivityEditModal( { isOpen, activity, activityActions, onClose,
 						isBusy={ isSaving }
 						disabled={ isSaving }
 					>
-						{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				</div>
 			</div>

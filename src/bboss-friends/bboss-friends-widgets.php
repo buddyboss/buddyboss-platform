@@ -112,7 +112,7 @@ function bboss_core_ajax_widget_friends() {
 
 	<?php else : ?>
 		<?php echo '-1[[SPLIT]]<li>'; ?>
-		<?php esc_html_e( 'There were no members found, please try another filter.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+		<?php esc_html_e( 'There were no members found, please try another filter.', 'buddyboss-community-social-network-groups-forums' ); ?>
 		<?php echo '</li>'; ?>
 		<?php
 	endif;

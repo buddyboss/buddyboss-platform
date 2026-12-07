@@ -84,7 +84,7 @@ class BBoss_Activity_Admin_Ajax {
 		$this->bb_verify_request();
 
 		if ( ! bboss_is_active( 'activity' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		/**
@@ -196,10 +196,10 @@ class BBoss_Activity_Admin_Ajax {
 		// Get columns (same as legacy BP_Activity_List_Table::get_columns()).
 		$default_columns = array(
 			'cb'       => '<input name type="checkbox" />',
-			'author'   => __( 'Author', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'comment'  => __( 'Activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'action'   => __( 'Action', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'response' => __( 'In Response To', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'author'   => __( 'Author', 'buddyboss-community-social-network-groups-forums' ),
+			'comment'  => __( 'Activity', 'buddyboss-community-social-network-groups-forums' ),
+			'action'   => __( 'Action', 'buddyboss-community-social-network-groups-forums' ),
+			'response' => __( 'In Response To', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 		/**
@@ -322,10 +322,10 @@ class BBoss_Activity_Admin_Ajax {
 
 				// Row actions (same as legacy column_comment() - filter so plugins can add/alter).
 				$row_actions = array(
-					'edit'   => __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'spam'   => __( 'Spam', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'unspam' => __( 'Not Spam', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'delete' => __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'edit'   => __( 'Edit', 'buddyboss-community-social-network-groups-forums' ),
+					'spam'   => __( 'Spam', 'buddyboss-community-social-network-groups-forums' ),
+					'unspam' => __( 'Not Spam', 'buddyboss-community-social-network-groups-forums' ),
+					'delete' => __( 'Delete', 'buddyboss-community-social-network-groups-forums' ),
 				);
 				if ( (int) $activity_obj->is_spam ) {
 					unset( $row_actions['spam'] );
@@ -455,7 +455,7 @@ class BBoss_Activity_Admin_Ajax {
 						$component_name = ucfirst( $component );
 					}
 
-					$component_name = ( 'Bbpress' === $component_name ) ? __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ) : $component_name;
+					$component_name = ( 'Bbpress' === $component_name ) ? __( 'Forums', 'buddyboss-community-social-network-groups-forums' ) : $component_name;
 
 					$group_options = array();
 					$actions_arr   = (array) $actions;
@@ -480,9 +480,9 @@ class BBoss_Activity_Admin_Ajax {
 
 			// Get bulk actions (same as legacy BP_Activity_List_Table::get_bulk_actions()).
 			$bulk_actions = array(
-				'bulk_spam'   => __( 'Mark as Spam', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'bulk_ham'    => __( 'Not Spam', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'bulk_delete' => __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'bulk_spam'   => __( 'Mark as Spam', 'buddyboss-community-social-network-groups-forums' ),
+				'bulk_ham'    => __( 'Not Spam', 'buddyboss-community-social-network-groups-forums' ),
+				'bulk_delete' => __( 'Delete', 'buddyboss-community-social-network-groups-forums' ),
 			);
 
 			/**
@@ -509,11 +509,11 @@ class BBoss_Activity_Admin_Ajax {
 		$current_view = 'spam_only' === $spam ? 'spam' : 'all';
 		$views        = array(
 			'all'  => array(
-				'label' => __( 'All', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'All', 'buddyboss-community-social-network-groups-forums' ),
 				'count' => $ham_count,
 			),
 			'spam' => array(
-				'label' => __( 'Spam', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Spam', 'buddyboss-community-social-network-groups-forums' ),
 				'count' => $spam_count,
 			),
 		);
@@ -605,7 +605,7 @@ class BBoss_Activity_Admin_Ajax {
 		$this->bb_verify_request();
 
 		if ( ! bboss_is_active( 'activity' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
@@ -613,7 +613,7 @@ class BBoss_Activity_Admin_Ajax {
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( empty( $activity_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		$activity = bboss_activity_get(
@@ -627,7 +627,7 @@ class BBoss_Activity_Admin_Ajax {
 		);
 
 		if ( empty( $activity['activities'][0] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		$item = $activity['activities'][0];
@@ -726,7 +726,7 @@ class BBoss_Activity_Admin_Ajax {
 		$this->bb_verify_request();
 
 		if ( ! bboss_is_active( 'activity' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
@@ -734,14 +734,14 @@ class BBoss_Activity_Admin_Ajax {
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( empty( $activity_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Get the activity from the database.
 		$activity = new BBoss_Activity_Activity( $activity_id );
 
 		if ( empty( $activity->component ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Phase 1: Set core object properties from registry fields before save.
@@ -798,7 +798,7 @@ class BBoss_Activity_Admin_Ajax {
 		);
 
 		if ( 0 !== $error ) {
-			wp_send_json_error( array( 'message' => __( 'Failed to save activity.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Failed to save activity.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Phase 2: Save meta fields via the field registry after save.
@@ -806,7 +806,7 @@ class BBoss_Activity_Admin_Ajax {
 
 		wp_send_json_success(
 			array(
-				'message' => __( 'Activity saved successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Activity saved successfully.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -824,7 +824,7 @@ class BBoss_Activity_Admin_Ajax {
 		$this->bb_verify_request();
 
 		if ( ! bboss_is_active( 'activity' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
@@ -833,11 +833,11 @@ class BBoss_Activity_Admin_Ajax {
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( empty( $raw_ids ) || empty( $do_action ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity IDs and action are required.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity IDs and action are required.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		if ( ! in_array( $do_action, array( 'spam', 'ham', 'delete' ), true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid action.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid action.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Parse activity IDs.
@@ -845,7 +845,7 @@ class BBoss_Activity_Admin_Ajax {
 		$activity_ids = array_filter( $activity_ids );
 
 		if ( empty( $activity_ids ) ) {
-			wp_send_json_error( array( 'message' => __( 'No valid activity IDs provided.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'No valid activity IDs provided.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Cap bulk operations to prevent timeout.
@@ -950,23 +950,23 @@ class BBoss_Activity_Admin_Ajax {
 		);
 
 		if ( ! empty( $errors ) && 0 === $processed ) {
-			wp_send_json_error( array( 'message' => __( 'Failed to process activities.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Failed to process activities.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		$messages = array(
 			'spam'   => sprintf(
 				/* translators: %d: number of activities */
-				_n( '%d activity marked as spam.', '%d activities marked as spam.', $processed, 'buddyboss-community-social-network-groups-forums-messaging' ),
+				_n( '%d activity marked as spam.', '%d activities marked as spam.', $processed, 'buddyboss-community-social-network-groups-forums' ),
 				$processed
 			),
 			'ham'    => sprintf(
 				/* translators: %d: number of activities */
-				_n( '%d activity marked as not spam.', '%d activities marked as not spam.', $processed, 'buddyboss-community-social-network-groups-forums-messaging' ),
+				_n( '%d activity marked as not spam.', '%d activities marked as not spam.', $processed, 'buddyboss-community-social-network-groups-forums' ),
 				$processed
 			),
 			'delete' => sprintf(
 				/* translators: %d: number of activities */
-				_n( '%d activity deleted.', '%d activities deleted.', $processed, 'buddyboss-community-social-network-groups-forums-messaging' ),
+				_n( '%d activity deleted.', '%d activities deleted.', $processed, 'buddyboss-community-social-network-groups-forums' ),
 				$processed
 			),
 		);
@@ -993,7 +993,7 @@ class BBoss_Activity_Admin_Ajax {
 		$this->bb_verify_request();
 
 		if ( ! bboss_is_active( 'activity' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
@@ -1002,18 +1002,18 @@ class BBoss_Activity_Admin_Ajax {
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( empty( $activity_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity ID is required.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		if ( empty( trim( $content ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Comment content is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Comment content is required.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Get the activity to determine the root activity ID.
 		$activity = new BBoss_Activity_Activity( $activity_id );
 
 		if ( empty( $activity->component ) ) {
-			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Activity not found.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Determine root activity ID: if this is already a comment, use its item_id.
@@ -1037,7 +1037,7 @@ class BBoss_Activity_Admin_Ajax {
 
 		wp_send_json_success(
 			array(
-				'message'    => __( 'Comment posted successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message'    => __( 'Comment posted successfully.', 'buddyboss-community-social-network-groups-forums' ),
 				'comment_id' => $comment_id,
 			)
 		);

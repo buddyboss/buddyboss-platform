@@ -51,7 +51,7 @@ export function BulkEditModal( {
 
 	return (
 		<Modal
-			title={ __( 'Bulk Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Bulk Edit', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ onClose }
 			className={ modalClass }
 			shouldCloseOnClickOutside={ false }
@@ -83,14 +83,14 @@ export function BulkEditModal( {
 					variant="secondary"
 					onClick={ onClose }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
 					onClick={ onConfirm }
 					disabled={ confirmDisabled }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

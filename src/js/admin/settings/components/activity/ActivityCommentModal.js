@@ -114,7 +114,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 		var latestContent = getRichTextEditorHtml( editorId, content );
 
 		if ( ! latestContent || ! latestContent.trim() ) {
-			setError( __( 'Please enter a comment.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Please enter a comment.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -127,7 +127,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 
 	return (
 		<Modal
-			title={ __( 'Comment on Activity', 'buddyboss-community-social-network-groups-forums-messaging' ) + ' (ID #' + activity.id + ')' }
+			title={ __( 'Comment on Activity', 'buddyboss-community-social-network-groups-forums' ) + ' (ID #' + activity.id + ')' }
 			onRequestClose={ onClose }
 			className="bb-activity-comment-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -139,7 +139,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 
 				<div className="bb-admin-meta-field__editor-field">
 					<label className="bb-admin-meta-field__label" htmlFor={ editorId }>
-						{ __( 'Comment', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Comment', 'buddyboss-community-social-network-groups-forums' ) }
 					</label>
 					<div className="bb-admin-meta-field__editor-wrapper">
 						<textarea
@@ -161,7 +161,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 							rel="noopener noreferrer"
 							className="bb-activity-comment-modal__view-link"
 						>
-							{ __( 'View Activity', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'View Activity', 'buddyboss-community-social-network-groups-forums' ) }
 							<i className="bb-icons-rl bb-icons-rl-arrow-up-right"></i>
 						</a>
 					) }
@@ -172,7 +172,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 						onClick={ onClose }
 						disabled={ isSaving }
 					>
-						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 					<Button
 						variant="primary"
@@ -180,7 +180,7 @@ export function ActivityCommentModal( { isOpen, activity, onClose, onSave, isSav
 						isBusy={ isSaving }
 						disabled={ isSaving }
 					>
-						{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				</div>
 			</div>

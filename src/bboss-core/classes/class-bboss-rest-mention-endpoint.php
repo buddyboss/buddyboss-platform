@@ -158,7 +158,7 @@ class BBoss_REST_Mention_Endpoint extends WP_REST_Controller {
 	public function get_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you do not have access to list mentions.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you do not have access to list mentions.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -246,31 +246,31 @@ class BBoss_REST_Mention_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'id'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Member.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'display_id'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Member\'s mention name.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s mention name.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_nicename' => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Member\'s nicename.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s nicename.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'name'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Member\'s display name.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s display name.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'image'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Member\'s avatar image.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s avatar image.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
@@ -294,20 +294,20 @@ class BBoss_REST_Mention_Endpoint extends WP_REST_Controller {
 	public function get_collection_params() {
 		$params = array(
 			'term'         => array(
-				'description'       => __( 'Members @name suggestions.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Members @name suggestions.', 'buddyboss-community-social-network-groups-forums' ),
 				'required'          => true,
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 				'validate_callback' => 'rest_validate_request_arg',
 			),
 			'only_friends' => array(
-				'description'       => __( 'Limit result set to Friends only.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Limit result set to Friends only.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'boolean',
 				'sanitize_callback' => 'rest_sanitize_boolean',
 				'validate_callback' => 'rest_validate_request_arg',
 			),
 			'group_id'     => array(
-				'description'       => __( 'A unique numeric ID for the Group. Limit result set to the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'A unique numeric ID for the Group. Limit result set to the group.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'sanitize_callback' => 'sanitize_text_field',
 				'validate_callback' => 'rest_validate_request_arg',

@@ -134,7 +134,7 @@ class BBoss_Moderation_Component extends BBoss_Component {
 			$bp = bboss();
 
 			if ( bboss_is_my_profile() ) {
-				$bp->bp_options_title = __( 'My Moderation', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$bp->bp_options_title = __( 'My Moderation', 'buddyboss-community-social-network-groups-forums' );
 			}
 		}
 
@@ -169,24 +169,24 @@ class BBoss_Moderation_Component extends BBoss_Component {
 			'bpm_category',
 			'bp_moderation',
 			array(
-				'label'              => __( 'Reporting Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'        => __( 'Create reporting categories for members to select when reporting content and members on the front-end. An additional "Other" category will also be available for members to specify their own reason for reporting.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'              => __( 'Reporting Category', 'buddyboss-community-social-network-groups-forums' ),
+				'description'        => __( 'Create reporting categories for members to select when reporting content and members on the front-end. An additional "Other" category will also be available for members to specify their own reason for reporting.', 'buddyboss-community-social-network-groups-forums' ),
 				'labels'             => array(
-					'name'                       => _x( 'Reporting Categories', 'taxonomy general name', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'singular_name'              => _x( 'Reporting Category', 'taxonomy singular name', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'search_items'               => __( 'Search Categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'popular_items'              => __( 'Popular Categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'all_items'                  => __( 'All Categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'edit_item'                  => __( 'Edit Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'update_item'                => __( 'Update Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'add_new_item'               => __( 'Add New Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'new_item_name'              => __( 'New Category Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'separate_items_with_commas' => __( 'Separate categories with commas', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'add_or_remove_items'        => __( 'Add or remove categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'choose_from_most_used'      => __( 'Choose from the most used categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'not_found'                  => __( 'No reporting categories found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'menu_name'                  => __( 'Reporting Categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'back_to_items'              => __( '&larr; Back to Reporting Categories', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'                       => _x( 'Reporting Categories', 'taxonomy general name', 'buddyboss-community-social-network-groups-forums' ),
+					'singular_name'              => _x( 'Reporting Category', 'taxonomy singular name', 'buddyboss-community-social-network-groups-forums' ),
+					'search_items'               => __( 'Search Categories', 'buddyboss-community-social-network-groups-forums' ),
+					'popular_items'              => __( 'Popular Categories', 'buddyboss-community-social-network-groups-forums' ),
+					'all_items'                  => __( 'All Categories', 'buddyboss-community-social-network-groups-forums' ),
+					'edit_item'                  => __( 'Edit Category', 'buddyboss-community-social-network-groups-forums' ),
+					'update_item'                => __( 'Update Category', 'buddyboss-community-social-network-groups-forums' ),
+					'add_new_item'               => __( 'Add New Category', 'buddyboss-community-social-network-groups-forums' ),
+					'new_item_name'              => __( 'New Category Name', 'buddyboss-community-social-network-groups-forums' ),
+					'separate_items_with_commas' => __( 'Separate categories with commas', 'buddyboss-community-social-network-groups-forums' ),
+					'add_or_remove_items'        => __( 'Add or remove categories', 'buddyboss-community-social-network-groups-forums' ),
+					'choose_from_most_used'      => __( 'Choose from the most used categories', 'buddyboss-community-social-network-groups-forums' ),
+					'not_found'                  => __( 'No reporting categories found.', 'buddyboss-community-social-network-groups-forums' ),
+					'menu_name'                  => __( 'Reporting Categories', 'buddyboss-community-social-network-groups-forums' ),
+					'back_to_items'              => __( '&larr; Back to Reporting Categories', 'buddyboss-community-social-network-groups-forums' ),
 				),
 				'public'             => true,
 				'publicly_queryable' => false,

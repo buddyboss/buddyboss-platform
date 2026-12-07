@@ -18,10 +18,10 @@ import { __ } from '@wordpress/i18n';
  * @since BuddyBoss [BBVERSION]
  */
 var DURATION_OPTIONS = [
-	{ label: __( '1 day', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '1' },
-	{ label: __( '3 days', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '3' },
-	{ label: __( '5 days', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '5' },
-	{ label: __( '7 days', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '7' },
+	{ label: __( '1 day', 'buddyboss-community-social-network-groups-forums' ), value: '1' },
+	{ label: __( '3 days', 'buddyboss-community-social-network-groups-forums' ), value: '3' },
+	{ label: __( '5 days', 'buddyboss-community-social-network-groups-forums' ), value: '5' },
+	{ label: __( '7 days', 'buddyboss-community-social-network-groups-forums' ), value: '7' },
 ];
 
 /**
@@ -59,14 +59,14 @@ export function ModifyDurationModal( { isOpen, value, onClose, onSave } ) {
 
 	return (
 		<Modal
-			title={ __( 'Modify Access Duration', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Modify Access Duration', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ onClose }
 			className="bb-admin-modify-duration-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
 		>
 			<div className="bb-admin-settings-modal__body">
 				<SelectControl
-					label={ __( 'Extend support access by:', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Extend support access by:', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ duration }
 					options={ DURATION_OPTIONS }
 					onChange={ function ( val ) { setDuration( val ); } }
@@ -76,10 +76,10 @@ export function ModifyDurationModal( { isOpen, value, onClose, onSave } ) {
 
 			<div className="bb-admin-settings-modal__footer">
 				<Button variant="secondary" onClick={ onClose }>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button variant="primary" onClick={ handleSave }>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

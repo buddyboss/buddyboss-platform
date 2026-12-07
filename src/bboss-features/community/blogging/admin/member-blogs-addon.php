@@ -181,7 +181,7 @@ function bboss_member_blogging_addon_state() {
  */
 function bboss_member_blogging_get_upsell_field_data() {
 	$defaults = array(
-		'empty_state_title'       => __( 'Member Blogging', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'empty_state_title'       => __( 'Member Blogging', 'buddyboss-community-social-network-groups-forums' ),
 		'empty_state_description' => '',
 		'button_label'            => null,
 		'button_url'              => null,
@@ -205,8 +205,8 @@ function bboss_member_blogging_get_upsell_field_data() {
 			// BB_MEMBER_BLOG_VERSION — an outdated build. Point at the add-ons
 			// screen where the update is offered.
 			$data = array(
-				'empty_state_description' => __( 'The Member Blogging add-on is active but this version does not provide these settings. Update the add-on to continue.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'button_label'            => __( 'Manage Add-ons', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_description' => __( 'The Member Blogging add-on is active but this version does not provide these settings. Update the add-on to continue.', 'buddyboss-community-social-network-groups-forums' ),
+				'button_label'            => __( 'Manage Add-ons', 'buddyboss-community-social-network-groups-forums' ),
 				'button_url'              => bboss_admin_addons_screen_url(),
 			);
 			break;
@@ -214,18 +214,18 @@ function bboss_member_blogging_get_upsell_field_data() {
 
 		case 'installed_inactive':
 			$data = array(
-				'empty_state_description' => __( 'The Member Blogging add-on is installed but not activated. Activate it to let your community members create blog posts from the frontend.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'button_label'            => __( 'Activate Plugin', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_description' => __( 'The Member Blogging add-on is installed but not activated. Activate it to let your community members create blog posts from the frontend.', 'buddyboss-community-social-network-groups-forums' ),
+				'button_label'            => __( 'Activate Plugin', 'buddyboss-community-social-network-groups-forums' ),
 				'addon_action'            => 'bb_member_blogging_activate_plugin',
 				'addon_slug'              => bboss_member_blogging_plugin_slug(),
 				'addon_nonce_key'         => 'ajaxNonce',
-				'addon_busy_label'        => __( 'Activating…', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'addon_busy_label'        => __( 'Activating…', 'buddyboss-community-social-network-groups-forums' ),
 			);
 			break;
 
 		case 'not_installed':
 			$data = array(
-				'empty_state_description' => __( 'Member Blogging is included in your plan. Install the add-on to let your community members create blog posts from the frontend.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_description' => __( 'Member Blogging is included in your plan. Install the add-on to let your community members create blog posts from the frontend.', 'buddyboss-community-social-network-groups-forums' ),
 			);
 			// Builds without the in-dashboard installer link to the BuddyBoss account,
 			// where the add-on is downloaded for upload. Builds without upsell links
@@ -240,8 +240,8 @@ function bboss_member_blogging_get_upsell_field_data() {
 			// "Upgrade to Scale" button shown to a customer who already has Scale
 			// reads as a billing error on our side.
 			$data = array(
-				'empty_state_description' => __( 'We could not reach BuddyBoss to check which add-ons are in your plan. Check your connection and reload this page to try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'button_label'            => __( 'Manage Add-ons', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_description' => __( 'We could not reach BuddyBoss to check which add-ons are in your plan. Check your connection and reload this page to try again.', 'buddyboss-community-social-network-groups-forums' ),
+				'button_label'            => __( 'Manage Add-ons', 'buddyboss-community-social-network-groups-forums' ),
 				'button_url'              => bboss_admin_addons_screen_url(),
 			);
 			break;
@@ -249,8 +249,8 @@ function bboss_member_blogging_get_upsell_field_data() {
 		case 'not_in_plan':
 		default:
 			$data = array(
-				'empty_state_description' => __( 'Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'button_label'            => __( 'Upgrade to Scale', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_description' => __( 'Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan.', 'buddyboss-community-social-network-groups-forums' ),
+				'button_label'            => __( 'Upgrade to Scale', 'buddyboss-community-social-network-groups-forums' ),
 				// Fallback for when the catalog has no entry for this panel — see
 				// `button_url_from_catalog` in the defaults above. Builds without
 				// pricing links (the wordpress.org edition) keep it empty, so the
@@ -347,7 +347,7 @@ add_filter( 'bb_admin_settings_format_field_data', 'bboss_member_blogging_format
  */
 function bboss_member_blogging_ajax_activate_plugin() {
 	if ( ! current_user_can( 'activate_plugins' ) ) {
-		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'buddyboss-community-social-network-groups-forums-messaging' ) ), 403 );
+		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'buddyboss-community-social-network-groups-forums' ) ), 403 );
 	}
 	check_ajax_referer( 'bb_admin_settings', '_ajax_nonce' );
 
@@ -358,7 +358,7 @@ function bboss_member_blogging_ajax_activate_plugin() {
 	$plugin_file = bboss_member_blogging_plugin_file();
 
 	if ( ! file_exists( WP_PLUGIN_DIR . '/' . $plugin_file ) ) {
-		wp_send_json_error( array( 'message' => __( 'The Member Blogging add-on is not installed.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+		wp_send_json_error( array( 'message' => __( 'The Member Blogging add-on is not installed.', 'buddyboss-community-social-network-groups-forums' ) ) );
 	}
 
 	$result = activate_plugin( $plugin_file );
@@ -370,7 +370,7 @@ function bboss_member_blogging_ajax_activate_plugin() {
 		}
 		wp_send_json_error(
 			array(
-				'message' => __( 'Plugin activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Plugin activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 				'detail'  => defined( 'WP_DEBUG' ) && WP_DEBUG ? $result->get_error_message() : '',
 			)
 		);

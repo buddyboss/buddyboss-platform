@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
 	<div class="no-message-wrap">
 		<span class="bb-icons-rl-chats-circle"></span>
 		<div class="no-message-content">
-			<h3><?php esc_html_e( 'No Messages Found', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></h3>
-			<p><?php esc_html_e( 'We couldn\'t find any messages matching your search term.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+			<h3><?php esc_html_e( 'No Messages Found', 'buddyboss-community-social-network-groups-forums' ); ?></h3>
+			<p><?php esc_html_e( 'We couldn\'t find any messages matching your search term.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 		</div>
 	</div>
 </script>

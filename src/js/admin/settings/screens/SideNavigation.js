@@ -54,11 +54,11 @@ export function SideNavigation({ featureId, sidePanels, navItems, currentPanel, 
 	};
 
 	return (
-		<nav className="bb-admin-side-nav" aria-label={__('Settings Navigation', 'buddyboss-community-social-network-groups-forums-messaging')}>
+		<nav className="bb-admin-side-nav" aria-label={__('Settings Navigation', 'buddyboss-community-social-network-groups-forums')}>
 			{/* Back button */}
 			<button className="bb-admin-side-nav__back-btn" onClick={handleBackClick}>
 				<span className="bb-icons-rl-arrow-left"></span>
-				{__('Back to Settings', 'buddyboss-community-social-network-groups-forums-messaging')}
+				{__('Back to Settings', 'buddyboss-community-social-network-groups-forums')}
 			</button>
 
 			{/* Menu list - Side Panels */}

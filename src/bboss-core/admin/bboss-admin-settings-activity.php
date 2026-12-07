@@ -29,8 +29,8 @@ function bboss_admin_settings_register_activity_feature() {
 	bboss_register_feature(
 		'activity',
 		array(
-			'label'              => __( 'Activity Feeds', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'        => __( 'Provide global, personal, and group activity feeds that support threaded commenting, direct posting, @mentions, and email notifications.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'              => __( 'Activity Feeds', 'buddyboss-community-social-network-groups-forums' ),
+			'description'        => __( 'Provide global, personal, and group activity feeds that support threaded commenting, direct posting, @mentions, and email notifications.', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'               => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-pulse',
@@ -71,7 +71,7 @@ function bboss_admin_settings_register_activity_feature() {
 		'activity',
 		'activity_settings',
 		array(
-			'title'      => __( 'Activity Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Activity Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-pulse',
@@ -95,7 +95,7 @@ function bboss_admin_settings_register_activity_feature() {
 		'activity',
 		'activity_comments',
 		array(
-			'title'      => __( 'Activity Comments', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Activity Comments', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-chat-text',
@@ -119,7 +119,7 @@ function bboss_admin_settings_register_activity_feature() {
 		'activity',
 		'activity_topics',
 		array(
-			'title'      => __( 'Activity Topics', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Activity Topics', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-squares-four',
@@ -143,7 +143,7 @@ function bboss_admin_settings_register_activity_feature() {
 		'activity',
 		'posts_visibility',
 		array(
-			'title'      => __( 'Posts Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Posts Visibility', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-eye',
@@ -160,7 +160,7 @@ function bboss_admin_settings_register_activity_feature() {
 		'activity',
 		'all_activities',
 		array(
-			'title'      => __( 'All Activities', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'All Activities', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-list-dashes',
@@ -179,7 +179,7 @@ function bboss_admin_settings_register_activity_feature() {
 	// Build edit time options once; shared by Panel 1 (Edit Activity) and Panel 2 (Edit Comment).
 	$edit_time_options = array(
 		array(
-			'label' => __( 'Forever', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Forever', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => -1,
 		),
 	);

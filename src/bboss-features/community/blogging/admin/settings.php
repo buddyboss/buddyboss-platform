@@ -33,7 +33,7 @@ function bboss_blogging_register_admin_settings() {
 		'blogging',
 		'blog_settings',
 		array(
-			'title'      => __( 'Blog Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Blog Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-gear-six',
@@ -50,7 +50,7 @@ function bboss_blogging_register_admin_settings() {
 		'blog_settings',
 		'page_settings',
 		array(
-			'title'    => __( 'Page Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Page Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'help_url' => '648801',
 			'order'    => 20,
 		)
@@ -70,7 +70,7 @@ function bboss_blogging_register_admin_settings() {
 				'label'             => '',
 				'type'              => 'notice',
 				'notice_type'       => 'info',
-				'description'       => __( 'The Blog Page Settings are only available when the BuddyBoss Theme or ReadyLaunch is selected.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'The Blog Page Settings are only available when the BuddyBoss Theme or ReadyLaunch is selected.', 'buddyboss-community-social-network-groups-forums' ),
 				'sanitize_callback' => '__return_empty_string',
 				'order'             => 5,
 			)
@@ -96,11 +96,11 @@ function bboss_blogging_register_admin_settings() {
 		);
 
 	$bb_blog_social_labels = array(
-		'facebook' => __( 'Facebook', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'linkedin' => __( 'Linkedin', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'x'        => __( 'X', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'whatsapp' => __( 'Whatsapp', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'email'    => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'facebook' => __( 'Facebook', 'buddyboss-community-social-network-groups-forums' ),
+		'linkedin' => __( 'Linkedin', 'buddyboss-community-social-network-groups-forums' ),
+		'x'        => __( 'X', 'buddyboss-community-social-network-groups-forums' ),
+		'whatsapp' => __( 'Whatsapp', 'buddyboss-community-social-network-groups-forums' ),
+		'email'    => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	$bb_blog_social_options = array();
@@ -117,7 +117,7 @@ function bboss_blogging_register_admin_settings() {
 		'page_settings',
 		array(
 			'name'              => 'bb_blog_social_links',
-			'label'             => __( 'Social Links', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Social Links', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle_list',
 			'options'           => $bb_blog_social_options,
 			'default'           => $bb_blog_social_defaults,
@@ -135,9 +135,9 @@ function bboss_blogging_register_admin_settings() {
 		'page_settings',
 		array(
 			'name'        => 'bb_blog_related_posts',
-			'label'       => __( 'Related Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'       => __( 'Related Posts', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'toggle',
-			'description' => __( 'Enable related posts at the bottom of blog posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Enable related posts at the bottom of blog posts', 'buddyboss-community-social-network-groups-forums' ),
 			'default'     => 1,
 			'disabled'    => ! $bb_blog_page_settings_available,
 			'order'       => 20,
@@ -151,9 +151,9 @@ function bboss_blogging_register_admin_settings() {
 		'page_settings',
 		array(
 			'name'        => 'bb_blog_author_bio',
-			'label'       => __( 'Author Bio', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'       => __( 'Author Bio', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'toggle',
-			'description' => __( 'Enable the Author Bio box at the bottom of blog posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Enable the Author Bio box at the bottom of blog posts', 'buddyboss-community-social-network-groups-forums' ),
 			'default'     => 1,
 			'disabled'    => ! $bb_blog_page_settings_available,
 			'order'       => 30,
@@ -171,7 +171,7 @@ function bboss_blogging_register_admin_settings() {
 			'blogging',
 			'member_blogs',
 			array(
-				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums' ),
 				'icon'  => array(
 					'type'  => 'font',
 					'class' => 'bb-icons-rl bb-icons-rl-newspaper',
@@ -185,7 +185,7 @@ function bboss_blogging_register_admin_settings() {
 			'member_blogs',
 			'member_blogs',
 			array(
-				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums' ),
 				'order' => 10,
 			)
 		);
@@ -215,9 +215,9 @@ function bboss_blogging_register_admin_settings() {
 				'label'                   => '',
 				'type'                    => 'empty_state',
 				'icon'                    => 'bb-icons-rl bb-icons-rl-newspaper',
-				'empty_state_title'       => __( 'Member Blogging', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'empty_state_description' => __( 'Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'button_label'            => __( 'Upgrade to Scale', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_title'       => __( 'Member Blogging', 'buddyboss-community-social-network-groups-forums' ),
+				'empty_state_description' => __( 'Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan.', 'buddyboss-community-social-network-groups-forums' ),
+				'button_label'            => __( 'Upgrade to Scale', 'buddyboss-community-social-network-groups-forums' ),
 				// Fallback only. With `upgrade_from_catalog` on, the AJAX formatter
 				// replaces this with the campaign-tagged URL from the field-upgrades
 				// catalog when it holds an entry for this panel, so marketing can retarget

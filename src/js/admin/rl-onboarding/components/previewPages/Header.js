@@ -9,9 +9,9 @@ export const Header = ({ formData = {}, previewMode = 'light' }) => {
         <div className="bb-rl-preview-page-header">
             <div className="bb-rl-preview-site-title">
                 {previewMode === 'dark' && darkLogo ? (
-                    <img src={darkLogo} alt={__('Site Logo Dark', 'buddyboss-community-social-network-groups-forums-messaging')} />
+                    <img src={darkLogo} alt={__('Site Logo Dark', 'buddyboss-community-social-network-groups-forums')} />
                 ) : previewMode === 'light' && lightLogo ? (
-                    <img src={lightLogo} alt={__('Site Logo', 'buddyboss-community-social-network-groups-forums-messaging')} />
+                    <img src={lightLogo} alt={__('Site Logo', 'buddyboss-community-social-network-groups-forums')} />
                 ) : (
                     <div className="bb-rl-preview-logo-placeholder">
                         {blogname}

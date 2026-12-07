@@ -40,7 +40,7 @@ To run BuddyBoss Community, we recommend your host supports:
 
 1. Visit 'Plugins > Add New'
 2. Click 'Upload Plugin'
-3. Upload the file 'buddyboss-community-social-network-groups-forums-messaging.zip'
+3. Upload the file 'buddyboss-community-social-network-groups-forums.zip'
 4. Activate 'BuddyBoss – Community, Social Network, Groups, Forums & Private Messaging' from your Plugins page.
 
 == Setup ==

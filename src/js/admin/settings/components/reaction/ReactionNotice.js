@@ -277,11 +277,11 @@ export function ReactionNotice({ field }) {
 					<p>
 						<strong>{formatNumber(totalReactions)} {fromEmotionsName}</strong>
 						{' '}
-						{__('were successfully converted to the', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('were successfully converted to the', 'buddyboss-community-social-network-groups-forums')}
 						{' '}
 						<strong>{toEmotionsName}</strong>
 						{' '}
-						{__('emotion.', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('emotion.', 'buddyboss-community-social-network-groups-forums')}
 					</p>
 				);
 			}
@@ -290,7 +290,7 @@ export function ReactionNotice({ field }) {
 					<p>
 						<strong>{formatNumber(totalReactions)}</strong>
 						{' '}
-						{__('reactions were successfully converted to', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('reactions were successfully converted to', 'buddyboss-community-social-network-groups-forums')}
 						{' '}
 						<strong>{toEmotionsName}</strong>.
 					</p>
@@ -312,7 +312,7 @@ export function ReactionNotice({ field }) {
 						type="button"
 						className="bb-admin-notice__close"
 						onClick={handleDismiss}
-						aria-label={__('Dismiss', 'buddyboss-community-social-network-groups-forums-messaging')}
+						aria-label={__('Dismiss', 'buddyboss-community-social-network-groups-forums')}
 					>
 						<span className="bb-icons-rl bb-icons-rl-x" />
 					</button>
@@ -336,14 +336,14 @@ export function ReactionNotice({ field }) {
 					<div className="bb-admin-notice__content">
 						<p>
 							<strong>
-								{__('%1$s out of %2$s %3$s reactions have been converted', 'buddyboss-community-social-network-groups-forums-messaging')
+								{__('%1$s out of %2$s %3$s reactions have been converted', 'buddyboss-community-social-network-groups-forums')
 									.replace('%1$s', formatNumber(updatedEmotions))
 									.replace('%2$s', formatNumber(total))
 									.replace('%3$s', `(${percentage}%)`)}
 							</strong>
 						</p>
 						<p>
-							{__('This action is being performed in the background, but may take some time based on the amount of data.', 'buddyboss-community-social-network-groups-forums-messaging')}
+							{__('This action is being performed in the background, but may take some time based on the amount of data.', 'buddyboss-community-social-network-groups-forums')}
 						</p>
 					</div>
 					<div className="bb-admin-notice__actions">
@@ -352,32 +352,32 @@ export function ReactionNotice({ field }) {
 							className="bb-admin-notice__button bb-admin-notice__button--outline"
 							onClick={handleRecheckStatus}
 						>
-							{__('Recheck status', 'buddyboss-community-social-network-groups-forums-messaging')}
+							{__('Recheck status', 'buddyboss-community-social-network-groups-forums')}
 						</button>
 						<button
 							type="button"
 							className="bb-admin-notice__button bb-admin-notice__button--text"
 							onClick={handleStopMigration}
 						>
-							{__('Stop', 'buddyboss-community-social-network-groups-forums-messaging')}
+							{__('Stop', 'buddyboss-community-social-network-groups-forums')}
 						</button>
 					</div>
 					{ confirmStopVisible && (
 						<div className="bb-admin-notice__confirm">
-							<span>{ __( 'Are you sure you want to stop the migration?', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+							<span>{ __( 'Are you sure you want to stop the migration?', 'buddyboss-community-social-network-groups-forums' ) }</span>
 							<button
 								type="button"
 								className="bb-admin-notice__button bb-admin-notice__button--danger"
 								onClick={ handleConfirmStop }
 							>
-								{ __( 'Yes, stop', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Yes, stop', 'buddyboss-community-social-network-groups-forums' ) }
 							</button>
 							<button
 								type="button"
 								className="bb-admin-notice__button bb-admin-notice__button--text"
 								onClick={ () => setConfirmStopVisible( false ) }
 							>
-								{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 							</button>
 						</div>
 					) }

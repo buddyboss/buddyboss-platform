@@ -145,7 +145,7 @@ add_action(
  */
 function bboss_nouveau_ajax_mark_activity_favorite() {
 
-	$error_message = esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$error_message = esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' );
 
 	if ( ! bboss_is_post_request() ) {
 		wp_send_json_error( $error_message );
@@ -161,7 +161,7 @@ function bboss_nouveau_ajax_mark_activity_favorite() {
 	$user_id   = bboss_loggedin_user_id();
 
 	if ( ! bboss_all_enabled_reactions( $item_type ) ) {
-		wp_send_json_error( esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		wp_send_json_error( esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	if ( ! empty( $_POST['reaction_id'] ) ) {
@@ -199,7 +199,7 @@ function bboss_nouveau_ajax_mark_activity_favorite() {
 				<a href="%1$s"><div class="bb-component-nav-item-point">%2$s</div> </a>
 			</li>',
 			esc_url( bboss_loggedin_user_domain() . bboss_get_activity_slug() . '/favorites/' ),
-			bboss_is_reaction_emotions_enabled() ? esc_html__( 'Reactions', 'buddyboss-community-social-network-groups-forums-messaging' ) : esc_html__( 'Likes', 'buddyboss-community-social-network-groups-forums-messaging' )
+			bboss_is_reaction_emotions_enabled() ? esc_html__( 'Reactions', 'buddyboss-community-social-network-groups-forums' ) : esc_html__( 'Likes', 'buddyboss-community-social-network-groups-forums' )
 		);
 	}
 
@@ -215,7 +215,7 @@ function bboss_nouveau_ajax_mark_activity_favorite() {
  */
 function bboss_nouveau_ajax_unmark_activity_favorite() {
 
-	$error_message = esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$error_message = esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' );
 
 	if ( ! bboss_is_post_request() ) {
 		wp_send_json_error( $error_message );
@@ -227,7 +227,7 @@ function bboss_nouveau_ajax_unmark_activity_favorite() {
 	}
 
 	if ( empty( $_POST['item_id'] ) ) {
-		wp_send_json_error( esc_html__( 'No item id', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		wp_send_json_error( esc_html__( 'No item id', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	$item_id   = sanitize_text_field( wp_unslash( $_POST['item_id'] ) );
@@ -235,7 +235,7 @@ function bboss_nouveau_ajax_unmark_activity_favorite() {
 	$user_id   = bboss_loggedin_user_id();
 
 	if ( ! bboss_all_enabled_reactions( $item_type ) ) {
-		wp_send_json_error( esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		wp_send_json_error( esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	$un_reacted = bboss_activity_remove_user_favorite(
@@ -263,7 +263,7 @@ function bboss_nouveau_ajax_unmark_activity_favorite() {
 				<span class="bp-icon" aria-hidden="true"></span>
 				<p>%s</p>
 			</aside>',
-			esc_html__( 'Sorry, there was no activity found.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Sorry, there was no activity found.', 'buddyboss-community-social-network-groups-forums' )
 		);
 	}
 
@@ -302,7 +302,7 @@ function bboss_nouveau_ajax_delete_activity() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error">%s</div>',
-			esc_html__( 'There was a problem when deleting. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem when deleting. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -442,7 +442,7 @@ function bboss_nouveau_ajax_delete_activity() {
 	// If on a single activity redirect to user's home.
 	if ( ! empty( $_POST['is_single'] ) ) {
 		$response['redirect'] = bboss_core_get_user_domain( $activity->user_id );
-		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	$activity_html      = '';
@@ -525,7 +525,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error">%s</div>',
-			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -617,7 +617,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error">%s</div>',
-			esc_html__( 'There was an error posting your reply. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was an error posting your reply. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -644,7 +644,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 			array(
 				'feedback' => sprintf(
 					'<div class="bp-feedback bp-messages error">%s</div>',
-					esc_html__( 'Please do not leave the comment area blank.', 'buddyboss-community-social-network-groups-forums-messaging' )
+					esc_html__( 'Please do not leave the comment area blank.', 'buddyboss-community-social-network-groups-forums' )
 				),
 			)
 		);
@@ -824,7 +824,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 	}
 
 	if ( empty( $response ) ) {
-		wp_send_json_error( array( 'error' => __( 'No activities were found.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+		wp_send_json_error( array( 'error' => __( 'No activities were found.', 'buddyboss-community-social-network-groups-forums' ) ) );
 	} else {
 		wp_send_json_success( $response );
 	}
@@ -850,7 +850,7 @@ function bboss_nouveau_ajax_post_update() {
 	$topics_enabled = bboss_is_enabled_activity_topics();
 	$topic_id       = $topics_enabled && isset( $_POST['topic_id'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['topic_id'] ) ) : 0;
 	if ( $topics_enabled && bboss_is_activity_topic_required() && isset( $_POST['topic_id'] ) && empty( $topic_id ) ) {
-		wp_send_json_error( array( 'message' => esc_html__( 'Please select a topic before posting.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+		wp_send_json_error( array( 'message' => esc_html__( 'Please select a topic before posting.', 'buddyboss-community-social-network-groups-forums' ) ) );
 	}
 	if ( ! empty( $topic_id ) ) {
 		$existing_topic_id = bboss_activity_topics_manager_instance()->bb_get_activity_topic( $activity_id );
@@ -877,13 +877,13 @@ function bboss_nouveau_ajax_post_update() {
 			}
 			$topic_exists = function_exists( 'bboss_topics_manager_instance' ) ? bboss_topics_manager_instance()->bb_get_topics( $args ) : false;
 			if ( empty( $topic_exists ) || empty( $topic_exists['topics'] ) ) {
-				wp_send_json_error( array( 'message' => esc_html__( 'The topic does not exist.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+				wp_send_json_error( array( 'message' => esc_html__( 'The topic does not exist.', 'buddyboss-community-social-network-groups-forums' ) ) );
 			} elseif (
 				'user' === $object &&
 				function_exists( 'bboss_activity_topics_manager_instance' ) &&
 				! bboss_activity_topics_manager_instance()->bb_can_user_post_to_activity_topic( $topic_id )
 			) {
-				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss-community-social-network-groups-forums' ) ) );
 			} elseif (
 				'group' === $object &&
 				bboss_is_active( 'groups' ) &&
@@ -891,7 +891,7 @@ function bboss_nouveau_ajax_post_update() {
 				function_exists( 'bb_can_user_post_to_group_activity_topic' ) &&
 				! bb_can_user_post_to_group_activity_topic( bboss_loggedin_user_id(), $item_id, $topic_id )
 			) {
-				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss-community-social-network-groups-forums' ) ) );
 			}
 		}
 	}
@@ -920,7 +920,7 @@ function bboss_nouveau_ajax_post_update() {
 				if ( ! $can_upload_feature_image ) {
 					wp_send_json_error(
 						array(
-							'message' => __( 'You do not have permission to upload feature image.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'message' => __( 'You do not have permission to upload feature image.', 'buddyboss-community-social-network-groups-forums' ),
 						)
 					);
 				}
@@ -980,7 +980,7 @@ function bboss_nouveau_ajax_post_update() {
 		if ( ! $toolbar_option ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Please enter some content to post.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'message' => __( 'Please enter some content to post.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -1026,9 +1026,9 @@ function bboss_nouveau_ajax_post_update() {
 		if ( ! bboss_media_user_can_upload( bboss_loggedin_user_id(), $group_id ) && ! $is_same_media ) {
 			$message = sprintf(
 			/* translators: 1: string or media and medias. 2: group text. */
-				__( 'You don\'t have access to upload %1$s%2$s.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				_n( 'media', 'medias', count( $_POST['media'] ), 'buddyboss-community-social-network-groups-forums-messaging' ),
-				( ! empty( $group_id ) ? __( ' inside group', 'buddyboss-community-social-network-groups-forums-messaging' ) : '' )
+				__( 'You don\'t have access to upload %1$s%2$s.', 'buddyboss-community-social-network-groups-forums' ),
+				_n( 'media', 'medias', count( $_POST['media'] ), 'buddyboss-community-social-network-groups-forums' ),
+				( ! empty( $group_id ) ? __( ' inside group', 'buddyboss-community-social-network-groups-forums' ) : '' )
 			);
 			wp_send_json_error( array( 'message' => $message ) );
 		}
@@ -1049,9 +1049,9 @@ function bboss_nouveau_ajax_post_update() {
 		if ( ! bb_document_user_can_upload( bboss_loggedin_user_id(), $group_id ) && ! $is_same_document ) {
 			$message = sprintf(
 			/* translators: 1: string or media and medias. 2: group text. */
-				__( 'You don\'t have access to upload %1$s%2$s.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				_n( 'document', 'documents', count( $_POST['document'] ), 'buddyboss-community-social-network-groups-forums-messaging' ),
-				( ! empty( $group_id ) ? __( ' inside group', 'buddyboss-community-social-network-groups-forums-messaging' ) : '' )
+				__( 'You don\'t have access to upload %1$s%2$s.', 'buddyboss-community-social-network-groups-forums' ),
+				_n( 'document', 'documents', count( $_POST['document'] ), 'buddyboss-community-social-network-groups-forums' ),
+				( ! empty( $group_id ) ? __( ' inside group', 'buddyboss-community-social-network-groups-forums' ) : '' )
 			);
 
 			wp_send_json_error( array( 'message' => $message ) );
@@ -1103,7 +1103,7 @@ function bboss_nouveau_ajax_post_update() {
 				if ( $scheduled_timestamp < $next_hour_timestamp ) {
 					wp_send_json_error(
 						array(
-							'message' => __( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'message' => __( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums' ),
 						)
 					);
 				}
@@ -1112,7 +1112,7 @@ function bboss_nouveau_ajax_post_update() {
 				if ( $scheduled_timestamp > $three_months_ago_timestamp ) {
 					wp_send_json_error(
 						array(
-							'message' => __( 'Please set a schedule date between next three months.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'message' => __( 'Please set a schedule date between next three months.', 'buddyboss-community-social-network-groups-forums' ),
 						)
 					);
 				}
@@ -1123,7 +1123,7 @@ function bboss_nouveau_ajax_post_update() {
 				if ( strtotime( $obj_activity->date_recorded ) !== $scheduled_timestamp && $scheduled_timestamp < $next_hour_timestamp ) {
 					wp_send_json_error(
 						array(
-							'message' => __( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'message' => __( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums' ),
 						)
 					);
 				}
@@ -1134,7 +1134,7 @@ function bboss_nouveau_ajax_post_update() {
 	if ( $is_scheduled && ! bboss_is_enabled_activity_schedule_posts() ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Schedule activity settings disabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Schedule activity settings disabled.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -1144,7 +1144,7 @@ function bboss_nouveau_ajax_post_update() {
 		if ( ! bboss_user_can_create_activity() ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'You don\'t have access to do a activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'message' => __( 'You don\'t have access to do a activity.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -1157,7 +1157,7 @@ function bboss_nouveau_ajax_post_update() {
 		) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'You don\'t have access to schedule the activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'message' => __( 'You don\'t have access to schedule the activity.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -1208,7 +1208,7 @@ function bboss_nouveau_ajax_post_update() {
 			) {
 				wp_send_json_error(
 					array(
-						'message' => __( 'You don\'t have permission to schedule activity in particular group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'message' => __( 'You don\'t have permission to schedule activity in particular group.', 'buddyboss-community-social-network-groups-forums' ),
 					)
 				);
 			}
@@ -1254,7 +1254,7 @@ function bboss_nouveau_ajax_post_update() {
 	if ( empty( $activity_id ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'There was a problem posting your update. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'There was a problem posting your update. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -1305,7 +1305,7 @@ function bboss_nouveau_ajax_post_update() {
 	wp_send_json_success(
 		array(
 			'id'               => $activity_id,
-			'message'          => esc_html__( 'Update posted.', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . sprintf( '<a href="%s" class="just-posted">%s</a>', esc_url( bboss_activity_get_permalink( $activity_id ) ), esc_html__( 'View activity.', 'buddyboss-community-social-network-groups-forums-messaging' ) ),
+			'message'          => esc_html__( 'Update posted.', 'buddyboss-community-social-network-groups-forums' ) . ' ' . sprintf( '<a href="%s" class="just-posted">%s</a>', esc_url( bboss_activity_get_permalink( $activity_id ) ), esc_html__( 'View activity.', 'buddyboss-community-social-network-groups-forums' ) ),
 			'activity'         => $activity,
 
 			/**
@@ -1383,7 +1383,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 		if ( ! preg_match( '/^draft_(user|group)(_\d+)?$/D', $submitted_data_key ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'message' => __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -1411,7 +1411,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 			// carries the same approved save-failed text as the composers.
 			wp_send_json_error(
 				array(
-					'message' => __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'message' => __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -1497,7 +1497,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				) {
 					wp_send_json_error(
 						array(
-							'message' => __( 'Your draft has too many attachments to save. Please remove some and try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'message' => __( 'Your draft has too many attachments to save. Please remove some and try again.', 'buddyboss-community-social-network-groups-forums' ),
 						)
 					);
 				}
@@ -1706,7 +1706,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 				wp_send_json_error(
 					array(
-						'message' => __( 'Your draft is too large to save. Please remove some content and try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'message' => __( 'Your draft is too large to save. Please remove some content and try again.', 'buddyboss-community-social-network-groups-forums' ),
 					)
 				);
 			}
@@ -1774,7 +1774,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 				wp_send_json_error(
 					array(
-						'message' => __( 'Your draft is too large to save. Please remove some content and try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'message' => __( 'Your draft is too large to save. Please remove some content and try again.', 'buddyboss-community-social-network-groups-forums' ),
 					)
 				);
 			}
@@ -1795,8 +1795,8 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				// that stored data either, so the message only tells them what they
 				// can do: keep their text. bb_draft_cap_rejected above still logs it.
 				$budget_message = 'meta_budget' === $budget_reason
-					? __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums-messaging' )
-					: __( 'Your draft could not be saved because you have too many saved drafts. Please discard some drafts and try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+					? __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss-community-social-network-groups-forums' )
+					: __( 'Your draft could not be saved because you have too many saved drafts. Please discard some drafts and try again.', 'buddyboss-community-social-network-groups-forums' );
 
 				wp_send_json_error(
 					array(
@@ -2047,7 +2047,7 @@ function bboss_nouveau_ajax_spam_activity() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error">%s</div>',
-			esc_html__( 'There was a problem marking this activity as spam. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem marking this activity as spam. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -2097,7 +2097,7 @@ function bboss_nouveau_ajax_spam_activity() {
 	// If on a single activity redirect to user's home.
 	if ( ! empty( $_POST['is_single'] ) ) {
 		$response['redirect'] = bboss_core_get_user_domain( $activity->user_id );
-		bboss_core_add_message( __( 'This activity has been marked as spam and is no longer visible.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		bboss_core_add_message( __( 'This activity has been marked as spam and is no longer visible.', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	// Send the json reply.
@@ -2173,13 +2173,13 @@ function bboss_nouveau_ajax_activity_update_privacy() {
  */
 function bboss_nouveau_ajax_activity_update_close_comments() {
 	$response = array(
-		'feedback' => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'feedback' => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	if ( ! bboss_is_close_activity_comments_enabled() ) {
 		wp_send_json_error(
 			array(
-				'feedback' => esc_html__( 'There was a problem marking this operation. Close comments setting is disabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'feedback' => esc_html__( 'There was a problem marking this operation. Close comments setting is disabled.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2212,11 +2212,11 @@ function bboss_nouveau_ajax_activity_update_close_comments() {
 	if ( ! empty( $retval ) ) {
 
 		if ( 'unclosed_comments' === $retval ) {
-			$response['feedback'] = esc_html__( 'You turned on commenting for this post', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$response['feedback'] = esc_html__( 'You turned on commenting for this post', 'buddyboss-community-social-network-groups-forums' );
 		} elseif ( 'closed_comments' === $retval ) {
-			$response['feedback'] = esc_html__( 'You turned off commenting for this post', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$response['feedback'] = esc_html__( 'You turned off commenting for this post', 'buddyboss-community-social-network-groups-forums' );
 		} elseif ( 'not_allowed' === $retval || 'not_member' === $retval ) {
-			$response['feedback'] = esc_html__( 'You are not permitted with the requested operation', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$response['feedback'] = esc_html__( 'You are not permitted with the requested operation', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		/**
@@ -2250,7 +2250,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( ! bboss_is_post_request() ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2259,7 +2259,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( empty( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'bp_nouveau_activity' ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2267,7 +2267,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( empty( $_POST['activity_id'] ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Activity id cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Activity id cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2275,7 +2275,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( empty( $_POST['parent_comment_id'] ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Parent comment id cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Parent comment id cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2295,7 +2295,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( is_wp_error( $privacy_check ) ) {
 		wp_send_json_error(
 			array(
-				'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2305,7 +2305,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( empty( $parent_commment ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2318,7 +2318,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	) {
 		wp_send_json_error(
 			array(
-				'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => esc_html__( 'Sorry, You are not allowed to view more comments.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2338,7 +2338,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	if ( empty( $comments[0] ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'No more items to load.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'No more items to load.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2365,7 +2365,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		ob_end_clean();
 		wp_send_json_error(
 			array(
-				'message' => __( 'No more items to load.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'No more items to load.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2391,7 +2391,7 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
 	if ( ! bboss_is_post_request() ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2400,7 +2400,7 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
 	if ( empty( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'bp_nouveau_activity' ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2408,7 +2408,7 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
 	if ( empty( $_POST['activity_id'] ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Activity id cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Activity id cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2419,7 +2419,7 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
 	if ( ! bboss_activity_user_can_view( $activity_id ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -2463,7 +2463,7 @@ function bboss_nouveau_ajax_activity_sync_from_modal() {
  */
 function bboss_nouveau_ajax_toggle_activity_notification_status() {
 	$response = array(
-		'feedback' => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'feedback' => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	if ( ! bboss_is_post_request() ) {
@@ -2496,11 +2496,11 @@ function bboss_nouveau_ajax_toggle_activity_notification_status() {
 	$retval = bboss_toggle_activity_notification_status( $args );
 
 	if ( 'unmute' === $retval ) {
-		$response['feedback'] = esc_html__( 'Notifications for this activity have been unmuted.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$response['feedback'] = esc_html__( 'Notifications for this activity have been unmuted.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'mute' === $retval ) {
-		$response['feedback'] = esc_html__( 'Notifications for this activity have been muted.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$response['feedback'] = esc_html__( 'Notifications for this activity have been muted.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'already_muted' === $retval ) {
-		$response['feedback'] = esc_html__( 'Notifications for this activity already been muted.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$response['feedback'] = esc_html__( 'Notifications for this activity already been muted.', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( ! empty( $retval ) && in_array( $retval, array( 'unmute', 'mute', 'already_muted' ), true ) ) {
@@ -2521,7 +2521,7 @@ function bboss_nouveau_ajax_delete_scheduled_activity() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error">%s</div>',
-			esc_html__( 'There was a problem when deleting. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem when deleting. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -2567,7 +2567,7 @@ function bboss_nouveau_ajax_delete_scheduled_activity() {
 		if ( ! $is_admin && ! $is_mod ) {
 			wp_send_json_error(
 				array(
-					'feedback' => __( 'You don\'t have permission to delete scheduled activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'feedback' => __( 'You don\'t have permission to delete scheduled activity.', 'buddyboss-community-social-network-groups-forums' ),
 				)
 			);
 		}
@@ -2594,7 +2594,7 @@ function bboss_nouveau_ajax_delete_scheduled_activity() {
 	// If on a single activity redirect to user's home.
 	if ( ! empty( $_POST['is_single'] ) ) {
 		$response['redirect'] = bboss_core_get_user_domain( $activity->user_id );
-		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums' ) );
 	}
 
 	wp_send_json_success( $response );

@@ -9,11 +9,11 @@
  *   bb_register_feature_field( 'feature', 'panel', 'section', array(
  *       'name'            => 'my-setting',
  *       'type'            => 'toggle',
- *       'confirm_message' => __( 'Warning message here.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+ *       'confirm_message' => __( 'Warning message here.', 'buddyboss-community-social-network-groups-forums' ),
  *       // Optional overrides:
- *       'confirm_title'   => __( 'Custom Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
- *       'confirm_ok'      => __( 'Enable', 'buddyboss-community-social-network-groups-forums-messaging' ),
- *       'confirm_cancel'  => __( 'Go Back', 'buddyboss-community-social-network-groups-forums-messaging' ),
+ *       'confirm_title'   => __( 'Custom Title', 'buddyboss-community-social-network-groups-forums' ),
+ *       'confirm_ok'      => __( 'Enable', 'buddyboss-community-social-network-groups-forums' ),
+ *       'confirm_cancel'  => __( 'Go Back', 'buddyboss-community-social-network-groups-forums' ),
  *       'confirm_destructive' => true,
  *   ) );
  *
@@ -78,7 +78,7 @@ export function ConfirmToggleModal( {
 
 	return (
 		<Modal
-			title={ title || __( 'Are you sure?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ title || __( 'Are you sure?', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ onCancel }
 			className="bb-confirm-toggle-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -105,14 +105,14 @@ export function ConfirmToggleModal( {
 					variant="secondary"
 					onClick={ onCancel }
 				>
-					{ cancelLabel || __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ cancelLabel || __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
 					isDestructive={ !!isDestructive }
 					onClick={ onConfirm }
 				>
-					{ confirmLabel || __( 'OK', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ confirmLabel || __( 'OK', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

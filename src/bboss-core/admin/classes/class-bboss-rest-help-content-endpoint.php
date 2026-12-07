@@ -159,7 +159,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 					'permission_callback' => array( $this, 'get_item_permissions_check' ),
 					'args'                => array(
 						'url' => array(
-							'description'       => __( 'Path-only URL fragment under buddyboss.com (e.g. /wp-json/wp/v2/ht-kb/123).', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description'       => __( 'Path-only URL fragment under buddyboss.com (e.g. /wp-json/wp/v2/ht-kb/123).', 'buddyboss-community-social-network-groups-forums' ),
 							'type'              => 'string',
 							'required'          => true,
 							'sanitize_callback' => 'wp_unslash',
@@ -212,7 +212,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 		if ( ! current_user_can( $capability ) ) {
 			return new WP_Error(
 				'bb_rest_help_content_forbidden',
-				__( 'Sorry, you are not allowed to access help content.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to access help content.', 'buddyboss-community-social-network-groups-forums' ),
 				array( 'status' => rest_authorization_required_code() )
 			);
 		}
@@ -376,7 +376,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 	protected function path_rejected_error() {
 		return new WP_Error(
 			'bb_rest_help_content_url_not_allowed',
-			__( 'The requested help content URL is not allowed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'The requested help content URL is not allowed.', 'buddyboss-community-social-network-groups-forums' ),
 			array( 'status' => 400 )
 		);
 	}
@@ -424,7 +424,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 			return new WP_Error(
 				'bb_rest_help_content_upstream_error',
 				/* translators: %s: error message from wp_remote_get */
-				sprintf( __( 'Failed to load help content: %s', 'buddyboss-community-social-network-groups-forums-messaging' ), $response->get_error_message() ),
+				sprintf( __( 'Failed to load help content: %s', 'buddyboss-community-social-network-groups-forums' ), $response->get_error_message() ),
 				array( 'status' => 502 )
 			);
 		}
@@ -433,7 +433,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 		if ( 404 === $status ) {
 			return new WP_Error(
 				'bb_rest_help_content_not_found',
-				__( 'Help content not found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Help content not found.', 'buddyboss-community-social-network-groups-forums' ),
 				array( 'status' => 404 )
 			);
 		}
@@ -441,7 +441,7 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 			return new WP_Error(
 				'bb_rest_help_content_upstream_status',
 				/* translators: %d: HTTP status code returned by upstream */
-				sprintf( __( 'Help content service returned an unexpected status (%d).', 'buddyboss-community-social-network-groups-forums-messaging' ), $status ),
+				sprintf( __( 'Help content service returned an unexpected status (%d).', 'buddyboss-community-social-network-groups-forums' ), $status ),
 				array( 'status' => 502 )
 			);
 		}
@@ -490,19 +490,19 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 			'type'       => 'object',
 			'properties' => array(
 				'body'    => array(
-					'description' => __( 'Upstream response body, JSON-decoded when possible.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Upstream response body, JSON-decoded when possible.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => array( 'object', 'array', 'string' ),
 					'context'     => array( 'view' ),
 					'readonly'    => true,
 				),
 				'headers' => array(
-					'description' => __( 'Selected pagination headers from the upstream response.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Selected pagination headers from the upstream response.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'object',
 					'context'     => array( 'view' ),
 					'readonly'    => true,
 				),
 				'status'  => array(
-					'description' => __( 'Upstream HTTP status code.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Upstream HTTP status code.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 					'context'     => array( 'view' ),
 					'readonly'    => true,

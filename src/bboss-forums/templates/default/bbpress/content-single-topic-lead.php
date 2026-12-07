@@ -17,11 +17,11 @@ defined( 'ABSPATH' ) || exit;
 
 	<li class="bbp-header">
 
-		<div class="bbp-topic-author"><?php esc_html_e( 'Creator', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></div><!-- .bbp-topic-author -->
+		<div class="bbp-topic-author"><?php esc_html_e( 'Creator', 'buddyboss-community-social-network-groups-forums' ); ?></div><!-- .bbp-topic-author -->
 
 		<div class="bbp-topic-content">
 
-			<?php esc_html_e( 'Discussion', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+			<?php esc_html_e( 'Discussion', 'buddyboss-community-social-network-groups-forums' ); ?>
 
 			<?php bboss_bbp_topic_subscription_link(); ?>
 
@@ -86,11 +86,11 @@ defined( 'ABSPATH' ) || exit;
 
 	<li class="bbp-footer">
 
-		<div class="bbp-topic-author"><?php esc_html_e( 'Creator', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></div>
+		<div class="bbp-topic-author"><?php esc_html_e( 'Creator', 'buddyboss-community-social-network-groups-forums' ); ?></div>
 
 		<div class="bbp-topic-content">
 
-			<?php esc_html_e( 'Discussion', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+			<?php esc_html_e( 'Discussion', 'buddyboss-community-social-network-groups-forums' ); ?>
 
 		</div><!-- .bbp-topic-content -->
 

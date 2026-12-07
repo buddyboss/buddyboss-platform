@@ -216,7 +216,7 @@ function bboss_nouveau_notifications_dashiconified_link( $link = '', $bp_tooltip
 function bboss_nouveau_notifications_mark_unread_link( $link = '' ) {
 	return bboss_nouveau_notifications_dashiconified_link(
 		$link,
-		__( 'Mark Unread', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		__( 'Mark Unread', 'buddyboss-community-social-network-groups-forums' ),
 		'dashicons-hidden'
 	);
 }
@@ -233,7 +233,7 @@ function bboss_nouveau_notifications_mark_unread_link( $link = '' ) {
 function bboss_nouveau_notifications_mark_read_link( $link = '' ) {
 	return bboss_nouveau_notifications_dashiconified_link(
 		$link,
-		__( 'Mark Read', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		__( 'Mark Read', 'buddyboss-community-social-network-groups-forums' ),
 		'dashicons-visibility'
 	);
 }
@@ -250,7 +250,7 @@ function bboss_nouveau_notifications_mark_read_link( $link = '' ) {
 function bboss_nouveau_notifications_delete_link( $link = '' ) {
 	return bboss_nouveau_notifications_dashiconified_link(
 		$link,
-		__( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		__( 'Delete', 'buddyboss-community-social-network-groups-forums' ),
 		'dashicons-trash'
 	);
 }

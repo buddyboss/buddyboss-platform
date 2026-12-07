@@ -75,7 +75,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 					'permission_callback' => array( $this, 'delete_items_permissions_check' ),
 					'args'                => array(
 						'media_ids' => array(
-							'description' => __( 'A unique numeric IDs for the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'A unique numeric IDs for the media.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'array',
 							'items'       => array(
 								'type' => 'integer',
@@ -95,7 +95,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			array(
 				'args'        => array(
 					'id' => array(
-						'description' => __( 'A unique numeric ID for the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the media.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'required'    => true,
 					),
@@ -334,7 +334,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( function_exists( 'bboss_rest_enable_private_network' ) && true === bboss_rest_enable_private_network() && ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -350,7 +350,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( empty( $group->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
-					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -358,7 +358,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			} elseif ( ! bboss_current_user_can( 'bp_moderate' ) && ! empty( $group->id ) && 'public' !== bboss_get_group_status( $group ) && isset( $user_groups['groups'] ) && ! in_array( $group->id, wp_parse_id_list( $user_groups['groups'] ), true ) ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, Restrict access to only group members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, Restrict access to only group members.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -401,7 +401,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['medias'] ) ) {
 			return new WP_Error(
 				'bp_rest_media_id',
-				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -444,7 +444,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( function_exists( 'bboss_rest_enable_private_network' ) && true === bboss_rest_enable_private_network() && ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -456,7 +456,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( true === $retval && empty( $media->id ) ) {
 			$retval = new WP_Error(
 				'bp_rest_media_invalid_id',
-				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -471,7 +471,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to view this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to view this media.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -522,7 +522,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $request['upload_ids'] ) ) {
 			return new WP_Error(
 				'bp_rest_no_media_found',
-				__( 'Sorry, you are not allowed to create a Media item.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to create a Media item.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -558,7 +558,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		) {
 			return new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to create a folder.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to create a folder.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -622,7 +622,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -652,7 +652,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_permission',
-					__( 'You don\'t have a permission to create a media inside this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have a permission to create a media inside this group.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -662,7 +662,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				if ( empty( $parent_album->id ) ) {
 					$retval = new WP_Error(
 						'bp_rest_invalid_album_id',
-						__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 400,
 						)
@@ -675,7 +675,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 					if ( true === $retval && true !== (bool) $album_privacy['can_add'] ) {
 						$retval = new WP_Error(
 							'bp_rest_invalid_permission',
-							__( 'You don\'t have a permission to create a media inside this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'You don\'t have a permission to create a media inside this album.', 'buddyboss-community-social-network-groups-forums' ),
 							array(
 								'status' => rest_authorization_required_code(),
 							)
@@ -690,7 +690,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error(
 						'bp_rest_invalid_permission',
-						__( 'Invalid request. Group not associated with the respective album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Invalid request. Group not associated with the respective album.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 404,
 						)
@@ -713,7 +713,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 						'bp_rest_invalid_upload_id',
 						sprintf(
 						/* translators: Attachment ID. */
-							__( 'Invalid attachment id: %d', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'Invalid attachment id: %d', 'buddyboss-community-social-network-groups-forums' ),
 							$attachment_id
 						),
 						array(
@@ -725,7 +725,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 						'bp_rest_invalid_media_author',
 						sprintf(
 						/* translators: Attachment ID. */
-							__( 'You are not a valid author for attachment id: %d', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'You are not a valid author for attachment id: %d', 'buddyboss-community-social-network-groups-forums' ),
 							$attachment_id
 						),
 						array(
@@ -739,7 +739,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 						'bp_rest_duplicate_media_upload_id',
 						sprintf(
 						/* translators: Attachment ID. */
-							__( 'Media already exists for attachment id: %d', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'Media already exists for attachment id: %d', 'buddyboss-community-social-network-groups-forums' ),
 							$attachment_id
 						),
 						array(
@@ -789,7 +789,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['medias'] ) ) {
 			return new WP_Error(
 				'bp_rest_media_id',
-				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -828,7 +828,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( empty( (int) $moved_media_id ) || is_wp_error( $moved_media_id ) ) {
 				return new WP_Error(
 					'bp_rest_invalid_move_with_album',
-					__( 'Sorry, you are not allowed to move this media with album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to move this media with album.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -866,7 +866,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $id ) ) {
 			return new WP_Error(
 				'bp_rest_user_cannot_update_media',
-				__( 'Cannot update existing media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Cannot update existing media.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -916,7 +916,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to update this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to update this media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -929,7 +929,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( empty( $media->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_media_invalid_id',
-					__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -943,7 +943,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to update this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to update this media.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 500,
 					)
@@ -958,7 +958,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_permission',
-					__( 'You don\'t have a permission to edit a media inside this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have a permission to edit a media inside this group.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -970,7 +970,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( ! bboss_album_user_can_edit( (int) $request['album_id'] ) ) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_permission',
-					__( 'You don\'t have a permission to move/update a media inside this Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have a permission to move/update a media inside this Album.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -1017,7 +1017,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $media_ids ) ) {
 			return new WP_Error(
 				'bp_rest_media_invalid_ids',
-				__( 'Invalid media IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media IDs.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -1035,7 +1035,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['medias'] ) ) {
 			return new WP_Error(
 				'bp_rest_media_ids',
-				__( 'Invalid media IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media IDs.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -1056,7 +1056,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				if ( ! bboss_media_user_can_delete( $media->id ) ) {
 					$status[ $media->id ] = new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -1068,7 +1068,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				if ( ! bp_video_user_can_delete( $media->id ) ) {
 					$status[ $media->id ] = new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -1080,7 +1080,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				// Video component is inactive, but video rows can remain in the shared bp_media table.
 				$status[ $media->id ] = new WP_Error(
 					'bp_rest_video_component_inactive',
-					__( 'Sorry, video support is not available on this site.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, video support is not available on this site.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 400,
 					)
@@ -1121,7 +1121,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function delete_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1167,7 +1167,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['medias'] ) ) {
 			return new WP_Error(
 				'bp_rest_media_id',
-				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -1184,7 +1184,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( ! bboss_media_user_can_delete( $id ) ) {
 			return new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -1226,7 +1226,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function delete_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1239,7 +1239,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( empty( $media->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_media_invalid_id',
-					__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -1247,7 +1247,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			} elseif ( ! bboss_media_user_can_delete( $media ) ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -1293,7 +1293,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $file ) ) {
 			return new WP_Error(
 				'bp_rest_media_file_required',
-				__( 'Sorry, you have not uploaded any media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you have not uploaded any media.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -1309,7 +1309,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				'bp_rest_max_upload_size',
 				sprintf(
 					/* translators: 1: File size, 2: Allowed size. */
-					__( 'File is too large (%1$s MB). Max file size: %2$s MB.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'File is too large (%1$s MB). Max file size: %2$s MB.', 'buddyboss-community-social-network-groups-forums' ),
 					round( $file['file']['size'] / 1048576, 1 ),
 					bboss_media_allowed_upload_media_size()
 				),
@@ -1377,7 +1377,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to upload media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to upload media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1634,7 +1634,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		if ( WP_REST_Server::CREATABLE === $method ) {
 			$args['upload_ids'] = array(
-				'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => array(),
 				'type'              => 'array',
 				'required'          => true,
@@ -1644,7 +1644,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			);
 
 			$args['activity_id'] = array(
-				'description'       => __( 'A unique numeric ID for the activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'A unique numeric ID for the activity.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'sanitize_callback' => 'absint',
 				'validate_callback' => 'rest_validate_request_arg',
@@ -1652,21 +1652,21 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 
 		$args['group_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$args['album_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Media Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Media Album.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$args['privacy'] = array(
-			'description'       => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'string',
 			'enum'              => array( 'public', 'loggedin', 'onlyme', 'friends', 'grouponly' ),
 			'default'           => 'public',
@@ -1676,7 +1676,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		if ( WP_REST_Server::EDITABLE === $method ) {
 			$args['id'] = array(
-				'description'       => __( 'A unique numeric ID for the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'A unique numeric ID for the media.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'required'          => true,
 				'sanitize_callback' => 'absint',
@@ -1851,117 +1851,117 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'id'                    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'blog_id'               => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Current Site ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Current Site ID.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'attachment_id'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Unique identifier for the media object.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Unique identifier for the media object.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'user_id'               => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The ID for the author of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The ID for the author of the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'title'                 => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The Media title.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The Media title.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'description'           => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The Media description.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The Media description.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'album_id'              => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'group_id'              => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'activity_id'           => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the activity.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'message_id'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Message thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Message thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'hide_activity_actions' => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Based on this hide like/comment button for media activity comments.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Based on this hide like/comment button for media activity comments.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'boolean',
 				),
 				'privacy'               => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'enum'        => array( 'public', 'loggedin', 'onlyme', 'friends', 'grouponly' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'menu_order'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Order of the item.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Order of the item.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'date_created'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The date the media was created, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The date the media was created, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 					'format'      => 'date-time',
 				),
 				'attachment_data'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Wordpress Media Data.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Wordpress Media Data.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'object',
 					'properties'  => array(
 						'full'           => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
-							'description' => __( 'Media URL with full image size.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Media URL with full image size.', 'buddyboss-community-social-network-groups-forums' ),
 							'readonly'    => true,
 							'type'        => 'string',
 						),
 						'thumb'          => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
-							'description' => __( 'Media URL with thumbnail image size.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Media URL with thumbnail image size.', 'buddyboss-community-social-network-groups-forums' ),
 							'readonly'    => true,
 							'type'        => 'string',
 						),
 						'activity_thumb' => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
-							'description' => __( 'Media URL for the activity image size.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Media URL for the activity image size.', 'buddyboss-community-social-network-groups-forums' ),
 							'readonly'    => true,
 							'type'        => 'string',
 						),
 						'meta'           => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
-							'description' => __( 'Meta items for the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Meta items for the media.', 'buddyboss-community-social-network-groups-forums' ),
 							'readonly'    => true,
 							'type'        => 'object',
 						),
@@ -1969,55 +1969,55 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				),
 				'group_name'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Group name associate with the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Group name associate with the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'visibility'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Visibility of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Visibility of the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_nicename'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s nice name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s nice name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_login'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s login name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s login name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'display_name'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s display name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s display name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'url'                   => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Media file URL.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Media file URL.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'download_url'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Download Media file URL.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Download Media file URL.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_permissions'      => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Current user\'s permission with the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Current user\'s permission with the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'object',
 				),
 				'type'                  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Current media type, photo or video.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Current media type, photo or video.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
@@ -2042,7 +2042,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		$params = parent::get_collection_params();
 
 		$params['order'] = array(
-			'description'       => __( 'Order sort attribute ascending or descending.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Order sort attribute ascending or descending.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'desc',
 			'type'              => 'string',
 			'enum'              => array( 'asc', 'desc' ),
@@ -2051,7 +2051,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['orderby'] = array(
-			'description'       => __( 'Order media by which attribute.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Order media by which attribute.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'date_created',
 			'type'              => 'string',
 			'enum'              => array( 'date_created', 'menu_order', 'id', 'include' ),
@@ -2060,7 +2060,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['user_id'] = array(
-			'description'       => __( 'Limit results to friends of a user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Limit results to friends of a user.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 0,
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
@@ -2068,35 +2068,35 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['max'] = array(
-			'description'       => __( 'Maximum number of results to return', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Maximum number of results to return', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['album_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['group_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['activity_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Media\'s Activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Media\'s Activity.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['privacy'] = array(
-			'description'       => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array(
 				'enum' => array( 'public', 'loggedin', 'onlyme', 'friends', 'grouponly' ),
@@ -2107,7 +2107,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['scope'] = array(
-			'description'       => __( 'Scope of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Scope of the media.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array(
 				'enum' => array( 'friends', 'groups', 'personal' ),
@@ -2118,7 +2118,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['include'] = array(
-			'description'       => __( 'Ensure result set includes specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set includes specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
@@ -2127,7 +2127,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['exclude'] = array(
-			'description'       => __( 'Ensure result set excludes specific media IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set excludes specific media IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
@@ -2136,7 +2136,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['count_total'] = array(
-			'description' => __( 'Show total count or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Show total count or not.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'     => true,
 			'type'        => 'boolean',
 		);
@@ -2312,7 +2312,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $created_media_ids ) ) {
 			return new WP_Error(
 				'bp_rest_media_creation_error',
-				__( 'Error creating media, please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Error creating media, please try again.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -3117,7 +3117,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function bp_rest_activity_query_arguments( $args, $method ) {
 
 		$args['bp_media_ids'] = array(
-			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
 			'sanitize_callback' => 'wp_parse_id_list',
@@ -3125,19 +3125,19 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$args['media_gif'] = array(
-			'description' => __( 'Save gif data into activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Save gif data into activity', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'object',
 			'items'       => array( 'type' => 'string' ),
 			'properties'  => array(
 				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'required'          => true,
 					'sanitize_callback' => 'sanitize_key',
 					'validate_callback' => 'rest_validate_request_arg',
 				),
 				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => true,
 					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
@@ -3159,7 +3159,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function bp_rest_forums_collection_params( $params ) {
 
 		$params['bbp_media'] = array(
-			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
 			'sanitize_callback' => 'wp_parse_id_list',
@@ -3167,19 +3167,19 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['bbp_media_gif'] = array(
-			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'object',
 			'items'       => array( 'type' => 'string' ),
 			'properties'  => array(
 				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'required'          => true,
 					'sanitize_callback' => 'sanitize_key',
 					'validate_callback' => 'rest_validate_request_arg',
 				),
 				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => true,
 					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
@@ -3201,7 +3201,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function bp_rest_message_query_arguments( $params ) {
 
 		$params['bp_media_ids'] = array(
-			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
 			'sanitize_callback' => 'wp_parse_id_list',
@@ -3209,19 +3209,19 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['media_gif'] = array(
-			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'object',
 			'items'       => array( 'type' => 'string' ),
 			'properties'  => array(
 				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'required'          => true,
 					'sanitize_callback' => 'sanitize_key',
 					'validate_callback' => 'rest_validate_request_arg',
 				),
 				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => true,
 					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
@@ -4245,7 +4245,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $attachment_id ) ) {
 			return new WP_Error(
 				'bp_rest_media_attachment_invalid_id',
-				__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -4257,7 +4257,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( empty( $attachment ) ) {
 			return new WP_Error(
 				'bp_rest_media_attachment_invalid_id',
-				__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -4270,7 +4270,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		if ( ! $status ) {
 			return new WP_Error(
 				'bp_rest_media_attachment_delete_failed',
-				__( 'Could not delete the attachment.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Could not delete the attachment.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -4311,7 +4311,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	public function delete_uploaded_attachment_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -4323,7 +4323,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			if ( empty( $attachment_id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_media_attachment_invalid_id',
-					__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -4334,7 +4334,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				if ( empty( $attachment ) ) {
 					$retval = new WP_Error(
 						'bp_rest_media_attachment_invalid_id',
-						__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Invalid attachment ID.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 404,
 						)
@@ -4346,7 +4346,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 					} else {
 						$retval = new WP_Error(
 							'bp_rest_authorization_required',
-							__( 'Sorry, you are not allowed to delete this media attachment.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'Sorry, you are not allowed to delete this media attachment.', 'buddyboss-community-social-network-groups-forums' ),
 							array(
 								'status' => rest_authorization_required_code(),
 							)

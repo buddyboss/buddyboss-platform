@@ -100,7 +100,7 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 	 */
 	var handleCreate = function () {
 		if ( ! name.trim() ) {
-			setError( __( 'Group name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Group name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -131,14 +131,14 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 					onCreated( response.data.group_id );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to create group.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to create group.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -158,14 +158,14 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 	};
 
 	var privacyOptions = [
-		{ value: 'public', label: __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-		{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-		{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+		{ value: 'public', label: __( 'Public', 'buddyboss-community-social-network-groups-forums' ) },
+		{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums' ) },
+		{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ) },
 	];
 
 	return (
 		<Modal
-			title={ __( 'Create New Group', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Create New Group', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ handleClose }
 			className="bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -176,30 +176,30 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 				) }
 
 				<TextControl
-					label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ name }
 					onChange={ handleNameChange }
-					placeholder={ __( 'Enter group name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					placeholder={ __( 'Enter group name', 'buddyboss-community-social-network-groups-forums' ) }
 					__nextHasNoMarginBottom
 				/>
 
 				<TextControl
-					label={ __( 'Permalink', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Permalink', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ permalink }
 					onChange={ handlePermalinkChange }
-					placeholder={ __( 'group-slug', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					placeholder={ __( 'group-slug', 'buddyboss-community-social-network-groups-forums' ) }
 					__nextHasNoMarginBottom
 				/>
 
 				<RichTextEditor
 					id="bb-admin-create-group-description"
-					label={ __( 'Description (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Description (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ description }
 					onChange={ setDescription }
 				/>
 
 				<SelectControl
-					label={ __( 'Group Privacy', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Group Privacy', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ status }
 					options={ privacyOptions }
 					onChange={ setStatus }
@@ -213,7 +213,7 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 					onClick={ handleClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -221,7 +221,7 @@ export function GroupCreateModal( { isOpen, onClose, onCreated } ) {
 					isBusy={ isSaving }
 					disabled={ isSaving || ! name.trim() }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

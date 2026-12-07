@@ -26,7 +26,7 @@ function bboss_groups_register_settings_panel_fields() {
 		'group_settings',
 		'group_settings',
 		array(
-			'title'       => __( 'Group Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Group Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 10,
 			'help_url'    => '636124',
@@ -39,16 +39,16 @@ function bboss_groups_register_settings_panel_fields() {
 	// Round-trip: toggle ON (Enable) → DB stores 0; toggle OFF (Disable) → DB stores 1.
 	//
 	// Builds without the Access Controls panel (the wordpress.org edition) keep the help text without the link to it.
-	$bb_group_creation_help_text = __( 'Administrators can always create groups, regardless of this setting.', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$bb_group_creation_help_text = __( 'Administrators can always create groups, regardless of this setting.', 'buddyboss-community-social-network-groups-forums' );
 	bboss_register_feature_field(
 		'groups',
 		'group_settings',
 		'group_settings',
 		array(
 			'name'              => 'bp_restrict_group_creation',
-			'label'             => __( 'Group Creation', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Group Creation', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Enable social group creation by all members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Enable social group creation by all members', 'buddyboss-community-social-network-groups-forums' ),
 			'help_text'         => $bb_group_creation_help_text,
 			'default'           => bboss_restrict_group_creation(),
 			'sanitize_callback' => 'absint',
@@ -68,9 +68,9 @@ function bboss_groups_register_settings_panel_fields() {
 			'group_settings',
 			array(
 				'name'              => 'bp-disable-group-messages',
-				'label'             => __( 'Group Messages', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Group Messages', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
-				'description'       => __( 'Allow for sending group messages to group members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Allow for sending group messages to group members', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => bboss_disable_group_messages(),
 				'sanitize_callback' => 'absint',
 				'order'             => 30,
@@ -94,7 +94,7 @@ function bboss_groups_register_settings_panel_fields() {
 		'group_settings',
 		'subgroups',
 		array(
-			'title'       => __( 'Subgroups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Subgroups', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 20,
 			'help_url'    => '636126',
@@ -108,9 +108,9 @@ function bboss_groups_register_settings_panel_fields() {
 		'subgroups',
 		array(
 			'name'              => 'bp-enable-group-hierarchies',
-			'label'             => __( 'Hierarchies', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Hierarchies', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Allow groups to have subgroups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Allow groups to have subgroups', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_enable_group_hierarchies(),
 			'sanitize_callback' => 'absint',
 			'order'             => 10,
@@ -124,9 +124,9 @@ function bboss_groups_register_settings_panel_fields() {
 		'subgroups',
 		array(
 			'name'              => 'bp-enable-group-hide-subgroups',
-			'label'             => __( 'Hide Subgroups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Hide Subgroups', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Hide subgroups from Groups Directory & Group Type Shortcode', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Hide subgroups from Groups Directory & Group Type Shortcode', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_enable_group_hide_subgroups(),
 			'sanitize_callback' => 'absint',
 			'conditional'       => array(
@@ -144,13 +144,13 @@ function bboss_groups_register_settings_panel_fields() {
 		'subgroups',
 		array(
 			'name'              => 'bp-enable-group-restrict-invites',
-			'label'             => __( 'Restrict Invitations', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Restrict Invitations', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Restrict subgroup invites to members of the parent group', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'Members must first be a member of the parent group prior to being invited to a subgroup', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Restrict subgroup invites to members of the parent group', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'Members must first be a member of the parent group prior to being invited to a subgroup', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_enable_group_restrict_invites(),
 			'sanitize_callback' => 'absint',
-			'confirm_message'   => __( 'By enabling this option members that are already part of sub-groups and not the parent groups will automatically be removed from all sub-groups.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'confirm_message'   => __( 'By enabling this option members that are already part of sub-groups and not the parent groups will automatically be removed from all sub-groups.', 'buddyboss-community-social-network-groups-forums' ),
 			'conditional'       => array(
 				'field' => 'bp-enable-group-hierarchies',
 				'value' => true,

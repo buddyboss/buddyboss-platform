@@ -35,8 +35,8 @@ function bboss_search_register_network_search_fields() {
 		'network_search',
 		'network_search_components',
 		array(
-			'title'       => __( 'Network Search', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description' => __( 'All listed BuddyBoss components are searchable. The switches indicate which ones are included in searches.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Network Search', 'buddyboss-community-social-network-groups-forums' ),
+			'description' => __( 'All listed BuddyBoss components are searchable. The switches indicate which ones are included in searches.', 'buddyboss-community-social-network-groups-forums' ),
 			'order'       => 10,
 		)
 	);
@@ -50,8 +50,8 @@ function bboss_search_register_network_search_fields() {
 		'network_search_components',
 		array(
 			'name'              => 'bp_search_members',
-			'label'             => __( 'Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Allow member searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Allow member searching', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => absint( bboss_get_option( 'bp_search_members', 1 ) ),
 			'sanitize_callback' => 'absint',
@@ -65,10 +65,10 @@ function bboss_search_register_network_search_fields() {
 	$user_fields = function_exists( 'bboss_get_search_user_fields' )
 		? bboss_get_search_user_fields()
 		: array(
-			'user_meta'    => __( 'User Meta', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'display_name' => __( 'Display Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'user_email'   => __( 'User Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'user_login'   => __( 'Username', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'user_meta'    => __( 'User Meta', 'buddyboss-community-social-network-groups-forums' ),
+			'display_name' => __( 'Display Name', 'buddyboss-community-social-network-groups-forums' ),
+			'user_email'   => __( 'User Email', 'buddyboss-community-social-network-groups-forums' ),
+			'user_login'   => __( 'Username', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 	$child_order = 20;
@@ -85,7 +85,7 @@ function bboss_search_register_network_search_fields() {
 				'default'           => absint( bboss_get_option( $option_name, 0 ) ),
 				'sanitize_callback' => 'absint',
 				'parent_field'      => 'bp_search_members',
-				'child_group_label' => __( 'Account', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'child_group_label' => __( 'Account', 'buddyboss-community-social-network-groups-forums' ),
 				'order'             => $child_order,
 			)
 		);
@@ -104,8 +104,8 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_post_type_forum',
-				'label'             => __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'Allow forum searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'Allow forum searching', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => absint( bboss_get_option( 'bp_search_post_type_forum', 1 ) ),
 				'sanitize_callback' => 'absint',
@@ -120,7 +120,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_post_type_topic',
-				'label'             => __( 'Discussion', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Discussion', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_post_type_topic', 1 ) ),
 				'sanitize_callback' => 'absint',
@@ -136,7 +136,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_topic_tax_topic-tag',
-				'label'             => __( 'Discussion Tags', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Discussion Tags', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_topic_tax_topic-tag', 0 ) ),
 				'sanitize_callback' => 'absint',
@@ -152,7 +152,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_post_type_reply',
-				'label'             => __( 'Replies', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Replies', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_post_type_reply', 1 ) ),
 				'sanitize_callback' => 'absint',
@@ -172,8 +172,8 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_groups',
-				'label'             => __( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'Allow group searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Groups', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'Allow group searching', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => absint( bboss_get_option( 'bp_search_groups', 1 ) ),
 				'sanitize_callback' => 'absint',
@@ -192,8 +192,8 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_photos',
-				'label'             => __( 'Photos', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'Allow photo searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Photos', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'Allow photo searching', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => absint( bboss_get_option( 'bp_search_photos', 0 ) ),
 				'sanitize_callback' => 'absint',
@@ -208,7 +208,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_albums',
-				'label'             => __( 'Albums', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Albums', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_albums', 0 ) ),
 				'sanitize_callback' => 'absint',
@@ -228,8 +228,8 @@ function bboss_search_register_network_search_fields() {
 				'network_search_components',
 				array(
 					'name'              => 'bp_search_videos',
-					'label'             => __( 'Videos', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'description'       => __( 'Allow video searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label'             => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
+					'description'       => __( 'Allow video searching', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'toggle',
 					'default'           => absint( bboss_get_option( 'bp_search_videos', 0 ) ),
 					'sanitize_callback' => 'absint',
@@ -249,8 +249,8 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_documents',
-				'label'             => __( 'Documents', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'Allow document searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'Allow document searching', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => absint( bboss_get_option( 'bp_search_documents', 0 ) ),
 				'sanitize_callback' => 'absint',
@@ -265,7 +265,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_folders',
-				'label'             => __( 'Folders', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Folders', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_folders', 0 ) ),
 				'sanitize_callback' => 'absint',
@@ -285,8 +285,8 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_activity',
-				'label'             => __( 'Activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'Allow activity searching', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Activity', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'Allow activity searching', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => absint( bboss_get_option( 'bp_search_activity', 1 ) ),
 				'sanitize_callback' => 'absint',
@@ -301,7 +301,7 @@ function bboss_search_register_network_search_fields() {
 			'network_search_components',
 			array(
 				'name'              => 'bp_search_activity_comments',
-				'label'             => __( 'Activity comments', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Activity comments', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'checkbox',
 				'default'           => absint( bboss_get_option( 'bp_search_activity_comments', 1 ) ),
 				'sanitize_callback' => 'absint',

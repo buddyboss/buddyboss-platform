@@ -33,14 +33,14 @@ export const LinkItem = ({ link, onEdit, onDelete, innerRef, draggableProps, dra
                                 className="edit-link-button"
                                 icon={<i className="bb-icons-rl-pencil-simple" />}
                                 onClick={onEdit}
-                                label={__('Edit', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                label={__('Edit', 'buddyboss-community-social-network-groups-forums')}
                                 isSmall
                             />
                             <Button
                                 className="delete-link-button" 
                                 icon={<i className="bb-icons-rl-trash" />}
                                 onClick={onDelete}
-                                label={__('Delete', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                label={__('Delete', 'buddyboss-community-social-network-groups-forums')}
                                 isSmall
                             />
                         </div>

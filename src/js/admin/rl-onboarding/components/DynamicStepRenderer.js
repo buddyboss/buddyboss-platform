@@ -156,7 +156,7 @@ export const DynamicStepRenderer = ({
 
             case 'text':
                 // Add placeholder for fields without labels
-                const placeholder = !label && fieldKey === 'blogname' ? __('Enter site title...', 'buddyboss-community-social-network-groups-forums-messaging') : '';
+                const placeholder = !label && fieldKey === 'blogname' ? __('Enter site title...', 'buddyboss-community-social-network-groups-forums') : '';
 
                 return (
                     <TextControl
@@ -259,9 +259,9 @@ export const DynamicStepRenderer = ({
 
                     // Create the media frame
                     const mediaFrame = window.wp.media({
-                        title: __('Select or Upload Media', 'buddyboss-community-social-network-groups-forums-messaging'),
+                        title: __('Select or Upload Media', 'buddyboss-community-social-network-groups-forums'),
                         button: {
-                            text: __('Use this media', 'buddyboss-community-social-network-groups-forums-messaging'),
+                            text: __('Use this media', 'buddyboss-community-social-network-groups-forums'),
                         },
                         multiple: false,
                         library: {
@@ -303,14 +303,14 @@ export const DynamicStepRenderer = ({
                                                 className="change-image-button bb-rl-button bb-rl-button--secondary bb-rl-button--small"
                                                 icon={<i className="bb-icons-rl-upload-simple" />}
                                             >
-                                                {__('Replace', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                {__('Replace', 'buddyboss-community-social-network-groups-forums')}
                                             </Button>
                                             <Button
                                                 onClick={() => onChange(null)}
                                                 className="remove-image-button bb-rl-button bb-rl-button--outline bb-rl-button--small"
                                                 icon={<i className="bb-icons-rl-x" />}
                                             >
-                                                {__('Remove', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                {__('Remove', 'buddyboss-community-social-network-groups-forums')}
                                             </Button>
                                         </div>
                                     </div>
@@ -575,16 +575,16 @@ export const DynamicStepRenderer = ({
                             <div className="bb-rl-link-item-edit" ref={innerRef} {...draggableProps}>
                                 <div className="bb-rl-edit-form">
                                     <TextControl
-                                        label={__('Link Title', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                        label={__('Link Title', 'buddyboss-community-social-network-groups-forums')}
                                         value={linkFormData.title}
                                         onChange={(value) => setLinkFormData({ ...linkFormData, title: value })}
-                                        placeholder={__('Enter link title', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                        placeholder={__('Enter link title', 'buddyboss-community-social-network-groups-forums')}
                                     />
                                     <TextControl
-                                        label={__('Link URL', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                        label={__('Link URL', 'buddyboss-community-social-network-groups-forums')}
                                         value={linkFormData.url}
                                         onChange={(value) => setLinkFormData({ ...linkFormData, url: value })}
-                                        placeholder={__('Enter link URL', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                        placeholder={__('Enter link URL', 'buddyboss-community-social-network-groups-forums')}
                                         type="url"
                                     />
                                     <div className="bb-rl-edit-actions">
@@ -592,13 +592,13 @@ export const DynamicStepRenderer = ({
                                             className="bb-rl-button bb-rl-button--primary bb-rl-button--small"
                                             onClick={handleSaveEditedLink}
                                         >
-                                            {__('Save', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                            {__('Save', 'buddyboss-community-social-network-groups-forums')}
                                         </Button>
                                         <Button
                                             className="bb-rl-button bb-rl-button--outline bb-rl-button--small"
                                             onClick={handleCancelEdit}
                                         >
-                                            {__('Cancel', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                            {__('Cancel', 'buddyboss-community-social-network-groups-forums')}
                                         </Button>
                                     </div>
                                 </div>
@@ -623,14 +623,14 @@ export const DynamicStepRenderer = ({
                                                 className="bb-rl-edit-link-button"
                                                 icon={<i className="bb-icons-rl-pencil-simple" />}
                                                 onClick={onEdit}
-                                                label={__('Edit', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                label={__('Edit', 'buddyboss-community-social-network-groups-forums')}
                                                 isSmall
                                             />
                                             <Button
                                                 className="bb-rl-delete-link-button"
                                                 icon={<i className="bb-icons-rl-trash" />}
                                                 onClick={onDelete}
-                                                label={__('Delete', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                label={__('Delete', 'buddyboss-community-social-network-groups-forums')}
                                                 isSmall
                                             />
                                         </div>
@@ -681,17 +681,17 @@ export const DynamicStepRenderer = ({
                                         {showAddForm && (
                                             <div className="bb-rl-add-link-form">
                                                 <TextControl
-                                                    label={__('Link Title', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                    label={__('Link Title', 'buddyboss-community-social-network-groups-forums')}
                                                     value={linkFormData.title}
                                                     onChange={(value) => setLinkFormData({ ...linkFormData, title: value })}
-                                                    placeholder={__('Enter link title', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                    placeholder={__('Enter link title', 'buddyboss-community-social-network-groups-forums')}
                                                     required
                                                 />
                                                 <TextControl
-                                                    label={__('Link URL', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                    label={__('Link URL', 'buddyboss-community-social-network-groups-forums')}
                                                     value={linkFormData.url}
                                                     onChange={(value) => setLinkFormData({ ...linkFormData, url: value })}
-                                                    placeholder={__('Enter link URL', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                    placeholder={__('Enter link URL', 'buddyboss-community-social-network-groups-forums')}
                                                     type="url"
                                                     required
                                                 />
@@ -700,13 +700,13 @@ export const DynamicStepRenderer = ({
                                                         className="bb-rl-button bb-rl-button--primary bb-rl-button--small"
                                                         onClick={handleAddLink}
                                                     >
-                                                        {__('Add Link', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                        {__('Add Link', 'buddyboss-community-social-network-groups-forums')}
                                                     </Button>
                                                     <Button
                                                         className="bb-rl-button bb-rl-button--outline bb-rl-button--small"
                                                         onClick={handleCancelEdit}
                                                     >
-                                                        {__('Cancel', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                        {__('Cancel', 'buddyboss-community-social-network-groups-forums')}
                                                     </Button>
                                                 </div>
                                             </div>
@@ -719,7 +719,7 @@ export const DynamicStepRenderer = ({
                                                 onClick={() => setShowAddForm(true)}
                                                 icon={<i className="bb-icons-rl-plus" />}
                                             >
-                                                {__('Add New Link', 'buddyboss-community-social-network-groups-forums-messaging')}
+                                                {__('Add New Link', 'buddyboss-community-social-network-groups-forums')}
                                             </Button>
                                         )}
                                     </div>
@@ -733,7 +733,7 @@ export const DynamicStepRenderer = ({
                 return (
                     <div key={fieldKey} className="bb-rl-field-group">
                         <p className="bb-rl-error-message">
-                            {__('Unknown field type:', 'buddyboss-community-social-network-groups-forums-messaging')} {type}
+                            {__('Unknown field type:', 'buddyboss-community-social-network-groups-forums')} {type}
                         </p>
                     </div>
                 );
@@ -1025,7 +1025,7 @@ export const DynamicStepRenderer = ({
 						className="color-picker-button"
 						onClick={togglePicker}
 						aria-expanded={isPickerOpen}
-						aria-label={__('Select color', 'buddyboss-community-social-network-groups-forums-messaging')}
+						aria-label={__('Select color', 'buddyboss-community-social-network-groups-forums')}
 					>
 						<div className="color-indicator-wrapper">
 							<ColorIndicator colorValue={colorValue} />
@@ -1053,7 +1053,7 @@ export const DynamicStepRenderer = ({
 										onClick={applyColor}
 										className="apply-color-button"
 									>
-										{__('Apply', 'buddyboss-community-social-network-groups-forums-messaging')}
+										{__('Apply', 'buddyboss-community-social-network-groups-forums')}
 									</Button>
 								</div>
 							</div>

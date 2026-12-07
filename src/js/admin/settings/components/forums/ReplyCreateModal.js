@@ -120,12 +120,12 @@ export function ReplyCreateModal( { isOpen, onClose, onCreated, createFields } )
 		var contentVal = getRichTextEditorHtml( 'bb-admin-edit-content-0', registeredValues.content || '' );
 
 		if ( ! contentVal.trim() ) {
-			setError( __( 'Description is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Description is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
 		if ( ! registeredValues.topic_id ) {
-			setError( __( 'Discussion is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Discussion is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -156,14 +156,14 @@ export function ReplyCreateModal( { isOpen, onClose, onCreated, createFields } )
 					onCreated( response.data.reply_id );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to create reply.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to create reply.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -299,7 +299,7 @@ export function ReplyCreateModal( { isOpen, onClose, onCreated, createFields } )
 
 	return (
 		<Modal
-			title={ __( 'Create New Reply', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Create New Reply', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ handleClose }
 			className="bb-reply-modal bb-reply-create-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -318,7 +318,7 @@ export function ReplyCreateModal( { isOpen, onClose, onCreated, createFields } )
 					onClick={ handleClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -326,7 +326,7 @@ export function ReplyCreateModal( { isOpen, onClose, onCreated, createFields } )
 					isBusy={ isSaving }
 					disabled={ isSaving || ! registeredValues.topic_id }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

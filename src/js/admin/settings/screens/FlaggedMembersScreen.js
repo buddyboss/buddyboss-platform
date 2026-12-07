@@ -202,7 +202,7 @@ export function FlaggedMembersScreen() {
 			} )
 			.catch( function () {
 				setActionInProgress( null );
-				setErrorMessage( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setErrorMessage( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 			} );
 	}, [ bulkAction, selectedIds, page, search, statusFilter, fetchMembers ] );
 
@@ -213,13 +213,13 @@ export function FlaggedMembersScreen() {
 		}
 
 		var confirmMessage = 'suspend' === bulkAction
-			? __( 'Are you sure you want to suspend the selected members? They will be logged out and their content will be hidden. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums-messaging' )
-			: __( 'Are you sure you want to unsuspend the selected members? They will be allowed to login again and their content will be visible. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			? __( 'Are you sure you want to suspend the selected members? They will be logged out and their content will be hidden. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums' )
+			: __( 'Are you sure you want to unsuspend the selected members? They will be allowed to login again and their content will be visible. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums' );
 
 		setConfirmModal( {
-			title: 'suspend' === bulkAction ? __( 'Suspend Members', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Unsuspend Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			title: 'suspend' === bulkAction ? __( 'Suspend Members', 'buddyboss-community-social-network-groups-forums' ) : __( 'Unsuspend Members', 'buddyboss-community-social-network-groups-forums' ),
 			message: confirmMessage,
-			confirmLabel: 'suspend' === bulkAction ? __( 'Suspend', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			confirmLabel: 'suspend' === bulkAction ? __( 'Suspend', 'buddyboss-community-social-network-groups-forums' ) : __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums' ),
 			onConfirm: executeBulkAction,
 		} );
 	}, [ bulkAction, selectedIds, executeBulkAction ] );
@@ -231,13 +231,13 @@ export function FlaggedMembersScreen() {
 		}
 
 		var confirmMessage = ( 'suspend' === action )
-			? __( 'Please confirm you want to suspend this member. Members who are suspended will be logged out and not allowed to login again. Their content will be hidden from all members in your network. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums-messaging' )
-			: __( 'Please confirm you want to unsuspend this member. Members who are unsuspended will be allowed to login again, and their content will no longer be hidden from other members in your network. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			? __( 'Please confirm you want to suspend this member. Members who are suspended will be logged out and not allowed to login again. Their content will be hidden from all members in your network. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums' )
+			: __( 'Please confirm you want to unsuspend this member. Members who are unsuspended will be allowed to login again, and their content will no longer be hidden from other members in your network. Please allow a few minutes for this process to complete.', 'buddyboss-community-social-network-groups-forums' );
 
 		setConfirmModal( {
-			title: 'suspend' === action ? __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			title: 'suspend' === action ? __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums' ) : __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums' ),
 			message: confirmMessage,
-			confirmLabel: 'suspend' === action ? __( 'Suspend', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			confirmLabel: 'suspend' === action ? __( 'Suspend', 'buddyboss-community-social-network-groups-forums' ) : __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums' ),
 			onConfirm: function () {
 				setConfirmModal( null );
 				setActionInProgress( member.user_id );
@@ -260,7 +260,7 @@ export function FlaggedMembersScreen() {
 					} )
 					.catch( function () {
 						setActionInProgress( null );
-						setErrorMessage( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+						setErrorMessage( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 					} );
 			},
 		} );
@@ -291,7 +291,7 @@ export function FlaggedMembersScreen() {
 				{/* Title */}
 				<div className="bb-admin-flagged-members__title-bar">
 					<h2 className="bb-admin-flagged-members__title">
-						{ __( 'Flagged Members', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Flagged Members', 'buddyboss-community-social-network-groups-forums' ) }
 					</h2>
 				</div>
 
@@ -304,9 +304,9 @@ export function FlaggedMembersScreen() {
 								<SelectControl
 									value={ bulkAction }
 									options={ [
-										{ label: __( 'Bulk actions', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '' },
-										{ label: __( 'Suspend', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'suspend' },
-										{ label: __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'unsuspend' },
+										{ label: __( 'Bulk actions', 'buddyboss-community-social-network-groups-forums' ), value: '' },
+										{ label: __( 'Suspend', 'buddyboss-community-social-network-groups-forums' ), value: 'suspend' },
+										{ label: __( 'Unsuspend', 'buddyboss-community-social-network-groups-forums' ), value: 'unsuspend' },
 									] }
 									onChange={ setBulkAction }
 									disabled={ ! hasBulkSelection }
@@ -318,7 +318,7 @@ export function FlaggedMembersScreen() {
 									disabled={ ! bulkAction || ! hasBulkSelection || actionInProgress === 'bulk' }
 									className="bb-admin-flagged-members__bulk-apply"
 								>
-									{ actionInProgress === 'bulk' ? <Spinner /> : __( 'Apply', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ actionInProgress === 'bulk' ? <Spinner /> : __( 'Apply', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 						</div>
@@ -326,9 +326,9 @@ export function FlaggedMembersScreen() {
 							<SelectControl
 								value={ statusFilter }
 								options={ [
-									{ label: __( 'All', 'buddyboss-community-social-network-groups-forums-messaging' ) + ' (' + statusCounts.all + ')', value: '' },
-									{ label: __( 'Suspended', 'buddyboss-community-social-network-groups-forums-messaging' ) + ' (' + statusCounts.suspended + ')', value: 'suspended' },
-									{ label: __( 'Active', 'buddyboss-community-social-network-groups-forums-messaging' ) + ' (' + statusCounts.active + ')', value: 'active' },
+									{ label: __( 'All', 'buddyboss-community-social-network-groups-forums' ) + ' (' + statusCounts.all + ')', value: '' },
+									{ label: __( 'Suspended', 'buddyboss-community-social-network-groups-forums' ) + ' (' + statusCounts.suspended + ')', value: 'suspended' },
+									{ label: __( 'Active', 'buddyboss-community-social-network-groups-forums' ) + ' (' + statusCounts.active + ')', value: 'active' },
 								] }
 								onChange={ handleStatusFilterChange }
 								className="bb-admin-flagged-members__status-select"
@@ -339,7 +339,7 @@ export function FlaggedMembersScreen() {
 									<input
 										type="text"
 										className="bb-admin-flagged-members__search-input"
-										placeholder={ __( 'Search members', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										placeholder={ __( 'Search members', 'buddyboss-community-social-network-groups-forums' ) }
 										value={ search }
 										onChange={ function ( e ) { setSearch( e.target.value ); } }
 									/>
@@ -359,7 +359,7 @@ export function FlaggedMembersScreen() {
 							</div>
 						) : 0 === members.length ? (
 							<div className="bb-admin-flagged-members__empty bb-admin-list-table__empty">
-								<p>{ __( 'No flagged members found.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+								<p>{ __( 'No flagged members found.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 							</div>
 						) : (
 							<table className="bb-admin-flagged-members__table bb-admin-list-table">
@@ -373,16 +373,16 @@ export function FlaggedMembersScreen() {
 											/>
 										</th>
 										<th className="bb-admin-flagged-members__th--member">
-											{ __( 'Member', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Member', 'buddyboss-community-social-network-groups-forums' ) }
 										</th>
 										<th className="bb-admin-flagged-members__th--blocks">
-											{ __( 'Blocks', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Blocks', 'buddyboss-community-social-network-groups-forums' ) }
 										</th>
 										<th className="bb-admin-flagged-members__th--reports">
-											{ __( 'Reports', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Reports', 'buddyboss-community-social-network-groups-forums' ) }
 										</th>
 										<th className="bb-admin-flagged-members__th--status">
-											{ __( 'Status', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Status', 'buddyboss-community-social-network-groups-forums' ) }
 										</th>
 										<th className="bb-admin-flagged-members__th--actions">&nbsp;</th>
 									</tr>
@@ -433,7 +433,7 @@ export function FlaggedMembersScreen() {
 												<td className="bb-admin-flagged-members__td--status">
 													{ member.is_suspended && (
 														<span className="bb-admin-flagged-members__suspended-badge">
-															{ __( 'Suspended', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Suspended', 'buddyboss-community-social-network-groups-forums' ) }
 														</span>
 													) }
 												</td>
@@ -443,7 +443,7 @@ export function FlaggedMembersScreen() {
 													) : (
 														<DropdownMenu
 															icon={ <i className="bb-icons-rl bb-icons-rl-dots-three"></i> }
-															label={ __( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															label={ __( 'More options', 'buddyboss-community-social-network-groups-forums' ) }
 														>
 															{ function ( { onClose } ) {
 																return (
@@ -454,16 +454,16 @@ export function FlaggedMembersScreen() {
 																			} }
 																		>
 																			<i className="bb-icons-rl bb-icons-rl-eye"></i>
-																			{ __( 'View Report', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																			{ __( 'View Report', 'buddyboss-community-social-network-groups-forums' ) }
 																		</MenuItem>
 																		{ ! member.is_admin && (
 																			member.suspend_in_progress ? (
 																				<MenuItem
 																					disabled
-																					aria-label={ __( 'The background process is currently in the queue. Please refresh the page after a short while.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																					aria-label={ __( 'The background process is currently in the queue. Please refresh the page after a short while.', 'buddyboss-community-social-network-groups-forums' ) }
 																				>
 																					<i className={ member.is_suspended ? 'bb-icons-rl bb-icons-rl-user-circle-check' : 'bb-icons-rl bb-icons-rl-user-circle-minus' }></i>
-																					{ member.is_suspended ? __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																					{ member.is_suspended ? __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums' ) : __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums' ) }
 																				</MenuItem>
 																			) : (
 																				<MenuItem
@@ -476,7 +476,7 @@ export function FlaggedMembersScreen() {
 																					} }
 																				>
 																					<i className={ member.is_suspended ? 'bb-icons-rl bb-icons-rl-user-circle-check' : 'bb-icons-rl bb-icons-rl-user-circle-minus' }></i>
-																					{ member.is_suspended ? __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																					{ member.is_suspended ? __( 'Unsuspend Member', 'buddyboss-community-social-network-groups-forums' ) : __( 'Suspend Member', 'buddyboss-community-social-network-groups-forums' ) }
 																				</MenuItem>
 																			)
 																		) }
@@ -500,7 +500,7 @@ export function FlaggedMembersScreen() {
 							<span className="bb-admin-flagged-members__item-count">
 								{ sprintf(
 									/* translators: %s: number of items. */
-									_n( '%s item', '%s items', total, 'buddyboss-community-social-network-groups-forums-messaging' ),
+									_n( '%s item', '%s items', total, 'buddyboss-community-social-network-groups-forums' ),
 									total
 								) }
 							</span>
@@ -565,7 +565,7 @@ export function FlaggedMembersScreen() {
 								setConfirmModal( null );
 							} }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</Modal>

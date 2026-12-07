@@ -229,16 +229,16 @@ function bboss_get_group_type_post_type_labels() {
 	 * @param array $value Associative array (name => label).
 	 */
 	return apply_filters( 'bp_get_group_type_post_type_labels', array(
-		'add_new_item'          => __( 'New Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'all_items'             => __( 'Group Types', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'edit_item'             => __( 'Edit Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'menu_name'             => __( 'Social Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'name'                  => __( 'Group Types', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'new_item'              => __( 'New Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'not_found'             => __( 'No Group Types found', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'not_found_in_trash'    => __( 'No Group Types found in trash', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'search_items'          => __( 'Search Group Types', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'singular_name'         => __( 'Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'add_new_item'          => __( 'New Group Type', 'buddyboss-community-social-network-groups-forums' ),
+		'all_items'             => __( 'Group Types', 'buddyboss-community-social-network-groups-forums' ),
+		'edit_item'             => __( 'Edit Group Type', 'buddyboss-community-social-network-groups-forums' ),
+		'menu_name'             => __( 'Social Groups', 'buddyboss-community-social-network-groups-forums' ),
+		'name'                  => __( 'Group Types', 'buddyboss-community-social-network-groups-forums' ),
+		'new_item'              => __( 'New Group Type', 'buddyboss-community-social-network-groups-forums' ),
+		'not_found'             => __( 'No Group Types found', 'buddyboss-community-social-network-groups-forums' ),
+		'not_found_in_trash'    => __( 'No Group Types found in trash', 'buddyboss-community-social-network-groups-forums' ),
+		'search_items'          => __( 'Search Group Types', 'buddyboss-community-social-network-groups-forums' ),
+		'singular_name'         => __( 'Group Type', 'buddyboss-community-social-network-groups-forums' ),
 	) );
 }
 

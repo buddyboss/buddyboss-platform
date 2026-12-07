@@ -73,7 +73,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			array(
 				'args'        => array(
 					'id' => array(
-						'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'required'    => true,
 					),
@@ -285,7 +285,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( function_exists( 'bboss_rest_enable_private_network' ) && true === bboss_rest_enable_private_network() && ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -300,7 +300,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			if ( empty( $group->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
-					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -308,7 +308,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			} elseif ( 'public' !== bboss_get_group_status( $group ) && ! bboss_groups_is_user_member( bboss_loggedin_user_id(), $group->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, Restrict access to only group members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, Restrict access to only group members.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -352,7 +352,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['albums'] ) ) {
 			return new WP_Error(
 				'bp_rest_album_invalid_id',
-				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -412,7 +412,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( function_exists( 'bboss_rest_enable_private_network' ) && true === bboss_rest_enable_private_network() && ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -424,7 +424,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( true === $retval && empty( $album->id ) ) {
 			$retval = new WP_Error(
 				'bp_rest_album_invalid_id',
-				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -438,7 +438,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, Restrict access to view this Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Restrict access to view this Album.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -495,7 +495,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( empty( $request['title'] ) ) {
 			return new WP_Error(
 				'bp_rest_no_album_title_not_found',
-				__( 'Sorry, you are not allowed to create a Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to create a Album.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -561,7 +561,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -581,7 +581,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_permission',
-					__( 'You don\'t have a permission to create an album inside this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have a permission to create an album inside this group.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -595,7 +595,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_permission',
-					__( 'You don\'t have a permission to create an album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have a permission to create an album.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -640,7 +640,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['albums'] ) ) {
 			return new WP_Error(
 				'bp_rest_album_invalid_id',
-				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -721,7 +721,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to update this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to update this album.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -734,7 +734,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			if ( empty( $album->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_album_invalid_id',
-					__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -743,7 +743,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				// Personal album: only the owner (or a moderator) may edit it.
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to update this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to update this album.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -763,7 +763,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error(
 						'bp_rest_invalid_permission',
-						__( 'You don\'t have a permission to edit this album inside this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'You don\'t have a permission to edit this album inside this group.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -777,7 +777,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error(
 						'bp_rest_invalid_permission',
-						__( 'You don\'t have a permission to update an album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'You don\'t have a permission to update an album.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -820,7 +820,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( empty( $medias['albums'] ) ) {
 			return new WP_Error(
 				'bp_rest_album_invalid_id',
-				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -837,7 +837,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( ! bboss_album_user_can_delete( $request['id'] ) ) {
 			return new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to delete this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to delete this album.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -879,7 +879,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	public function delete_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to delete this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to delete this album.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -892,7 +892,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			if ( empty( $album->id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_album_invalid_id',
-					__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid Album ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -900,7 +900,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			} elseif ( ! bboss_album_user_can_delete( $album ) ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to delete this album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to delete this album.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -952,14 +952,14 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		$key  = 'update';
 
 		$args['title'] = array(
-			'description'       => __( 'New Album Title.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'New Album Title.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'string',
 			'required'          => true,
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$args['privacy'] = array(
-			'description'       => __( 'A unique numeric ID for the Media Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Media Album.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'string',
 			'default'           => 'public',
 			'enum'              => array( 'public', 'loggedin', 'friends', 'onlyme', 'grouponly' ),
@@ -970,12 +970,12 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( WP_REST_Server::READABLE === $method ) {
 			$key                = 'get';
 			$args['id']         = array(
-				'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'        => 'integer',
 				'required'    => true,
 			);
 			$args['media_page'] = array(
-				'description'       => __( 'Current page of Album Medias.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Current page of Album Medias.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'default'           => 1,
 				'sanitize_callback' => 'absint',
@@ -984,7 +984,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			);
 
 			$args['media_per_page'] = array(
-				'description'       => __( 'Maximum number of medias to be returned in result set.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Maximum number of medias to be returned in result set.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'default'           => 10,
 				'minimum'           => 1,
@@ -1004,7 +1004,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 
 		if ( WP_REST_Server::EDITABLE === $method ) {
 			$args['id']                  = array(
-				'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description' => __( 'A unique numeric ID for the album.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'        => 'integer',
 				'required'    => true,
 			);
@@ -1017,14 +1017,14 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 
 		if ( WP_REST_Server::CREATABLE === $method ) {
 			$args['group_id'] = array(
-				'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'sanitize_callback' => 'absint',
 				'validate_callback' => 'rest_validate_request_arg',
 			);
 
 			$args['user_id'] = array(
-				'description'       => __( 'The ID for the author of the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'The ID for the author of the Album.', 'buddyboss-community-social-network-groups-forums' ),
 				'default '          => get_current_user_id(),
 				'type'              => 'integer',
 				'sanitize_callback' => 'absint',
@@ -1032,7 +1032,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			);
 
 			$args['upload_ids'] = array(
-				'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Media specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => array(),
 				'type'              => 'array',
 				'items'             => array( 'type' => 'integer' ),
@@ -1130,51 +1130,51 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'id'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Album.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'user_id'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The ID for the author of the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The ID for the author of the Album.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'group_id'      => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'date_created'  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The date the media was created, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The date the media was created, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 					'format'      => 'date-time',
 				),
 				'title'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The Album title.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The Album title.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'privacy'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Privacy of the media.', 'buddyboss-community-social-network-groups-forums' ),
 					'enum'        => array( 'public', 'loggedin', 'friends', 'onlyme', 'grouponly' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'media'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Album\'s media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Album\'s media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'object',
 					'properties'  => array(
 						'medias' => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
-							'description' => __( 'The Album\'s Media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'The Album\'s Media.', 'buddyboss-community-social-network-groups-forums' ),
 							'readonly'    => true,
 							'type'        => 'object',
 						),
@@ -1182,31 +1182,31 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				),
 				'group_name'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Group name associate with the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Group name associate with the Album.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'visibility'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Visibility of the Album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Visibility of the Album.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_nicename' => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s nice name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s nice name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'user_login'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s login name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s login name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'display_name'  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The User\'s display name to create a media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The User\'s display name to create a media.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
@@ -1233,7 +1233,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		$params = parent::get_collection_params();
 
 		$params['order'] = array(
-			'description'       => __( 'Order sort attribute ascending or descending.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Order sort attribute ascending or descending.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'desc',
 			'type'              => 'string',
 			'enum'              => array( 'asc', 'desc' ),
@@ -1242,7 +1242,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['orderby'] = array(
-			'description'       => __( 'Order albums by which attribute.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Order albums by which attribute.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'date_created',
 			'type'              => 'string',
 			'enum'              => array( 'date_created', 'menu_order' ),
@@ -1251,14 +1251,14 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['max'] = array(
-			'description'       => __( 'Maximum number of results to return', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Maximum number of results to return', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['user_id'] = array(
-			'description'       => __( 'Limit results to friends of a user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Limit results to friends of a user.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 0,
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
@@ -1266,14 +1266,14 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['group_id'] = array(
-			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$params['privacy'] = array(
-			'description'       => __( 'The privacy of album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'The privacy of album.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'public',
 			'enum'              => array( 'public', 'loggedin', 'friends', 'onlyme', 'grouponly' ),
 			'type'              => 'string',
@@ -1282,7 +1282,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['include'] = array(
-			'description'       => __( 'Ensure result set includes specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set includes specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
@@ -1291,7 +1291,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['exclude'] = array(
-			'description'       => __( 'Ensure result set excludes specific IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set excludes specific IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
@@ -1300,7 +1300,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['count_total'] = array(
-			'description' => __( 'Show total count or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Show total count or not.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'     => true,
 			'type'        => 'boolean',
 		);
@@ -1343,7 +1343,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		if ( is_wp_error( $album_id ) || empty( $album_id ) ) {
 			return new WP_Error(
 				'bp_rest_media_album_creation_error',
-				__( 'There is an error while creating album.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'There is an error while creating album.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)

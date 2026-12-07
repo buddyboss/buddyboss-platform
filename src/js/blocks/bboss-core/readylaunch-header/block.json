@@ -7,7 +7,7 @@
     "icon": "align-wide",
     "description": "Use with page templates to add the BuddyBoss ReadyLaunch menu as a Block theme heading",
     "keywords": [ "BuddyBoss", "Header", "ReadyLaunch", "BB", "Navigation" ],
-    "textdomain": "buddyboss-community-social-network-groups-forums-messaging",
+    "textdomain": "buddyboss-community-social-network-groups-forums",
     "attributes": {
         "showSearch": {
             "type": "boolean",

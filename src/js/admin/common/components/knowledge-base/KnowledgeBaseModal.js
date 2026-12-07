@@ -133,13 +133,13 @@ export default function KnowledgeBaseModal() {
 								<span className="bb-kb-modal__brand-separator"></span>
 							</>
 						) : null }
-						{ __( 'Documentation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Documentation', 'buddyboss-community-social-network-groups-forums' ) }
 					</span>
 					<button
 						type="button"
 						className="bb-kb-modal__close"
 						onClick={ close }
-						aria-label={ __( 'Close documentation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						aria-label={ __( 'Close documentation', 'buddyboss-community-social-network-groups-forums' ) }
 					>
 						<i className="bb-icons-rl-x" aria-hidden="true" />
 					</button>

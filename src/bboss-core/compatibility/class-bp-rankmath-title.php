@@ -34,11 +34,11 @@ class BP_RankMath_Title implements IPaper {
 			$action       = bboss_current_action();
 			$custom_title = isset( bboss()->groups->current_group->name ) ? bboss()->groups->current_group->name : get_the_title();
 			if ( 'admin' === $action ) {
-				$action = esc_html__( 'Manage', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$action = esc_html__( 'Manage', 'buddyboss-community-social-network-groups-forums' );
 			}
 
 			if ( 'my-groups' === $action ) {
-				$action = esc_html__( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$action = esc_html__( 'Groups', 'buddyboss-community-social-network-groups-forums' );
 			}
 
 			if ( isset( $action ) && ! empty( $action ) ) {

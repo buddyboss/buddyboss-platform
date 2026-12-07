@@ -42,12 +42,12 @@ import { useMediaFrame } from '../hooks/useMediaFrame';
  * @type {Array}
  */
 var sortOptions = [
-	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'newest' },
-	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'oldest' },
-	{ label: __( 'Highest Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'highest_discussions' },
-	{ label: __( 'Lowest Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'lowest_discussions' },
-	{ label: __( 'Highest Replies', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'highest_replies' },
-	{ label: __( 'Lowest Replies', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'lowest_replies' },
+	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums' ), value: 'newest' },
+	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums' ), value: 'oldest' },
+	{ label: __( 'Highest Discussions', 'buddyboss-community-social-network-groups-forums' ), value: 'highest_discussions' },
+	{ label: __( 'Lowest Discussions', 'buddyboss-community-social-network-groups-forums' ), value: 'lowest_discussions' },
+	{ label: __( 'Highest Replies', 'buddyboss-community-social-network-groups-forums' ), value: 'highest_replies' },
+	{ label: __( 'Lowest Replies', 'buddyboss-community-social-network-groups-forums' ), value: 'lowest_replies' },
 ];
 
 /**
@@ -80,9 +80,9 @@ var VISIBILITY_ICONS = {
  * @type {Object}
  */
 var VISIBILITY_LABELS = {
-	'publish': __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	'private': __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	'hidden': __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ),
+	'publish': __( 'Public', 'buddyboss-community-social-network-groups-forums' ),
+	'private': __( 'Private', 'buddyboss-community-social-network-groups-forums' ),
+	'hidden': __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ),
 };
 
 /**
@@ -263,7 +263,7 @@ export function ForumsListScreen( { onNavigate } ) {
 			setIsLoading( false );
 			setNotice( {
 				type: 'error',
-				message: __( 'Failed to load forums. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Failed to load forums. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 			} );
 		} );
 	}, [ currentPage, searchQuery, filter, sortBy, refetchCounter ] );
@@ -350,11 +350,11 @@ export function ForumsListScreen( { onNavigate } ) {
 				setBulkAction( '' );
 				resetAndRefetch();
 			} else {
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Action failed.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Action failed.', 'buddyboss-community-social-network-groups-forums' ) } );
 			}
 		} ).catch( function () {
 			setIsBulkProcessing( false );
-			setNotice( { type: 'error', message: __( 'An error occurred.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: __( 'An error occurred.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -442,14 +442,14 @@ export function ForumsListScreen( { onNavigate } ) {
 			if ( response.success && response.data ) {
 				setEditForum( response.data );
 			} else {
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to load forum data.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to load forum data.', 'buddyboss-community-social-network-groups-forums' ) } );
 			}
 		} ).catch( function ( err ) {
 			if ( err && 'AbortError' === err.name ) {
 				return;
 			}
 			setIsEditLoading( false );
-			setNotice( { type: 'error', message: __( 'An error occurred loading forum data.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: __( 'An error occurred loading forum data.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -469,11 +469,11 @@ export function ForumsListScreen( { onNavigate } ) {
 				setNotice( { type: 'success', message: response.data.message } );
 				resetAndRefetch();
 			} else {
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to save forum.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to save forum.', 'buddyboss-community-social-network-groups-forums' ) } );
 			}
 		} ).catch( function ( err ) {
 			setIsEditSaving( false );
-			setNotice( { type: 'error', message: err.message || __( 'An error occurred saving the forum.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: err.message || __( 'An error occurred saving the forum.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -484,7 +484,7 @@ export function ForumsListScreen( { onNavigate } ) {
 	 */
 	var handleForumCreated = function () {
 		setCreateModalOpen( false );
-		setNotice( { type: 'success', message: __( 'Forum created successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+		setNotice( { type: 'success', message: __( 'Forum created successfully.', 'buddyboss-community-social-network-groups-forums' ) } );
 		resetAndRefetch();
 	};
 
@@ -535,7 +535,7 @@ export function ForumsListScreen( { onNavigate } ) {
 				options.push( { label: label, value: key } );
 			} );
 		} else {
-			options.push( { label: __( 'All', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'all' } );
+			options.push( { label: __( 'All', 'buddyboss-community-social-network-groups-forums' ), value: 'all' } );
 		}
 		return options;
 	}, [ views ] );
@@ -571,7 +571,7 @@ export function ForumsListScreen( { onNavigate } ) {
 
 			{ /* Header */ }
 			<div className="bb-forums-list__header">
-				<h2 className="bb-forums-list__title">{ __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ) }</h2>
+				<h2 className="bb-forums-list__title">{ __( 'Forums', 'buddyboss-community-social-network-groups-forums' ) }</h2>
 				<Button
 					variant="primary"
 					className="bb-forums-list__create-btn"
@@ -580,7 +580,7 @@ export function ForumsListScreen( { onNavigate } ) {
 					} }
 				>
 					<i className="bb-icons-rl bb-icons-rl-plus"></i>
-					{ __( 'Create New Forum', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Create New Forum', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 
@@ -595,7 +595,7 @@ export function ForumsListScreen( { onNavigate } ) {
 				isBulkProcessing={ isBulkProcessing }
 				searchInput={ searchInput }
 				onSearchChange={ handleSearchChange }
-				searchPlaceholder={ __( 'Search forums', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				searchPlaceholder={ __( 'Search forums', 'buddyboss-community-social-network-groups-forums' ) }
 			>
 				<SelectControl
 					value={ filter }
@@ -621,7 +621,7 @@ export function ForumsListScreen( { onNavigate } ) {
 					</div>
 				) : 0 === forums.length ? (
 					<div className="bb-forums-list__empty bb-admin-list-table__empty">
-						<p>{ __( 'No forums found.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+						<p>{ __( 'No forums found.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 					</div>
 				) : (
 					<table className="bb-forums-list__table bb-admin-list-table">
@@ -635,22 +635,22 @@ export function ForumsListScreen( { onNavigate } ) {
 									/>
 								</th>
 								<th className="bb-forums-list__th--name">
-									{ __( 'Forum', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Forum', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-forums-list__th--privacy">
-									{ __( 'Privacy', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Privacy', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-forums-list__th--discussions">
-									{ __( 'Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Discussions', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-forums-list__th--replies">
-									{ __( 'Replies', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Replies', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-forums-list__th--author">
-									{ __( 'Author', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Author', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-forums-list__th--last-post">
-									{ __( 'Last Post', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Last Post', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								{ /* Custom columns from bbp_admin_forums_column_headers filter */ }
 								{ customColumnKeys.map( function ( key ) {
@@ -727,7 +727,7 @@ export function ForumsListScreen( { onNavigate } ) {
 												</span>
 											) : (
 												<span className="bb-forums-list__no-activity">
-													{ __( 'No Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													{ __( 'No Discussions', 'buddyboss-community-social-network-groups-forums' ) }
 												</span>
 											) }
 										</td>
@@ -742,7 +742,7 @@ export function ForumsListScreen( { onNavigate } ) {
 										<td className="bb-forums-list__td--actions bb-admin-actions-toggle">
 											<DropdownMenu
 												icon={ <i className="bb-icons-rl-dots-three"></i> }
-												label={ __( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+												label={ __( 'More options', 'buddyboss-community-social-network-groups-forums' ) }
 											>
 												{ function ( dropdownProps ) {
 													var onClose = dropdownProps.onClose;
@@ -759,7 +759,7 @@ export function ForumsListScreen( { onNavigate } ) {
 																	} }
 																>
 																	<i className="bb-icons-rl bb-icons-rl-eye"></i>
-																	{ __( 'View', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																	{ __( 'View', 'buddyboss-community-social-network-groups-forums' ) }
 																	<i className="bb-icons-rl bb-icons-rl-arrow-up-right bb-icons-external"></i>
 																</MenuItem>
 															) }
@@ -770,7 +770,7 @@ export function ForumsListScreen( { onNavigate } ) {
 																} }
 															>
 																<i className="bb-icons-rl bb-icons-rl-note-pencil"></i>
-																{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 															</MenuItem>
 															<MenuItem
 																isDestructive
@@ -780,7 +780,7 @@ export function ForumsListScreen( { onNavigate } ) {
 																} }
 															>
 																<i className="bb-icons-rl bb-icons-rl-trash"></i>
-																{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 															</MenuItem>
 														</MenuGroup>
 													);
@@ -825,24 +825,24 @@ export function ForumsListScreen( { onNavigate } ) {
 				className="bb-forum-bulk-edit-modal"
 			>
 				<SelectControl
-					label={ __( 'Status', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Status', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ bulkEditStatus }
 					options={ [
-						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'open', label: __( 'Open', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'closed', label: __( 'Closed', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'open', label: __( 'Open', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'closed', label: __( 'Closed', 'buddyboss-community-social-network-groups-forums' ) },
 					] }
 					onChange={ setBulkEditStatus }
 					__nextHasNoMarginBottom
 				/>
 				<SelectControl
-					label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ bulkEditVisibility }
 					options={ [
-						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'publish', label: __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'publish', label: __( 'Public', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ) },
 					] }
 					onChange={ setBulkEditVisibility }
 					__nextHasNoMarginBottom
@@ -852,7 +852,7 @@ export function ForumsListScreen( { onNavigate } ) {
 			{ /* Delete Forum Modal */ }
 			<DeleteConfirmModal
 				isOpen={ deleteModalOpen }
-				singleTitle={ __( 'Delete forum?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				singleTitle={ __( 'Delete forum?', 'buddyboss-community-social-network-groups-forums' ) }
 				items={ deleteTargetForumNames }
 				onRemoveItem={ function ( id ) {
 					setDeleteTargetIds( function ( prev ) {
@@ -866,9 +866,9 @@ export function ForumsListScreen( { onNavigate } ) {
 						return prev.filter( function ( i ) { return i !== id; } );
 					} );
 				} }
-				warningText={ __( 'This permanently deletes forum from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				description={ __( 'Deletes the forum and all associated discussions, replies, media, and related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'I understand that this deletes the forum and its discussions.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				warningText={ __( 'This permanently deletes forum from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				description={ __( 'Deletes the forum and all associated discussions, replies, media, and related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'I understand that this deletes the forum and its discussions.', 'buddyboss-community-social-network-groups-forums' ) }
 				confirmChecked={ deleteConfirmChecked }
 				onConfirmChange={ setDeleteConfirmChecked }
 				onConfirm={ handleConfirmDelete }
@@ -926,7 +926,7 @@ export function ForumsListScreen( { onNavigate } ) {
  * @type {Object}
  */
 var forumTabLabels = {
-	details: __( 'Details', 'buddyboss-community-social-network-groups-forums-messaging' ),
+	details: __( 'Details', 'buddyboss-community-social-network-groups-forums' ),
 };
 
 /**
@@ -1090,7 +1090,7 @@ function ForumEditModal( props ) {
 		} );
 
 		if ( ! opened ) {
-			setError( __( 'The WordPress Media Library is not available.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'The WordPress Media Library is not available.', 'buddyboss-community-social-network-groups-forums' ) );
 		}
 	};
 
@@ -1113,7 +1113,7 @@ function ForumEditModal( props ) {
 	var handleSave = function () {
 		var nameVal = registeredValues.name || '';
 		if ( ! nameVal.trim() ) {
-			setError( __( 'Forum name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Forum name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -1271,7 +1271,7 @@ function ForumEditModal( props ) {
 		return (
 			<div className="bb-forum-modal__image-field bb-forum-create-modal__image-field">
 				<label className="components-base-control__label" htmlFor="bb-forum-edit-image">
-					{ __( 'Feature Image (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Feature Image (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 				</label>
 				{ imageUrl ? (
 					<div className="bb-forum-modal__image-preview">
@@ -1282,7 +1282,7 @@ function ForumEditModal( props ) {
 								onClick={ openMediaLibrary }
 								className="bb-forum-modal__replace-image"
 							>
-								{ __( 'Replace', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Replace', 'buddyboss-community-social-network-groups-forums' ) }
 							</Button>
 							<Button
 								variant="secondary"
@@ -1290,7 +1290,7 @@ function ForumEditModal( props ) {
 								onClick={ handleRemoveImage }
 								className="bb-forum-modal__remove-image"
 							>
-								{ __( 'Reset', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Reset', 'buddyboss-community-social-network-groups-forums' ) }
 							</Button>
 						</div>
 					</div>
@@ -1304,7 +1304,7 @@ function ForumEditModal( props ) {
 					</button>
 				) }
 				<p className="bb-forum-create-modal__image-help">
-					{ __( 'For best results, use an image at least 1500px by 300px or higher.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'For best results, use an image at least 1500px by 300px or higher.', 'buddyboss-community-social-network-groups-forums' ) }
 				</p>
 			</div>
 		);
@@ -1345,7 +1345,7 @@ function ForumEditModal( props ) {
 
 	return (
 		<Modal
-			title={ __( 'Edit Forum', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Edit Forum', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ function () {
 				if ( ! isSaving ) {
 					onClose();
@@ -1381,7 +1381,7 @@ function ForumEditModal( props ) {
 					onClick={ onClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -1389,7 +1389,7 @@ function ForumEditModal( props ) {
 					isBusy={ isSaving }
 					disabled={ isSaving }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

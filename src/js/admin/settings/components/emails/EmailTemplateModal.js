@@ -202,12 +202,12 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 					setRegisteredValues( editValues );
 					setCustomMeta( response.data.custom_meta || [] );
 				} else {
-					setError( ( response.data && response.data.message ) || __( 'Failed to load template.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+					setError( ( response.data && response.data.message ) || __( 'Failed to load template.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 			} ).catch( function () {
 				if ( isMountedRef.current ) {
 					setIsLoading( false );
-					setError( __( 'An error occurred loading the template.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+					setError( __( 'An error occurred loading the template.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 			} );
 
@@ -328,14 +328,14 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 					onSaved( response.data );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to save template.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to save template.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -364,8 +364,8 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 	};
 
 	var modalTitle = emailId
-		? __( 'Edit Email Template', 'buddyboss-community-social-network-groups-forums-messaging' )
-		: __( 'Add New Email', 'buddyboss-community-social-network-groups-forums-messaging' );
+		? __( 'Edit Email Template', 'buddyboss-community-social-network-groups-forums' )
+		: __( 'Add New Email', 'buddyboss-community-social-network-groups-forums' );
 
 	return (
 		<Modal
@@ -425,7 +425,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 						{/* Custom Fields repeater — between details and publish per Figma */}
 						<div className="bb-email-template-modal__field bb-email-template-modal__custom-fields">
 							<label className="bb-email-template-modal__field-label">
-								{ __( 'Custom Fields', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Custom Fields', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-email-template-modal__custom-fields-list">
 								{ customMeta.map( function ( meta, index ) {
@@ -433,7 +433,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 										<div key={ index } className="bb-email-template-modal__custom-field-row">
 											<div className={ 'bb-email-template-modal__meta-key-autocomplete' + ( openDropdown === index ? ' is-open' : '' ) }>
 												<TextControl
-													label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 													value={ meta.key }
 													onChange={ function ( val ) {
 														handleUpdateCustomField( index, 'key', val );
@@ -444,7 +444,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 													onFocus={ function () {
 														setOpenDropdown( index );
 													} }
-													placeholder={ __( 'Select or type name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													placeholder={ __( 'Select or type name', 'buddyboss-community-social-network-groups-forums' ) }
 													autoComplete="off"
 													__nextHasNoMarginBottom
 												/>
@@ -462,7 +462,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 															<div className="bb-email-template-modal__meta-key-search">
 																<input
 																	type="text"
-																	placeholder={ __( 'Search', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																	placeholder={ __( 'Search', 'buddyboss-community-social-network-groups-forums' ) }
 																	onMouseDown={ function ( e ) {
 																		e.stopPropagation();
 																	} }
@@ -502,7 +502,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 																	);
 																} ) : (
 																	<div className="bb-email-template-modal__meta-key-empty">
-																		{ __( 'No suggestions found.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																		{ __( 'No suggestions found.', 'buddyboss-community-social-network-groups-forums' ) }
 																	</div>
 																) }
 															</div>
@@ -511,12 +511,12 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 												) }
 											</div>
 											<TextControl
-												label={ __( 'Value', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+												label={ __( 'Value', 'buddyboss-community-social-network-groups-forums' ) }
 												value={ meta.value }
 												onChange={ function ( val ) {
 													handleUpdateCustomField( index, 'value', val );
 												} }
-												placeholder={ __( 'Enter value', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+												placeholder={ __( 'Enter value', 'buddyboss-community-social-network-groups-forums' ) }
 												__nextHasNoMarginBottom
 											/>
 											<Button
@@ -536,17 +536,17 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 									variant="tertiary"
 								>
 									<i className="bb-icons-rl-plus"></i>
-									{ __( 'Add Custom Field', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Add Custom Field', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 								<p className="bb-email-template-modal__field-help">
-									{ __( 'Custom fields can be used to add extra metadata to a post that you can', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Custom fields can be used to add extra metadata to a post that you can', 'buddyboss-community-social-network-groups-forums' ) }
 									{ ' ' }
 									<a
 										href="https://wordpress.org/documentation/article/assign-custom-fields/"
 										target="_blank"
 										rel="noopener noreferrer"
 									>
-										{ __( 'use in your theme', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										{ __( 'use in your theme', 'buddyboss-community-social-network-groups-forums' ) }
 									</a>
 									{ '.' }
 								</p>
@@ -557,7 +557,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 						{ ! situations && (
 							<div className="bb-email-template-modal__field bb-email-template-modal__situation">
 								<label className="bb-email-template-modal__field-label">
-									{ __( 'Situation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Situation', 'buddyboss-community-social-network-groups-forums' ) }
 								</label>
 								<div className="bb-email-template-modal__situation-loading">
 									<Spinner />
@@ -567,7 +567,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 						{ situations && Object.keys( situations ).length > 0 && (
 							<div className="bb-email-template-modal__field bb-email-template-modal__situation">
 								<label className="bb-email-template-modal__field-label">
-									{ __( 'Situation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Situation', 'buddyboss-community-social-network-groups-forums' ) }
 								</label>
 								<TabPanel
 									className="bb-email-template-modal__situation-tabs"
@@ -600,7 +600,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 												} ) }
 												{ 0 === catTerms.length && (
 													<p className="bb-email-template-modal__situation-empty">
-														{ __( 'No situations in this category.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+														{ __( 'No situations in this category.', 'buddyboss-community-social-network-groups-forums' ) }
 													</p>
 												) }
 											</div>
@@ -608,7 +608,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 									} }
 								</TabPanel>
 								<p className="bb-email-template-modal__field-help">
-									{ __( 'Choose when this email will be sent.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Choose when this email will be sent.', 'buddyboss-community-social-network-groups-forums' ) }
 								</p>
 							</div>
 						) }
@@ -664,7 +664,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 					onClick={ handleClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -672,7 +672,7 @@ export function EmailTemplateModal( { isOpen, emailId, createFields, onClose, on
 					isBusy={ isSaving }
 					disabled={ isSaving || isLoading }
 				>
-					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

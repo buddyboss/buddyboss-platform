@@ -158,7 +158,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 
 		// Show "Saving changes..." toast immediately.
 		window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-			detail: { status: 'saving', message: __( 'Saving changes...', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+			detail: { status: 'saving', message: __( 'Saving changes...', 'buddyboss-community-social-network-groups-forums' ) },
 		} ) );
 
 		var ssoVars = window.bbSSOAdminVars || {};
@@ -180,7 +180,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 					clearTimeout( toastTimerRef.current );
 					toastTimerRef.current = setTimeout( function () {
 						window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-							detail: { status: 'success', message: __( 'Settings saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+							detail: { status: 'success', message: __( 'Settings saved.', 'buddyboss-community-social-network-groups-forums' ) },
 						} ) );
 					}, 500 );
 
@@ -217,7 +217,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 						} );
 					} );
 					window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-						detail: { status: 'error', message: __( 'Failed to save.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+						detail: { status: 'error', message: __( 'Failed to save.', 'buddyboss-community-social-network-groups-forums' ) },
 					} ) );
 				}
 			} )
@@ -235,7 +235,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 					} );
 				} );
 				window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-					detail: { status: 'error', message: __( 'Failed to save.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+					detail: { status: 'error', message: __( 'Failed to save.', 'buddyboss-community-social-network-groups-forums' ) },
 				} ) );
 			} )
 			.finally( function () {
@@ -327,7 +327,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 
 		// Show "Saving changes..." toast immediately.
 		window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-			detail: { status: 'saving', message: __( 'Saving changes...', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+			detail: { status: 'saving', message: __( 'Saving changes...', 'buddyboss-community-social-network-groups-forums' ) },
 		} ) );
 
 		fetch( window.bbAdminData.ajaxUrl, {
@@ -338,16 +338,16 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 		} ).then( function ( result ) {
 			if ( result.success ) {
 				window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-					detail: { status: 'success', message: __( 'Settings saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+					detail: { status: 'success', message: __( 'Settings saved.', 'buddyboss-community-social-network-groups-forums' ) },
 				} ) );
 			} else {
 				window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-					detail: { status: 'error', message: result.data && result.data.message ? result.data.message : __( 'Failed to save order.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+					detail: { status: 'error', message: result.data && result.data.message ? result.data.message : __( 'Failed to save order.', 'buddyboss-community-social-network-groups-forums' ) },
 				} ) );
 			}
 		} ).catch( function () {
 			window.dispatchEvent( new CustomEvent( BB_EVENTS.TOAST, {
-				detail: { status: 'error', message: __( 'Failed to save order.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+				detail: { status: 'error', message: __( 'Failed to save order.', 'buddyboss-community-social-network-groups-forums' ) },
 			} ) );
 		} );
 	}, [ providers ] );
@@ -428,7 +428,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 									} }
 									className="bb-admin-sso-providers__card-menu"
 									disabled={ disabled }
-									aria-label={ provider.label + ' ' + __( 'options', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									aria-label={ provider.label + ' ' + __( 'options', 'buddyboss-community-social-network-groups-forums' ) }
 									onClick={ function () {
 										setOpenMenu( isMenuOpen ? null : provider.id );
 									} }
@@ -454,7 +454,7 @@ export function SsoProvidersField( { field, value, onChange, disabled } ) {
 												} }
 											>
 												<i className="bb-icons-rl bb-icons-rl-pencil-simple"></i>
-												{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+												{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 											</button>
 										</div>
 									</Popover>

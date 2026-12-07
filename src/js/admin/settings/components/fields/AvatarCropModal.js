@@ -320,7 +320,7 @@ export function AvatarCropModal( { imageUrl, originalFile, nonces, uploadConfig,
 					var newUrl = response.data.avatar || response.data.url || '';
 					onSave( newUrl );
 				} else {
-					var msg = ( response.data && response.data.message ) || __( 'Crop failed.', 'buddyboss-community-social-network-groups-forums-messaging' );
+					var msg = ( response.data && response.data.message ) || __( 'Crop failed.', 'buddyboss-community-social-network-groups-forums' );
 					setError( msg );
 					setSaving( false );
 				}
@@ -329,7 +329,7 @@ export function AvatarCropModal( { imageUrl, originalFile, nonces, uploadConfig,
 				if ( 'AbortError' === err.name ) {
 					return;
 				}
-				setError( err.message || __( 'Crop failed.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( err.message || __( 'Crop failed.', 'buddyboss-community-social-network-groups-forums' ) );
 				setSaving( false );
 			} );
 	};
@@ -356,19 +356,19 @@ export function AvatarCropModal( { imageUrl, originalFile, nonces, uploadConfig,
 			className="bb-admin-image-upload__crop-overlay"
 			role="dialog"
 			aria-modal="true"
-			aria-label={ __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			aria-label={ __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums' ) }
 		>
 			<div className="bb-admin-image-upload__crop-modal">
 				<div className="bb-admin-image-upload__crop-header">
 					<h3 className="bb-admin-image-upload__crop-title">
-						{ __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums' ) }
 					</h3>
 					<button
 						type="button"
 						className="bb-admin-image-upload__crop-close"
 						onClick={ onCancel }
 						disabled={ saving }
-						aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums' ) }
 					>
 						<i className="bb-icons-rl bb-icons-rl-x" aria-hidden="true"></i>
 					</button>
@@ -421,7 +421,7 @@ export function AvatarCropModal( { imageUrl, originalFile, nonces, uploadConfig,
 						onClick={ onCancel }
 						disabled={ saving }
 					>
-						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 					</button>
 					<button
 						type="button"
@@ -429,7 +429,7 @@ export function AvatarCropModal( { imageUrl, originalFile, nonces, uploadConfig,
 						onClick={ handleCropSave }
 						disabled={ saving || ! imgLoaded }
 					>
-						{ saving ? __( 'Uploading...', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Crop & Upload', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ saving ? __( 'Uploading...', 'buddyboss-community-social-network-groups-forums' ) : __( 'Crop & Upload', 'buddyboss-community-social-network-groups-forums' ) }
 					</button>
 				</div>
 			</div>

@@ -91,7 +91,7 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 		}
 
 		if ( ! formData.name.trim() ) {
-			setError( __( 'Category name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Category name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -119,12 +119,12 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 						onSave();
 					}
 				} else {
-					setError( ( response.data && response.data.message ) || __( 'Failed to save category.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+					setError( ( response.data && response.data.message ) || __( 'Failed to save category.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 			} )
 			.catch( function () {
 				setIsSaving( false );
-				setError( __( 'Failed to save category.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( __( 'Failed to save category.', 'buddyboss-community-social-network-groups-forums' ) );
 			} );
 	}, [ formData, category, onSave, isSaving ] );
 
@@ -134,8 +134,8 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 
 	var isEditing = !! ( category && category.id );
 	var modalTitle = isEditing
-		? __( 'Edit Category', 'buddyboss-community-social-network-groups-forums-messaging' )
-		: __( 'Add New Category', 'buddyboss-community-social-network-groups-forums-messaging' );
+		? __( 'Edit Category', 'buddyboss-community-social-network-groups-forums' )
+		: __( 'Add New Category', 'buddyboss-community-social-network-groups-forums' );
 
 	// Build select options from server data or use defaults.
 	// Server labels may contain HTML entities (e.g. &amp;) from esc_html__(), so decode them.
@@ -144,9 +144,9 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 			return { label: decodeEntities( opt.label ), value: opt.value };
 		} )
 		: [
-			{ label: __( 'Content', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'content' },
-			{ label: __( 'Members', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'members' },
-			{ label: __( 'Content & Members', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'content_members' },
+			{ label: __( 'Content', 'buddyboss-community-social-network-groups-forums' ), value: 'content' },
+			{ label: __( 'Members', 'buddyboss-community-social-network-groups-forums' ), value: 'members' },
+			{ label: __( 'Content & Members', 'buddyboss-community-social-network-groups-forums' ), value: 'content_members' },
 		];
 
 	return (
@@ -169,7 +169,7 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 
 				{/* Name */}
 				<TextControl
-					label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ formData.name }
 					onChange={ function ( val ) { updateField( 'name', val ); } }
 					required
@@ -177,15 +177,15 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 
 				{/* Description */}
 				<TextareaControl
-					label={ __( 'Description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Description', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ formData.description }
 					onChange={ function ( val ) { updateField( 'description', val ); } }
-					placeholder={ __( 'Enter category description...', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					placeholder={ __( 'Enter category description...', 'buddyboss-community-social-network-groups-forums' ) }
 				/>
 
 				{/* Show When Reporting */}
 				<SelectControl
-					label={ __( 'Show When Reporting', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Show When Reporting', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ formData.show_when_reporting }
 					options={ selectOptions }
 					onChange={ function ( val ) { updateField( 'show_when_reporting', val ); } }
@@ -198,7 +198,7 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 					onClick={ onClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -206,7 +206,7 @@ export function ReportingCategoryModal( { isOpen, onClose, onSave, category, sho
 					isBusy={ isSaving }
 					disabled={ isSaving || ! formData.name.trim() }
 				>
-					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums-messaging' ) : ( isEditing ? __( 'Update', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) ) }
+					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums' ) : ( isEditing ? __( 'Update', 'buddyboss-community-social-network-groups-forums' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums' ) ) }
 				</Button>
 			</div>
 		</Modal>

@@ -31,13 +31,13 @@ export const LinkModal = ({ isOpen, onClose, linkData = {}, onSave }) => {
     const newErrors = {};
     
     if (!title.trim()) {
-      newErrors.title = __('Title is required', 'buddyboss-community-social-network-groups-forums-messaging');
+      newErrors.title = __('Title is required', 'buddyboss-community-social-network-groups-forums');
     }
     
     if (!url.trim()) {
-      newErrors.url = __('URL is required', 'buddyboss-community-social-network-groups-forums-messaging');
+      newErrors.url = __('URL is required', 'buddyboss-community-social-network-groups-forums');
     } else if (!isValidUrl(url)) {
-      newErrors.url = __('Please enter a valid URL', 'buddyboss-community-social-network-groups-forums-messaging');
+      newErrors.url = __('Please enter a valid URL', 'buddyboss-community-social-network-groups-forums');
     }
     
     if (Object.keys(newErrors).length > 0) {
@@ -72,27 +72,27 @@ export const LinkModal = ({ isOpen, onClose, linkData = {}, onSave }) => {
   
   return (
     <Modal
-      title={linkData.id ? __('Edit Link', 'buddyboss-community-social-network-groups-forums-messaging') : __('Add Link', 'buddyboss-community-social-network-groups-forums-messaging')}
+      title={linkData.id ? __('Edit Link', 'buddyboss-community-social-network-groups-forums') : __('Add Link', 'buddyboss-community-social-network-groups-forums')}
       onRequestClose={onClose}
       className="link-modal bb-rl-modal"
     >
       <div className="link-modal-content">
         <div className="link-modal-form">
           <TextControl
-            label={__('Title', 'buddyboss-community-social-network-groups-forums-messaging')}
+            label={__('Title', 'buddyboss-community-social-network-groups-forums')}
             value={title}
             onChange={setTitle}
             help={errors.title}
-            placeholder={__('Type a title', 'buddyboss-community-social-network-groups-forums-messaging')}
+            placeholder={__('Type a title', 'buddyboss-community-social-network-groups-forums')}
             className={`bb-rl-input-field ${errors.title ? 'has-error' : ''}`}
           />
           
           <TextControl
-            label={__('URL', 'buddyboss-community-social-network-groups-forums-messaging')}
+            label={__('URL', 'buddyboss-community-social-network-groups-forums')}
             value={url}
             onChange={setUrl}
             help={errors.url}
-            placeholder={__('Paste link', 'buddyboss-community-social-network-groups-forums-messaging')}
+            placeholder={__('Paste link', 'buddyboss-community-social-network-groups-forums')}
             className={`bb-rl-input-field ${errors.url ? 'has-error' : ''}`}
           />
         </div>
@@ -102,13 +102,13 @@ export const LinkModal = ({ isOpen, onClose, linkData = {}, onSave }) => {
             onClick={onClose}
             className="bb-rl-button bb-rl-button--secondary bb-rl-button--small"
           >
-            {__('Cancel', 'buddyboss-community-social-network-groups-forums-messaging')}
+            {__('Cancel', 'buddyboss-community-social-network-groups-forums')}
           </Button>
           <Button
             onClick={handleSave}
             className="bb-rl-button bb-rl-button--primary bb-rl-button--small"
           >
-            {__('Save', 'buddyboss-community-social-network-groups-forums-messaging')}
+            {__('Save', 'buddyboss-community-social-network-groups-forums')}
           </Button>
         </div>
       </div>

@@ -30,7 +30,7 @@ export function ReactionMigration({ field, onStartConversion }) {
 	}
 
 	const totalReactions = migrationData.total_reactions || 0;
-	const fromMode = 'like_to_emotions_action' === migrationData.action ? __( 'Likes', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Reactions', 'buddyboss-community-social-network-groups-forums-messaging' );
+	const fromMode = 'like_to_emotions_action' === migrationData.action ? __( 'Likes', 'buddyboss-community-social-network-groups-forums' ) : __( 'Reactions', 'buddyboss-community-social-network-groups-forums' );
 
 	const handleDismiss = (e) => {
 		e.preventDefault();
@@ -70,16 +70,16 @@ export function ReactionMigration({ field, onStartConversion }) {
 				</div>
 				<div className="bb-admin-notice__content">
 					<p>
-						{__('You have ', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('You have ', 'buddyboss-community-social-network-groups-forums')}
 						<strong>{formatNumber(totalReactions)}</strong>
 						{' '}
 						{fromMode}
 						{' '}
-						{__('previously submitted on your site which can be converted to', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('previously submitted on your site which can be converted to', 'buddyboss-community-social-network-groups-forums')}
 						{' '}
 						{ 'like_to_emotions_action' === migrationData.action
-							? __('an Emotion', 'buddyboss-community-social-network-groups-forums-messaging')
-							: __('Likes', 'buddyboss-community-social-network-groups-forums-messaging')}
+							? __('an Emotion', 'buddyboss-community-social-network-groups-forums')
+							: __('Likes', 'buddyboss-community-social-network-groups-forums')}
 						.
 					</p>
 				</div>
@@ -89,14 +89,14 @@ export function ReactionMigration({ field, onStartConversion }) {
 						className="bb-admin-notice__button"
 						onClick={handleStartConversion}
 					>
-						{__('Start Conversion', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('Start Conversion', 'buddyboss-community-social-network-groups-forums')}
 					</button>
 				</div>
 				<button
 					type="button"
 					className="bb-admin-notice__close"
 					onClick={handleDismiss}
-					aria-label={__('Dismiss', 'buddyboss-community-social-network-groups-forums-messaging')}
+					aria-label={__('Dismiss', 'buddyboss-community-social-network-groups-forums')}
 				>
 					<span className="bb-icons-rl bb-icons-rl-x" />
 				</button>

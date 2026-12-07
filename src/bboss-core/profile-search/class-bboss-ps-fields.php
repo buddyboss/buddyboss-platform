@@ -88,15 +88,15 @@ class BBoss_ps_Fields {
 
 	public static function get_filters( $f ) {
 		$labels = array(
-			'contains'   => __( 'contains', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			''           => __( 'is', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'like'       => __( 'is like', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'range'      => __( 'range', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'date_range' => __( 'date range', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'distance'   => __( 'distance', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'one_of'     => __( 'is one of', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'match_any'  => __( 'match any', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'match_all'  => __( 'match all', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'contains'   => __( 'contains', 'buddyboss-community-social-network-groups-forums' ),
+			''           => __( 'is', 'buddyboss-community-social-network-groups-forums' ),
+			'like'       => __( 'is like', 'buddyboss-community-social-network-groups-forums' ),
+			'range'      => __( 'range', 'buddyboss-community-social-network-groups-forums' ),
+			'date_range' => __( 'date range', 'buddyboss-community-social-network-groups-forums' ),
+			'distance'   => __( 'distance', 'buddyboss-community-social-network-groups-forums' ),
+			'one_of'     => __( 'is one of', 'buddyboss-community-social-network-groups-forums' ),
+			'match_any'  => __( 'match any', 'buddyboss-community-social-network-groups-forums' ),
+			'match_all'  => __( 'match all', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 		$filters = array();

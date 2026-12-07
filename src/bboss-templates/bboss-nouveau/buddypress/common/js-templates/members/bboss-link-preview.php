@@ -15,10 +15,10 @@ defined( 'ABSPATH' ) || exit;
 <script type="text/html" id="tmpl-bb-link-preview">
 <# if ( data.link_scrapping ) { #>
 	<# if ( data.link_loading ) { #>
-		<span class="bb-url-scrapper-loading bb-ajax-loader"><i class="bb-icon-l bb-icon-spinner animate-spin"></i><?php esc_html_e( 'Loading preview...', 'buddyboss-community-social-network-groups-forums-messaging' ) ?></span>
+		<span class="bb-url-scrapper-loading bb-ajax-loader"><i class="bb-icon-l bb-icon-spinner animate-spin"></i><?php esc_html_e( 'Loading preview...', 'buddyboss-community-social-network-groups-forums' ) ?></span>
 	<# } #>
 	<# if ( data.link_success || data.link_error ) { #>
-		<a title="<?php esc_html_e( 'Cancel Preview', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>" href="#" id="bb-close-link-suggestion"><?php esc_html_e( 'Remove Preview', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+		<a title="<?php esc_html_e( 'Cancel Preview', 'buddyboss-community-social-network-groups-forums' ); ?>" href="#" id="bb-close-link-suggestion"><?php esc_html_e( 'Remove Preview', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 		<div class="bb-link-preview-container">
 
 			<# if ( data.link_images && data.link_images.length && data.link_success && ! data.link_error && '' !== data.link_image_index ) { #>
@@ -30,12 +30,12 @@ defined( 'ABSPATH' ) || exit;
 						<div class="bb-link-preview-icons">
 							<#
 							if ( data.link_images.length > 1 ) { #>
-								<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Change image', 'buddyboss-community-social-network-groups-forums-messaging' ) ?>" href="#" class="icon-exchange toolbar-button bp-tooltip" id="icon-exchange"><i class="bb-icon-l bb-icon-exchange"></i></a>
+								<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Change image', 'buddyboss-community-social-network-groups-forums' ) ?>" href="#" class="icon-exchange toolbar-button bp-tooltip" id="icon-exchange"><i class="bb-icon-l bb-icon-exchange"></i></a>
 							<# } #>
 							<# if ( data.link_images.length ) { #>
-								<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Remove image', 'buddyboss-community-social-network-groups-forums-messaging' ) ?>" href="#" class="icon-image-slash toolbar-button bp-tooltip" id="bb-link-preview-remove-image"><i class="bb-icon-l bb-icon-image-slash"></i></a>
+								<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Remove image', 'buddyboss-community-social-network-groups-forums' ) ?>" href="#" class="icon-image-slash toolbar-button bp-tooltip" id="bb-link-preview-remove-image"><i class="bb-icon-l bb-icon-image-slash"></i></a>
 							<# } #>
-							<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums-messaging' ) ?>" class="toolbar-button bp-tooltip" href="#" id="bb-link-preview-select-image">
+							<a data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums' ) ?>" class="toolbar-button bp-tooltip" href="#" id="bb-link-preview-select-image">
 								<i class="bb-icon-check bb-icon-l"></i>
 							</a>
 						</div>
@@ -45,7 +45,7 @@ defined( 'ABSPATH' ) || exit;
 							<button type="button" id="bb-url-prevPicButton"><span class="bb-icon-l bb-icon-angle-left"></span></button>
 							<button type="button" id="bb-url-nextPicButton"><span class="bb-icon-l bb-icon-angle-right"></span></button>
 							<div id="bb-url-scrapper-img-count">
-								<?php esc_html_e( 'Image', 'buddyboss-community-social-network-groups-forums-messaging' ) ?> {{{ data.link_image_index + 1 }}}&nbsp;<?php esc_html_e( 'of', 'buddyboss-community-social-network-groups-forums-messaging' ) ?>&nbsp;{{{ data.link_images.length }}}
+								<?php esc_html_e( 'Image', 'buddyboss-community-social-network-groups-forums' ) ?> {{{ data.link_image_index + 1 }}}&nbsp;<?php esc_html_e( 'of', 'buddyboss-community-social-network-groups-forums' ) ?>&nbsp;{{{ data.link_images.length }}}
 							</div>
 						</div>
 					<# } #>

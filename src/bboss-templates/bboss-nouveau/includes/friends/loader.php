@@ -104,12 +104,12 @@ class BBoss_Nouveau_Friends {
 		$notifications = array(
 			array(
 				'id'       => 'friendship_accepted',
-				'label'    => __( 'Accepted connection requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'    => __( 'Accepted connection requests', 'buddyboss-community-social-network-groups-forums' ),
 				'position' => 35,
 			),
 			array(
 				'id'       => 'friendship_request',
-				'label'    => __( 'Pending connection requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'    => __( 'Pending connection requests', 'buddyboss-community-social-network-groups-forums' ),
 				'position' => 45,
 			),
 		);

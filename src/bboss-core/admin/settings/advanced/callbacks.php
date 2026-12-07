@@ -44,8 +44,8 @@ function bboss_advanced_sanitize_activity_load_type( $value ) {
 		bboss_parse_args(
 			apply_filters( 'bb_performance_activity_autoload', array() ),
 			array(
-				'infinite'  => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'load_more' => __( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'infinite'  => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums' ),
+				'load_more' => __( 'Load More', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		)
 	);
@@ -71,8 +71,8 @@ function bboss_advanced_sanitize_directory_load_type( $value ) {
 			/** This filter is documented in bboss-core/admin/settings/advanced/settings-general.php */
 			apply_filters( 'bb_performance_directory_autoload', array() ),
 			array(
-				'pagination' => __( 'Pagination', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'infinite'   => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'pagination' => __( 'Pagination', 'buddyboss-community-social-network-groups-forums' ),
+				'infinite'   => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		)
 	);

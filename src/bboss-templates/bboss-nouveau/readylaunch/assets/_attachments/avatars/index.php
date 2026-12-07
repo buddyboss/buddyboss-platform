@@ -32,7 +32,7 @@ $avatar_icon_class = 'bb-icons-rl-x';
 if ( bboss_is_group() ) {
 	$group_id     = bboss_get_current_group_id();
 	$avatar_id    = $group_id;
-	$avatar_label = __( 'Group', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$avatar_label = __( 'Group', 'buddyboss-community-social-network-groups-forums' );
 	if ( bboss_get_group_has_avatar( $group_id ) ) {
 		$has_avatar = true;
 		$avatar_url = bboss_core_fetch_avatar(
@@ -41,7 +41,7 @@ if ( bboss_is_group() ) {
 				'object'     => 'group',
 				'type'       => 'full',
 				'avatar_dir' => 'group-avatars',
-				'alt'        => __( 'Group Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'alt'        => __( 'Group Profile Photo', 'buddyboss-community-social-network-groups-forums' ),
 				'html'       => false,
 			)
 		);
@@ -51,7 +51,7 @@ if ( bboss_is_group() ) {
 } elseif ( bboss_is_user() ) {
 	$user_id           = bboss_displayed_user_id();
 	$avatar_id         = $user_id;
-	$avatar_label      = __( 'Profile', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$avatar_label      = __( 'Profile', 'buddyboss-community-social-network-groups-forums' );
 	$has_avatar        = bboss_get_user_has_avatar( $user_id );
 	$avatar_url        = bboss_core_fetch_avatar(
 		array(
@@ -72,25 +72,25 @@ $container_class .= $has_avatar ? ' bb-rl-avatar-container--has-avatar' : ' bb-r
 	<h3>
 		<?php
 		if ( bboss_is_group() ) {
-			esc_html_e( 'Group photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+			esc_html_e( 'Group photo', 'buddyboss-community-social-network-groups-forums' );
 		} else {
-			esc_html_e( 'Profile photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+			esc_html_e( 'Profile photo', 'buddyboss-community-social-network-groups-forums' );
 		}
 		?>
 	</h3>
 </div>
 <div class="bb-rl-image-caption">
-	<?php esc_html_e( 'For best results, upload an image that is 300px by 300px or larger.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+	<?php esc_html_e( 'For best results, upload an image that is 300px by 300px or larger.', 'buddyboss-community-social-network-groups-forums' ); ?>
 </div>
 <div class="<?php echo esc_attr( $container_class ); ?>">
 	<div class="bb-rl-avatar-photo">
-		<a class="bb-rl-remove-avatar-button <?php echo bboss_is_group() ? '' : 'bb-rl-edit-avatar'; ?>" href="#" data-balloon-pos="up" data-balloon="<?php echo bboss_is_group() ? esc_attr__( 'Delete Group Photo', 'buddyboss-community-social-network-groups-forums-messaging' ) : esc_attr__( 'Delete Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+		<a class="bb-rl-remove-avatar-button <?php echo bboss_is_group() ? '' : 'bb-rl-edit-avatar'; ?>" href="#" data-balloon-pos="up" data-balloon="<?php echo bboss_is_group() ? esc_attr__( 'Delete Group Photo', 'buddyboss-community-social-network-groups-forums' ) : esc_attr__( 'Delete Profile Photo', 'buddyboss-community-social-network-groups-forums' ); ?>">
 			<i class="<?php echo esc_attr( $avatar_icon_class ); ?>"></i>
 		</a>
 		<img src="<?php echo esc_url( $avatar_url ); ?>" class="<?php echo bboss_is_group() ? 'group' : 'user'; ?>-<?php echo esc_attr( $avatar_id ); ?>-avatar" alt="
 			<?php
 				/* translators: %s: Avatar type (Group or Profile) */
-				echo esc_attr( sprintf( __( '%s avatar', 'buddyboss-community-social-network-groups-forums-messaging' ), $avatar_label ) );
+				echo esc_attr( sprintf( __( '%s avatar', 'buddyboss-community-social-network-groups-forums' ), $avatar_label ) );
 			?>
 		" />
 	</div>
@@ -111,14 +111,14 @@ $container_class .= $has_avatar ? ' bb-rl-avatar-container--has-avatar' : ' bb-r
 
 <script id="tmpl-bp-avatar-delete" type="text/html">
 	<# if ( 'user' === data.object && 'custom' === data.item_id ) { #>
-		<p><?php esc_html_e( "If you'd like to delete default custom profile photo, use the delete profile photo button.", 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
-		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></button>
+		<p><?php esc_html_e( "If you'd like to delete default custom profile photo, use the delete profile photo button.", 'buddyboss-community-social-network-groups-forums' ); ?></p>
+		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete Profile Photo', 'buddyboss-community-social-network-groups-forums' ); ?></button>
 	<# } else if ( 'user' === data.object && 'custom' !== data.item_id ) { #>
-		<p><?php esc_html_e( "If you'd like to delete your current profile photo, use the delete profile photo button.", 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
-		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete My Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></button>
+		<p><?php esc_html_e( "If you'd like to delete your current profile photo, use the delete profile photo button.", 'buddyboss-community-social-network-groups-forums' ); ?></p>
+		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete My Profile Photo', 'buddyboss-community-social-network-groups-forums' ); ?></button>
 	<# } else if ( 'group' === data.object ) { #>
 		<?php bboss_nouveau_user_feedback( 'group-avatar-delete-info' ); ?>
-		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete Group Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></button>
+		<button type="button" class="button edit bb-rl-delete-avatar" id="bp-delete-avatar"><?php esc_html_e( 'Delete Group Profile Photo', 'buddyboss-community-social-network-groups-forums' ); ?></button>
 	<# } else { #>
 		<?php
 			/**

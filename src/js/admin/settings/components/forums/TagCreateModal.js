@@ -88,7 +88,7 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 	 */
 	var handleSave = function () {
 		if ( ! name.trim() ) {
-			setError( __( 'Tag name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Tag name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -120,14 +120,14 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 					onSaved( response.data );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to save tag.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to save tag.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -154,8 +154,8 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 	};
 
 	var modalTitle = (editTag || isLoading)
-		? __( 'Edit Tag', 'buddyboss-community-social-network-groups-forums-messaging' )
-		: __( 'Add New Tag', 'buddyboss-community-social-network-groups-forums-messaging' );
+		? __( 'Edit Tag', 'buddyboss-community-social-network-groups-forums' )
+		: __( 'Add New Tag', 'buddyboss-community-social-network-groups-forums' );
 
 	return (
 		<Modal
@@ -176,26 +176,26 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 						) }
 
 						<TextControl
-							label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 							value={ name }
 							onChange={ setName }
-							help={ __( 'This name is how it appears on your site.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							help={ __( 'This name is how it appears on your site.', 'buddyboss-community-social-network-groups-forums' ) }
 							__nextHasNoMarginBottom
 						/>
 
 						<TextControl
-							label={ __( 'Slug', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							label={ __( 'Slug', 'buddyboss-community-social-network-groups-forums' ) }
 							value={ slug }
 							onChange={ setSlug }
-							help={ __( 'The "slug" is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							help={ __( 'The "slug" is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens.', 'buddyboss-community-social-network-groups-forums' ) }
 							__nextHasNoMarginBottom
 						/>
 
 						<TextareaControl
-							label={ __( 'Description (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							label={ __( 'Description (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 							value={ description }
 							onChange={ setDescription }
-							placeholder={ __( 'Enter description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							placeholder={ __( 'Enter description', 'buddyboss-community-social-network-groups-forums' ) }
 							__nextHasNoMarginBottom
 						/>
 					</div>
@@ -206,7 +206,7 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 							onClick={ handleClose }
 							disabled={ isSaving }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
@@ -214,7 +214,7 @@ export function TagCreateModal( { isOpen, onClose, onSaved, editTag, isLoading }
 							isBusy={ isSaving }
 							disabled={ isSaving || ! name.trim() }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</>

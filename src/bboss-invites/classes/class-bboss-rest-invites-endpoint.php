@@ -65,7 +65,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			array(
 				'args'        => array(
 					'id' => array(
-						'description' => __( 'A unique numeric ID for the member invitation.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the member invitation.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'required'    => true,
 					),
@@ -165,7 +165,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 	public function get_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to view invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to view invites.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -177,7 +177,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			if ( function_exists( 'bboss_allow_user_to_send_invites' ) && false === bboss_allow_user_to_send_invites() ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you don\'t have permission to view invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you don\'t have permission to view invites.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -221,7 +221,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 		if ( empty( $fields ) ) {
 			return new WP_Error(
 				'bp_rest_required_fields',
-				__( 'Sorry, you need to set the fields parameter.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you need to set the fields parameter.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -454,28 +454,28 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 		$failed_invite = wp_list_pluck( array_filter( $failed_invite ), 'email' );
 
 		if ( ! empty( $invite_exists_array ) ) {
-			$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already members:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', $invite_exists_array ) );
+			$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already members:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', $invite_exists_array ) );
 		}
 
 		if ( ! empty( $invite_duplicate_array ) ) {
 			if ( ! empty( $invite_exists_array ) ) {
 				$merged_emails    = array_unique( array_merge( $invite_exists_array, $invite_duplicate_array ) );
-				$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already invited or already members:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', $merged_emails ) );
+				$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already invited or already members:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', $merged_emails ) );
 			} else {
-				$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already invited:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', $invite_duplicate_array ) );
+				$retval['exists'] = trim( __( 'Invitations did not send to the following email addresses, because they are already invited:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', $invite_duplicate_array ) );
 			}
 		}
 
 		if ( ! empty( $failed_invite ) ) {
-			$retval['failed'] = trim( __( 'Invitations did not send because these email addresses are invalid:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', array_filter( $failed_invite ) ) );
+			$retval['failed'] = trim( __( 'Invitations did not send because these email addresses are invalid:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', array_filter( $failed_invite ) ) );
 		}
 
 		if ( ! empty( $invite_restricted_array ) ) {
 			if ( ! empty( $failed_invite ) ) {
 				$merged_emails    = array_unique( array_merge( array_filter( $failed_invite ), $invite_restricted_array ) );
-				$retval['failed'] = trim( __( 'Invitations did not send to the following email addresses, because they are invalid email addresses or the address or domain has been blacklisted:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', $merged_emails ) );
+				$retval['failed'] = trim( __( 'Invitations did not send to the following email addresses, because they are invalid email addresses or the address or domain has been blacklisted:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', $merged_emails ) );
 			} else {
-				$retval['failed'] = trim( __( 'Invitations did not send to the following email addresses, because the address or domain has been blacklisted:', 'buddyboss-community-social-network-groups-forums-messaging' ) . ' ' . implode( ', ', $invite_restricted_array ) );
+				$retval['failed'] = trim( __( 'Invitations did not send to the following email addresses, because the address or domain has been blacklisted:', 'buddyboss-community-social-network-groups-forums' ) . ' ' . implode( ', ', $invite_restricted_array ) );
 			}
 		}
 
@@ -523,7 +523,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to create invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to create invites.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -535,7 +535,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			if ( function_exists( 'bboss_allow_user_to_send_invites' ) && false === bboss_allow_user_to_send_invites() ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you don\'t have permission to create invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you don\'t have permission to create invites.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -617,7 +617,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 	public function delete_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to revoke invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to revoke invite.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -630,7 +630,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			if ( function_exists( 'bboss_allow_user_to_send_invites' ) && false === bboss_allow_user_to_send_invites() ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you don\'t have permission to revoke invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you don\'t have permission to revoke invite.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -638,7 +638,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			} elseif ( empty( $invite->ID ) ) {
 				$retval = new WP_Error(
 					'bp_rest_invite_invalid_id',
-					__( 'Invalid invite ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid invite ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -646,7 +646,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			} elseif ( ! isset( $invite->post_type ) || 'bp-invite' !== $invite->post_type ) {
 				$retval = new WP_Error(
 					'bp_rest_invite_invalid_id',
-					__( 'Invalid invite ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid invite ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -659,7 +659,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 				// Only the inviter (or a moderator) may revoke an invite. Older Platform has no helper, so check the same rule here.
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you don\'t have permission to revoke invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you don\'t have permission to revoke invite.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 403,
 					)
@@ -752,7 +752,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 	public function get_invite_profile_type_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to view invites profile type.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to view invites profile type.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -764,7 +764,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			if ( function_exists( 'bboss_allow_user_to_send_invites' ) && false === bboss_allow_user_to_send_invites() ) {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you don\'t have permission to view invites profile type.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you don\'t have permission to view invites profile type.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -810,9 +810,9 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			&& bboss_allow_custom_registration()
 			&& '' !== bboss_custom_register_page_url()
 		) {
-			$data['status'] = ( '1' === get_post_meta( $item->ID, '_bp_invitee_status', true ) ) ? __( 'Registered', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Invited', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$data['status'] = ( '1' === get_post_meta( $item->ID, '_bp_invitee_status', true ) ) ? __( 'Registered', 'buddyboss-community-social-network-groups-forums' ) : __( 'Invited', 'buddyboss-community-social-network-groups-forums' );
 		} else {
-			$data['status']        = ( '1' === get_post_meta( $item->ID, '_bp_invitee_status', true ) ) ? __( 'Registered', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Revoke Invite', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$data['status']        = ( '1' === get_post_meta( $item->ID, '_bp_invitee_status', true ) ) ? __( 'Registered', 'buddyboss-community-social-network-groups-forums' ) : __( 'Revoke Invite', 'buddyboss-community-social-network-groups-forums' );
 			$data['revoke-invite'] = ( '1' === get_post_meta( $item->ID, '_bp_invitee_status', true ) ) ? false : true;
 		}
 
@@ -848,20 +848,20 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 		if ( WP_REST_Server::CREATABLE === $method ) {
 			$args = array(
 				'fields' => array(
-					'description' => __( 'Fields array with name and email_id to create an invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Fields array with name and email_id to create an invites.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'array',
 					'items'       => array( 'type' => 'object' ),
 					'required'    => true,
 					'properties'  => array(
 						'name'     => array(
-							'description'       => __( 'Recipient Name for the invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description'       => __( 'Recipient Name for the invite.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'              => 'string',
 							'required'          => true,
 							'sanitize_callback' => 'sanitize_text_field',
 							'validate_callback' => 'rest_validate_request_arg',
 						),
 						'email_id' => array(
-							'description'       => __( 'Recipient Email for the invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description'       => __( 'Recipient Email for the invite.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'              => 'string',
 							'required'          => true,
 							'sanitize_callback' => 'sanitize_text_field',
@@ -872,9 +872,9 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			);
 
 			if ( true === bboss_check_member_send_invites_tab_member_type_allowed() ) {
-				$args['fields']['description']                = __( 'Fields array with name, email_id and profile_type to create an invites.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$args['fields']['description']                = __( 'Fields array with name, email_id and profile_type to create an invites.', 'buddyboss-community-social-network-groups-forums' );
 				$args['fields']['properties']['profile_type'] = array(
-					'description'       => __( 'Profile Type for the invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Profile Type for the invite.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'required'          => true,
 					'sanitize_callback' => 'sanitize_text_field',
@@ -884,7 +884,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 
 			if ( true === bboss_disable_invite_member_email_subject() ) {
 				$args['email_subject'] = array(
-					'description'       => __( 'Subject for invite a member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Subject for invite a member.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'default'           => stripslashes( wp_strip_all_tags( bboss_get_member_invitation_subject() ) ),
 					'validate_callback' => 'rest_validate_request_arg',
@@ -893,7 +893,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 
 			if ( true === bboss_disable_invite_member_email_content() ) {
 				$args['email_content'] = array(
-					'description'       => __( 'Content for invite a member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Content for invite a member.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'              => 'string',
 					'default'           => bboss_get_member_invites_wildcard_replace( bboss_get_member_invitation_message() ),
 					'validate_callback' => 'rest_validate_request_arg',
@@ -925,47 +925,47 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 			'type'       => 'object',
 			'properties' => array(
 				'id'             => array(
-					'description' => __( 'Unique identifier for the invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Unique identifier for the invite.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'readonly'    => true,
 				),
 				'name'           => array(
-					'description' => __( 'Member\'s name.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s name.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'readonly'    => true,
 				),
 				'email'          => array(
-					'description' => __( 'Member\'s email address', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Member\'s email address', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'readonly'    => true,
 				),
 				'date'           => array(
-					'description' => __( 'The date the object was published, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The date the object was published, in the site\'s timezone.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'format'      => 'date-time',
 					'context'     => array( 'embed', 'view', 'edit' ),
 				),
 				'date_gmt'       => array(
-					'description' => __( 'The date the object was published, as GMT.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The date the object was published, as GMT.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'format'      => 'date-time',
 					'context'     => array( 'embed', 'view', 'edit' ),
 				),
 				'status'         => array(
-					'description' => __( 'Status to perform on it.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Status to perform on it.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'context'     => array( 'embed', 'view', 'edit' ),
 				),
 				'invitee-status' => array(
-					'description' => __( 'Whether invitee is registered or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Whether invitee is registered or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'boolean',
 					'context'     => array( 'embed', 'view', 'edit' ),
 				),
 				'revoke-invite'  => array(
-					'description' => __( 'Whether revoke invite or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Whether revoke invite or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'boolean',
 					'context'     => array( 'embed', 'view', 'edit' ),
 				),
@@ -993,7 +993,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 		unset( $params['search'] );
 
 		$params['order'] = array(
-			'description'       => __( 'Designates ascending or descending order of invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Designates ascending or descending order of invites.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'desc',
 			'type'              => 'string',
 			'enum'              => array( 'asc', 'desc' ),
@@ -1002,7 +1002,7 @@ class BBoss_REST_Invites_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['orderby'] = array(
-			'description'       => __( 'Sort retrieved invites by parameter.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Sort retrieved invites by parameter.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'array',
 			'items'             => array(
 				'type' => 'string',

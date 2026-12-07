@@ -27,8 +27,8 @@ defined( 'ABSPATH' ) || exit;
 bboss_register_feature(
 	'appearance',
 	array(
-		'label'              => __( 'Appearance', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'description'        => __( 'Configure ReadyLaunch layout, community pages, and site SEO settings to control your site\'s appearance and visibility.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'label'              => __( 'Appearance', 'buddyboss-community-social-network-groups-forums' ),
+		'description'        => __( 'Configure ReadyLaunch layout, community pages, and site SEO settings to control your site\'s appearance and visibility.', 'buddyboss-community-social-network-groups-forums' ),
 		'icon'               => array(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-palette',

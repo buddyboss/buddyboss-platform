@@ -30,7 +30,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'title',
 		array(
-			'label'             => __( 'Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Title', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'text',
 			'tab'               => 'details',
 			'order'             => 10,
@@ -50,7 +50,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'slug',
 		array(
-			'label'             => __( 'Permalink', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Permalink', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'permalink',
 			'tab'               => 'details',
 			'order'             => 15,
@@ -88,7 +88,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'description',
 		array(
-			'label'             => __( 'Description', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Description', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'richtext',
 			'tab'               => 'details',
 			'order'             => 20,
@@ -108,10 +108,10 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'forum_id',
 		array(
-			'label'             => __( 'Forum', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Forum', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'async_select',
 			'async_action'      => 'bb_admin_forum_autocomplete',
-			'placeholder'       => __( 'Select Forum', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'placeholder'       => __( 'Select Forum', 'buddyboss-community-social-network-groups-forums' ),
 			'tab'               => 'details',
 			'order'             => 30,
 			'save_phase'        => 'after',
@@ -132,7 +132,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'type',
 		array(
-			'label'             => __( 'Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Type', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 40,
@@ -152,15 +152,15 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'normal',
-						'label' => __( 'Normal', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Normal', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'sticky',
-						'label' => __( 'Sticky', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Sticky', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'super_sticky',
-						'label' => __( 'Super Sticky (To front)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Super Sticky (To front)', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -175,7 +175,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'topic_status',
 		array(
-			'label'             => __( 'Status', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Status', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 50,
@@ -209,7 +209,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'visibility',
 		array(
-			'label'             => __( 'Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Visibility', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 55,
@@ -231,15 +231,15 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'publish',
-						'label' => __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Public', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'private',
-						'label' => __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Private', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'password',
-						'label' => __( 'Password Protected', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Password Protected', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -263,7 +263,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'post_password',
 		array(
-			'label'             => __( 'Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Password', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'text',
 			'tab'               => 'details',
 			'order'             => 56,
@@ -294,7 +294,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'publish_mode',
 		array(
-			'label'             => __( 'Publish', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Publish', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 57,
@@ -311,11 +311,11 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'immediately',
-						'label' => __( 'Immediately', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Immediately', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'schedule',
-						'label' => __( 'Schedule', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Schedule', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -330,7 +330,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'schedule_date',
 		array(
-			'label'             => __( 'Date', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Date', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'date',
 			'tab'               => 'details',
 			'order'             => 58,
@@ -357,7 +357,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'schedule_time',
 		array(
-			'label'             => __( 'Time', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Time', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'time',
 			'tab'               => 'details',
 			'order'             => 59,
@@ -388,7 +388,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'author_id',
 		array(
-			'label'             => __( 'Author ID', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Author ID', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'number',
 			'tab'               => 'details',
 			'order'             => 60,
@@ -444,7 +444,7 @@ function bboss_discussions_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'author_ip',
 		array(
-			'label'      => __( 'Author IP', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'      => __( 'Author IP', 'buddyboss-community-social-network-groups-forums' ),
 			'type'       => 'text',
 			'tab'        => 'details',
 			'order'      => 65,

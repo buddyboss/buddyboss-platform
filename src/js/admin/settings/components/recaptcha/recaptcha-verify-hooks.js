@@ -231,7 +231,7 @@ wp.hooks.addFilter(
 			return createElement(
 				'div',
 				{ className: 'bb-admin-verify-modal__status' },
-				createElement( 'p', null, __( 'Verifying reCAPTCHA token…', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+				createElement( 'p', null, __( 'Verifying reCAPTCHA token…', 'buddyboss-community-social-network-groups-forums' ) )
 			);
 		}
 
@@ -246,7 +246,7 @@ wp.hooks.addFilter(
 			return createElement(
 				'div',
 				{ className: 'bb-admin-verify-modal__status' },
-				createElement( 'p', null, __( 'reCAPTCHA token is ready, click Submit to verify.', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+				createElement( 'p', null, __( 'reCAPTCHA token is ready, click Submit to verify.', 'buddyboss-community-social-network-groups-forums' ) )
 			);
 		}
 

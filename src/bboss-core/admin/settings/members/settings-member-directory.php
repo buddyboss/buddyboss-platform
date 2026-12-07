@@ -26,7 +26,7 @@ function bboss_members_register_member_directory_panel_fields() {
 		'member_directory',
 		'member_directory',
 		array(
-			'title'       => __( 'Member Directory', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Member Directory', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 10,
 		)
@@ -39,22 +39,22 @@ function bboss_members_register_member_directory_panel_fields() {
 		'member_directory',
 		array(
 			'name'              => 'bp-profile-layout-format',
-			'label'             => __( 'Enabled View(s)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Enabled View(s)', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
-			'description'       => __( 'Display member directories in grid view, list view, or allow toggling between both views.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Display member directories in grid view, list view, or allow toggling between both views.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_get_option( 'bp-profile-layout-format', 'list_grid' ),
 			'sanitize_callback' => 'bboss_members_sanitize_layout_format',
 			'options'           => array(
 				array(
-					'label' => __( 'Grid and List', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Grid and List', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'list_grid',
 				),
 				array(
-					'label' => __( 'Grid', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Grid', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'grid',
 				),
 				array(
-					'label' => __( 'List', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'List', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'list',
 				),
 			),
@@ -69,18 +69,18 @@ function bboss_members_register_member_directory_panel_fields() {
 		'member_directory',
 		array(
 			'name'              => 'bp-profile-layout-default-format',
-			'label'             => __( 'Default View', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Default View', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'radio',
 			'description'       => '',
 			'default'           => bboss_profile_layout_default_format( 'grid' ),
 			'sanitize_callback' => 'bboss_members_sanitize_default_format',
 			'options'           => array(
 				array(
-					'label' => __( 'Grid', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Grid', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'grid',
 				),
 				array(
-					'label' => __( 'List', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'List', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'list',
 				),
 			),
@@ -104,26 +104,26 @@ function bboss_members_register_member_directory_panel_fields() {
 		'member_directory',
 		array(
 			'name'              => 'bb-member-profile-primary-action',
-			'label'             => __( 'Primary Action', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Primary Action', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
-			'description'       => __( 'Select which profile action to show as a primary button. The remaining enabled profile actions will be shown as secondary buttons underneath.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Select which profile action to show as a primary button. The remaining enabled profile actions will be shown as secondary buttons underneath.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => function_exists( 'bboss_get_member_directory_primary_action' ) ? bboss_get_member_directory_primary_action() : '',
 			'sanitize_callback' => 'sanitize_key',
 			'options'           => array(
 				array(
-					'label' => __( 'None', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'None', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => '',
 				),
 				array(
-					'label' => __( 'Follow', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Follow', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'follow',
 				),
 				array(
-					'label' => __( 'Connect', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Connect', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'connect',
 				),
 				array(
-					'label' => __( 'Send Message', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Send Message', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'message',
 				),
 			),

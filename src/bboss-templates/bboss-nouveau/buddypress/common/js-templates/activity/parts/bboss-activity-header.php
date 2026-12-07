@@ -16,18 +16,18 @@ defined( 'ABSPATH' ) || exit;
 	<h3>
 		<span class="activity-header-data">
 			<# if ( data.privacy_modal === 'profile' ) {  #>
-				<?php esc_html_e( 'Who can see your post?', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+				<?php esc_html_e( 'Who can see your post?', 'buddyboss-community-social-network-groups-forums' ); ?>
 			<# } else if ( data.privacy_modal === 'group' ) { #>
-				<?php esc_html_e( 'Select a group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+				<?php esc_html_e( 'Select a group', 'buddyboss-community-social-network-groups-forums' ); ?>
 			<# } else { #>
 				<# if ( data.edit_activity === true ) {  #>
 					<# if ( data.activity_action_type === 'scheduled' ) {  #>
-						<?php esc_html_e( 'Edit Scheduled Post', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+						<?php esc_html_e( 'Edit Scheduled Post', 'buddyboss-community-social-network-groups-forums' ); ?>
 					<# } else { #>
-						<?php esc_html_e( 'Edit post', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+						<?php esc_html_e( 'Edit post', 'buddyboss-community-social-network-groups-forums' ); ?>
 					<# } #>
 				<# } else { #>
-					<?php esc_html_e( 'Create a post', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>
+					<?php esc_html_e( 'Create a post', 'buddyboss-community-social-network-groups-forums' ); ?>
 				<# } #>
 			<# } #>
 		</span>

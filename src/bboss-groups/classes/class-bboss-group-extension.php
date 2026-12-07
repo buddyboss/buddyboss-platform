@@ -521,7 +521,7 @@ class BBoss_Group_Extension {
 				'position' => 81,
 			),
 			'edit'   => array(
-				'submit_text' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'submit_text' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'admin'  => array(
 				'metabox_context'  => 'normal',
@@ -883,7 +883,7 @@ class BBoss_Group_Extension {
 		if ( ! $user_can_visit && is_user_logged_in() ) {
 			$current_group = bboss_groups_get_group( $this->group_id );
 
-			$no_access_args['message']  = __( 'You do not have access to this content.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$no_access_args['message']  = __( 'You do not have access to this content.', 'buddyboss-community-social-network-groups-forums' );
 			$no_access_args['root']     = bboss_get_group_permalink( $current_group ) . 'home/';
 			$no_access_args['redirect'] = false;
 		}

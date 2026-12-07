@@ -108,7 +108,7 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 			return;
 		}
 		if ( ! status && ! emailType ) {
-			setError( __( 'Please select at least one change to apply.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Please select at least one change to apply.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -131,14 +131,14 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 					onSaved( response.data );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to update.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to update.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -158,15 +158,15 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 	}
 
 	var statusOptions = [
-		{ label: __( 'No Change', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '' },
-		{ label: __( 'Published', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'publish' },
-		{ label: __( 'Draft', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'draft' },
-		{ label: __( 'Pending Review', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'pending' },
+		{ label: __( 'No Change', 'buddyboss-community-social-network-groups-forums' ), value: '' },
+		{ label: __( 'Published', 'buddyboss-community-social-network-groups-forums' ), value: 'publish' },
+		{ label: __( 'Draft', 'buddyboss-community-social-network-groups-forums' ), value: 'draft' },
+		{ label: __( 'Pending Review', 'buddyboss-community-social-network-groups-forums' ), value: 'pending' },
 	];
 
 	return (
 		<Modal
-			title={ __( 'Bulk Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Bulk Edit', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ handleClose }
 			className="bb-admin-settings-modal bb-email-template-modal bb-email-template-modal--bulk-edit"
 			shouldCloseOnClickOutside={ false }
@@ -204,7 +204,7 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 				{ ! situations && (
 					<div className="bb-email-template-modal__field bb-email-template-modal__situation">
 						<label className="bb-email-template-modal__field-label">
-							{ __( 'Situation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Situation', 'buddyboss-community-social-network-groups-forums' ) }
 						</label>
 						<div className="bb-email-template-modal__loading">
 							<Spinner />
@@ -214,7 +214,7 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 				{ situationTabs.length > 0 && (
 					<div className="bb-email-template-modal__field bb-email-template-modal__situation">
 						<label className="bb-email-template-modal__field-label">
-							{ __( 'Situation', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Situation', 'buddyboss-community-social-network-groups-forums' ) }
 						</label>
 						<TabPanel
 							className="bb-email-template-modal__situation-tabs"
@@ -243,7 +243,7 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 							} }
 						</TabPanel>
 						<p className="bb-email-template-modal__field-help">
-							{ __( 'Choose when this email will be sent.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Choose when this email will be sent.', 'buddyboss-community-social-network-groups-forums' ) }
 						</p>
 					</div>
 				) }
@@ -251,7 +251,7 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 				{/* Status */}
 				<div className="bb-email-template-modal__field bb-email-template-modal__publish-fields">
 					<SelectControl
-						label={ __( 'Status', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Status', 'buddyboss-community-social-network-groups-forums' ) }
 						value={ status }
 						options={ statusOptions }
 						onChange={ setStatus }
@@ -262,10 +262,10 @@ export function EmailTemplateBulkEditModal( { isOpen, selectedItems, onClose, on
 
 			<div className="bb-admin-settings-modal__footer bb-email-template-modal__footer">
 				<Button variant="secondary" onClick={ handleClose } disabled={ isSaving }>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button variant="primary" onClick={ handleSave } isBusy={ isSaving } disabled={ isSaving || 0 === localItems.length }>
-					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ isSaving ? __( 'Saving...', 'buddyboss-community-social-network-groups-forums' ) : __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

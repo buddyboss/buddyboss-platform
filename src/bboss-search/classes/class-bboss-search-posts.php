@@ -246,7 +246,7 @@ if ( ! class_exists( 'BBoss_Search_Posts' ) ) :
 
 			$label = sprintf(
 			/* translators: %s: The post type */
-				__( '%s Meta', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( '%s Meta', 'buddyboss-community-social-network-groups-forums' ),
 				ucfirst( $this->pt_name )
 			);
 			$item    = 'post_field_' . $this->pt_name . '_meta';

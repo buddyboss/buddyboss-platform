@@ -24,9 +24,9 @@ import { __ } from '@wordpress/i18n';
  * @type {Array}
  */
 var conditionOptions = [
-	{ value: '', label: __( 'Select Condition', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-	{ value: 'always_allow', label: __( 'Always Allow', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-	{ value: 'never_allow', label: __( 'Never Allow', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+	{ value: '', label: __( 'Select Condition', 'buddyboss-community-social-network-groups-forums' ) },
+	{ value: 'always_allow', label: __( 'Always Allow', 'buddyboss-community-social-network-groups-forums' ) },
+	{ value: 'never_allow', label: __( 'Never Allow', 'buddyboss-community-social-network-groups-forums' ) },
 ];
 
 /**
@@ -163,7 +163,7 @@ export function EmailRestrictionsField( { field, value, onChange, disabled } ) {
 									onChange={ function( val ) {
 										updateRow( index, 'address', val );
 									} }
-									placeholder={ __( 'Email address', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									placeholder={ __( 'Email address', 'buddyboss-community-social-network-groups-forums' ) }
 									disabled={ disabled }
 									__nextHasNoMarginBottom
 								/>
@@ -186,7 +186,7 @@ export function EmailRestrictionsField( { field, value, onChange, disabled } ) {
 									removeRow( index );
 								} }
 								disabled={ disabled }
-								aria-label={ __( 'Remove Rule', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								aria-label={ __( 'Remove Rule', 'buddyboss-community-social-network-groups-forums' ) }
 							>
 								<i className="bb-icons-rl bb-icons-rl-x" />
 							</button>
@@ -201,7 +201,7 @@ export function EmailRestrictionsField( { field, value, onChange, disabled } ) {
 				disabled={ disabled }
 			>
 				<i className="bb-icons-rl-plus"></i>
-				{ __( 'Add Email', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				{ __( 'Add Email', 'buddyboss-community-social-network-groups-forums' ) }
 			</Button>
 		</div>
 	);

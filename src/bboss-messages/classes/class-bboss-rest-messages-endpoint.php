@@ -68,16 +68,16 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			array(
 				'args'   => array(
 					'term'     => array(
-						'description' => __( 'Text for search recipients.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Text for search recipients.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'string',
 						'required'    => true,
 					),
 					'group_id' => array(
-						'description' => __( 'Group id to search members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Group id to search members.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 					'exclude'  => array(
-						'description'       => __( 'Ensure result set excludes specific member IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description'       => __( 'Ensure result set excludes specific member IDs.', 'buddyboss-community-social-network-groups-forums' ),
 						'default'           => array(),
 						'type'              => 'array',
 						'items'             => array( 'type' => 'integer' ),
@@ -85,14 +85,14 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 						'validate_callback' => 'rest_validate_request_arg',
 					),
 					'page'     => array(
-						'description' => __( 'Current page of the collection.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Current page of the collection.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'default'     => 1,
 						'minimum'     => 1,
 						'required'    => false,
 					),
 					'per_page' => array(
-						'description' => __( 'Maximum number of items to be returned in result set.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Maximum number of items to be returned in result set.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'default'     => 10,
 						'minimum'     => 1,
@@ -115,16 +115,16 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			array(
 				'args'   => array(
 					'user_id'              => array(
-						'description' => __( 'Sender users ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Sender users ID.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 					'recipient_id'         => array(
-						'description' => __( 'Thread recipient ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Thread recipient ID.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 						'required'    => true,
 					),
 					'include_group_thread' => array(
-						'description' => __( 'Include group thread or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'Include group thread or not.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'boolean',
 						'required'    => false,
 						'default'     => false,
@@ -179,7 +179,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				array(
 					'args'   => array(
 						'id' => array(
-							'description' => __( 'ID of one of the message of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'ID of one of the message of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'integer',
 						),
 					),
@@ -312,7 +312,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function get_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -324,7 +324,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( ! $user instanceof WP_User ) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_id',
-					__( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -334,7 +334,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			} else {
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you cannot view the messages.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you cannot view the messages.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -417,7 +417,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function get_item_permissions_check( $request ) {
 		$error = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to see this thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to see this thread.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -431,7 +431,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( empty( $thread->thread_id ) ) {
 				$retval = new WP_Error(
 					'bp_rest_invalid_id',
-					__( 'Sorry, this thread does not exist.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, this thread does not exist.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -450,7 +450,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -499,7 +499,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( empty( $request['id'] ) && empty( $request['recipients'] ) ) {
 			return new WP_Error(
 				'bp_rest_empty_recipients',
-				__( 'Please, enter recipients user IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Please, enter recipients user IDs.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -525,7 +525,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		) {
 			return new WP_Error(
 				'bp_rest_messages_empty_message',
-				__( 'Sorry, Your message cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Your message cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -539,7 +539,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( ! $can_send_media ) {
 				return new WP_Error(
 					'bp_rest_bp_message_media',
-					__( 'You don\'t have access to send the media.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have access to send the media.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 400,
 					)
@@ -552,7 +552,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( ! $can_send_document ) {
 				return new WP_Error(
 					'bp_rest_bp_message_document',
-					__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 400,
 					)
@@ -565,7 +565,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( ! $can_send_video ) {
 				return new WP_Error(
 					'bp_rest_bp_message_video',
-					__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 400,
 					)
@@ -578,7 +578,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			if ( ! $can_send_gif ) {
 				return new WP_Error(
 					'bp_rest_bp_message_gif',
-					__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 400,
 					)
@@ -614,7 +614,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		) {
 			return new WP_Error(
 				'bp_rest_messages_empty_message',
-				__( 'Sorry, Your message cannot be empty.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, Your message cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 400,
 				)
@@ -661,7 +661,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! isset( $message->id ) || ! is_int( $message->id ) ) {
 			return new WP_Error(
 				'bp_rest_messages_create_failed',
-				__( 'There was a problem sending your message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'There was a problem sending your message.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -739,7 +739,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -748,7 +748,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you need to be logged in to create a message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you need to be logged in to create a message.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -761,7 +761,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				// Only site moderators may send a message as another member; keep the generic refusal.
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
 					)
@@ -781,7 +781,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					if ( function_exists( 'bboss_messages_is_disabled_group_thread' ) && bboss_messages_is_disabled_group_thread( $thread_id ) ) {
 						$retval = new WP_Error(
 							'bp_rest_authorization_required',
-							__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums' ),
 							array(
 								'status' => rest_authorization_required_code(),
 							)
@@ -832,7 +832,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( empty( $term ) ) {
 			return new WP_Error(
 				'bp_rest_term_required',
-				__( 'Sorry, term is required parameter.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, term is required parameter.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -937,7 +937,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function search_recipients_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to search recipients.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to search recipients.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1046,7 +1046,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function search_thread_items_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to search thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to search thread.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1099,7 +1099,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		$thread = $this->get_thread_object( $request['id'], $request );
 		$error  = new WP_Error(
 			'bp_rest_messages_update_failed',
-			__( 'There was an error trying to update the message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'There was an error trying to update the message.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => 500,
 			)
@@ -1224,7 +1224,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( empty( $message->id ) ) {
 			return new WP_Error(
 				'bp_rest_invalid_id',
-				__( 'Sorry, this message does not exist.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, this message does not exist.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -1234,11 +1234,11 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		$user_id = bboss_loggedin_user_id();
 		$result  = false;
 		$action  = 'star';
-		$info    = __( 'Sorry, you cannot add the message to your starred box.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$info    = __( 'Sorry, you cannot add the message to your starred box.', 'buddyboss-community-social-network-groups-forums' );
 
 		if ( bboss_messages_is_message_starred( $message->id, $user_id ) ) {
 			$action = 'unstar';
-			$info   = __( 'Sorry, you cannot remove the message from your starred box.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$info   = __( 'Sorry, you cannot remove the message from your starred box.', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		$result = bboss_messages_star_set_action(
@@ -1293,7 +1293,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function update_starred_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to star/unstar messages.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to star/unstar messages.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -1309,7 +1309,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				if ( function_exists( 'bboss_messages_is_disabled_group_thread' ) && bboss_messages_is_disabled_group_thread( $thread_id ) ) {
 					$retval = new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Group messages have been disabled by a site administrator.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => rest_authorization_required_code(),
 						)
@@ -1388,7 +1388,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! in_array( $user_id, $recipient_ids, true ) ) {
 			return new WP_Error(
 				'bp_rest_messages_delete_thread_failed',
-				__( 'There was a problem deleting your conversation.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'There was a problem deleting your conversation.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -1549,7 +1549,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to delete this thread messages.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you are not allowed to delete this thread messages.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -1668,14 +1668,14 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! empty( $group_id ) && ! empty( $message_from ) && 'group' === $message_from ) {
 
 			if ( empty( $group_name ) ) {
-				$group_name = '"' . __( 'Deleted Group', 'buddyboss-community-social-network-groups-forums-messaging' ) . '"';
+				$group_name = '"' . __( 'Deleted Group', 'buddyboss-community-social-network-groups-forums' ) . '"';
 				if ( $group_message_users && $group_message_type && 'individual' === $group_message_users && ( 'private' === $group_message_type || 'open' === $group_message_type ) ) {
 					/* translators: %s: group name. */
-					$group_text = sprintf( __( 'Sent from %s', 'buddyboss-community-social-network-groups-forums-messaging' ), $group_name );
+					$group_text = sprintf( __( 'Sent from %s', 'buddyboss-community-social-network-groups-forums' ), $group_name );
 				}
 			} else {
 				if ( $group_message_users && $group_message_type && 'individual' === $group_message_users && ( 'private' === $group_message_type || 'open' === $group_message_type ) ) {
-					$group_text = sprintf( '%1$s <a href="%2$s">%3$s</a>', __( 'Sent from', 'buddyboss-community-social-network-groups-forums-messaging' ), $group_link, $group_name );
+					$group_text = sprintf( '%1$s <a href="%2$s">%3$s</a>', __( 'Sent from', 'buddyboss-community-social-network-groups-forums' ), $group_link, $group_name );
 				}
 			}
 		}
@@ -1683,7 +1683,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( $message_left && 'yes' === $message_left ) {
 			$message->message = sprintf(
 			/* translators: %s: Group name */
-				__( 'Left "%s"', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Left "%s"', 'buddyboss-community-social-network-groups-forums' ),
 				ucwords( $group_name )
 			);
 			$group_member_action_type        = 'left';
@@ -1691,23 +1691,23 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		} elseif ( 'yes' === $message_joined ) {
 			$message->message = sprintf(
 			/* translators: %s: Group name */
-				__( 'Joined "%s"', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Joined "%s"', 'buddyboss-community-social-network-groups-forums' ),
 				ucwords( $group_name )
 			);
 			$group_member_action_type        = 'join';
 			$group_message_left_join_members = bboss_messages_get_meta( $message->id, 'group_message_group_joined_users' );
 		} elseif ( $message_deleted && 'yes' === $message_deleted ) {
-			$message->message = __( 'This message was deleted', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$message->message = __( 'This message was deleted', 'buddyboss-community-social-network-groups-forums' );
 		} elseif ( $message_unbanned && 'yes' === $message_unbanned ) {
 			$message->message = sprintf(
 			/* translators: %s: Group name */
-				__( 'Removed Ban "%s"', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Removed Ban "%s"', 'buddyboss-community-social-network-groups-forums' ),
 				ucwords( $group_name )
 			);
 		} elseif ( $message_banned && 'yes' === $message_banned ) {
 			$message->message = sprintf(
 			/* translators: %s: Group name */
-				__( 'Ban "%s"', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Ban "%s"', 'buddyboss-community-social-network-groups-forums' ),
 				ucwords( $group_name )
 			);
 		} elseif ( 'This message was deleted' === wp_strip_all_tags( $message->message ) ) {
@@ -1965,7 +1965,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				$group_link = '';
 			}
 
-			$group_name = ( empty( $group_name ) ) ? __( 'Deleted Group', 'buddyboss-community-social-network-groups-forums-messaging' ) : $group_name;
+			$group_name = ( empty( $group_name ) ) ? __( 'Deleted Group', 'buddyboss-community-social-network-groups-forums' ) : $group_name;
 		}
 
 		if (
@@ -2348,18 +2348,18 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	public function get_endpoint_args_for_item_schema( $method = WP_REST_Server::CREATABLE ) {
 		$key                       = 'get_item';
 		$args                      = WP_REST_Controller::get_endpoint_args_for_item_schema( $method );
-		$args['id']['description'] = __( 'ID of the Messages Thread.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$args['id']['description'] = __( 'ID of the Messages Thread.', 'buddyboss-community-social-network-groups-forums' );
 
 		if ( WP_REST_Server::CREATABLE === $method ) {
 			$key = 'create_item';
 
 			// Edit the Thread ID description and default properties.
-			$args['id']['description'] = __( 'ID of the Messages Thread. Required when replying to an existing Thread.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$args['id']['description'] = __( 'ID of the Messages Thread. Required when replying to an existing Thread.', 'buddyboss-community-social-network-groups-forums' );
 			$args['id']['default']     = 0;
 
 			// Add the sender_id argument.
 			$args['sender_id'] = array(
-				'description'       => __( 'The user ID of the Message sender.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'The user ID of the Message sender.', 'buddyboss-community-social-network-groups-forums' ),
 				'required'          => false,
 				'default'           => bboss_loggedin_user_id(),
 				'type'              => 'integer',
@@ -2370,25 +2370,25 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			// Edit subject's properties.
 			$args['subject']['type']        = 'string';
 			$args['subject']['default']     = false;
-			$args['subject']['description'] = __( 'Subject of the Message initializing the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$args['subject']['description'] = __( 'Subject of the Message initializing the Thread.', 'buddyboss-community-social-network-groups-forums' );
 
 			// Edit message's properties.
 			$args['message']['type']        = 'string';
 			$args['message']['required']    = false;
-			$args['message']['description'] = __( 'Content of the Message to add to the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$args['message']['description'] = __( 'Content of the Message to add to the Thread.', 'buddyboss-community-social-network-groups-forums' );
 
 			// Edit recipients properties.
 			$args['recipients']['required']          = false;
 			$args['recipients']['items']             = array( 'type' => 'integer' );
 			$args['recipients']['sanitize_callback'] = 'wp_parse_id_list';
 			$args['recipients']['validate_callback'] = 'rest_validate_request_arg';
-			$args['recipients']['description']       = __( 'The list of the recipients user IDs of the Message.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$args['recipients']['description']       = __( 'The list of the recipients user IDs of the Message.', 'buddyboss-community-social-network-groups-forums' );
 
 			// Remove unused properties for this transport method.
 			unset( $args['subject']['properties'], $args['message']['properties'] );
 
 			$args['send_at'] = array(
-				'description'       => __( 'Messages send date according UTC time and date.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Messages send date according UTC time and date.', 'buddyboss-community-social-network-groups-forums' ),
 				'required'          => false,
 				'type'              => 'string',
 				'format'            => 'date-time',
@@ -2404,14 +2404,14 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				WP_REST_Server::DELETABLE === $method
 			) {
 				$args['recipients_pagination'] = array(
-					'description' => __( 'Load recipients in a paginated manner.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Load recipients in a paginated manner.', 'buddyboss-community-social-network-groups-forums' ),
 					'required'    => false,
 					'default'     => false,
 					'type'        => 'boolean',
 				);
 
 				$args['recipients_page'] = array(
-					'description'       => __( 'Current page of the recipients.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Current page of the recipients.', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => false,
 					'default'           => 1,
 					'minimum'           => 1,
@@ -2425,7 +2425,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				$key = 'update_item';
 
 				$args['message_id'] = array(
-					'description'       => __( 'By default the latest message of the thread will be updated. Specify this message ID to edit another message of the thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'By default the latest message of the thread will be updated. Specify this message ID to edit another message of the thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => false,
 					'type'              => 'integer',
 					'sanitize_callback' => 'absint',
@@ -2437,7 +2437,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				$key = 'delete_item';
 
 				$args['user_id'] = array(
-					'description'       => __( 'The user ID to remove from the thread', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'The user ID to remove from the thread', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => true,
 					'type'              => 'integer',
 					'sanitize_callback' => 'absint',
@@ -2448,7 +2448,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 
 			if ( WP_REST_Server::READABLE === $method ) {
 				$args['is_hidden'] = array(
-					'description'       => __( 'List the archived threads.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'List the archived threads.', 'buddyboss-community-social-network-groups-forums' ),
 					'required'          => false,
 					'default'           => false,
 					'type'              => 'boolean',
@@ -2464,7 +2464,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			WP_REST_Server::DELETABLE === $method
 		) {
 			$args['before'] = array(
-				'description'       => __( 'Messages to get before a specific date.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Messages to get before a specific date.', 'buddyboss-community-social-network-groups-forums' ),
 				'required'          => false,
 				'type'              => 'string',
 				'format'            => 'date-time',
@@ -2497,24 +2497,24 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'id'                        => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 				),
 				'message_id'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The ID of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The ID of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'last_sender_id'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The ID of latest sender of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The ID of latest sender of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'subject'                   => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Title of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Title of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'object',
 					'arg_options' => array(
 						'sanitize_callback' => null,
@@ -2522,13 +2522,13 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					),
 					'properties'  => array(
 						'raw'      => array(
-							'description' => __( 'Title of the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Title of the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'edit' ),
 							'default'     => false,
 						),
 						'rendered' => array(
-							'description' => __( 'Title of the latest message of the Thread, transformed for display.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Title of the latest message of the Thread, transformed for display.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'view', 'edit' ),
 							'readonly'    => true,
@@ -2538,7 +2538,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'excerpt'                   => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Summary of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Summary of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'object',
 					'readonly'    => true,
 					'arg_options' => array(
@@ -2547,12 +2547,12 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					),
 					'properties'  => array(
 						'raw'      => array(
-							'description' => __( 'Summary for the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Summary for the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'edit' ),
 						),
 						'rendered' => array(
-							'description' => __( 'HTML summary for the latest message of the Thread, transformed for display.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'HTML summary for the latest message of the Thread, transformed for display.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'view', 'edit' ),
 						),
@@ -2560,7 +2560,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'message'                   => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Content of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Content of the latest message of the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'object',
 					'required'    => true,
 					'arg_options' => array(
@@ -2569,12 +2569,12 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					),
 					'properties'  => array(
 						'raw'      => array(
-							'description' => __( 'Content for the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'Content for the latest message of the Thread, as it exists in the database.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'edit' ),
 						),
 						'rendered' => array(
-							'description' => __( 'HTML content for the latest message of the Thread, transformed for display. Empty when the thread list is requested with include_messages=false.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'description' => __( 'HTML content for the latest message of the Thread, transformed for display. Empty when the thread list is requested with include_messages=false.', 'buddyboss-community-social-network-groups-forums' ),
 							'type'        => 'string',
 							'context'     => array( 'embed', 'view', 'edit' ),
 							'readonly'    => true,
@@ -2583,27 +2583,27 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'date'                      => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( "The date the latest message of the Thread, in the site's timezone.", 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( "The date the latest message of the Thread, in the site's timezone.", 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 					'format'      => 'date-time',
 				),
 				'start_date'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( "The date the first message of the Thread, in the site's timezone.", 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( "The date the first message of the Thread, in the site's timezone.", 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 					'format'      => 'date-time',
 				),
 				'unread_count'              => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Total count of unread messages into the Thread for the requested user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Total count of unread messages into the Thread for the requested user.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'sender_ids'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The list of user IDs for all messages in the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The list of user IDs for all messages in the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2612,33 +2612,33 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'current_user'              => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Current Logged in user\'s ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Current Logged in user\'s ID.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'can_send_message'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Current user can send message or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Current user can send message or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'boolean',
 				),
 				'avatar'                    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Avatar URLs for the author of the activity.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Avatar URLs for the author of the activity.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'object',
 					'readonly'    => true,
 					'properties'  => array(
 						'full'  => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
 							/* translators: 1: Full avatar width in pixels. 2: Full avatar height in pixels */
-							'description' => sprintf( __( 'Avatar URL with full image size (%1$d x %2$d pixels).', 'buddyboss-community-social-network-groups-forums-messaging' ), bboss_core_number_format( bboss_core_avatar_full_width() ), bboss_core_number_format( bboss_core_avatar_full_height() ) ),
+							'description' => sprintf( __( 'Avatar URL with full image size (%1$d x %2$d pixels).', 'buddyboss-community-social-network-groups-forums' ), bboss_core_number_format( bboss_core_avatar_full_width() ), bboss_core_number_format( bboss_core_avatar_full_height() ) ),
 							'type'        => 'string',
 							'format'      => 'uri',
 						),
 						'thumb' => array(
 							'context'     => array( 'embed', 'view', 'edit' ),
 							/* translators: 1: Thumb avatar width in pixels. 2: Thumb avatar height in pixels */
-							'description' => sprintf( __( 'Avatar URL with thumb image size (%1$d x %2$d pixels).', 'buddyboss-community-social-network-groups-forums-messaging' ), bboss_core_number_format( bboss_core_avatar_thumb_width() ), bboss_core_number_format( bboss_core_avatar_thumb_height() ) ),
+							'description' => sprintf( __( 'Avatar URL with thumb image size (%1$d x %2$d pixels).', 'buddyboss-community-social-network-groups-forums' ), bboss_core_number_format( bboss_core_avatar_thumb_width() ), bboss_core_number_format( bboss_core_avatar_thumb_height() ) ),
 							'type'        => 'string',
 							'format'      => 'uri',
 						),
@@ -2646,62 +2646,62 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'is_group'                  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Group ID if message sent from group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Group ID if message sent from group.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'is_group_thread'           => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether is a group thread or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Whether is a group thread or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'boolean',
 				),
 				'group_name'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Group name if thread created from group.  ', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Group name if thread created from group.  ', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'group_link'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The permalink to the Group on the site.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The permalink to the Group on the site.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'format'      => 'uri',
 					'readonly'    => true,
 				),
 				'group_message_users'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Thread for all group users or selected one.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Thread for all group users or selected one.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 				),
 				'group_message_type'        => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Thread type its from all or private one.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Thread type its from all or private one.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 				),
 				'group_message_from'        => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Message from group or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Message from group or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 				),
 				'recipients_count'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Recipient users count.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Recipient users count.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 				),
 				'recipients_per_page'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Number of recipient loading per page.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Number of recipient loading per page.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 				),
 				'recipients_total_pages'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Total number of pages for the recipients.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Total number of pages for the recipients.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 				),
 				'recipients'                => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'The list of recipient User Objects involved into the Thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'The list of recipient User Objects involved into the Thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'array',
 					'items'       => array(
 						'type' => 'object',
@@ -2709,26 +2709,26 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'message_per_page'          => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Number of message loading per page.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Number of message loading per page.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'messages_count'            => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Total message count into the thread.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Total message count into the thread.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'integer',
 				),
 				'next_messages_timestamp'   => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Last Message time stamp from response.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Last Message time stamp from response.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 					'format'      => 'date-time',
 				),
 				'messages'                  => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'List of message objects for the thread. Empty when the thread list is requested with include_messages=false.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'List of message objects for the thread. Empty when the thread list is requested with include_messages=false.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2737,7 +2737,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'loggedin_user_permissions' => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'List of user permission for loggedin user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'List of user permission for loggedin user.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2746,13 +2746,13 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				),
 				'is_hidden'                 => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether to check the thread archived or not for loggedin user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Whether to check the thread archived or not for loggedin user.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'boolean',
 				),
 				'starred_message_ids'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'List of starred message IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'List of starred message IDs.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'array',
 					'items'       => array(
@@ -2789,7 +2789,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		}
 
 		$params['box'] = array(
-			'description'       => __( 'Filter the result by box.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Filter the result by box.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'inbox',
 			'type'              => 'string',
 			'enum'              => $boxes,
@@ -2798,7 +2798,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['type'] = array(
-			'description'       => __( 'Filter the result by thread status.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Filter the result by thread status.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'all',
 			'type'              => 'string',
 			'enum'              => array( 'all', 'read', 'unread' ),
@@ -2807,7 +2807,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['user_id'] = array(
-			'description'       => __( 'Limit result to messages created by a specific user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Limit result to messages created by a specific user.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_loggedin_user_id(),
 			'type'              => 'integer',
 			'required'          => true,
@@ -2816,7 +2816,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['is_hidden'] = array(
-			'description'       => __( 'List the archived threads. By default, archived threads are excluded.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'List the archived threads. By default, archived threads are excluded.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => false,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',
@@ -2824,7 +2824,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['include_messages'] = array(
-			'description'       => __( 'Embed the messages of each thread. Set false for a lighter thread list without messages and the rendered last message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Embed the messages of each thread. Set false for a lighter thread list without messages and the rendered last message.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => true,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',
@@ -2958,23 +2958,23 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'id'         => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'A unique numeric ID for user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'A unique numeric ID for user.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'integer',
 				),
 				'userhandle' => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'User\'s nickname as handle.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'User\'s nickname as handle.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 				),
 				'text'       => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'Display Name for the user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Display Name for the user.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
 				'image'      => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'Avatar URL for the user.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Avatar URL for the user.', 'buddyboss-community-social-network-groups-forums' ),
 					'readonly'    => true,
 					'type'        => 'string',
 				),
@@ -3214,7 +3214,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		if ( ! empty( $current_recepient ) && $current_recepient->is_hidden ) {
 			return new WP_Error(
 				'bp_rest_archived_conversation',
-				__( 'You can\'t send messages in conversations you\'ve archived.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'You can\'t send messages in conversations you\'ve archived.', 'buddyboss-community-social-network-groups-forums' ),
 				array( 'status' => rest_authorization_required_code() )
 			);
 		}
@@ -3239,13 +3239,13 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				if ( 'admins' === $status ) {
 					return new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Only group organizers can send messages to this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Only group organizers can send messages to this group.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => rest_authorization_required_code() )
 					);
 				} elseif ( 'mods' === $status ) {
 					return new WP_Error(
 						'bp_rest_authorization_required',
-						__( 'Only group organizers and moderators can send messages to this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Only group organizers and moderators can send messages to this group.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => rest_authorization_required_code() )
 					);
 				}
@@ -3262,7 +3262,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				if ( ! $is_deleted ) {
 					return new WP_Error(
 						'bp_rest_deleted_unset',
-						__( 'Unable to send new messages at this time.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Unable to send new messages at this time.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => rest_authorization_required_code() )
 					);
 				}
@@ -3281,19 +3281,19 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				if ( bboss_moderation_is_user_suspended( $recipient_id ) ) {
 					return new WP_Error(
 						'bp_rest_user_suspended',
-						__( 'Unable to send new messages to this member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Unable to send new messages to this member.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => 400 )
 					);
 				} elseif ( function_exists( 'bboss_moderation_is_user_blocked_by' ) && bboss_moderation_is_user_blocked_by( $recipient_id ) ) {
 					return new WP_Error(
 						'bp_rest_user_suspended',
-						__( 'Unable to send new messages to this member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Unable to send new messages to this member.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => 400 )
 					);
 				} elseif ( bboss_moderation_is_user_blocked( $recipient_id ) ) {
 					return new WP_Error(
 						'bp_rest_user_blocked',
-						__( 'You can\'t send messages to members you have blocked.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'You can\'t send messages to members you have blocked.', 'buddyboss-community-social-network-groups-forums' ),
 						array( 'status' => 400 )
 					);
 				}
@@ -3313,7 +3313,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					) {
 						return new WP_Error(
 							'bp_rest_friendship_required',
-							__( 'You must be connected to this member to send them a message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							__( 'You must be connected to this member to send them a message.', 'buddyboss-community-social-network-groups-forums' ),
 							array( 'status' => rest_authorization_required_code() )
 						);
 					}

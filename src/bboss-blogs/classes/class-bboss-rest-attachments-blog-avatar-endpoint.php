@@ -59,7 +59,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 			array(
 				'args'   => array(
 					'id' => array(
-						'description' => __( 'A unique numeric ID for the blog.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the blog.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 				),
@@ -86,7 +86,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		if ( empty( $this->blog->admin_user_id ) ) {
 			return new WP_Error(
 				'bp_rest_blog_avatar_get_item_user_failed',
-				__( 'There was a problem confirming the blog\'s user admin is valid.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'There was a problem confirming the blog\'s user admin is valid.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -115,7 +115,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		if ( ! $avatar->full && ! $avatar->thumb ) {
 			return new WP_Error(
 				'bp_rest_attachments_blog_avatar_no_image',
-				__( 'Sorry, there was a problem fetching the blog avatar.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, there was a problem fetching the blog avatar.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -159,7 +159,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		if ( true === $retval && ! is_object( $this->blog ) ) {
 			$retval = new WP_Error(
 				'bp_rest_blog_invalid_id',
-				__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 404,
 				)
@@ -169,7 +169,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		if ( true === $retval && ! bboss()->avatar->show_avatars ) {
 			$retval = new WP_Error(
 				'bp_rest_attachments_blog_avatar_disabled',
-				__( 'Sorry, blog avatar is disabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, blog avatar is disabled.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -234,14 +234,14 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 			'properties' => array(
 				'full'  => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'Full size of the image file.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Full size of the image file.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'format'      => 'uri',
 					'readonly'    => true,
 				),
 				'thumb' => array(
 					'context'     => array( 'view', 'edit' ),
-					'description' => __( 'Thumb size of the image file.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description' => __( 'Thumb size of the image file.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
 					'format'      => 'uri',
 					'readonly'    => true,
@@ -272,7 +272,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		unset( $params['search'], $params['page'], $params['per_page'] );
 
 		$params['html'] = array(
-			'description'       => __( 'Whether to return an <img> HTML element, vs a raw URL to an avatar.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Whether to return an <img> HTML element, vs a raw URL to an avatar.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => false,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',
@@ -280,7 +280,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['alt'] = array(
-			'description'       => __( 'The alt attribute for the <img> element.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'The alt attribute for the <img> element.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => '',
 			'type'              => 'string',
 			'sanitize_callback' => 'sanitize_text_field',
@@ -288,7 +288,7 @@ class BBoss_REST_Attachments_Blog_Avatar_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['no_user_gravatar'] = array(
-			'description'       => __( 'Whether to disable the default Gravatar Admin user fallback.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Whether to disable the default Gravatar Admin user fallback.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => false,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',

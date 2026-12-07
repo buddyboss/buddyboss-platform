@@ -77,9 +77,9 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 						}
 						?>
 						<div class="bs-group-cover only-grid-view <?php echo esc_attr( $has_default_cover . ' cover-' . $group_cover_height ); ?>">
-							<a href="<?php bboss_group_permalink(); ?>" aria-label="<?php esc_attr_e( 'View group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+							<a href="<?php bboss_group_permalink(); ?>" aria-label="<?php esc_attr_e( 'View group', 'buddyboss-community-social-network-groups-forums' ); ?>">
 								<?php if ( ! empty( $group_cover_image_url ) ) { ?>
-									<img src="<?php echo esc_url( $group_cover_image_url ); ?>" alt="<?php esc_attr_e( 'Group cover image', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+									<img src="<?php echo esc_url( $group_cover_image_url ); ?>" alt="<?php esc_attr_e( 'Group cover image', 'buddyboss-community-social-network-groups-forums' ); ?>">
 								<?php } ?>
 							</a>
 						</div>
@@ -114,7 +114,7 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 										echo '<p class="last-activity item-meta">' .
 										sprintf(
 												/* translators: %s = last activity timestamp (e.g. "active 1 hour ago") */
-											esc_attr__( 'Active %s', 'buddyboss-community-social-network-groups-forums-messaging' ),
+											esc_attr__( 'Active %s', 'buddyboss-community-social-network-groups-forums' ),
 											wp_kses_post( bboss_get_group_last_active() )
 										) .
 										'</p>';
@@ -158,7 +158,7 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 			$next_page_url = add_query_arg( $groups_template->pag_arg, (int) $groups_template->pag_page + 1, '' );
 			?>
 			<li class="load-more bb-rl-load-more">
-				<a class="bb-rl-button bb-rl-button--brandFill" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+				<a class="bb-rl-button bb-rl-button--brandFill" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 			</li>
 			<?php
 		endif;
@@ -175,17 +175,17 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 				<div class="bb-rl-modal-wrapper">
 					<div class="modal-container">
 						<header class="bb-model-header">
-							<h4><span class="target_name"><?php esc_html_e( 'Leave Group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span></h4>
+							<h4><span class="target_name"><?php esc_html_e( 'Leave Group', 'buddyboss-community-social-network-groups-forums' ); ?></span></h4>
 							<a class="bb-close-leave-group bb-model-close-button" href="#">
 								<span class="bb-icon-l bb-icon-times"></span>
 							</a>
 						</header>
 						<div class="bb-leave-group-content bb-action-popup-content">
-							<p><?php esc_html_e( 'Are you sure you want to leave ', 'buddyboss-community-social-network-groups-forums-messaging' ); ?><span class="bb-group-name"></span>?</p>
+							<p><?php esc_html_e( 'Are you sure you want to leave ', 'buddyboss-community-social-network-groups-forums' ); ?><span class="bb-group-name"></span>?</p>
 						</div>
 						<footer class="bb-model-footer flex align-items-center">
-							<a class="bb-close-leave-group bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
-							<a class="button push-right bb-confirm-leave-group bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+							<a class="bb-close-leave-group bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
+							<a class="button push-right bb-confirm-leave-group bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 						</footer>
 					</div>
 				</div>
@@ -200,18 +200,18 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 				<div class="bb-rl-modal-wrapper">
 					<div class="modal-container">
 						<header class="bb-model-header">
-							<h4><span class="target_name"><?php esc_html_e( 'Cancel Request?', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span></h4>
+							<h4><span class="target_name"><?php esc_html_e( 'Cancel Request?', 'buddyboss-community-social-network-groups-forums' ); ?></span></h4>
 							<a class="bb-close-cancel-request-group bb-model-close-button" href="#">
 								<span class="bb-icon-l bb-icon-times"></span>
 							</a>
 						</header>
 						<div class="bb-cancel-request-group-content bb-action-popup-content">
-							<p><?php esc_html_e( 'You\'re about to cancel your request to join the group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+							<p><?php esc_html_e( 'You\'re about to cancel your request to join the group', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 							<span class="bb-rl-modal-group-name"></span>
 						</div>
 						<footer class="bb-model-footer flex align-items-center">
-							<a class="bb-close-cancel-request-group bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
-							<a class="button push-right bb-confirm-cancel-request-group bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+							<a class="bb-close-cancel-request-group bb-close-action-popup bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="#"><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
+							<a class="button push-right bb-confirm-cancel-request-group bb-rl-button bb-rl-button--brandFill bb-rl-button--small" href="#"><?php esc_html_e( 'Confirm', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 						</footer>
 					</div>
 				</div>

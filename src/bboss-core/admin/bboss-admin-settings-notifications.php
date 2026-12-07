@@ -31,8 +31,8 @@ function bboss_admin_settings_register_notifications_feature() {
 	bboss_register_feature(
 		'notifications',
 		array(
-			'label'              => __( 'Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'        => __( 'Notify members of relevant activity with a toolbar bubble or email, and let them customize their notification settings.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'              => __( 'Notifications', 'buddyboss-community-social-network-groups-forums' ),
+			'description'        => __( 'Notify members of relevant activity with a toolbar bubble or email, and let them customize their notification settings.', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'               => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-bell-simple',
@@ -69,7 +69,7 @@ function bboss_admin_settings_register_notifications_feature() {
 		'notifications',
 		'notification_types',
 		array(
-			'title'      => __( 'Notification Types', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Notification Types', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-bell-simple',
@@ -93,7 +93,7 @@ function bboss_admin_settings_register_notifications_feature() {
 		'notifications',
 		'on_screen_notifications',
 		array(
-			'title'    => __( 'On-screen Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'On-screen Notifications', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'     => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-desktop',

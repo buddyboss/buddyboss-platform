@@ -19,20 +19,20 @@ $os = bboss_core_get_os();
 	<?php bboss_nouveau_messages_hook( 'before', 'compose_content' ); ?>
 
 	<div class="bp-messages-form-header">
-		<label class="bp-new-message-heading" for="send-to-input"><?php esc_html_e( 'New Message', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+		<label class="bp-new-message-heading" for="send-to-input"><?php esc_html_e( 'New Message', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 		<a href="#" class="bp-close-compose-form"><span class="bb-icon-l bb-icon-times"></span></a>
 	</div>
 
 	<div class="bp-messages-feedback"></div>
 
 	<div class="bp-messages-recipient">
-		<span><?php esc_html_e( 'To:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+		<span><?php esc_html_e( 'To:', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 
 		<select
 			name="send_to[]"
 			class="send-to-input"
 			id="send-to-input"
-			placeholder="<?php esc_html_e( 'Type the names of one or more people', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>"
+			placeholder="<?php esc_html_e( 'Type the names of one or more people', 'buddyboss-community-social-network-groups-forums' ); ?>"
 			autocomplete="off"
 			multiple="multiple"
 			style="width: 100%"
@@ -59,11 +59,11 @@ $os = bboss_core_get_os();
 	<?php
 	if ( 'mac' === $os ) {
 		?>
-		<p class="bp-message-content_foot_note"><span class="space_note"><strong><?php esc_html_e( 'Return', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></strong><?php esc_html_e( ' to Send', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span><strong><?php esc_html_e( 'Shift+Return', 'buddyboss-community-social-network-groups-forums-messaging' ); ?> </strong> <?php esc_html_e( 'to add a new line', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+		<p class="bp-message-content_foot_note"><span class="space_note"><strong><?php esc_html_e( 'Return', 'buddyboss-community-social-network-groups-forums' ); ?></strong><?php esc_html_e( ' to Send', 'buddyboss-community-social-network-groups-forums' ); ?></span><strong><?php esc_html_e( 'Shift+Return', 'buddyboss-community-social-network-groups-forums' ); ?> </strong> <?php esc_html_e( 'to add a new line', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 		<?php
 	} elseif ( 'window' === $os ) {
 		?>
-		<p class="bp-message-content_foot_note"><span class="space_note"><strong><?php esc_html_e( 'Enter', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></strong><?php esc_html_e( ' to Send', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span><strong><?php esc_html_e( 'Shift+Enter', 'buddyboss-community-social-network-groups-forums-messaging' ); ?> </strong> <?php esc_html_e( 'to add a new line', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+		<p class="bp-message-content_foot_note"><span class="space_note"><strong><?php esc_html_e( 'Enter', 'buddyboss-community-social-network-groups-forums' ); ?></strong><?php esc_html_e( ' to Send', 'buddyboss-community-social-network-groups-forums' ); ?></span><strong><?php esc_html_e( 'Shift+Enter', 'buddyboss-community-social-network-groups-forums' ); ?> </strong> <?php esc_html_e( 'to add a new line', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 		<?php
 	}
 	?>
@@ -71,5 +71,5 @@ $os = bboss_core_get_os();
 	<?php bboss_nouveau_messages_hook( 'after', 'compose_content' ); ?>
 </script>
 <script type="text/html" id="tmpl-bp-messages-form-submit">
-	<input type="button" id="bp-messages-send" class="button bp-primary-action" value="<?php esc_attr_e( 'Send', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>"/>
+	<input type="button" id="bp-messages-send" class="button bp-primary-action" value="<?php esc_attr_e( 'Send', 'buddyboss-community-social-network-groups-forums' ); ?>"/>
 </script>

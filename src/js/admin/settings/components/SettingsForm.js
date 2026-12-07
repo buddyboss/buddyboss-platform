@@ -68,8 +68,8 @@ import { evaluateConditional } from '../utils/conditional';
 // than shared so the two surfaces (global redirects vs profile-type rows)
 // can evolve independently.
 var REDIRECT_STATIC_OPTIONS = [
-	{ value: '', label: __( 'Default', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-	{ value: '0', label: __( 'Custom URL', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+	{ value: '', label: __( 'Default', 'buddyboss-community-social-network-groups-forums' ) },
+	{ value: '0', label: __( 'Custom URL', 'buddyboss-community-social-network-groups-forums' ) },
 ];
 
 /**
@@ -152,7 +152,7 @@ function PageCreateButton( { field, disabled, onCreated } ) {
 			aria-busy={ isCreating }
 			aria-disabled={ disabled || isCreating }
 		>
-			{ isCreating ? __( 'Creating…', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Create Page', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			{ isCreating ? __( 'Creating…', 'buddyboss-community-social-network-groups-forums' ) : __( 'Create Page', 'buddyboss-community-social-network-groups-forums' ) }
 			<i className="bb-icons-rl-plus"></i>
 		</button>
 	);
@@ -535,18 +535,18 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 							<button
 								type="button"
 								className="bb-admin-settings-form__copy-btn"
-								title={ __( 'Copy to clipboard', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								title={ __( 'Copy to clipboard', 'buddyboss-community-social-network-groups-forums' ) }
 								onClick={ function() {
 									if ( ! navigator.clipboard || ! value ) {
 										return;
 									}
 									navigator.clipboard.writeText( value ).then( function () {
 										window.dispatchEvent( new CustomEvent( 'bb-settings-toast', {
-											detail: { status: 'success', message: __( 'Copied to clipboard.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+											detail: { status: 'success', message: __( 'Copied to clipboard.', 'buddyboss-community-social-network-groups-forums' ) },
 										} ) );
 									} ).catch( function () {
 										window.dispatchEvent( new CustomEvent( 'bb-settings-toast', {
-											detail: { status: 'error', message: __( 'Failed to copy to clipboard.', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+											detail: { status: 'error', message: __( 'Failed to copy to clipboard.', 'buddyboss-community-social-network-groups-forums' ) },
 										} ) );
 									} );
 								} }
@@ -602,7 +602,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 							key={field.name}
 							label=""
 							value=""
-							options={ [ { value: '', label: selectOverrides.loadingText || __( 'Loading...', 'buddyboss-community-social-network-groups-forums-messaging' ) } ] }
+							options={ [ { value: '', label: selectOverrides.loadingText || __( 'Loading...', 'buddyboss-community-social-network-groups-forums' ) } ] }
 							disabled
 							__nextHasNoMarginBottom
 						/>
@@ -710,7 +710,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								{ __( 'View', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'View', 'buddyboss-community-social-network-groups-forums' ) }
 								<i className="bb-icons-rl-arrow-up-right"></i>
 							</a>
 						) }
@@ -1208,7 +1208,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 						{ field.manage_icon && (
 							<i className={ field.manage_icon } />
 						) }
-						<span>{ field.manage_label || __( 'Manage', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+						<span>{ field.manage_label || __( 'Manage', 'buddyboss-community-social-network-groups-forums' ) }</span>
 					</button>
 				);
 
@@ -1271,7 +1271,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 
 				return (
 					<p className="bb-admin-settings-field__unsupported">
-						{__('Field type not yet supported in React UI.', 'buddyboss-community-social-network-groups-forums-messaging')}
+						{__('Field type not yet supported in React UI.', 'buddyboss-community-social-network-groups-forums')}
 					</p>
 				);
 			}
@@ -1510,7 +1510,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 											type="button"
 											onClick={ () => onProBadgeClick( field ) }
 											className="bb-pro-badge__play-link"
-											aria-label={ __( 'Learn more', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											aria-label={ __( 'Learn more', 'buddyboss-community-social-network-groups-forums' ) }
 										>
 											<i className={field.pro_notice.link_icon || 'bb-icons-rl bb-icons-rl-play'} />
 										</button>
@@ -1520,7 +1520,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 											target="_blank"
 											rel="noopener noreferrer"
 											className="bb-pro-badge__play-link"
-											aria-label={__('Learn more about PRO', 'buddyboss-community-social-network-groups-forums-messaging')}
+											aria-label={__('Learn more about PRO', 'buddyboss-community-social-network-groups-forums')}
 										>
 											<i className={field.pro_notice.link_icon || ''} />
 										</a>

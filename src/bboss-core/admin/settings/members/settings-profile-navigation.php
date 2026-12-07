@@ -30,7 +30,7 @@ function bboss_members_register_profile_navigation_panel_fields() {
 		'profile_navigation',
 		'profile_navigation_settings',
 		array(
-			'title' => __( 'Profile Navigation', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title' => __( 'Profile Navigation', 'buddyboss-community-social-network-groups-forums' ),
 			'order' => 10,
 		)
 	);
@@ -42,9 +42,9 @@ function bboss_members_register_profile_navigation_panel_fields() {
 		'profile_navigation_settings',
 		array(
 			'name'              => 'bb_user_nav_display',
-			'label'             => __( 'Layout', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Layout', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Display the profile navigation vertically', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Display the profile navigation vertically', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 0,
 			'order'             => 10,
 			'sanitize_callback' => 'absint',
@@ -58,8 +58,8 @@ function bboss_members_register_profile_navigation_panel_fields() {
 		'profile_navigation_settings',
 		array(
 			'name'              => 'bb_user_default_tab',
-			'label'             => __( 'Default Tab', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Set the default navigation tab when viewing a member profile. The dropdown only shows tabs that are available to all members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Default Tab', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Set the default navigation tab when viewing a member profile. The dropdown only shows tabs that are available to all members.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'default'           => 'profile',
 			'options'           => array(), // Populated at AJAX time via bb_member_navigation_enrich_field_data().
@@ -76,7 +76,7 @@ function bboss_members_register_profile_navigation_panel_fields() {
 		'profile_navigation',
 		'profile_navigation_order',
 		array(
-			'title'    => __( 'Navigation Order', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Navigation Order', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 20,
 			'help_url' => '638247',
 		)
@@ -128,35 +128,35 @@ function bboss_get_member_default_tab_options() {
 	$options = array();
 
 	if ( bboss_is_active( 'xprofile' ) ) {
-		$options['profile'] = __( 'Profile', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['profile'] = __( 'Profile', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'activity' ) ) {
-		$options['activity'] = __( 'Timeline', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['activity'] = __( 'Timeline', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'friends' ) ) {
-		$options['friends'] = __( 'Connections', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['friends'] = __( 'Connections', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'groups' ) ) {
-		$options['groups'] = __( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['groups'] = __( 'Groups', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'forums' ) ) {
-		$options['forums'] = __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['forums'] = __( 'Forums', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'media' ) ) {
-		$options['media'] = __( 'Photos', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['media'] = __( 'Photos', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_profile_document_support_enabled' ) && bboss_is_profile_document_support_enabled() ) {
-		$options['document'] = __( 'Documents', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['document'] = __( 'Documents', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_profile_video_support_enabled' ) && bboss_is_profile_video_support_enabled() ) {
-		$options['video'] = __( 'Videos', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$options['video'] = __( 'Videos', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	/**
@@ -211,35 +211,35 @@ function bboss_get_member_profile_nav_items_for_settings() {
 	// Other components (invites, etc.) add their items via the filter below.
 	$all_items = array(
 		'profile'   => array(
-			'label'     => __( 'Profile', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Profile', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'xprofile',
 		),
 		'activity'  => array(
-			'label'     => __( 'Timeline', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Timeline', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'activity',
 		),
 		'friends'   => array(
-			'label'     => __( 'Connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Connections', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'friends',
 		),
 		'groups'    => array(
-			'label'     => __( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Groups', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'groups',
 		),
 		'forums'    => array(
-			'label'     => __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'forums',
 		),
 		'photos'    => array(
-			'label'     => __( 'Photos', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Photos', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'media',
 		),
 		'documents' => array(
-			'label'     => __( 'Documents', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'media',
 		),
 		'videos'    => array(
-			'label'     => __( 'Videos', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'     => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'video',
 		),
 	);

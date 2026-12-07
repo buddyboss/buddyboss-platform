@@ -399,7 +399,7 @@ export function ProfileFieldModal( {
 
 		if ( fieldTypes.multi_fields && fieldTypes.multi_fields.length > 0 ) {
 			result.push( {
-				label: __( 'Multi Fields', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				label: __( 'Multi Fields', 'buddyboss-community-social-network-groups-forums' ),
 				options: fieldTypes.multi_fields.map( function ( ft ) {
 					return {
 						label: decodeEntities( ft.label ),
@@ -412,7 +412,7 @@ export function ProfileFieldModal( {
 
 		if ( fieldTypes.single_fields && fieldTypes.single_fields.length > 0 ) {
 			result.push( {
-				label: __( 'Single Fields', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				label: __( 'Single Fields', 'buddyboss-community-social-network-groups-forums' ),
 				options: fieldTypes.single_fields.map( function ( ft ) {
 					return {
 						label: decodeEntities( ft.label ),
@@ -612,19 +612,19 @@ export function ProfileFieldModal( {
 	 */
 	function handleSave() {
 		if ( ! name.trim() ) {
-			setError( __( 'Field name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Field name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
 		// Singleton check (applies to both new and type-changed fields).
 		if ( isSingletonExists( type ) ) {
 			var singletonMessages = {
-				gender: __( 'You can only have one instance of the "Gender" profile field.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				socialnetworks: __( 'You can only have one instance of the "Social Network" profile field.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				membertypes: __( 'You can only have one instance of the "Profile Type" profile field.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				biography: __( 'You can only have one instance of the "Bio" profile field.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				gender: __( 'You can only have one instance of the "Gender" profile field.', 'buddyboss-community-social-network-groups-forums' ),
+				socialnetworks: __( 'You can only have one instance of the "Social Network" profile field.', 'buddyboss-community-social-network-groups-forums' ),
+				membertypes: __( 'You can only have one instance of the "Profile Type" profile field.', 'buddyboss-community-social-network-groups-forums' ),
+				biography: __( 'You can only have one instance of the "Bio" profile field.', 'buddyboss-community-social-network-groups-forums' ),
 			};
-			setError( singletonMessages[ type ] || __( 'This field type can only have one instance.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( singletonMessages[ type ] || __( 'This field type can only have one instance.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -687,7 +687,7 @@ export function ProfileFieldModal( {
 		if ( 'datebox' === type ) {
 			// Validate range: start must be before end.
 			if ( 'absolute' === rangeType && parseInt( rangeAbsoluteStart, 10 ) >= parseInt( rangeAbsoluteEnd, 10 ) ) {
-				setToast( { status: 'error', message: __( 'Start year must be before end year.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: __( 'Start year must be before end year.', 'buddyboss-community-social-network-groups-forums' ) } );
 				setIsSaving( false );
 				return;
 			}
@@ -696,7 +696,7 @@ export function ProfileFieldModal( {
 				var resolvedStart = CURRENT_YEAR + ( 'past' === rangeRelativeStartType ? -1 : 1 ) * parseInt( rangeRelativeStart, 10 );
 				var resolvedEnd = CURRENT_YEAR + ( 'past' === rangeRelativeEndType ? -1 : 1 ) * parseInt( rangeRelativeEnd, 10 );
 				if ( resolvedStart >= resolvedEnd ) {
-					setToast( { status: 'error', message: __( 'Start year must be before end year.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: __( 'Start year must be before end year.', 'buddyboss-community-social-network-groups-forums' ) } );
 					setIsSaving( false );
 					return;
 				}
@@ -728,16 +728,16 @@ export function ProfileFieldModal( {
 				if ( response.success ) {
 					setToast( {
 						status: 'success',
-						message: response.data.message || __( 'Field saved.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						message: response.data.message || __( 'Field saved.', 'buddyboss-community-social-network-groups-forums' ),
 					} );
 					onSave();
 				} else {
-					setError( ( response.data && response.data.message ) || __( 'Failed to save field.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+					setError( ( response.data && response.data.message ) || __( 'Failed to save field.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 			} )
 			.catch( function ( err ) {
 				setIsSaving( false );
-				setError( err.message || __( 'Failed to save field.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( err.message || __( 'Failed to save field.', 'buddyboss-community-social-network-groups-forums' ) );
 			} );
 	}
 
@@ -750,11 +750,11 @@ export function ProfileFieldModal( {
 		<Modal
 			title={ isEditing
 				? ( groupName
-					? sprintf( __( 'Edit Field - %s', 'buddyboss-community-social-network-groups-forums-messaging' ), decodeEntities( groupName ) )
-					: __( 'Edit Field', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+					? sprintf( __( 'Edit Field - %s', 'buddyboss-community-social-network-groups-forums' ), decodeEntities( groupName ) )
+					: __( 'Edit Field', 'buddyboss-community-social-network-groups-forums' ) )
 				: ( groupName
-					? sprintf( __( 'Add New Field - %s', 'buddyboss-community-social-network-groups-forums-messaging' ), decodeEntities( groupName ) )
-					: __( 'Add New Field', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+					? sprintf( __( 'Add New Field - %s', 'buddyboss-community-social-network-groups-forums' ), decodeEntities( groupName ) )
+					: __( 'Add New Field', 'buddyboss-community-social-network-groups-forums' ) )
 			}
 			onRequestClose={ onClose }
 			className="bb-pf-field-modal bb-admin-settings-modal"
@@ -770,10 +770,10 @@ export function ProfileFieldModal( {
 				<div className="bb-admin-settings--divided-section">
 					{ /* Name */ }
 					<TextControl
-						label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 						value={ name }
 						onChange={ setName }
-						placeholder={ __( 'Enter field name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						placeholder={ __( 'Enter field name', 'buddyboss-community-social-network-groups-forums' ) }
 						required
 					/>
 				</div>
@@ -783,7 +783,7 @@ export function ProfileFieldModal( {
 					{ /* Type */ }
 					<CustomSelectControl
 					className="bb-custom-select__type"
-						label={ __( 'Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Type', 'buddyboss-community-social-network-groups-forums' ) }
 						value={ type }
 						groups={ typeGroups }
 						onChange={ function ( val ) {
@@ -791,7 +791,7 @@ export function ProfileFieldModal( {
 								setType( val );
 							}
 						} }
-						help={ typeDescriptions[ type ] || __( 'Select the input field type members will use to enter information.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						help={ typeDescriptions[ type ] || __( 'Select the input field type members will use to enter information.', 'buddyboss-community-social-network-groups-forums' ) }
 					/>
 
 					{ /* Options (for multi-option types) */ }
@@ -820,13 +820,13 @@ export function ProfileFieldModal( {
 																			<i
 																				className="bb-icons-rl bb-icons-rl-list"
 																				{ ...providedDrag.dragHandleProps }
-																				aria-label={ __( 'Reorder option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																				aria-label={ __( 'Reorder option', 'buddyboss-community-social-network-groups-forums' ) }
 																			></i>
 																			<input
 																				type="text"
 																				value={ option.name }
 																				onChange={ function ( e ) { updateOptionName( index, e.target.value ); } }
-																				placeholder={ __( 'Option label', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																				placeholder={ __( 'Option label', 'buddyboss-community-social-network-groups-forums' ) }
 																				className="bb-pf-option-item__input"
 																			/>
 																		</div>
@@ -838,20 +838,20 @@ export function ProfileFieldModal( {
 																				// label but the underlying value never changes. Extra
 																				// admin-added options past index 2 have no fixed value.
 																				<span className="bb-pf-option-item__gender-value">
-																					{ 0 === index && __( 'Male', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-																					{ 1 === index && __( 'Female', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-																					{ 2 === index && __( 'Other', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																					{ 0 === index && __( 'Male', 'buddyboss-community-social-network-groups-forums' ) }
+																					{ 1 === index && __( 'Female', 'buddyboss-community-social-network-groups-forums' ) }
+																					{ 2 === index && __( 'Other', 'buddyboss-community-social-network-groups-forums' ) }
 																				</span>
 																			) : (
 																				<button
 																					type="button"
 																					className={ 'bb-pf-option-item__default' + ( option.is_default ? ' bb-pf-option-item__default--selected' : '' ) }
 																					onClick={ function () { toggleDefaultOption( index, allowMultiDefault ); } }
-																					aria-label={ __( 'Set as default value', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																					aria-label={ __( 'Set as default value', 'buddyboss-community-social-network-groups-forums' ) }
 																				>
 																					<span className={ allowMultiDefault ? "bb-pf-option-item__checkbox" : "bb-pf-option-item__radio" }></span>
 																					<span className="bb-pf-option-item__default-label">
-																						{ __( 'Default Value', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																						{ __( 'Default Value', 'buddyboss-community-social-network-groups-forums' ) }
 																					</span>
 																				</button>
 																			) }
@@ -859,7 +859,7 @@ export function ProfileFieldModal( {
 																				type="button"
 																				className="bb-pf-option-item__remove"
 																				onClick={ function () { removeOption( index ); } }
-																				aria-label={ __( 'Remove option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																				aria-label={ __( 'Remove option', 'buddyboss-community-social-network-groups-forums' ) }
 																				disabled={ 'gender' === type ? index < 2 : 0 === index }
 																			>
 																				<i className="bb-icons-rl bb-icons-rl-trash" aria-hidden="true"></i>
@@ -883,7 +883,7 @@ export function ProfileFieldModal( {
 								onClick={ addOption }
 							>
 								<i className="bb-icons-rl bb-icons-rl-plus" aria-hidden="true"></i>
-								{ __( 'Add Another Option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Add Another Option', 'buddyboss-community-social-network-groups-forums' ) }
 							</Button>
 						</div>
 					) }
@@ -892,11 +892,11 @@ export function ProfileFieldModal( {
 					{ 'telephone' === type && (
 						<div className="bb-pf-field-telephone-settings">
 							<RadioControl
-								label={ __( 'Phone Format', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								label={ __( 'Phone Format', 'buddyboss-community-social-network-groups-forums' ) }
 								selected={ phoneFormat }
 								options={ [
-									{ label: __( 'International', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'international' },
-									{ label: __( '(###) ### ####', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'standard' },
+									{ label: __( 'International', 'buddyboss-community-social-network-groups-forums' ), value: 'international' },
+									{ label: __( '(###) ### ####', 'buddyboss-community-social-network-groups-forums' ), value: 'standard' },
 								] }
 								onChange={ setPhoneFormat }
 							/>
@@ -932,7 +932,7 @@ export function ProfileFieldModal( {
 																			<i
 																				className="bb-icons-rl bb-icons-rl-list"
 																				{ ...providedDrag.dragHandleProps }
-																				aria-label={ __( 'Reorder option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																				aria-label={ __( 'Reorder option', 'buddyboss-community-social-network-groups-forums' ) }
 																			></i>
 																			<CustomSelectControl
 																				className="bb-pf-option-item__select"
@@ -955,7 +955,7 @@ export function ProfileFieldModal( {
 																				type="button"
 																				className="bb-pf-option-item__remove"
 																				onClick={ function () { removeSocialNetwork( index ); } }
-																				aria-label={ __( 'Remove option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																				aria-label={ __( 'Remove option', 'buddyboss-community-social-network-groups-forums' ) }
 																				disabled={ 0 === index }
 																			>
 																				<i className="bb-icons-rl bb-icons-rl-trash" aria-hidden="true"></i>
@@ -980,7 +980,7 @@ export function ProfileFieldModal( {
 									onClick={ addSocialNetwork }
 								>
 									<i className="bb-icons-rl bb-icons-rl-plus" aria-hidden="true"></i>
-									{ __( 'Add Another Option', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Add Another Option', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							) }
 						</div>
@@ -994,7 +994,7 @@ export function ProfileFieldModal( {
 					<div className="bb-pf-field-datebox-settings bb-admin-settings--divided-section">
 						<fieldset className="bb-pf-datebox-format">
 							<legend className="bb-pf-datebox-format__legend">
-								{ __( 'Date format', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Date format', 'buddyboss-community-social-network-groups-forums' ) }
 							</legend>
 							<div className="bb-pf-datebox-format__options">
 								{ DATE_FORMAT_OPTIONS.map( function ( opt ) {
@@ -1028,14 +1028,14 @@ export function ProfileFieldModal( {
 											onChange={ function () { setDateFormat( 'elapsed' ); } }
 										/>
 										<span className="bb-pf-datebox-format__example">
-											{ __( 'Time elapsed', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Time elapsed', 'buddyboss-community-social-network-groups-forums' ) }
 										</span>
 										<code className="bb-pf-datebox-format__code">
-											{ __( '4 years ago', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( '4 years ago', 'buddyboss-community-social-network-groups-forums' ) }
 										</code>
 										{ ', ' }
 										<code className="bb-pf-datebox-format__code">
-											{ __( '4 years from now', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( '4 years from now', 'buddyboss-community-social-network-groups-forums' ) }
 										</code>
 									</label>
 								</div>
@@ -1049,7 +1049,7 @@ export function ProfileFieldModal( {
 											onChange={ function () { setDateFormat( 'custom' ); } }
 										/>
 										<span className="bb-pf-datebox-format__example">
-											{ __( 'Custom:', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ __( 'Custom:', 'buddyboss-community-social-network-groups-forums' ) }
 										</span>
 										<input
 											type="text"
@@ -1067,17 +1067,17 @@ export function ProfileFieldModal( {
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								{ __( 'Documentation on date and time formatting.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Documentation on date and time formatting.', 'buddyboss-community-social-network-groups-forums' ) }
 							</a>
 						</fieldset>
 
 						<div className="bb-pf-datebox-range">
 							<RadioControl
-								label={ __( 'Range', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								label={ __( 'Range', 'buddyboss-community-social-network-groups-forums' ) }
 								selected={ rangeType }
 								options={ [
-									{ label: __( 'Absolute', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'absolute' },
-									{ label: __( 'Relative', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'relative' },
+									{ label: __( 'Absolute', 'buddyboss-community-social-network-groups-forums' ), value: 'absolute' },
+									{ label: __( 'Relative', 'buddyboss-community-social-network-groups-forums' ), value: 'relative' },
 								] }
 								onChange={ setRangeType }
 							/>
@@ -1085,13 +1085,13 @@ export function ProfileFieldModal( {
 							{ 'absolute' === rangeType && (
 								<div className="bb-pf-datebox-range__values">
 									<TextControl
-										label={ __( 'Start', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										label={ __( 'Start', 'buddyboss-community-social-network-groups-forums' ) }
 										type="number"
 										value={ rangeAbsoluteStart }
 										onChange={ setRangeAbsoluteStart }
 									/>
 									<TextControl
-										label={ __( 'End', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										label={ __( 'End', 'buddyboss-community-social-network-groups-forums' ) }
 										type="number"
 										value={ rangeAbsoluteEnd }
 										onChange={ setRangeAbsoluteEnd }
@@ -1103,34 +1103,34 @@ export function ProfileFieldModal( {
 								<div className="bb-pf-datebox-range__values">
 									<div className="bb-pf-datebox-range__relative-row">
 										<TextControl
-											label={ __( 'Start', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											label={ __( 'Start', 'buddyboss-community-social-network-groups-forums' ) }
 											type="number"
 											value={ rangeRelativeStart }
 											onChange={ setRangeRelativeStart }
 										/>
 										<SelectControl
-											label={ __( 'Direction', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											label={ __( 'Direction', 'buddyboss-community-social-network-groups-forums' ) }
 											value={ rangeRelativeStartType }
 											options={ [
-												{ label: __( 'years ago', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'past' },
-												{ label: __( 'years from now', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'future' },
+												{ label: __( 'years ago', 'buddyboss-community-social-network-groups-forums' ), value: 'past' },
+												{ label: __( 'years from now', 'buddyboss-community-social-network-groups-forums' ), value: 'future' },
 											] }
 											onChange={ setRangeRelativeStartType }
 										/>
 									</div>
 									<div className="bb-pf-datebox-range__relative-row">
 										<TextControl
-											label={ __( 'End', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											label={ __( 'End', 'buddyboss-community-social-network-groups-forums' ) }
 											type="number"
 											value={ rangeRelativeEnd }
 											onChange={ setRangeRelativeEnd }
 										/>
 										<SelectControl
-											label={ __( 'Direction', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											label={ __( 'Direction', 'buddyboss-community-social-network-groups-forums' ) }
 											value={ rangeRelativeEndType }
 											options={ [
-												{ label: __( 'years ago', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'past' },
-												{ label: __( 'years from now', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'future' },
+												{ label: __( 'years ago', 'buddyboss-community-social-network-groups-forums' ), value: 'past' },
+												{ label: __( 'years from now', 'buddyboss-community-social-network-groups-forums' ), value: 'future' },
 											] }
 											onChange={ setRangeRelativeEndType }
 										/>
@@ -1143,44 +1143,44 @@ export function ProfileFieldModal( {
 
 				{ /* Alternate Title */ }
 				<TextControl
-					label={ __( 'Alternate Title (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Alternate Title (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ alternateName }
 					onChange={ setAlternateName }
-					placeholder={ __( 'Enter alternate text', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-					help={ __( 'Appears as the input title. If left blank, the field name will be used instead.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					placeholder={ __( 'Enter alternate text', 'buddyboss-community-social-network-groups-forums' ) }
+					help={ __( 'Appears as the input title. If left blank, the field name will be used instead.', 'buddyboss-community-social-network-groups-forums' ) }
 				/>
 
 				{ /* Placeholder (for text-like types) */ }
 				{ showPlaceholder && ! isSettingsLocked && (
 					<TextControl
-						label={ __( 'Placeholder Text (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Placeholder Text (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 						value={ placeholder }
 						onChange={ setPlaceholder }
-						placeholder={ __( 'Enter placeholder text', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-						help={ __( 'Appears inside the input field when no input is entered.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						placeholder={ __( 'Enter placeholder text', 'buddyboss-community-social-network-groups-forums' ) }
+						help={ __( 'Appears inside the input field when no input is entered.', 'buddyboss-community-social-network-groups-forums' ) }
 					/>
 				) }
 
 				{ /* Instructions (description) */ }
 				<TextareaControl
-					label={ __( 'Instructions (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-					placeholder={ __( 'Enter instructions text', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Instructions (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
+					placeholder={ __( 'Enter instructions text', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ description }
 					onChange={ setDescription }
-					help={ __( 'Appears below the input. Provide instructions or examples for how users should respond.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					help={ __( 'Appears below the input. Provide instructions or examples for how users should respond.', 'buddyboss-community-social-network-groups-forums' ) }
 				/>
 
 				{ /* Member Types */ }
 				{ memberTypes.length > 0 && ! hideMemberTypes && (
 					<div className="bb-pf-field-member-types">
 						<SelectControl
-							label={ __( 'Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-							help={ __( 'Select which profile types this field should be available to.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							label={ __( 'Profile Types', 'buddyboss-community-social-network-groups-forums' ) }
+							help={ __( 'Select which profile types this field should be available to.', 'buddyboss-community-social-network-groups-forums' ) }
 							value={ memberTypeMode }
 							options={ [
-								{ label: __( 'All Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'all' },
-								{ label: __( 'Selected Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'selected' },
-								{ label: __( 'No Profile Type Users', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'none' },
+								{ label: __( 'All Profile Types', 'buddyboss-community-social-network-groups-forums' ), value: 'all' },
+								{ label: __( 'Selected Profile Types', 'buddyboss-community-social-network-groups-forums' ), value: 'selected' },
+								{ label: __( 'No Profile Type Users', 'buddyboss-community-social-network-groups-forums' ), value: 'none' },
 							] }
 							onChange={ setMemberTypeMode }
 						/>
@@ -1205,7 +1205,7 @@ export function ProfileFieldModal( {
 				{ visibilityLevels.length > 0 && ! isSettingsLocked && (
 					<div className="bb-pf-field-visibility bb-admin-settings--divided-section">
 						<SelectControl
-							label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums' ) }
 							value={ visibility }
 							options={ visibilityLevels.map( function ( level ) {
 								return { label: decodeEntities( level.label ), value: level.id };
@@ -1215,8 +1215,8 @@ export function ProfileFieldModal( {
 						<RadioControl
 							selected={ allowCustomVisibility }
 							options={ [
-								{ label: __( 'Allow members to override', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'allowed' },
-								{ label: __( 'Enforce Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'disabled' },
+								{ label: __( 'Allow members to override', 'buddyboss-community-social-network-groups-forums' ), value: 'allowed' },
+								{ label: __( 'Enforce Visibility', 'buddyboss-community-social-network-groups-forums' ), value: 'disabled' },
 							] }
 							onChange={ setAllowCustomVisibility }
 						/>
@@ -1226,7 +1226,7 @@ export function ProfileFieldModal( {
 				{ /* Required */ }
 				{ ! isSettingsLocked && (
 					<CheckboxControl
-						label={ __( 'Make this field required', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Make this field required', 'buddyboss-community-social-network-groups-forums' ) }
 						checked={ isRequired }
 						onChange={ setIsRequired }
 					/>
@@ -1240,7 +1240,7 @@ export function ProfileFieldModal( {
 					onClick={ onClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -1248,7 +1248,7 @@ export function ProfileFieldModal( {
 					isBusy={ isSaving }
 					disabled={ isSaving || ! name.trim() }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

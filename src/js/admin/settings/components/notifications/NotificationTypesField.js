@@ -128,16 +128,16 @@ const NotificationTypesField = ( props ) => {
 
 		if ( ! emailTemplate.has_templates ) {
 			// No email templates registered at all.
-			label = __( 'Add Email Template', 'buddyboss-community-social-network-groups-forums-messaging' );
+			label = __( 'Add Email Template', 'buddyboss-community-social-network-groups-forums' );
 		} else if ( emailTemplate.missing ) {
 			missingCount = emailTemplate.count - ( emailTemplate.existing_count || 0 );
 			label = missingCount > 1
-				? __( 'Add Email Templates', 'buddyboss-community-social-network-groups-forums-messaging' )
-				: __( 'Add Email Template', 'buddyboss-community-social-network-groups-forums-messaging' );
+				? __( 'Add Email Templates', 'buddyboss-community-social-network-groups-forums' )
+				: __( 'Add Email Template', 'buddyboss-community-social-network-groups-forums' );
 		} else {
 			label = emailTemplate.count > 1
-				? __( 'Email Templates', 'buddyboss-community-social-network-groups-forums-messaging' )
-				: __( 'Email Template', 'buddyboss-community-social-network-groups-forums-messaging' );
+				? __( 'Email Templates', 'buddyboss-community-social-network-groups-forums' )
+				: __( 'Email Template', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		let className = 'bb-notification-types__email-link';
@@ -160,7 +160,7 @@ const NotificationTypesField = ( props ) => {
 	if ( ! groups.length ) {
 		return (
 			<p className="bb-notification-types__empty">
-				{ __( 'No notification types registered.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				{ __( 'No notification types registered.', 'buddyboss-community-social-network-groups-forums' ) }
 			</p>
 		);
 	}

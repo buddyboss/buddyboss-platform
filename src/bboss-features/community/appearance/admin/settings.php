@@ -62,7 +62,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'appearance',
 		'general',
 		array(
-			'title'      => __( 'General', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'General', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-toggle-right',
@@ -79,7 +79,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'appearance',
 		'branding',
 		array(
-			'title'       => __( 'Branding', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Branding', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'        => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-palette',
@@ -99,7 +99,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'appearance',
 		'menus',
 		array(
-			'title'       => __( 'Menus', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Menus', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'        => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-list-bullets',
@@ -122,7 +122,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'appearance',
 		'pages',
 		array(
-			'title'   => __( 'Pages', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'   => __( 'Pages', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'    => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-file-text',
@@ -146,7 +146,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'general',
 		'site_name',
 		array(
-			'title'    => __( 'Site Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Site Name', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 10,
 			'help_url' => '637134',
 		)
@@ -158,10 +158,10 @@ function bboss_admin_settings_register_appearance_settings() {
 		'site_name',
 		array(
 			'name'              => 'blogname',
-			'label'             => __( 'Site Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Site Name', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'text',
-			'label_description' => __( 'Displays in the browser title, search engine results and site header.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'This matches the WordPress Site Title. Updating it here will update it site-wide.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label_description' => __( 'Displays in the browser title, search engine results and site header.', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'This matches the WordPress Site Title. Updating it here will update it site-wide.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => get_option( 'blogname', '' ),
 			'sanitize_callback' => 'sanitize_text_field',
 			'field_class'       => 'bb-admin-settings-form__field--custom-full-width',
@@ -177,7 +177,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'general',
 		'site_layout',
 		array(
-			'title'    => __( 'Site Layout', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Site Layout', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 20,
 			'help_url' => '637133',
 		)
@@ -194,20 +194,20 @@ function bboss_admin_settings_register_appearance_settings() {
 		'site_layout',
 		array(
 			'name'                => 'bb_rl_enabled',
-			'label'               => __( 'Layout', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'               => __( 'Layout', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                => 'select',
-			'label_description'   => __( 'Choose between ReadyLaunch or WordPress Theme', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label_description'   => __( 'Choose between ReadyLaunch or WordPress Theme', 'buddyboss-community-social-network-groups-forums' ),
 			// Fallback description used when `option_descriptions` doesn't
 			// cover the current value — kept for backward compat with the
 			// ReadyLaunch default.
-			'description'         => __( 'ReadyLaunch overrides your theme\'s styles on BuddyBoss pages.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'         => __( 'ReadyLaunch overrides your theme\'s styles on BuddyBoss pages.', 'buddyboss-community-social-network-groups-forums' ),
 			'options'             => array(
 				array(
-					'label' => __( 'ReadyLaunch', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'ReadyLaunch', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => '1',
 				),
 				array(
-					'label' => __( 'WordPress Theme', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'WordPress Theme', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => '0',
 				),
 			),
@@ -215,8 +215,8 @@ function bboss_admin_settings_register_appearance_settings() {
 			// dropdown. SettingsForm keys into this map by the current value
 			// string so option labels and values must match verbatim.
 			'option_descriptions' => array(
-				'1' => __( 'ReadyLaunch overrides your theme\'s styles on BuddyBoss pages.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'0' => __( 'BuddyBoss pages will use your active theme\'s templates. Any templates not overridden will fall back to the platform default layouts.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'1' => __( 'ReadyLaunch overrides your theme\'s styles on BuddyBoss pages.', 'buddyboss-community-social-network-groups-forums' ),
+				'0' => __( 'BuddyBoss pages will use your active theme\'s templates. Any templates not overridden will fall back to the platform default layouts.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'default'             => bboss_get_option( 'bb_rl_enabled', false ) ? '1' : '0',
 			'sanitize_callback'   => 'bboss_appearance_sanitize_layout',
@@ -233,7 +233,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'general',
 		'template_pages',
 		array(
-			'title'       => __( 'Template Pages', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Template Pages', 'buddyboss-community-social-network-groups-forums' ),
 			'order'       => 30,
 			'help_url'    => '637139',
 			'conditional' => array(
@@ -260,7 +260,7 @@ function bboss_admin_settings_register_appearance_settings() {
 
 	if ( function_exists( 'bboss_enable_site_registration' ) && bboss_enable_site_registration() && function_exists( 'bboss_allow_custom_registration' ) && ! bboss_allow_custom_registration() ) {
 		$template_page_options[] = array(
-			'label' => __( 'Login & Registration', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Login & Registration', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'registration',
 		);
 	}
@@ -273,7 +273,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		$readylaunch_helper = BBoss_Readylaunch::instance();
 		if ( $readylaunch_helper && method_exists( $readylaunch_helper, 'bb_is_sidebar_enabled_for_courses' ) && $readylaunch_helper->bb_is_sidebar_enabled_for_courses() ) {
 			$template_page_options[] = array(
-				'label' => __( 'Courses', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Courses', 'buddyboss-community-social-network-groups-forums' ),
 				'value' => 'courses',
 			);
 		}
@@ -284,7 +284,7 @@ function bboss_admin_settings_register_appearance_settings() {
 	// their own backing feature, so Blog must be too).
 	if ( function_exists( 'bboss_is_active' ) && bboss_is_active( 'blogging' ) ) {
 		$template_page_options[] = array(
-			'label' => __( 'Blog', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Blog', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'blog',
 		);
 	}
@@ -296,9 +296,9 @@ function bboss_admin_settings_register_appearance_settings() {
 			'template_pages',
 			array(
 				'name'              => 'bb_rl_enabled_pages',
-				'label'             => __( 'Enable Pages', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Enable Pages', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle_list',
-				'label_description' => __( 'Enable pages that should have styles from the template.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label_description' => __( 'Enable pages that should have styles from the template.', 'buddyboss-community-social-network-groups-forums' ),
 				'options'           => $template_page_options,
 				'default'           => $enabled_pages_default,
 				'sanitize_callback' => 'bboss_appearance_sanitize_enabled_pages',
@@ -317,8 +317,8 @@ function bboss_admin_settings_register_appearance_settings() {
 				'label'                   => '',
 				'type'                    => 'empty_state',
 				'icon'                    => 'bb-icons-rl bb-icons-rl-warning-circle',
-				'empty_state_title'       => __( 'No template pages available', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'empty_state_description' => __( 'Template pages appear here once features like Login & Registration, Courses, or other compatible modules are enabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'empty_state_title'       => __( 'No template pages available', 'buddyboss-community-social-network-groups-forums' ),
+				'empty_state_description' => __( 'Template pages appear here once features like Login & Registration, Courses, or other compatible modules are enabled.', 'buddyboss-community-social-network-groups-forums' ),
 				'sanitize_callback'       => '__return_empty_string',
 				'order'                   => 10,
 			)
@@ -333,7 +333,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'general',
 		'template_sidebars',
 		array(
-			'title'       => __( 'Template Sidebar Widgets', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Template Sidebar Widgets', 'buddyboss-community-social-network-groups-forums' ),
 			'order'       => 40,
 			'help_url'    => '637141',
 			'conditional' => array(
@@ -357,24 +357,24 @@ function bboss_admin_settings_register_appearance_settings() {
 			'template_sidebars',
 			array(
 				'name'              => 'bb_rl_activity_sidebars',
-				'label'             => __( 'Activity Feed', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Activity Feed', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle_list',
 				'label_description' => bboss_appearance_render_sidebar_description( 'bb_rl_activity_sidebars' ),
 				'options'           => array(
 					array(
-						'label' => __( 'Complete Profile', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Complete Profile', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'complete_profile',
 					),
 					array(
-						'label' => __( 'Latest Updates', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Latest Updates', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'latest_updates',
 					),
 					array(
-						'label' => __( 'Recent Blog Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Recent Blog Posts', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'recent_blog_posts',
 					),
 					array(
-						'label' => __( 'Active Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Active Members', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'active_members',
 					),
 				),
@@ -400,21 +400,21 @@ function bboss_admin_settings_register_appearance_settings() {
 	// time — see the Activity Feed block above.
 	$member_profile_options = array(
 		array(
-			'label' => __( 'Complete Profile', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Complete Profile', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'complete_profile',
 		),
 	);
 
 	if ( bboss_is_active( 'friends' ) ) {
 		$member_profile_options[] = array(
-			'label' => __( 'Connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Connections', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'connections',
 		);
 	}
 
 	if ( bboss_is_active( 'activity' ) && function_exists( 'bboss_is_activity_follow_active' ) && bboss_is_activity_follow_active() ) {
 		$member_profile_options[] = array(
-			'label' => __( 'My Network (Follow, Followers)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'My Network (Follow, Followers)', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'my_network',
 		);
 	}
@@ -425,7 +425,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'template_sidebars',
 		array(
 			'name'              => 'bb_rl_member_profile_sidebars',
-			'label'             => __( 'Member Profile', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Member Profile', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle_list',
 			'label_description' => bboss_appearance_render_sidebar_description( 'bb_rl_member_profile_sidebars' ),
 			'options'           => $member_profile_options,
@@ -460,16 +460,16 @@ function bboss_admin_settings_register_appearance_settings() {
 			'template_sidebars',
 			array(
 				'name'              => 'bb_rl_groups_sidebars',
-				'label'             => __( 'Group', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Group', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle_list',
 				'label_description' => bboss_appearance_render_sidebar_description( 'bb_rl_groups_sidebars' ),
 				'options'           => array(
 					array(
-						'label' => __( 'About Group', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'About Group', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'about_group',
 					),
 					array(
-						'label' => __( 'Group Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Group Members', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => 'group_members',
 					),
 				),
@@ -494,7 +494,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		'branding',
 		array(
-			'title'    => __( 'Branding', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Branding', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 10,
 			'help_url' => '637143',
 		)
@@ -508,28 +508,28 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		array(
 			'name'                => 'bb_rl_theme_mode',
-			'label'               => __( 'Appearance', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'               => __( 'Appearance', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                => 'radio',
-			'description'         => __( 'This site will be shown in the selected mode.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'         => __( 'This site will be shown in the selected mode.', 'buddyboss-community-social-network-groups-forums' ),
 			'options'             => array(
 				array(
-					'label' => __( 'Light Mode', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Light Mode', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'light',
 				),
 				array(
-					'label' => __( 'Dark Mode', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Dark Mode', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'dark',
 				),
 				array(
-					'label' => __( 'Both', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Both', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'choice',
 				),
 			),
 			// Per-option description — swaps live as the user changes the radio.
 			'option_descriptions' => array(
-				'light'  => __( 'This site will be shown in light mode.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'dark'   => __( 'This site will be shown in dark mode.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'choice' => __( 'Users will be able switch between the modes.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'light'  => __( 'This site will be shown in light mode.', 'buddyboss-community-social-network-groups-forums' ),
+				'dark'   => __( 'This site will be shown in dark mode.', 'buddyboss-community-social-network-groups-forums' ),
+				'choice' => __( 'Users will be able switch between the modes.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'default'             => $theme_mode_default,
 			'sanitize_callback'   => 'bboss_appearance_sanitize_theme_mode',
@@ -547,9 +547,9 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		array(
 			'name'                => 'bb_rl_light_logo',
-			'label'               => __( 'Logo', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'               => __( 'Logo', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                => 'media_picker',
-			'description'         => __( 'Recommended to use a dark-colored logo, 280x80 px, in JPG or PNG format.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'         => __( 'Recommended to use a dark-colored logo, 280x80 px, in JPG or PNG format.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'             => bboss_get_option( 'bb_rl_light_logo', array() ),
 			'sanitize_callback'   => 'bboss_appearance_sanitize_media',
 			'media_picker_config' => array(
@@ -558,7 +558,7 @@ function bboss_admin_settings_register_appearance_settings() {
 			),
 			'group'               => array(
 				'key'   => 'logo',
-				'label' => __( 'Logo (Light mode)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Logo (Light mode)', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'conditional'         => array(
 				'field'    => 'bb_rl_theme_mode',
@@ -575,9 +575,9 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		array(
 			'name'                => 'bb_rl_dark_logo',
-			'label'               => __( 'Logo', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'               => __( 'Logo', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                => 'media_picker',
-			'description'         => __( 'Recommended to use a white-colored logo, 280x80 px, in JPG or PNG format.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'         => __( 'Recommended to use a white-colored logo, 280x80 px, in JPG or PNG format.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'             => bboss_get_option( 'bb_rl_dark_logo', array() ),
 			'sanitize_callback'   => 'bboss_appearance_sanitize_media',
 			'media_picker_config' => array(
@@ -586,7 +586,7 @@ function bboss_admin_settings_register_appearance_settings() {
 			),
 			'group'               => array(
 				'key'   => 'logo',
-				'label' => __( 'Logo (Dark mode)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Logo (Dark mode)', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'conditional'         => array(
 				'field'    => 'bb_rl_theme_mode',
@@ -604,14 +604,14 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		array(
 			'name'              => 'bb_rl_color_light',
-			'label'             => __( 'Theme Color', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Theme Color', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'color',
-			'label_description' => __( 'Select the primary color of your community. This is used across buttons, links and secondary elements.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label_description' => __( 'Select the primary color of your community. This is used across buttons, links and secondary elements.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_get_option( 'bb_rl_color_light', '#3E34FF' ),
 			'sanitize_callback' => 'bboss_appearance_sanitize_color',
 			'group'             => array(
 				'key'   => 'primary_color',
-				'label' => __( 'Primary Color (Light mode)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Primary Color (Light mode)', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'conditional'       => array(
 				'field'    => 'bb_rl_theme_mode',
@@ -628,14 +628,14 @@ function bboss_admin_settings_register_appearance_settings() {
 		'branding',
 		array(
 			'name'              => 'bb_rl_color_dark',
-			'label'             => __( 'Theme Color', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'label_description' => __( 'Select the primary color of your community. This is used across buttons, links and secondary elements.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Theme Color', 'buddyboss-community-social-network-groups-forums' ),
+			'label_description' => __( 'Select the primary color of your community. This is used across buttons, links and secondary elements.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'color',
 			'default'           => bboss_get_option( 'bb_rl_color_dark', '#A347FF' ),
 			'sanitize_callback' => 'bboss_appearance_sanitize_color',
 			'group'             => array(
 				'key'   => 'primary_color',
-				'label' => __( 'Primary Color (Dark mode)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Primary Color (Dark mode)', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'conditional'       => array(
 				'field'    => 'bb_rl_theme_mode',
@@ -654,7 +654,7 @@ function bboss_admin_settings_register_appearance_settings() {
 		'menus',
 		'menus',
 		array(
-			'title'    => __( 'Menus', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Menus', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 10,
 			'help_url' => '637144',
 		)
@@ -672,7 +672,7 @@ function bboss_admin_settings_register_appearance_settings() {
 	}
 	if ( empty( $header_menu_options ) ) {
 		$header_menu_options[] = array(
-			'label' => __( 'ReadyLaunch (Default)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'ReadyLaunch (Default)', 'buddyboss-community-social-network-groups-forums' ),
 			'value' => 'readylaunch',
 		);
 	}
@@ -683,9 +683,9 @@ function bboss_admin_settings_register_appearance_settings() {
 		'menus',
 		array(
 			'name'              => 'bb_rl_header_menu',
-			'label'             => __( 'Header', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Header', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
-			'description'       => __( 'Update your header menu from the Menus tab, where you\'ll find a dedicated ReadyLaunch header menu location.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Update your header menu from the Menus tab, where you\'ll find a dedicated ReadyLaunch header menu location.', 'buddyboss-community-social-network-groups-forums' ),
 			'options'           => $header_menu_options,
 			'default'           => bboss_get_option( 'bb_rl_header_menu', 'readylaunch' ),
 			'sanitize_callback' => 'sanitize_text_field',
@@ -699,26 +699,26 @@ function bboss_admin_settings_register_appearance_settings() {
 	if ( bboss_is_active( 'activity' ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'activity_feed',
-			'label' => __( 'Activity Feed', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Activity Feed', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'pulse',
 		);
 	}
 	$side_menu_items[] = array(
 		'id'    => 'members',
-		'label' => __( 'Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'label' => __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
 		'icon'  => 'users',
 	);
 	if ( bboss_is_active( 'groups' ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'groups',
-			'label' => __( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Groups', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'users-three',
 		);
 	}
 	if ( bboss_is_active( 'forums' ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'forums',
-			'label' => __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'chat-text',
 		);
 	}
@@ -726,21 +726,21 @@ function bboss_admin_settings_register_appearance_settings() {
 	if ( ! empty( $courses_integration ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'courses',
-			'label' => __( 'Courses', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Courses', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'graduation-cap',
 		);
 	}
 	if ( bboss_is_active( 'messages' ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'messages',
-			'label' => __( 'Messages', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Messages', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'chat-teardrop-text',
 		);
 	}
 	if ( bboss_is_active( 'notifications' ) ) {
 		$side_menu_items[] = array(
 			'id'    => 'notifications',
-			'label' => __( 'Notifications', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label' => __( 'Notifications', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => 'bell',
 		);
 	}
@@ -751,9 +751,9 @@ function bboss_admin_settings_register_appearance_settings() {
 		'menus',
 		array(
 			'name'              => 'bb_rl_side_menu',
-			'label'             => __( 'Side', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Side', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'sortable_toggle_list',
-			'label_description' => __( 'Enable and re-order menu items shown on the left sidebar.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label_description' => __( 'Enable and re-order menu items shown on the left sidebar.', 'buddyboss-community-social-network-groups-forums' ),
 			'available_items'   => $side_menu_items,
 			'default'           => bboss_get_option( 'bb_rl_side_menu', array() ),
 			'sanitize_callback' => 'bboss_appearance_sanitize_side_menu',
@@ -768,15 +768,15 @@ function bboss_admin_settings_register_appearance_settings() {
 		'menus',
 		array(
 			'name'                      => 'bb_rl_custom_links',
-			'label'                     => __( 'Link', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'                     => __( 'Link', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                      => 'editable_link_list',
-			'label_description'         => __( 'Add and re-order custom links which are shown on the left sidebar.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label_description'         => __( 'Add and re-order custom links which are shown on the left sidebar.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'                   => bboss_get_option( 'bb_rl_custom_links', array() ),
 			'sanitize_callback'         => 'bboss_appearance_sanitize_custom_links',
 			'editable_link_list_config' => array(
-				'add_label'        => __( 'Add New Link', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'modal_title_add'  => __( 'Add Link', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'modal_title_edit' => __( 'Edit Link', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'add_label'        => __( 'Add New Link', 'buddyboss-community-social-network-groups-forums' ),
+				'modal_title_add'  => __( 'Add Link', 'buddyboss-community-social-network-groups-forums' ),
+				'modal_title_edit' => __( 'Edit Link', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'order'                     => 30,
 		)

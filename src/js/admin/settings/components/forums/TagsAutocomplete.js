@@ -378,7 +378,7 @@ export function TagsAutocomplete( { value, onChange, label, placeholder } ) {
 										e.stopPropagation();
 										removeTag( index );
 									} }
-									aria-label={ tag + ' - ' + __( 'Remove', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									aria-label={ tag + ' - ' + __( 'Remove', 'buddyboss-community-social-network-groups-forums' ) }
 								>
 									<i className="bb-icons-rl bb-icons-rl-x"></i>
 								</button>
@@ -397,7 +397,7 @@ export function TagsAutocomplete( { value, onChange, label, placeholder } ) {
 							}
 						} }
 						onKeyDown={ handleKeyDown }
-						placeholder={ tags.length > 0 ? '' : ( placeholder || __( 'Enter tags, separated by commas', 'buddyboss-community-social-network-groups-forums-messaging' ) ) }
+						placeholder={ tags.length > 0 ? '' : ( placeholder || __( 'Enter tags, separated by commas', 'buddyboss-community-social-network-groups-forums' ) ) }
 						className="bb-tags-autocomplete__input"
 						role="combobox"
 						aria-expanded={ dropdownVisible ? 'true' : 'false' }
@@ -446,7 +446,7 @@ export function TagsAutocomplete( { value, onChange, label, placeholder } ) {
 									handleSelectSuggestion( trimmedInput );
 								} }
 							>
-								{ __( 'Create', 'buddyboss-community-social-network-groups-forums-messaging' ) + ': ' }
+								{ __( 'Create', 'buddyboss-community-social-network-groups-forums' ) + ': ' }
 								<strong>{ trimmedInput }</strong>
 							</button>
 						) }

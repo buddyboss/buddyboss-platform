@@ -38,7 +38,7 @@ function bboss_activity_format_notifications( $action, $item_id, $secondary_item
 			$action_filter = 'at_mentions';
 			$link          = bboss_activity_get_permalink( $item_id );
 			/* translators: %s: logged-in user's username. */
-			$title         = sprintf( __( '@%s Mentions', 'buddyboss-community-social-network-groups-forums-messaging' ), bboss_get_loggedin_user_username() );
+			$title         = sprintf( __( '@%s Mentions', 'buddyboss-community-social-network-groups-forums' ), bboss_get_loggedin_user_username() );
 			$amount        = 'single';
 
 			/**
@@ -58,45 +58,45 @@ function bboss_activity_format_notifications( $action, $item_id, $secondary_item
 
 			if ( (int) $total_items > 1 ) {
 				/* translators: %d: total number of new mentions. */
-				$text   = sprintf( __( 'You have %1$d new mentions', 'buddyboss-community-social-network-groups-forums-messaging' ), (int) $total_items );
+				$text   = sprintf( __( 'You have %1$d new mentions', 'buddyboss-community-social-network-groups-forums' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
 				/* translators: %s: full name of the user who mentioned you. */
-				$text = sprintf( __( '%1$s mentioned you', 'buddyboss-community-social-network-groups-forums-messaging' ), $user_fullname );
+				$text = sprintf( __( '%1$s mentioned you', 'buddyboss-community-social-network-groups-forums' ), $user_fullname );
 			}
 			break;
 
 		case 'update_reply':
 			$link   = bboss_get_notifications_permalink();
-			$title  = __( 'New Activity reply', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$title  = __( 'New Activity reply', 'buddyboss-community-social-network-groups-forums' );
 			$amount = 'single';
 
 			if ( (int) $total_items > 1 ) {
 				$link   = add_query_arg( 'type', $action, $link );
 				/* translators: %d: total number of new replies. */
-				$text   = sprintf( __( 'You have %1$d new replies', 'buddyboss-community-social-network-groups-forums-messaging' ), (int) $total_items );
+				$text   = sprintf( __( 'You have %1$d new replies', 'buddyboss-community-social-network-groups-forums' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
 				$link = add_query_arg( 'rid', (int) $id, bboss_activity_get_permalink( $activity_id ) );
 				/* translators: %s: full name of the user who commented. */
-				$text = sprintf( __( '%1$s commented on one of your updates', 'buddyboss-community-social-network-groups-forums-messaging' ), $user_fullname );
+				$text = sprintf( __( '%1$s commented on one of your updates', 'buddyboss-community-social-network-groups-forums' ), $user_fullname );
 			}
 			break;
 
 		case 'comment_reply':
 			$link   = bboss_get_notifications_permalink();
-			$title  = __( 'New Activity comment reply', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$title  = __( 'New Activity comment reply', 'buddyboss-community-social-network-groups-forums' );
 			$amount = 'single';
 
 			if ( (int) $total_items > 1 ) {
 				$link   = add_query_arg( 'type', $action, $link );
 				/* translators: %d: total number of new comment replies. */
-				$text   = sprintf( __( 'You have %1$d new comment replies', 'buddyboss-community-social-network-groups-forums-messaging' ), (int) $total_items );
+				$text   = sprintf( __( 'You have %1$d new comment replies', 'buddyboss-community-social-network-groups-forums' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
 				$link = add_query_arg( 'crid', (int) $id, bboss_activity_get_permalink( $activity_id ) );
 				/* translators: %s: full name of the user who replied. */
-				$text = sprintf( __( '%1$s replied to one of your activity comments', 'buddyboss-community-social-network-groups-forums-messaging' ), $user_fullname );
+				$text = sprintf( __( '%1$s replied to one of your activity comments', 'buddyboss-community-social-network-groups-forums' ), $user_fullname );
 			}
 			break;
 

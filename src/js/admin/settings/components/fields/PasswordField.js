@@ -55,7 +55,7 @@ export function PasswordField( props ) {
 				onClick={ function() {
 					setIsVisible( ! isVisible );
 				} }
-				aria-label={ isVisible ? __( 'Hide value', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Show value', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				aria-label={ isVisible ? __( 'Hide value', 'buddyboss-community-social-network-groups-forums' ) : __( 'Show value', 'buddyboss-community-social-network-groups-forums' ) }
 				tabIndex={ 0 }
 				disabled={ disabled }
 			>

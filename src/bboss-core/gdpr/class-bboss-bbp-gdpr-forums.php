@@ -43,7 +43,7 @@ class BBoss_Bbp_Gdpr_Forums {
 	 */
 	function register_exporter( $exporters ) {
 		$exporters['bbp-forum'] = array(
-			'exporter_friendly_name' => __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'exporter_friendly_name' => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
 			'callback'               => array( $this, 'forums_exporter' ),
 		);
 
@@ -61,7 +61,7 @@ class BBoss_Bbp_Gdpr_Forums {
 	 */
 	function erase_exporter( $erasers ) {
 		$erasers['bbp-forum'] = array(
-			'eraser_friendly_name' => __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'eraser_friendly_name' => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
 			'callback'             => array( $this, 'forums_eraser' ),
 		);
 
@@ -102,34 +102,34 @@ class BBoss_Bbp_Gdpr_Forums {
 
 				$group_id = 'bbp-forums';
 
-				$group_label = __( 'Forums', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$group_label = __( 'Forums', 'buddyboss-community-social-network-groups-forums' );
 
 				$permalink = get_permalink( $forum->ID );
 
 				// Plugins can add as many items in the item data array as they want
 				$data = array(
 					array(
-						'name'  => __( 'Forum Author', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum Author', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $user->display_name,
 					),
 					array(
-						'name'  => __( 'Forum Author Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum Author Email', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $user->user_email,
 					),
 					array(
-						'name'  => __( 'Forum Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum Title', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $forum->post_title,
 					),
 					array(
-						'name'  => __( 'Forum Content', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum Content', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $forum->post_content,
 					),
 					array(
-						'name'  => __( 'Forum Date', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum Date', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $forum->post_date,
 					),
 					array(
-						'name'  => __( 'Forum URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Forum URL', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $permalink,
 					),
 				);

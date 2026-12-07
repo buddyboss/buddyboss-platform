@@ -32,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
 				<span class="middot">&middot;</span>
 				<span class="item-meta-details group-details">
 					<?php
-					esc_html_e( 'Last active ', 'buddyboss-community-social-network-groups-forums-messaging' );
+					esc_html_e( 'Last active ', 'buddyboss-community-social-network-groups-forums' );
 					bboss_group_last_active();
 					?>
 				</span>

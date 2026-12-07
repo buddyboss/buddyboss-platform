@@ -34,7 +34,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'name',
 		array(
-			'label'             => __( 'Forum Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Forum Name', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'text',
 			'tab'               => 'details',
 			'order'             => 10,
@@ -54,7 +54,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'slug',
 		array(
-			'label'             => __( 'Permalink', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Permalink', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'permalink',
 			'tab'               => 'details',
 			'order'             => 20,
@@ -91,7 +91,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'description',
 		array(
-			'label'             => __( 'Forum Description (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Forum Description (Optional)', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'richtext',
 			'tab'               => 'details',
 			'order'             => 30,
@@ -111,7 +111,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'forum_type',
 		array(
-			'label'             => __( 'Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Type', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 40,
@@ -127,11 +127,11 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'forum',
-						'label' => __( 'Forum', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Forum', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'category',
-						'label' => __( 'Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Category', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -146,7 +146,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'forum_status',
 		array(
-			'label'             => __( 'Status', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Status', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 42,
@@ -162,11 +162,11 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'open',
-						'label' => __( 'Open', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Open', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'closed',
-						'label' => __( 'Closed', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Closed', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -183,7 +183,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'visibility',
 		array(
-			'label'             => __( 'Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Visibility', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'select',
 			'tab'               => 'details',
 			'order'             => 44,
@@ -199,15 +199,15 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 				return array(
 					array(
 						'value' => 'publish',
-						'label' => __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Public', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'private',
-						'label' => __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Private', 'buddyboss-community-social-network-groups-forums' ),
 					),
 					array(
 						'value' => 'hidden',
-						'label' => __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label' => __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ),
 					),
 				);
 			},
@@ -226,10 +226,10 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'parent_id',
 		array(
-			'label'             => __( 'Parent Forum', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Parent Forum', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'async_select',
 			'async_action'      => 'bb_admin_forum_autocomplete',
-			'placeholder'       => __( 'None', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'placeholder'       => __( 'None', 'buddyboss-community-social-network-groups-forums' ),
 			'tab'               => 'details',
 			'order'             => 60,
 			'layout'            => 'half',
@@ -256,7 +256,7 @@ function bboss_forums_register_core_meta_fields( $registry, $component ) {
 		$component,
 		'order',
 		array(
-			'label'             => __( 'Order', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Order', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'number',
 			'tab'               => 'details',
 			'order'             => 70,

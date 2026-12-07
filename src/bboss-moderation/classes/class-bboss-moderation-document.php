@@ -116,7 +116,7 @@ class BBoss_Moderation_Document extends BBoss_Moderation_Abstract {
 	 * @return mixed
 	 */
 	public function add_content_types( $content_types ) {
-		$content_types[ self::$moderation_type ] = __( 'Documents', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$content_types[ self::$moderation_type ] = __( 'Documents', 'buddyboss-community-social-network-groups-forums' );
 
 		return $content_types;
 	}
@@ -202,7 +202,7 @@ class BBoss_Moderation_Document extends BBoss_Moderation_Abstract {
 	 * @return string
 	 */
 	public function report_button_text( $button_text, $item_id ) {
-		return esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+		return esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	/**
@@ -216,7 +216,7 @@ class BBoss_Moderation_Document extends BBoss_Moderation_Abstract {
 	 * @return string
 	 */
 	public function report_content_type( $content_type, $item_id ) {
-		return esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+		return esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	/**

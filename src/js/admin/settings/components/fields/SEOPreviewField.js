@@ -46,8 +46,8 @@ export function SEOPreviewField( { field, values } ) {
 	var siteUrl  = config.site_url  || '';
 	var siteIcon = config.site_icon || '';
 
-	var displayTitle = title || __( 'Your SEO title will appear here', 'buddyboss-community-social-network-groups-forums-messaging' );
-	var displayDesc  = description || __( 'Your SEO description will appear here in search results.', 'buddyboss-community-social-network-groups-forums-messaging' );
+	var displayTitle = title || __( 'Your SEO title will appear here', 'buddyboss-community-social-network-groups-forums' );
+	var displayDesc  = description || __( 'Your SEO description will appear here in search results.', 'buddyboss-community-social-network-groups-forums' );
 	var placeholderLetter = siteName ? siteName.charAt( 0 ).toUpperCase() : 'B';
 
 	return (

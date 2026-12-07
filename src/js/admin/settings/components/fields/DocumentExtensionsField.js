@@ -415,7 +415,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 		} );
 
 		if ( isDuplicate ) {
-			setModalError( __( 'This extension already exists.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setModalError( __( 'This extension already exists.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -437,7 +437,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 
 		// MIME type is required.
 		if ( ! mimeType ) {
-			setModalError( __( 'MIME type is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setModalError( __( 'MIME type is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -657,13 +657,13 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 				{ field.manage_icon && (
 					<i className={ field.manage_icon } />
 				) }
-				<span>{ field.manage_label || __( 'Manage', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+				<span>{ field.manage_label || __( 'Manage', 'buddyboss-community-social-network-groups-forums' ) }</span>
 			</button>
 
 			{ /* Manage File Extensions Modal */ }
 			{ isManageOpen && (
 				<Modal
-					title={ __( 'Manage File Extensions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					title={ __( 'Manage File Extensions', 'buddyboss-community-social-network-groups-forums' ) }
 					onRequestClose={ handleCancelManage }
 					className="bb-doc-extensions-modal bb-admin-settings-modal"
 					overlayClassName="bb-extension-modal-overlay"
@@ -705,7 +705,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 											<div className="bb-doc-extensions-modal__ext-actions">
 												<DropdownMenu
 													icon={ <i className="bb-icons-rl-dots-three"></i> }
-													label={ __( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													label={ __( 'More options', 'buddyboss-community-social-network-groups-forums' ) }
 												>
 													{ function ( dropdownProps ) {
 														var onClose = dropdownProps.onClose;
@@ -718,7 +718,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 																	} }
 																>
 																	<i className="bb-icons-rl bb-icons-rl-note-pencil"></i>
-																	{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																	{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 																</MenuItem>
 																<MenuItem
 																	isDestructive
@@ -728,7 +728,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 																	} }
 																>
 																	<i className="bb-icons-rl bb-icons-rl-trash"></i>
-																	{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																	{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 																</MenuItem>
 															</MenuGroup>
 														);
@@ -752,7 +752,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 								disabled={ disabled }
 							>
 								<i className="bb-icons-rl bb-icons-rl-plus" />
-								<span>{ __( 'Add Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }</span>
+								<span>{ __( 'Add Extension', 'buddyboss-community-social-network-groups-forums' ) }</span>
 							</button>
 						</div>
 					</div>
@@ -762,13 +762,13 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 							variant="secondary"
 							onClick={ handleCancelManage }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
 							onClick={ handleSaveManage }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 			</Modal>
@@ -777,14 +777,14 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 		{ /* Add New Extension modal — portaled to body so it renders over the Manage modal */ }
 		{ isManageOpen && isAddOpen && createPortal(
 			<div className="bb-extension-modal-overlay bb-extension-modal-overlay--nested">
-				<div className="bb-extension-modal--nested" role="dialog" aria-modal="true" aria-label={ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }>
+				<div className="bb-extension-modal--nested" role="dialog" aria-modal="true" aria-label={ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums' ) }>
 					<div className="bb-extension-modal--nested__header">
-						<h1>{ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }</h1>
+						<h1>{ __( 'Add New Extension', 'buddyboss-community-social-network-groups-forums' ) }</h1>
 						<button
 							type="button"
 							className="bb-extension-modal--nested__close"
 							onClick={ resetAddState }
-							aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums' ) }
 						>
 							<i className="bb-icons-rl bb-icons-rl-x" />
 						</button>
@@ -797,7 +797,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 						) }
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextControl
 								value={ newExtension }
@@ -805,24 +805,24 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 									setNewExtension( val );
 									setModalError( '' );
 								} }
-								placeholder={ __( 'Enter an extension (e.g., .extension)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								placeholder={ __( 'Enter an extension (e.g., .extension)', 'buddyboss-community-social-network-groups-forums' ) }
 								__nextHasNoMarginBottom
 							/>
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Description', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextareaControl
 								value={ newDescription }
 								onChange={ setNewDescription }
-								placeholder={ __( 'Enter a short description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								placeholder={ __( 'Enter a short description', 'buddyboss-community-social-network-groups-forums' ) }
 								__nextHasNoMarginBottom
 							/>
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Icon', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Icon', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-extension-modal__icon-select" ref={ iconDropdownRef }>
 								<div
@@ -843,7 +843,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 										( iconOptions.find( function( o ) { return o.value === newIcon; } ) || {} ).icon_class || getDefaultIconClass()
 									} />
 									<span className="bb-extension-modal__icon-dropdown-label">
-										{ ( iconOptions.find( function( o ) { return o.value === newIcon; } ) || {} ).label || __( 'Default', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										{ ( iconOptions.find( function( o ) { return o.value === newIcon; } ) || {} ).label || __( 'Default', 'buddyboss-community-social-network-groups-forums' ) }
 									</span>
 									<i className="bb-icons-rl bb-icons-rl-caret-down bb-extension-modal__icon-dropdown-chevron" />
 								</div>
@@ -870,7 +870,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-extension-modal__mime-row">
 								<TextControl
@@ -879,7 +879,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 										setNewMimeType( val );
 										setModalError( '' );
 									} }
-									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums' ) }
 									__nextHasNoMarginBottom
 								/>
 								<Button
@@ -890,12 +890,12 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 										mimeChecker.setMimeCheckerResult( '' );
 									} }
 								>
-									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 							{ ! mimeChecker.isMimeCheckerOpen && ! newMimeType.trim() && (
 								<p className="bb-extension-modal__field-hint">
-									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums' ) }
 								</p>
 							) }
 						</div>
@@ -912,14 +912,14 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 							variant="secondary"
 							onClick={ resetAddState }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
 							onClick={ handleSaveExtension }
 							disabled={ ! newExtension.trim() || ! newMimeType.trim() }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</div>
@@ -930,14 +930,14 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 		{ /* Edit Extension modal — portaled to body so it renders over the Manage modal */ }
 		{ isManageOpen && isEditOpen && editingKey && createPortal(
 			<div className="bb-extension-modal-overlay bb-extension-modal-overlay--nested">
-				<div className="bb-extension-modal--nested" role="dialog" aria-modal="true" aria-label={ __( 'Edit Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }>
+				<div className="bb-extension-modal--nested" role="dialog" aria-modal="true" aria-label={ __( 'Edit Extension', 'buddyboss-community-social-network-groups-forums' ) }>
 					<div className="bb-extension-modal--nested__header">
-						<h1>{ __( 'Edit Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }</h1>
+						<h1>{ __( 'Edit Extension', 'buddyboss-community-social-network-groups-forums' ) }</h1>
 						<button
 							type="button"
 							className="bb-extension-modal--nested__close"
 							onClick={ handleCancelEdit }
-							aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							aria-label={ __( 'Close', 'buddyboss-community-social-network-groups-forums' ) }
 						>
 							<i className="bb-icons-rl bb-icons-rl-x" />
 						</button>
@@ -945,7 +945,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 					<div className="bb-extension-modal__body">
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Extension', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextControl
 								value={ editExtension }
@@ -955,7 +955,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Description', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Description', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<TextControl
 								value={ editDescription }
@@ -965,7 +965,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'Icon', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Icon', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-extension-modal__icon-select" ref={ editIconDropdownRef }>
 								<div
@@ -986,7 +986,7 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 										( iconOptions.find( function( o ) { return o.value === editIcon; } ) || {} ).icon_class || getDefaultIconClass()
 									} />
 									<span className="bb-extension-modal__icon-dropdown-label">
-										{ ( iconOptions.find( function( o ) { return o.value === editIcon; } ) || {} ).label || __( 'Default', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										{ ( iconOptions.find( function( o ) { return o.value === editIcon; } ) || {} ).label || __( 'Default', 'buddyboss-community-social-network-groups-forums' ) }
 									</span>
 									<i className="bb-icons-rl bb-icons-rl-caret-down bb-extension-modal__icon-dropdown-chevron" />
 								</div>
@@ -1013,13 +1013,13 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 						</div>
 						<div className="bb-extension-modal__field">
 							<label className="bb-extension-modal__label">
-								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'MIME Type', 'buddyboss-community-social-network-groups-forums' ) }
 							</label>
 							<div className="bb-extension-modal__mime-row">
 								<TextControl
 									value={ editMimeType }
 									onChange={ setEditMimeType }
-									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									placeholder={ __( 'Enter MIME type', 'buddyboss-community-social-network-groups-forums' ) }
 									__nextHasNoMarginBottom
 								/>
 								<Button
@@ -1030,12 +1030,12 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 										mimeChecker.setMimeCheckerResult( '' );
 									} }
 								>
-									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'MIME Checker', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 							{ ! mimeChecker.isMimeCheckerOpen && ! editMimeType.trim() && (
 								<p className="bb-extension-modal__field-hint">
-									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Not sure? Click "MIME Checker" to detect the correct type from a sample file.', 'buddyboss-community-social-network-groups-forums' ) }
 								</p>
 							) }
 						</div>
@@ -1055,14 +1055,14 @@ export function DocumentExtensionsField( { field, value, onChange, disabled } ) 
 							variant="secondary"
 							onClick={ handleCancelEdit }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
 							onClick={ handleSaveEdit }
 							disabled={ ! editExtension.trim() || ! editMimeType.trim() }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</div>

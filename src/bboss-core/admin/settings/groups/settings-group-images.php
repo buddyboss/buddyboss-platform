@@ -26,7 +26,7 @@ function bboss_groups_register_images_panel_fields() {
 		'group_images',
 		'group_avatar',
 		array(
-			'title'       => __( 'Group Avatar', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Group Avatar', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 10,
 			'help_url'    => '636128',
@@ -42,10 +42,10 @@ function bboss_groups_register_images_panel_fields() {
 		'group_avatar',
 		array(
 			'name'              => 'bp-disable-group-avatar-uploads',
-			'label'             => __( 'Group Avatars', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Group Avatars', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Enable avatars for groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'When enabled, group organizers will be able to upload avatars in the group\'s settings.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Enable avatars for groups', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'When enabled, group organizers will be able to upload avatars in the group\'s settings.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_disable_group_avatar_uploads(),
 			'sanitize_callback' => 'absint',
 			'invert_value'      => true,
@@ -60,12 +60,12 @@ function bboss_groups_register_images_panel_fields() {
 		'group_avatar',
 		array(
 			'name'              => 'bp-default-group-avatar-type',
-			'label'             => __( 'Default Group Avatar', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Default Group Avatar', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'image_radio',
 			'description'       => empty( _wp_image_editor_choose() )
 				? sprintf(
 					/* translators: %s: Imagick link. */
-					__( 'Note: Your server needs %s installed to use the "Group Name" option.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Note: Your server needs %s installed to use the "Group Name" option.', 'buddyboss-community-social-network-groups-forums' ),
 					'<a href="https://github.com/ImageMagick/ImageMagick" target="_blank">Imagick</a>'
 				)
 				: '',
@@ -73,17 +73,17 @@ function bboss_groups_register_images_panel_fields() {
 			'sanitize_callback' => 'bboss_groups_sanitize_avatar_type',
 			'options'           => array(
 				array(
-					'label' => __( 'BuddyBoss', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'BuddyBoss', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'buddyboss',
 					'image' => 'avatar-buddyboss',
 				),
 				array(
-					'label' => __( 'Group Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Group Name', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'group-name',
 					'image' => 'avatar-name',
 				),
 				array(
-					'label' => __( 'Custom', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Custom', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'custom',
 					'image' => 'avatar-custom',
 				),
@@ -94,7 +94,7 @@ function bboss_groups_register_images_panel_fields() {
 				'item_id'     => 0,
 				'item_type'   => 'default',
 				'url_getter'  => 'bboss_get_default_custom_upload_group_avatar',
-				'label'       => __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'       => __( 'Upload Custom Avatar', 'buddyboss-community-social-network-groups-forums' ),
 				/* translators: 1: avatar width in pixels, 2: avatar height in pixels. */
 				'help_text'   => '', // Injected at AJAX time via bb_groups_enrich_avatar_upload_help_text() — avatar dimensions not available at registration.
 				'conditional' => array(
@@ -124,7 +124,7 @@ function bboss_groups_register_images_panel_fields() {
 		'group_images',
 		'group_cover',
 		array(
-			'title'       => __( 'Group Cover Image', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Group Cover Image', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 20,
 			'help_url'    => '636133',
@@ -140,10 +140,10 @@ function bboss_groups_register_images_panel_fields() {
 		'group_cover',
 		array(
 			'name'              => 'bp-disable-group-cover-image-uploads',
-			'label'             => __( 'Group Cover Image', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Group Cover Image', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
-			'description'       => __( 'Enable cover images for groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'When enabled, group organizers will be able to upload cover images in the group\'s settings.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Enable cover images for groups', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'When enabled, group organizers will be able to upload cover images in the group\'s settings.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => bboss_disable_group_cover_image_uploads(),
 			'sanitize_callback' => 'absint',
 			'invert_value'      => true,
@@ -158,24 +158,24 @@ function bboss_groups_register_images_panel_fields() {
 		'group_cover',
 		array(
 			'name'              => 'bp-default-group-cover-type',
-			'label'             => __( 'Default Group Cover Image', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Default Group Cover Image', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'image_radio',
 			'description'       => '',
 			'default'           => bboss_get_default_group_cover_type(),
 			'sanitize_callback' => 'bboss_groups_sanitize_cover_type',
 			'options'           => array(
 				array(
-					'label' => __( 'BuddyBoss', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'BuddyBoss', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'buddyboss',
 					'image' => 'cover-buddyboss',
 				),
 				array(
-					'label' => __( 'None', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'None', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'none',
 					'image' => 'cover-none',
 				),
 				array(
-					'label' => __( 'Custom', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Custom', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'custom',
 					'image' => 'cover-custom',
 				),
@@ -186,7 +186,7 @@ function bboss_groups_register_images_panel_fields() {
 				'item_id'     => 0,
 				'item_type'   => 'default',
 				'url_getter'  => 'bboss_get_default_custom_upload_group_cover',
-				'label'       => __( 'Upload Custom Cover', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'       => __( 'Upload Custom Cover', 'buddyboss-community-social-network-groups-forums' ),
 				'help_text'   => '', // help_text + dimensions both injected at AJAX time via bb_groups_enrich_cover_upload_help_text() — theme compat is not loaded at registration time and bb_attachments_get_default_custom_cover_image_dimensions() would fatal.
 				'conditional' => array(
 					'value' => 'custom',

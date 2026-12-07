@@ -129,7 +129,7 @@ function bboss_nouveau_ajax_albums_loader() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -161,7 +161,7 @@ function bboss_nouveau_ajax_albums_loader() {
 		if ( bboss_album_has_more_items() ) : ?>
 
 			<li class="load-more">
-				<a class="button outline" href="<?php bboss_album_has_more_items(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+				<a class="button outline" href="<?php bboss_album_has_more_items(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 			</li>
 
 			<?php
@@ -186,7 +186,7 @@ function bboss_nouveau_ajax_albums_loader() {
  */
 function bboss_nouveau_ajax_media_upload() {
 	$response = array(
-		'feedback' => __( 'There was a problem when trying to upload this file.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'feedback' => __( 'There was a problem when trying to upload this file.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	// Bail if not a POST action.
@@ -225,7 +225,7 @@ function bboss_nouveau_ajax_media_save() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -259,7 +259,7 @@ function bboss_nouveau_ajax_media_save() {
 	if ( ! empty( $album_id ) && bboss_is_single_album() && $current_album_id !== $album_id ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		$album = new BBoss_Media_Album( $album_id );
@@ -302,7 +302,7 @@ function bboss_nouveau_ajax_media_save() {
 			if ( ! $can_add ) {
 				$response['feedback'] = sprintf(
 					'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-					esc_html__( 'You do not have permission to add media to this album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+					esc_html__( 'You do not have permission to add media to this album.', 'buddyboss-community-social-network-groups-forums' )
 				);
 				wp_send_json_error( $response );
 			}
@@ -314,7 +314,7 @@ function bboss_nouveau_ajax_media_save() {
 	if ( empty( $medias ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please upload media before saving.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please upload media before saving.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -324,7 +324,7 @@ function bboss_nouveau_ajax_media_save() {
 		if ( ! in_array( $album_id, $album_ids, true ) ) {
 			$response['feedback'] = sprintf(
 				'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-				esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums' )
 			);
 			wp_send_json_error( $response );
 		}
@@ -342,7 +342,7 @@ function bboss_nouveau_ajax_media_save() {
 		) {
 			$response['feedback'] = sprintf(
 				'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-				esc_html__( 'You do not have permission to add media to this album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'You do not have permission to add media to this album.', 'buddyboss-community-social-network-groups-forums' )
 			);
 			wp_send_json_error( $response );
 		}
@@ -410,7 +410,7 @@ function bboss_nouveau_ajax_media_save() {
 	if ( empty( $media ) && ! $skip_error ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem saving media.', 'buddyboss-community-social-network-groups-forums' )
 		);
 		wp_send_json_error( $response );
 	}
@@ -484,7 +484,7 @@ function bboss_nouveau_ajax_media_delete() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -511,7 +511,7 @@ function bboss_nouveau_ajax_media_delete() {
 	if ( empty( $media ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please select media to delete.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please select media to delete.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -543,7 +543,7 @@ function bboss_nouveau_ajax_media_delete() {
 	if ( count( $media_ids ) !== count( $media ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem deleting media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem deleting media.', 'buddyboss-community-social-network-groups-forums' )
 		);
 		wp_send_json_error( $response );
 	}
@@ -615,7 +615,7 @@ function bboss_nouveau_ajax_media_delete() {
 			if ( bboss_media_has_more_items() ) {
 				?>
 				<li class="load-more">
-					<a class="button outline full" href="<?php bboss_media_load_more_link(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+					<a class="button outline full" href="<?php bboss_media_load_more_link(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 				</li>
 				<?php
 			}
@@ -653,7 +653,7 @@ function bboss_nouveau_ajax_media_delete() {
 			if ( bboss_media_has_more_items() ) {
 				?>
 				<li class="load-more">
-					<a class="button outline full" href="<?php bboss_media_load_more_link(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+					<a class="button outline full" href="<?php bboss_media_load_more_link(); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 				</li>
 				<?php
 			}
@@ -721,7 +721,7 @@ function bboss_nouveau_ajax_media_move_to_album() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -744,7 +744,7 @@ function bboss_nouveau_ajax_media_move_to_album() {
 	if ( empty( $medias ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error">%s</div>',
-			esc_html__( 'Please upload media before saving.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please upload media before saving.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -755,7 +755,7 @@ function bboss_nouveau_ajax_media_move_to_album() {
 	if ( empty( $album_id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error">%s</div>',
-			esc_html__( 'Please provide album to move media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide album to move media.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -781,7 +781,7 @@ function bboss_nouveau_ajax_media_move_to_album() {
 		if ( ! $media ) {
 			$response['feedback'] = sprintf(
 				'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-				esc_html__( 'There was a problem when trying to move the media.', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'There was a problem when trying to move the media.', 'buddyboss-community-social-network-groups-forums' )
 			);
 
 			wp_send_json_error( $response );
@@ -874,7 +874,7 @@ function bboss_nouveau_ajax_media_album_save() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -897,7 +897,7 @@ function bboss_nouveau_ajax_media_album_save() {
 	if ( empty( $title ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please enter title of album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please enter title of album.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -917,7 +917,7 @@ function bboss_nouveau_ajax_media_album_save() {
 		if ( ! bboss_album_user_can_edit( $id ) ) {
 			$response['feedback'] = sprintf(
 				'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-				esc_html__( 'You don\'t have permission to edit this album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'You don\'t have permission to edit this album.', 'buddyboss-community-social-network-groups-forums' )
 			);
 			wp_send_json_error( $response );
 		}
@@ -938,7 +938,7 @@ function bboss_nouveau_ajax_media_album_save() {
 	if ( ! array_key_exists( $privacy, bboss_media_get_visibility_levels() ) && ! empty( $id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Invalid privacy status.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Invalid privacy status.', 'buddyboss-community-social-network-groups-forums' )
 		);
 		wp_send_json_error( $response );
 	}
@@ -956,7 +956,7 @@ function bboss_nouveau_ajax_media_album_save() {
 	if ( ! $album_id ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem when trying to create the album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem when trying to create the album.', 'buddyboss-community-social-network-groups-forums' )
 		);
 		wp_send_json_error( $response );
 	}
@@ -1015,7 +1015,7 @@ function bboss_nouveau_ajax_media_album_delete() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback error bp-ajax-message"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1039,7 +1039,7 @@ function bboss_nouveau_ajax_media_album_delete() {
 	if ( empty( $album_id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please provide ID of album to delete.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide ID of album to delete.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1048,7 +1048,7 @@ function bboss_nouveau_ajax_media_album_delete() {
 	if ( ! bboss_album_user_can_delete( $album_id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'You do not have permission to delete this album.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'You do not have permission to delete this album.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1089,7 +1089,7 @@ function bboss_nouveau_ajax_media_get_activity() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1173,7 +1173,7 @@ function bboss_nouveau_ajax_media_delete_attachment() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem deleting the content. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem deleting the content. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1195,7 +1195,7 @@ function bboss_nouveau_ajax_media_delete_attachment() {
 	if ( empty( $id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please provide attachment id to delete.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide attachment id to delete.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1206,7 +1206,7 @@ function bboss_nouveau_ajax_media_delete_attachment() {
 	if ( empty( $attachment ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please provide valid attachment id to delete.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide valid attachment id to delete.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1216,7 +1216,7 @@ function bboss_nouveau_ajax_media_delete_attachment() {
 	if ( ! ( bboss_current_user_can( 'bp_moderate' ) || (int) $attachment->post_author === bboss_loggedin_user_id() ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'You do not have permission to delete this attachment.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'You do not have permission to delete this attachment.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1241,7 +1241,7 @@ function bboss_nouveau_ajax_media_update_privacy() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1259,7 +1259,7 @@ function bboss_nouveau_ajax_media_update_privacy() {
 	if ( empty( $media_id ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please provide media id to update.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide media id to update.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1270,7 +1270,7 @@ function bboss_nouveau_ajax_media_update_privacy() {
 	if ( empty( $privacy ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Please provide privacy to update.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Please provide privacy to update.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1279,7 +1279,7 @@ function bboss_nouveau_ajax_media_update_privacy() {
 	if ( ! in_array( $privacy, array_keys( bboss_media_get_visibility_levels() ) ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'Privacy option is not valid.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'Privacy option is not valid.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1288,7 +1288,7 @@ function bboss_nouveau_ajax_media_update_privacy() {
     if ( ! bboss_media_user_can_edit( $media_id ) ) {
 	    $response['feedback'] = sprintf(
 		    '<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-		    esc_html__( 'You don\'t have a permission to update privacy.', 'buddyboss-community-social-network-groups-forums-messaging' )
+		    esc_html__( 'You don\'t have a permission to update privacy.', 'buddyboss-community-social-network-groups-forums' )
 	    );
 
 	    wp_send_json_error( $response );
@@ -1324,7 +1324,7 @@ function bboss_nouveau_ajax_media_description_save() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1347,7 +1347,7 @@ function bboss_nouveau_ajax_media_description_save() {
 	if ( empty( $description ) ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was an error in updating a description. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was an error in updating a description. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1358,7 +1358,7 @@ function bboss_nouveau_ajax_media_description_save() {
 	if ( empty( $attachment ) || 'attachment' !== $attachment->post_type ) {
 		$response['feedback'] = sprintf(
 			'<div class="bp-feedback error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was an error in updating a description. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was an error in updating a description. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		);
 
 		wp_send_json_error( $response );
@@ -1394,7 +1394,7 @@ function bboss_nouveau_ajax_media_description_save() {
 	// item the user can edit. Video and document items are only editable while their
 	// component (provided by BuddyBoss Add-ons) is active and loaded.
 	$can_edit           = false;
-	$permission_message = esc_html__( 'You do not have permission to update this media\'s description.', 'buddyboss-community-social-network-groups-forums-messaging' );
+	$permission_message = esc_html__( 'You do not have permission to update this media\'s description.', 'buddyboss-community-social-network-groups-forums' );
 
 	if ( ! empty( $media_id ) ) {
 		$media    = new BBoss_Media( $media_id );
@@ -1402,11 +1402,11 @@ function bboss_nouveau_ajax_media_description_save() {
 	} elseif ( ! empty( $video_id ) && bboss_is_active( 'video' ) && class_exists( 'BP_Video' ) && function_exists( 'bp_video_user_can_edit' ) ) {
 		$video              = new BP_Video( $video_id );
 		$can_edit           = ! empty( $video->id ) && (int) $video->attachment_id === (int) $attachment_id && bp_video_user_can_edit( $video );
-		$permission_message = esc_html__( 'You do not have permission to update this video\'s description.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$permission_message = esc_html__( 'You do not have permission to update this video\'s description.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( ! empty( $document_id ) && bboss_is_active( 'document' ) && class_exists( 'BP_Document' ) && function_exists( 'bp_document_user_can_edit' ) ) {
 		$document           = new BP_Document( $document_id );
 		$can_edit           = ! empty( $document->id ) && (int) $document->attachment_id === (int) $attachment_id && bp_document_user_can_edit( $document );
-		$permission_message = esc_html__( 'You do not have permission to update this document\'s description.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$permission_message = esc_html__( 'You do not have permission to update this document\'s description.', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( ! $can_edit ) {
@@ -1514,7 +1514,7 @@ function bboss_nouveau_ajax_media_get_media_description() {
 	$response = array(
 		'feedback' => sprintf(
 			'<div class="bp-feedback bp-messages error"><span class="bp-icon" aria-hidden="true"></span><p>%s</p></div>',
-			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			esc_html__( 'There was a problem displaying the content. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 		),
 	);
 
@@ -1630,15 +1630,15 @@ function bboss_nouveau_ajax_media_get_media_description() {
 					if ( $download_url ) {
 						?>
 						<div class="bb-activity-more-options-wrap action">
-								<span class="bb-activity-more-options-action" data-balloon-pos="up" data-balloon="<?php echo esc_html__( 'More Options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+								<span class="bb-activity-more-options-action" data-balloon-pos="up" data-balloon="<?php echo esc_html__( 'More Options', 'buddyboss-community-social-network-groups-forums' ); ?>">
 									<i class="bb-icon-f bb-icon-ellipsis-h"></i>
 								</span>
 							<div class="bb-activity-more-options bb_more_dropdown">
 								<?php bboss_get_template_part( 'common/more-options-view' ); ?>
 								<div class="generic-button">
 									<a id="activity-media-download-<?php echo esc_attr( $attachment_id ); ?>" href="<?php echo esc_url( $download_url ); ?>" class="button item-button bp-secondary-action activity-media-download download-activity">
-										<span class="bp-screen-reader-text"><?php echo esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
-										<span class="download-label"><?php echo esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+										<span class="bp-screen-reader-text"><?php echo esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' ); ?></span>
+										<span class="download-label"><?php echo esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 									</a>
 								</div>
 							</div>
@@ -1653,7 +1653,7 @@ function bboss_nouveau_ajax_media_get_media_description() {
 					</div>
 
 					<div class="activity-header">
-						<p><a href="<?php echo esc_url( $user_domain ); ?>"><?php echo esc_html( $display_name ); ?></a> <?php esc_html_e( 'uploaded an image', 'buddyboss-community-social-network-groups-forums-messaging' ); ?><a href="<?php echo esc_url( $user_domain ); ?>" class="view activity-time-since"></p>
+						<p><a href="<?php echo esc_url( $user_domain ); ?>"><?php echo esc_html( $display_name ); ?></a> <?php esc_html_e( 'uploaded an image', 'buddyboss-community-social-network-groups-forums' ); ?><a href="<?php echo esc_url( $user_domain ); ?>" class="view activity-time-since"></p>
 						<p class="activity-date"><a href="<?php echo esc_url( $user_domain ); ?>"><?php echo esc_html( $time_since ); ?></a></p>
 					</div>
 				</div>
@@ -1664,18 +1664,18 @@ function bboss_nouveau_ajax_media_get_media_description() {
 						?>
 						<a class="bp-add-media-activity-description <?php echo ( ! empty( $media->description ) ? esc_attr( 'show-edit' ) : esc_attr( 'show-add' ) ); ?>" href="#">
 							<span class="bb-icon-l bb-icon-edit"></span>
-							<span class="add"><?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
-							<span class="edit"><?php esc_html_e( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+							<span class="add"><?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?></span>
+							<span class="edit"><?php esc_html_e( 'Edit', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 						</a>
 
 						<div class="bp-edit-media-activity-description" style="display: none;">
 							<div class="innerWrap">
-								<textarea id="add-activity-description" title="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>" class="textInput" name="caption_text" placeholder="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>" role="textbox"><?php echo esc_textarea( $media->description ); ?></textarea>
+								<textarea id="add-activity-description" title="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" class="textInput" name="caption_text" placeholder="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" role="textbox"><?php echo esc_textarea( $media->description ); ?></textarea>
 							</div>
 							<div class="in-profile description-new-submit">
 								<input type="hidden" id="bp-attachment-id" value="<?php echo esc_attr( $attachment_id ); ?>">
-								<input type="submit" id="bp-activity-description-new-submit" class="button small" name="description-new-submit" value="<?php esc_html_e( 'Done Editing', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
-								<input type="reset" id="bp-activity-description-new-reset" class="text-button small" value="<?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+								<input type="submit" id="bp-activity-description-new-submit" class="button small" name="description-new-submit" value="<?php esc_html_e( 'Done Editing', 'buddyboss-community-social-network-groups-forums' ); ?>">
+								<input type="reset" id="bp-activity-description-new-reset" class="text-button small" value="<?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?>">
 							</div>
 						</div>
 						<?php
@@ -1765,7 +1765,7 @@ function bboss_nouveau_ajax_media_get_album_view() {
 	$first_text   = '';
 	$create_album = false;
 	if ( 'profile' === $type ) {
-		$first_text   = esc_html__( ' Medias', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$first_text   = esc_html__( ' Medias', 'buddyboss-community-social-network-groups-forums' );
 		$create_album = is_user_logged_in() && bboss_is_profile_media_support_enabled() && bboss_user_can_create_media();
 
 	} else {
@@ -1794,7 +1794,7 @@ function bboss_nouveau_ajax_media_get_album_view() {
 function bboss_nouveau_ajax_media_move() {
 
 	$response = array(
-		'feedback' => esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'feedback' => esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	// Bail if not a POST action.
@@ -1835,7 +1835,7 @@ function bboss_nouveau_ajax_media_move() {
 	if ( (int) $media_id > 0 ) {
 		$has_access = bboss_media_user_can_edit( $media_id );
 		if ( ! $has_access ) {
-			$response['feedback'] = esc_html__( 'You don\'t have permission to move this media.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$response['feedback'] = esc_html__( 'You don\'t have permission to move this media.', 'buddyboss-community-social-network-groups-forums' );
 			wp_send_json_error( $response );
 		}
 	}
@@ -1843,7 +1843,7 @@ function bboss_nouveau_ajax_media_move() {
 	if ( (int) $album_id > 0 ) {
 		$has_access = bboss_album_user_can_edit( $album_id );
 		if ( ! $has_access ) {
-			$response['feedback'] = esc_html__( 'You don\'t have permission to move this media.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$response['feedback'] = esc_html__( 'You don\'t have permission to move this media.', 'buddyboss-community-social-network-groups-forums' );
 			wp_send_json_error( $response );
 		}
 	}

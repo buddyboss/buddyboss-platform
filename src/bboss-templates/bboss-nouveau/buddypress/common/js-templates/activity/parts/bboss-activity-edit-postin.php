@@ -16,10 +16,10 @@ defined( 'ABSPATH' ) || exit;
 	<div id="whats-new-post-in-box">
 		<select disabled id="whats-new-post-in">
 			<# if ( data.object !== 'user' ) { #>
-			<option><?php esc_html_e( 'Post in: Group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></option>
+			<option><?php esc_html_e( 'Post in: Group', 'buddyboss-community-social-network-groups-forums' ); ?></option>
 			<# } #>
 			<# if ( data.object === 'user' ) { #>
-			<option><?php esc_html_e( 'Post in: Profile', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></option>
+			<option><?php esc_html_e( 'Post in: Profile', 'buddyboss-community-social-network-groups-forums' ); ?></option>
 			<# } #>
 		</select>
 

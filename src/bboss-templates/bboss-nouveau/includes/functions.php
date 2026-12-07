@@ -583,7 +583,7 @@ function bboss_nouveau_get_component_filters( $context = '', $component = '' ) {
 		$filters = bboss_nouveau_get_activity_filters();
 
 		// Specific case for the activity dropdown
-		$filters = array_merge( array( '-1' => __( '- View All -', 'buddyboss-community-social-network-groups-forums-messaging' ) ), $filters );
+		$filters = array_merge( array( '-1' => __( '- View All -', 'buddyboss-community-social-network-groups-forums' ) ), $filters );
 	} elseif ( 'groups' === $component ) {
 		$filters = bboss_nouveau_get_groups_filters( $context );
 	} elseif ( 'blogs' === $component ) {
@@ -895,264 +895,264 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 		array(
 			'registration-disabled'             => array(
 				'type'    => 'info',
-				'message' => __( 'Member registration is currently disabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Member registration is currently disabled.', 'buddyboss-community-social-network-groups-forums' ),
 				'before'  => 'bp_before_registration_disabled',
 				'after'   => 'bp_after_registration_disabled',
 			),
 			'completed-confirmation'            => array(
 				'type'    => 'info',
-				'message' => __( 'You have successfully created your account! Please log in using the email and password you have just created.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You have successfully created your account! Please log in using the email and password you have just created.', 'buddyboss-community-social-network-groups-forums' ),
 				'before'  => 'bp_before_registration_confirmed',
 				'after'   => 'bp_after_registration_confirmed',
 			),
 			'directory-activity-loading'        => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading community updates. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading community updates. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'activity-comments-loading'         => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading activity comments. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading activity comments. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'single-activity-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading the update. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading the update. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'activity-loop-none'                => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, there was no activity found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, there was no activity found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'blogs-loop-none'                   => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, there were no sites found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, there were no sites found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'blogs-no-signup'                   => array(
 				'type'    => 'info',
-				'message' => __( 'Site registration is currently disabled.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Site registration is currently disabled.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-blogs-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading the sites of the network. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading the sites of the network. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-groups-loading'          => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading groups of the community. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading groups of the community. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'groups-loop-none'                  => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, there were no groups found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, there were no groups found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-activity-loading'            => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading the group updates. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading the group updates. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-members-loading'             => array(
 				'type'    => 'loading',
-				'message' => __( 'Requesting the group members. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Requesting the group members. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-leaders-loading'             => array(
 				'type'    => 'loading',
-				'message' => __( 'Requesting the group leaders. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Requesting the group leaders. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-media-loading'               => array(
 				'type'    => 'loading',
-				'message' => __( 'Requesting the group photos. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Requesting the group photos. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-video-loading'               => array(
 				'type'    => 'loading',
-				'message' => __( 'Requesting the group videos. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Requesting the group videos. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-document-loading'            => array(
 				'type'    => 'loading',
-				'message' => __( 'Requesting the group documents. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Requesting the group documents. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-members-none'                => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no group members were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no group members were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-members-search-none'         => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, there was no member with that name found within this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, there was no member with that name found within this group.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-manage-members-none'         => array(
 				'type'    => 'info',
-				'message' => __( 'This group has no members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'This group has no members.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-requests-none'               => array(
 				'type'    => 'info',
-				'message' => __( 'There are no pending membership requests.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'There are no pending membership requests.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-requested-membership'        => array(
 				'type'    => 'info',
-				'message' => __( 'You have already requested to join this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You have already requested to join this group.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-requests-loading'            => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading the members who requested to join the group. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading the members who requested to join the group. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-delete-warning'              => array(
 				'type'    => 'warning',
-				'message' => __( 'WARNING: Deleting this group will completely remove ALL content associated with it. There is no way back. Please be careful with this option.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'WARNING: Deleting this group will completely remove ALL content associated with it. There is no way back. Please be careful with this option.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-avatar-delete-info'          => array(
 				'type'    => 'info',
-				'message' => __( 'To remove the existing group photo, please use the delete group profile photo button.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'To remove the existing group photo, please use the delete group profile photo button.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-members-loading'         => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading members of the community. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading members of the community. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'members-loop-none'                 => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no members were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no members were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-requests-none'              => array(
 				'type'    => 'info',
-				'message' => __( 'You have no pending requests to connect.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You have no pending requests to connect.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-mutual-friends-none'        => array(
 				'type'    => 'loading',
-				'message' => __( 'You have no mutual connections with this member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You have no mutual connections with this member.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-invites-none'               => array(
 				'type'    => 'info',
-				'message' => __( 'You have no outstanding group invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You have no outstanding group invites.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-notifications-none'         => array(
 				'type'    => 'info',
-				'message' => __( 'This member has no notifications.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'This member has no notifications.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-wp-profile-none'            => array(
 				'type'    => 'info',
 				/* translators: %s: member display name. */
-				'message' => __( '%s did not save any profile information yet.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( '%s did not save any profile information yet.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-delete-account'             => array(
 				'type'    => 'warning',
-				'message' => __( 'Deleting this account will delete all of the content it has created. It will be completely unrecoverable.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Deleting this account will delete all of the content it has created. It will be completely unrecoverable.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-activity-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s updates. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s updates. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-blogs-loading'              => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s blog. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s blog. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-friends-loading'            => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s friends. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s friends. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-mutual-friends-loading'     => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s mutual connections. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s mutual connections. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-groups-loading'             => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s groups. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s groups. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-notifications-loading'      => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading notifications. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading notifications. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-group-invites-all'          => array(
 				'type'    => 'info',
-				'message' => __( 'Currently every member of the community can invite you to join their groups. Optionally, you may restrict group invites to your connections only.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Currently every member of the community can invite you to join their groups. Optionally, you may restrict group invites to your connections only.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-group-invites-friends-only' => array(
 				'type'    => 'info',
-				'message' => __( 'Currently only your connections may invite you to join a group. Uncheck this box to allow any member to send invites.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Currently only your connections may invite you to join a group. Uncheck this box to allow any member to send invites.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-data-export'                => array(
 				'type'    => 'info',
-				'message' => __( 'You may download a copy of all data you have created on this platform. Click the button below to start a new request. An email will be sent to you to verify the request. Then the site admin will review your request and if approved, a zip file will be generated and emailed to you.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'You may download a copy of all data you have created on this platform. Click the button below to start a new request. An email will be sent to you to verify the request. Then the site admin will review your request and if approved, a zip file will be generated and emailed to you.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-media-loading'              => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s photos. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s photos. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-document-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s documents. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s documents. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-video-loading'              => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading member\'s videos. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading member\'s videos. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'media-loop-none'                   => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'media-video-loop-none'             => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no photos or videos were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no photos or videos were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'video-loop-none'                   => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no videos were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no videos were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'document-loop-none'                => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'media-loop-document-none'          => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-media-none'                 => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-video-none'                 => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no videos were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no videos were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'member-media-document-none'        => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no documents were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'media-album-none'                  => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no albums were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no albums were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'video-album-none'                  => array(
 				'type'    => 'info',
-				'message' => __( 'Sorry, no albums were found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Sorry, no albums were found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'album-media-loading'               => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading photos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading photos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'album-media-video-loading'         => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading photos and videos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading photos and videos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'album-video-loading'               => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading videos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading videos from the album. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-media-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading photos from the community. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading photos from the community. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-video-loading'           => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading videos from the community. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading videos from the community. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'directory-media-document-loading'  => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading documents from the community. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading documents from the community. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'moderation-block-member-loading'   => array(
 				'type'    => 'loading',
-				'message' => __( 'Loading blocked members. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Loading blocked members. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'moderation-requests-none'          => array(
 				'type'    => 'info',
-				'message' => __( 'No blocked members found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'No blocked members found.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			'group-request-join-member-type'    => array(
 				'type'    => 'info',
-				'message' => __( 'Click the <strong>"Join Group"</strong> button to access the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => __( 'Click the <strong>"Join Group"</strong> button to access the group.', 'buddyboss-community-social-network-groups-forums' ),
 			),
 		)
 	);
@@ -1165,31 +1165,31 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 	 * Adjust some messages to the context.
 	 */
 	if ( 'completed-confirmation' === $feedback_id && bboss_registration_needs_activation() ) {
-		$feedback_messages['completed-confirmation']['message'] = __( 'Before you can login, you need to confirm your email address via the email we just sent to you.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['completed-confirmation']['message'] = __( 'Before you can login, you need to confirm your email address via the email we just sent to you.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'member-notifications-none' === $feedback_id ) {
 		$is_myprofile = bboss_is_my_profile();
 
 		if ( bboss_is_current_action( 'unread' ) ) {
-			$feedback_messages['member-notifications-none']['message'] = __( 'This member has no unread notifications.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback_messages['member-notifications-none']['message'] = __( 'This member has no unread notifications.', 'buddyboss-community-social-network-groups-forums' );
 
 			if ( $is_myprofile ) {
-				$feedback_messages['member-notifications-none']['message'] = __( 'You have no unread notifications.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$feedback_messages['member-notifications-none']['message'] = __( 'You have no unread notifications.', 'buddyboss-community-social-network-groups-forums' );
 			}
 		} elseif ( $is_myprofile ) {
-			$feedback_messages['member-notifications-none']['message'] = __( 'You have no notifications.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$feedback_messages['member-notifications-none']['message'] = __( 'You have no notifications.', 'buddyboss-community-social-network-groups-forums' );
 		}
 	} elseif ( 'member-wp-profile-none' === $feedback_id && bboss_is_user_profile() ) {
 		$feedback_messages['member-wp-profile-none']['message'] = sprintf( /* translators: %s: member display name. */ $feedback_messages['member-wp-profile-none']['message'], bboss_get_displayed_user_fullname() );
 	} elseif ( 'member-delete-account' === $feedback_id && bboss_is_my_profile() ) {
-		$feedback_messages['member-delete-account']['message'] = __( 'Deleting your account will delete all of the content you have created. It will be completely irrecoverable.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['member-delete-account']['message'] = __( 'Deleting your account will delete all of the content you have created. It will be completely irrecoverable.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'member-activity-loading' === $feedback_id && bboss_is_my_profile() ) {
-		$feedback_messages['member-activity-loading']['message'] = __( 'Loading your updates. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['member-activity-loading']['message'] = __( 'Loading your updates. Please wait.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'member-blogs-loading' === $feedback_id && bboss_is_my_profile() ) {
-		$feedback_messages['member-blogs-loading']['message'] = __( 'Loading your blogs. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['member-blogs-loading']['message'] = __( 'Loading your blogs. Please wait.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'member-friends-loading' === $feedback_id && bboss_is_my_profile() ) {
-		$feedback_messages['member-friends-loading']['message'] = __( 'Loading your connections. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['member-friends-loading']['message'] = __( 'Loading your connections. Please wait.', 'buddyboss-community-social-network-groups-forums' );
 	} elseif ( 'member-groups-loading' === $feedback_id && bboss_is_my_profile() ) {
-		$feedback_messages['member-groups-loading']['message'] = __( 'Loading your groups. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$feedback_messages['member-groups-loading']['message'] = __( 'Loading your groups. Please wait.', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	/**
@@ -1235,7 +1235,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 			array(
 				'account_details' => array(
 					'signup_email'            => array(
-						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_email_value',
 						'attribute_type' => 'email',
@@ -1243,7 +1243,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_email_confirm'    => array(
-						'label'          => __( 'Confirm Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Confirm Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_confirm_email_value',
 						'attribute_type' => 'email',
@@ -1251,7 +1251,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_password'         => array(
-						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1259,7 +1259,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => 'password-entry',
 					),
 					'signup_password_confirm' => array(
-						'label'          => __( 'Confirm Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Confirm Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1269,7 +1269,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 				),
 				'blog_details'    => array(
 					'signup_blog_url'             => array(
-						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_url_value',
 						'attribute_type' => 'slug',
@@ -1277,7 +1277,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_title'           => array(
-						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_title_value',
 						'attribute_type' => 'title',
@@ -1285,7 +1285,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_public'  => array(
-						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'public',
 						'attribute_type' => '',
@@ -1293,7 +1293,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_private' => array(
-						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'private',
 						'attribute_type' => '',
@@ -1309,7 +1309,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 			array(
 				'account_details' => array(
 					'signup_email'            => array(
-						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_email_value',
 						'attribute_type' => 'email',
@@ -1317,7 +1317,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_password'         => array(
-						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1325,7 +1325,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => 'password-entry',
 					),
 					'signup_password_confirm' => array(
-						'label'          => __( 'Confirm Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Confirm Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1335,7 +1335,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 				),
 				'blog_details'    => array(
 					'signup_blog_url'             => array(
-						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_url_value',
 						'attribute_type' => 'slug',
@@ -1343,7 +1343,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_title'           => array(
-						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_title_value',
 						'attribute_type' => 'title',
@@ -1351,7 +1351,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_public'  => array(
-						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'public',
 						'attribute_type' => '',
@@ -1359,7 +1359,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_private' => array(
-						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'private',
 						'attribute_type' => '',
@@ -1375,7 +1375,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 			array(
 				'account_details' => array(
 					'signup_email'         => array(
-						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_email_value',
 						'attribute_type' => 'email',
@@ -1383,7 +1383,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_email_confirm' => array(
-						'label'          => __( 'Confirm Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Confirm Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_confirm_email_value',
 						'attribute_type' => 'email',
@@ -1391,7 +1391,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_password'      => array(
-						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1401,7 +1401,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 				),
 				'blog_details'    => array(
 					'signup_blog_url'             => array(
-						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_url_value',
 						'attribute_type' => 'slug',
@@ -1409,7 +1409,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_title'           => array(
-						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_title_value',
 						'attribute_type' => 'title',
@@ -1417,7 +1417,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_public'  => array(
-						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'public',
 						'attribute_type' => '',
@@ -1425,7 +1425,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_private' => array(
-						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'private',
 						'attribute_type' => '',
@@ -1441,7 +1441,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 			array(
 				'account_details' => array(
 					'signup_email'    => array(
-						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_email_value',
 						'attribute_type' => 'email',
@@ -1449,7 +1449,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_password' => array(
-						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Password', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => '',
 						'attribute_type' => 'password',
@@ -1459,7 +1459,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 				),
 				'blog_details'    => array(
 					'signup_blog_url'             => array(
-						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site URL', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_url_value',
 						'attribute_type' => 'slug',
@@ -1467,7 +1467,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_title'           => array(
-						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Site Title', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => true,
 						'value'          => 'bboss_get_signup_blog_title_value',
 						'attribute_type' => 'title',
@@ -1475,7 +1475,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_public'  => array(
-						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'Yes', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'public',
 						'attribute_type' => '',
@@ -1483,7 +1483,7 @@ function bboss_nouveau_get_signup_fields( $section = '' ) {
 						'class'          => '',
 					),
 					'signup_blog_privacy_private' => array(
-						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'label'          => __( 'No', 'buddyboss-community-social-network-groups-forums' ),
 						'required'       => false,
 						'value'          => 'private',
 						'attribute_type' => '',
@@ -1538,7 +1538,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'signup_submit',
 					'id'    => 'signup_submit',
-					'value' => __( 'Create Account', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Create Account', 'buddyboss-community-social-network-groups-forums' ),
 				),
 			),
 			'member-profile-edit'           => array(
@@ -1548,7 +1548,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'profile-group-edit-submit',
 					'id'    => 'profile-group-edit-submit',
-					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums' ),
 				),
 			),
 			'member-capabilities'           => array(
@@ -1558,7 +1558,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'capabilities-submit',
 					'id'    => 'capabilities-submit',
-					'value' => __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save', 'buddyboss-community-social-network-groups-forums' ),
 				),
 			),
 			'member-delete-account'         => array(
@@ -1569,7 +1569,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 					'disabled' => 'disabled',
 					'name'     => 'delete-account-button',
 					'id'       => 'delete-account-button',
-					'value'    => __( 'Delete Account', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value'    => __( 'Delete Account', 'buddyboss-community-social-network-groups-forums' ),
 				),
 			),
 			'members-general-settings'      => array(
@@ -1579,7 +1579,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'submit',
 					'id'    => 'submit',
-					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),
@@ -1590,7 +1590,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'submit',
 					'id'    => 'submit',
-					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),
@@ -1601,7 +1601,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'xprofile-settings-submit',
 					'id'    => 'submit',
-					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save Changes', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),
@@ -1610,7 +1610,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'member-group-invites-submit',
 					'id'    => 'submit',
-					'value' => __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Save', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),
@@ -1621,8 +1621,8 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'wrapper'    => false,
 				'attributes' => array(
 					'name'                => 'ac_form_submit',
-					'value'               => __( 'Post', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'data-add-edit-label' => __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value'               => __( 'Post', 'buddyboss-community-social-network-groups-forums' ),
+					'data-add-edit-label' => __( 'Save', 'buddyboss-community-social-network-groups-forums' ),
 				),
 			),
 			'member-data-export'            => array(
@@ -1630,7 +1630,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'member-data-export-submit',
 					'id'    => 'submit',
-					'value' => __( 'Request Data Export', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Request Data Export', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),
@@ -1639,7 +1639,7 @@ function bboss_nouveau_get_submit_button( $action = '' ) {
 				'attributes' => array(
 					'name'  => 'member-invite-submit',
 					'id'    => 'submit',
-					'value' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'value' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums' ),
 					'class' => 'auto',
 				),
 			),

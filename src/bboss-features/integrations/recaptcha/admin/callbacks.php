@@ -55,9 +55,9 @@ function bboss_recaptcha_admin_get_combined_version( $settings = array() ) {
  */
 function bboss_recaptcha_admin_get_version_description( $version = '' ) {
 	$descriptions = array(
-		'recaptcha_v3'           => __( 'reCAPTCHA v3 runs silently in the background to detect spam and bot activity using a score system. No user action needed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'recaptcha_v2_checkbox'  => __( 'reCAPTCHA v2 (Checkbox) validate request with the "I\'m not a robot" checkbox.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'recaptcha_v2_invisible' => __( 'Shows invisible reCaptcha badge. It is invoked directly when the user clicks on an existing button on your site.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'recaptcha_v3'           => __( 'reCAPTCHA v3 runs silently in the background to detect spam and bot activity using a score system. No user action needed.', 'buddyboss-community-social-network-groups-forums' ),
+		'recaptcha_v2_checkbox'  => __( 'reCAPTCHA v2 (Checkbox) validate request with the "I\'m not a robot" checkbox.', 'buddyboss-community-social-network-groups-forums' ),
+		'recaptcha_v2_invisible' => __( 'Shows invisible reCaptcha badge. It is invoked directly when the user clicks on an existing button on your site.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	// Return all descriptions when no version specified (for option_descriptions map).
@@ -341,7 +341,7 @@ function bboss_recaptcha_verify_settings_2() {
 	if ( ! bboss_current_user_can( 'bp_moderate' ) ) {
 		wp_send_json_error(
 			array(
-				'message' => esc_html__( 'Unauthorized.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => esc_html__( 'Unauthorized.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -369,11 +369,11 @@ function bboss_recaptcha_verify_settings_2() {
 		wp_send_json_success(
 			array(
 				'is_connected'   => false,
-				'button_label'   => __( 'Verify', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'message'        => __( 'reCAPTCHA disconnected.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'button_label'   => __( 'Verify', 'buddyboss-community-social-network-groups-forums' ),
+				'message'        => __( 'reCAPTCHA disconnected.', 'buddyboss-community-social-network-groups-forums' ),
 				'status'         => array(
 					'type' => 'warning',
-					'text' => __( 'Not Connected', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'text' => __( 'Not Connected', 'buddyboss-community-social-network-groups-forums' ),
 				),
 				'updated_fields' => array(
 					'bb_recaptcha_site_key'      => '',
@@ -387,7 +387,7 @@ function bboss_recaptcha_verify_settings_2() {
 	if ( empty( $site_key ) || empty( $secret_key ) ) {
 		wp_send_json_error(
 			array(
-				'message' => esc_html__( 'Please enter both Site Key and Secret Key.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'message' => esc_html__( 'Please enter both Site Key and Secret Key.', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -417,11 +417,11 @@ function bboss_recaptcha_verify_settings_2() {
 		wp_send_json_success(
 			array(
 				'is_connected'   => true,
-				'button_label'   => __( 'Connected', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'message'        => __( 'reCAPTCHA verification was successful.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'button_label'   => __( 'Connected', 'buddyboss-community-social-network-groups-forums' ),
+				'message'        => __( 'reCAPTCHA verification was successful.', 'buddyboss-community-social-network-groups-forums' ),
 				'status'         => array(
 					'type' => 'success',
-					'text' => __( 'Connected', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'text' => __( 'Connected', 'buddyboss-community-social-network-groups-forums' ),
 				),
 				'updated_fields' => array(
 					'bb_recaptcha_site_key'      => $site_key,
@@ -433,7 +433,7 @@ function bboss_recaptcha_verify_settings_2() {
 
 	wp_send_json_error(
 		array(
-			'message'      => esc_html__( 'reCAPTCHA verification failed, please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'message'      => esc_html__( 'reCAPTCHA verification failed, please try again.', 'buddyboss-community-social-network-groups-forums' ),
 			'is_connected' => false,
 		)
 	);

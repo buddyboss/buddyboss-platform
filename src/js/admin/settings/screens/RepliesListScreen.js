@@ -40,8 +40,8 @@ import { forceRemoveEditor, getRichTextEditorHtml } from '../components/common/R
  * @type {Array}
  */
 var sortOptions = [
-	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'newest' },
-	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'oldest' },
+	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums' ), value: 'newest' },
+	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums' ), value: 'oldest' },
 ];
 
 /**
@@ -267,7 +267,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 				}
 				hasMetaRef.current = true;
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to load replies.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to load replies.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 			setIsLoading( false );
 		} ).catch( function ( err ) {
@@ -275,7 +275,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 				return;
 			}
 			setIsLoading( false );
-			setError( __( 'Failed to load replies.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Failed to load replies.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	}, [ page, search, forumId, sort ] );
 
@@ -436,21 +436,21 @@ export default function RepliesListScreen( { onNavigate } ) {
 			setIsBulkProcessing( false );
 			if ( response.success ) {
 				setNotice( {
-					message: ( response.data && response.data.message ) || __( 'Bulk action completed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: ( response.data && response.data.message ) || __( 'Bulk action completed.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'success',
 				} );
 				setBulkAction( '' );
 				resetAndRefetch();
 			} else {
 				setNotice( {
-					message: ( response.data && response.data.message ) || __( 'Bulk action failed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: ( response.data && response.data.message ) || __( 'Bulk action failed.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'error',
 				} );
 			}
 		} ).catch( function () {
 			setIsBulkProcessing( false );
 			setNotice( {
-				message: __( 'Bulk action failed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Bulk action failed.', 'buddyboss-community-social-network-groups-forums' ),
 				type: 'error',
 			} );
 		} );
@@ -515,7 +515,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			} else {
 				setIsEditOpen( false );
 				setNotice( {
-					message: __( 'Failed to load reply data.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: __( 'Failed to load reply data.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'error',
 				} );
 			}
@@ -526,7 +526,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			setIsEditLoading( false );
 			setIsEditOpen( false );
 			setNotice( {
-				message: __( 'Failed to load reply data.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Failed to load reply data.', 'buddyboss-community-social-network-groups-forums' ),
 				type: 'error',
 			} );
 		} );
@@ -542,7 +542,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 		var contentVal = getRichTextEditorHtml( 'bb-admin-edit-content-' + editReply.id, editRegisteredValues.content || '' );
 
 		if ( ! contentVal.trim() ) {
-			setEditError( __( 'Description is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setEditError( __( 'Description is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -578,16 +578,16 @@ export default function RepliesListScreen( { onNavigate } ) {
 				setIsEditOpen( false );
 				setEditReply( null );
 				setNotice( {
-					message: __( 'Reply updated successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: __( 'Reply updated successfully.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'success',
 				} );
 				resetAndRefetch();
 			} else {
-				setEditError( ( response.data && response.data.message ) || __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setEditError( ( response.data && response.data.message ) || __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			setIsEditSaving( false );
-			setEditError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setEditError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -621,20 +621,20 @@ export default function RepliesListScreen( { onNavigate } ) {
 			if ( response.success ) {
 				setNotice( {
 					message: reply.is_spam
-						? __( 'Reply unmarked as spam.', 'buddyboss-community-social-network-groups-forums-messaging' )
-						: __( 'Reply marked as spam.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						? __( 'Reply unmarked as spam.', 'buddyboss-community-social-network-groups-forums' )
+						: __( 'Reply marked as spam.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'success',
 				} );
 				resetAndRefetch();
 			} else {
 				setNotice( {
-					message: __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'error',
 				} );
 			}
 		} ).catch( function () {
 			setNotice( {
-				message: __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Failed to update reply.', 'buddyboss-community-social-network-groups-forums' ),
 				type: 'error',
 			} );
 		} );
@@ -668,13 +668,13 @@ export default function RepliesListScreen( { onNavigate } ) {
 			setDeleteReplyItem( null );
 			if ( response.success ) {
 				setNotice( {
-					message: __( 'Reply deleted successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: __( 'Reply deleted successfully.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'success',
 				} );
 				resetAndRefetch();
 			} else {
 				setNotice( {
-					message: ( response.data && response.data.message ) || __( 'Failed to delete reply.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					message: ( response.data && response.data.message ) || __( 'Failed to delete reply.', 'buddyboss-community-social-network-groups-forums' ),
 					type: 'error',
 				} );
 			}
@@ -682,7 +682,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			setIsDeleting( false );
 			setDeleteReplyItem( null );
 			setNotice( {
-				message: __( 'Failed to delete reply.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Failed to delete reply.', 'buddyboss-community-social-network-groups-forums' ),
 				type: 'error',
 			} );
 		} );
@@ -696,14 +696,14 @@ export default function RepliesListScreen( { onNavigate } ) {
 	var handleReplyCreated = function () {
 		setIsCreateOpen( false );
 		setNotice( {
-			message: __( 'Reply created successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			message: __( 'Reply created successfully.', 'buddyboss-community-social-network-groups-forums' ),
 			type: 'success',
 		} );
 		resetAndRefetch();
 	};
 
 	// Build bulk action options from meta.
-	var bulkActionOptions = [ { value: '', label: __( 'Bulk Actions', 'buddyboss-community-social-network-groups-forums-messaging' ) } ];
+	var bulkActionOptions = [ { value: '', label: __( 'Bulk Actions', 'buddyboss-community-social-network-groups-forums' ) } ];
 	if ( bulkActionsData ) {
 		Object.keys( bulkActionsData ).forEach( function ( key ) {
 			bulkActionOptions.push( { value: key, label: decodeEntities( bulkActionsData[ key ] ) } );
@@ -736,7 +736,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 	}, [ selected, replies ] );
 
 	// Forum filter label.
-	var forumFilterLabel = __( 'All Forums', 'buddyboss-community-social-network-groups-forums-messaging' );
+	var forumFilterLabel = __( 'All Forums', 'buddyboss-community-social-network-groups-forums' );
 	if ( forumId ) {
 		var matchedForum = forumsList.filter( function ( f ) {
 			return f.id === forumId;
@@ -746,8 +746,8 @@ export default function RepliesListScreen( { onNavigate } ) {
 		}
 	} else {
 		forumFilterLabel = views && views.all
-			? sprintf( __( 'All Forums (%s)', 'buddyboss-community-social-network-groups-forums-messaging' ), views.all )
-			: __( 'All Forums', 'buddyboss-community-social-network-groups-forums-messaging' );
+			? sprintf( __( 'All Forums (%s)', 'buddyboss-community-social-network-groups-forums' ), views.all )
+			: __( 'All Forums', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	// Compute custom column keys (columns added by third-party plugins).
@@ -765,7 +765,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			{ /* Header */ }
 			<div className="bb-replies-list__header">
 				<h2 className="bb-replies-list__title">
-					{ __( 'Replies', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Replies', 'buddyboss-community-social-network-groups-forums' ) }
 				</h2>
 				<Button
 					variant="primary"
@@ -775,7 +775,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 					} }
 				>
 					<i className="bb-icons-rl-plus"></i>
-					{ __( 'Create New Reply', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Create New Reply', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 
@@ -793,7 +793,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 				isBulkProcessing={ isBulkProcessing }
 				searchInput={ search }
 				onSearchChange={ handleSearch }
-				searchPlaceholder={ __( 'Search replies', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				searchPlaceholder={ __( 'Search replies', 'buddyboss-community-social-network-groups-forums' ) }
 				onSearchClear={ function () { handleSearch( '' ); } }
 			>
 				{ /* Forum Filter */ }
@@ -813,7 +813,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 							<input
 								type="text"
 								className="bb-replies-list__forum-filter-search"
-								placeholder={ __( 'Search forums', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								placeholder={ __( 'Search forums', 'buddyboss-community-social-network-groups-forums' ) }
 								value={ forumFilterSearch }
 								onChange={ function ( e ) {
 									setForumFilterSearch( e.target.value );
@@ -828,7 +828,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 										handleForumFilter( 0 );
 									} }
 								>
-									{ views && views.all ? sprintf( __( 'All Forums (%s)', 'buddyboss-community-social-network-groups-forums-messaging' ), views.all ) : __( 'All Forums', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ views && views.all ? sprintf( __( 'All Forums (%s)', 'buddyboss-community-social-network-groups-forums' ), views.all ) : __( 'All Forums', 'buddyboss-community-social-network-groups-forums' ) }
 								</button>
 								{ filteredForums.map( function ( f ) {
 									return (
@@ -873,14 +873,14 @@ export default function RepliesListScreen( { onNavigate } ) {
 							fetchReplies( { page: page } );
 						} }
 					>
-						{ __( 'Retry', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Retry', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				</div>
 			) }
 
 			{ ! isLoading && ! error && 0 === replies.length && (
 				<div className="bb-replies-list__empty bb-admin-list-table__empty">
-					<p>{ search ? __( 'No replies found matching your search.', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'No replies found.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+					<p>{ search ? __( 'No replies found matching your search.', 'buddyboss-community-social-network-groups-forums' ) : __( 'No replies found.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 				</div>
 			) }
 
@@ -897,16 +897,16 @@ export default function RepliesListScreen( { onNavigate } ) {
 								/>
 							</th>
 							<th className="bb-replies-list__col-reply">
-								{ columns && columns.title ? decodeEntities( columns.title ) : __( 'Reply', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ columns && columns.title ? decodeEntities( columns.title ) : __( 'Reply', 'buddyboss-community-social-network-groups-forums' ) }
 							</th>
 							<th className="bb-replies-list__col-forum">
-								{ columns && columns.bbp_reply_forum ? decodeEntities( columns.bbp_reply_forum ) : __( 'Forum', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ columns && columns.bbp_reply_forum ? decodeEntities( columns.bbp_reply_forum ) : __( 'Forum', 'buddyboss-community-social-network-groups-forums' ) }
 							</th>
 							<th className="bb-replies-list__col-discussion">
-								{ columns && columns.bbp_reply_topic ? decodeEntities( columns.bbp_reply_topic ) : __( 'Discussion', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ columns && columns.bbp_reply_topic ? decodeEntities( columns.bbp_reply_topic ) : __( 'Discussion', 'buddyboss-community-social-network-groups-forums' ) }
 							</th>
 							<th className="bb-replies-list__col-created">
-								{ columns && columns.bbp_reply_created ? decodeEntities( columns.bbp_reply_created ) : __( 'Created', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ columns && columns.bbp_reply_created ? decodeEntities( columns.bbp_reply_created ) : __( 'Created', 'buddyboss-community-social-network-groups-forums' ) }
 							</th>
 							{ /* Custom columns from bbp_admin_replies_column_headers filter */ }
 							{ customColumnKeys.map( function ( key ) {
@@ -977,7 +977,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 									<td className="bb-replies-list__col-actions bb-admin-actions-toggle">
 										<DropdownMenu
 											icon={ <i className="bb-icons-rl-dots-three"></i> }
-											label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums' ) }
 											className="bb-replies-list__actions-menu"
 										>
 											{ function ( dropdownProps ) {
@@ -995,7 +995,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 																} }
 															>
 																<i className="bb-icons-rl bb-icons-rl-eye"></i>
-																{ __( 'View', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																{ __( 'View', 'buddyboss-community-social-network-groups-forums' ) }
 																<i className="bb-icons-rl bb-icons-rl-arrow-up-right bb-icons-external"></i>
 															</MenuItem>
 														) }
@@ -1006,7 +1006,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 															} }
 														>
 															<i className="bb-icons-rl bb-icons-rl-note-pencil"></i>
-															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 														</MenuItem>
 														<MenuItem
 															onClick={ function () {
@@ -1016,8 +1016,8 @@ export default function RepliesListScreen( { onNavigate } ) {
 														>
 															<i className="bb-icons-rl bb-icons-rl-flag"></i>
 															{ reply.is_spam
-																? __( 'Not Spam', 'buddyboss-community-social-network-groups-forums-messaging' )
-																: __( 'Spam', 'buddyboss-community-social-network-groups-forums-messaging' )
+																? __( 'Not Spam', 'buddyboss-community-social-network-groups-forums' )
+																: __( 'Spam', 'buddyboss-community-social-network-groups-forums' )
 															}
 														</MenuItem>
 														<MenuItem
@@ -1029,7 +1029,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 															className="bb-replies-list__action-delete"
 														>
 															<i className="bb-icons-rl bb-icons-rl-trash"></i>
-															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 														</MenuItem>
 													</MenuGroup>
 												);
@@ -1067,7 +1067,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			{ /* Edit Modal */ }
 			{ isEditOpen && (
 				<Modal
-					title={ __( 'Edit Reply', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					title={ __( 'Edit Reply', 'buddyboss-community-social-network-groups-forums' ) }
 					onRequestClose={ function () {
 						if ( ! isEditSaving ) {
 							handleEditClose();
@@ -1203,7 +1203,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 									onClick={ handleEditClose }
 									disabled={ isEditSaving }
 								>
-									{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 								<Button
 									variant="primary"
@@ -1211,7 +1211,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 									isBusy={ isEditSaving }
 									disabled={ isEditSaving }
 								>
-									{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 						</>
@@ -1222,11 +1222,11 @@ export default function RepliesListScreen( { onNavigate } ) {
 			{ /* Single Delete Confirmation Modal */ }
 			<DeleteConfirmModal
 				isOpen={ !! deleteReplyItem }
-				singleTitle={ __( 'Delete reply?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				singleTitle={ __( 'Delete reply?', 'buddyboss-community-social-network-groups-forums' ) }
 				items={ deleteReplyItem ? [ { id: deleteReplyItem.id, title: deleteReplyItem.content || deleteReplyItem.id } ] : [] }
-				warningText={ __( 'This permanently deletes replies from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				description={ __( 'Deletes the reply and all related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'I understand that this deletes the reply.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				warningText={ __( 'This permanently deletes replies from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				description={ __( 'Deletes the reply and all related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'I understand that this deletes the reply.', 'buddyboss-community-social-network-groups-forums' ) }
 				confirmChecked={ deleteConfirmChecked }
 				onConfirmChange={ setDeleteConfirmChecked }
 				onConfirm={ handleDeleteConfirm }
@@ -1238,7 +1238,7 @@ export default function RepliesListScreen( { onNavigate } ) {
 			{ /* Bulk Delete Confirmation Modal */ }
 			<DeleteConfirmModal
 				isOpen={ bulkDeleteOpen }
-				singleTitle={ __( 'Delete reply?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				singleTitle={ __( 'Delete reply?', 'buddyboss-community-social-network-groups-forums' ) }
 				items={ selectedReplyNames }
 				onRemoveItem={ function ( id ) {
 					setSelected( function ( prev ) {
@@ -1249,9 +1249,9 @@ export default function RepliesListScreen( { onNavigate } ) {
 						return next;
 					} );
 				} }
-				warningText={ __( 'This permanently deletes replies from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				description={ __( 'Deletes the reply and all related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'I understand that this deletes the reply.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				warningText={ __( 'This permanently deletes replies from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				description={ __( 'Deletes the reply and all related content from the community. This action cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'I understand that this deletes the reply.', 'buddyboss-community-social-network-groups-forums' ) }
 				confirmChecked={ bulkDeleteConfirmChecked }
 				onConfirmChange={ setBulkDeleteConfirmChecked }
 				onConfirm={ handleConfirmBulkDelete }
@@ -1278,13 +1278,13 @@ export default function RepliesListScreen( { onNavigate } ) {
 				className="bb-reply-bulk-edit-modal"
 			>
 				<SelectControl
-					label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Visibility', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ bulkEditVisibility }
 					options={ [
-						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'publish', label: __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ) },
-						{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ) },
+						{ value: 'no_change', label: __( '\u2014 No Change \u2014', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'publish', label: __( 'Public', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'private', label: __( 'Private', 'buddyboss-community-social-network-groups-forums' ) },
+						{ value: 'hidden', label: __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ) },
 					] }
 					onChange={ setBulkEditVisibility }
 					__nextHasNoMarginBottom

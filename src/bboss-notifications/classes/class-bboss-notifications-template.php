@@ -243,8 +243,8 @@ class BBoss_Notifications_Template {
 					'format'    => '',
 					'total'     => ceil( (int) $this->total_notification_count / (int) $this->pag_num ),
 					'current'   => $this->pag_page,
-					'prev_text' => __( '&larr;', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'next_text' => __( '&rarr;', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'prev_text' => __( '&larr;', 'buddyboss-community-social-network-groups-forums' ),
+					'next_text' => __( '&rarr;', 'buddyboss-community-social-network-groups-forums' ),
 					'mid_size'  => 1,
 					'add_args'  => $add_args,
 				)

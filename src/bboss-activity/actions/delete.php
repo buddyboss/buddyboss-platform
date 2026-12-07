@@ -60,9 +60,9 @@ function bboss_activity_action_delete_activity( $activity_id = 0 ) {
 			'user_id' => $activity->user_id,
 		)
 	) ) {
-		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		bboss_core_add_message( __( 'Activity deleted successfully', 'buddyboss-community-social-network-groups-forums' ) );
 	} else {
-		bboss_core_add_message( __( 'There was an error when deleting that activity', 'buddyboss-community-social-network-groups-forums-messaging' ), 'error' );
+		bboss_core_add_message( __( 'There was an error when deleting that activity', 'buddyboss-community-social-network-groups-forums' ), 'error' );
 	}
 
 	/**

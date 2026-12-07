@@ -136,7 +136,7 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 
 		return array(
 			'content'      => $activity->content,
-			'title'        => __( 'Activity', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'        => __( 'Activity', 'buddyboss-community-social-network-groups-forums' ),
 			'author_name'  => bboss_core_get_user_displayname( $activity->user_id ),
 			'author_url'   => bboss_core_get_user_domain( $activity->user_id ),
 
@@ -193,7 +193,7 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 	 * @return string
 	 */
 	protected function set_iframe_title( $item_id ) {
-		return __( 'Embedded Activity Item', 'buddyboss-community-social-network-groups-forums-messaging' );
+		return __( 'Embedded Activity Item', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	/**
@@ -319,7 +319,7 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 						/* translators: accessibility text */
 						'%s <span class="screen-reader-text">Comments</span>',
 						$count,
-						'buddyboss-community-social-network-groups-forums-messaging'
+						'buddyboss-community-social-network-groups-forums'
 					) ),
 					esc_html( bboss_core_number_format( $count ) )
 				);

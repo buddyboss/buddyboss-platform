@@ -13,7 +13,7 @@
     "BB",
     "Navigation"
   ],
-  "textdomain": "buddyboss-community-social-network-groups-forums-messaging",
+  "textdomain": "buddyboss-community-social-network-groups-forums",
   "attributes": {
     "showSearch": {
       "type": "boolean",

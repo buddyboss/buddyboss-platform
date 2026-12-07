@@ -148,11 +148,11 @@ export function TopicListField( { field, value, values, onChange } ) {
 				setIsAddModalOpen( false );
 				setError( '' );
 			} else {
-				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to add topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to add topic.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			setIsSaving( false );
-			setError( __( 'An error occurred while adding the topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred while adding the topic.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	}, [ topics, nonces, field.name, onChange ] );
 
@@ -188,11 +188,11 @@ export function TopicListField( { field, value, values, onChange } ) {
 				setEditingTopic( null );
 				setError( '' );
 			} else {
-				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to update topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to update topic.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			setIsSaving( false );
-			setError( __( 'An error occurred while updating the topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred while updating the topic.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	}, [ topics, nonces, field.name, onChange ] );
 
@@ -215,11 +215,11 @@ export function TopicListField( { field, value, values, onChange } ) {
 				setIsDeleteModalOpen( true );
 				setError( '' );
 			} else {
-				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to initiate topic deletion.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to initiate topic deletion.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			setIsDeleteLoading( false );
-			setError( __( 'An error occurred while initiating topic deletion.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred while initiating topic deletion.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	}, [ nonces ] );
 
@@ -247,11 +247,11 @@ export function TopicListField( { field, value, values, onChange } ) {
 				setDeletingTopic( null );
 				setError( '' );
 			} else {
-				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to delete topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( response.data && ( response.data.error || response.data.message ) ? ( response.data.error || response.data.message ) : __( 'Failed to delete topic.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			setIsSaving( false );
-			setError( __( 'An error occurred while deleting the topic.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred while deleting the topic.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	}, [ topics, field.name, onChange ] );
 
@@ -295,12 +295,12 @@ export function TopicListField( { field, value, values, onChange } ) {
 				if ( ! response.success ) {
 					setTopics( previousTopics );
 					onChange( field.name, previousTopics );
-					setError( __( 'Failed to save topic order.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+					setError( __( 'Failed to save topic order.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 			} ).catch( function () {
 				setTopics( previousTopics );
 				onChange( field.name, previousTopics );
-				setError( __( 'Failed to save topic order.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( __( 'Failed to save topic order.', 'buddyboss-community-social-network-groups-forums' ) );
 			} );
 		}
 		setDragIndex( null );
@@ -368,7 +368,7 @@ export function TopicListField( { field, value, values, onChange } ) {
 						} }
 					>
 						<span className="bb-icons-rl-plus"></span>
-						{ __( 'Add New Topic', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Add New Topic', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				) }
 			</div>

@@ -67,11 +67,11 @@ function FeatureDisabled({ featureId, featureLabel, onNavigate }) {
 				</svg>
 			</div>
 			<h2 className="bb-admin-feature-disabled__title">
-				{__('Feature Not Enabled', 'buddyboss-community-social-network-groups-forums-messaging')}
+				{__('Feature Not Enabled', 'buddyboss-community-social-network-groups-forums')}
 			</h2>
 			<p className="bb-admin-feature-disabled__description">
 				{sprintf(
-					__('The %s feature is currently disabled. Enable it to access these settings.', 'buddyboss-community-social-network-groups-forums-messaging'),
+					__('The %s feature is currently disabled. Enable it to access these settings.', 'buddyboss-community-social-network-groups-forums'),
 					featureLabel || featureId
 				)}
 			</p>
@@ -80,7 +80,7 @@ function FeatureDisabled({ featureId, featureLabel, onNavigate }) {
 					variant="primary"
 					onClick={() => onNavigate('/settings')}
 				>
-					{__('Go to Features', 'buddyboss-community-social-network-groups-forums-messaging')}
+					{__('Go to Features', 'buddyboss-community-social-network-groups-forums')}
 				</Button>
 			</div>
 		</div>
@@ -289,8 +289,8 @@ export function Router({ currentRoute, onNavigate }) {
 				const activityId = routeParts[1];
 				return (
 					<div className="bb-admin-activity-edit">
-						<h1>{__('Edit Activity', 'buddyboss-community-social-network-groups-forums-messaging')}</h1>
-						<p>{__('Activity edit screen - ID:', 'buddyboss-community-social-network-groups-forums-messaging')} {activityId}</p>
+						<h1>{__('Edit Activity', 'buddyboss-community-social-network-groups-forums')}</h1>
+						<p>{__('Activity edit screen - ID:', 'buddyboss-community-social-network-groups-forums')} {activityId}</p>
 					</div>
 				);
 			}
@@ -349,8 +349,8 @@ export function Router({ currentRoute, onNavigate }) {
 		default:
 			return (
 				<div className="bb-admin-not-found">
-					<h2>{__('Page not found', 'buddyboss-community-social-network-groups-forums-messaging')}</h2>
-					<p>{__('The requested page could not be found.', 'buddyboss-community-social-network-groups-forums-messaging')}</p>
+					<h2>{__('Page not found', 'buddyboss-community-social-network-groups-forums')}</h2>
+					<p>{__('The requested page could not be found.', 'buddyboss-community-social-network-groups-forums')}</p>
 				</div>
 			);
 	}

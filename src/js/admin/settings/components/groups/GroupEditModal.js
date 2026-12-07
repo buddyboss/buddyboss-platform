@@ -32,11 +32,11 @@ import { GroupTopicsTab } from './GroupTopicsTab';
  * @type {Object}
  */
 var tabLabels = {
-	details: __( 'Details', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	members: __( 'Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	permissions: __( 'Permissions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	integrations: __( 'Integrations', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	topics: __( 'Topics', 'buddyboss-community-social-network-groups-forums-messaging' ),
+	details: __( 'Details', 'buddyboss-community-social-network-groups-forums' ),
+	members: __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
+	permissions: __( 'Permissions', 'buddyboss-community-social-network-groups-forums' ),
+	integrations: __( 'Integrations', 'buddyboss-community-social-network-groups-forums' ),
+	topics: __( 'Topics', 'buddyboss-community-social-network-groups-forums' ),
 };
 
 /**
@@ -230,7 +230,7 @@ export function GroupEditModal( { isOpen, group, onClose, onSave, isSaving } ) {
 		if ( 0 === tabFields.length ) {
 			return (
 				<p className="bb-group-edit-modal__empty-tab">
-					{ __( 'No settings available for this tab.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'No settings available for this tab.', 'buddyboss-community-social-network-groups-forums' ) }
 				</p>
 			);
 		}
@@ -373,7 +373,7 @@ export function GroupEditModal( { isOpen, group, onClose, onSave, isSaving } ) {
 
 	return (
 		<Modal
-			title={ __( 'Edit Group', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Edit Group', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ function () {
 				if ( ! isSaving ) {
 					onClose();
@@ -417,7 +417,7 @@ export function GroupEditModal( { isOpen, group, onClose, onSave, isSaving } ) {
 					onClick={ onClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -425,7 +425,7 @@ export function GroupEditModal( { isOpen, group, onClose, onSave, isSaving } ) {
 					isBusy={ isSaving }
 					disabled={ isSaving }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

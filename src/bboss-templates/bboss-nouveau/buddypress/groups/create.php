@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 bboss_nouveau_groups_create_hook( 'before', 'page' ); ?>
 
-<h2 class="bp-subhead"><?php esc_html_e( 'Create A New Group', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></h2>
+<h2 class="bp-subhead"><?php esc_html_e( 'Create A New Group', 'buddyboss-community-social-network-groups-forums' ); ?></h2>
 
 <?php bboss_nouveau_groups_create_hook( 'before', 'content_template' ); ?>
 
@@ -31,7 +31,7 @@ if ( 'group-invites' !== $current_group_step ) {
 ?>
 	<div class="item-body" id="group-create-body">
 
-		<nav class="<?php bboss_nouveau_groups_create_steps_classes(); ?>" id="group-create-tabs" role="navigation" aria-label="<?php esc_attr_e( 'Group creation menu', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+		<nav class="<?php bboss_nouveau_groups_create_steps_classes(); ?>" id="group-create-tabs" role="navigation" aria-label="<?php esc_attr_e( 'Group creation menu', 'buddyboss-community-social-network-groups-forums' ); ?>">
 			<ol class="group-create-buttons button-tabs">
 				<?php bboss_group_creation_tabs(); ?>
 			</ol>

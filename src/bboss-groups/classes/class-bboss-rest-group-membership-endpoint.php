@@ -67,7 +67,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			array(
 				'args'        => array(
 					'group_id' => array(
-						'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 				),
@@ -94,11 +94,11 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			array(
 				'args'        => array(
 					'group_id' => array(
-						'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the Group.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 					'user_id'  => array(
-						'description' => __( 'A unique numeric ID for the Group Member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the Group Member.', 'buddyboss-community-social-network-groups-forums' ),
 						'type'        => 'integer',
 					),
 				),
@@ -300,7 +300,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! bboss_groups_join_group( $group->id, $user->ID ) ) {
 				return new WP_Error(
 					'bp_rest_group_member_failed_to_join',
-					__( 'Could not join the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Could not join the group.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 500,
 					)
@@ -325,7 +325,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $saved ) {
 				return new WP_Error(
 					'bp_rest_group_member_failed_to_join',
-					__( 'Could not add member to the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Could not add member to the group.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 500,
 					)
@@ -377,7 +377,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you need to be logged in to join a group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you need to be logged in to join a group.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -391,7 +391,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $user instanceof WP_User ) {
 				$retval = new WP_Error(
 					'bp_rest_group_member_invalid_id',
-					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -399,7 +399,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			} elseif ( ! $group instanceof BBoss_Groups_Group ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
-					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -443,7 +443,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error(
 						'bp_rest_group_member_failed_to_join',
-						__( 'Could not join the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Could not join the group.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 500,
 						)
@@ -503,7 +503,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $group_member->promote( $role ) ) {
 				return new WP_Error(
 					'bp_rest_group_member_failed_to_promote',
-					__( 'Could not promote member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Could not promote member.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 500,
 					)
@@ -513,7 +513,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $group_member->promote( $role ) ) {
 				return new WP_Error(
 					'bp_rest_group_member_failed_to_demote',
-					__( 'Could not demote member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Could not demote member.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 500,
 					)
@@ -522,9 +522,9 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		} elseif ( in_array( $action, array( 'demote', 'ban', 'unban' ), true ) ) {
 			if ( ! $group_member->$action() ) {
 				$messages = array(
-					'demote' => __( 'Could not demote member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'ban'    => __( 'Could not ban member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'unban'  => __( 'Could not unban member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'demote' => __( 'Could not demote member from the group.', 'buddyboss-community-social-network-groups-forums' ),
+					'ban'    => __( 'Could not ban member from the group.', 'buddyboss-community-social-network-groups-forums' ),
+					'unban'  => __( 'Could not unban member from the group.', 'buddyboss-community-social-network-groups-forums' ),
 				);
 
 				return new WP_Error(
@@ -588,7 +588,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 	public function update_item_permissions_check( $request ) {
 		$error = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -599,7 +599,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		if ( ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you need to be logged in to make an update.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you need to be logged in to make an update.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -611,7 +611,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $user instanceof WP_User ) {
 				$retval = new WP_Error(
 					'bp_rest_group_member_invalid_id',
-					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -622,7 +622,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				if ( ! $group instanceof BBoss_Groups_Group ) {
 					$retval = new WP_Error(
 						'bp_rest_group_invalid_id',
-						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 404,
 						)
@@ -645,10 +645,10 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 						}
 					} else {
 						$messages = array(
-							'ban'     => __( 'Sorry, you are not allowed to ban this group member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-							'unban'   => __( 'Sorry, you are not allowed to unban this group member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-							'promote' => __( 'Sorry, you are not allowed to promote this group member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-							'demote'  => __( 'Sorry, you are not allowed to demote this group member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+							'ban'     => __( 'Sorry, you are not allowed to ban this group member.', 'buddyboss-community-social-network-groups-forums' ),
+							'unban'   => __( 'Sorry, you are not allowed to unban this group member.', 'buddyboss-community-social-network-groups-forums' ),
+							'promote' => __( 'Sorry, you are not allowed to promote this group member.', 'buddyboss-community-social-network-groups-forums' ),
+							'demote'  => __( 'Sorry, you are not allowed to demote this group member.', 'buddyboss-community-social-network-groups-forums' ),
 						);
 
 						$retval = new WP_Error(
@@ -663,10 +663,10 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 
 				if ( ! is_wp_error( $retval ) && bboss_groups_is_user_invited( $user->ID, $group->id ) ) {
 					$messages = array(
-						'ban'     => __( 'Could not ban member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-						'unban'   => __( 'Could not unban member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-						'promote' => __( 'Could not promote member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-						'demote'  => __( 'Could not demote member from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'ban'     => __( 'Could not ban member from the group.', 'buddyboss-community-social-network-groups-forums' ),
+						'unban'   => __( 'Could not unban member from the group.', 'buddyboss-community-social-network-groups-forums' ),
+						'promote' => __( 'Could not promote member from the group.', 'buddyboss-community-social-network-groups-forums' ),
+						'demote'  => __( 'Could not demote member from the group.', 'buddyboss-community-social-network-groups-forums' ),
 					);
 
 					$retval = new WP_Error(
@@ -727,7 +727,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		if ( ! $member->remove() ) {
 			return new WP_Error(
 				'bp_rest_group_member_failed_to_remove',
-				__( 'Could not remove member from this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Could not remove member from this group.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => 500,
 				)
@@ -802,7 +802,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 	public function delete_item_permissions_check( $request ) {
 		$error  = new WP_Error(
 			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
 			array(
 				'status' => rest_authorization_required_code(),
 			)
@@ -812,7 +812,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		if ( ! is_user_logged_in() ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you need to be logged in to view a group membership.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'Sorry, you need to be logged in to view a group membership.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -824,7 +824,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( ! $user instanceof WP_User ) {
 				return new WP_Error(
 					'bp_rest_group_member_invalid_id',
-					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					__( 'Invalid group member ID.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => 404,
 					)
@@ -835,7 +835,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				if ( ! $group instanceof BBoss_Groups_Group ) {
 					$retval = new WP_Error(
 						'bp_rest_group_invalid_id',
-						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 404,
 						)
@@ -1022,7 +1022,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			$group_roles = array_diff( array_keys( bboss_groups_get_group_roles() ), array( 'banned' ) );
 
 			$args['role'] = array(
-				'description'       => __( 'Group role to assign the user to.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'       => __( 'Group role to assign the user to.', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => 'member',
 				'type'              => 'string',
 				'enum'              => $group_roles,
@@ -1036,7 +1036,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				$args['user_id'] = array_merge(
 					$schema['properties']['id'],
 					array(
-						'description' => __( 'A unique numeric ID for the Member to add to the Group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'description' => __( 'A unique numeric ID for the Member to add to the Group.', 'buddyboss-community-social-network-groups-forums' ),
 						'default'     => bboss_loggedin_user_id(),
 						'required'    => true,
 						'readonly'    => false,
@@ -1047,7 +1047,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			if ( WP_REST_Server::EDITABLE === $method ) {
 				$key            = 'update_item';
 				$args['action'] = array(
-					'description'       => __( 'Action used to update a group member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'description'       => __( 'Action used to update a group member.', 'buddyboss-community-social-network-groups-forums' ),
 					'default'           => 'promote',
 					'type'              => 'string',
 					'enum'              => array( 'promote', 'demote', 'ban', 'unban' ),
@@ -1086,52 +1086,52 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 
 		$schema['properties']['is_mod'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Whether the member is a group moderator.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Whether the member is a group moderator.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'boolean',
 		);
 
 		$schema['properties']['is_banned'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Whether the member has been banned from the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Whether the member has been banned from the group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'boolean',
 		);
 
 		$schema['properties']['is_admin'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Whether the member is a group administrator.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Whether the member is a group administrator.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'boolean',
 		);
 
 		$schema['properties']['is_confirmed'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Whether the membership of this user has been confirmed.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Whether the membership of this user has been confirmed.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'boolean',
 		);
 
 		$schema['properties']['date_modified'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( "The date of the last time the membership of this user was modified, in the site's timezone.", 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( "The date of the last time the membership of this user was modified, in the site's timezone.", 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'string',
 			'format'      => 'date-time',
 		);
 
 		$schema['properties']['role'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Current member\'s role label in the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Current member\'s role label in the group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'string',
 			'readonly'    => true,
 		);
 
 		$schema['properties']['plural_role'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Current member\'s role label in the plural form in the group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Current member\'s role label in the plural form in the group.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'string',
 			'readonly'    => true,
 		);
 
 		$schema['properties']['send_group_message'] = array(
 			'context'     => array( 'view', 'edit' ),
-			'description' => __( 'Current member can send group message or not.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description' => __( 'Current member can send group message or not.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'        => 'string',
 			'readonly'    => true,
 		);
@@ -1160,7 +1160,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		}
 
 		$params['status'] = array(
-			'description'       => __( 'Sort the order of results by the status of the group members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Sort the order of results by the status of the group members.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'last_joined',
 			'type'              => 'string',
 			'enum'              => $statuses,
@@ -1169,7 +1169,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['roles'] = array(
-			'description'       => __( 'Ensure result set includes specific group roles.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set includes specific group roles.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array(
@@ -1181,7 +1181,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['exclude'] = array(
-			'description'       => __( 'Ensure result set excludes specific member IDs.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Ensure result set excludes specific member IDs.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => array(),
 			'type'              => 'array',
 			'items'             => array( 'type' => 'integer' ),
@@ -1190,7 +1190,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['exclude_admins'] = array(
-			'description'       => __( 'Whether results should exclude group admins and mods.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Whether results should exclude group admins and mods.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => true,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',
@@ -1198,7 +1198,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['exclude_banned'] = array(
-			'description'       => __( 'Whether results should exclude banned group members.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Whether results should exclude banned group members.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => true,
 			'type'              => 'boolean',
 			'sanitize_callback' => 'rest_sanitize_boolean',
@@ -1206,7 +1206,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		);
 
 		$params['scope'] = array(
-			'description'       => __( 'Limit result set to items with a specific scope.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Limit result set to items with a specific scope.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'string',
 			'context'           => array( 'view' ),
 			'enum'              => array( 'invite', 'invite-friends', 'invited', 'message' ),
@@ -1279,7 +1279,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 						if ( empty( $args['include'] ) ) {
 							return new WP_Error(
 								'bp_rest_group_invites_no_member_found_in_parent',
-								__( 'No members found in parent group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+								__( 'No members found in parent group.', 'buddyboss-community-social-network-groups-forums' ),
 								array(
 									'status' => 202,
 								)
@@ -1329,7 +1329,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		if ( ! bboss_groups_user_can_send_invites( $args['group_id'] ) ) {
 			return new WP_Error(
 				'bp_rest_group_invites_cannot_get_items',
-				__( 'You are not authorized to send invites to other users.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( 'You are not authorized to send invites to other users.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -1357,7 +1357,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 					// This message displays if you search in pending invites screen and if no results found in search.
 					return new WP_Error(
 						'bp_rest_group_invites_cannot_get_items',
-						__( 'All members already received invitations.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'All members already received invitations.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 202,
 						)
@@ -1366,7 +1366,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 					// This message displays when pending invites screen doesn't have any users invitation.
 					return new WP_Error(
 						'bp_rest_group_invites_cannot_get_items',
-						__( 'No pending group invitations found.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						__( 'No pending group invitations found.', 'buddyboss-community-social-network-groups-forums' ),
 						array(
 							'status' => 202,
 						)

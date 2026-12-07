@@ -38,12 +38,12 @@ import { ConfirmToggleModal } from '../components/modals/ConfirmToggleModal';
  * @type {Array}
  */
 var sortOptions = [
-	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'newest' },
-	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'oldest' },
-	{ label: __( 'Highest Users', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'highest_users' },
-	{ label: __( 'Lowest Users', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'lowest_users' },
-	{ label: __( 'Group Types', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'group_types' },
-	{ label: __( 'Last Active', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'last_active' },
+	{ label: __( 'Newest', 'buddyboss-community-social-network-groups-forums' ), value: 'newest' },
+	{ label: __( 'Oldest', 'buddyboss-community-social-network-groups-forums' ), value: 'oldest' },
+	{ label: __( 'Highest Users', 'buddyboss-community-social-network-groups-forums' ), value: 'highest_users' },
+	{ label: __( 'Lowest Users', 'buddyboss-community-social-network-groups-forums' ), value: 'lowest_users' },
+	{ label: __( 'Group Types', 'buddyboss-community-social-network-groups-forums' ), value: 'group_types' },
+	{ label: __( 'Last Active', 'buddyboss-community-social-network-groups-forums' ), value: 'last_active' },
 ];
 
 /**
@@ -76,9 +76,9 @@ var PRIVACY_ICONS = {
  * @type {Object}
  */
 var PRIVACY_LABELS = {
-	'public': __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	'private': __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ),
-	'hidden': __( 'Hidden', 'buddyboss-community-social-network-groups-forums-messaging' ),
+	'public': __( 'Public', 'buddyboss-community-social-network-groups-forums' ),
+	'private': __( 'Private', 'buddyboss-community-social-network-groups-forums' ),
+	'hidden': __( 'Hidden', 'buddyboss-community-social-network-groups-forums' ),
 };
 
 /**
@@ -285,7 +285,7 @@ export function GroupsListScreen( { onNavigate } ) {
 			setIsLoading( false );
 			setNotice( {
 				type: 'error',
-				message: __( 'Failed to load groups. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				message: __( 'Failed to load groups. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
 			} );
 		} );
 	}, [ currentPage, searchQuery, filter, sortBy, groupTypeFilter, refetchCounter ] );
@@ -380,11 +380,11 @@ export function GroupsListScreen( { onNavigate } ) {
 				setBulkAction( '' );
 				resetAndRefetch();
 			} else {
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Action failed.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Action failed.', 'buddyboss-community-social-network-groups-forums' ) } );
 			}
 		} ).catch( function () {
 			setIsBulkProcessing( false );
-			setNotice( { type: 'error', message: __( 'An error occurred.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: __( 'An error occurred.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -483,14 +483,14 @@ export function GroupsListScreen( { onNavigate } ) {
 			if ( response.success && response.data ) {
 				setEditGroup( response.data );
 			} else {
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to load group data.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to load group data.', 'buddyboss-community-social-network-groups-forums' ) } );
 			}
 		} ).catch( function ( err ) {
 			if ( err && 'AbortError' === err.name ) {
 				return;
 			}
 			setIsEditLoading( false );
-			setNotice( { type: 'error', message: __( 'An error occurred loading group data.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: __( 'An error occurred loading group data.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -510,7 +510,7 @@ export function GroupsListScreen( { onNavigate } ) {
 		saveGroup( payload ).then( function ( response ) {
 			if ( ! response.success ) {
 				setIsEditSaving( false );
-				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to save group.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setNotice( { type: 'error', message: ( response.data && response.data.message ) || __( 'Failed to save group.', 'buddyboss-community-social-network-groups-forums' ) } );
 				return;
 			}
 
@@ -531,7 +531,7 @@ export function GroupsListScreen( { onNavigate } ) {
 		} ).catch( function ( err ) {
 			// Group-level save failure (HTTP / AJAX error) → page-level notice.
 			setIsEditSaving( false );
-			setNotice( { type: 'error', message: err.message || __( 'An error occurred saving the group.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setNotice( { type: 'error', message: err.message || __( 'An error occurred saving the group.', 'buddyboss-community-social-network-groups-forums' ) } );
 		} );
 	};
 
@@ -542,7 +542,7 @@ export function GroupsListScreen( { onNavigate } ) {
 	 */
 	var handleGroupCreated = function () {
 		setCreateModalOpen( false );
-		setNotice( { type: 'success', message: __( 'Group created successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+		setNotice( { type: 'success', message: __( 'Group created successfully.', 'buddyboss-community-social-network-groups-forums' ) } );
 		resetAndRefetch();
 	};
 
@@ -611,14 +611,14 @@ export function GroupsListScreen( { onNavigate } ) {
 				options.push( { label: label, value: key } );
 			} );
 		} else {
-			options.push( { label: __( 'All', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'all' } );
+			options.push( { label: __( 'All', 'buddyboss-community-social-network-groups-forums' ), value: 'all' } );
 		}
 		return options;
 	}, [ views ] );
 
 	// Group type filter options (memoized).
 	var groupTypeOptions = useMemo( function () {
-		var options = [ { label: __( 'All Types', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '' } ];
+		var options = [ { label: __( 'All Types', 'buddyboss-community-social-network-groups-forums' ), value: '' } ];
 		groupTypes.forEach( function ( type ) {
 			options.push( { label: decodeEntities( type.label ), value: type.value } );
 		} );
@@ -634,7 +634,7 @@ export function GroupsListScreen( { onNavigate } ) {
 
 			{ /* Header */ }
 			<div className="bb-groups-list__header">
-				<h2 className="bb-groups-list__title">{ __( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' ) }</h2>
+				<h2 className="bb-groups-list__title">{ __( 'Groups', 'buddyboss-community-social-network-groups-forums' ) }</h2>
 				<Button
 					variant="primary"
 					className="bb-groups-list__create-btn"
@@ -643,7 +643,7 @@ export function GroupsListScreen( { onNavigate } ) {
 					} }
 				>
 					<i className="bb-icons-rl bb-icons-rl-plus"></i>
-					{ __( 'Create New Group', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Create New Group', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 
@@ -658,7 +658,7 @@ export function GroupsListScreen( { onNavigate } ) {
 				isBulkProcessing={ isBulkProcessing }
 				searchInput={ searchInput }
 				onSearchChange={ handleSearchChange }
-				searchPlaceholder={ __( 'Search groups', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				searchPlaceholder={ __( 'Search groups', 'buddyboss-community-social-network-groups-forums' ) }
 			>
 				<SelectControl
 					value={ filter }
@@ -693,7 +693,7 @@ export function GroupsListScreen( { onNavigate } ) {
 					</div>
 				) : 0 === groups.length ? (
 					<div className="bb-groups-list__empty bb-admin-list-table__empty">
-						<p>{ __( 'No groups found.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+						<p>{ __( 'No groups found.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 					</div>
 				) : (
 					<table className="bb-groups-list__table bb-admin-list-table">
@@ -707,19 +707,19 @@ export function GroupsListScreen( { onNavigate } ) {
 									/>
 								</th>
 								<th className="bb-groups-list__th--name">
-									{ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-groups-list__th--privacy">
-									{ __( 'Privacy', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Privacy', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-groups-list__th--members">
-									{ __( 'Members', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Members', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-groups-list__th--group-type">
-									{ __( 'Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Group Type', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								<th className="bb-groups-list__th--last-active">
-									{ __( 'Last Active', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Last Active', 'buddyboss-community-social-network-groups-forums' ) }
 								</th>
 								{ /* Custom columns from bp_groups_list_table_get_columns filter */ }
 								{ customColumnKeys.map( function ( key ) {
@@ -807,7 +807,7 @@ export function GroupsListScreen( { onNavigate } ) {
 										<td className="bb-groups-list__td--actions bb-admin-actions-toggle">
 											<DropdownMenu
 												icon={ <i className="bb-icons-rl-dots-three"></i> }
-												label={ __( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+												label={ __( 'More options', 'buddyboss-community-social-network-groups-forums' ) }
 											>
 												{ function ( dropdownProps ) {
 													var onClose = dropdownProps.onClose;
@@ -824,7 +824,7 @@ export function GroupsListScreen( { onNavigate } ) {
 																	} }
 																>
 																	<i className="bb-icons-rl bb-icons-rl-eye"></i>
-																	{ __( 'View', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																	{ __( 'View', 'buddyboss-community-social-network-groups-forums' ) }
 																	<i className="bb-icons-rl bb-icons-rl-arrow-up-right bb-icons-external"></i>
 																</MenuItem>
 															) }
@@ -835,7 +835,7 @@ export function GroupsListScreen( { onNavigate } ) {
 																} }
 															>
 																<i className="bb-icons-rl bb-icons-rl-note-pencil"></i>
-																{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 															</MenuItem>
 															<MenuItem
 																isDestructive
@@ -845,7 +845,7 @@ export function GroupsListScreen( { onNavigate } ) {
 																} }
 															>
 																<i className="bb-icons-rl bb-icons-rl-trash"></i>
-																{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+																{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 															</MenuItem>
 														</MenuGroup>
 													);
@@ -876,8 +876,8 @@ export function GroupsListScreen( { onNavigate } ) {
 				<Modal
 					title={
 						1 === deleteTargetIds.length
-							? __( 'Delete Group?', 'buddyboss-community-social-network-groups-forums-messaging' )
-							: __( 'Delete Groups?', 'buddyboss-community-social-network-groups-forums-messaging' )
+							? __( 'Delete Group?', 'buddyboss-community-social-network-groups-forums' )
+							: __( 'Delete Groups?', 'buddyboss-community-social-network-groups-forums' )
 					}
 					onRequestClose={ function () {
 						setDeleteModalOpen( false );
@@ -890,12 +890,12 @@ export function GroupsListScreen( { onNavigate } ) {
 							<i className="bb-icons-rl bb-icons-rl-warning-circle"></i>
 							<div className="bb-admin-delete__warning-text">
 								<span className="bb-admin-delete__warning-title">
-									{ __( 'Warning', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Warning', 'buddyboss-community-social-network-groups-forums' ) }
 								</span>
 								<span className="bb-admin-delete__warning-desc">
 									{ 1 === deleteTargetIds.length
-										? __( 'This permanently deletes the group from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' )
-										: __( 'This permanently deletes selected groups from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										? __( 'This permanently deletes the group from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums' )
+										: __( 'This permanently deletes selected groups from the community and cannot be undone.', 'buddyboss-community-social-network-groups-forums' ) }
 								</span>
 							</div>
 						</div>
@@ -903,16 +903,16 @@ export function GroupsListScreen( { onNavigate } ) {
 							{ 1 === deleteTargetIds.length && deleteTargetName
 								? sprintf(
 										/* translators: %s: group name. */
-										__( 'Deleting "%s" will remove it from the community and the WordPress backend listings. It will no longer appear in the group directory, and all associated data and posts will be permanently deleted.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+										__( 'Deleting "%s" will remove it from the community and the WordPress backend listings. It will no longer appear in the group directory, and all associated data and posts will be permanently deleted.', 'buddyboss-community-social-network-groups-forums' ),
 										decodeEntities( deleteTargetName )
 								  )
-								: __( 'Deleting groups will remove them from the community and the WordPress backend listings. They will no longer appear in the group directory, and all associated data and posts will be permanently deleted.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								: __( 'Deleting groups will remove them from the community and the WordPress backend listings. They will no longer appear in the group directory, and all associated data and posts will be permanently deleted.', 'buddyboss-community-social-network-groups-forums' ) }
 						</p>
 						<CheckboxControl
 							label={
 								1 === deleteTargetIds.length
-									? __( 'I understand this will permanently delete the group.', 'buddyboss-community-social-network-groups-forums-messaging' )
-									: __( 'I understand this will permanently delete the groups.', 'buddyboss-community-social-network-groups-forums-messaging' )
+									? __( 'I understand this will permanently delete the group.', 'buddyboss-community-social-network-groups-forums' )
+									: __( 'I understand this will permanently delete the groups.', 'buddyboss-community-social-network-groups-forums' )
 							}
 							checked={ deleteConfirmChecked }
 							onChange={ setDeleteConfirmChecked }
@@ -926,7 +926,7 @@ export function GroupsListScreen( { onNavigate } ) {
 								setDeleteModalOpen( false );
 							} }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
@@ -934,7 +934,7 @@ export function GroupsListScreen( { onNavigate } ) {
 							onClick={ handleConfirmDelete }
 							disabled={ ! deleteConfirmChecked }
 						>
-							{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</Modal>
@@ -971,10 +971,10 @@ export function GroupsListScreen( { onNavigate } ) {
 			{ /* Remove Group Type Confirm Modal */ }
 			<ConfirmToggleModal
 				isOpen={ removeTypeModalOpen }
-				title={ __( 'Remove Group Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				message={ __( 'Are you sure you want to remove the group type from the selected groups?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'Remove', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				title={ __( 'Remove Group Type', 'buddyboss-community-social-network-groups-forums' ) }
+				message={ __( 'Are you sure you want to remove the group type from the selected groups?', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'Remove', 'buddyboss-community-social-network-groups-forums' ) }
+				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				isDestructive={ true }
 				onConfirm={ function () {
 					setRemoveTypeModalOpen( false );
@@ -988,7 +988,7 @@ export function GroupsListScreen( { onNavigate } ) {
 			{ /* Change Group Type Modal */ }
 			{ changeTypeModalOpen && (
 				<Modal
-					title={ __( 'Bulk Action', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					title={ __( 'Bulk Action', 'buddyboss-community-social-network-groups-forums' ) }
 					onRequestClose={ function () {
 						setChangeTypeModalOpen( false );
 					} }
@@ -997,11 +997,11 @@ export function GroupsListScreen( { onNavigate } ) {
 				>
 					<div className="bb-group-change-type-modal__body">
 						<label className="bb-group-change-type-modal__label">
-							{ __( 'Change Group Type to', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Change Group Type to', 'buddyboss-community-social-network-groups-forums' ) }
 						</label>
 						<SelectControl
 							value={ selectedGroupType }
-							options={ [ { label: __( 'Select group type', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '' } ].concat(
+							options={ [ { label: __( 'Select group type', 'buddyboss-community-social-network-groups-forums' ), value: '' } ].concat(
 								groupTypes.map( function ( type ) {
 									return { label: decodeEntities( type.label ), value: type.value };
 								} )
@@ -1017,14 +1017,14 @@ export function GroupsListScreen( { onNavigate } ) {
 								setChangeTypeModalOpen( false );
 							} }
 						>
-							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 						<Button
 							variant="primary"
 							onClick={ handleConfirmChangeType }
 							disabled={ ! selectedGroupType }
 						>
-							{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</Modal>

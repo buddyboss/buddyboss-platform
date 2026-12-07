@@ -152,12 +152,12 @@ class BBoss_Members_List_Table extends WP_Users_List_Table {
 			'bp_members_signup_columns',
 			array(
 				'cb'         => '<input type="checkbox" />',
-				'username'   => __( 'Username', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'name'       => __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'email'      => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'registered' => __( 'Registered', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'date_sent'  => __( 'Last Sent', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'count_sent' => __( 'Emails Sent', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'username'   => __( 'Username', 'buddyboss-community-social-network-groups-forums' ),
+				'name'       => __( 'Name', 'buddyboss-community-social-network-groups-forums' ),
+				'email'      => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
+				'registered' => __( 'Registered', 'buddyboss-community-social-network-groups-forums' ),
+				'date_sent'  => __( 'Last Sent', 'buddyboss-community-social-network-groups-forums' ),
+				'count_sent' => __( 'Emails Sent', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 	}
@@ -169,12 +169,12 @@ class BBoss_Members_List_Table extends WP_Users_List_Table {
 	 */
 	public function get_bulk_actions() {
 		$actions = array(
-			'activate' => __( 'Activate', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'resend'   => __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'activate' => __( 'Activate', 'buddyboss-community-social-network-groups-forums' ),
+			'resend'   => __( 'Email', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 		if ( current_user_can( 'delete_users' ) ) {
-			$actions['delete'] = __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$actions['delete'] = __( 'Delete', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		return $actions;
@@ -190,19 +190,19 @@ class BBoss_Members_List_Table extends WP_Users_List_Table {
 	public function no_items() {
 
 		if ( bboss_get_signup_allowed() ) {
-			esc_html_e( 'No pending accounts found.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			esc_html_e( 'No pending accounts found.', 'buddyboss-community-social-network-groups-forums' );
 		} else {
 			$link = false;
 
 			// Specific case when BuddyPress is not network activated.
 			if ( is_multisite() && current_user_can( 'manage_network_users' ) ) {
-				$link = sprintf( '<a href="%1$s">%2$s</a>', esc_url( network_admin_url( 'settings.php' ) ), esc_html__( 'Edit settings', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				$link = sprintf( '<a href="%1$s">%2$s</a>', esc_url( network_admin_url( 'settings.php' ) ), esc_html__( 'Edit settings', 'buddyboss-community-social-network-groups-forums' ) );
 			} elseif ( current_user_can( 'manage_options' ) ) {
-				$link = sprintf( '<a href="%1$s">%2$s</a>', esc_url( bboss_get_admin_url( 'options-general.php' ) ), esc_html__( 'Edit settings', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				$link = sprintf( '<a href="%1$s">%2$s</a>', esc_url( bboss_get_admin_url( 'options-general.php' ) ), esc_html__( 'Edit settings', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 
 			/* translators: %s: link to edit registration settings. */
-			printf( esc_html__( 'Registration is disabled. %s', 'buddyboss-community-social-network-groups-forums-messaging' ), wp_kses_post( $link ) );
+			printf( esc_html__( 'Registration is disabled. %s', 'buddyboss-community-social-network-groups-forums' ), wp_kses_post( $link ) );
 		}
 
 	}
@@ -271,7 +271,7 @@ class BBoss_Members_List_Table extends WP_Users_List_Table {
 		<label class="screen-reader-text" for="signup_<?php echo intval( $signup_object->id ); ?>">
 																 <?php
 																	/* translators: accessibility text */
-																	printf( esc_html__( 'Select user: %s', 'buddyboss-community-social-network-groups-forums-messaging' ), esc_html( $signup_object->user_login ) );
+																	printf( esc_html__( 'Select user: %s', 'buddyboss-community-social-network-groups-forums' ), esc_html( $signup_object->user_login ) );
 																	?>
 		</label>
 		<input type="checkbox" id="signup_<?php echo intval( $signup_object->id ); ?>" name="allsignups[]" value="<?php echo esc_attr( $signup_object->id ); ?>" />
@@ -322,11 +322,11 @@ class BBoss_Members_List_Table extends WP_Users_List_Table {
 
 		$actions = array();
 
-		$actions['activate'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $activate_link ), __( 'Activate', 'buddyboss-community-social-network-groups-forums-messaging' ) );
-		$actions['resend']   = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $email_link ), __( 'Email', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+		$actions['activate'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $activate_link ), __( 'Activate', 'buddyboss-community-social-network-groups-forums' ) );
+		$actions['resend']   = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $email_link ), __( 'Email', 'buddyboss-community-social-network-groups-forums' ) );
 
 		if ( current_user_can( 'delete_users' ) ) {
-			$actions['delete'] = sprintf( '<a href="%1$s" class="delete">%2$s</a>', esc_url( $delete_link ), __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			$actions['delete'] = sprintf( '<a href="%1$s" class="delete">%2$s</a>', esc_url( $delete_link ), __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) );
 		}
 
 		/**

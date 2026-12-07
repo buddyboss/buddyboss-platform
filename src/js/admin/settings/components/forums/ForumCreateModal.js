@@ -139,7 +139,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 		} );
 
 		if ( ! opened ) {
-			setError( __( 'The WordPress Media Library is not available.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'The WordPress Media Library is not available.', 'buddyboss-community-social-network-groups-forums' ) );
 		}
 	};
 
@@ -161,7 +161,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 	var handleCreate = function () {
 		var nameVal = registeredValues.name || '';
 		if ( ! nameVal.trim() ) {
-			setError( __( 'Forum name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Forum name is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -195,14 +195,14 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 					onCreated( response.data.forum_id );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to create forum.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to create forum.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -328,7 +328,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 
 	return (
 		<Modal
-			title={ __( 'Create New Forum', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Create New Forum', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ handleClose }
 			className="bb-forum-modal bb-forum-create-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -342,7 +342,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 
 				<div className="bb-forum-modal__image-field bb-forum-create-modal__image-field">
 					<label className="components-base-control__label" htmlFor="bb-forum-create-image">
-						{ __( 'Feature Image (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Feature Image (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 					</label>
 					{ imageUrl ? (
 						<div className="bb-forum-modal__image-preview">
@@ -353,7 +353,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 									onClick={ openMediaLibrary }
 									className="bb-forum-modal__replace-image"
 								>
-									{ __( 'Replace', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Replace', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 								<Button
 									variant="secondary"
@@ -361,7 +361,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 									onClick={ handleRemoveImage }
 									className="bb-forum-modal__remove-image"
 								>
-									{ __( 'Reset', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Reset', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 						</div>
@@ -375,7 +375,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 						</button>
 					) }
 					<p className="bb-forum-create-modal__image-help">
-						{ __( 'For best results, use an image at least 1500px by 300px or higher.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'For best results, use an image at least 1500px by 300px or higher.', 'buddyboss-community-social-network-groups-forums' ) }
 					</p>
 				</div>
 			</div>
@@ -386,7 +386,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 					onClick={ handleClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -394,7 +394,7 @@ export function ForumCreateModal( { isOpen, onClose, onCreated, forumBaseSlug, c
 					isBusy={ isSaving }
 					disabled={ isSaving || ! ( registeredValues.name || '' ).trim() }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

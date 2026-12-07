@@ -29,7 +29,7 @@ final class BBoss_Activity_Export extends BBoss_Export {
 
 		if ( null === $instance ) {
 			$instance = new BBoss_Activity_Export();
-			$instance->setup( 'bp_activity', __( 'Activities', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			$instance->setup( 'bp_activity', __( 'Activities', 'buddyboss-community-social-network-groups-forums' ) );
 		}
 
 		return $instance;
@@ -59,15 +59,15 @@ final class BBoss_Activity_Export extends BBoss_Export {
 		foreach ( $data_items['items'] as $item ) {
 
 			$group_id    = 'bp_activities';
-			$group_label = __( 'Activities & Comments', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$group_label = __( 'Activities & Comments', 'buddyboss-community-social-network-groups-forums' );
 			$item_id     = "{$this->exporter_name}-{$group_id}-{$item->id}";
 
-			$activity_type = __( 'Profile Update', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$activity_type = __( 'Profile Update', 'buddyboss-community-social-network-groups-forums' );
 
 			if ( 'groups' === $item->component ) {
-				$activity_type = __( 'Group Update', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$activity_type = __( 'Group Update', 'buddyboss-community-social-network-groups-forums' );
 			} elseif ( 'activity_comment' === $item->type ) {
-				$activity_type = __( 'Comment', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$activity_type = __( 'Comment', 'buddyboss-community-social-network-groups-forums' );
 
 			}
 
@@ -77,23 +77,23 @@ final class BBoss_Activity_Export extends BBoss_Export {
 
 			$data = array(
 				array(
-					'name'  => __( 'Activity Action', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'  => __( 'Activity Action', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => wp_strip_all_tags( $item->action ),
 				),
 				array(
-					'name'  => __( 'Activity Content', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'  => __( 'Activity Content', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => $item->content,
 				),
 				array(
-					'name'  => __( 'Created Date (GMT)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'  => __( 'Created Date (GMT)', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => $item->date_recorded,
 				),
 				array(
-					'name'  => __( 'Activity Type', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'  => __( 'Activity Type', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => $activity_type,
 				),
 				array(
-					'name'  => __( 'Activity URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'name'  => __( 'Activity URL', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => $permalink,
 				),
 			);

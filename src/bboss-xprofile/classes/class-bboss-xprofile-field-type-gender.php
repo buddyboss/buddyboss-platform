@@ -24,8 +24,8 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 	public function __construct() {
 		parent::__construct();
 
-		$this->category = __( 'Multi Fields', 'buddyboss-community-social-network-groups-forums-messaging' );
-		$this->name     = __( 'Gender', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$this->category = __( 'Multi Fields', 'buddyboss-community-social-network-groups-forums' );
+		$this->name     = __( 'Gender', 'buddyboss-community-social-network-groups-forums' );
 
 		$this->supports_options = true;
 
@@ -109,7 +109,7 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 		$original_option_values = bboss_xprofile_safe_unserialize( BBoss_XProfile_ProfileData::get_value_byid( $this->field_obj->id, $args['user_id'] ) ); // Object injection guard.
 
 		$options = $this->field_obj->get_children();
-		$html    = '<option value="">' . /* translators: no option picked in select box */ esc_html__( '----', 'buddyboss-community-social-network-groups-forums-messaging' ) . '</option>';
+		$html    = '<option value="">' . /* translators: no option picked in select box */ esc_html__( '----', 'buddyboss-community-social-network-groups-forums' ) . '</option>';
 
 		if ( empty( $original_option_values ) && ! empty( $_POST[ 'field_' . $this->field_obj->id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
 			$original_option_values = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $this->field_obj->id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
@@ -201,7 +201,7 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 		<label for="<?php bboss_the_profile_field_input_name(); ?>" class="screen-reader-text">
 															 <?php
 																/* translators: accessibility text */
-																esc_html_e( 'Select', 'buddyboss-community-social-network-groups-forums-messaging' );
+																esc_html_e( 'Select', 'buddyboss-community-social-network-groups-forums' );
 																?>
 			</label>
 		<select <?php echo $this->get_edit_field_html_elements( $raw_properties ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_edit_field_html_elements() returns esc_attr'd attribute markup. ?>>
@@ -233,14 +233,14 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 		?>
 
 		<div id="<?php echo esc_attr( $type ); ?>" class="postbox bp-options-box" style="<?php echo esc_attr( $class ); ?> margin-top: 15px;">
-			<h3><?php esc_html_e( 'Male and Female use "his" and "her" pronouns in the activity feed. Other options use "their".', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></h3>
+			<h3><?php esc_html_e( 'Male and Female use "his" and "her" pronouns in the activity feed. Other options use "their".', 'buddyboss-community-social-network-groups-forums' ); ?></h3>
 			<div class="inside" aria-live="polite" aria-atomic="true" aria-relevant="all">
 				<p style="display: none;">
-					<label for="sort_order_<?php echo esc_attr( $type ); ?>"><?php esc_html_e( 'Sort Order:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+					<label for="sort_order_<?php echo esc_attr( $type ); ?>"><?php esc_html_e( 'Sort Order:', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 					<select name="sort_order_<?php echo esc_attr( $type ); ?>" id="sort_order_<?php echo esc_attr( $type ); ?>" >
-						<option value="custom" <?php selected( 'custom', $current_field->order_by ); ?>><?php esc_html_e( 'Custom', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></option>
-						<option value="asc"    <?php selected( 'asc', $current_field->order_by ); ?>><?php esc_html_e( 'Ascending', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></option>
-						<option value="desc"   <?php selected( 'desc', $current_field->order_by ); ?>><?php esc_html_e( 'Descending', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></option>
+						<option value="custom" <?php selected( 'custom', $current_field->order_by ); ?>><?php esc_html_e( 'Custom', 'buddyboss-community-social-network-groups-forums' ); ?></option>
+						<option value="asc"    <?php selected( 'asc', $current_field->order_by ); ?>><?php esc_html_e( 'Ascending', 'buddyboss-community-social-network-groups-forums' ); ?></option>
+						<option value="desc"   <?php selected( 'desc', $current_field->order_by ); ?>><?php esc_html_e( 'Descending', 'buddyboss-community-social-network-groups-forums' ); ?></option>
 					</select>
 				</p>
 
@@ -265,19 +265,19 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 					$options[] = (object) array(
 						'id'                => 1,
 						'is_default_option' => false,
-						'name'              => __( 'Male', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'              => __( 'Male', 'buddyboss-community-social-network-groups-forums' ),
 						'key'               => 'male',
 					);
 					$options[] = (object) array(
 						'id'                => 2,
 						'is_default_option' => false,
-						'name'              => __( 'Female', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'              => __( 'Female', 'buddyboss-community-social-network-groups-forums' ),
 						'key'               => 'female',
 					);
 					$options[] = (object) array(
 						'id'                => 3,
 						'is_default_option' => false,
-						'name'              => __( 'Prefer Not to Answer', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'              => __( 'Prefer Not to Answer', 'buddyboss-community-social-network-groups-forums' ),
 						'key'               => 'other',
 					);
 				}
@@ -340,7 +340,7 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 							<label for="<?php echo esc_attr( "{$type}_option{$j}" ); ?>" class="screen-reader-text">
 												   <?php
 													/* translators: accessibility text */
-													esc_html_e( 'Add an option', 'buddyboss-community-social-network-groups-forums-messaging' );
+													esc_html_e( 'Add an option', 'buddyboss-community-social-network-groups-forums' );
 													?>
 								</label>
 							<?php
@@ -370,18 +370,18 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 							<label for="<?php echo esc_attr( "{$type}_option{$default_name}" ); ?>">
 								<?php
 								if ( 'male' === $key ) {
-									esc_html_e( 'Male', 'buddyboss-community-social-network-groups-forums-messaging' );
+									esc_html_e( 'Male', 'buddyboss-community-social-network-groups-forums' );
 								} elseif ( 'female' === $key ) {
-									esc_html_e( 'Female', 'buddyboss-community-social-network-groups-forums-messaging' );
+									esc_html_e( 'Female', 'buddyboss-community-social-network-groups-forums' );
 								} else {
-									esc_html_e( 'Other', 'buddyboss-community-social-network-groups-forums-messaging' );
+									esc_html_e( 'Other', 'buddyboss-community-social-network-groups-forums' );
 								}
 								?>
 							</label>
 
 							<?php if ( ! in_array( $key, array( 'male', 'female' ) ) ) : ?>
 								<div class ="delete-button">
-									<a href='javascript:remove_div("<?php echo esc_attr( "{$type}_div{$j}" ); ?>")' class="delete"><?php esc_html_e( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+									<a href='javascript:remove_div("<?php echo esc_attr( "{$type}_div{$j}" ); ?>")' class="delete"><?php esc_html_e( 'Delete', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 								</div>
 							<?php endif; ?>
 
@@ -393,7 +393,7 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 				<?php } ?>
 
 				<div id="<?php echo esc_attr( "{$type}_more" ); ?>"></div>
-				<p><a href="javascript:add_option('<?php echo esc_js( $type ); ?>')"><?php esc_html_e( 'Add Another Option', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a></p>
+				<p><a href="javascript:add_option('<?php echo esc_js( $type ); ?>')"><?php esc_html_e( 'Add Another Option', 'buddyboss-community-social-network-groups-forums' ); ?></a></p>
 
 				<?php
 

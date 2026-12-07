@@ -77,7 +77,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 			'has_directory'         => false, // Non-multisite installs don't need a top-level Sites directory, since there's only one site.
 			'directory_title'       => isset( $bp->pages->blogs->title ) ? $bp->pages->blogs->title : $default_directory_title,
 			'notification_callback' => 'bp_blogs_format_notifications',
-			'search_string'         => __( 'Search sites&hellip;', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'search_string'         => __( 'Search sites&hellip;', 'buddyboss-community-social-network-groups-forums' ),
 			'autocomplete_all'      => defined( 'BP_MESSAGES_AUTOCOMPLETE_ALL' ),
 			'global_tables'         => $global_tables,
 			'meta_tables'           => $meta_tables,
@@ -218,7 +218,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 		// Add 'Sites' to the main navigation.
 		$count    = (int) bboss_get_total_blog_count_for_user();
 		$class    = ( 0 === $count ) ? 'no-count' : 'count';
-		$nav_text = __( 'Sites', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$nav_text = __( 'Sites', 'buddyboss-community-social-network-groups-forums' );
 		$nav_text .= sprintf(
 			' <span class="%s">%s</span>',
 			esc_attr( $class ),
@@ -235,7 +235,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 		);
 
 		$sub_nav[] = array(
-			'name'            => __( 'My Sites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'name'            => __( 'My Sites', 'buddyboss-community-social-network-groups-forums' ),
 			'slug'            => 'my-sites',
 			'parent_url'      => $parent_url,
 			'parent_slug'     => $slug,
@@ -279,7 +279,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 			$wp_admin_nav[] = array(
 				'parent' => bboss()->my_account_menu_id,
 				'id'     => 'my-account-' . $this->id,
-				'title'  => __( 'Sites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'title'  => __( 'Sites', 'buddyboss-community-social-network-groups-forums' ),
 				'href'   => $blogs_link,
 			);
 
@@ -287,7 +287,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 			$wp_admin_nav[] = array(
 				'parent'   => 'my-account-' . $this->id,
 				'id'       => 'my-account-' . $this->id . '-my-sites',
-				'title'    => __( 'My Sites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'title'    => __( 'My Sites', 'buddyboss-community-social-network-groups-forums' ),
 				'href'     => $blogs_link,
 				'position' => 10,
 			);
@@ -297,7 +297,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 				$wp_admin_nav[] = array(
 					'parent'   => 'my-account-' . $this->id,
 					'id'       => 'my-account-' . $this->id . '-create',
-					'title'    => __( 'Create a Site', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'title'    => __( 'Create a Site', 'buddyboss-community-social-network-groups-forums' ),
 					'href'     => trailingslashit( bboss_get_blogs_directory_permalink() . 'create' ),
 					'position' => 99,
 				);
@@ -318,7 +318,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 
 			if ( bboss_is_my_profile() ) {
 				if ( bboss_is_active( 'xprofile' ) ) {
-					$bp->bp_options_title = __( 'My Sites', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$bp->bp_options_title = __( 'My Sites', 'buddyboss-community-social-network-groups-forums' );
 				}
 
 				// If we are not viewing the logged in user, set up the current
@@ -329,7 +329,7 @@ class BBoss_Blogs_Component extends BBoss_Component {
 						'item_id' => bboss_displayed_user_id(),
 						'type'    => 'thumb',
 						/* translators: %s: member display name. */
-						'alt'     => sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums-messaging' ), bboss_get_displayed_user_fullname() ),
+						'alt'     => sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_get_displayed_user_fullname() ),
 					)
 				);
 				$bp->bp_options_title  = bboss_get_displayed_user_fullname();

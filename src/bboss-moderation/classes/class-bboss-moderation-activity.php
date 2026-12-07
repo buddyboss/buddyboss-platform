@@ -117,7 +117,7 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 	 * @return mixed
 	 */
 	public function add_content_types( $content_types ) {
-		$content_types[ self::$moderation_type ] = __( 'Activity', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$content_types[ self::$moderation_type ] = __( 'Activity', 'buddyboss-community-social-network-groups-forums' );
 
 		return $content_types;
 	}
@@ -429,19 +429,19 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		switch ( $activity->type ) {
 			case 'bbp_forum_create':
-				$button_text = esc_html__( 'Report Forum', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Forum', 'buddyboss-community-social-network-groups-forums' );
 				$updated     = true;
 				break;
 			case 'bbp_topic_create':
-				$button_text = esc_html__( 'Report Discussion', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Discussion', 'buddyboss-community-social-network-groups-forums' );
 				$updated     = true;
 				break;
 			case 'bbp_reply_create':
-				$button_text = esc_html__( 'Report Reply', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Reply', 'buddyboss-community-social-network-groups-forums' );
 				$updated     = true;
 				break;
 			default:
-				$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		$media_id     = bboss_activity_get_meta( $activity->id, 'bp_media_id', true );
@@ -453,42 +453,42 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
-				$button_text = esc_html__( 'Report Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Photo', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $media_ids ) ) {
 				$exploded_media = explode( ',', $media_ids );
 				if ( 1 < count( $exploded_media ) ) {
-					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$button_text = esc_html__( 'Report Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Photo', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}
 
 		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
 			if ( ! empty( $document_id ) ) {
-				$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $document_ids ) ) {
 				$exploded_document = explode( ',', $document_ids );
 				if ( 1 < count( $exploded_document ) ) {
-					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}
 
 		if ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
 			if ( ! empty( $video_id ) ) {
-				$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $video_ids ) ) {
 				$exploded_video = explode( ',', $video_ids );
 				if ( 1 < count( $exploded_video ) ) {
-					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}
@@ -518,19 +518,19 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		switch ( $activity->type ) {
 			case 'bbp_forum_create':
-				$content_type = esc_html__( 'Forum', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Forum', 'buddyboss-community-social-network-groups-forums' );
 				$updated      = true;
 				break;
 			case 'bbp_topic_create':
-				$content_type = esc_html__( 'Discussion', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Discussion', 'buddyboss-community-social-network-groups-forums' );
 				$updated      = true;
 				break;
 			case 'bbp_reply_create':
-				$content_type = esc_html__( 'Reply', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Reply', 'buddyboss-community-social-network-groups-forums' );
 				$updated      = true;
 				break;
 			default:
-				$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		$media_id     = bboss_activity_get_meta( $activity->id, 'bp_media_id', true );
@@ -542,42 +542,42 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
-				$content_type = esc_html__( 'Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Photo', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $media_ids ) ) {
 				$exploded_media = explode( ',', $media_ids );
 				if ( 1 < count( $exploded_media ) ) {
-					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$content_type = esc_html__( 'Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Photo', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}
 
 		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
 			if ( ! empty( $document_id ) ) {
-				$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $document_ids ) ) {
 				$exploded_document = explode( ',', $document_ids );
 				if ( 1 < count( $exploded_document ) ) {
-					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}
 
 		if ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
 			if ( ! empty( $video_id ) ) {
-				$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums' );
 			}
 			if ( ! empty( $video_ids ) ) {
 				$exploded_video = explode( ',', $video_ids );
 				if ( 1 < count( $exploded_video ) ) {
-					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
 				} else {
-					$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums-messaging' );
+					$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums' );
 				}
 			}
 		}

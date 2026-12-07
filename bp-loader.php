@@ -5,7 +5,7 @@
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
  * Version:     3.8.2
- * Text Domain: buddyboss-community-social-network-groups-forums-messaging
+ * Text Domain: buddyboss-community-social-network-groups-forums
  * Domain Path: /src/languages
  * License:     GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html

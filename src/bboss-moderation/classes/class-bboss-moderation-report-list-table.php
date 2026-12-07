@@ -90,12 +90,12 @@ class BBoss_Moderation_Report_List_Table extends WP_List_Table {
 	public function no_items() {
 		$tab = bboss_filter_input_string( INPUT_GET, 'tab' );
 		if ( ! empty( $tab ) && 'reported-content' === $tab ) {
-			esc_html_e( 'This member has not been reported by any members.', 'buddyboss-community-social-network-groups-forums-messaging' );
+			esc_html_e( 'This member has not been reported by any members.', 'buddyboss-community-social-network-groups-forums' );
 		} else {
 			if ( 'blocked' === $this->view ) {
-				esc_html_e( 'This member has not been blocked by any members.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				esc_html_e( 'This member has not been blocked by any members.', 'buddyboss-community-social-network-groups-forums' );
 			} else {
-				esc_html_e( 'This member has not been reported by any members.', 'buddyboss-community-social-network-groups-forums-messaging' );
+				esc_html_e( 'This member has not been reported by any members.', 'buddyboss-community-social-network-groups-forums' );
 			}
 		}
 	}
@@ -161,7 +161,7 @@ class BBoss_Moderation_Report_List_Table extends WP_List_Table {
 		<h2 class="screen-reader-text">
 			<?php
 			/* translators: accessibility text */
-			esc_html_e( 'Moderation Request list', 'buddyboss-community-social-network-groups-forums-messaging' );
+			esc_html_e( 'Moderation Request list', 'buddyboss-community-social-network-groups-forums' );
 			?>
 		</h2>
 
@@ -204,21 +204,21 @@ class BBoss_Moderation_Report_List_Table extends WP_List_Table {
 		$tab = bboss_filter_input_string( INPUT_GET, 'tab' );
 		if ( ! empty( $tab ) && 'reported-content' === $tab ) {
 			$columns = array(
-				'reporter' => esc_html__( 'Reporter', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'category' => esc_html__( 'Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'date'     => esc_html__( 'Date Reported', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'reporter' => esc_html__( 'Reporter', 'buddyboss-community-social-network-groups-forums' ),
+				'category' => esc_html__( 'Category', 'buddyboss-community-social-network-groups-forums' ),
+				'date'     => esc_html__( 'Date Reported', 'buddyboss-community-social-network-groups-forums' ),
 			);
 		} else {
 			if ( 'blocked' === $this->view ) {
 				$columns = array(
-					'reporter' => esc_html__( 'Member', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'date'     => esc_html__( 'Date Blocked', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'reporter' => esc_html__( 'Member', 'buddyboss-community-social-network-groups-forums' ),
+					'date'     => esc_html__( 'Date Blocked', 'buddyboss-community-social-network-groups-forums' ),
 				);
 			} else {
 				$columns = array(
-					'reporter' => esc_html__( 'Reporter', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'category' => esc_html__( 'Category', 'buddyboss-community-social-network-groups-forums-messaging' ),
-					'date'     => esc_html__( 'Date Reported', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'reporter' => esc_html__( 'Reporter', 'buddyboss-community-social-network-groups-forums' ),
+					'category' => esc_html__( 'Category', 'buddyboss-community-social-network-groups-forums' ),
+					'date'     => esc_html__( 'Date Reported', 'buddyboss-community-social-network-groups-forums' ),
 				);
 			}
 		}
@@ -271,7 +271,7 @@ class BBoss_Moderation_Report_List_Table extends WP_List_Table {
 	 */
 	public function column_category( $item = array() ) {
 		$term_data        = get_term( $item['category_id'] );
-		$term_name        = ( ! is_wp_error( $term_data ) && ! empty( $term_data->name ) ) ? $term_data->name : esc_html__( 'Other', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$term_name        = ( ! is_wp_error( $term_data ) && ! empty( $term_data->name ) ) ? $term_data->name : esc_html__( 'Other', 'buddyboss-community-social-network-groups-forums' );
 		$term_description = ( ! is_wp_error( $term_data ) && ! empty( $term_data->description ) ) ? $term_data->description : $item['content'];
 		printf( '<strong class="bp-cat-name">%s</strong><p class="description">%s</p>', esc_html( $term_name ), wp_kses_post( $term_description ) );
 	}

@@ -67,7 +67,7 @@ class BBoss_Admin_Flagged_Members_Ajax {
 	private function bb_verify_request() {
 		if ( ! bboss_current_user_can( 'bp_moderate' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'You do not have permission to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ) ),
+				array( 'message' => __( 'You do not have permission to perform this action.', 'buddyboss-community-social-network-groups-forums' ) ),
 				403
 			);
 		}
@@ -257,7 +257,7 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		$moderation_id = isset( $_POST['moderation_id'] ) ? absint( $_POST['moderation_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bb_verify_request().
 
 		if ( empty( $user_id ) || empty( $moderation_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Load the moderation record directly by ID.
@@ -266,7 +266,7 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$bp->moderation->table_name} WHERE id = %d", $moderation_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( empty( $row ) || (int) $row->item_id !== $user_id ) {
-			wp_send_json_error( array( 'message' => __( 'No moderation record found for this member.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'No moderation record found for this member.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Member summary.
@@ -317,7 +317,7 @@ class BBoss_Admin_Flagged_Members_Ajax {
 					'profile_url'   => $this->bb_get_admin_profile_url( $reporter->user_id ),
 					'category_name' => ( ! is_wp_error( $term_data ) && ! empty( $term_data->name ) )
 						? wp_specialchars_decode( $term_data->name, ENT_QUOTES )
-						: __( 'Other', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						: __( 'Other', 'buddyboss-community-social-network-groups-forums' ),
 					'category_desc' => ( ! is_wp_error( $term_data ) && ! empty( $term_data->description ) )
 						? wp_specialchars_decode( $term_data->description, ENT_QUOTES )
 						: sanitize_text_field( $reporter->content ),
@@ -399,22 +399,22 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bb_verify_request().
 
 		if ( empty( $user_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Don't allow suspending administrators.
 		if ( user_can( $user_id, 'administrator' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Cannot suspend an administrator.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Cannot suspend an administrator.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		if ( bboss_moderation_is_user_suspended( $user_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'This member is already suspended.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'This member is already suspended.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		BBoss_Suspend_Member::suspend_user( $user_id );
 
 		wp_send_json_success(
-			array( 'message' => __( 'Member suspended successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+			array( 'message' => __( 'Member suspended successfully.', 'buddyboss-community-social-network-groups-forums' ) )
 		);
 	}
 
@@ -429,17 +429,17 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bb_verify_request().
 
 		if ( empty( $user_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid member ID.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		if ( ! bboss_moderation_is_user_suspended( $user_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'This member is not currently suspended.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'This member is not currently suspended.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		BBoss_Suspend_Member::unsuspend_user( $user_id );
 
 		wp_send_json_success(
-			array( 'message' => __( 'Member unsuspended successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ) )
+			array( 'message' => __( 'Member unsuspended successfully.', 'buddyboss-community-social-network-groups-forums' ) )
 		);
 	}
 
@@ -457,12 +457,12 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		$user_ids = isset( $_POST['user_ids'] ) ? array_map( 'absint', wp_unslash( (array) $_POST['user_ids'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bb_verify_request().
 
 		if ( empty( $action ) || empty( $user_ids ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid action or no members selected.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid action or no members selected.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		$allowed_actions = array( 'suspend', 'unsuspend' );
 		if ( ! in_array( $action, $allowed_actions, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid bulk action.', 'buddyboss-community-social-network-groups-forums-messaging' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid bulk action.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}
 
 		// Don't allow suspending administrators.
@@ -492,7 +492,7 @@ class BBoss_Admin_Flagged_Members_Ajax {
 		wp_send_json_success(
 			array(
 				/* translators: %d: Number of members. */
-				'message' => sprintf( __( '%d member(s) updated successfully.', 'buddyboss-community-social-network-groups-forums-messaging' ), $success ),
+				'message' => sprintf( __( '%d member(s) updated successfully.', 'buddyboss-community-social-network-groups-forums' ), $success ),
 				'count'   => $success,
 			)
 		);

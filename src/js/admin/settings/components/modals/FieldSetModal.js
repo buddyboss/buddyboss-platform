@@ -54,7 +54,7 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 	 */
 	function handleSave() {
 		if ( ! name.trim() ) {
-			setToast( { status: 'error', message: __( 'Field set name is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+			setToast( { status: 'error', message: __( 'Field set name is required.', 'buddyboss-community-social-network-groups-forums' ) } );
 			return;
 		}
 
@@ -79,25 +79,25 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 				if ( response.success ) {
 					setToast( {
 						status: 'success',
-						message: response.data.message || __( 'Field set saved.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						message: response.data.message || __( 'Field set saved.', 'buddyboss-community-social-network-groups-forums' ),
 					} );
 					onSave();
 				} else {
 					setToast( {
 						status: 'error',
-						message: ( response.data && response.data.message ) || __( 'Failed to save field set.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						message: ( response.data && response.data.message ) || __( 'Failed to save field set.', 'buddyboss-community-social-network-groups-forums' ),
 					} );
 				}
 			} )
 			.catch( function ( error ) {
 				setIsSaving( false );
-				setToast( { status: 'error', message: error.message || __( 'Failed to save field set.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: error.message || __( 'Failed to save field set.', 'buddyboss-community-social-network-groups-forums' ) } );
 			} );
 	}
 
 	return (
 		<Modal
-			title={ isEditing ? __( 'Edit Field Set', 'buddyboss-community-social-network-groups-forums-messaging' ) : __( 'Add New Field Set', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ isEditing ? __( 'Edit Field Set', 'buddyboss-community-social-network-groups-forums' ) : __( 'Add New Field Set', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ onClose }
 			className="bb-pf-fieldset-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -105,22 +105,22 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 			<div className="bb-admin-settings-modal__body">
 				<div className={(! isEditing || fieldSet.can_delete) ? 'bb-admin-settings-modal__row--separator' : ''}>
 					<TextControl
-						label={ __( 'Name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Name', 'buddyboss-community-social-network-groups-forums' ) }
 						value={ name }
 						onChange={ setName }
-						placeholder={ __( 'Enter field set name', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						placeholder={ __( 'Enter field set name', 'buddyboss-community-social-network-groups-forums' ) }
 						required
 					/>
 				</div>
 				{ /* Repeater toggle: not available for base group (can_delete=false). */ }
 				{ ( ! isEditing || fieldSet.can_delete ) && (
 					<RadioControl
-						label={ __( 'Repeater Set', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-						help={ __( 'Allow the profile fields within this set to be repeated again and again, so the user can add multiple instances of their data.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						label={ __( 'Repeater Set', 'buddyboss-community-social-network-groups-forums' ) }
+						help={ __( 'Allow the profile fields within this set to be repeated again and again, so the user can add multiple instances of their data.', 'buddyboss-community-social-network-groups-forums' ) }
 						selected={ isRepeater }
 						options={ [
-							{ label: __( 'Enabled', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'on' },
-							{ label: __( 'Disabled', 'buddyboss-community-social-network-groups-forums-messaging' ), value: 'off' },
+							{ label: __( 'Enabled', 'buddyboss-community-social-network-groups-forums' ), value: 'on' },
+							{ label: __( 'Disabled', 'buddyboss-community-social-network-groups-forums' ), value: 'off' },
 						] }
 						onChange={ setIsRepeater }
 					/>
@@ -138,7 +138,7 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 							onDelete();
 						} }
 					>
-						{ __( 'Delete Field Set', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Delete Field Set', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				) }
 
@@ -148,7 +148,7 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 						onClick={ onClose }
 						disabled={ isSaving }
 					>
-						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 					<Button
 						variant="primary"
@@ -156,7 +156,7 @@ export function FieldSetModal( { fieldSet, onClose, onSave, onDelete, setToast }
 						isBusy={ isSaving }
 						disabled={ isSaving || ! name.trim() }
 					>
-						{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				</div>
 			</div>

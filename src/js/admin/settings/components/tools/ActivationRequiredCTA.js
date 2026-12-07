@@ -108,7 +108,7 @@ export default function ActivationRequiredCTA() {
 					window.location.reload();
 				} else {
 					const message = ( res && res.data && res.data.message )
-						|| __( 'Operation failed. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+						|| __( 'Operation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' );
 					setError( message );
 					setIsWorking( false );
 				}
@@ -117,7 +117,7 @@ export default function ActivationRequiredCTA() {
 				if ( err && 'AbortError' === err.name ) {
 					return;
 				}
-				setError( __( 'Network error. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( __( 'Network error. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 				setIsWorking( false );
 			} );
 	}, [ pluginState, isWorking ] );
@@ -140,10 +140,10 @@ export default function ActivationRequiredCTA() {
 					<span className="bb-icons-rl bb-icons-rl-info"></span>
 				</div>
 				<h2 className="bb-tools-activation-cta__title">
-					{ __( 'Coming Soon', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Coming Soon', 'buddyboss-community-social-network-groups-forums' ) }
 				</h2>
 				<p className="bb-tools-activation-cta__description">
-					{ __( 'The BuddyBoss Tools addon is installed, but this feature is not yet available. Update the addon to use it.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'The BuddyBoss Tools addon is installed, but this feature is not yet available. Update the addon to use it.', 'buddyboss-community-social-network-groups-forums' ) }
 				</p>
 			</div>
 		);
@@ -185,12 +185,12 @@ export default function ActivationRequiredCTA() {
 					<span className="bb-icons-rl bb-icons-rl-info"></span>
 				</div>
 				<h2 className="bb-tools-activation-cta__title">
-					{ __( 'Add-on Required', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Add-on Required', 'buddyboss-community-social-network-groups-forums' ) }
 				</h2>
 				<p className="bb-tools-activation-cta__description">
 					{ __(
 						'Download the BuddyBoss Tools addon from your BuddyBoss account, then upload and activate it from Plugins to use this feature.',
-						'buddyboss-community-social-network-groups-forums-messaging'
+						'buddyboss-community-social-network-groups-forums'
 					) }
 				</p>
 				{ /* A build without account links sends no URL: no button. */ }
@@ -201,7 +201,7 @@ export default function ActivationRequiredCTA() {
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						{ __( 'Go to My Account', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Go to My Account', 'buddyboss-community-social-network-groups-forums' ) }
 					</Button>
 				) }
 			</div>
@@ -215,10 +215,10 @@ export default function ActivationRequiredCTA() {
 					<span className="bb-icons-rl bb-icons-rl-info"></span>
 				</div>
 				<h2 className="bb-tools-activation-cta__title">
-					{ __( 'Add-on Status Unavailable', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Add-on Status Unavailable', 'buddyboss-community-social-network-groups-forums' ) }
 				</h2>
 				<p className="bb-tools-activation-cta__description">
-					{ __( 'We could not check the BuddyBoss Tools addon. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'We could not check the BuddyBoss Tools addon. Please try again.', 'buddyboss-community-social-network-groups-forums' ) }
 				</p>
 				<Button
 					variant="primary"
@@ -226,15 +226,15 @@ export default function ActivationRequiredCTA() {
 						window.location.reload();
 					} }
 				>
-					{ __( 'Try Again', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Try Again', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		);
 	}
 
 	const buttonLabel = 'installed' === pluginState
-		? __( 'Activate Now', 'buddyboss-community-social-network-groups-forums-messaging' )
-		: __( 'Install Now', 'buddyboss-community-social-network-groups-forums-messaging' );
+		? __( 'Activate Now', 'buddyboss-community-social-network-groups-forums' )
+		: __( 'Install Now', 'buddyboss-community-social-network-groups-forums' );
 
 	return (
 		<div className="bb-tools-activation-cta">
@@ -242,7 +242,7 @@ export default function ActivationRequiredCTA() {
 				<span className="bb-icons-rl bb-icons-rl-info"></span>
 			</div>
 			<h2 className="bb-tools-activation-cta__title">
-				{ __( 'Activation Required', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				{ __( 'Activation Required', 'buddyboss-community-social-network-groups-forums' ) }
 			</h2>
 			{ /*
 			 * Single panel-agnostic copy by design — same component renders the
@@ -251,7 +251,7 @@ export default function ActivationRequiredCTA() {
 			 * reads correctly in every context without per-panel variants.
 			 */ }
 			<p className="bb-tools-activation-cta__description">
-				{ __( 'Please activate the BuddyBoss Tools addon to use this feature.', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				{ __( 'Please activate the BuddyBoss Tools addon to use this feature.', 'buddyboss-community-social-network-groups-forums' ) }
 			</p>
 			{ error && (
 				<div className="bb-admin-notice bb-admin-notice--error">

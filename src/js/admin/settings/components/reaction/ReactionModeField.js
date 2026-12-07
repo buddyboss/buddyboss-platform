@@ -198,7 +198,7 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 										type="button"
 										onClick={ () => onProBadgeClick( field ) }
 										className="bb-pro-badge__play-link"
-										aria-label={ __( 'Learn more', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										aria-label={ __( 'Learn more', 'buddyboss-community-social-network-groups-forums' ) }
 									>
 										<i className={ field.pro_notice.link_icon || 'bb-icons-rl bb-icons-rl-play' } />
 									</button>
@@ -208,7 +208,7 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 										target="_blank"
 										rel="noopener noreferrer"
 										className="bb-pro-badge__play-link"
-										aria-label={__('Learn more about PRO', 'buddyboss-community-social-network-groups-forums-messaging')}
+										aria-label={__('Learn more about PRO', 'buddyboss-community-social-network-groups-forums')}
 									>
 										<i className={field.pro_notice.link_icon || ''} />
 									</a>
@@ -242,7 +242,7 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 								</span>
 								<DropdownMenu
 									icon={<i className="bb-icons-rl-dots-three"></i>}
-									label={__('More options', 'buddyboss-community-social-network-groups-forums-messaging')}
+									label={__('More options', 'buddyboss-community-social-network-groups-forums')}
 									className="bb_emotions_actions"
 								>
 									{({ onClose }) => (
@@ -255,7 +255,7 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 													handleEditClick(reaction);
 												}}
 											>
-												{__('Edit', 'buddyboss-community-social-network-groups-forums-messaging')}
+												{__('Edit', 'buddyboss-community-social-network-groups-forums')}
 											</MenuItem>
 											<MenuItem
 												icon={<BBIcon name="trash" />}
@@ -265,7 +265,7 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 													handleDeleteClick(reaction);
 												}}
 											>
-												{__('Delete', 'buddyboss-community-social-network-groups-forums-messaging')}
+												{__('Delete', 'buddyboss-community-social-network-groups-forums')}
 											</MenuItem>
 										</MenuGroup>
 									)}
@@ -289,8 +289,8 @@ export function ReactionModeField({ field, value, values, onChange, defaultEmoti
 						<div key={`add-${i}`} className="bb_emotions_item bb_emotions_item_action">
 							<button
 								className="bb_emotions_add_new"
-								aria-label={__('Add New Emotion', 'buddyboss-community-social-network-groups-forums-messaging')}
-								data-bp-tooltip={__('Add new', 'buddyboss-community-social-network-groups-forums-messaging')}
+								aria-label={__('Add New Emotion', 'buddyboss-community-social-network-groups-forums')}
+								data-bp-tooltip={__('Add new', 'buddyboss-community-social-network-groups-forums')}
 								data-bp-tooltip-pos="up"
 								onClick={() => {/* Handle via existing JS */}}
 							>

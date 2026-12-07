@@ -194,7 +194,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 
 					<div class="bp-members-list-hook">
 						<?php if ( $member_loop_has_content ) { ?>
-							<a class="more-action-button" href="#" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>"><i class="bb-icon-menu-dots-h"></i></a>
+							<a class="more-action-button" href="#" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums' ); ?>"><i class="bb-icon-menu-dots-h"></i></a>
 						<?php } ?>
 						<div class="bp-members-list-hook-inner">
 							<?php bboss_nouveau_member_hook( '', 'members_list_item' ); ?>
@@ -203,9 +203,9 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 
 					<?php if ( ! empty( $member_switch_button ) ) { ?>
 						<div class="bb_more_options member-dropdown">
-							<a href="#" class="bb_more_options_action" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?>">
+							<a href="#" class="bb_more_options_action" aria-label="<?php esc_attr_e( 'More options', 'buddyboss-community-social-network-groups-forums' ); ?>">
 								<i class="bb-icon-menu-dots-h"></i>
-								<span class="bp-screen-reader-text"><?php esc_html_e( 'More options', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span>
+								<span class="bp-screen-reader-text"><?php esc_html_e( 'More options', 'buddyboss-community-social-network-groups-forums' ); ?></span>
 							</a>
 							<div class="bb_more_options_list bb_more_dropdown">
 								<?php bboss_get_template_part( 'common/more-options-view' ); ?>
@@ -229,7 +229,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 			$next_page_url = add_query_arg( $members_template->pag_arg, (int) $members_template->pag_page + 1, '' );
 			?>
 			<li class="load-more">
-				<a class="button outline" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+				<a class="button outline" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 			</li>
 			<?php
 		endif;
@@ -260,7 +260,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 			<div class="modal-wrapper">
 				<div class="modal-container">
 					<header class="bb-model-header">
-						<h4><span class="target_name"><?php echo esc_html__( 'Remove Connection', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></span></h4>
+						<h4><span class="target_name"><?php echo esc_html__( 'Remove Connection', 'buddyboss-community-social-network-groups-forums' ); ?></span></h4>
 						<a class="bb-close-remove-connection bb-model-close-button" href="#">
 							<span class="bb-icon-l bb-icon-times"></span>
 						</a>
@@ -270,15 +270,15 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 							<?php
 							echo sprintf(
 								/* translators: %s: The member name with HTML tags */
-								esc_html__( 'Are you sure you want to remove %s from your connections?', 'buddyboss-community-social-network-groups-forums-messaging' ),
+								esc_html__( 'Are you sure you want to remove %s from your connections?', 'buddyboss-community-social-network-groups-forums' ),
 								'<span class="bb-user-name"></span>'
 							);
 							?>
 						</p>
 					</div>
 					<footer class="bb-model-footer flex align-items-center">
-						<a class="bb-close-remove-connection bb-close-action-popup" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
-						<a class="button push-right bb-confirm-remove-connection" href="#"><?php echo esc_html__( 'Confirm', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></a>
+						<a class="bb-close-remove-connection bb-close-action-popup" href="#"><?php echo esc_html__( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
+						<a class="button push-right bb-confirm-remove-connection" href="#"><?php echo esc_html__( 'Confirm', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 					</footer>
 				</div>
 			</div>

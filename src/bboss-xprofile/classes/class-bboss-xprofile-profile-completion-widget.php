@@ -26,13 +26,13 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		// Set up optional widget args.
 		$widget_ops = array(
 				'classname'   => 'widget_bp_profile_completion_widget widget buddypress',
-				'description' => __( 'Show Logged in user Profile Completion Progress.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description' => __( 'Show Logged in user Profile Completion Progress.', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 		// Set up the widget.
 		parent::__construct(
 				self::class === static::class ? 'bp_xprofile_profile_completion_widget' : false,
-				__( '(BB) Profile Completion', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				__( '(BB) Profile Completion', 'buddyboss-community-social-network-groups-forums' ),
 				$widget_ops
 		);
 
@@ -125,7 +125,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		$instance = bboss_parse_args(
 				(array) $instance,
 				array(
-						'title' => __( 'Complete Your Profile', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'title' => __( 'Complete Your Profile', 'buddyboss-community-social-network-groups-forums' ),
 				)
 		);
 
@@ -138,20 +138,20 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 
 		// Show Options only when Profile Photo and Cover option enabled in the Profile Settings.
 		if ( ! $is_profile_photo_disabled ) {
-			$photos_enabled_arr['profile_photo'] = __( 'Profile Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$photos_enabled_arr['profile_photo'] = __( 'Profile Photo', 'buddyboss-community-social-network-groups-forums' );
 		}
 		if ( ! $is_cover_photo_disabled ) {
-			$photos_enabled_arr['cover_photo'] = __( 'Cover Photo', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$photos_enabled_arr['cover_photo'] = __( 'Cover Photo', 'buddyboss-community-social-network-groups-forums' );
 		}
 
-		$widget_enabled_arr['hide_widget'] = __( 'Hide widget once progress hits 100%', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$widget_enabled_arr['hide_widget'] = __( 'Hide widget once progress hits 100%', 'buddyboss-community-social-network-groups-forums' );
 
 		/* Widget Form HTML */ ?>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title:', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $instance['title'] ); ?>"/>
 		</p>        <p>
-			<label><?php esc_html_e( 'Profile field sets:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+			<label><?php esc_html_e( 'Profile field sets:', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 
 		<ul>
 			<?php
@@ -173,7 +173,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 
 		<?php if ( ! empty( $photos_enabled_arr ) ) : ?>
 			<p>
-				<label><?php esc_html_e( 'Profile photos:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+				<label><?php esc_html_e( 'Profile photos:', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 
 			<ul>
 				<?php foreach ( $photos_enabled_arr as $photos_value => $photos_label ) : ?>
@@ -193,7 +193,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 
 		<?php if ( ! empty( $widget_enabled_arr ) ) : ?>
 			<p>
-				<label><?php esc_html_e( 'Options:', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></label>
+				<label><?php esc_html_e( 'Options:', 'buddyboss-community-social-network-groups-forums' ); ?></label>
 
 			<ul>
 				<?php foreach ( $widget_enabled_arr as $option_value => $option_label ) : ?>
@@ -221,7 +221,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		?>
 
 		<p>
-			<small><?php esc_html_e( 'Note: This widget is only displayed if a member is logged in.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></small>
+			<small><?php esc_html_e( 'Note: This widget is only displayed if a member is logged in.', 'buddyboss-community-social-network-groups-forums' ); ?></small>
 		</p>
 
 		<?php

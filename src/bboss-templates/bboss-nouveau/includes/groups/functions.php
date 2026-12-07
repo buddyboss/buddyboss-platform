@@ -119,8 +119,8 @@ function bboss_nouveau_groups_disallow_all_members_invites( $default = false ) {
 function bboss_nouveau_groups_localize_scripts( $params = array() ) {
 
 	$params['dir_labels']['groups'] = array(
-		'singular' => esc_html__( 'Group', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'plural'   => esc_html__( 'Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'singular' => esc_html__( 'Group', 'buddyboss-community-social-network-groups-forums' ),
+		'plural'   => esc_html__( 'Groups', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	if ( ! bboss_is_group_invites() && ! ( bboss_is_group_create() && bboss_is_group_creation_step( 'group-invites' ) ) ) {
@@ -133,18 +133,18 @@ function bboss_nouveau_groups_localize_scripts( $params = array() ) {
 	$invites_nav = array(
 		'members' => array(
 			'id'      => 'members',
-			'caption' => __( 'All Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'caption' => __( 'All Members', 'buddyboss-community-social-network-groups-forums' ),
 			'order'   => 5,
 		),
 		'invited' => array(
 			'id'      => 'invited',
-			'caption' => __( 'Pending Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'caption' => __( 'Pending Invites', 'buddyboss-community-social-network-groups-forums' ),
 			'order'   => 90,
 			'hide'    => (int) ! $show_pending,
 		),
 		'invites' => array(
 			'id'      => 'invites',
-			'caption' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'caption' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums' ),
 			'order'   => 100,
 			'hide'    => 1,
 			'href'    => '#send-invites-editor',
@@ -154,7 +154,7 @@ function bboss_nouveau_groups_localize_scripts( $params = array() ) {
 	if ( bboss_is_active( 'friends' ) ) {
 		$invites_nav['friends'] = array(
 			'id'      => 'friends',
-			'caption' => __( 'My Connections', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'caption' => __( 'My Connections', 'buddyboss-community-social-network-groups-forums' ),
 			'order'   => 0,
 		);
 
@@ -165,17 +165,17 @@ function bboss_nouveau_groups_localize_scripts( $params = array() ) {
 
 	$params['group_invites'] = array(
 		'nav'                     => bboss_sort_by_key( $invites_nav, 'order', 'num' ),
-		'loading'                 => __( 'Loading members. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'removing'                => __( 'Removing member invite. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'loading'                 => __( 'Loading members. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
+		'removing'                => __( 'Removing member invite. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 		'invites_form'            => '',
-		'cancel_invite_tooltip'   => __( 'Cancel Invite', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'add_invite_tooltip'      => __( 'Send Invite', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_form_reset'      => __( 'Group invitations cleared. Please use one of the available tabs to select members to invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_sending'         => __( 'Sending group invitations. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'cancel_invite_tooltip'   => __( 'Cancel Invite', 'buddyboss-community-social-network-groups-forums' ),
+		'add_invite_tooltip'      => __( 'Send Invite', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_form_reset'      => __( 'Group invitations cleared. Please use one of the available tabs to select members to invite.', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_sending'         => __( 'Sending group invitations. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 		/* translators: %s: member name. */
-		'removeUserInvite'        => __( 'Cancel invitation %s', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'all_member_invited'      => __( 'All members of this group are invited.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'member_invite_info_text' => __( 'Select members to invite by clicking the + button next to each member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'removeUserInvite'        => __( 'Cancel invitation %s', 'buddyboss-community-social-network-groups-forums' ),
+		'all_member_invited'      => __( 'All members of this group are invited.', 'buddyboss-community-social-network-groups-forums' ),
+		'member_invite_info_text' => __( 'Select members to invite by clicking the + button next to each member.', 'buddyboss-community-social-network-groups-forums' ),
 		'group_id'                => ! bboss_get_current_group_id() ? bboss_get_new_group_id() : bboss_get_current_group_id(),
 		'is_group_create'         => bboss_is_group_create(),
 		'nonces'                  => array(
@@ -349,13 +349,13 @@ function bboss_nouveau_get_group_potential_invites( $args = array() ) {
 function bboss_nouveau_group_invites_create_steps( $steps = array() ) {
 	if ( bboss_is_active( 'friends' ) && isset( $steps['group-invites'] ) ) {
 		// Simply change the name
-		$steps['group-invites']['name'] = __( 'Invite', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$steps['group-invites']['name'] = __( 'Invite', 'buddyboss-community-social-network-groups-forums' );
 		return $steps;
 	}
 
 	// Add the create step if friends component is not active
 	$steps['group-invites'] = array(
-		'name'     => __( 'Invite', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'name'     => __( 'Invite', 'buddyboss-community-social-network-groups-forums' ),
 		'position' => 30,
 	);
 
@@ -377,7 +377,7 @@ function bboss_nouveau_group_setup_nav() {
 		$bp = bboss();
 
 		$bp->groups->nav->edit_nav(
-			array( 'name' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums-messaging' ) ),
+			array( 'name' => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums' ) ),
 			'invite',
 			bboss_get_current_group_slug()
 		);
@@ -388,7 +388,7 @@ function bboss_nouveau_group_setup_nav() {
 		$group_link    = bboss_get_group_permalink( $current_group );
 
 		bboss_core_new_subnav_item( array(
-			'name'            => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'name'            => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums' ),
 			'slug'            => 'invite',
 			'parent_url'      => $group_link,
 			'parent_slug'     => $current_group->slug,
@@ -402,7 +402,7 @@ function bboss_nouveau_group_setup_nav() {
 		if ( ! bboss_is_active( 'friends' ) ) {
 
 			bboss_core_new_subnav_item( array(
-				'name'            => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'name'            => __( 'Send Invites', 'buddyboss-community-social-network-groups-forums' ),
 				'slug'            => 'invite/send-invites',
 				'parent_url'      => $group_link,
 				'parent_slug'     => $current_group->slug . '_invite',
@@ -414,7 +414,7 @@ function bboss_nouveau_group_setup_nav() {
 			) );
 
 			bboss_core_new_subnav_item( array(
-				'name'            => __( 'Pending Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'name'            => __( 'Pending Invites', 'buddyboss-community-social-network-groups-forums' ),
 				'slug'            => 'invite/pending-invites',
 				'parent_url'      => $group_link,
 				'parent_slug'     => $current_group->slug . '_invite',
@@ -543,7 +543,7 @@ function bboss_nouveau_groups_invites_restriction_nav() {
 	}
 
 	bboss_core_new_subnav_item( array(
-		'name'            => __( 'Group Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'name'            => __( 'Group Invites', 'buddyboss-community-social-network-groups-forums' ),
 		'slug'            => 'invites',
 		'parent_url'      => trailingslashit( $user_domain . $slug ),
 		'parent_slug'     => $slug,
@@ -571,7 +571,7 @@ function bboss_nouveau_groups_invites_restriction_admin_nav( $wp_admin_nav ) {
 	$wp_admin_nav[] = array(
 		'parent' => 'my-account-' . bboss()->settings->id,
 		'id'     => 'my-account-' . bboss()->settings->id . '-invites',
-		'title'  => __( 'Group Invites', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'title'  => __( 'Group Invites', 'buddyboss-community-social-network-groups-forums' ),
 		'href'   => trailingslashit( $settings_link . 'invites/' ),
 	);
 
@@ -601,9 +601,9 @@ function bboss_nouveau_groups_screen_invites_restriction() {
 				bboss_update_user_meta( bboss_displayed_user_id(), '_bp_nouveau_restrict_invites_to_friends', (int) $_POST['account-group-invites-preferences'] );
 			}
 
-			bboss_core_add_message( __( 'Group invites preferences saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			bboss_core_add_message( __( 'Group invites preferences saved.', 'buddyboss-community-social-network-groups-forums' ) );
 		} else {
-			bboss_core_add_message( __( 'You are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums-messaging' ), 'error' );
+			bboss_core_add_message( __( 'You are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ), 'error' );
 		}
 
 		bboss_core_redirect( trailingslashit( bboss_displayed_user_domain() . bboss_get_settings_slug() ) . 'invites/' );
@@ -633,7 +633,7 @@ function bboss_nouveau_get_groups_directory_nav_items() {
 		'slug'      => 'all', // slug is used because BP_Core_Nav requires it, but it's the scope
 		'li_class'  => array( 'selected' ),
 		'link'      => bboss_get_groups_directory_permalink(),
-		'text'      => __( 'All Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'text'      => __( 'All Groups', 'buddyboss-community-social-network-groups-forums' ),
 		'position'  => 5,
 		'count'     => false,
 	);
@@ -662,7 +662,7 @@ function bboss_nouveau_get_groups_directory_nav_items() {
 				'slug'      => 'personal', // slug is used because BP_Core_Nav requires it, but it's the scope
 				'li_class'  => array(),
 				'link'      => bboss_loggedin_user_domain() . bboss_get_groups_slug() . '/my-groups/',
-				'text'      => __( 'My Groups', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'text'      => __( 'My Groups', 'buddyboss-community-social-network-groups-forums' ),
 				'position'  => 15,
 			);
 
@@ -678,7 +678,7 @@ function bboss_nouveau_get_groups_directory_nav_items() {
 				'slug'      => 'create', // slug is used because BP_Core_Nav requires it, but it's the scope
 				'li_class'  => array( 'no-ajax', 'group-create', 'create-button' ),
 				'link'      => trailingslashit( bboss_get_groups_directory_permalink() . 'create' ),
-				'text'      => __( 'Create a Group', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'text'      => __( 'Create a Group', 'buddyboss-community-social-network-groups-forums' ),
 				'count'     => false,
 				'position'  => 999,
 			);
@@ -735,10 +735,10 @@ function bboss_nouveau_get_groups_filters( $context = '' ) {
 	 * @param string the context.
 	 */
 	$filters = apply_filters( 'bp_nouveau_get_groups_filters', array(
-		'active'       => __( 'Recently Active', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'popular'      => __( 'Most Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'newest'       => __( 'Newly Created', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'alphabetical' => __( 'Alphabetical', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'active'       => __( 'Recently Active', 'buddyboss-community-social-network-groups-forums' ),
+		'popular'      => __( 'Most Members', 'buddyboss-community-social-network-groups-forums' ),
+		'newest'       => __( 'Newly Created', 'buddyboss-community-social-network-groups-forums' ),
+		'alphabetical' => __( 'Alphabetical', 'buddyboss-community-social-network-groups-forums' ),
 	), $context );
 
 	if ( $action ) {
@@ -1140,32 +1140,32 @@ function bboss_nouveau_groups_notification_filters() {
 	$notifications = array(
 		array(
 			'id'       => 'new_membership_request',
-			'label'    => __( 'Pending Group membership requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Pending Group membership requests', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 55,
 		),
 		array(
 			'id'       => 'membership_request_accepted',
-			'label'    => __( 'Accepted Group membership requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Accepted Group membership requests', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 65,
 		),
 		array(
 			'id'       => 'membership_request_rejected',
-			'label'    => __( 'Rejected Group membership requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Rejected Group membership requests', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 75,
 		),
 		array(
 			'id'       => 'member_promoted_to_admin',
-			'label'    => __( 'Group Organizer promotions', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Group Organizer promotions', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 85,
 		),
 		array(
 			'id'       => 'member_promoted_to_mod',
-			'label'    => __( 'Group Moderator promotions', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Group Moderator promotions', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 95,
 		),
 		array(
 			'id'       => 'group_invite',
-			'label'    => __( 'Group invitations', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'    => __( 'Group invitations', 'buddyboss-community-social-network-groups-forums' ),
 			'position' => 105,
 		),
 	);
@@ -1181,7 +1181,7 @@ function bboss_nouveau_group_pending_invites_set_page_title( $title ){
 	$new_title = '';
 
 	if ( 'pending-invites' === bboss_get_group_current_invite_tab() ) {
-		$new_title = esc_html__( 'Pending Invites', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$new_title = esc_html__( 'Pending Invites', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if( strlen( $new_title ) > 0 ) {
@@ -1198,7 +1198,7 @@ function bboss_nouveau_group_pending_invites_set_title_tag( $title ){
 	$new_title = "";
 
 	if ( 'pending-invites' === bboss_get_group_current_invite_tab() ) {
-		$new_title         = esc_html__( 'Pending Invites', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$new_title         = esc_html__( 'Pending Invites', 'buddyboss-community-social-network-groups-forums' );
 		$sep               = apply_filters( 'document_title_separator', '-' );
 		$get_current_group = bboss_get_current_group_name();
 
@@ -1230,25 +1230,25 @@ function bboss_nouveau_groups_messages_localize_scripts( $params = array() ) {
 
 	$params['group_messages'] = array(
 		'page'                  => 1,
-		'type_message'          => __( 'Type message', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'group_no_member'       => __( 'There are no other members in this group. Please add some members before sending a message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'group_no_member_pro'   => __( 'You are not allowed to send private messages to any member of this group.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'loading'               => __( 'Loading members. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'remove_recipient'      => __( 'Remove Member', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'add_recipient'         => __( 'Add Member', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'no_content'            => __( 'Please add some content to your message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'no_recipient'          => __( 'Please add at least one recipient.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'select_default_text'   => __( 'All Group Members', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'select_default_value'  => __( 'all', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'no_member'             => __( 'No members were found. Try another filter.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_form_all'      => __( 'This message will be delivered to all members of this group you can message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_form_separate' => __( 'Select group members to message by clicking the + button next to each member. Once you\'ve made a selection, click "Send Message" to create a new group message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_form_reset'    => __( 'Group invitations cleared. Please use one of the available tabs to select members to invite.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'invites_sending'       => __( 'Sending group invitations. Please wait.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'type_message'          => __( 'Type message', 'buddyboss-community-social-network-groups-forums' ),
+		'group_no_member'       => __( 'There are no other members in this group. Please add some members before sending a message.', 'buddyboss-community-social-network-groups-forums' ),
+		'group_no_member_pro'   => __( 'You are not allowed to send private messages to any member of this group.', 'buddyboss-community-social-network-groups-forums' ),
+		'loading'               => __( 'Loading members. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
+		'remove_recipient'      => __( 'Remove Member', 'buddyboss-community-social-network-groups-forums' ),
+		'add_recipient'         => __( 'Add Member', 'buddyboss-community-social-network-groups-forums' ),
+		'no_content'            => __( 'Please add some content to your message.', 'buddyboss-community-social-network-groups-forums' ),
+		'no_recipient'          => __( 'Please add at least one recipient.', 'buddyboss-community-social-network-groups-forums' ),
+		'select_default_text'   => __( 'All Group Members', 'buddyboss-community-social-network-groups-forums' ),
+		'select_default_value'  => __( 'all', 'buddyboss-community-social-network-groups-forums' ),
+		'no_member'             => __( 'No members were found. Try another filter.', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_form_all'      => __( 'This message will be delivered to all members of this group you can message.', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_form_separate' => __( 'Select group members to message by clicking the + button next to each member. Once you\'ve made a selection, click "Send Message" to create a new group message.', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_form_reset'    => __( 'Group invitations cleared. Please use one of the available tabs to select members to invite.', 'buddyboss-community-social-network-groups-forums' ),
+		'invites_sending'       => __( 'Sending group invitations. Please wait.', 'buddyboss-community-social-network-groups-forums' ),
 		/* translators: %s: member name. */
-		'removeUserInvite'      => __( 'Cancel invitation %s', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'feedback_select_all'   => __( 'This message will be delivered to all members of this group you can message.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-		'feedback_individual'   => __( 'Select individual recipients by clicking the + button next to each member.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'removeUserInvite'      => __( 'Cancel invitation %s', 'buddyboss-community-social-network-groups-forums' ),
+		'feedback_select_all'   => __( 'This message will be delivered to all members of this group you can message.', 'buddyboss-community-social-network-groups-forums' ),
+		'feedback_individual'   => __( 'Select individual recipients by clicking the + button next to each member.', 'buddyboss-community-social-network-groups-forums' ),
 		'group_id'              => ! bboss_get_current_group_id() ? bboss_get_new_group_id() : bboss_get_current_group_id(),
 		'is_group_create'       => bboss_is_group_create(),
 		'nonces'                => array(

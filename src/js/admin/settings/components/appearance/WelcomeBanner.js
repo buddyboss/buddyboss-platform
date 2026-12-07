@@ -298,17 +298,17 @@ export function WelcomeBanner( props ) {
 				setThemeActiveOverride( true );
 				dispatchToast(
 					'success',
-					( response.data && response.data.message ) || __( 'BuddyBoss Theme activated.', 'buddyboss-community-social-network-groups-forums-messaging' )
+					( response.data && response.data.message ) || __( 'BuddyBoss Theme activated.', 'buddyboss-community-social-network-groups-forums' )
 				);
 			} else {
 				var errMsg = ( response && response.data && response.data.message )
-					|| __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' );
+					|| __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' );
 				dispatchToast( 'error', errMsg );
 			}
 		} ).catch( function ( err ) {
 			dispatchToast(
 				'error',
-				( err && err.message ) || __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' )
+				( err && err.message ) || __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' )
 			);
 		} ).then( function () {
 			setActivating( false );
@@ -321,25 +321,25 @@ export function WelcomeBanner( props ) {
 				<div className="bb-admin-welcome-banner__content">
 					<div className="bb-admin-welcome-banner__text">
 						<h2 className="bb-admin-welcome-banner__title">
-							{ __( 'Welcome to ReadyLaunch', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Welcome to ReadyLaunch', 'buddyboss-community-social-network-groups-forums' ) }
 						</h2>
 						<div className="bb-admin-welcome-banner__intro">
 							<h3 className="bb-admin-welcome-banner__subtitle">
-								{ __( 'Theme-free community interface', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Theme-free community interface', 'buddyboss-community-social-network-groups-forums' ) }
 							</h3>
 							<div className="bb-admin-welcome-banner__intro-body">
 								<p className="bb-admin-welcome-banner__description">
 									{ __(
 										'ReadyLaunch provides a complete, ready-to-use UI for your community, directly connected to the BuddyBoss Community backend.',
-										'buddyboss-community-social-network-groups-forums-messaging'
+										'buddyboss-community-social-network-groups-forums'
 									) }
 								</p>
 								<ul className="bb-admin-welcome-banner__checks">
 									<li className="bb-admin-welcome-banner__check">
-										{ __( 'Simple management', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										{ __( 'Simple management', 'buddyboss-community-social-network-groups-forums' ) }
 									</li>
 									<li className="bb-admin-welcome-banner__check">
-										{ __( 'No theme required', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+										{ __( 'No theme required', 'buddyboss-community-social-network-groups-forums' ) }
 									</li>
 								</ul>
 							</div>
@@ -351,7 +351,7 @@ export function WelcomeBanner( props ) {
 									variant="secondary"
 									onClick={ handleSetupWizardClick }
 								>
-									{ __( 'Setup Wizard', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Setup Wizard', 'buddyboss-community-social-network-groups-forums' ) }
 								</Button>
 							</div>
 						) }
@@ -359,7 +359,7 @@ export function WelcomeBanner( props ) {
 					<div className="bb-admin-welcome-banner__preview">
 						<img
 							src={ readylaunchPreview }
-							alt={ __( 'ReadyLaunch interface preview', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							alt={ __( 'ReadyLaunch interface preview', 'buddyboss-community-social-network-groups-forums' ) }
 							loading="lazy"
 						/>
 					</div>
@@ -373,25 +373,25 @@ export function WelcomeBanner( props ) {
 			<div className="bb-admin-welcome-banner__content">
 				<div className="bb-admin-welcome-banner__text">
 					<h2 className="bb-admin-welcome-banner__title">
-						{ __( 'Welcome to BuddyBoss Theme', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Welcome to BuddyBoss Theme', 'buddyboss-community-social-network-groups-forums' ) }
 					</h2>
 					<div className="bb-admin-welcome-banner__intro">
 						<h3 className="bb-admin-welcome-banner__subtitle">
-							{ __( 'Customizable WordPress theme', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Customizable WordPress theme', 'buddyboss-community-social-network-groups-forums' ) }
 						</h3>
 						<div className="bb-admin-welcome-banner__intro-body">
 							<p className="bb-admin-welcome-banner__description">
 								{ __(
 									'A premium theme designed to work with BuddyBoss Community, offering deep design control for courses and communities.',
-									'buddyboss-community-social-network-groups-forums-messaging'
+									'buddyboss-community-social-network-groups-forums'
 								) }
 							</p>
 							<ul className="bb-admin-welcome-banner__checks">
 								<li className="bb-admin-welcome-banner__check">
-									{ __( 'Advanced customization', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'Advanced customization', 'buddyboss-community-social-network-groups-forums' ) }
 								</li>
 								<li className="bb-admin-welcome-banner__check">
-									{ __( 'BuddyBoss theme required', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ __( 'BuddyBoss theme required', 'buddyboss-community-social-network-groups-forums' ) }
 								</li>
 							</ul>
 						</div>
@@ -410,13 +410,13 @@ export function WelcomeBanner( props ) {
 								// switch_themes — without this the button
 								// would just look broken).
 								title={ ! canSwitchThemes
-									? __( 'Theme activation requires the switch_themes capability — contact your network administrator.', 'buddyboss-community-social-network-groups-forums-messaging' )
+									? __( 'Theme activation requires the switch_themes capability — contact your network administrator.', 'buddyboss-community-social-network-groups-forums' )
 									: undefined
 								}
 							>
 								{ activating
-									? __( 'Activating…', 'buddyboss-community-social-network-groups-forums-messaging' )
-									: __( 'Activate Theme', 'buddyboss-community-social-network-groups-forums-messaging' )
+									? __( 'Activating…', 'buddyboss-community-social-network-groups-forums' )
+									: __( 'Activate Theme', 'buddyboss-community-social-network-groups-forums' )
 								}
 							</Button>
 						) }
@@ -428,7 +428,7 @@ export function WelcomeBanner( props ) {
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								{ __( 'Buy Theme', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Buy Theme', 'buddyboss-community-social-network-groups-forums' ) }
 							</Button>
 						) }
 						{ isThemeActive && themeOptionsUrl && (
@@ -437,7 +437,7 @@ export function WelcomeBanner( props ) {
 								variant="primary"
 								href={ themeOptionsUrl }
 							>
-								{ __( 'Customize Theme', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+								{ __( 'Customize Theme', 'buddyboss-community-social-network-groups-forums' ) }
 							</Button>
 						) }
 						<Button
@@ -445,14 +445,14 @@ export function WelcomeBanner( props ) {
 							variant="secondary"
 							onClick={ handleUseReadyLaunch }
 						>
-							{ __( 'Use ReadyLaunch', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Use ReadyLaunch', 'buddyboss-community-social-network-groups-forums' ) }
 						</Button>
 					</div>
 				</div>
 				<div className="bb-admin-welcome-banner__preview">
 					<img
 						src={ themePreview }
-						alt={ __( 'BuddyBoss Theme interface preview', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						alt={ __( 'BuddyBoss Theme interface preview', 'buddyboss-community-social-network-groups-forums' ) }
 						loading="lazy"
 					/>
 				</div>

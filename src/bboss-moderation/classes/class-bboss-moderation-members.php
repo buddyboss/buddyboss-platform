@@ -120,10 +120,10 @@ class BBoss_Moderation_Members extends BBoss_Moderation_Abstract {
 	 * @return mixed
 	 */
 	public function add_content_types( $content_types ) {
-		$content_types[ self::$moderation_type ] = __( 'User', 'buddyboss-community-social-network-groups-forums-messaging' );
+		$content_types[ self::$moderation_type ] = __( 'User', 'buddyboss-community-social-network-groups-forums' );
 
 		if ( bboss_is_moderation_member_reporting_enable() ) {
-			$content_types[ self::$moderation_type_report ] = __( 'Report Member', 'buddyboss-community-social-network-groups-forums-messaging' );
+			$content_types[ self::$moderation_type_report ] = __( 'Report Member', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		return $content_types;

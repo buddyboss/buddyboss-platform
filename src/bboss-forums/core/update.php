@@ -185,12 +185,12 @@ function bboss_bbp_create_initial_content( $args = array() ) {
 		array(
 			'forum_parent'  => 0,
 			'forum_status'  => 'publish',
-			'forum_title'   => __( 'General', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'forum_content' => __( 'General chit-chat', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'topic_title'   => __( 'Hello World!', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'topic_content' => __( 'I am the first discussion in your new forums.', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'reply_title'   => __( 'Re: Hello World!', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'reply_content' => __( 'Oh, and this is what a reply looks like.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'forum_title'   => __( 'General', 'buddyboss-community-social-network-groups-forums' ),
+			'forum_content' => __( 'General chit-chat', 'buddyboss-community-social-network-groups-forums' ),
+			'topic_title'   => __( 'Hello World!', 'buddyboss-community-social-network-groups-forums' ),
+			'topic_content' => __( 'I am the first discussion in your new forums.', 'buddyboss-community-social-network-groups-forums' ),
+			'reply_title'   => __( 'Re: Hello World!', 'buddyboss-community-social-network-groups-forums' ),
+			'reply_content' => __( 'Oh, and this is what a reply looks like.', 'buddyboss-community-social-network-groups-forums' ),
 		),
 		'create_initial_content'
 	);

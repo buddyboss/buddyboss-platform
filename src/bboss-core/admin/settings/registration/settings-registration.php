@@ -32,7 +32,7 @@ function bboss_registration_register_panel_fields() {
 		$panel_id,
 		'registration_general',
 		array(
-			'title'       => __( 'Registration', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Registration', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 10,
 			'help_url'    => '636020',
@@ -46,8 +46,8 @@ function bboss_registration_register_panel_fields() {
 		'registration_general',
 		array(
 			'name'              => 'bp-enable-site-registration',
-			'label'             => __( 'Enable Registration', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Allow non-members to register new accounts.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Enable Registration', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Allow non-members to register new accounts.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => 0,
 			'sanitize_callback' => 'absint',
@@ -77,10 +77,10 @@ function bboss_registration_register_panel_fields() {
 	// Field 3: Registration Form (radio: BuddyBoss Registration / Custom URL).
 	$reg_form_args = array(
 		'name'              => 'allow-custom-registration',
-		'label'             => __( 'Registration Form', 'buddyboss-community-social-network-groups-forums-messaging' ),
+		'label'             => __( 'Registration Form', 'buddyboss-community-social-network-groups-forums' ),
 		'description'       => sprintf(
 			/* translators: %s: URL to BuddyBoss Settings 2.0 → Appearance → Pages panel */
-			__( 'Use the default BuddyBoss registration form. Make sure to configure the <a href="%s">registration pages</a>.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			__( 'Use the default BuddyBoss registration form. Make sure to configure the <a href="%s">registration pages</a>.', 'buddyboss-community-social-network-groups-forums' ),
 			esc_url( bboss_get_feature_settings_url( 'appearance', 'pages' ) )
 		),
 		'type'              => 'radio',
@@ -89,11 +89,11 @@ function bboss_registration_register_panel_fields() {
 		'options'           => array(
 			array(
 				'value' => '0',
-				'label' => __( 'BuddyBoss Registration', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'BuddyBoss Registration', 'buddyboss-community-social-network-groups-forums' ),
 			),
 			array(
 				'value' => '1',
-				'label' => __( 'Custom URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label' => __( 'Custom URL', 'buddyboss-community-social-network-groups-forums' ),
 			),
 		),
 		'group'             => 'registration_form',
@@ -115,7 +115,7 @@ function bboss_registration_register_panel_fields() {
 			'type'              => 'text',
 			'default'           => '',
 			'sanitize_callback' => 'esc_url_raw',
-			'placeholder'       => __( 'Enter custom URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'placeholder'       => __( 'Enter custom URL', 'buddyboss-community-social-network-groups-forums' ),
 			'conditional'       => array(
 				'field'  => 'allow-custom-registration',
 				'value'  => true,
@@ -136,8 +136,8 @@ function bboss_registration_register_panel_fields() {
 		array(
 			'name'              => 'register-legal-agreement',
 			'label'             => '',
-			'description'       => __( 'Add Legal Agreement checkbox to register form', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'Require non-members to explicitly agree to your Terms of Service and Privacy Policy before registering.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Add Legal Agreement checkbox to register form', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'Require non-members to explicitly agree to your Terms of Service and Privacy Policy before registering.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => 0,
 			'sanitize_callback' => 'absint',
@@ -160,7 +160,7 @@ function bboss_registration_register_panel_fields() {
 		array(
 			'name'              => 'register-confirm-email',
 			'label'             => '',
-			'description'       => __( 'Add Email confirmation to register form.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Add Email confirmation to register form.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => 0,
 			'sanitize_callback' => 'absint',
@@ -183,7 +183,7 @@ function bboss_registration_register_panel_fields() {
 		array(
 			'name'              => 'register-confirm-password',
 			'label'             => '',
-			'description'       => __( 'Add Password confirmation to register form.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Add Password confirmation to register form.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => 0,
 			'sanitize_callback' => 'absint',
@@ -224,8 +224,8 @@ function bboss_registration_register_panel_fields() {
 		$panel_id,
 		'registration_restrictions',
 		array(
-			'title'       => __( 'Registration Restrictions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description' => __( 'Domain restrictions can be configured to limit new user registrations to specific domains or extensions. This setting is only available when using the BuddyBoss Registration Form.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Registration Restrictions', 'buddyboss-community-social-network-groups-forums' ),
+			'description' => __( 'Domain restrictions can be configured to limit new user registrations to specific domains or extensions. This setting is only available when using the BuddyBoss Registration Form.', 'buddyboss-community-social-network-groups-forums' ),
 			'order'       => 20,
 			'conditional' => $restrictions_section_conditional,
 			'help_url'    => '636023',
@@ -239,8 +239,8 @@ function bboss_registration_register_panel_fields() {
 		'registration_restrictions',
 		array(
 			'name'              => 'bb-domain-restrictions',
-			'label'             => __( 'Domain Restrictions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Add domain(s) to restrict new users from being able to register, you can use a wildcard (*) symbol to apply restrictions to an entire extension. When multiple restrictions are in place, a domain will always take priority over an extension.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Domain Restrictions', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Add domain(s) to restrict new users from being able to register, you can use a wildcard (*) symbol to apply restrictions to an entire extension. When multiple restrictions are in place, a domain will always take priority over an extension.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'domain_restrictions',
 			'default'           => array(),
 			'sanitize_callback' => 'bboss_registration_sanitize_domain_restrictions',
@@ -255,8 +255,8 @@ function bboss_registration_register_panel_fields() {
 		'registration_restrictions',
 		array(
 			'name'              => 'bb-email-restrictions',
-			'label'             => __( 'Email Restrictions', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Enter the email addresses you want to allow for user registrations. Add one address per field.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Email Restrictions', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Enter the email addresses you want to allow for user registrations. Add one address per field.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'email_restrictions',
 			'default'           => array(),
 			'sanitize_callback' => 'bboss_registration_sanitize_email_restrictions',

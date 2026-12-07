@@ -85,7 +85,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 			.catch( function ( err ) {
 				if ( ! err || 'AbortError' !== err.name ) {
 					setIsLoading( false );
-					setToast( { status: 'error', message: __( 'Failed to load reporting categories.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: __( 'Failed to load reporting categories.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} );
 	}, [] );
@@ -145,13 +145,13 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 							return cat.id !== termId;
 						} );
 					} );
-					setToast( { status: 'success', message: __( 'Category deleted.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'success', message: __( 'Category deleted.', 'buddyboss-community-social-network-groups-forums' ) } );
 				} else {
-					setToast( { status: 'error', message: ( response.data && response.data.message ) || __( 'Failed to delete category.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: ( response.data && response.data.message ) || __( 'Failed to delete category.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} )
 			.catch( function () {
-				setToast( { status: 'error', message: __( 'Failed to delete category.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: __( 'Failed to delete category.', 'buddyboss-community-social-network-groups-forums' ) } );
 			} );
 	}, [ deleteConfirmId ] );
 
@@ -173,7 +173,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 		setIsModalOpen( false );
 		setEditingCategory( null );
 		loadCategories();
-		setToast( { status: 'success', message: __( 'Category saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+		setToast( { status: 'success', message: __( 'Category saved.', 'buddyboss-community-social-network-groups-forums' ) } );
 	}, [ loadCategories ] );
 
 	// Handle modal close.
@@ -188,7 +188,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 			<div className="bb-admin-feature-settings__section">
 				<div className="bb-admin-feature-settings__section-header">
 					<h3 className="bb-admin-feature-settings__section-title">
-						{ __( 'Reporting Categories', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+						{ __( 'Reporting Categories', 'buddyboss-community-social-network-groups-forums' ) }
 					</h3>
 					<div className="bb-admin-reporting-categories__header-actions">
 						<button
@@ -196,7 +196,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 							onClick={ handleAddNew }
 						>
 							<i className="bb-icons-rl bb-icons-rl-plus"></i>
-							{ __( 'Add New Category', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Add New Category', 'buddyboss-community-social-network-groups-forums' ) }
 						</button>
 						{ helpUrl && (
 							<HelpIcon
@@ -238,7 +238,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 													onClick={ function () {
 														setOpenMenuId( cat.id === openMenuId ? null : cat.id );
 													} }
-													aria-label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													aria-label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums' ) }
 													aria-haspopup="true"
 													aria-expanded={ cat.id === openMenuId ? 'true' : 'false' }
 												>
@@ -254,7 +254,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 															} }
 														>
 															<i className="bb-icons-rl bb-icons-rl-pencil-simple"></i>
-															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 														</button>
 														<button
 															className="bb-admin-reporting-categories__menu-item bb-admin-reporting-categories__menu-item--danger"
@@ -264,7 +264,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 															} }
 														>
 															<i className="bb-icons-rl bb-icons-rl-trash"></i>
-															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 														</button>
 													</div>
 												) }
@@ -276,7 +276,7 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 						</ul>
 					) : (
 						<div className="bb-admin-reporting-categories__empty">
-							<p>{ __( 'No reporting categories found. Click "Add New Category" to create one.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+							<p>{ __( 'No reporting categories found. Click "Add New Category" to create one.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 						</div>
 					) }
 				</div>
@@ -294,10 +294,10 @@ export function ReportingCategoriesScreen( { onNavigate, helpUrl, onHelpClick, f
 			{/* Delete Confirmation Modal */}
 			<ConfirmToggleModal
 				isOpen={ null !== deleteConfirmId }
-				title={ __( 'Delete Category', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				message={ __( 'Are you sure you want to delete this reporting category?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				title={ __( 'Delete Category', 'buddyboss-community-social-network-groups-forums' ) }
+				message={ __( 'Are you sure you want to delete this reporting category?', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
+				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				isDestructive={ true }
 				onConfirm={ performDelete }
 				onCancel={ function () {

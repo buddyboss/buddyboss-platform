@@ -48,8 +48,8 @@ export class ErrorBoundary extends Component {
 			return (
 				<div className="bb-admin-error-boundary">
 					<div className="bb-admin-error-boundary__content">
-						<h2>{__('Something went wrong', 'buddyboss-community-social-network-groups-forums-messaging')}</h2>
-						<p>{__('An error occurred while loading the settings. Please try refreshing the page.', 'buddyboss-community-social-network-groups-forums-messaging')}</p>
+						<h2>{__('Something went wrong', 'buddyboss-community-social-network-groups-forums')}</h2>
+						<p>{__('An error occurred while loading the settings. Please try refreshing the page.', 'buddyboss-community-social-network-groups-forums')}</p>
 						{this.state.error && window.bbAdminData?.debug && (
 							<pre className="bb-admin-error-boundary__details">
 								{this.state.error.toString()}
@@ -61,14 +61,14 @@ export class ErrorBoundary extends Component {
 								className="button button-primary"
 								onClick={this.handleRetry}
 							>
-								{__('Try Again', 'buddyboss-community-social-network-groups-forums-messaging')}
+								{__('Try Again', 'buddyboss-community-social-network-groups-forums')}
 							</button>
 							<button
 								type="button"
 								className="button"
 								onClick={() => window.location.reload()}
 							>
-								{__('Reload Page', 'buddyboss-community-social-network-groups-forums-messaging')}
+								{__('Reload Page', 'buddyboss-community-social-network-groups-forums')}
 							</button>
 						</div>
 					</div>

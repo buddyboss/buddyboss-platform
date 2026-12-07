@@ -36,7 +36,7 @@ class BBoss_Bbp_Gdpr_Topics {
 	 */
 	function register_exporter( $exporters ) {
 		$exporters['bbp-topic'] = array(
-			'exporter_friendly_name' => __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'exporter_friendly_name' => __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums' ),
 			'callback'               => array( $this, 'topics_exporter' ),
 		);
 
@@ -54,7 +54,7 @@ class BBoss_Bbp_Gdpr_Topics {
 	 */
 	function erase_exporter( $erasers ) {
 		$erasers['bbp-topic'] = array(
-			'eraser_friendly_name' => __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'eraser_friendly_name' => __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums' ),
 			'callback'             => array( $this, 'topics_eraser' ),
 		);
 
@@ -95,38 +95,38 @@ class BBoss_Bbp_Gdpr_Topics {
 
 				$group_id = 'bbp-topics';
 
-				$group_label = __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums-messaging' );
+				$group_label = __( 'Forum Discussions', 'buddyboss-community-social-network-groups-forums' );
 
 				$permalink = get_permalink( $topic->ID );
 
 				// Plugins can add as many items in the item data array as they want
 				$data = array(
 					array(
-						'name'  => __( 'Discussion Author', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Author', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $user->display_name,
 					),
 					array(
-						'name'  => __( 'Discussion Author Email', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Author Email', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $user->user_email,
 					),
 					array(
-						'name'  => __( 'Discussion Title', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Title', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $topic->post_title,
 					),
 					array(
-						'name'  => __( 'Discussion Content', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Content', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $topic->post_content,
 					),
 					array(
-						'name'  => __( 'Discussion Date', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Date', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $topic->post_date,
 					),
 					array(
-						'name'  => __( 'Discussion URL', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion URL', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => $permalink,
 					),
 					array(
-						'name'  => __( 'Discussion Name', 'buddyboss-community-social-network-groups-forums-messaging' ),
+						'name'  => __( 'Discussion Name', 'buddyboss-community-social-network-groups-forums' ),
 						'value' => get_the_title( $topic->post_parent ),
 					),
 				);

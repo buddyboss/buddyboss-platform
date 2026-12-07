@@ -105,13 +105,13 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 	var handleCreate = function () {
 		var titleVal = registeredValues.title || '';
 		if ( ! titleVal.trim() ) {
-			setError( __( 'Discussion title is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Discussion title is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
 		var forumIdVal = registeredValues.forum_id || 0;
 		if ( ! forumIdVal ) {
-			setError( __( 'Forum is required.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'Forum is required.', 'buddyboss-community-social-network-groups-forums' ) );
 			return;
 		}
 
@@ -147,14 +147,14 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 					onCreated( response.data.topic_id );
 				}
 			} else {
-				setError( ( response.data && response.data.message ) || __( 'Failed to create discussion.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+				setError( ( response.data && response.data.message ) || __( 'Failed to create discussion.', 'buddyboss-community-social-network-groups-forums' ) );
 			}
 		} ).catch( function () {
 			if ( ! isMountedRef.current ) {
 				return;
 			}
 			setIsSaving( false );
-			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums-messaging' ) );
+			setError( __( 'An error occurred. Please try again.', 'buddyboss-community-social-network-groups-forums' ) );
 		} );
 	};
 
@@ -276,7 +276,7 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 
 	return (
 		<Modal
-			title={ __( 'Start New Discussion', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+			title={ __( 'Start New Discussion', 'buddyboss-community-social-network-groups-forums' ) }
 			onRequestClose={ handleClose }
 			className="bb-discussion-modal bb-discussion-create-modal bb-admin-settings-modal"
 			shouldCloseOnClickOutside={ false }
@@ -290,10 +290,10 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 
 				<div className="bb-admin-settings-modal__custom-section">
 				<TagsAutocomplete
-					label={ __( 'Tags (Optional)', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					label={ __( 'Tags (Optional)', 'buddyboss-community-social-network-groups-forums' ) }
 					value={ tags }
 					onChange={ setTags }
-					placeholder={ __( 'Enter tags, separated by commas', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					placeholder={ __( 'Enter tags, separated by commas', 'buddyboss-community-social-network-groups-forums' ) }
 				/>
 				</div>
 			</div>
@@ -304,7 +304,7 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 					onClick={ handleClose }
 					disabled={ isSaving }
 				>
-					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -312,7 +312,7 @@ export function DiscussionCreateModal( { isOpen, onClose, onCreated, createField
 					isBusy={ isSaving }
 					disabled={ isSaving || ! ( registeredValues.title || '' ).trim() || ! registeredValues.forum_id }
 				>
-					{ __( 'Save', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+					{ __( 'Save', 'buddyboss-community-social-network-groups-forums' ) }
 				</Button>
 			</div>
 		</Modal>

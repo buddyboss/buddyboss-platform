@@ -1070,8 +1070,8 @@ Bar!';
 		$labels = array(
 			'name'                       => 'bars',
 			'singular_name'              => 'bar',
-			'bp_activity_new_comment'    => __( '%1$s commented on the <a href="%2$s">bar</a>', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'bp_activity_new_comment_ms' => __( '%1$s commented on the <a href="%2$s">bar</a>, on the site %3$s', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'bp_activity_new_comment'    => __( '%1$s commented on the <a href="%2$s">bar</a>', 'buddyboss-community-social-network-groups-forums' ),
+			'bp_activity_new_comment_ms' => __( '%1$s commented on the <a href="%2$s">bar</a>, on the site %3$s', 'buddyboss-community-social-network-groups-forums' ),
 		);
 
 		register_post_type( 'foo', array(

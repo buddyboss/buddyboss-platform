@@ -290,11 +290,11 @@ function bboss_activity_embed_media() {
 			// Show author info.
 			if ( isset( $oembed->provider_name ) && isset( $oembed->author_name ) ) {
 				/* translators: By [oEmbed author] on [oEmbed provider]. eg. By BuddyPress on YouTube. */
-				$anchor_text = sprintf( __( 'By %1$s on %2$s', 'buddyboss-community-social-network-groups-forums-messaging' ), $oembed->author_name, $oembed->provider_name );
+				$anchor_text = sprintf( __( 'By %1$s on %2$s', 'buddyboss-community-social-network-groups-forums' ), $oembed->author_name, $oembed->provider_name );
 
 			} elseif ( isset( $oembed->provider_name ) ) {
 				/* translators: %s: embed provider name. */
-				$anchor_text = sprintf( __( 'View on %s', 'buddyboss-community-social-network-groups-forums-messaging' ), $oembed->provider_name );
+				$anchor_text = sprintf( __( 'View on %s', 'buddyboss-community-social-network-groups-forums' ), $oembed->provider_name );
 			}
 
 			if ( true === isset( $anchor_text ) ) {
@@ -342,7 +342,7 @@ function bboss_activity_embed_media() {
 			printf(
 				'<video controls preload="metadata"><source src="%1$s"><p>%2$s</p></video>',
 				esc_url( $media['videos'][0]['url'] ),
-				esc_html__( 'Your browser does not support HTML5 video', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'Your browser does not support HTML5 video', 'buddyboss-community-social-network-groups-forums' )
 			);
 
 			// No video? Try audio. HTML5-only.
@@ -350,7 +350,7 @@ function bboss_activity_embed_media() {
 			printf(
 				'<audio controls preload="metadata"><source src="%1$s"><p>%2$s</p></audio>',
 				esc_url( $media['audio'][0]['url'] ),
-				esc_html__( 'Your browser does not support HTML5 audio', 'buddyboss-community-social-network-groups-forums-messaging' )
+				esc_html__( 'Your browser does not support HTML5 audio', 'buddyboss-community-social-network-groups-forums' )
 			);
 		}
 	}

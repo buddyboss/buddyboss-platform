@@ -28,7 +28,7 @@ get_header(); ?>
 				if ( get_the_content() ) {
 					the_content();
 				} else {
-					echo '<p>' . esc_html__( 'This is a collection of tags that are currently popular on our forums.', 'buddyboss-community-social-network-groups-forums-messaging' ) . '</p>';
+					echo '<p>' . esc_html__( 'This is a collection of tags that are currently popular on our forums.', 'buddyboss-community-social-network-groups-forums' ) . '</p>';
 				}
 				?>
 

@@ -198,7 +198,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 			.catch( function ( err ) {
 				if ( 'AbortError' !== err.name ) {
 					setIsLoading( false );
-					setToast( { status: 'error', message: __( 'Failed to load profile types.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: __( 'Failed to load profile types.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} );
 	}, [ currentPage, perPage ] );
@@ -262,7 +262,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 		savePlatformSetting( optionName, newValue ? 1 : 0 )
 			.then( function ( response ) {
 				if ( response.success ) {
-					setToast( { status: 'success', message: __( 'Setting saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'success', message: __( 'Setting saved.', 'buddyboss-community-social-network-groups-forums' ) } );
 
 					// Refetch types when re-enabling — the list may be stale/empty
 					// from when the feature was disabled and the component remounted.
@@ -276,7 +276,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 					} else {
 						setDisplayOnProfile( prevValue );
 					}
-					setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} )
 			.catch( function () {
@@ -286,7 +286,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 				} else {
 					setDisplayOnProfile( prevValue );
 				}
-				setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums' ) } );
 			} );
 	}, [ enableProfileTypes, displayOnProfile ] );
 
@@ -298,15 +298,15 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 		savePlatformSetting( 'bp-member-type-default-on-registration', newValue )
 			.then( function ( response ) {
 				if ( response.success ) {
-					setToast( { status: 'success', message: __( 'Setting saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'success', message: __( 'Setting saved.', 'buddyboss-community-social-network-groups-forums' ) } );
 				} else {
 					setDefaultProfileType( prevDefault );
-					setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} )
 			.catch( function () {
 				setDefaultProfileType( prevDefault );
-				setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: __( 'Failed to save setting.', 'buddyboss-community-social-network-groups-forums' ) } );
 			} );
 	}, [ defaultProfileType ] );
 
@@ -343,16 +343,16 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 						// Same effect, different trigger — see refetchTick definition.
 						setRefetchTick( function ( t ) { return t + 1; } );
 					}
-					setToast( { status: 'success', message: __( 'Profile type deleted.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'success', message: __( 'Profile type deleted.', 'buddyboss-community-social-network-groups-forums' ) } );
 				} else {
-					setToast( { status: 'error', message: ( response.data && response.data.message ) || __( 'Failed to delete profile type.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+					setToast( { status: 'error', message: ( response.data && response.data.message ) || __( 'Failed to delete profile type.', 'buddyboss-community-social-network-groups-forums' ) } );
 				}
 			} )
 			.catch( function ( err ) {
 				if ( 'AbortError' === err.name ) {
 					return;
 				}
-				setToast( { status: 'error', message: __( 'Failed to delete profile type.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+				setToast( { status: 'error', message: __( 'Failed to delete profile type.', 'buddyboss-community-social-network-groups-forums' ) } );
 			} );
 	}, [ deleteConfirmId, memberTypes, currentPage ] );
 
@@ -373,7 +373,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 	var handleModalSave = useCallback( function () {
 		setIsModalOpen( false );
 		setEditingType( null );
-		setToast( { status: 'success', message: __( 'Profile type saved.', 'buddyboss-community-social-network-groups-forums-messaging' ) } );
+		setToast( { status: 'success', message: __( 'Profile type saved.', 'buddyboss-community-social-network-groups-forums' ) } );
 		setRefetchTick( function ( t ) { return t + 1; } );
 	}, [] );
 
@@ -392,7 +392,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 	// The summary ships `id`, `post_title`, `key`, `plural_label` — everything
 	// this dropdown needs — independent of pagination.
 	var defaultTypeOptions = useMemo( function () {
-		var options = [ { label: __( 'Select', 'buddyboss-community-social-network-groups-forums-messaging' ), value: '' } ];
+		var options = [ { label: __( 'Select', 'buddyboss-community-social-network-groups-forums' ), value: '' } ];
 		allMemberTypesSummary.forEach( function ( type ) {
 			if ( type.key ) {
 				options.push( {
@@ -414,15 +414,15 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 	 */
 	function getVisibilityBadge( type ) {
 		if ( 'private' === type.visibility ) {
-			return { icon: 'bb-icons-rl-lock', label: __( 'Private', 'buddyboss-community-social-network-groups-forums-messaging' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--private' };
+			return { icon: 'bb-icons-rl-lock', label: __( 'Private', 'buddyboss-community-social-network-groups-forums' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--private' };
 		}
 		if ( 'draft' === type.visibility ) {
-			return { icon: 'bb-icons-rl-file-text', label: __( 'Draft', 'buddyboss-community-social-network-groups-forums-messaging' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--draft' };
+			return { icon: 'bb-icons-rl-file-text', label: __( 'Draft', 'buddyboss-community-social-network-groups-forums' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--draft' };
 		}
 		if ( 'password_protected' === type.visibility ) {
-			return { icon: 'bb-icons-rl-lock-key', label: __( 'Password Protected', 'buddyboss-community-social-network-groups-forums-messaging' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--password' };
+			return { icon: 'bb-icons-rl-lock-key', label: __( 'Password Protected', 'buddyboss-community-social-network-groups-forums' ), modifier: ' bb-admin-profile-types__list-item-visibility-badge--password' };
 		}
-		return { icon: 'bb-icons-rl-globe-simple', label: __( 'Public', 'buddyboss-community-social-network-groups-forums-messaging' ), modifier: '' };
+		return { icon: 'bb-icons-rl-globe-simple', label: __( 'Public', 'buddyboss-community-social-network-groups-forums' ), modifier: '' };
 	}
 
 	return (
@@ -432,7 +432,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 				<div className="bb-admin-feature-settings__section-header">
 					<div className="bb-admin-feature-settings__section-header-left">
 						<h3 className="bb-admin-feature-settings__section-title">
-							{ getSectionTitle( feature, activePanelId, 'profile_types_settings' ) || __( 'Profile Type Settings', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ getSectionTitle( feature, activePanelId, 'profile_types_settings' ) || __( 'Profile Type Settings', 'buddyboss-community-social-network-groups-forums' ) }
 						</h3>
 					</div>
 					<div className="bb-admin-feature-settings__section-header-right">
@@ -451,13 +451,13 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 						<div className="bb-admin-settings-form">
 							<div className="bb-admin-settings-form__field">
 								<div className="bb-admin-settings-form__field-label">
-									{ getFieldLabel( feature, activePanelId, 'bp-member-type-enable-disable' ) || __( 'Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+									{ getFieldLabel( feature, activePanelId, 'bp-member-type-enable-disable' ) || __( 'Profile Types', 'buddyboss-community-social-network-groups-forums' ) }
 								</div>
 								<div className="bb-admin-settings-form__field-content bb-admin-settings-form__field-content--inline">
 									<div className="bb-admin-settings-form__field-input-wrapper">
 										<div className="bb-admin-settings-form__toggle-wrapper">
 											<ToggleControl
-													label={ getFieldDescription( feature, activePanelId, 'bp-member-type-enable-disable' ) || __( 'Enable profile types', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													label={ getFieldDescription( feature, activePanelId, 'bp-member-type-enable-disable' ) || __( 'Enable profile types', 'buddyboss-community-social-network-groups-forums' ) }
 													checked={ enableProfileTypes }
 													onChange={ function ( val ) {
 														handleSettingChange( 'bp-member-type-enable-disable', val );
@@ -477,13 +477,13 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 								<>
 									<div className="bb-admin-settings-form__field">
 										<div className="bb-admin-settings-form__field-label">
-											{ getFieldLabel( feature, activePanelId, 'bp-member-type-display-on-profile' ) || __( 'Display Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ getFieldLabel( feature, activePanelId, 'bp-member-type-display-on-profile' ) || __( 'Display Profile Types', 'buddyboss-community-social-network-groups-forums' ) }
 										</div>
 										<div className="bb-admin-settings-form__field-content bb-admin-settings-form__field-content--inline">
 											<div className="bb-admin-settings-form__field-input-wrapper">
 												<div className="bb-admin-settings-form__toggle-wrapper">
 													<ToggleControl
-														label={ getFieldDescription( feature, activePanelId, 'bp-member-type-display-on-profile' ) || __( 'Display profile type on member profiles', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+														label={ getFieldDescription( feature, activePanelId, 'bp-member-type-display-on-profile' ) || __( 'Display profile type on member profiles', 'buddyboss-community-social-network-groups-forums' ) }
 														checked={ displayOnProfile }
 														onChange={ function ( val ) {
 															handleSettingChange( 'bp-member-type-display-on-profile', val );
@@ -502,7 +502,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 
 									<div className="bb-admin-settings-form__field">
 										<div className="bb-admin-settings-form__field-label">
-											{ getFieldLabel( feature, activePanelId, 'bp-member-type-default-on-registration' ) || __( 'Default Profile Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+											{ getFieldLabel( feature, activePanelId, 'bp-member-type-default-on-registration' ) || __( 'Default Profile Type', 'buddyboss-community-social-network-groups-forums' ) }
 										</div>
 										<div className="bb-admin-settings-form__field-content">
 											<div className="bb-admin-settings-form__field-input-wrapper">
@@ -534,7 +534,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 				<div className="bb-admin-feature-settings__section-header">
 					<div className="bb-admin-feature-settings__section-header-left">
 						<h3 className="bb-admin-feature-settings__section-title">
-							{ __( 'Profile Types', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Profile Types', 'buddyboss-community-social-network-groups-forums' ) }
 						</h3>
 					</div>
 					<div className="bb-admin-feature-settings__section-header-right">
@@ -543,7 +543,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 							onClick={ handleAddNewType }
 						>
 							<i className="bb-icons-rl bb-icons-rl-plus"></i>
-							{ __( 'Add New Profile Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+							{ __( 'Add New Profile Type', 'buddyboss-community-social-network-groups-forums' ) }
 						</button>
 					</div>
 				</div>
@@ -554,7 +554,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 						<ul className="bb-admin-profile-types__list">
 							{ memberTypes.map( function ( type ) {
 								var badge = getVisibilityBadge( type );
-								var countText = sprintf( _n( '%d member', '%d members', type.members_count, 'buddyboss-community-social-network-groups-forums-messaging' ), type.members_count );
+								var countText = sprintf( _n( '%d member', '%d members', type.members_count, 'buddyboss-community-social-network-groups-forums' ), type.members_count );
 
 								return (
 									<li key={ type.id } className="bb-admin-profile-types__list-item">
@@ -615,7 +615,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 													onClick={ function () {
 														setOpenMenuId( openMenuId === type.id ? null : type.id );
 													} }
-													aria-label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+													aria-label={ __( 'Actions', 'buddyboss-community-social-network-groups-forums' ) }
 													aria-haspopup="true"
 													aria-expanded={ type.id === openMenuId ? 'true' : 'false' }
 												>
@@ -631,7 +631,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 															} }
 														>
 															<i className="bb-icons-rl bb-icons-rl-pencil-simple"></i>
-															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Edit', 'buddyboss-community-social-network-groups-forums' ) }
 														</button>
 														<button
 															className="bb-admin-profile-types__menu-item bb-admin-profile-types__menu-item--danger"
@@ -641,7 +641,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 															} }
 														>
 															<i className="bb-icons-rl bb-icons-rl-trash"></i>
-															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+															{ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
 														</button>
 													</div>
 												) }
@@ -653,7 +653,7 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 						</ul>
 					) : (
 						<div className="bb-admin-profile-types__empty">
-							<p>{ __( 'No profile types found. Click "Add New Profile Type" to create one.', 'buddyboss-community-social-network-groups-forums-messaging' ) }</p>
+							<p>{ __( 'No profile types found. Click "Add New Profile Type" to create one.', 'buddyboss-community-social-network-groups-forums' ) }</p>
 						</div>
 					) }
 
@@ -682,10 +682,10 @@ function ProfileTypeScreen( { onNavigate, helpUrl, onHelpClick, feature, activeP
 			{/* Delete Confirmation Modal */}
 			<ConfirmToggleModal
 				isOpen={ null !== deleteConfirmId }
-				title={ __( 'Delete Profile Type', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				message={ __( 'Are you sure you want to delete this profile type?', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				confirmLabel={ __( 'Delete', 'buddyboss-community-social-network-groups-forums-messaging' ) }
-				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				title={ __( 'Delete Profile Type', 'buddyboss-community-social-network-groups-forums' ) }
+				message={ __( 'Are you sure you want to delete this profile type?', 'buddyboss-community-social-network-groups-forums' ) }
+				confirmLabel={ __( 'Delete', 'buddyboss-community-social-network-groups-forums' ) }
+				cancelLabel={ __( 'Cancel', 'buddyboss-community-social-network-groups-forums' ) }
 				isDestructive={ true }
 				onConfirm={ performDelete }
 				onCancel={ function () {

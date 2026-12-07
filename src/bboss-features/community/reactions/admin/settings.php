@@ -41,7 +41,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		'reactions',
 		'display_settings',
 		array(
-			'title'      => __( 'Display Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'      => __( 'Display Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'       => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-gear-six',
@@ -71,7 +71,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		'display_settings',
 		'enable_reactions',
 		array(
-			'title'       => __( 'Display Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Display Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'description' => '',
 			'order'       => 10,
 			'help_url'    => '636189',
@@ -92,16 +92,16 @@ function bboss_admin_settings_register_reactions_settings() {
 		'enable_reactions',
 		array(
 			'name'              => 'bb_all_reactions',
-			'label'             => isset( $field_all_reactions['title'] ) ? $field_all_reactions['title'] : __( 'Enable Reactions', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => isset( $field_all_reactions['title'] ) ? $field_all_reactions['title'] : __( 'Enable Reactions', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle_list',
-			'description'       => __( 'Select the types of content that members are allowed to react to.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Select the types of content that members are allowed to react to.', 'buddyboss-community-social-network-groups-forums' ),
 			'options'           => array(
 				array(
-					'label' => __( 'Activity Posts', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Activity Posts', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'activity',
 				),
 				array(
-					'label' => __( 'Activity Comments', 'buddyboss-community-social-network-groups-forums-messaging' ),
+					'label' => __( 'Activity Comments', 'buddyboss-community-social-network-groups-forums' ),
 					'value' => 'activity_comment',
 				),
 			),

@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 
 				<aside class="bp-feedback bp-messages info">
 					<span class="bp-icon" aria-hidden="true"></span>
-					<p><?php bboss_bbp_is_user_home() ? esc_html_e( 'You have not created any discussions.', 'buddyboss-community-social-network-groups-forums-messaging' ) : esc_html_e( 'This user has not created any discussions.', 'buddyboss-community-social-network-groups-forums-messaging' ); ?></p>
+					<p><?php bboss_bbp_is_user_home() ? esc_html_e( 'You have not created any discussions.', 'buddyboss-community-social-network-groups-forums' ) : esc_html_e( 'This user has not created any discussions.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 				</aside>
 
 			<?php endif; ?>

@@ -25,8 +25,8 @@ defined( 'ABSPATH' ) || exit;
 						bboss_is_group_albums()
 					)
 				)
-			) ? esc_html__( 'Sorry, no photos or videos were found.', 'buddyboss-community-social-network-groups-forums-messaging' )
-			: esc_html__( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums-messaging' )
+			) ? esc_html__( 'Sorry, no photos or videos were found.', 'buddyboss-community-social-network-groups-forums' )
+			: esc_html__( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums' )
 		);
 		?>
 	</p>

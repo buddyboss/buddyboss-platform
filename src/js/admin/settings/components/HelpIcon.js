@@ -11,7 +11,7 @@ export const HelpIcon = ({ onClick, contentId }) => {
 		<button
 			className="help-icon"
 			onClick={handleClick}
-			aria-label={__('Help', 'buddyboss-community-social-network-groups-forums-messaging')}
+			aria-label={__('Help', 'buddyboss-community-social-network-groups-forums')}
 		>
 			<i className="bb-icons-rl-question"></i>
 		</button>

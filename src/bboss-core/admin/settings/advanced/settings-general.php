@@ -32,7 +32,7 @@ function bboss_advanced_register_general_fields() {
 		$panel_id,
 		'advanced_general',
 		array(
-			'title'    => __( 'General', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'General', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 10,
 			'help_url' => '636194',
 		)
@@ -46,11 +46,11 @@ function bboss_advanced_register_general_fields() {
 		'advanced_general',
 		array(
 			'name'                 => 'bb_ajax_request_page_load',
-			'label'                => __( 'Page Requests', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'                => __( 'Page Requests', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                 => 'hidden',
 			/* translators: %s: inline select for number of page requests. */
-			'description'          => __( 'Load %s page requests on page load', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'            => __( 'Select how many requests will be sent on page load. We recommend 1 request for high performing servers, and 2 for slower performing environments, or those who see conflicts with third party plugins.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'          => __( 'Load %s page requests on page load', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'            => __( 'Select how many requests will be sent on page load. We recommend 1 request for high performing servers, and 2 for slower performing environments, or those who see conflicts with third party plugins.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'              => bboss_get_ajax_request_page_load(),
 			'sanitize_callback'    => 'absint',
 			'description_controls' => array(
@@ -83,8 +83,8 @@ function bboss_advanced_register_general_fields() {
 			'advanced_general',
 			array(
 				'name'              => '_bp_enable_activity_link_preview',
-				'label'             => __( 'Link Previews', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'description'       => __( 'When links are used in activity posts, display an image and excerpt from the site', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'             => __( 'Link Previews', 'buddyboss-community-social-network-groups-forums' ),
+				'description'       => __( 'When links are used in activity posts, display an image and excerpt from the site', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'toggle',
 				'default'           => bboss_is_activity_link_preview_active( false ),
 				'sanitize_callback' => 'absint',
@@ -100,9 +100,9 @@ function bboss_advanced_register_general_fields() {
 		'advanced_general',
 		array(
 			'name'              => 'bb-enable-content-counts',
-			'label'             => __( 'Content Counts', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Enable content counts across your site', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'help_text'         => __( 'Disabling content counts removes counts from pages like the Members Directory, Groups Directory, and Media pages (Photos & Videos). It also removes counts under profile tabs and can improve page load performance.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Content Counts', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Enable content counts across your site', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'Disabling content counts removes counts from pages like the Members Directory, Groups Directory, and Media pages (Photos & Videos). It also removes counts under profile tabs and can improve page load performance.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => bboss_enable_content_counts(),
 			'sanitize_callback' => 'absint',
@@ -119,8 +119,8 @@ function bboss_advanced_register_general_fields() {
 		$panel_id,
 		'advanced_page_loading',
 		array(
-			'title'       => __( 'Page Loading', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description' => __( 'Use infinite scrolling to automatically load while scrolling down feeds and lists. Increasing the number of load items retrieved in each request may negatively impact page loading speeds.', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'       => __( 'Page Loading', 'buddyboss-community-social-network-groups-forums' ),
+			'description' => __( 'Use infinite scrolling to automatically load while scrolling down feeds and lists. Increasing the number of load items retrieved in each request may negatively impact page loading speeds.', 'buddyboss-community-social-network-groups-forums' ),
 			'order'       => 20,
 			'help_url'    => '636197',
 		)
@@ -148,8 +148,8 @@ function bboss_advanced_register_general_fields() {
 		$activity_autoload_options = bboss_parse_args(
 			$activity_autoload_options,
 			array(
-				'infinite'  => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums-messaging' ),
-				'load_more' => __( 'Load More', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'infinite'  => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums' ),
+				'load_more' => __( 'Load More', 'buddyboss-community-social-network-groups-forums' ),
 			)
 		);
 
@@ -167,10 +167,10 @@ function bboss_advanced_register_general_fields() {
 			'advanced_page_loading',
 			array(
 				'name'                 => 'bb_load_activity_per_request',
-				'label'                => __( 'Feed Page Loading', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'label'                => __( 'Feed Page Loading', 'buddyboss-community-social-network-groups-forums' ),
 				'type'                 => 'hidden',
 				/* translators: 1: inline select for number of posts, 2: inline select for load type. */
-				'description'          => __( 'Load %1$s activity posts at a time using %2$s', 'buddyboss-community-social-network-groups-forums-messaging' ),
+				'description'          => __( 'Load %1$s activity posts at a time using %2$s', 'buddyboss-community-social-network-groups-forums' ),
 				'default'              => bboss_get_load_activity_per_request(),
 				'sanitize_callback'    => 'absint',
 				'description_controls' => array(
@@ -213,8 +213,8 @@ function bboss_advanced_register_general_fields() {
 	$directory_autoload_options = bboss_parse_args(
 		$directory_autoload_options,
 		array(
-			'pagination' => __( 'Pagination', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'infinite'   => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'pagination' => __( 'Pagination', 'buddyboss-community-social-network-groups-forums' ),
+			'infinite'   => __( 'Infinite Scroll', 'buddyboss-community-social-network-groups-forums' ),
 		)
 	);
 
@@ -232,10 +232,10 @@ function bboss_advanced_register_general_fields() {
 		'advanced_page_loading',
 		array(
 			'name'                 => 'bb_directory_load_type',
-			'label'                => __( 'Members & Groups Loading', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'                => __( 'Members & Groups Loading', 'buddyboss-community-social-network-groups-forums' ),
 			'type'                 => 'hidden',
 			/* translators: %s: inline select for the members and groups lists load type. */
-			'description'          => __( 'Load members and groups lists using %s', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'          => __( 'Load members and groups lists using %s', 'buddyboss-community-social-network-groups-forums' ),
 			'default'              => bboss_get_directory_load_type(),
 			'sanitize_callback'    => 'bboss_advanced_sanitize_directory_load_type',
 			'description_controls' => array(
@@ -260,7 +260,7 @@ function bboss_advanced_register_general_fields() {
 		$panel_id,
 		'advanced_toolbar',
 		array(
-			'title'    => __( 'Toolbar Settings', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'title'    => __( 'Toolbar Settings', 'buddyboss-community-social-network-groups-forums' ),
 			'order'    => 30,
 			'help_url' => '636199',
 		)
@@ -273,8 +273,8 @@ function bboss_advanced_register_general_fields() {
 		'advanced_toolbar',
 		array(
 			'name'              => 'show-admin-adminbar',
-			'label'             => __( 'Toolbar', 'buddyboss-community-social-network-groups-forums-messaging' ),
-			'description'       => __( 'Show the Toolbar for logged-in admins', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'label'             => __( 'Toolbar', 'buddyboss-community-social-network-groups-forums' ),
+			'description'       => __( 'Show the Toolbar for logged-in admins', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => bboss_show_admin_adminbar( true ),
 			'sanitize_callback' => 'absint',
@@ -291,7 +291,7 @@ function bboss_advanced_register_general_fields() {
 		array(
 			'name'              => 'show-login-adminbar',
 			'label'             => '',
-			'description'       => __( 'Show the Toolbar for logged-in members (non-admins)', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Show the Toolbar for logged-in members (non-admins)', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => bboss_show_login_adminbar( true ),
 			'sanitize_callback' => 'absint',
@@ -308,7 +308,7 @@ function bboss_advanced_register_general_fields() {
 		array(
 			'name'              => 'hide-loggedout-adminbar',
 			'label'             => '',
-			'description'       => __( 'Show the Toolbar for logged out users', 'buddyboss-community-social-network-groups-forums-messaging' ),
+			'description'       => __( 'Show the Toolbar for logged out users', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => bboss_hide_loggedout_adminbar( false ),
 			'invert_value'      => true, // DB stores 1 = hide toolbar. Toggle shows "Show", so invert for display.

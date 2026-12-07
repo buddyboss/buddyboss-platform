@@ -408,7 +408,7 @@ function AppInner() {
 	return (
 		<div className="bb-admin-app">
 			<a href="#bb-admin-settings-main" className="screen-reader-shortcut">
-				{ __( 'Skip to settings content', 'buddyboss-community-social-network-groups-forums-messaging' ) }
+				{ __( 'Skip to settings content', 'buddyboss-community-social-network-groups-forums' ) }
 			</a>
 			<BBAdminHeader
 				logoUrl={ ( typeof bbAdminData !== 'undefined' && bbAdminData.logoUrl ) || '' }
