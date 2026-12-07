@@ -424,8 +424,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	}
 
 	/**
-	 * With the default session manager, which always stores the switch data, a current session
-	 * without that data is refused at switch back and the switch ends with a login prompt.
+	 * With the default session manager, which always stores the switch data, a logged-in session
+	 * without that data is refused at switch back and the switch ends with a login prompt. A
+	 * logged-in user with no session token has no session to leave, so the cookies decide.
 	 */
 	public function test_switch_back_refused_for_session_without_switch_data_with_default_manager() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -437,10 +438,10 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$this->assertFalse( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
 
-		// No session record for the current user at all.
+		// No session token for the current user at all.
 		unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
 		$this->assertSame( '', wp_get_session_token() );
-		$this->assertFalse( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
+		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
 
 		$_COOKIE[ LOGGED_IN_COOKIE ] = wp_generate_auth_cookie( $member, time() + DAY_IN_SECONDS, 'logged_in', $member_token );
 
@@ -448,6 +449,66 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertStringContainsString( 'bb_switch_ended=1', $result );
 		$this->assertSame( 0, get_current_user_id() );
 		$this->assertFalse( $this->session_exists( $member, $member_token ) );
+	}
+
+	/**
+	 * The switched session is destroyed elsewhere while switched (the member logs out everywhere,
+	 * changes the password, or the session expires): the browser is logged out but still holds
+	 * the switching cookies. The login screen offers switch back, and it returns the original
+	 * user with their original session, as nobody's session is being left.
+	 */
+	public function test_logged_out_switch_back_with_valid_switching_cookies_returns_original_user() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token  = $this->login( $admin );
+		$member_token = $this->switch_to( $member, $admin, $admin_token );
+
+		WP_Session_Tokens::get_instance( $member )->destroy_all();
+
+		// The next request: the stale logged_in cookie no longer validates.
+		wp_set_current_user( 0 );
+		$this->assertFalse( is_user_logged_in() );
+
+		$this->assertFalse( bb_member_switching_is_orphaned_switch(), 'Nobody is logged in, so nothing is ended.' );
+		$message = BP_Core_Members_Switching::get_instance()->filter_login_message( '' );
+		$this->assertStringContainsString( 'bp_member_switching_switch_on', $message );
+
+		$result = $this->run_switch_back( $admin );
+
+		$this->assertStringContainsString( 'switched_back=true', $result );
+		$this->assertSame( $admin, get_current_user_id() );
+		$this->assertTrue( $this->session_exists( $admin, $admin_token ), 'The original session survives.' );
+		$this->assertSame( $admin_token, $this->last_login['token'], 'Switch back reuses the original session.' );
+		$this->assertFalse( $this->session_exists( $member, $member_token ) );
+	}
+
+	/**
+	 * A logged-out visitor without switching cookies, or with forged ones, can't switch back.
+	 */
+	public function test_logged_out_switch_back_without_valid_switching_cookies_is_refused() {
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		wp_set_current_user( 0 );
+
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringStartsWith( 'die:', $result );
+		$this->assertSame( 0, get_current_user_id() );
+
+		// Forged: a token that is no session of the admin.
+		$this->set_switching_cookies( $admin, 'forged-token' );
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringStartsWith( 'die:', $result );
+		$this->assertSame( 0, get_current_user_id() );
+
+		// Forged: a cookie with a broken signature for a real session.
+		$admin_token = WP_Session_Tokens::get_instance( $admin )->create( time() + DAY_IN_SECONDS );
+		$this->set_switching_cookies( $admin, $admin_token );
+		$_COOKIE[ BP_MEMBER_SWITCHING_COOKIE ]         = str_replace( '|', '|x', $_COOKIE[ BP_MEMBER_SWITCHING_COOKIE ] );
+		$_COOKIE[ BP_MEMBER_SWITCHING_OLDUSER_COOKIE ] = $_COOKIE[ BP_MEMBER_SWITCHING_OLDUSER_COOKIE ] . 'x';
+		$result = $this->run_switch_back( $admin );
+		$this->assertStringStartsWith( 'die:', $result );
+		$this->assertSame( 0, get_current_user_id() );
 	}
 
 	/**

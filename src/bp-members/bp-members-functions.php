@@ -4410,9 +4410,13 @@ function bb_member_switching_hash_legacy_sessions( $sessions ) {
  * match the original session token. A session written before this check existed holds the
  * plain token in `switched_from_session`; it is accepted once, because switching back
  * destroys it. A session with no stored token (the original user had no session token when
- * switching) can't be checked and is accepted. A session that carries no switch data at all,
- * or no current session, is accepted only with a custom `session_token_manager` that does not
- * store extra data; the default session manager always stores it, so there it is refused.
+ * switching) can't be checked and is accepted. When nobody is logged in, or the current user
+ * has no session token (for example the switched session was destroyed elsewhere, so the
+ * browser is logged out but still holds the switching cookies), no session is being left:
+ * switch back is decided by the switching cookies alone, as it was before this check existed.
+ * A logged-in session that carries no switch data at all is accepted only with a custom
+ * `session_token_manager` that does not store extra data; the default session manager always
+ * stores it, so there it is refused.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -4422,6 +4426,11 @@ function bb_member_switching_hash_legacy_sessions( $sessions ) {
  * @return bool True when the session matches or can't be checked, false when it doesn't match.
  */
 function bb_member_switching_verify_switched_session( $original_user_id, $original_token ) {
+	if ( ! get_current_user_id() || '' === wp_get_session_token() ) {
+		// No session to check: the switching cookies, already validated, decide.
+		return true;
+	}
+
 	$session = bb_member_switching_get_current_session();
 
 	if (
