@@ -144,7 +144,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 * Make every compare-and-swap write of the upgrade batch match no row.
 	 */
 	public function fail_session_hash_writes( $query ) {
-		if ( 0 === strpos( $query, 'UPDATE ' ) && false !== strpos( $query, 'meta_value = BINARY' ) ) {
+		if ( 0 === strpos( $query, 'UPDATE ' ) && false !== strpos( $query, 'meta_value = CAST(' ) ) {
 			$query .= ' AND 1 = 0';
 		}
 
@@ -905,6 +905,40 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
 		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['switched_from_session_hash'] );
 		$this->assertStringNotContainsString( 'admin-plain-token', serialize( $sessions ) );
+	}
+
+	/**
+	 * The compare-and-swap matches the exact bytes that were read: a row that changed only in
+	 * letter case in between is read again, not overwritten.
+	 */
+	public function test_upgrade_batch_compares_row_byte_for_byte() {
+		$user_id = self::factory()->user->create();
+
+		$legacy  = hash( 'sha256', 'member-token' );
+		$initial = array(
+			$legacy => array(
+				'expiration'            => time() + DAY_IN_SECONDS,
+				'switched_from_id'      => 1,
+				'switched_from_session' => 'admin-plain-token',
+			),
+		);
+		update_user_meta( $user_id, 'session_tokens', $initial );
+
+		// In between: the stored value changes only in letter case.
+		$changed = $initial;
+		$changed[ $legacy ]['switched_from_session'] = 'ADMIN-PLAIN-TOKEN';
+		$this->change_row = array( $user_id, $changed );
+		add_filter( 'salt', array( $this, 'change_row_once' ), 10 );
+
+		bb_member_switching_session_hash_batch( 0, 100 );
+
+		remove_filter( 'salt', array( $this, 'change_row_once' ), 10 );
+		$this->assertNull( $this->change_row, 'The row was changed between read and write.' );
+
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+
+		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
+		$this->assertSame( bb_member_switching_hash_token( 'ADMIN-PLAIN-TOKEN' ), $sessions[ $legacy ]['switched_from_session_hash'], 'The value written is built from the changed row.' );
 	}
 
 	/**

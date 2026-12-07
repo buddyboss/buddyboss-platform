@@ -5057,7 +5057,7 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$updated = $wpdb->query(
 				$wpdb->prepare(
-					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = BINARY %s",
+					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = CAST( %s AS BINARY )",
 					maybe_serialize( $sessions ),
 					$meta_id,
 					'session_tokens',
