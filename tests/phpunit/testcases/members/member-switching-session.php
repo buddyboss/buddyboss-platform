@@ -788,6 +788,10 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		);
 		update_user_meta( $plain, 'session_tokens', $plain_sessions );
 
+		// Prime the user meta cache, so a read after the batch is served from it unless the batch clears it.
+		$this->assertSame( $legacy_sessions, get_user_meta( $legacy, 'session_tokens', true ) );
+		$this->assertNotFalse( wp_cache_get( $legacy, 'user_meta' ) );
+
 		bb_member_switching_session_hash_batch( 0, 100 );
 
 		$sessions = get_user_meta( $legacy, 'session_tokens', true );
