@@ -19,15 +19,16 @@ function bp_helper_plugins_loaded_callback() {
 	 */
 	if ( class_exists( 'Learndash_BBPress' ) ) {
 
-			/**
-			 * Remove bbPress Integration admin init hook action
-			 *
-			 * Support bbPress Integration
-			 */
-			remove_action( 'admin_init', 'wdm_activation_dependency_check' );
+		/**
+		 * Remove bbPress Integration admin init hook action
+		 *
+		 * Support bbPress Integration
+		 */
+		remove_action( 'admin_init', 'wdm_activation_dependency_check' );
 
-		if ( empty( bp_is_active( 'forums' ) ) || ! class_exists( 'SFWD_LMS' ) ) {
-			deactivate_plugins( 'learndash-bbpress/learndash-bbpress.php' );
+		// The integration stays active. Only the site admin activates or deactivates it.
+		if ( ! empty( bb_core_learndash_bbpress_missing_requirements() ) ) {
+			bb_core_learndash_bbpress_unhook();
 
 			add_action( 'admin_notices', 'bp_core_learndash_bbpress_notices' );
 			add_action( 'network_admin_notices', 'bp_core_learndash_bbpress_notices' );
@@ -614,28 +615,166 @@ function bb_core_add_support_mepr_signup_map_user_fields( $txn ) {
 add_action( 'mepr-signup', 'bb_core_add_support_mepr_signup_map_user_fields', 100 );
 
 /**
- * Include plugin when plugin is activated
+ * Get the requirements the LearnDash & bbPress Integration plugin is missing.
+ *
+ * Support LearnDash & bbPress Integration
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array List of missing requirements. Can contain 'forums' and 'learndash'.
+ */
+function bb_core_learndash_bbpress_missing_requirements() {
+	$missing = array();
+
+	if ( empty( bp_is_active( 'forums' ) ) ) {
+		$missing[] = 'forums';
+	}
+
+	if ( ! class_exists( 'SFWD_LMS' ) ) {
+		$missing[] = 'learndash';
+	}
+
+	return $missing;
+}
+
+/**
+ * Keep the LearnDash & bbPress Integration plugin from running while a requirement is missing.
+ *
+ * The plugin stays active. Its callbacks call forum and LearnDash functions without checking
+ * that they exist, so they are unhooked. Its own requirement notice is removed as well because
+ * it asks for the bbPress plugin, which cannot run next to BuddyBoss Platform.
+ *
+ * Support LearnDash & bbPress Integration
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_core_learndash_bbpress_unhook() {
+	remove_filter( 'bbp_current_user_can_publish_topics', 'ld_restrict_forum_participation' );
+	remove_filter( 'bbp_current_user_can_publish_replies', 'ld_restrict_forum_participation' );
+	remove_filter( 'bbp_get_user_subscribe_link', 'ld_disable_topic_subscription', 10 );
+	remove_filter( 'bbp_get_user_favorites_link', 'ld_disable_topic_subscription', 10 );
+	remove_filter( 'bbp_user_can_view_forum', 'ld_restrict_forum_access', 15 );
+	remove_action( 'bbp_theme_after_forum_description', 'ld_associated_course_link' );
+	remove_filter( 'bbp_get_forum_title', 'ld_bbp_forum_title', 10 );
+	remove_action( 'learndash_update_course_access', 'ld_bbp_assign_role', 10 );
+
+	if ( class_exists( 'Learndash_Dependency_Check_LD_Bbpress' ) ) {
+		remove_action( 'admin_notices', array( Learndash_Dependency_Check_LD_Bbpress::get_instance(), 'notify_required' ) );
+	}
+}
+
+/**
+ * Show an admin notice while the LearnDash & bbPress Integration plugin is active without
+ * the Forum Discussions component or the LearnDash LMS plugin.
  *
  * Support LearnDash & bbPress Integration
  *
  * @since BuddyBoss 1.1.9
+ * @since BuddyBoss [BBVERSION] The plugin is no longer deactivated. The notice names what is
+ *                              missing, links to the Plugins screen and can be dismissed.
  */
 function bp_core_learndash_bbpress_notices() {
-	global $bp_plugins;
+	$missing = bb_core_learndash_bbpress_missing_requirements();
 
-	if ( empty( bp_is_active( 'forums' ) ) || ! class_exists( 'SFWD_LMS' ) ) {
-		$links = bp_get_admin_url( add_query_arg( array( 'page' => 'bp-components' ), 'admin.php' ) );
-
-		$text     = sprintf( '<a href="%s">%s</a>', $links, __( 'Forum Discussions', 'buddyboss' ) );
-		$activate = sprintf( '<a href="%s">%s</a>', $links, __( 'activate', 'buddyboss' ) );
-		?>
-		<div id="message" class="error notice">
-			<p><strong><?php esc_html_e( 'LearnDash & bbPress Integration is deactivated.', 'buddyboss' ); ?></strong></p>
-			<p><?php printf( esc_html__( 'The LearnDash & bbPress Integration plugin can\'t work if LearnDash LMS plugin & %1$s component is deactivated. Please activate LearnDash LMS plugin & %2$s component.', 'buddyboss' ), $text, $text, $activate ); ?></p>
-		</div>
-		<?php
+	if ( empty( $missing ) ) {
+		return;
 	}
+
+	$plugin_file     = 'learndash-bbpress/learndash-bbpress.php';
+	$network_active  = is_multisite() && is_plugin_active_for_network( $plugin_file );
+	$plugins_cap     = $network_active ? 'manage_network_plugins' : 'activate_plugins';
+	$plugins_url     = $network_active ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
+	$missing_state   = implode( ',', $missing );
+	$dismissed_state = get_user_meta( get_current_user_id(), 'bb_learndash_bbpress_notice_dismissed', true );
+
+	// Shown to the users who can act on it, until they dismiss it for the current missing requirement.
+	if ( ! current_user_can( $plugins_cap ) || $missing_state === $dismissed_state ) {
+		return;
+	}
+
+	$forums_link  = sprintf( '<a href="%s">%s</a>', esc_url( bb_get_settings_url() ), esc_html__( 'Forum Discussions', 'buddyboss' ) );
+	$plugins_link = sprintf( '<a href="%s">%s</a>', esc_url( $plugins_url ), esc_html__( 'Plugins', 'buddyboss' ) );
+
+	if ( 2 === count( $missing ) ) {
+		$message = sprintf(
+			/* translators: 1: Link to the Forum Discussions component. 2: Link to the Plugins screen. */
+			esc_html__( 'It needs the %1$s component and the LearnDash LMS plugin, and neither is active. Enable %1$s and activate LearnDash LMS, or deactivate the LearnDash & bbPress Integration plugin on the %2$s screen.', 'buddyboss' ),
+			$forums_link,
+			$plugins_link
+		);
+	} elseif ( 'forums' === $missing[0] ) {
+		$message = sprintf(
+			/* translators: 1: Link to the Forum Discussions component. 2: Link to the Plugins screen. */
+			esc_html__( 'It needs the %1$s component, which is turned off. Enable %1$s, or deactivate the LearnDash & bbPress Integration plugin on the %2$s screen.', 'buddyboss' ),
+			$forums_link,
+			$plugins_link
+		);
+	} else {
+		$message = sprintf(
+			/* translators: %s: Link to the Plugins screen. */
+			esc_html__( 'It needs the LearnDash LMS plugin, which is not active. Activate LearnDash LMS, or deactivate the LearnDash & bbPress Integration plugin on the %s screen.', 'buddyboss' ),
+			$plugins_link
+		);
+	}
+	?>
+	<div class="notice notice-warning is-dismissible bb-learndash-bbpress-notice" data-nonce="<?php echo esc_attr( wp_create_nonce( 'bb_dismiss_learndash_bbpress_notice' ) ); ?>" data-state="<?php echo esc_attr( $missing_state ); ?>">
+		<p><strong><?php esc_html_e( 'LearnDash & bbPress Integration is active but not running.', 'buddyboss' ); ?></strong></p>
+		<p><?php echo wp_kses( $message, array( 'a' => array( 'href' => array() ) ) ); ?></p>
+	</div>
+	<?php
+	// Saves the dismissal when the notice's close button is clicked.
+	wp_print_inline_script_tag(
+		'( function () {
+			var notice = document.querySelector( ".bb-learndash-bbpress-notice" );
+			if ( ! notice ) {
+				return;
+			}
+			notice.addEventListener( "click", function ( event ) {
+				if ( ! event.target.classList.contains( "notice-dismiss" ) ) {
+					return;
+				}
+				var data = new FormData();
+				data.append( "action", "bb_dismiss_learndash_bbpress_notice" );
+				data.append( "nonce", notice.getAttribute( "data-nonce" ) );
+				data.append( "state", notice.getAttribute( "data-state" ) );
+				window.fetch( ' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ', { method: "POST", credentials: "same-origin", body: data } );
+			} );
+		} )();'
+	);
 }
+
+/**
+ * Remember that the current user dismissed the LearnDash & bbPress Integration notice.
+ *
+ * The missing requirement is stored with it, so the notice comes back when a different
+ * requirement goes missing.
+ *
+ * Support LearnDash & bbPress Integration
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_core_learndash_bbpress_dismiss_notice() {
+	if ( ! current_user_can( 'activate_plugins' ) && ! current_user_can( 'manage_network_plugins' ) ) {
+		wp_send_json_error();
+	}
+
+	check_ajax_referer( 'bb_dismiss_learndash_bbpress_notice', 'nonce' );
+
+	$state = isset( $_POST['state'] ) ? sanitize_text_field( wp_unslash( $_POST['state'] ) ) : '';
+
+	if ( ! in_array( $state, array( 'forums', 'learndash', 'forums,learndash' ), true ) ) {
+		wp_send_json_error();
+	}
+
+	update_user_meta( get_current_user_id(), 'bb_learndash_bbpress_notice_dismissed', $state );
+
+	wp_send_json_success();
+}
+add_action( 'wp_ajax_bb_dismiss_learndash_bbpress_notice', 'bb_core_learndash_bbpress_dismiss_notice' );
 
 /**
  * Fix PHP notices in WooCommerce status Menu
