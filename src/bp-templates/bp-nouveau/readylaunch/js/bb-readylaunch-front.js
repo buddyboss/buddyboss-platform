@@ -908,7 +908,7 @@ window.bp = window.bp || {};
 							};
 
 							if ( 'activity' === ActiveComponent ) {
-								if ( bp.draft_activity.allow_delete_media ) {
+								if ( true === bp.draft_activity.allow_delete_media ) {
 									// The composer's own draft is set aside when the
 									// server checks whether the file is still in use.
 									var removalDraftKey = ( bp.Nouveau.Activity && bp.Nouveau.Activity.postForm && 'function' === typeof bp.Nouveau.Activity.postForm.removalDraftKey ) ? bp.Nouveau.Activity.postForm.removalDraftKey() : '';

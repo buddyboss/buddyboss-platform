@@ -1662,7 +1662,7 @@ window.bp = window.bp || {};
 					bp.draft_fetch_settled = true;
 				} else if ( ! _.isUndefined( BP_Nouveau.activity.params.draft_activity.data_key ) && ! self.deletedDraftHidden( BP_Nouveau.activity.params.draft_activity ) ) {
 					bp.old_draft_data = BP_Nouveau.activity.params.draft_activity.data;
-					bp.draft_activity = BP_Nouveau.activity.params.draft_activity;
+					bp.draft_activity = self.withComposerFlags( BP_Nouveau.activity.params.draft_activity );
 
 					// Restore js_preview from backup for matching video IDs.
 					bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bp.old_draft_data );
@@ -1789,7 +1789,7 @@ window.bp = window.bp || {};
 					}
 
 					bp.old_draft_data      = response.draft_activity.data;
-					bp.draft_activity      = response.draft_activity;
+					bp.draft_activity      = self.withComposerFlags( response.draft_activity );
 					bp.draft_base   = [ response.draft_activity._draft_rev || '' ];
 					bp.draft_shown_handback = String( response.draft_activity._draft_rev || '' );
 					bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bp.old_draft_data );
@@ -4390,6 +4390,37 @@ window.bp = window.bp || {};
 					bp.Nouveau.Activity.postForm.postDraftActivity( false, true );
 				}
 			};
+		},
+
+		/**
+		 * Give a draft taken from storage the composer's own state flags.
+		 *
+		 * allow_delete_media, is_discard_draft_activity and display_post are
+		 * composer state, but they travel with every save. The server copy
+		 * holds them form-encoded, as the strings "true" and "false", so a
+		 * draft restored from it never had is_discard_draft_activity === false:
+		 * closing the composer left deleting on and removed the draft's own
+		 * files while the stored draft still listed them. The composer's
+		 * current values are kept instead, as booleans.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} draft The stored draft about to become bp.draft_activity.
+		 *
+		 * @return {Object} The same draft with the composer's flags.
+		 */
+		withComposerFlags: function ( draft ) {
+			if ( ! draft || 'object' !== typeof draft ) {
+				return draft;
+			}
+
+			var current = bp.draft_activity || {};
+
+			draft.allow_delete_media        = true === current.allow_delete_media;
+			draft.is_discard_draft_activity = true === current.is_discard_draft_activity;
+			draft.display_post              = 'edit' === current.display_post ? 'edit' : '';
+
+			return draft;
 		},
 
 		/**
@@ -8664,10 +8695,10 @@ window.bp = window.bp || {};
 			onClose: function () {
 				if ( bp.draft_activity.data ) {
 
-					if (
-						'undefined' === typeof bp.draft_activity.is_discard_draft_activity ||
-						 false === bp.draft_activity.is_discard_draft_activity
-					) {
+					// Closing is not discarding: the draft keeps its files. Only a
+					// boolean true marks a discard; a flag restored from the server
+					// copy is a string and must never leave deleting on.
+					if ( true !== bp.draft_activity.is_discard_draft_activity ) {
 						bp.draft_activity.allow_delete_media = false;
 					}
 					bp.draft_activity.display_post = '';
