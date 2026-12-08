@@ -587,6 +587,7 @@ function groups_record_activity( $args = '' ) {
  * Used as a filter callback to 'bp_activity_can_comment'.
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Skips the membership check for a public group while only the display of existing comments is checked.
  *
  * @param  bool                      $retval   True if item can receive comments.
  * @param  null|BP_Activity_Activity $activity Null by default. Pass an activity object to check against that instead.
@@ -612,6 +613,15 @@ function bp_groups_filter_activity_can_comment( $retval, $activity = null ) {
 	// If not a group activity item, bail.
 	if ( 'groups' !== $component ) {
 		return $retval;
+	}
+
+	// Viewing existing comments on a public group's activity does not require membership.
+	if ( function_exists( 'bb_activity_is_comments_view_check' ) && bb_activity_is_comments_view_check() ) {
+		$group = groups_get_group( $group_id );
+
+		if ( ! empty( $group->id ) && 'public' === $group->status ) {
+			return $retval;
+		}
 	}
 
 	// If current user is not a group member or is banned, user cannot comment.
