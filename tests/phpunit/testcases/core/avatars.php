@@ -385,4 +385,105 @@ class BP_Tests_Avatars extends BP_UnitTestCase {
 	public function filter_thumb_width() {
 		return 51;
 	}
+
+	/**
+	 * Keep webcam capture tests away from the real avatars folder.
+	 */
+	public function filter_capture_upload_path() {
+		return get_temp_dir() . 'bb-tests-webcam-capture';
+	}
+
+	public function filter_capture_max_filesize() {
+		return 100;
+	}
+
+	/**
+	 * A 1x1 PNG image.
+	 */
+	private function get_capture_png() {
+		return base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' );
+	}
+
+	/**
+	 * @group bp_avatar_handle_capture
+	 * @ticket PROD-11017
+	 */
+	public function test_bp_avatar_handle_capture_should_reject_data_that_is_not_a_png_or_jpeg() {
+		add_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+		$_POST['item_type'] = null;
+
+		$item_dir = bp_core_avatar_upload_path() . '/avatars/12345';
+		$payloads = array(
+			'text'      => 'not an image',
+			'html'      => '<html><script>alert(1)</script></html>',
+			'php'       => '<?php phpinfo(); ?>',
+			'gif'       => base64_decode( 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ),
+			'not bytes' => false,
+		);
+
+		foreach ( $payloads as $name => $payload ) {
+			$this->assertFalse( bp_avatar_handle_capture( $payload, 12345 ), $name );
+			$this->assertFalse( is_dir( $item_dir ), $name );
+		}
+
+		unset( $_POST['item_type'] );
+		remove_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+	}
+
+	/**
+	 * @group bp_avatar_handle_capture
+	 * @ticket PROD-11017
+	 */
+	public function test_bp_avatar_handle_capture_should_reject_capture_over_the_avatar_size_limit() {
+		add_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+		add_filter( 'bp_core_avatar_original_max_filesize', array( $this, 'filter_capture_max_filesize' ) );
+		$_POST['item_type'] = null;
+
+		// Bigger than the 100 bytes limit, the appended bytes keep it a readable PNG.
+		$found = bp_avatar_handle_capture( $this->get_capture_png() . str_repeat( 'a', 200 ), 12345 );
+
+		unset( $_POST['item_type'] );
+		remove_filter( 'bp_core_avatar_original_max_filesize', array( $this, 'filter_capture_max_filesize' ) );
+		$is_dir = is_dir( bp_core_avatar_upload_path() . '/avatars/12345' );
+		remove_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+
+		$this->assertFalse( $found );
+		$this->assertFalse( $is_dir );
+	}
+
+	/**
+	 * @group bp_avatar_handle_capture
+	 * @ticket PROD-11017
+	 */
+	public function test_bp_avatar_handle_capture_should_store_a_reencoded_image() {
+		if ( is_wp_error( wp_get_image_editor( DIR_TESTDATA . '/images/test-image.png' ) ) ) {
+			$this->markTestSkipped( 'This test requires an image editor.' );
+		}
+
+		add_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+		// Stop before the crop, to look at the stored capture.
+		add_filter( 'bp_core_pre_avatar_handle_crop', '__return_false' );
+		$_POST['item_type'] = null;
+
+		$posted = $this->get_capture_png() . '<?php echo "not image data"; ?>';
+		$found  = bp_avatar_handle_capture( $posted, 12345 );
+
+		$file     = bp_core_avatar_upload_path() . '/avatars/12345/webcam-capture-12345.png';
+		$exists   = file_exists( $file );
+		$contents = $exists ? file_get_contents( $file ) : '';
+		$size     = $exists ? getimagesize( $file ) : array( 'mime' => '' );
+		$leftover = glob( get_temp_dir() . 'webcam-capture*' );
+
+		unset( $_POST['item_type'] );
+		remove_filter( 'bp_core_pre_avatar_handle_crop', '__return_false' );
+		$this->rrmdir( bp_core_avatar_upload_path() );
+		remove_filter( 'bp_core_avatar_upload_path', array( $this, 'filter_capture_upload_path' ) );
+
+		$this->assertTrue( $found );
+		$this->assertTrue( $exists );
+		$this->assertSame( 'image/png', $size['mime'] );
+		$this->assertNotSame( $posted, $contents );
+		$this->assertFalse( strpos( $contents, '<?php' ) );
+		$this->assertEmpty( $leftover );
+	}
 }

@@ -1288,8 +1288,9 @@ add_action( 'wp_ajax_bp_avatar_upload', 'bp_avatar_ajax_upload' );
  * Handle avatar webcam capture.
  *
  * @since BuddyPress 2.3.0
+ * @since BuddyBoss [BBVERSION] The capture is validated as a PNG/JPEG image and re-encoded before it is stored.
  *
- * @param string $data    Base64 encoded image.
+ * @param string $data    Decoded image data of the capture.
  * @param int    $item_id Item to associate.
  * @return bool True on success, false on failure.
  */
@@ -1315,11 +1316,56 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 		return true;
 	}
 
+	// The capture must not be bigger than a regular avatar upload.
+	if ( ! is_string( $data ) || strlen( $data ) > bp_core_avatar_original_max_filesize() ) {
+		return false;
+	}
+
+	if ( ! function_exists( 'wp_tempnam' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
+
+	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+	}
+
+	/*
+	 * The posted data only ever lives in a temporary file outside of the avatars
+	 * folder, readable by the server user only. It is checked there, then
+	 * re-encoded by the image editor, so only image data produced by the editor
+	 * is stored in the avatars folder.
+	 */
+	$temp_file = wp_tempnam( 'webcam-capture' );
+
+	if ( empty( $temp_file ) ) {
+		return false;
+	}
+
+	$file_system_direct = new WP_Filesystem_Direct( false );
+
+	if ( ! $file_system_direct->put_contents( $temp_file, $data, 0600 ) ) {
+		wp_delete_file( $temp_file );
+
+		return false;
+	}
+
+	// The capture must be a real image of an allowed type.
+	$image_info = wp_getimagesize( $temp_file );
+
+	if ( empty( $image_info['mime'] ) || ! in_array( $image_info['mime'], array( 'image/png', 'image/jpeg' ), true ) ) {
+		wp_delete_file( $temp_file );
+
+		return false;
+	}
+
 	$avatar_dir = bp_core_avatar_upload_path() . '/avatars';
 
 	// It's not a regular upload, we may need to create this folder.
 	if ( ! file_exists( $avatar_dir ) ) {
 		if ( ! wp_mkdir_p( $avatar_dir ) ) {
+			wp_delete_file( $temp_file );
+
 			return false;
 		}
 	}
@@ -1339,28 +1385,38 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 	// It's not a regular upload, we may need to create this folder.
 	if ( ! is_dir( $avatar_folder_dir ) ) {
 		if ( ! wp_mkdir_p( $avatar_folder_dir ) ) {
+			wp_delete_file( $temp_file );
+
 			return false;
 		}
 	}
 
 	$original_file = $avatar_folder_dir . '/webcam-capture-' . $item_id . '.png';
+	$saved         = false;
+	$editor        = wp_get_image_editor( $temp_file, array( 'mime_type' => $image_info['mime'] ) );
 
-	if ( file_put_contents( $original_file, $data ) ) {
-		$avatar_to_crop = str_replace( bp_core_avatar_upload_path(), '', $original_file );
+	if ( ! is_wp_error( $editor ) ) {
+		$saved = $editor->save( $original_file, 'image/png' );
+	}
 
-		// Crop to default values.
-		$crop_args = array(
-			'item_id'       => $item_id,
-			'item_type'     => $item_type,
-			'original_file' => $avatar_to_crop,
-			'crop_x'        => 0,
-			'crop_y'        => 0,
-		);
+	wp_delete_file( $temp_file );
 
-		return bp_core_avatar_handle_crop( $crop_args );
-	} else {
+	if ( empty( $saved ) || is_wp_error( $saved ) || empty( $saved['path'] ) ) {
 		return false;
 	}
+
+	$avatar_to_crop = str_replace( bp_core_avatar_upload_path(), '', $saved['path'] );
+
+	// Crop to default values.
+	$crop_args = array(
+		'item_id'       => $item_id,
+		'item_type'     => $item_type,
+		'original_file' => $avatar_to_crop,
+		'crop_x'        => 0,
+		'crop_y'        => 0,
+	);
+
+	return bp_core_avatar_handle_crop( $crop_args );
 }
 
 /**

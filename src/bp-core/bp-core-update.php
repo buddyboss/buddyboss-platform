@@ -1946,7 +1946,21 @@ function bb_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 
 			// Create temp folder.
 			wp_mkdir_p( $upload_dir );
-			chmod( $upload_dir, 0777 );
+
+			/*
+			 * wp_mkdir_p() copies the permissions of the parent folder, which can be
+			 * world-writable. Use the directory permissions WordPress uses instead.
+			 */
+			if ( is_dir( $upload_dir ) ) {
+				if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+				}
+
+				$dir_perms          = defined( 'FS_CHMOD_DIR' ) ? FS_CHMOD_DIR : ( fileperms( ABSPATH ) & 0777 | 0755 );
+				$file_system_direct = new WP_Filesystem_Direct( false );
+				$file_system_direct->chmod( $upload_dir, $dir_perms );
+			}
 		}
 
 		if ( is_dir( $upload_dir ) ) {
