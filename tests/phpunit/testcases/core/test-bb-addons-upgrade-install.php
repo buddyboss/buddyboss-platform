@@ -344,6 +344,85 @@ class BB_Addons_Upgrade_Install_Test extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A flag row stored with autoload off (a database optimiser, manual tuning) is
+	 * stored autoloaded again when the upgrade step raises it, so the notice sees it.
+	 */
+	public function test_upgrade_steps_autoload_an_existing_non_autoloaded_flag() {
+		$this->install_fake_addons( '1.2.0' );
+		$this->mark_addons_active();
+
+		// Same value, autoload off: update_option() alone would leave the row as it is.
+		add_option( 'bb_addons_bundle_update_queued', 1, '', false );
+		$this->assertArrayNotHasKey( 'bb_addons_bundle_update_queued', wp_load_alloptions() );
+
+		bb_queue_addons_bundle_update();
+
+		$this->assertArrayHasKey( 'bb_addons_bundle_update_queued', wp_load_alloptions(), 'the update flag is autoloaded again' );
+		$this->assertNotEmpty( bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_update_queued' ) );
+		$this->assertSame( 'update', bb_addons_bundle_notice_get_state() );
+
+		update_option( 'active_plugins', array() );
+		add_filter( 'bb_pre_is_entitled_to_addons', '__return_true' );
+		add_option( 'bb_addons_bundle_install_notice', 1, '', false );
+		$this->assertArrayNotHasKey( 'bb_addons_bundle_install_notice', wp_load_alloptions() );
+
+		bb_install_addons_bundle_on_upgrade();
+
+		$this->assertArrayHasKey( 'bb_addons_bundle_install_notice', wp_load_alloptions(), 'the install flag is autoloaded again' );
+		$this->assertSame( 'activate', bb_addons_bundle_notice_get_state() );
+	}
+
+	/**
+	 * Users who cannot run any offered action pay nothing for the notice (no plugin
+	 * header scan, no plugin-state read) while the update flag is set, and a user who
+	 * can activate but not update plugins gets no plugin header scan.
+	 */
+	public function test_notice_skips_state_work_for_users_who_cannot_act() {
+		$this->install_fake_addons( '1.2.0' );
+		$this->mark_addons_active();
+		bp_update_option( 'bb_addons_bundle_update_queued', 1 );
+
+		$reads   = 0;
+		$counter = function ( $value ) use ( &$reads ) {
+			++$reads;
+			return $value;
+		};
+		add_filter( 'option_active_plugins', $counter );
+
+		$deny_update = function ( $caps, $cap ) {
+			return 'update_plugins' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+
+		foreach ( array( 'subscriber', 'editor', 'administrator' ) as $role ) {
+			$user = self::factory()->user->create( array( 'role' => $role ) );
+			if ( 'administrator' === $role ) {
+				if ( is_multisite() ) {
+					grant_super_admin( $user );
+				}
+				// Can activate plugins but not update them, e.g. with DISALLOW_FILE_MODS.
+				add_filter( 'map_meta_cap', $deny_update, 10, 2 );
+			}
+			self::set_current_user( $user );
+
+			wp_clean_plugins_cache( false );
+			$reads = 0;
+
+			$this->assertSame( '', $this->render_notice(), "no notice for {$role}" );
+			$this->assertFalse( (bool) wp_cache_get( 'plugins', 'plugins' ), "no plugin header scan for {$role}" );
+			if ( 'administrator' !== $role ) {
+				$this->assertSame( 0, $reads, "no plugin-state read for {$role}" );
+			}
+		}
+
+		remove_filter( 'map_meta_cap', $deny_update, 10 );
+		remove_filter( 'option_active_plugins', $counter );
+
+		// The same administrator with update_plugins still gets the button.
+		$this->assertStringContainsString( 'Update BuddyBoss Add-ons', $this->render_notice() );
+		$this->assertNotEmpty( bp_get_option( 'bb_addons_bundle_update_queued', false ), 'the flag stays for a user who can act' );
+	}
+
+	/**
 	 * Network-activated Platform: the notice shows in Network Admin only, to a super admin.
 	 */
 	public function test_network_notice_placement() {

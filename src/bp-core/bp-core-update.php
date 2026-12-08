@@ -4676,6 +4676,41 @@ function bb_is_addons_plugin_active() {
 }
 
 /**
+ * Raise one of the BuddyBoss Add-ons notice flags on the BuddyBoss root site, autoloaded.
+ *
+ * The notice looks for the flags in the autoloaded options only (see
+ * bb_addons_bundle_notice_get_flag()), so a normal admin page spends no query on them.
+ * update_option() keeps the autoload of an existing row when the value is unchanged, so a
+ * row that something stored with autoload off (a database optimiser, manual tuning) is
+ * stored again, autoloaded.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $option Flag option name.
+ *
+ * @return void
+ */
+function bb_addons_bundle_raise_notice_flag( $option ) {
+	$root_blog_id = (int) bp_get_root_blog_id();
+	$switched     = is_multisite() && get_current_blog_id() !== $root_blog_id;
+
+	if ( $switched ) {
+		switch_to_blog( $root_blog_id );
+	}
+
+	update_option( $option, 1, true );
+
+	if ( ! array_key_exists( $option, wp_load_alloptions() ) ) {
+		delete_option( $option );
+		add_option( $option, 1, '', true );
+	}
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
+}
+
+/**
  * One-time upgrade migration: offer the BuddyBoss Addons bundle to entitled customers.
  *
  * Invoked once from bp_version_updater() (PROD-10242). When the licence includes
@@ -4687,7 +4722,7 @@ function bb_is_addons_plugin_active() {
  * makes it, and only the notice is gated. Writes no feature settings.
  *
  * @since BuddyBoss 3.4.2
- * @since BuddyBoss [BBVERSION] Raises the admin notice instead of installing and activating Add-ons.
+ * @since BuddyBoss [BBVERSION] Raises the admin notice instead of installing and activating Add-ons, and stores its flag autoloaded.
  *
  * @return void
  */
@@ -4701,7 +4736,7 @@ function bb_install_addons_bundle_on_upgrade() {
 		return;
 	}
 
-	bp_update_option( 'bb_addons_bundle_install_notice', 1 );
+	bb_addons_bundle_raise_notice_flag( 'bb_addons_bundle_install_notice' );
 }
 
 /**
@@ -5059,12 +5094,12 @@ function bb_update_addons_bundle_to_required_version() {
  * replaces a plugin on its own.
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Raises the admin notice instead of queuing an update that ran on the next admin page load.
+ * @since BuddyBoss [BBVERSION] Raises the admin notice instead of queuing an update that ran on the next admin page load, and stores its flag autoloaded.
  *
  * @return void
  */
 function bb_queue_addons_bundle_update() {
-	bp_update_option( 'bb_addons_bundle_update_queued', 1 );
+	bb_addons_bundle_raise_notice_flag( 'bb_addons_bundle_update_queued' );
 
 	// Left by the update runner of earlier versions.
 	bp_delete_option( 'bb_addons_bundle_update_attempts' );

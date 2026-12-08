@@ -94,10 +94,10 @@ function bb_addons_bundle_notice_installed_version() {
 /**
  * Read one of the notice flags without a database query when it is not set.
  *
- * The flags are written by bp_update_option() as new, small options, which WordPress
- * autoloads, so a flag that is set is in the autoloaded options already in memory. A flag
- * missing from them is not set: get_option() would spend a query on every admin page to
- * find that out (no persistent object cache keeps its "not set" answer between requests).
+ * The flags are written autoloaded by bb_addons_bundle_raise_notice_flag(), so a flag
+ * that is set is in the autoloaded options already in memory. A flag missing from them is
+ * not set: get_option() would spend a query on every admin page to find that out (no
+ * persistent object cache keeps its "not set" answer between requests).
  * When the BuddyBoss root site is not the current site (multisite with another root
  * site) the read goes through bp_get_option().
  *
@@ -128,9 +128,13 @@ function bb_addons_bundle_notice_get_flag( $option ) {
  *
  * @since BuddyBoss [BBVERSION]
  *
+ * @param bool $check_update Optional. Whether to resolve the update flag, which reads the
+ *                           header of every installed plugin. Pass false for a user who
+ *                           cannot run the update. Default true.
+ *
  * @return string One of 'install', 'activate', 'update', or '' for no notice.
  */
-function bb_addons_bundle_notice_get_state() {
+function bb_addons_bundle_notice_get_state( $check_update = true ) {
 	$install_flag = bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_install_notice' );
 	$update_flag  = bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_update_queued' );
 
@@ -153,7 +157,7 @@ function bb_addons_bundle_notice_get_state() {
 	}
 
 	// An inactive Add-ons keeps the update flag: it is offered once Add-ons is active again.
-	if ( $update_flag && $active ) {
+	if ( $check_update && $update_flag && $active ) {
 		$installed = bb_addons_bundle_notice_installed_version();
 
 		if ( '' === $installed ) {
@@ -214,7 +218,20 @@ function bb_addons_bundle_render_notice() {
 		return;
 	}
 
-	$state = bb_addons_bundle_notice_get_state();
+	// No flag set (a normal site): nothing to check, read from the autoloaded options.
+	if ( ! bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_install_notice' ) && ! bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_update_queued' ) ) {
+		return;
+	}
+
+	// Check the user before the state: someone who cannot run any of the actions (most
+	// wp-admin page views) skips the plugin reads and the plugin header scan of the update check.
+	$can_update = bb_addons_bundle_notice_user_can( 'update' );
+
+	if ( ! $can_update && ! bb_addons_bundle_notice_user_can( 'activate' ) ) {
+		return;
+	}
+
+	$state = bb_addons_bundle_notice_get_state( $can_update );
 
 	if ( '' === $state || ! bb_addons_bundle_notice_user_can( $state ) ) {
 		return;
