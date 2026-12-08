@@ -89,8 +89,9 @@ function bb_platform_3_pro_required_version() {
 /**
  * BuddyBoss Add-ons version this Platform asks the site to update to.
  *
- * Used by the "requires updates to the following plugins" notice only. It does
- * not switch anything off: an older Add-ons build keeps Video and Documents
+ * Used by the "requires updates to the following plugins" notice and, through
+ * bb_get_addons_update_target_version(), by the post-update Add-ons update. It
+ * does not switch anything off: an older Add-ons build keeps Video and Documents
  * running as long as it meets bb_platform_3_addons_components_required_version().
  *
  * Platform no longer bundles the zipstream-php and php-ffmpeg libraries.
@@ -124,7 +125,7 @@ function bb_platform_3_addons_required_version() {
  * keeps both components off (their data is kept) until Add-ons is updated.
  *
  * This is the single source of that floor: bb_get_addons_required_version()
- * reads it for the post-update Add-ons update and the Media settings panels.
+ * reads it for the components check and the Media settings panels.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -133,6 +134,7 @@ function bb_platform_3_addons_required_version() {
 function bb_platform_3_addons_components_required_version() {
 	return '1.3.0';
 }
+
 /**
  * Minimum BuddyBoss Offload Media version required by this Platform.
  *

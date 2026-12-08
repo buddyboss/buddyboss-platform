@@ -616,6 +616,15 @@ function bp_version_updater() {
 			bb_repair_empty_document_extensions_on_upgrade();
 		}
 
+		// DB version 23671 — Platform no longer bundles zipstream-php and php-ffmpeg;
+		// BuddyBoss Add-ons ships its own copies from the version in
+		// bb_get_addons_update_target_version() on (PROD-11021). An older Add-ons build
+		// creates no video thumbnails with this Platform, and the 23631 step does not run
+		// again on sites already past it, so queue the update of an active Add-ons again.
+		if ( $raw_db_version < 23671 ) {
+			bb_queue_addons_bundle_update();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -4901,8 +4910,9 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
  * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
  *
  * Reads the floor from the version-compatibility notice file; that file is
- * admin-only, hence the fallback. The version the update notice asks for can be
- * higher, see bb_platform_3_addons_required_version().
+ * admin-only, hence the fallback. The version the update notice asks for, and
+ * the post-update Add-ons update moves to, can be higher, see
+ * bb_get_addons_update_target_version().
  *
  * @since BuddyBoss 3.7.0
  * @since BuddyBoss [BBVERSION] Reads bb_platform_3_addons_components_required_version().
@@ -4915,6 +4925,27 @@ function bb_get_addons_required_version() {
 	}
 
 	return bb_platform_3_addons_components_required_version();
+}
+
+/**
+ * BuddyBoss Add-ons version the post-update Add-ons update moves an active Add-ons to.
+ *
+ * Can be higher than the components floor in bb_get_addons_required_version(): an
+ * Add-ons build between the two keeps Video and Documents on, but still needs the
+ * update (from Platform [BBVERSION] on, Add-ons ships the zipstream-php and php-ffmpeg
+ * libraries Platform no longer bundles). Reads the version the "requires updates"
+ * notice asks for; that file is admin-only, hence the fallback.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string Add-ons version to update to.
+ */
+function bb_get_addons_update_target_version() {
+	if ( ! function_exists( 'bb_platform_3_addons_required_version' ) ) {
+		require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-version-compatibility-notices.php';
+	}
+
+	return bb_platform_3_addons_required_version();
 }
 
 /**
@@ -4955,7 +4986,22 @@ function bb_is_addons_below_required_version( $version = null ) {
 }
 
 /**
- * Update an active BuddyBoss Add-ons below the required version.
+ * Whether a BuddyBoss Add-ons version is below the version the post-update Add-ons update moves to.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string|null $version Optional. Version to check. Default: the installed version.
+ *
+ * @return bool False when the version is unknown (not installed or unreadable).
+ */
+function bb_is_addons_below_update_target_version( $version = null ) {
+	$version = null === $version ? bb_get_installed_addons_version() : (string) $version;
+
+	return '' !== $version && version_compare( $version, bb_get_addons_update_target_version(), '<' );
+}
+
+/**
+ * Update an active BuddyBoss Add-ons below the update target version.
  *
  * The package comes from the Mothership catalog of the activated license, so the
  * plan decides: a plan that carries the buddyboss-addons product gets the latest
@@ -4964,6 +5010,9 @@ function bb_is_addons_below_required_version( $version = null ) {
  * in its previous scope afterwards, as WordPress does after a manual update.
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION] Compares against bb_get_addons_update_target_version(), not the
+ *                              components floor, so a build that keeps Video and Documents on
+ *                              but lacks the bundled libraries is updated too.
  *
  * @return string Result: 'inactive', 'up_to_date', 'vcs_checkout', 'not_entitled', 'no_package',
  *                'updated' or 'failed'.
@@ -4980,7 +5029,7 @@ function bb_update_addons_bundle_to_required_version() {
 
 	$installed = bb_get_installed_addons_version();
 
-	if ( '' !== $installed && ! bb_is_addons_below_required_version( $installed ) ) {
+	if ( '' !== $installed && ! bb_is_addons_below_update_target_version( $installed ) ) {
 		return 'up_to_date';
 	}
 
@@ -5036,13 +5085,13 @@ function bb_update_addons_bundle_to_required_version() {
 	$download_url = isset( $package['url'] ) ? (string) $package['url'] : '';
 	$latest       = isset( $package['version'] ) ? (string) $package['version'] : '';
 
-	// A build that is newer but still below the required version is not installed: the
-	// queue is kept and retried until Mothership serves the required build.
+	// A build that is newer but still below the update target is not installed: the
+	// queue is kept and retried until Mothership serves the target build.
 	if (
 		'' === $download_url ||
 		'' === $latest ||
 		version_compare( $latest, $installed, '<=' ) ||
-		bb_is_addons_below_required_version( $latest )
+		bb_is_addons_below_update_target_version( $latest )
 	) {
 		return 'no_package';
 	}
@@ -5098,14 +5147,15 @@ function bb_update_addons_bundle_to_required_version() {
 }
 
 /**
- * Queue the update of an active BuddyBoss Add-ons below the required version.
+ * Queue the update of an active BuddyBoss Add-ons below the update target version.
  *
- * Called once from bp_version_updater() for db version 23631. It only records
+ * Called once from bp_version_updater() for db versions 23631 and 23671. It only records
  * that the update is due; {@see bb_maybe_run_queued_addons_bundle_update()}
  * performs it, so the upgrade request itself (which can be any front-end
  * admin-ajax call) never downloads or replaces a plugin.
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION] Also queued for db version 23671.
  *
  * @return void
  */
