@@ -111,4 +111,68 @@ class BP_Tests_Core_Deactivation extends BP_UnitTestCase {
 
 		$this->assert_deactivation_keeps_theme( $before );
 	}
+
+	/**
+	 * The plugin's real deactivate hook runs bp_deactivation().
+	 *
+	 * The tests above call bp_deactivation() directly; this ties them to what
+	 * WordPress runs when the plugin is deactivated.
+	 */
+	public function test_bp_deactivation_is_hooked_to_plugin_deactivation() {
+		$this->assertSame( 10, has_action( 'deactivate_' . buddypress()->basename, 'bp_deactivation' ) );
+	}
+
+	/**
+	 * Deactivate the plugin through deactivate_plugins() and assert the theme is untouched.
+	 *
+	 * @param bool $network_wide Whether to deactivate network-wide.
+	 */
+	protected function assert_deactivate_plugins_keeps_theme( $network_wide ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		$basename = buddypress()->basename;
+
+		if ( $network_wide ) {
+			update_site_option( 'active_sitewide_plugins', array( $basename => time() ) );
+		} else {
+			update_option( 'active_plugins', array( $basename ) );
+		}
+
+		$before   = $this->seed_theme( 'bp-default', 'bp-default-child' );
+		$switched = did_action( 'switch_theme' );
+		$deact    = did_action( 'bp_deactivation' );
+
+		deactivate_plugins( $basename, false, $network_wide );
+
+		// Positive control: the plugin really was deactivated through the WordPress path.
+		if ( $network_wide ) {
+			$this->assertArrayNotHasKey( $basename, (array) get_site_option( 'active_sitewide_plugins', array() ) );
+		} else {
+			$this->assertNotContains( $basename, (array) get_option( 'active_plugins', array() ) );
+		}
+		$this->assertSame( $deact + 1, did_action( 'bp_deactivation' ), 'deactivate_plugins() did not run bp_deactivation().' );
+
+		$this->assertSame( $before, $this->theme_options(), 'Deactivation changed the theme options.' );
+		$this->assertSame( $switched, did_action( 'switch_theme' ), 'Deactivation switched the theme.' );
+	}
+
+	/**
+	 * Deactivating through deactivate_plugins() keeps a bp-default child theme active.
+	 */
+	public function test_deactivate_plugins_keeps_bp_default_child_theme() {
+		$this->assert_deactivate_plugins_keeps_theme( false );
+	}
+
+	/**
+	 * Network-wide deactivation through deactivate_plugins() keeps a bp-default child theme active.
+	 *
+	 * @group multisite
+	 */
+	public function test_network_deactivate_plugins_keeps_bp_default_child_theme() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network-wide deactivation needs multisite.' );
+		}
+
+		$this->assert_deactivate_plugins_keeps_theme( true );
+	}
 }
