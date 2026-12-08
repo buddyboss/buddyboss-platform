@@ -6,6 +6,8 @@
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
  * Version:     3.8.2
+ * Requires at least: 6.3
+ * Requires PHP: 7.4
  * Text Domain: buddyboss
  * Domain Path: /src/languages
  * License:     GPLv2 or later (license.txt)
