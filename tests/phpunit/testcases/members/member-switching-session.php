@@ -40,6 +40,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	protected $generated_cookies = array();
 
 	/**
+	 * Expiration of the last switching auth cookie generated during the test.
+	 *
+	 * @var int
+	 */
+	protected $switching_cookie_expiration = 0;
+
+	/**
 	 * Row changed by change_row_once() on the first `salt` call, as array( user_id, new_sessions ).
 	 *
 	 * @var array|null
@@ -89,6 +96,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		remove_filter( 'salt', array( $this, 'change_row_once' ), 10 );
 		remove_filter( 'query', array( $this, 'fail_session_hash_writes' ), 10 );
 		remove_filter( 'session_token_manager', array( $this, 'session_manager_without_extra_data' ) );
+		remove_filter( 'bb_member_switching_user_switching_plugin_active', '__return_true' );
+		remove_filter( 'auth_cookie', array( $this, 'capture_switching_cookie_expiration' ), 10 );
+		$this->switching_cookie_expiration = 0;
 
 		parent::tear_down();
 	}
@@ -115,6 +125,17 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 			'scheme'  => $scheme,
 			'token'   => $token,
 		);
+
+		return $cookie;
+	}
+
+	/**
+	 * Record the expiration of the switching auth cookie (scheme `auth` or `secure_auth`).
+	 */
+	public function capture_switching_cookie_expiration( $cookie, $user_id, $expiration, $scheme, $token ) {
+		if ( in_array( $scheme, array( 'auth', 'secure_auth' ), true ) ) {
+			$this->switching_cookie_expiration = (int) $expiration;
+		}
 
 		return $cookie;
 	}
@@ -297,9 +318,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$session = $this->session( $member, $member_token );
 		$this->assertArrayNotHasKey( 'switched_from_session', $session );
-		$this->assertSame( $admin, $session['switched_from_id'] );
-		$this->assertSame( hash_hmac( 'sha256', $admin_token, wp_salt( 'auth' ) ), $session['switched_from_session_hash'] );
-		$this->assertNotSame( hash( 'sha256', $admin_token ), $session['switched_from_session_hash'] );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertSame( hash_hmac( 'sha256', $admin_token, wp_salt( 'auth' ) ), $session['bb_switched_from_session_hash'] );
+		$this->assertNotSame( hash( 'sha256', $admin_token ), $session['bb_switched_from_session_hash'] );
 	}
 
 	/**
@@ -316,8 +337,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$token   = WP_Session_Tokens::get_instance( $other )->create( time() + HOUR_IN_SECONDS );
 		$session = $this->session( $other, $token );
 
-		$this->assertArrayNotHasKey( 'switched_from_id', $session );
-		$this->assertArrayNotHasKey( 'switched_from_session_hash', $session );
+		$this->assertArrayNotHasKey( 'bb_switched_from_id', $session );
+		$this->assertArrayNotHasKey( 'bb_switched_from_session_hash', $session );
 	}
 
 	/**
@@ -336,12 +357,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 			$admin_token  = $this->login( $admin, $remember );
 			$member_token = $this->switch_to( $member, $admin, $admin_token, $remember );
 
+			// The switched session never outlives the 48-hour switching cookies, with or without remember me.
 			$session = $this->session( $member, $member_token );
-			if ( $remember ) {
-				$this->assertGreaterThan( time() + 3 * DAY_IN_SECONDS, $session['expiration'] );
-			} else {
-				$this->assertLessThanOrEqual( time() + 2 * DAY_IN_SECONDS, $session['expiration'] );
-			}
+			$this->assertLessThanOrEqual( time() + 2 * DAY_IN_SECONDS, $session['expiration'] );
 
 			$result = $this->run_switch_back( $admin );
 
@@ -350,6 +368,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 			$this->assertTrue( $this->session_exists( $admin, $admin_token ) );
 			$this->assertFalse( $this->session_exists( $member, $member_token ) );
 			$this->assertSame( $admin_token, $this->last_login['token'], 'Switch back reuses the original session.' );
+
+			// Remember me on switch back follows the original session, not the shorter switched one.
+			if ( $remember ) {
+				$this->assertGreaterThan( time() + 3 * DAY_IN_SECONDS, $this->last_login['expiration'] );
+			} else {
+				$this->assertLessThanOrEqual( time() + 2 * DAY_IN_SECONDS, $this->last_login['expiration'] );
+			}
 		}
 	}
 
@@ -364,7 +389,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$member_token = $this->switch_to( $member, $admin, $admin_token );
 
 		$session = $this->session( $member, $member_token );
-		$session['switched_from_session_hash'] = bb_member_switching_hash_token( 'another-token' );
+		$session['bb_switched_from_session_hash'] = bb_member_switching_hash_token( 'another-token' );
 		$sessions = get_user_meta( $member, 'session_tokens', true );
 		$sessions[ hash( 'sha256', $member_token ) ] = $session;
 		update_user_meta( $member, 'session_tokens', $sessions );
@@ -386,8 +411,10 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$admin_token  = $this->login( $admin );
 		$member_token = $this->switch_to( $member, $admin, $admin_token );
 
+		// Stored the way the code before the update did.
 		$session = $this->session( $member, $member_token );
-		unset( $session['switched_from_session_hash'] );
+		unset( $session['bb_switched_from_id'], $session['bb_switched_from_session_hash'] );
+		$session['switched_from_id']      = $admin;
 		$session['switched_from_session'] = $admin_token;
 		$sessions = get_user_meta( $member, 'session_tokens', true );
 		$sessions[ hash( 'sha256', $member_token ) ] = $session;
@@ -415,7 +442,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$admin_token  = $this->login( $admin );
 		$member_token = $this->switch_to( $member, $admin, $admin_token );
 
-		$this->assertArrayNotHasKey( 'switched_from_id', $this->session( $member, $member_token ), 'The manager drops the switch data.' );
+		$this->assertArrayNotHasKey( 'bb_switched_from_id', $this->session( $member, $member_token ), 'The manager drops the switch data.' );
 		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
 
 		$result = $this->run_switch_back( $admin );
@@ -536,8 +563,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$member_token = $this->last_login['token'];
 		$session      = $this->session( $member, $member_token );
-		$this->assertSame( $admin, $session['switched_from_id'] );
-		$this->assertArrayNotHasKey( 'switched_from_session_hash', $session, 'No hash of an empty token is stored.' );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertArrayNotHasKey( 'bb_switched_from_session_hash', $session, 'No hash of an empty token is stored.' );
 
 		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
 		$this->set_switching_cookies( $admin, $original[0]['token'] );
@@ -559,7 +586,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$member_token = $this->switch_to( $member, $admin, $admin_token );
 
 		$sessions = get_user_meta( $member, 'session_tokens', true );
-		$sessions[ hash( 'sha256', $member_token ) ]['switched_from_session_hash'] = '';
+		$sessions[ hash( 'sha256', $member_token ) ]['bb_switched_from_session_hash'] = '';
 		update_user_meta( $member, 'session_tokens', $sessions );
 
 		$this->assertTrue( bb_member_switching_verify_switched_session( $admin, $admin_token ) );
@@ -603,8 +630,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertFalse( $this->session_exists( $member1, $token1 ), 'The intermediate switched session is ended.' );
 
 		$session = $this->session( $member2, $token2 );
-		$this->assertSame( $admin, $session['switched_from_id'] );
-		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['switched_from_session_hash'] );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['bb_switched_from_session_hash'] );
 
 		foreach ( array( $member1, $member2 ) as $user_id ) {
 			$raw = serialize( get_user_meta( $user_id, 'session_tokens', true ) );
@@ -651,8 +678,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertTrue( $this->session_exists( $admin, $admin_token ), 'The current user\'s session is kept.' );
 
 		$session = $this->session( $member, $this->last_login['token'] );
-		$this->assertSame( $admin, $session['switched_from_id'] );
-		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['switched_from_session_hash'] );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['bb_switched_from_session_hash'] );
 
 		// Like a browser: the new switching cookies point at the current user, who switches back.
 		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
@@ -685,8 +712,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertTrue( $this->session_exists( $admin1, $admin1_token ) );
 
 		$session = $this->session( $member, $this->last_login['token'] );
-		$this->assertSame( $admin2, $session['switched_from_id'] );
-		$this->assertSame( bb_member_switching_hash_token( $admin2_token ), $session['switched_from_session_hash'] );
+		$this->assertSame( $admin2, $session['bb_switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin2_token ), $session['bb_switched_from_session_hash'] );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
 	}
@@ -708,7 +735,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$session1 = $this->session( $member1, $token1 );
 		$this->assertIsArray( $session1 );
-		$this->assertArrayNotHasKey( 'switched_from_id', $session1, 'The manager drops the switch data.' );
+		$this->assertArrayNotHasKey( 'bb_switched_from_id', $session1, 'The manager drops the switch data.' );
 
 		$switching_cookies = array();
 		foreach ( array( BP_MEMBER_SWITCHING_COOKIE, BP_MEMBER_SWITCHING_SECURE_COOKIE, BP_MEMBER_SWITCHING_OLDUSER_COOKIE ) as $name ) {
@@ -759,7 +786,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		// The browser now holds admin1's switching cookies with member's session switched from admin2.
 		$this->set_switching_cookies( $admin1, $admin1_token );
-		$this->assertSame( $admin2, $this->session( $member, $admin2_token )['switched_from_id'] );
+		$this->assertSame( $admin2, $this->session( $member, $admin2_token )['bb_switched_from_id'] );
 
 		$this->generated_cookies = array();
 		$this->last_login        = array();
@@ -772,7 +799,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertNotEmpty( wp_list_filter( $this->generated_cookies, array( 'user_id' => $member ) ), 'A new list starts from the current user.' );
 
 		$session = $this->session( $other, $this->last_login['token'] );
-		$this->assertSame( $member, $session['switched_from_id'] );
+		$this->assertSame( $member, $session['bb_switched_from_id'] );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_COOKIE, $_COOKIE );
 		$this->assertArrayNotHasKey( BP_MEMBER_SWITCHING_SECURE_COOKIE, $_COOKIE );
 	}
@@ -844,8 +871,8 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$token3  = $this->last_login['token'];
 		$session = $this->session( $member3, $token3 );
-		$this->assertSame( $admin, $session['switched_from_id'] );
-		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['switched_from_session_hash'] );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertSame( bb_member_switching_hash_token( $admin_token ), $session['bb_switched_from_session_hash'] );
 
 		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->last_login['cookie'];
 
@@ -886,9 +913,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$sessions = get_user_meta( $user_id, 'session_tokens', true );
 		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
-		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['switched_from_session_hash'] );
-		$this->assertSame( 1, $sessions[ $legacy ]['switched_from_id'] );
-		$this->assertTrue( $sessions[ $legacy ]['switched_from_legacy'] );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['bb_switched_from_session_hash'] );
+		$this->assertSame( 1, $sessions[ $legacy ]['bb_switched_from_id'] );
+		$this->assertTrue( $sessions[ $legacy ]['bb_switched_from_legacy'] );
 		$this->assertSame( $normal, $sessions[ $own ] );
 	}
 
@@ -915,7 +942,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'admin-plain-token', $this->raw_sessions( $user_id ) );
 		$this->assertTrue( $this->session_exists( $user_id, $token ) );
-		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $this->session( $user_id, 'member-token' )['switched_from_session_hash'] );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $this->session( $user_id, 'member-token' )['bb_switched_from_session_hash'] );
 	}
 
 	/**
@@ -1118,9 +1145,9 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$session  = $sessions[ hash( 'sha256', 'member-token' ) ];
 
 		$this->assertArrayNotHasKey( 'switched_from_session', $session );
-		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $session['switched_from_session_hash'] );
-		$this->assertSame( 1, $session['switched_from_id'] );
-		$this->assertTrue( $session['switched_from_legacy'], 'The session stays marked as created before the update.' );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $session['bb_switched_from_session_hash'] );
+		$this->assertSame( 1, $session['bb_switched_from_id'] );
+		$this->assertTrue( $session['bb_switched_from_legacy'], 'The session stays marked as created before the update.' );
 		$this->assertSame( $legacy_sessions[ hash( 'sha256', 'own-token' ) ], $sessions[ hash( 'sha256', 'own-token' ) ] );
 		$this->assertStringNotContainsString( 'admin-plain-token', serialize( $sessions ) );
 
@@ -1223,7 +1250,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$this->assertArrayNotHasKey( $other, $sessions, 'The destroyed session stays destroyed.' );
 		$this->assertArrayHasKey( $added, $sessions, 'The new session is kept.' );
 		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
-		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['switched_from_session_hash'] );
+		$this->assertSame( bb_member_switching_hash_token( 'admin-plain-token' ), $sessions[ $legacy ]['bb_switched_from_session_hash'] );
 		$this->assertStringNotContainsString( 'admin-plain-token', serialize( $sessions ) );
 	}
 
@@ -1258,7 +1285,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 		$sessions = get_user_meta( $user_id, 'session_tokens', true );
 
 		$this->assertArrayNotHasKey( 'switched_from_session', $sessions[ $legacy ] );
-		$this->assertSame( bb_member_switching_hash_token( 'ADMIN-PLAIN-TOKEN' ), $sessions[ $legacy ]['switched_from_session_hash'], 'The value written is built from the changed row.' );
+		$this->assertSame( bb_member_switching_hash_token( 'ADMIN-PLAIN-TOKEN' ), $sessions[ $legacy ]['bb_switched_from_session_hash'], 'The value written is built from the changed row.' );
 	}
 
 	/**
@@ -1309,6 +1336,232 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 
 		bb_member_switching_session_hash_batch( $meta_id - 1, 100 );
 		$this->assertStringNotContainsString( 'plain-token', serialize( get_user_meta( $user_id, 'session_tokens', true ) ) );
+	}
+
+	/**
+	 * Run the switch-to request handler as the current user.
+	 *
+	 * @return string The redirect URL.
+	 */
+	protected function run_switch_to( $member_id ) {
+		$_REQUEST['action']   = 'switch_to_user';
+		$_REQUEST['user_id']  = $member_id;
+		$_REQUEST['_wpnonce'] = wp_create_nonce( "switch_to_user_{$member_id}" );
+
+		add_filter( 'wp_redirect', array( $this, 'throw_on_redirect' ), 1 );
+
+		try {
+			BP_Core_Members_Switching::get_instance()->action_init();
+		} catch ( WPDieException $e ) {
+			return 'die:' . $e->getMessage();
+		} catch ( Exception $e ) {
+			return $e->getMessage();
+		} finally {
+			unset( $_REQUEST['user_id'] );
+		}
+
+		return '';
+	}
+
+	/**
+	 * The switched session and its cookie expire with the switching cookies, with and without remember me,
+	 * so the browser is never left logged in as the member without a way to switch back.
+	 */
+	public function test_switched_session_expires_with_switching_cookies() {
+		foreach ( array( false, true ) as $remember ) {
+			foreach ( $this->cookie_names as $name ) {
+				unset( $_COOKIE[ $name ] );
+			}
+
+			$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+			$member = self::factory()->user->create();
+
+			if ( is_multisite() ) {
+				// Editing another user, which switching needs, is for super admins on multisite.
+				grant_super_admin( $admin );
+			}
+
+			$this->login( $admin, $remember );
+
+			add_filter( 'auth_cookie', array( $this, 'capture_switching_cookie_expiration' ), 10, 5 );
+			$this->last_login = array();
+			$result           = $this->run_switch_to( $member );
+
+			$this->assertStringContainsString( 'user_switched=true', $result );
+			$this->assertSame( $member, (int) $this->last_login['user_id'] );
+			$this->assertGreaterThan( time(), $this->switching_cookie_expiration );
+			$this->assertLessThanOrEqual( time() + 2 * DAY_IN_SECONDS, $this->switching_cookie_expiration );
+
+			$session = $this->session( $member, $this->last_login['token'] );
+			$this->assertLessThanOrEqual( $this->switching_cookie_expiration, $session['expiration'], 'The switched session ends with the switching cookies.' );
+			$this->assertLessThanOrEqual( $this->switching_cookie_expiration, $this->last_login['expiration'], 'The switched cookie ends with the switching cookies.' );
+			$this->assertGreaterThanOrEqual( $this->switching_cookie_expiration - 5, $session['expiration'] );
+
+			if ( is_multisite() ) {
+				revoke_super_admin( $admin );
+			}
+		}
+	}
+
+	/**
+	 * A shorter session length set by the site is kept; the switching cookies only cap it.
+	 */
+	public function test_switched_session_keeps_shorter_site_session_length() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token = $this->login( $admin, true );
+
+		$short = static function () {
+			return HOUR_IN_SECONDS;
+		};
+		add_filter( 'auth_cookie_expiration', $short );
+		$member_token = $this->switch_to( $member, $admin, $admin_token, true );
+		remove_filter( 'auth_cookie_expiration', $short );
+
+		$this->assertLessThanOrEqual( time() + HOUR_IN_SECONDS, $this->session( $member, $member_token )['expiration'] );
+	}
+
+	/**
+	 * A chained switch keeps the switching cookies of the first switch, so the new switched session
+	 * expires with those cookies, not 48 hours or 14 days from now.
+	 */
+	public function test_chained_switch_session_expires_with_existing_switching_cookies() {
+		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member1 = self::factory()->user->create();
+		$member2 = self::factory()->user->create();
+
+		$admin_token = $this->login( $admin, true );
+		$this->switch_to( $member1, $admin, $admin_token, true );
+
+		// The switching cookies of the first switch expire in 12 hours.
+		$expiration = time() + 12 * HOUR_IN_SECONDS;
+		$secure     = BP_Core_Members_Switching::secure_auth_cookie();
+		$_COOKIE[ BP_MEMBER_SWITCHING_OLDUSER_COOKIE ] = wp_generate_auth_cookie( $admin, $expiration, 'logged_in', $admin_token );
+		$_COOKIE[ $secure ? BP_MEMBER_SWITCHING_SECURE_COOKIE : BP_MEMBER_SWITCHING_COOKIE ] = wp_json_encode( array( wp_generate_auth_cookie( $admin, $expiration, $secure ? 'secure_auth' : 'auth', $admin_token ) ) );
+
+		$this->last_login = array();
+		$this->assertInstanceOf( 'WP_User', bp_member_switch_to( $member2, true ) );
+
+		$session = $this->session( $member2, $this->last_login['token'] );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertLessThanOrEqual( $expiration, $session['expiration'] );
+		$this->assertLessThanOrEqual( $expiration, $this->last_login['expiration'] );
+	}
+
+	/**
+	 * Switching to another member keeps remember me from the original user's session.
+	 */
+	public function test_chained_switch_keeps_remember_me_of_original_session() {
+		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member1 = self::factory()->user->create();
+		$member2 = self::factory()->user->create();
+
+		$admin_token = $this->login( $admin, true );
+		$this->switch_to( $member1, $admin, $admin_token, true );
+
+		$this->assertFalse( BP_Core_Members_Switching::remember(), 'The capped switched cookie does not look remembered.' );
+		$this->assertTrue( BP_Core_Members_Switching::remember_original() );
+	}
+
+	/**
+	 * Switching stores only its own keys, never the keys the User Switching plugin uses.
+	 */
+	public function test_switch_stores_only_namespaced_keys() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token  = $this->login( $admin );
+		$member_token = $this->switch_to( $member, $admin, $admin_token );
+
+		$session = $this->session( $member, $member_token );
+		$this->assertArrayNotHasKey( 'switched_from_id', $session );
+		$this->assertArrayNotHasKey( 'switched_from_session', $session );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+	}
+
+	/**
+	 * Without the User Switching plugin, it is reported as inactive.
+	 */
+	public function test_user_switching_plugin_detection() {
+		$this->assertSame( class_exists( 'user_switching' ), bb_member_switching_user_switching_plugin_active() );
+
+		add_filter( 'bb_member_switching_user_switching_plugin_active', '__return_true' );
+		$this->assertTrue( bb_member_switching_user_switching_plugin_active() );
+	}
+
+	/**
+	 * While the User Switching plugin is active, sessions holding its keys are written unchanged.
+	 */
+	public function test_session_write_leaves_user_switching_plugin_sessions_alone() {
+		add_filter( 'bb_member_switching_user_switching_plugin_active', '__return_true' );
+
+		$user_id  = self::factory()->user->create();
+		$verifier = hash( 'sha256', 'member-token' );
+		$sessions = array(
+			$verifier => array(
+				'expiration'            => time() + DAY_IN_SECONDS,
+				'switched_from_id'      => 1,
+				'switched_from_session' => 'plugin-plain-token',
+			),
+		);
+
+		update_user_meta( $user_id, 'session_tokens', $sessions );
+
+		$this->assertSame( $sessions, get_user_meta( $user_id, 'session_tokens', true ) );
+		$this->assertStringContainsString( 'plugin-plain-token', $this->raw_sessions( $user_id ) );
+	}
+
+	/**
+	 * While the User Switching plugin is active, the upgrade batch scans and changes nothing.
+	 */
+	public function test_upgrade_batch_leaves_user_switching_plugin_sessions_alone() {
+		global $bb_background_updater;
+
+		$user_id = self::factory()->user->create();
+		$this->store_legacy_sessions(
+			$user_id,
+			array(
+				hash( 'sha256', 'member-token' ) => array(
+					'expiration'            => time() + DAY_IN_SECONDS,
+					'switched_from_id'      => 1,
+					'switched_from_session' => 'plugin-plain-token',
+				),
+			)
+		);
+		$before = $this->raw_sessions( $user_id );
+
+		add_filter( 'bb_member_switching_user_switching_plugin_active', '__return_true' );
+		bb_member_switching_session_hash_batch( 0, 100 );
+
+		$this->assertSame( $before, $this->raw_sessions( $user_id ) );
+	}
+
+	/**
+	 * A legacy session rewritten on write moves to the namespaced keys and keeps switching back once.
+	 */
+	public function test_rewritten_legacy_session_switches_back_once() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$member = self::factory()->user->create();
+
+		$admin_token  = $this->login( $admin );
+		$member_token = $this->switch_to( $member, $admin, $admin_token );
+
+		$sessions = get_user_meta( $member, 'session_tokens', true );
+		$verifier = hash( 'sha256', $member_token );
+		unset( $sessions[ $verifier ]['bb_switched_from_id'], $sessions[ $verifier ]['bb_switched_from_session_hash'] );
+		$sessions[ $verifier ]['switched_from_id']      = $admin;
+		$sessions[ $verifier ]['switched_from_session'] = $admin_token;
+		update_user_meta( $member, 'session_tokens', $sessions );
+
+		$session = $this->session( $member, $member_token );
+		$this->assertArrayNotHasKey( 'switched_from_id', $session );
+		$this->assertArrayNotHasKey( 'switched_from_session', $session );
+		$this->assertSame( $admin, $session['bb_switched_from_id'] );
+		$this->assertTrue( $session['bb_switched_from_legacy'] );
+
+		$this->assertStringContainsString( 'switched_back=true', $this->run_switch_back( $admin ) );
+		$this->assertSame( $admin, get_current_user_id() );
 	}
 }
 

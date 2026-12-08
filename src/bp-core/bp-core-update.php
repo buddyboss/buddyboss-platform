@@ -4989,8 +4989,9 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
  * Registers the next batch until no row is left.
  *
  * Each value is rewritten by `bb_member_switching_hash_legacy_sessions()`, which also marks the
- * session with `switched_from_legacy` and runs on every later write of `session_tokens`, so a
- * value written back after this batch passed is replaced then.
+ * session with `bb_switched_from_legacy` and runs on every later write of `session_tokens`, so a
+ * value written back after this batch passed is replaced then. While the standalone User Switching
+ * plugin is active nothing is scanned or changed: it stores the same keys in its own sessions.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5001,6 +5002,10 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
  */
 function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100 ) {
 	global $wpdb;
+
+	if ( bb_member_switching_user_switching_plugin_active() ) {
+		return;
+	}
 
 	$last_meta_id = absint( $last_meta_id );
 	$limit        = max( 1, absint( $limit ) );

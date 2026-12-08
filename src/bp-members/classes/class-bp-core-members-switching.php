@@ -116,12 +116,45 @@ class BP_Core_Members_Switching {
 	}
 
 	/**
+	 * Returns whether the original user's session, the one held by the switching cookies, is remembered.
+	 *
+	 * A switched session expires no later than the switching cookies, so its own cookie no longer shows
+	 * whether the original user checked "Remember Me". The original session record does: a remembered
+	 * session lasts longer than the default cookie lifetime. Falls back to `remember()` when there is no
+	 * valid original user in the switching cookies or the session record can't be read.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool Whether the original user is being 'remembered' or not.
+	 */
+	public static function remember_original() {
+		$old_user = self::get_old_user();
+
+		if ( $old_user instanceof WP_User && self::authenticate_old_user( $old_user ) ) {
+			$cookie  = bp_member_switching_get_auth_cookie();
+			$parts   = wp_parse_auth_cookie( end( $cookie ), self::secure_auth_cookie() ? 'secure_auth' : 'auth' );
+			$session = ! empty( $parts['token'] ) ? WP_Session_Tokens::get_instance( $old_user->ID )->get( $parts['token'] ) : null;
+
+			if ( is_array( $session ) && isset( $session['expiration'], $session['login'] ) ) {
+				/** This filter is documented in wp-includes/pluggable.php */
+				$cookie_life = apply_filters( 'auth_cookie_expiration', 172800, $old_user->ID, false );
+
+				return ( (int) $session['expiration'] - (int) $session['login'] ) > $cookie_life;
+			}
+		}
+
+		return self::remember();
+	}
+
+	/**
 	 * Loads localisation files and routes actions depending on the 'action' query var.
 	 *
 	 * @since BuddyBoss 1.0.0
 	 * @since BuddyBoss [BBVERSION] Switch back logs out a switched session whose original session has
 	 *                              ended, and refuses switch back (asking to log in again) when the
 	 *                              switched session does not match the original session.
+	 * @since BuddyBoss [BBVERSION] "Remember me" for the switched and the restored session is taken from
+	 *                              the original user's session when the switching cookies hold one.
 	 */
 	public function action_init() {
 
@@ -151,7 +184,7 @@ class BP_Core_Members_Switching {
 				check_admin_referer( "switch_to_user_{$user_id}" );
 
 				// Switch user:
-				$user = bp_member_switch_to( $user_id, self::remember() );
+				$user = bp_member_switch_to( $user_id, self::remember_original() );
 				if ( $user ) {
 					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? $_GET['redirect_to'] : self::get_redirect( $user, $current_user );
 
@@ -199,7 +232,7 @@ class BP_Core_Members_Switching {
 				}
 
 				// Switch user:
-				if ( bp_member_switch_to( $old_user->ID, self::remember(), false ) ) {
+				if ( bp_member_switch_to( $old_user->ID, self::remember_original(), false ) ) {
 
 					if ( ! empty( $_REQUEST['interim-login'] ) ) {
 						$GLOBALS['interim_login'] = 'success'; // @codingStandardsIgnoreLine
