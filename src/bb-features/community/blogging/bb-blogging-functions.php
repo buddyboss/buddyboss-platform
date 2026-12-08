@@ -224,7 +224,11 @@ function bb_blog_render_post_footer_sections() {
 		<div class="bb-blog-share">
 			<span class="bb-blog-share__label"><?php esc_html_e( 'Share', 'buddyboss' ); ?></span>
 			<?php foreach ( $share_links as $platform => $link ) : ?>
-				<a class="bb-blog-share__link bb-blog-share__link--<?php echo esc_attr( $platform ); ?>" href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener nofollow" aria-label="<?php echo esc_attr( $link['label'] ); ?>">
+				<?php
+				// An email link opened in a new tab leaves an empty tab behind, so keep it in the same tab.
+				$bb_blog_share_attrs = 0 === strpos( $link['url'], 'mailto:' ) ? '' : ' target="_blank" rel="noopener nofollow"';
+				?>
+				<a class="bb-blog-share__link bb-blog-share__link--<?php echo esc_attr( $platform ); ?>" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo $bb_blog_share_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> aria-label="<?php echo esc_attr( $link['label'] ); ?>">
 					<i class="bb-icons-rl <?php echo esc_attr( $link['icon'] ); ?>"></i>
 				</a>
 			<?php endforeach; ?>
