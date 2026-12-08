@@ -6,7 +6,11 @@
  * Forum Discussions component or LearnDash LMS is missing, keeps its callbacks from
  * running in that state and shows a dismissible admin notice instead.
  *
- * LearnDash LMS is not loaded in this suite, so "LearnDash is missing" holds in every test.
+ * LearnDash LMS is not loaded in this suite, so "LearnDash is missing" holds in every test,
+ * except the ones that run in a separate process and declare a LearnDash stand-in.
+ *
+ * It also covers the bbPress plugin spoof that tells the integration bbPress is active while
+ * Forum Discussions is on, before components are set up.
  *
  * @group core
  * @group compatibility
@@ -36,6 +40,13 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 	 * @var array
 	 */
 	protected $old_post;
+
+	/**
+	 * $_SERVER['REQUEST_URI'] before the test.
+	 *
+	 * @var string|null
+	 */
+	protected $old_request_uri;
 
 	/**
 	 * Users made super admin during the test.
@@ -87,6 +98,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 		$this->old_active_plugins    = get_option( 'active_plugins', array() );
 		$this->old_active_components = buddypress()->active_components;
 		$this->old_post              = $_POST;
+		$this->old_request_uri       = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Restored as is in tear_down().
 
 		update_option( 'active_plugins', array_merge( (array) $this->old_active_plugins, array( self::PLUGIN_FILE ) ) );
 
@@ -100,6 +112,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 
 	public function tear_down() {
 		$_POST                           = $this->old_post;
+		$_SERVER['REQUEST_URI']         = $this->old_request_uri;
 		buddypress()->active_components = $this->old_active_components;
 		update_option( 'active_plugins', $this->old_active_plugins );
 
@@ -148,6 +161,85 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 		} else {
 			unset( buddypress()->active_components['forums'] );
 		}
+	}
+
+	/**
+	 * Declare a stand-in for LearnDash LMS's main class. Only for tests in a separate process.
+	 */
+	protected function declare_learndash() {
+		if ( ! class_exists( 'SFWD_LMS' ) ) {
+			eval( 'class SFWD_LMS {}' ); // phpcs:ignore Squiz.PHP.Eval.Discouraged -- Test stub.
+		}
+	}
+
+	/**
+	 * Get the stored dismissal of the current site for a user.
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return string|false
+	 */
+	protected function get_dismissal( $user_id ) {
+		return get_user_option( 'bb_learndash_bbpress_notice_dismissed', $user_id );
+	}
+
+	/**
+	 * Dismiss the notice for the given missing state as the current user.
+	 *
+	 * @param string $state Missing state.
+	 *
+	 * @return array Decoded JSON response.
+	 */
+	protected function dismiss_state( $state ) {
+		return $this->dismiss(
+			array(
+				'nonce' => wp_create_nonce( 'bb_dismiss_learndash_bbpress_notice' ),
+				'state' => $state,
+			)
+		);
+	}
+
+	/**
+	 * Whether the bbPress spoof reports bbPress active, with components set up or not yet.
+	 *
+	 * @param bool $components_set_up Whether components are set up, as after `bp_loaded`.
+	 *
+	 * @return bool
+	 */
+	protected function spoof_reports_bbpress_active( $components_set_up ) {
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		$_SERVER['REQUEST_URI'] = '/';
+
+		$core = buddypress()->core;
+		if ( ! $components_set_up ) {
+			buddypress()->core = null;
+		}
+
+		try {
+			return is_plugin_active( 'bbpress/bbpress.php' );
+		} finally {
+			buddypress()->core = $core;
+		}
+	}
+
+	/**
+	 * Set the saved Forum Discussions setting.
+	 *
+	 * @param bool $active Whether Forum Discussions is saved as active.
+	 */
+	protected function set_saved_forums_active( $active ) {
+		$components = (array) bp_get_option( 'bp-active-components', array() );
+
+		if ( $active ) {
+			$components['forums'] = 1;
+		} else {
+			unset( $components['forums'] );
+		}
+
+		bp_update_option( 'bp-active-components', $components );
 	}
 
 	/**
@@ -333,6 +425,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 	public function test_dismissed_notice_stays_hidden_until_a_different_requirement_is_missing() {
 		$user_id = $this->login_as( 'administrator' );
 		$this->set_forums_active( true );
+		bp_helper_plugins_loaded_callback();
 
 		$response = $this->dismiss(
 			array(
@@ -342,7 +435,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 		);
 
 		$this->assertTrue( $response['success'] );
-		$this->assertSame( 'learndash', get_user_meta( $user_id, 'bb_learndash_bbpress_notice_dismissed', true ) );
+		$this->assertSame( get_option( 'bb_learndash_bbpress_missing_id' ) . ':learndash', $this->get_dismissal( $user_id ) );
 		$this->assertSame( '', $this->render_notice() );
 
 		// Forums goes off as well: a different state, so the notice returns.
@@ -366,7 +459,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 			)
 		);
 		$this->assertFalse( $response['success'] );
-		$this->assertSame( '', get_user_meta( $editor_id, 'bb_learndash_bbpress_notice_dismissed', true ) );
+		$this->assertFalse( $this->get_dismissal( $editor_id ) );
 
 		$admin_id = $this->login_as( 'administrator' );
 
@@ -376,7 +469,7 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 				'state' => 'learndash',
 			)
 		);
-		$this->assertSame( '', get_user_meta( $admin_id, 'bb_learndash_bbpress_notice_dismissed', true ) );
+		$this->assertFalse( $this->get_dismissal( $admin_id ) );
 
 		$response = $this->dismiss(
 			array(
@@ -385,6 +478,238 @@ class BB_Tests_Core_Learndash_BBPress_Compatibility extends BP_UnitTestCase {
 			)
 		);
 		$this->assertFalse( $response['success'] );
-		$this->assertSame( '', get_user_meta( $admin_id, 'bb_learndash_bbpress_notice_dismissed', true ) );
+		$this->assertFalse( $this->get_dismissal( $admin_id ) );
+	}
+
+	/**
+	 * A requirement that goes missing again after it was met shows the notice again, also to an
+	 * admin who dismissed it before and did not open any page in between.
+	 */
+	public function test_dismissal_is_cleared_when_requirements_are_met_again() {
+		$this->set_forums_active( true );
+		bp_helper_plugins_loaded_callback();
+
+		$user_id = $this->login_as( 'administrator' );
+		$this->assertTrue( $this->dismiss_state( 'learndash' )['success'] );
+		$this->assertSame( '', $this->render_notice(), 'fixture: dismissed' );
+
+		// Requirements are met for a while (another admin activates LearnDash).
+		bb_core_learndash_bbpress_update_missing_id( array() );
+		$this->assertSame( '', get_option( 'bb_learndash_bbpress_missing_id' ) );
+
+		// LearnDash goes missing again.
+		bp_helper_plugins_loaded_callback();
+		$this->set_current_user( $user_id );
+
+		$this->assertStringContainsString( 'data-state="learndash"', $this->render_notice() );
+	}
+
+	/**
+	 * The ID is written when a requirement goes missing and when all are met again, not on every request.
+	 */
+	public function test_missing_id_is_written_only_when_the_state_changes() {
+		delete_option( 'bb_learndash_bbpress_missing_id' );
+
+		$first = bb_core_learndash_bbpress_update_missing_id( array( 'learndash' ) );
+		$this->assertNotSame( '', $first );
+
+		$writes = 0;
+		$count  = function () use ( &$writes ) {
+			++$writes;
+		};
+		add_action( 'update_option_bb_learndash_bbpress_missing_id', $count );
+
+		$this->assertSame( $first, bb_core_learndash_bbpress_update_missing_id( array( 'learndash' ) ) );
+		$this->assertSame( $first, bb_core_learndash_bbpress_update_missing_id( array( 'forums', 'learndash' ) ) );
+		$this->assertSame( 0, $writes );
+
+		$this->assertSame( '', bb_core_learndash_bbpress_update_missing_id( array() ) );
+		$this->assertSame( '', bb_core_learndash_bbpress_update_missing_id( array() ) );
+		$this->assertSame( 1, $writes );
+
+		remove_action( 'update_option_bb_learndash_bbpress_missing_id', $count );
+
+		$this->assertNotSame( $first, bb_core_learndash_bbpress_update_missing_id( array( 'learndash' ) ) );
+		$this->assertArrayHasKey( 'bb_learndash_bbpress_missing_id', wp_load_alloptions(), 'autoloaded' );
+	}
+
+	/**
+	 * On multisite a dismissal is kept per site.
+	 *
+	 * @group ms-required
+	 */
+	public function test_dismissal_is_per_site_on_multisite() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		if ( function_exists( 'wp_initialize_site' ) ) {
+			$this->setExpectedDeprecated( 'wpmu_new_blog' );
+		}
+
+		$this->set_forums_active( true );
+		$user_id = $this->login_as( 'administrator' );
+		$blog_id = self::factory()->blog->create();
+
+		bp_helper_plugins_loaded_callback();
+		$this->assertTrue( $this->dismiss_state( 'learndash' )['success'] );
+		$this->assertSame( '', $this->render_notice(), 'fixture: dismissed on the main site' );
+
+		switch_to_blog( $blog_id );
+		bp_helper_plugins_loaded_callback();
+		$this->set_current_user( $user_id );
+		$other_site = $this->render_notice();
+
+		// Dismissing it on the other site does not change the main site's dismissal.
+		$other_dismiss = $this->dismiss_state( 'learndash' );
+		$other_after   = $this->render_notice();
+		restore_current_blog();
+
+		$this->set_current_user( $user_id );
+
+		$this->assertStringContainsString( 'data-state="learndash"', $other_site );
+		$this->assertTrue( $other_dismiss['success'] );
+		$this->assertSame( '', $other_after );
+		$this->assertSame( '', $this->render_notice(), 'still dismissed on the main site' );
+	}
+
+	/**
+	 * A site admin cannot dismiss the notice of a network-activated integration, as they cannot see it.
+	 *
+	 * @group ms-required
+	 */
+	public function test_dismiss_needs_the_capability_that_shows_the_notice() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		$old_sitewide   = get_site_option( 'active_sitewide_plugins', array() );
+		$old_menu_items = get_site_option( 'menu_items', array() );
+
+		// Site admins may manage plugins, so only the capability decides.
+		update_site_option( 'menu_items', array( 'plugins' => 1 ) );
+		update_site_option( 'active_sitewide_plugins', array_merge( (array) $old_sitewide, array( self::PLUGIN_FILE => time() ) ) );
+
+		$this->set_forums_active( false );
+		bp_helper_plugins_loaded_callback();
+
+		$site_admin_id = $this->login_as( 'administrator', false );
+		$site_admin    = current_user_can( 'activate_plugins' );
+		$response      = $this->dismiss_state( 'forums,learndash' );
+		$dismissal     = $this->get_dismissal( $site_admin_id );
+
+		$this->login_as( 'administrator' );
+		$super_response = $this->dismiss_state( 'forums,learndash' );
+
+		update_site_option( 'active_sitewide_plugins', $old_sitewide );
+		update_site_option( 'menu_items', $old_menu_items );
+
+		$this->assertTrue( $site_admin, 'fixture: the site admin can activate plugins' );
+		$this->assertFalse( $response['success'] );
+		$this->assertFalse( $dismissal );
+		$this->assertTrue( $super_response['success'] );
+	}
+
+	/**
+	 * With Forums off and LearnDash active, the notice names Forum Discussions only.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_notice_names_forums_when_only_forums_is_missing() {
+		$this->declare_learndash();
+		$this->set_forums_active( false );
+		$this->assertSame( array( 'forums' ), bb_core_learndash_bbpress_missing_requirements() );
+
+		$this->login_as( 'administrator' );
+		$notice = $this->render_notice();
+
+		$this->assertStringContainsString( 'data-state="forums"', $notice );
+		$this->assertStringContainsString( 'which is turned off. Enable', $notice );
+		$this->assertStringContainsString( esc_url( bb_get_settings_url() ), $notice );
+		$this->assertStringNotContainsString( 'LearnDash LMS plugin', $notice );
+	}
+
+	/**
+	 * With Forums on and LearnDash active nothing is unhooked and no notice is shown.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_nothing_happens_when_requirements_are_met() {
+		$this->declare_learndash();
+		$this->set_forums_active( true );
+		$this->assertSame( array(), bb_core_learndash_bbpress_missing_requirements() );
+
+		$callback = array( Learndash_Dependency_Check_LD_Bbpress::get_instance(), 'notify_required' );
+		add_action( 'admin_notices', $callback );
+
+		bp_helper_plugins_loaded_callback();
+
+		foreach ( $this->integration_hooks as $hook ) {
+			$this->assertSame( $hook[2], has_filter( $hook[0], $hook[1] ), $hook[0] );
+		}
+		$this->assertSame( 10, has_action( 'admin_notices', $callback ) );
+		$this->assertFalse( has_action( 'admin_notices', 'bp_core_learndash_bbpress_notices' ) );
+		$this->assertFalse( has_action( 'network_admin_notices', 'bp_core_learndash_bbpress_notices' ) );
+		$this->assertSame( '', get_option( 'bb_learndash_bbpress_missing_id' ) );
+
+		$this->login_as( 'administrator' );
+		$this->assertSame( '', $this->render_notice() );
+	}
+
+	/**
+	 * Before components are set up, bbPress is reported active from the saved Forum Discussions
+	 * setting, so the integration's dependency check on plugins_loaded priority 1 finds it.
+	 */
+	public function test_spoof_reports_bbpress_active_before_components_are_set_up_when_forums_is_saved_on() {
+		$this->set_saved_forums_active( true );
+		$this->set_forums_active( false );
+
+		$this->assertTrue( $this->spoof_reports_bbpress_active( false ) );
+	}
+
+	/**
+	 * Before components are set up, bbPress stays inactive while Forum Discussions is saved off.
+	 */
+	public function test_spoof_reports_bbpress_inactive_before_components_are_set_up_when_forums_is_saved_off() {
+		$this->set_saved_forums_active( false );
+		$this->set_forums_active( true );
+
+		$this->assertFalse( $this->spoof_reports_bbpress_active( false ) );
+	}
+
+	/**
+	 * Once components are set up the active component list decides, as before.
+	 */
+	public function test_spoof_follows_active_components_once_they_are_set_up() {
+		$this->set_saved_forums_active( true );
+		$this->set_forums_active( false );
+		$this->assertFalse( $this->spoof_reports_bbpress_active( true ) );
+
+		$this->set_saved_forums_active( false );
+		$this->set_forums_active( true );
+		$this->assertTrue( $this->spoof_reports_bbpress_active( true ) );
+	}
+
+	/**
+	 * While WordPress loads the plugins (before plugins_loaded), bbPress is not reported active,
+	 * so an installed but inactive bbPress is never loaded from the active plugins list.
+	 */
+	public function test_spoof_reports_bbpress_inactive_before_plugins_loaded() {
+		global $wp_actions;
+
+		$this->set_saved_forums_active( true );
+
+		$plugins_loaded = $wp_actions['plugins_loaded'];
+		unset( $wp_actions['plugins_loaded'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored below.
+
+		try {
+			$active = $this->spoof_reports_bbpress_active( false );
+		} finally {
+			$wp_actions['plugins_loaded'] = $plugins_loaded; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the value.
+		}
+
+		$this->assertFalse( $active );
 	}
 }
