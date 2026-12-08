@@ -1911,6 +1911,7 @@ function bb_update_to_1_8_6() {
  * Upload default cover image to temp directory.
  *
  * @since BuddyBoss 1.8.6
+ * @since BuddyBoss [BBVERSION] The temp folder gets the WordPress directory permissions instead of 0777.
  *
  * @param string $cover_type The option name of cover. 'buddyboss_profile_cover_default' or 'buddyboss_group_cover_default'.
  * @return array Array containing the path, URL, and file name.
