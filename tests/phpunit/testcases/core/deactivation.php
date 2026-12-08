@@ -1,0 +1,114 @@
+<?php
+/**
+ * BuddyBoss core deactivation tests.
+ *
+ * @package BuddyBoss\Tests
+ */
+
+/**
+ * Tests for bp_deactivation().
+ *
+ * Deactivating the plugin must never change the active theme. The theme is
+ * faked through the raw `template` / `stylesheet` options, not through the
+ * `template` / `stylesheet` filters: the test environment's WP_DEFAULT_THEME
+ * is also the installed theme, so a filter-only fixture would leave the raw
+ * options equal to what switch_theme() writes and could never fail.
+ *
+ * @group core
+ * @group deactivation
+ */
+class BP_Tests_Core_Deactivation extends BP_UnitTestCase {
+
+	/**
+	 * Sentinel value seeded into the theme root options.
+	 *
+	 * @var string
+	 */
+	const ROOT_SENTINEL = '/bb-tests-sentinel-theme-root';
+
+	/**
+	 * Seed the raw theme options and return a snapshot of them.
+	 *
+	 * @param string $template   Parent theme slug.
+	 * @param string $stylesheet Active (child) theme slug.
+	 *
+	 * @return array
+	 */
+	protected function seed_theme( $template, $stylesheet ) {
+		update_option( 'template', $template );
+		update_option( 'stylesheet', $stylesheet );
+		update_option( 'template_root', self::ROOT_SENTINEL );
+		update_option( 'stylesheet_root', self::ROOT_SENTINEL );
+
+		return $this->theme_options();
+	}
+
+	/**
+	 * Read the theme options that a theme switch writes.
+	 *
+	 * @return array
+	 */
+	protected function theme_options() {
+		return array(
+			'template'        => get_option( 'template' ),
+			'stylesheet'      => get_option( 'stylesheet' ),
+			'template_root'   => get_option( 'template_root' ),
+			'stylesheet_root' => get_option( 'stylesheet_root' ),
+			'theme_switched'  => get_option( 'theme_switched' ),
+		);
+	}
+
+	/**
+	 * Run bp_deactivation() and assert the theme is untouched and both public hooks fire once.
+	 *
+	 * @param array $before Theme options captured before the call.
+	 */
+	protected function assert_deactivation_keeps_theme( $before ) {
+		$switched = did_action( 'switch_theme' );
+		$deact    = did_action( 'bp_deactivation' );
+		$legacy   = did_action( 'bp_loader_deactivate' );
+
+		bp_deactivation();
+
+		$this->assertSame( $before, $this->theme_options(), 'Deactivation changed the theme options.' );
+		$this->assertSame( $switched, did_action( 'switch_theme' ), 'Deactivation switched the theme.' );
+		$this->assertSame( $deact + 1, did_action( 'bp_deactivation' ) );
+		$this->assertSame( $legacy + 1, did_action( 'bp_loader_deactivate' ) );
+	}
+
+	/**
+	 * Deactivating with bp-default active keeps bp-default and does not fire switch_theme.
+	 */
+	public function test_bp_deactivation_does_not_switch_bp_default_theme() {
+		$before = $this->seed_theme( 'bp-default', 'bp-default' );
+
+		// Positive control: the fixture really makes bp-default the active theme.
+		$this->assertSame( 'bp-default', get_template() );
+		$this->assertSame( 'bp-default', get_stylesheet() );
+
+		$this->assert_deactivation_keeps_theme( $before );
+	}
+
+	/**
+	 * Deactivating with a bp-default child theme active keeps the child theme.
+	 */
+	public function test_bp_deactivation_does_not_switch_bp_default_child_theme() {
+		$before = $this->seed_theme( 'bp-default', 'bp-default-child' );
+
+		$this->assertSame( 'bp-default', get_template() );
+		$this->assertSame( 'bp-default-child', get_stylesheet() );
+
+		$this->assert_deactivation_keeps_theme( $before );
+	}
+
+	/**
+	 * Control: an unrelated theme is kept and both public hooks still fire.
+	 */
+	public function test_bp_deactivation_keeps_unrelated_theme() {
+		$before = $this->seed_theme( 'buddyboss-theme', 'buddyboss-theme-child' );
+
+		$this->assertSame( 'buddyboss-theme-child', get_stylesheet() );
+
+		$this->assert_deactivation_keeps_theme( $before );
+	}
+}
