@@ -262,6 +262,12 @@ function bb_admin_settings_init() {
 			require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-version-compatibility-notices.php';
 		}
 
+		// BuddyBoss Add-ons install / update notice. The database updater only raises a
+		// flag; Add-ons is installed, updated or activated when an admin clicks the button.
+		if ( file_exists( buddypress()->plugin_dir . 'bp-core/admin/bb-admin-addons-bundle-notice.php' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-addons-bundle-notice.php';
+		}
+
 		// Moved media features notice. Videos, Documents and Animated GIFs moved
 		// to the BuddyBoss Add-ons plugin; sites that still hold that content
 		// are told how to bring it back.

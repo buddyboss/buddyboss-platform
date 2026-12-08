@@ -562,10 +562,11 @@ function bp_version_updater() {
 			bb_update_to_3_0_3();
 		}
 
-		// DB version 23604 — install the BuddyBoss Addons bundle for entitled
-		// customers, once, on the upgrade into this release (PROD-10242). Runs on
-		// every update path — Plugins screen, auto-update, or a direct FTP/copy-paste
-		// — because this keys on the stored _bp_db_version vs the code db_version.
+		// DB version 23604 — offer the BuddyBoss Addons bundle to entitled customers,
+		// once, on the upgrade into this release (PROD-10242). Runs on every update
+		// path — Plugins screen, auto-update, or a direct FTP/copy-paste — because this
+		// keys on the stored _bp_db_version vs the code db_version. It only raises the
+		// admin notice; Add-ons is installed when an admin clicks its button.
 		if ( $raw_db_version < 23604 ) {
 			bb_install_addons_bundle_on_upgrade();
 		}
@@ -577,11 +578,11 @@ function bp_version_updater() {
 			bb_purge_forums_api_cache_for_legacy_embed();
 		}
 
-		// DB version 23631 — install BuddyBoss Add-ons for entitled sites that do not have
-		// it (the 23604 step above already ran on 3.4.2+ sites, so it would not run again),
-		// then queue the update of an active Add-ons to the version this Platform requires
-		// (PROD-9995). Queuing is cheap: the download runs later, on a regular admin page
-		// load by a user who can update plugins.
+		// DB version 23631 — offer BuddyBoss Add-ons to entitled sites that do not have it
+		// (the 23604 step above already ran on 3.4.2+ sites, so it would not run again),
+		// then ask for the update of an active Add-ons to the version this Platform requires
+		// (PROD-9995). Both only raise the admin notice; nothing is downloaded until an
+		// admin clicks its button.
 		if ( $raw_db_version < 23631 ) {
 			bb_install_addons_bundle_on_upgrade();
 			bb_queue_addons_bundle_update();
@@ -4675,25 +4676,23 @@ function bb_is_addons_plugin_active() {
 }
 
 /**
- * One-time upgrade migration: install & activate the BuddyBoss Addons bundle
- * for entitled customers.
+ * One-time upgrade migration: offer the BuddyBoss Addons bundle to entitled customers.
  *
- * Invoked once from bp_version_updater() (PROD-10242). System-migration style,
- * like the sibling bb_update_to_* functions: no capability gate (bp_version_updater
- * is not capability-gated and bumps the stored version on the first admin request,
- * so a cap gate would let a low-privilege user burn the one-shot). Non-interactive
- * (Automatic_Upgrader_Skin) — never prompts, never fatals, never loops. Performs
- * install + activate ONLY; writes no feature settings.
+ * Invoked once from bp_version_updater() (PROD-10242). When the licence includes
+ * Add-ons and Add-ons is not active, it raises the `bb_addons_bundle_install_notice`
+ * flag. bb_addons_bundle_render_notice() then shows an "Install & activate" (or
+ * "Activate") button to users who can install plugins. Platform never installs or
+ * activates another plugin without that click. No capability gate here:
+ * bp_version_updater() runs on the first admin request after the update, whoever
+ * makes it, and only the notice is gated. Writes no feature settings.
  *
  * @since BuddyBoss 3.4.2
+ * @since BuddyBoss [BBVERSION] Raises the admin notice instead of installing and activating Add-ons.
  *
  * @return void
  */
 function bb_install_addons_bundle_on_upgrade() {
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
-
-	// Already active → nothing to do (checked first: no disk/network work, and
-	// keeps the unit test's no-write path hermetic).
+	// Already active → nothing to offer (checked first: no license lookup).
 	if ( bb_is_addons_plugin_active() ) {
 		return;
 	}
@@ -4702,52 +4701,7 @@ function bb_install_addons_bundle_on_upgrade() {
 		return;
 	}
 
-	$plugin_file = 'buddyboss-addons/buddyboss-addons.php';
-
-	// Install only when the files are absent; never re-install over an existing copy.
-	if ( ! file_exists( trailingslashit( WP_PLUGIN_DIR ) . $plugin_file ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/misc.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-
-		$product = \BuddyBoss\Core\Admin\Mothership\BB_Addons_Manager::checkProductBySlug( 'buddyboss-addons' );
-
-		$download_url = \BuddyBoss\Core\Admin\Mothership\BB_Addons_Manager::get_product_download_url( $product );
-
-		if ( '' === $download_url ) {
-			return;
-		}
-
-		$skin      = new Automatic_Upgrader_Skin();
-		$upgrader  = new Plugin_Upgrader( $skin );
-		$installed = $upgrader->install( $download_url );
-
-		if ( true !== $installed ) {
-			// Filesystem not writable / download failed. Fail silently for the
-			// user — the admin can install manually from the Add-ons page.
-			if ( function_exists( 'bb_error_log' ) ) {
-				// Gated on BB_DEBUG_LOG inside bb_error_log(); surfaces auto-install failures for support.
-				bb_error_log( 'BuddyBoss Addons auto-install: install failed' . ( is_wp_error( $installed ) ? ': ' . $installed->get_error_message() : '.' ) );
-			}
-			return;
-		}
-	}
-
-	// Match Platform's activation scope. On a network-activated Platform,
-	// network-activate the add-on so every subsite community gets it; otherwise
-	// this runs inside switch_to_blog( root ), so a plain activate lands on the
-	// root blog only.
-	$network_wide = function_exists( 'bp_is_network_activated' ) && bp_is_network_activated();
-
-	$activated = activate_plugin( $plugin_file, '', $network_wide );
-
-	// Activation can fail even after a clean install (e.g. the add-on fatals on
-	// include, or its dependency check rejects the running Platform version).
-	// Leave it inactive rather than fatal the request, but log for support.
-	if ( is_wp_error( $activated ) && function_exists( 'bb_error_log' ) ) {
-		// Gated on BB_DEBUG_LOG inside bb_error_log(); surfaces post-install activation failures for support.
-		bb_error_log( 'BuddyBoss Addons auto-install: installed but activation failed: ' . $activated->get_error_message() );
-	}
+	bp_update_option( 'bb_addons_bundle_install_notice', 1 );
 }
 
 /**
@@ -5096,110 +5050,23 @@ function bb_update_addons_bundle_to_required_version() {
 }
 
 /**
- * Queue the update of an active BuddyBoss Add-ons below the required version.
+ * Ask for the update of an active BuddyBoss Add-ons below the required version.
  *
- * Called once from bp_version_updater() for db version 23631. It only records
- * that the update is due; {@see bb_maybe_run_queued_addons_bundle_update()}
- * performs it, so the upgrade request itself (which can be any front-end
- * admin-ajax call) never downloads or replaces a plugin.
+ * Called once from bp_version_updater() for db version 23631. It only records that
+ * the update is due; bb_addons_bundle_render_notice() then shows an "Update BuddyBoss
+ * Add-ons" button to users who can update plugins, and the update runs when one of
+ * them clicks it (bb_media_ajax_update_addons()). Platform never downloads or
+ * replaces a plugin on its own.
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION] Raises the admin notice instead of queuing an update that ran on the next admin page load.
  *
  * @return void
  */
 function bb_queue_addons_bundle_update() {
 	bp_update_option( 'bb_addons_bundle_update_queued', 1 );
+
+	// Left by the update runner of earlier versions.
 	bp_delete_option( 'bb_addons_bundle_update_attempts' );
+	delete_transient( 'bb_addons_bundle_update_retry_wait' );
 }
-
-/**
- * Run the queued BuddyBoss Add-ons update.
- *
- * Runs on a regular wp-admin GET page load (not AJAX, cron or REST) by a user
- * who can update plugins, under a lock so concurrent page loads never run the
- * upgrader twice. On multisite it runs only on the root blog, where the queue
- * option lives, so the lock, retry wait and plugin check use the same site and
- * a subsite page load can neither clear the queue nor spend its attempts.
- * Final results clear the queue. A failed download, or no
- * build at the required version being available yet (Mothership not serving
- * it), is retried at most every 12 hours, up to 10 attempts. An inactive or
- * not-entitled Add-ons keeps the update queued without spending an attempt; it
- * is checked again after the same wait, or sooner once Add-ons or a license is
- * activated ({@see bb_retry_queued_addons_bundle_update_soon()}).
- *
- * @since BuddyBoss 3.7.0
- *
- * @return void
- */
-function bb_maybe_run_queued_addons_bundle_update() {
-	if (
-		! bp_get_option( 'bb_addons_bundle_update_queued', false ) ||
-		( is_multisite() && ! bp_is_root_blog() ) ||
-		wp_doing_ajax() ||
-		wp_doing_cron() ||
-		( defined( 'REST_REQUEST' ) && REST_REQUEST ) ||
-		! isset( $_SERVER['REQUEST_METHOD'] ) ||
-		'GET' !== $_SERVER['REQUEST_METHOD'] ||
-		! current_user_can( 'update_plugins' ) ||
-		false !== get_transient( 'bb_addons_bundle_update_retry_wait' )
-	) {
-		return;
-	}
-
-	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-
-	if ( ! WP_Upgrader::create_lock( 'bb_addons_bundle_update', 15 * MINUTE_IN_SECONDS ) ) {
-		return;
-	}
-
-	// Count the attempt and start the wait before running, so a fatal inside the
-	// upgrader is retried later instead of on every admin page load.
-	$attempts = (int) bp_get_option( 'bb_addons_bundle_update_attempts', 0 ) + 1;
-	bp_update_option( 'bb_addons_bundle_update_attempts', $attempts );
-	set_transient( 'bb_addons_bundle_update_retry_wait', 1, 12 * HOUR_IN_SECONDS );
-
-	$result = bb_update_addons_bundle_to_required_version();
-
-	// Nothing was tried: keep the update queued for when Add-ons is active and entitled.
-	if ( in_array( $result, array( 'inactive', 'not_entitled' ), true ) ) {
-		bp_update_option( 'bb_addons_bundle_update_attempts', $attempts - 1 );
-	} elseif ( ! in_array( $result, array( 'failed', 'no_package' ), true ) || $attempts >= 10 ) {
-		bp_delete_option( 'bb_addons_bundle_update_queued' );
-		bp_delete_option( 'bb_addons_bundle_update_attempts' );
-		delete_transient( 'bb_addons_bundle_update_retry_wait' );
-	}
-
-	WP_Upgrader::release_lock( 'bb_addons_bundle_update' );
-
-	// The old Add-ons build is already loaded in this request; reload so the rest
-	// of the page runs against the new files only.
-	if ( 'updated' === $result && ! headers_sent() && isset( $_SERVER['REQUEST_URI'] ) ) {
-		wp_safe_redirect( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) );
-		exit;
-	}
-}
-add_action( 'admin_init', 'bb_maybe_run_queued_addons_bundle_update', 100 );
-
-/**
- * Let a queued BuddyBoss Add-ons update run on the next admin page load.
- *
- * Ends the retry wait once Add-ons is activated, or a license is activated, so an
- * update kept queued while Add-ons was inactive or not entitled does not wait up
- * to 12 hours. Does nothing when no update is queued.
- *
- * @since BuddyBoss 3.7.0
- *
- * @param string $plugin Optional. Activated plugin basename; empty for a license activation.
- *
- * @return void
- */
-function bb_retry_queued_addons_bundle_update_soon( $plugin = '' ) {
-	if ( '' !== $plugin && 'buddyboss-addons/buddyboss-addons.php' !== $plugin ) {
-		return;
-	}
-
-	if ( bp_get_option( 'bb_addons_bundle_update_queued', false ) ) {
-		delete_transient( 'bb_addons_bundle_update_retry_wait' );
-	}
-}
-add_action( 'activated_plugin', 'bb_retry_queued_addons_bundle_update_soon' );
