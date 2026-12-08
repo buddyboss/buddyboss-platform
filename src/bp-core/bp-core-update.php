@@ -164,8 +164,19 @@ function bp_version_bump() {
  * Set up the BuddyPress updater.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] A DB version change is no longer run inside the request of a user who
+ *                              can't manage the site (for example a member's `admin-ajax.php` call).
+ *                              That request starts a separate background request that runs it, and
+ *                              returns without waiting. The DB version is not bumped there, so the
+ *                              update still runs if that request is blocked, on the next request of a
+ *                              user who can manage the site.
  */
 function bp_setup_updater() {
+
+	if ( bb_is_db_update_pending() && ! bb_can_run_db_update_in_request() ) {
+		bb_dispatch_db_update_request();
+		return;
+	}
 
 	// Are we running an outdated version of BuddyPress?
 	if ( ! bp_is_update() ) {
@@ -173,6 +184,142 @@ function bp_setup_updater() {
 	}
 
 	bp_version_updater();
+}
+
+/**
+ * Whether the DB version stored for the site differs from the DB version of the code.
+ *
+ * Unlike `bp_is_update()`, this does not bump the stored version.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_is_db_update_pending() {
+	return (int) bp_get_option( '_bp_db_version' ) !== (int) bp_get_db_version();
+}
+
+/**
+ * Whether the current request may run a pending DB update.
+ *
+ * True for a user who can manage the site, for WP-CLI, and for the background request started by
+ * `bb_dispatch_db_update_request()`. A DB update can take a long time on a large site, so it is not
+ * run inside the request of any other user.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_can_run_db_update_in_request() {
+	$can_run = (
+		( defined( 'WP_CLI' ) && WP_CLI ) ||
+		current_user_can( 'manage_options' ) ||
+		bb_is_db_update_request()
+	);
+
+	/**
+	 * Filters whether the current request may run a pending DB update.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $can_run Whether the current request may run a pending DB update.
+	 */
+	return (bool) apply_filters( 'bb_can_run_db_update_in_request', $can_run );
+}
+
+/**
+ * Whether the current request is the background request started to run a pending DB update.
+ *
+ * The request carries a one-time key stored by `bb_dispatch_db_update_request()`. The key is removed
+ * when it is matched, so it can be used once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_is_db_update_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The one-time key below is the check.
+	if (
+		! wp_doing_ajax() ||
+		empty( $_POST['action'] ) ||
+		'bb_run_db_update' !== $_POST['action'] ||
+		empty( $_POST['key'] ) ||
+		! is_string( $_POST['key'] )
+	) {
+		return false;
+	}
+
+	$key = sanitize_text_field( wp_unslash( $_POST['key'] ) );
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( ! is_array( $stored ) || empty( $stored['key'] ) || ! is_string( $stored['key'] ) || ! hash_equals( $stored['key'], $key ) ) {
+		return false;
+	}
+
+	bp_delete_option( 'bb_db_update_request' );
+
+	return true;
+}
+
+/**
+ * Starts a background request that runs a pending DB update.
+ *
+ * Sends a non-blocking request to `admin-ajax.php` with a one-time key, so the current request does
+ * not wait for the update. At most one request is started per minute. If the request does not arrive
+ * (some hosts block requests to the site itself), the update runs on the next request of a user who
+ * can manage the site.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool Whether a request was started.
+ */
+function bb_dispatch_db_update_request() {
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( is_array( $stored ) && ! empty( $stored['time'] ) && ( time() - (int) $stored['time'] ) < MINUTE_IN_SECONDS ) {
+		return false;
+	}
+
+	$key = wp_generate_password( 32, false );
+
+	bp_update_option(
+		'bb_db_update_request',
+		array(
+			'key'  => $key,
+			'time' => time(),
+		)
+	);
+
+	wp_remote_post(
+		admin_url( 'admin-ajax.php' ),
+		array(
+			'timeout'   => 0.01,
+			'blocking'  => false,
+			/** This filter is documented in wp-includes/class-wp-http-streams.php */
+			'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+			'body'      => array(
+				'action' => 'bb_run_db_update',
+				'key'    => $key,
+			),
+		)
+	);
+
+	return true;
+}
+
+/**
+ * Ends the background request that ran a pending DB update.
+ *
+ * The update itself runs earlier in the request, on `admin_init`.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_db_update_request_handler() {
+	wp_die( '', '', array( 'response' => 200 ) );
 }
 
 /**
