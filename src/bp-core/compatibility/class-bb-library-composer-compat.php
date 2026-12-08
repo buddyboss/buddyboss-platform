@@ -104,6 +104,10 @@ class Composer {
 			/**
 			 * Zip writer.
 			 *
+			 * Stops the request with an error when no zip can be written (no ZipArchive
+			 * extension, or the file cannot be opened), instead of letting the caller
+			 * send an empty file.
+			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
 			 * @param string $file_name Unused; the zip is written to the options' stream.
@@ -126,6 +130,28 @@ class Composer {
 					if ( true !== $zip->open( $path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) ) {
 						$zip = null;
 					}
+				}
+
+				// Without a zip writer the caller would send the empty file it opened as the
+				// download. Stop with an error instead, and remove the temporary download folder.
+				if ( null === $zip ) {
+					$temp_dir = '' !== $path ? dirname( $path ) : '';
+
+					if (
+						'' !== $temp_dir &&
+						false !== strpos( wp_basename( $temp_dir ), '-download-folder-' ) &&
+						function_exists( 'bp_document_remove_temp_directory' )
+					) {
+						bp_document_remove_temp_directory( $temp_dir );
+					} elseif ( '' !== $path && file_exists( $path ) && 0 === filesize( $path ) ) {
+						wp_delete_file( $path );
+					}
+
+					wp_die(
+						esc_html__( 'The folder could not be downloaded because the PHP Zip extension is not available on this server. Update BuddyBoss Add-ons, or ask your web host to enable the PHP Zip extension.', 'buddyboss' ),
+						esc_html__( 'Download failed', 'buddyboss' ),
+						array( 'response' => 500 )
+					);
 				}
 
 				return new class( $zip ) {
