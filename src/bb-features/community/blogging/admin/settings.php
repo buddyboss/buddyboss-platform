@@ -213,7 +213,15 @@ function bb_blogging_register_admin_settings() {
 			'x'        => 0,
 			'whatsapp' => 0,
 			'email'    => 0,
+			'copy'     => 0,
 		);
+
+	// The settings screen shows a missing toggle as on, so store the default for links added after activation.
+	foreach ( $bb_blog_social_defaults as $bb_blog_platform => $bb_blog_platform_default ) {
+		if ( '__bb_blog_missing__' === bp_get_option( 'bb_blog_social_link_' . $bb_blog_platform, '__bb_blog_missing__' ) ) {
+			bp_update_option( 'bb_blog_social_link_' . $bb_blog_platform, $bb_blog_platform_default );
+		}
+	}
 
 	$bb_blog_social_labels = array(
 		'facebook' => __( 'Facebook', 'buddyboss' ),
@@ -221,6 +229,7 @@ function bb_blogging_register_admin_settings() {
 		'x'        => __( 'X', 'buddyboss' ),
 		'whatsapp' => __( 'Whatsapp', 'buddyboss' ),
 		'email'    => __( 'Email', 'buddyboss' ),
+		'copy'     => __( 'Copy Link', 'buddyboss' ),
 	);
 
 	$bb_blog_social_options = array();

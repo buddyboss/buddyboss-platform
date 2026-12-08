@@ -88,6 +88,7 @@ function bb_blog_social_link_platforms() {
 		'x'        => 0,
 		'whatsapp' => 0,
 		'email'    => 0,
+		'copy'     => 0,
 	);
 }
 

@@ -69,6 +69,7 @@ function bb_blog_seed_default_options( $feature_id ) {
 			'x'        => 0,
 			'whatsapp' => 0,
 			'email'    => 0,
+			'copy'     => 0,
 		);
 
 	$defaults = array();
