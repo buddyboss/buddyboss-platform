@@ -12930,7 +12930,9 @@ function bb_notification_verify_read_token( $scope ) {
 		return false;
 	}
 
-	$user_id = bb_notification_read_token_user_id();
+	// Always the logged-in member, never the recipient of a notification that is being rendered:
+	// that value is only for signing links, and must not decide who a request is checked for.
+	$user_id = (int) bp_loggedin_user_id();
 	if ( empty( $user_id ) || '' === (string) $scope ) {
 		return false;
 	}
@@ -13042,8 +13044,10 @@ function bb_notification_defer_view_mark( $context, $item_id = 0 ) {
 	if (
 		empty( $user_id ) ||
 		empty( $contexts[ $context ] ) ||
-		! is_callable( $contexts[ $context ]['check'] ?? null ) ||
-		! is_callable( $contexts[ $context ]['mark'] ?? null )
+		empty( $contexts[ $context ]['check'] ) ||
+		empty( $contexts[ $context ]['mark'] ) ||
+		! is_callable( $contexts[ $context ]['check'] ) ||
+		! is_callable( $contexts[ $context ]['mark'] )
 	) {
 		return false;
 	}

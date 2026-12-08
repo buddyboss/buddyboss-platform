@@ -150,6 +150,24 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 		$this->assertFalse( bb_notification_verify_read_token( 15 ), 'Logged out.' );
 	}
 
+	/**
+	 * The recipient recorded while a notification is rendered is for signing links only;
+	 * a request is always checked for the logged-in member.
+	 */
+	public function test_verify_read_token_ignores_the_recipient_being_rendered() {
+		bb_notification_render_user_id( $this->u2 );
+
+		try {
+			$this->send_token( 15, $this->u2 );
+			$this->assertFalse( bb_notification_verify_read_token( 15 ), "Another member's token while their notification is rendered." );
+
+			$this->send_token( 15, $this->u1 );
+			$this->assertTrue( bb_notification_verify_read_token( 15 ), 'The logged-in member is still checked for themselves.' );
+		} finally {
+			bb_notification_render_user_id( 0 );
+		}
+	}
+
 	public function test_cid_link_marks_read_only_with_token() {
 		$n = $this->notification( $this->u1, 'core', 'bb_new_mention', 99 );
 
