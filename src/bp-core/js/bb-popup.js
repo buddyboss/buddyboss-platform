@@ -1,4 +1,11 @@
-/* global A11yDialog */
+/*!
+ * BuddyBoss inline popup (bb-popup.js).
+ *
+ * Derived from Magnific Popup 1.1.0, http://dimsemenov.com/plugins/magnific-popup/
+ * Copyright (c) 2014-2016 Dmitry Semenov. Released under the MIT License.
+ * Full licence text: bb-popup.txt next to this file.
+ */
+
 /**
  * BuddyBoss inline popup.
  *
@@ -14,6 +21,12 @@
 		READY_CLASS = 'mfp-ready',
 		$window     = $( window ),
 		$document   = $( document ),
+		l10n        = window.bbPopupL10n || {},
+		// Keep the a11y-dialog that loaded as this script's dependency. Another plugin
+		// printing its own copy later replaces the global, and a different major version
+		// has a different event API.
+		Dialog      = window.A11yDialog,
+		titleId     = 0,
 		popup,
 		prevStatus,
 		inlinePlaceholder,
@@ -305,6 +318,8 @@
 				this.closeBtn.detach();
 			}
 
+			this.wrap.removeAttr( 'aria-labelledby aria-label' );
+
 			// Hand focus back to whatever had it before the popup opened.
 			if ( this.dialog ) {
 				if ( ! this.st.autoFocusLast ) {
@@ -331,23 +346,25 @@
 		initDialog: function () {
 			var self = this;
 
-			if ( 'function' !== typeof window.A11yDialog ) {
+			if ( 'function' !== typeof Dialog ) {
 				return;
 			}
 
-			self.dialog = new A11yDialog( self.wrap[0] );
+			self.dialog = new Dialog( self.wrap[0] );
 
 			// Closing always goes through close(), so the content is put back and callbacks run.
 			self.dialog.on(
 				'hide',
 				function ( e ) {
-					var source = e.detail;
+					var source = e && e.detail;
 
 					if ( self.hiding ) {
 						return;
 					}
 
-					e.preventDefault();
+					if ( e && 'function' === typeof e.preventDefault ) {
+						e.preventDefault();
+					}
 
 					if ( source && 'keydown' === source.type && ! self.st.enableEscapeKey ) {
 						return;
@@ -411,6 +428,32 @@
 			this.container.addClass( 'mfp-inline-holder' );
 			this.contentContainer.append( this.content );
 			this.container.prepend( this.contentContainer );
+			this.setLabel();
+		},
+
+		/**
+		 * Name the dialog after the first heading in its content, or give it a generic label.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		setLabel: function () {
+			var heading = this.content.find( 'h1, h2, h3, h4, h5, h6, [role="heading"]' ).filter(
+				function () {
+					return '' !== $( this ).text().trim();
+				}
+			).first();
+
+			this.wrap.removeAttr( 'aria-labelledby aria-label' );
+
+			if ( heading.length ) {
+				if ( ! heading.attr( 'id' ) ) {
+					titleId += 1;
+					heading.attr( 'id', 'bb-popup-title-' + titleId );
+				}
+				this.wrap.attr( 'aria-labelledby', heading.attr( 'id' ) );
+			} else if ( this.st.ariaLabel ) {
+				this.wrap.attr( 'aria-label', this.st.ariaLabel );
+			}
 		},
 
 		/**
@@ -676,6 +719,7 @@
 			tClose: 'Close (Esc)',
 			tLoading: 'Loading...',
 			tNotFound: 'Content not found',
+			ariaLabel: l10n.label || 'Popup',
 			autoFocusLast: true
 		}
 	};

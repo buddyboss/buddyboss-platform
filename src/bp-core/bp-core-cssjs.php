@@ -276,7 +276,12 @@ add_action( 'bp_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 add_action( 'bp_admin_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 
 /**
- * Scripts for the inline popup used by the register, login, moderation and add-on screens.
+ * Scripts for the inline popup used by the register, login, moderation, messages and add-on screens.
+ *
+ * All of them load in the footer: every caller binds on document ready or on a user action.
+ * "bp-nouveau-magnific-popup" is the handle Magnific Popup used before bb-popup.js. It is kept
+ * for code that lists it as a dependency and now loads bb-popup-compat.js, which maps
+ * $.fn.magnificPopup and $.magnificPopup to bb-popup.js.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -287,29 +292,75 @@ function bb_core_get_popup_scripts() {
 	$url = buddypress()->plugin_url . 'bp-core/js/';
 
 	return array(
-		'bb-a11y-dialog'  => array(
+		'bb-a11y-dialog'            => array(
 			'file'         => "{$url}vendor/a11y-dialog{$min}.js",
 			'dependencies' => array(),
 			'version'      => '8.1.5',
-			'footer'       => false,
+			'footer'       => true,
 		),
-		'bb-popup'        => array(
+		'bb-popup'                  => array(
 			'file'         => "{$url}bb-popup{$min}.js",
 			'dependencies' => array( 'jquery', 'bb-a11y-dialog' ),
-			'footer'       => false,
+			'footer'       => true,
 		),
-		'bb-popup-compat' => array(
+		'bp-nouveau-magnific-popup' => array(
 			'file'         => "{$url}bb-popup-compat{$min}.js",
 			'dependencies' => array( 'bb-popup' ),
-			'footer'       => false,
+			'footer'       => true,
 		),
 	);
 }
 
 /**
- * Whether scripts written for the previous popup library may be running on the site.
+ * Strings for bb-popup.js.
  *
- * BuddyBoss Platform Pro turns this off from the version that uses bb-popup.js.
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_core_localize_popup_script() {
+	wp_localize_script(
+		'bb-popup',
+		'bbPopupL10n',
+		array(
+			// Accessible name for a popup whose content has no heading.
+			'label' => __( 'Popup', 'buddyboss' ),
+		)
+	);
+}
+
+/**
+ * Whether the current screen can open a popup from bb-popup.js.
+ *
+ * True on the register page, wp-login.php and, with Moderation active, every page (report and
+ * block buttons can show anywhere). The messages script and the add-on scripts that use popups
+ * list bb-popup as a dependency, so they load it on their own screens.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_core_is_popup_required() {
+	$required = (
+		bp_is_register_page() ||
+		( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) ||
+		bp_is_active( 'moderation' )
+	);
+
+	/**
+	 * Filters whether bb-popup.js is loaded on the current screen.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $required Whether the screen can open a popup.
+	 */
+	return (bool) apply_filters( 'bb_core_is_popup_required', $required );
+}
+
+/**
+ * Whether scripts written for Magnific Popup may be running on the site without asking for it.
+ *
+ * BuddyBoss Platform Pro releases before bb-popup.js call $.fn.magnificPopup from screens that
+ * never enqueue the "bp-nouveau-magnific-popup" handle. Pro turns this off from the version that
+ * uses bb-popup.js.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -317,7 +368,7 @@ function bb_core_get_popup_scripts() {
  */
 function bb_core_is_legacy_popup_required() {
 	/**
-	 * Filters whether the compatibility script for the previous popup library is loaded.
+	 * Filters whether the Magnific Popup compatibility script is loaded wherever bb-popup.js is.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -327,48 +378,49 @@ function bb_core_is_legacy_popup_required() {
 }
 
 /**
- * Take over an older add-on's request for the popup library file Platform no longer ships.
+ * Point the old handle at the compatibility script when something registered it with the Magnific
+ * Popup file Platform no longer ships.
  *
- * Runs before the theme's enqueue at the same priority, so a theme that
- * bundles its own copy under this handle still loads it.
+ * Platform registers the handle on bp_enqueue_scripts. Code that ran first and registered it with
+ * the old bp-core/js/vendor/magnific-popup.js URL would otherwise load a missing file.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_core_release_legacy_popup_handle() {
-	if ( ! bb_core_is_legacy_popup_required() ) {
-		return;
-	}
-
 	$script = wp_scripts()->query( 'bp-nouveau-magnific-popup', 'registered' );
 	if ( ! $script || false === strpos( (string) $script->src, 'bp-core/js/vendor/magnific-popup.js' ) ) {
 		return;
 	}
 
-	wp_dequeue_script( 'bp-nouveau-magnific-popup' );
+	$scripts = bb_core_get_popup_scripts();
+
+	// The queue keeps the handle, so a script that was enqueued stays enqueued.
 	wp_deregister_script( 'bp-nouveau-magnific-popup' );
-	wp_enqueue_script( 'bb-popup' );
+	foreach ( $scripts as $handle => $data ) {
+		if ( 'bp-nouveau-magnific-popup' === $handle || ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script( $handle, $data['file'], $data['dependencies'], isset( $data['version'] ) ? $data['version'] : bp_get_version(), $data['footer'] );
+		}
+	}
 }
 add_action( 'wp_enqueue_scripts', 'bb_core_release_legacy_popup_handle', 20 );
 
 /**
- * Load the compatibility script when nothing else on the page provides the previous popup library.
+ * Load the Magnific Popup compatibility script next to bb-popup.js for older BuddyBoss Platform Pro releases.
  *
- * Runs once the queue is final: ReadyLaunch drops theme scripts at the end of wp_enqueue_scripts.
+ * Runs just before the footer scripts print, so it also sees scripts enqueued while the page
+ * was rendered. ReadyLaunch keeps it: the file is in Platform.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_core_enqueue_legacy_popup() {
-	if (
-		! bb_core_is_legacy_popup_required() ||
-		! wp_script_is( 'bb-popup' ) ||
-		wp_script_is( 'bp-nouveau-magnific-popup' )
-	) {
+	if ( ! bb_core_is_legacy_popup_required() || ! wp_script_is( 'bb-popup' ) ) {
 		return;
 	}
 
-	wp_enqueue_script( 'bb-popup-compat' );
+	wp_enqueue_script( 'bp-nouveau-magnific-popup' );
 }
-add_action( 'wp_head', 'bb_core_enqueue_legacy_popup', 8 );
+add_action( 'wp_footer', 'bb_core_enqueue_legacy_popup', 19 );
+add_action( 'login_footer', 'bb_core_enqueue_legacy_popup', 19 );
 
 /**
  * Register styles commonly used by BuddyPress.
