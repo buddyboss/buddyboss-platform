@@ -587,6 +587,7 @@ function groups_record_activity( $args = '' ) {
  * Used as a filter callback to 'bp_activity_can_comment'.
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Skips the membership check for a public group while only the display of existing comments is checked.
  *
  * @param  bool                      $retval   True if item can receive comments.
  * @param  null|BP_Activity_Activity $activity Null by default. Pass an activity object to check against that instead.

@@ -11,9 +11,13 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 	private $member;
 	private $outsider;
 	private $moderator;
+	private $readylaunch_stack;
 
 	public function set_up() {
 		parent::set_up();
+
+		// Remember which template stack is in place, so tear_down() can put it back.
+		$this->readylaunch_stack = false !== has_filter( 'bp_get_template_stack', array( bb_load_readylaunch(), 'add_template_stack' ) );
 
 		$this->organizer = self::factory()->user->create();
 		$this->member    = self::factory()->user->create();
@@ -27,7 +31,21 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 		global $activities_template;
 		$activities_template = null;
 
+		$this->use_template_stack( $this->readylaunch_stack );
+
 		parent::tear_down();
+	}
+
+	/**
+	 * Activity entry templates under test: the BP Nouveau copy and the ReadyLaunch copy.
+	 *
+	 * @return array
+	 */
+	public function data_entry_templates() {
+		return array(
+			'nouveau'     => array( false, 'buddypress/activity/entry.php' ),
+			'readylaunch' => array( true, 'readylaunch/activity/entry.php' ),
+		);
 	}
 
 	/**
@@ -122,6 +140,23 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Point the template stack at the ReadyLaunch templates, or at the default BP Nouveau ones.
+	 *
+	 * ReadyLaunch replaces the default stack when it loads, and a fresh install has it enabled.
+	 */
+	private function use_template_stack( $readylaunch ) {
+		$readylaunch_stack = array( bb_load_readylaunch(), 'add_template_stack' );
+
+		if ( $readylaunch ) {
+			remove_filter( 'bp_get_template_stack', 'bp_add_template_stack_locations' );
+			add_filter( 'bp_get_template_stack', $readylaunch_stack, PHP_INT_MAX );
+		} else {
+			remove_filter( 'bp_get_template_stack', $readylaunch_stack, PHP_INT_MAX );
+			add_filter( 'bp_get_template_stack', 'bp_add_template_stack_locations' );
+		}
+	}
+
+	/**
 	 * Render the activity entry template for a viewer.
 	 *
 	 * @return string Entry HTML.
@@ -149,19 +184,19 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 		return $can_comment;
 	}
 
-	public function test_non_member_can_view_but_not_post_comments_on_a_public_group_post() {
+	public function test_non_member_gets_the_view_permission_but_not_the_comment_permission_on_a_public_group_post() {
 		$g = $this->create_group();
 		$a = $this->create_group_post( $g );
 		$this->create_comment( $a );
 
 		$this->assertTrue( $this->start_loop( $a, $this->outsider ) );
 
-		$this->assertFalse( bp_activity_can_comment(), 'Posting a comment stays members-only.' );
+		$this->assertFalse( bp_activity_can_comment(), 'The comment permission, which gates the form and the buttons, stays members-only.' );
 		$this->assertTrue( bb_activity_can_view_comments(), 'Existing comments are shown to a non-member.' );
 
-		// The view check must not leak into the next check for posting.
+		// The view check must not leak into the next check of the comment permission.
 		$this->assertFalse( bb_activity_is_comments_view_check() );
-		$this->assertFalse( bp_activity_can_comment(), 'Posting is still refused after a view check.' );
+		$this->assertFalse( bp_activity_can_comment(), 'The comment permission is still refused after a view check.' );
 	}
 
 	public function test_member_moderator_and_visitor_are_unchanged_on_a_public_group_post() {
@@ -186,12 +221,12 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 
 			// Put the post in the loop directly: this checks the rule itself, whatever query runs before the template.
 			$this->force_loop( $a, $this->outsider );
-			$this->assertFalse( bp_activity_can_comment(), "$status: a non-member cannot comment." );
+			$this->assertFalse( bp_activity_can_comment(), "$status: a non-member has no comment permission." );
 			$this->assertFalse( bb_activity_can_view_comments(), "$status: comments stay hidden from a non-member." );
 			$this->assertFalse( bb_activity_can_view_comment_replies( new BP_Activity_Activity( $c ) ), "$status: replies stay hidden from a non-member." );
 
 			$this->force_loop( $a, $this->member );
-			$this->assertTrue( bp_activity_can_comment(), "$status: a member can still comment." );
+			$this->assertTrue( bp_activity_can_comment(), "$status: a member keeps the comment permission." );
 			$this->assertTrue( bb_activity_can_view_comments(), "$status: a member can still view comments." );
 		}
 	}
@@ -206,11 +241,11 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 
 		$this->assertTrue( $this->start_loop( $a, $this->member ) );
 
-		$this->assertFalse( bp_activity_can_comment(), 'A banned member cannot comment.' );
+		$this->assertFalse( bp_activity_can_comment(), 'A banned member has no comment permission.' );
 		$this->assertTrue( bb_activity_can_view_comments(), 'A banned member still sees what a visitor sees.' );
 	}
 
-	public function test_non_member_can_view_replies_but_not_reply() {
+	public function test_non_member_gets_the_view_permission_but_not_the_reply_permission_on_a_public_group_comment() {
 		$g = $this->create_group();
 		$a = $this->create_group_post( $g );
 		$c = $this->create_comment( $a );
@@ -219,7 +254,7 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 		$this->assertTrue( $this->start_loop( $a, $this->outsider ) );
 		$comment = new BP_Activity_Activity( $c );
 
-		$this->assertFalse( bp_activity_can_comment_reply( $comment ), 'Replying stays members-only.' );
+		$this->assertFalse( bp_activity_can_comment_reply( $comment ), 'The reply permission stays members-only.' );
 		$this->assertTrue( bb_activity_can_view_comment_replies( $comment ), 'Existing replies are shown to a non-member.' );
 	}
 
@@ -266,16 +301,28 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 
 		$this->assertSame( 'PROD-10276 view check', $message, 'The callback threw during the view check.' );
 		$this->assertFalse( bb_activity_is_comments_view_check(), 'The state is reset after an exception.' );
-		$this->assertFalse( bp_activity_can_comment(), 'Posting is still refused afterwards.' );
+		$this->assertFalse( bp_activity_can_comment(), 'The comment permission is still refused afterwards.' );
 	}
 
-	public function test_entry_shows_comments_without_a_form_to_a_non_member() {
+	/**
+	 * @dataProvider data_entry_templates
+	 */
+	public function test_entry_shows_comments_without_a_form_to_a_non_member( $readylaunch, $template ) {
+		if ( $readylaunch && ! bb_is_readylaunch_enabled() ) {
+			$this->markTestSkipped( 'ReadyLaunch is not enabled in this install.' );
+		}
+
 		$g = $this->create_group();
 		$a = $this->create_group_post( $g );
-		$this->create_comment( $a );
+		$c = $this->create_comment( $a );
+		$this->create_comment( $a, $c );
+
+		$this->use_template_stack( $readylaunch );
+		$this->assertStringEndsWith( 'bp-templates/bp-nouveau/' . $template, bp_locate_template( 'activity/entry.php', false ), 'The stack resolves to the entry template under test.' );
 
 		$outsider = $this->render_entry( $a, $this->outsider );
 		$this->assertStringContainsString( 'PROD10276-COMMENT', $outsider, 'A non-member sees the comment.' );
+		$this->assertStringContainsString( '2 Comments', $outsider, 'A non-member sees the comment count.' );
 		$this->assertStringContainsString( 'has-comments', $outsider );
 		$this->assertStringNotContainsString( 'ac-form', $outsider, 'A non-member gets no comment form.' );
 		$this->assertStringNotContainsString( 'acomment-reply', $outsider, 'A non-member gets no Comment or Reply button.' );
