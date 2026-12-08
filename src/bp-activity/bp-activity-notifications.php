@@ -391,7 +391,8 @@ add_action( 'bp_activity_clear_new_mentions', 'bp_activity_remove_screen_notific
  *
  * @since BuddyPress 2.0.0
  * @since BuddyPress 3.2.0 Marks replies to parent update and replies to an activity comment as read.
- * @since BuddyBoss [BBVERSION] Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token.
+ * @since BuddyBoss [BBVERSION] Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token,
+ *                              and marks the mention and following notifications from the page once it is shown.
  *
  * @param BP_Activity_Activity $activity Activity object.
  */
@@ -400,10 +401,8 @@ function bp_activity_remove_screen_notifications_single_activity_permalink( $act
 		return;
 	}
 
-	// Mark as read any notifications for the current user related to this activity item.
-	bp_notifications_mark_notifications_by_item_id( bp_loggedin_user_id(), $activity->id, buddypress()->activity->id, 'new_at_mention' );
-	bp_notifications_mark_notifications_by_item_id( bp_loggedin_user_id(), $activity->id, buddypress()->activity->id, 'bb_new_mention' );
-	bp_notifications_mark_notifications_by_item_id( bp_loggedin_user_id(), $activity->id, buddypress()->activity->id, 'bb_activity_following_post' );
+	// Mark as read any notifications for the current user related to this activity item, once the page is shown.
+	bb_notification_defer_view_mark( 'activity_single', (int) $activity->id );
 
 	$comment_id = 0;
 	// For replies to a parent update.
@@ -429,6 +428,84 @@ function bp_activity_remove_screen_notifications_single_activity_permalink( $act
 	}
 }
 add_action( 'bp_activity_screen_single_activity_permalink', 'bp_activity_remove_screen_notifications_single_activity_permalink' );
+
+/**
+ * Notification actions marked read when a member views a single activity.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array Component actions.
+ */
+function bb_activity_view_mark_actions() {
+	return array( 'new_at_mention', 'bb_new_mention', 'bb_activity_following_post' );
+}
+
+/**
+ * Register the activity screens that mark the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bb_activity_register_view_mark_contexts( $contexts ) {
+	$contexts['activity_single'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return ! empty( $item_id ) && bb_notification_user_has_unread( $user_id, buddypress()->activity->id, bb_activity_view_mark_actions(), $item_id );
+		},
+		'mark'  => 'bb_activity_mark_viewed_single',
+	);
+
+	$contexts['activity_mentions'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return (bool) bp_get_user_meta( $user_id, 'bp_new_mention_count', true ) || bb_notification_user_has_unread( $user_id, buddypress()->activity->id, 'new_at_mention' );
+		},
+		'mark'  => 'bb_activity_mark_viewed_mentions',
+	);
+
+	return $contexts;
+}
+add_filter( 'bb_notification_view_mark_contexts', 'bb_activity_register_view_mark_contexts' );
+
+/**
+ * Mark the member's mention and following notifications for an activity read (it was shown).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $activity_id Activity ID.
+ * @param int $user_id     Member viewing the activity.
+ */
+function bb_activity_mark_viewed_single( $activity_id, $user_id ) {
+	if ( empty( $activity_id ) || empty( $user_id ) || ! bp_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	$activity = new BP_Activity_Activity( (int) $activity_id );
+	if ( empty( $activity->id ) || ! bp_activity_user_can_read( $activity, $user_id ) ) {
+		return;
+	}
+
+	foreach ( bb_activity_view_mark_actions() as $action ) {
+		bp_notifications_mark_notifications_by_item_id( $user_id, $activity->id, buddypress()->activity->id, $action );
+	}
+}
+
+/**
+ * Reset the member's new mentions and mark their mention notifications read (their Mentions screen was shown).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing their mentions.
+ */
+function bb_activity_mark_viewed_mentions( $item_id, $user_id ) {
+	if ( empty( $user_id ) || (int) $user_id !== (int) bp_loggedin_user_id() ) {
+		return;
+	}
+
+	bp_activity_clear_new_mentions( $user_id );
+}
 
 /**
  * Mark non-mention notifications as read when user visits our read permalink.

@@ -1441,3 +1441,6 @@ function bb_core_schedule_delete_directory_symlinks() {
 
 add_action( 'bp_init', 'bb_core_schedule_delete_directory_symlinks' );
 add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symlinks' );
+
+// Mark the notifications of the screen being viewed read, once the page is shown.
+add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );

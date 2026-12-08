@@ -178,17 +178,29 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 		$this->assertSame( 0, $this->is_new( $n ) );
 	}
 
-	public function test_activity_permalink_rid_needs_token_but_viewing_still_marks_mentions_read() {
+	public function test_activity_permalink_rid_needs_token_and_viewing_queues_the_mention_mark() {
 		$a        = self::factory()->activity->create( array( 'user_id' => $this->u2 ) );
 		$activity = new BP_Activity_Activity( $a );
 		$reply    = $this->notification( $this->u1, 'activity', 'update_reply', $a );
 		$mention  = $this->notification( $this->u1, 'activity', 'bb_new_mention', $a );
 
+		bb_notification_view_mark_queue( null, true );
 		$_GET['rid'] = $reply;
 		bp_activity_remove_screen_notifications_single_activity_permalink( $activity );
 
 		$this->assertSame( 1, $this->is_new( $reply ), 'No token: the ?rid notification stays unread.' );
-		$this->assertSame( 0, $this->is_new( $mention ), 'Viewing the activity still marks its mention read.' );
+		$this->assertSame( 1, $this->is_new( $mention ), 'Building the page writes nothing.' );
+		$this->assertSame(
+			array(
+				array(
+					'context' => 'activity_single',
+					'item_id' => $a,
+				),
+			),
+			bb_notification_view_mark_queue(),
+			'The page marks the mention read once it is shown.'
+		);
+		bb_notification_view_mark_queue( null, true );
 
 		$this->send_token( $reply );
 		bp_activity_remove_screen_notifications_single_activity_permalink( $activity );
@@ -572,5 +584,155 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 			bb_notification_render_user_id( 0 );
 			unset( $bp->bb_read_token_throw );
 		}
+	}
+
+	/*
+	 * Fixed-name tokens (`?n=`, `?new`) carry their issue day and stop verifying after the lifetime.
+	 */
+
+	/**
+	 * Build a fixed-name token issued a number of days ago.
+	 *
+	 * @param string $scope    Fixed name.
+	 * @param int    $days_ago Days before today.
+	 * @param int    $user_id  Recipient.
+	 *
+	 * @return string
+	 */
+	protected function fixed_token_issued( $scope, $days_ago, $user_id ) {
+		$day = (int) floor( time() / DAY_IN_SECONDS ) - $days_ago;
+
+		return $day . '-' . bb_notification_read_token_hash( $scope, $user_id, $day );
+	}
+
+	public function test_fixed_name_token_carries_the_issue_day_and_item_token_does_not() {
+		$today = (int) floor( time() / DAY_IN_SECONDS );
+
+		$this->assertSame( $today . '-' . bb_notification_read_token_hash( 'groups_n', $this->u1, $today ), bb_notification_read_token( 'groups_n', $this->u1 ) );
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', bb_notification_read_token( 15, $this->u1 ), 'A notification ID token has no day.' );
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', bb_notification_read_token( '15', $this->u1 ), 'A numeric string is a notification ID.' );
+	}
+
+	public function test_fixed_name_token_expires_after_the_lifetime() {
+		$key = bb_notification_read_token_key();
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'groups_n', 29, $this->u1 );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ), '29 days old: still works.' );
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'groups_n', 30, $this->u1 );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ), '30 days old: still works.' );
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'groups_n', 31, $this->u1 );
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ), '31 days old: expired.' );
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'friends_new', 400, $this->u1 );
+		$this->assertFalse( bb_notification_verify_read_token( 'friends_new' ), 'Old connection link: expired.' );
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'groups_n', -2, $this->u1 );
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ), 'Issued in the future: refused.' );
+
+		$_GET[ $key ] = $this->fixed_token_issued( 'groups_n', -1, $this->u1 );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ), 'One day of clock skew is allowed.' );
+	}
+
+	public function test_fixed_name_token_day_cannot_be_changed() {
+		$token = $this->fixed_token_issued( 'groups_n', 40, $this->u1 );
+		$hash  = substr( $token, strpos( $token, '-' ) + 1 );
+
+		$_GET[ bb_notification_read_token_key() ] = (int) floor( time() / DAY_IN_SECONDS ) . '-' . $hash;
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ), 'An expired hash with a new day does not verify.' );
+
+		$_GET[ bb_notification_read_token_key() ] = $hash;
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ), 'A fixed-name token without its day does not verify.' );
+
+		$_GET[ bb_notification_read_token_key() ] = $this->fixed_token_issued( 'groups_n', 1, $this->u2 );
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ), "Another member's token." );
+	}
+
+	public function test_fixed_name_token_lifetime_is_filterable() {
+		$filter = static function () {
+			return 2 * DAY_IN_SECONDS;
+		};
+		add_filter( 'bb_notification_read_token_lifetime', $filter );
+
+		$_GET[ bb_notification_read_token_key() ] = $this->fixed_token_issued( 'groups_n', 2, $this->u1 );
+		$this->assertTrue( bb_notification_verify_read_token( 'groups_n' ) );
+
+		$_GET[ bb_notification_read_token_key() ] = $this->fixed_token_issued( 'groups_n', 3, $this->u1 );
+		$this->assertFalse( bb_notification_verify_read_token( 'groups_n' ) );
+
+		remove_filter( 'bb_notification_read_token_lifetime', $filter );
+	}
+
+	public function test_expired_groups_n_link_opens_but_marks_nothing() {
+		$n = $this->notification( $this->u1, buddypress()->groups->id, 'membership_request_accepted', 7 );
+
+		$_GET['n']                                = '1';
+		$_GET[ bb_notification_read_token_key() ] = $this->fixed_token_issued( 'groups_n', 45, $this->u1 );
+		bp_groups_screen_my_groups_mark_notifications();
+		$this->assertSame( 1, $this->is_new( $n ), 'Expired token: unchanged.' );
+
+		$_GET[ bb_notification_read_token_key() ] = $this->fixed_token_issued( 'groups_n', 3, $this->u1 );
+		bp_groups_screen_my_groups_mark_notifications();
+		$this->assertSame( 0, $this->is_new( $n ), 'Token in its lifetime: read.' );
+	}
+
+	/*
+	 * Group request accepted / rejected / promoted links open the group itself (`<group>/?n=1`).
+	 */
+
+	/**
+	 * Put the request on a single group screen without routing.
+	 *
+	 * @param int $group_id Group ID.
+	 */
+	protected function on_single_group( $group_id ) {
+		$bp                        = buddypress();
+		$bp->current_component     = $bp->groups->slug;
+		$bp->groups->current_group = groups_get_group( $group_id );
+		$bp->is_single_item        = true;
+	}
+
+	public function test_group_n_link_marks_the_request_and_promotion_notifications_for_that_group() {
+		$g     = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$other = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+
+		$accepted        = $this->notification( $this->u1, 'groups', 'bb_groups_request_accepted', $g );
+		$rejected        = $this->notification( $this->u1, 'groups', 'bb_groups_request_rejected', $g );
+		$legacy_accepted = $this->notification( $this->u1, 'groups', 'membership_request_accepted', $g );
+		$legacy_promoted = $this->notification( $this->u1, 'groups', 'member_promoted_to_mod', $g );
+		$other_accepted  = $this->notification( $this->u1, 'groups', 'bb_groups_request_accepted', $other );
+		$u2_accepted     = $this->notification( $this->u2, 'groups', 'bb_groups_request_accepted', $g );
+
+		$this->on_single_group( $g );
+
+		$_GET['n'] = '1';
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( 1, $this->is_new( $accepted ), 'No token: unchanged.' );
+
+		$this->send_token( 'groups_n' );
+		bb_groups_group_details_update_mark_notifications();
+
+		$this->assertSame( 0, $this->is_new( $accepted ) );
+		$this->assertSame( 0, $this->is_new( $rejected ) );
+		$this->assertSame( 0, $this->is_new( $legacy_accepted ) );
+		$this->assertSame( 0, $this->is_new( $legacy_promoted ) );
+		$this->assertSame( 1, $this->is_new( $other_accepted ), 'Another group: unchanged.' );
+		$this->assertSame( 1, $this->is_new( $u2_accepted ), "Another member's notification: unchanged." );
+	}
+
+	public function test_group_request_accepted_link_opens_the_group_with_its_token() {
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$n = $this->notification( $this->u1, 'groups', 'bb_groups_request_accepted', $g );
+
+		$link = bb_notification_get_renderable_notifications( bp_notifications_get_notification( $n ), 'object' );
+
+		$this->assertStringStartsWith( bp_get_group_permalink( groups_get_group( $g ) ), $link->href );
+		wp_parse_str( (string) wp_parse_url( $link->href, PHP_URL_QUERY ), $_GET );
+		$this->assertArrayHasKey( 'n', $_GET );
+
+		$this->on_single_group( $g );
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( 0, $this->is_new( $n ), 'Opening the link marks it read.' );
 	}
 }

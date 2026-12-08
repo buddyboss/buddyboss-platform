@@ -178,12 +178,50 @@ add_action( 'friends_screen_requests', 'bp_friends_mark_friendship_request_notif
  * Delete any friendship acceptance notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bp_friends_mark_friendship_accepted_notifications_by_type() {
-	bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_accepted' );
-	bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_request_accepted' );
+	bb_notification_defer_view_mark( 'friends_accepted' );
 }
 add_action( 'friends_screen_my_friends', 'bp_friends_mark_friendship_accepted_notifications_by_type' );
+
+/**
+ * Register the connections screen that marks the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bb_friends_register_view_mark_contexts( $contexts ) {
+	$contexts['friends_accepted'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return bb_notification_user_has_unread( $user_id, buddypress()->friends->id, array( 'friendship_accepted', 'bb_connections_request_accepted' ) );
+		},
+		'mark'  => 'bb_friends_mark_viewed_accepted',
+	);
+
+	return $contexts;
+}
+add_filter( 'bb_notification_view_mark_contexts', 'bb_friends_register_view_mark_contexts' );
+
+/**
+ * Mark the member's accepted connection notifications read (the connections screen was shown).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing the screen.
+ */
+function bb_friends_mark_viewed_accepted( $item_id, $user_id ) {
+	if ( empty( $user_id ) || ! bp_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	bp_notifications_mark_notifications_by_type( $user_id, buddypress()->friends->id, 'friendship_accepted' );
+	bp_notifications_mark_notifications_by_type( $user_id, buddypress()->friends->id, 'bb_connections_request_accepted' );
+}
 
 /**
  * Notify one use that another user has requested their virtual friendship.

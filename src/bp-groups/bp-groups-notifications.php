@@ -1260,11 +1260,11 @@ add_action( 'groups_screen_group_request_membership', 'bp_groups_screen_my_group
  * Mark group invitation notifications read when a member views their invitations.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bp_groups_screen_invites_mark_notifications() {
 	if ( bp_is_active( 'notifications' ) ) {
-		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->groups->id, 'group_invite' );
-		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->groups->id, 'bb_groups_new_invite' );
+		bb_notification_defer_view_mark( 'groups_invites' );
 	}
 }
 add_action( 'groups_screen_group_invites', 'bp_groups_screen_invites_mark_notifications', 10 );
@@ -1273,15 +1273,104 @@ add_action( 'groups_screen_group_invites', 'bp_groups_screen_invites_mark_notifi
  * Mark group join requests read when an admin or moderator visits the group administration area.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
+ *
+ * @param int $group_id Group ID.
  */
 function bp_groups_screen_group_admin_requests_mark_notifications( $group_id ) {
 	if ( bp_is_active( 'notifications' ) && ! empty( $group_id ) ) {
-		// Mark as read group join requests notification.
-		bp_notifications_mark_notifications_by_item_id( bp_loggedin_user_id(), $group_id, buddypress()->groups->id, 'new_membership_request' );
-		bp_notifications_mark_notifications_by_item_id( bp_loggedin_user_id(), $group_id, buddypress()->groups->id, 'bb_groups_new_request' );
+		bb_notification_defer_view_mark( 'groups_requests', (int) $group_id );
 	}
 }
 add_action( 'groups_screen_group_admin_requests', 'bp_groups_screen_group_admin_requests_mark_notifications', 10 );
+
+/**
+ * Notification actions marked read by the group screens that mark notifications read on view.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $context 'groups_invites' or 'groups_requests'.
+ *
+ * @return array Component actions.
+ */
+function bb_groups_view_mark_actions( $context ) {
+	if ( 'groups_requests' === $context ) {
+		return array( 'new_membership_request', 'bb_groups_new_request' );
+	}
+
+	return array( 'group_invite', 'bb_groups_new_invite' );
+}
+
+/**
+ * Register the group screens that mark the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bb_groups_register_view_mark_contexts( $contexts ) {
+	$contexts['groups_invites'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return bb_notification_user_has_unread( $user_id, buddypress()->groups->id, bb_groups_view_mark_actions( 'groups_invites' ) );
+		},
+		'mark'  => 'bb_groups_mark_viewed_invites',
+	);
+
+	$contexts['groups_requests'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return ! empty( $item_id ) && bb_notification_user_has_unread( $user_id, buddypress()->groups->id, bb_groups_view_mark_actions( 'groups_requests' ), $item_id );
+		},
+		'mark'  => 'bb_groups_mark_viewed_requests',
+	);
+
+	return $contexts;
+}
+add_filter( 'bb_notification_view_mark_contexts', 'bb_groups_register_view_mark_contexts' );
+
+/**
+ * Mark the member's group invitation notifications read (the invites screen was shown).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing the screen.
+ */
+function bb_groups_mark_viewed_invites( $item_id, $user_id ) {
+	if ( empty( $user_id ) || ! bp_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	foreach ( bb_groups_view_mark_actions( 'groups_invites' ) as $action ) {
+		bp_notifications_mark_notifications_by_type( $user_id, buddypress()->groups->id, $action );
+	}
+}
+
+/**
+ * Mark the member's join request notifications for a group read (its requests screen was shown).
+ *
+ * Only for a group organizer or moderator, or a site moderator: the members who can open
+ * that screen.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id Group ID.
+ * @param int $user_id  Member viewing the screen.
+ */
+function bb_groups_mark_viewed_requests( $group_id, $user_id ) {
+	if ( empty( $user_id ) || empty( $group_id ) || ! bp_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	if ( ! groups_is_user_admin( $user_id, $group_id ) && ! groups_is_user_mod( $user_id, $group_id ) && ! bp_user_can( $user_id, 'bp_moderate' ) ) {
+		return;
+	}
+
+	foreach ( bb_groups_view_mark_actions( 'groups_requests' ) as $action ) {
+		bp_notifications_mark_notifications_by_item_id( $user_id, $group_id, buddypress()->groups->id, $action );
+	}
+}
 
 /**
  * Delete new group membership notifications when a user is being deleted.
@@ -1554,10 +1643,16 @@ function bb_groups_notification_groups_updated( $group_id = 0 ) {
 }
 
 /**
- * Mark group detail update notifications as read when a member views their group.
+ * Mark the member's notifications about a group read when a `?n=` link opens that group.
+ *
+ * The links of these notifications open the group itself (`<group>/?n=1`). The group root
+ * shows the group's default tab, so the "My Groups" screen handler
+ * (bp_groups_screen_my_groups_mark_notifications()) does not run there; this handler runs on
+ * every single group page and marks the notifications for this group only.
  *
  * @since BuddyBoss 1.9.3
- * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token.
+ * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token, and also
+ *                              marks the accepted/rejected request and promotion notifications for the group.
  */
 function bb_groups_group_details_update_mark_notifications() {
 	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
@@ -1566,9 +1661,33 @@ function bb_groups_group_details_update_mark_notifications() {
 		$group_id = bp_get_current_group_id();
 		$user_id  = bp_loggedin_user_id();
 
+		$actions = array(
+			'bb_groups_details_updated',
+			'bb_groups_promoted',
+			'bb_groups_request_accepted',
+			'bb_groups_request_rejected',
+			'membership_request_accepted',
+			'membership_request_rejected',
+			'member_promoted_to_admin',
+			'member_promoted_to_mod',
+		);
+
+		// Only the actions that have an unread notification for this group need a write.
+		$unread = BP_Notifications_Notification::get(
+			array(
+				'user_id'           => $user_id,
+				'item_id'           => $group_id,
+				'component_name'    => buddypress()->groups->id,
+				'component_action'  => $actions,
+				'is_new'            => true,
+				'update_meta_cache' => false,
+			)
+		);
+
 		// Mark notifications read.
-		bp_notifications_mark_notifications_by_item_id( $user_id, $group_id, buddypress()->groups->id, 'bb_groups_details_updated' );
-		bp_notifications_mark_notifications_by_item_id( $user_id, $group_id, buddypress()->groups->id, 'bb_groups_promoted' );
+		foreach ( array_unique( wp_list_pluck( $unread, 'component_action' ) ) as $action ) {
+			bp_notifications_mark_notifications_by_item_id( $user_id, $group_id, buddypress()->groups->id, $action );
+		}
 	}
 }
 
