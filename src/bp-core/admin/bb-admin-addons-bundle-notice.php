@@ -92,6 +92,34 @@ function bb_addons_bundle_notice_installed_version() {
 }
 
 /**
+ * Read one of the notice flags without a database query when it is not set.
+ *
+ * The flags are written by bp_update_option() as new, small options, which WordPress
+ * autoloads, so a flag that is set is in the autoloaded options already in memory. A flag
+ * missing from them is not set: get_option() would spend a query on every admin page to
+ * find that out (no persistent object cache keeps its "not set" answer between requests).
+ * When the BuddyBoss root site is not the current site (multisite with another root
+ * site) the read goes through bp_get_option().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $option Option name.
+ *
+ * @return mixed Option value, or false when it is not set.
+ */
+function bb_addons_bundle_notice_get_flag( $option ) {
+	if ( ! is_multisite() || get_current_blog_id() === (int) bp_get_root_blog_id() ) {
+		$alloptions = wp_load_alloptions();
+
+		if ( ! array_key_exists( $option, $alloptions ) ) {
+			return false;
+		}
+	}
+
+	return bp_get_option( $option, false );
+}
+
+/**
  * Resolve which action the notice offers.
  *
  * Clears a flag once its job is done (Add-ons active, or at the version asked for),
@@ -103,8 +131,8 @@ function bb_addons_bundle_notice_installed_version() {
  * @return string One of 'install', 'activate', 'update', or '' for no notice.
  */
 function bb_addons_bundle_notice_get_state() {
-	$install_flag = bp_get_option( 'bb_addons_bundle_install_notice', false );
-	$update_flag  = bp_get_option( 'bb_addons_bundle_update_queued', false );
+	$install_flag = bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_install_notice' );
+	$update_flag  = bb_addons_bundle_notice_get_flag( 'bb_addons_bundle_update_queued' );
 
 	if ( ! $install_flag && ! $update_flag ) {
 		return '';

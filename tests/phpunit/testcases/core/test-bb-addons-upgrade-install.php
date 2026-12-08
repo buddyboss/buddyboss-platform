@@ -320,6 +320,30 @@ class BB_Addons_Upgrade_Install_Test extends BP_UnitTestCase {
 	}
 
 	/**
+	 * With no flag set (a normal site) the notice check runs no database query; a flag
+	 * set by the upgrade step is still found from the autoloaded options.
+	 */
+	public function test_state_check_without_flags_runs_no_query() {
+		global $wpdb;
+
+		$this->install_fake_addons( '1.0.0' );
+		wp_load_alloptions();
+		// No "not set" answer kept from an earlier read, as on a new request without a persistent object cache.
+		wp_cache_delete( 'notoptions', 'options' );
+
+		$queries = $wpdb->num_queries;
+		$this->assertSame( '', bb_addons_bundle_notice_get_state() );
+		$this->assertSame( $queries, $wpdb->num_queries, 'no query when neither flag is set' );
+
+		bp_update_option( 'bb_addons_bundle_install_notice', 1 );
+		$this->assertArrayHasKey( 'bb_addons_bundle_install_notice', wp_load_alloptions(), 'the flag is autoloaded' );
+
+		$queries = $wpdb->num_queries;
+		$this->assertSame( 'activate', bb_addons_bundle_notice_get_state() );
+		$this->assertSame( $queries, $wpdb->num_queries, 'a set flag is read from the autoloaded options' );
+	}
+
+	/**
 	 * Network-activated Platform: the notice shows in Network Admin only, to a super admin.
 	 */
 	public function test_network_notice_placement() {
