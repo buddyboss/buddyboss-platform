@@ -16,7 +16,9 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-if ( file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) && file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) ) {
+// Skip the Composer autoloader below PHP 7.4: src/bp-loader.php shows the
+// unsupported-PHP notice and stops before anything needs it (BP_REQUIRED_PHP_VERSION).
+if ( version_compare( phpversion(), '7.4.0', '>=' ) && file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) ) {
 	require dirname( __FILE__ ) . '/vendor/autoload.php';
 }
 

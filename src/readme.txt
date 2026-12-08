@@ -2,7 +2,7 @@
 Contributors: buddyboss
 Requires at least: 6.3
 Tested up to: 7.1
-Requires PHP: 7.4.0
+Requires PHP: 7.4
 Stable tag: 3.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,7 +19,8 @@ BuddyBoss Platform helps site builders & developers add community features to th
 
 To run BuddyBoss Platform, we recommend your host supports:
 
-* PHP version 7.2 or greater.
+* PHP version 7.4 or greater.
+* WordPress version 6.3 or greater.
 * MySQL version 5.6 or greater, or, MariaDB version 10.0 or greater.
 * HTTPS support.
 
