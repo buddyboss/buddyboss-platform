@@ -175,4 +175,57 @@ class BP_Tests_Core_Deactivation extends BP_UnitTestCase {
 
 		$this->assert_deactivate_plugins_keeps_theme( true );
 	}
+
+	/**
+	 * The 1.9.2 upgrade no longer stores the legacy bp-default flag, even with bp-default active.
+	 */
+	public function test_bp_update_to_1_9_2_does_not_store_retain_bp_default() {
+		delete_site_option( '_bp_retain_bp_default' );
+		$this->seed_theme( 'bp-default', 'bp-default' );
+
+		// Positive control: the old routine's condition is met.
+		$this->assertSame( 'bp-default', get_stylesheet() );
+
+		bp_update_to_1_9_2();
+
+		$this->assertFalse( get_site_option( '_bp_retain_bp_default' ) );
+	}
+
+	/**
+	 * The legacy bp-default flag is not a default option, so activation does not add it.
+	 */
+	public function test_default_options_do_not_include_retain_bp_default() {
+		$this->assertArrayNotHasKey( '_bp_retain_bp_default', bp_get_default_options() );
+	}
+
+	/**
+	 * Activation deletes a stored legacy bp-default flag from the network and the root blog.
+	 */
+	public function test_bp_activation_deletes_retain_bp_default() {
+		update_site_option( '_bp_retain_bp_default', 1 );
+		bp_update_option( '_bp_retain_bp_default', 1 );
+
+		// Positive control: the flag is stored before activation.
+		$this->assertEquals( 1, get_site_option( '_bp_retain_bp_default' ) );
+		$this->assertEquals( 1, bp_get_option( '_bp_retain_bp_default' ) );
+
+		bp_activation();
+
+		$this->assertFalse( get_site_option( '_bp_retain_bp_default' ) );
+		$this->assertFalse( get_blog_option( bp_get_root_blog_id(), '_bp_retain_bp_default' ) );
+	}
+
+	/**
+	 * Activation and deactivation leave the theme_roots transient to WordPress.
+	 */
+	public function test_activation_and_deactivation_keep_theme_roots_transient() {
+		$roots = array( 'bb-tests-sentinel-theme' => '/themes' );
+		set_site_transient( 'theme_roots', $roots );
+
+		bp_activation();
+		$this->assertSame( $roots, get_site_transient( 'theme_roots' ), 'Activation cleared theme_roots.' );
+
+		bp_deactivation();
+		$this->assertSame( $roots, get_site_transient( 'theme_roots' ), 'Deactivation cleared theme_roots.' );
+	}
 }
