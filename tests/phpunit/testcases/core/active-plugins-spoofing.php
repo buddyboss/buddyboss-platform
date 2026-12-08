@@ -60,11 +60,25 @@ class BB_Tests_Core_Active_Plugins_Spoofing extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Whether BuddyPress is reported as active, checked the way other plugins check it.
+	 *
+	 * On multisite the spoofing adds BuddyPress to the active plugins as an array key, not a
+	 * value, so look it up with is_plugin_active(), which also checks the network-active plugins.
+	 *
+	 * @return bool
+	 */
+	protected function is_buddypress_reported_active() {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		return is_plugin_active( 'buddypress/bp-loader.php' );
+	}
+
+	/**
 	 * Plugins that check whether BuddyPress is active keep finding it.
 	 */
 	public function test_reading_the_active_plugins_still_reports_buddypress_as_active() {
 		$this->assertNotFalse( has_filter( 'option_active_plugins', 'bp_core_set_bbpress_buddypress_active' ), 'The spoofing filter should be registered.' );
-		$this->assertContains( 'buddypress/bp-loader.php', (array) get_option( 'active_plugins' ), 'BuddyPress should be reported as active.' );
+		$this->assertTrue( $this->is_buddypress_reported_active(), 'BuddyPress should be reported as active.' );
 	}
 
 	/**
@@ -91,6 +105,6 @@ class BB_Tests_Core_Active_Plugins_Spoofing extends BP_UnitTestCase {
 
 		$this->assertTrue( is_admin(), 'The test should run as an admin request.' );
 		$this->assertNotContains( 'HideMyWP', $this->autoload_requests, 'A read of the active plugins should not autoload HideMyWP.' );
-		$this->assertContains( 'buddypress/bp-loader.php', (array) get_option( 'active_plugins' ), 'BuddyPress should be reported as active in the admin.' );
+		$this->assertTrue( $this->is_buddypress_reported_active(), 'BuddyPress should be reported as active in the admin.' );
 	}
 }

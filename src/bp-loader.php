@@ -161,6 +161,10 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * @param $option
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss [BBVERSION] Skips the plugins screen and admin-ajax.php check on front-end requests,
+	 *                              looks for Hide My WP without the autoloaders and stops repeating the
+	 *                              check once it has settled for the request.
+	 * 
 	 * @return mixed
 	 */
 	function bp_core_set_bbpress_buddypress_active( $value = array() ) {
