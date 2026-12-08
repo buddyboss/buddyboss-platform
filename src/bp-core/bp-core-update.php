@@ -1459,19 +1459,12 @@ function bp_activation() {
  * Runs on BuddyPress deactivation.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] No longer switches the active theme. A plugin must not change the theme without the admin's action.
  */
 function bp_deactivation() {
 
 	// Force refresh theme roots.
 	delete_site_transient( 'theme_roots' );
-
-	// Switch to WordPress's default theme if current parent or child theme
-	// depend on bp-default. This is to prevent white screens of doom.
-	if ( in_array( 'bp-default', array( get_template(), get_stylesheet() ) ) ) {
-		switch_theme( WP_DEFAULT_THEME, WP_DEFAULT_THEME );
-		update_option( 'template_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-		update_option( 'stylesheet_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-	}
 
 	/**
 	 * Fires during the deactivation of BuddyPress.
