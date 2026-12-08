@@ -1650,9 +1650,15 @@ function bb_groups_notification_groups_updated( $group_id = 0 ) {
  * (bp_groups_screen_my_groups_mark_notifications()) does not run there; this handler runs on
  * every single group page and marks the notifications for this group only.
  *
+ * It runs on `bp_template_redirect` at priority 5: after `bp_actions` (4), where the group
+ * access checks run, and before `bp_screens` (6). A default tab can redirect from the group
+ * root without the query string (Members goes to `members/all-members/`), so a later priority
+ * never sees the `?n=` link.
+ *
  * @since BuddyBoss 1.9.3
  * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token, and also
  *                              marks the accepted/rejected request and promotion notifications for the group.
+ * @since BuddyBoss [BBVERSION] Runs before the group screens, so a default tab that redirects cannot skip it.
  */
 function bb_groups_group_details_update_mark_notifications() {
 	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
@@ -1691,7 +1697,7 @@ function bb_groups_group_details_update_mark_notifications() {
 	}
 }
 
-add_action( 'bp_template_redirect', 'bb_groups_group_details_update_mark_notifications' );
+add_action( 'bp_template_redirect', 'bb_groups_group_details_update_mark_notifications', 5 );
 
 /**
  * Create notification meta based on groups.

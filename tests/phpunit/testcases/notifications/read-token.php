@@ -753,4 +753,139 @@ class BB_Tests_Notifications_Read_Token extends BP_UnitTestCase {
 		bb_groups_group_details_update_mark_notifications();
 		$this->assertSame( 0, $this->is_new( $n ), 'Opening the link marks it read.' );
 	}
+
+	/*
+	 * The same links opened through the real request: routing, `bp_template_redirect` and
+	 * `bp_screens`. A screen redirect ends the request, as `bp_core_redirect()` does outside
+	 * the test suite.
+	 */
+
+	/**
+	 * Open a URL through the full request and stop at the first redirect, like a real request.
+	 *
+	 * @param string $url URL to open.
+	 *
+	 * @return string The redirect location, or an empty string when the page did not redirect.
+	 */
+	protected function open_until_redirect( $url ) {
+		$stop = function ( $location ) {
+			throw new RuntimeException( (string) $location ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test-only exception, never output.
+		};
+
+		// Priority 1: before the test bootstrap's wp_redirect => __return_false.
+		add_filter( 'wp_redirect', $stop, 1 );
+
+		// go_to() re-runs bp_init. In the test process that would add the moderation SQL filters a
+		// second time (a duplicate table alias in the group query), so keep the ones already loaded.
+		$moderation = has_action( 'bp_init', 'bb_moderation_load' );
+		if ( false !== $moderation ) {
+			remove_action( 'bp_init', 'bb_moderation_load', $moderation );
+		}
+
+		$location = '';
+		try {
+			$this->go_to( $url );
+		} catch ( RuntimeException $e ) {
+			$location = $e->getMessage();
+		}
+
+		if ( false !== $moderation ) {
+			add_action( 'bp_init', 'bb_moderation_load', $moderation );
+		}
+		remove_filter( 'wp_redirect', $stop, 1 );
+
+		return $location;
+	}
+
+	/**
+	 * Group tabs used as the group's default tab.
+	 *
+	 * @return array
+	 */
+	public function data_group_default_tabs() {
+		return array(
+			'members tab (redirects to all-members)' => array( 'members', true ),
+			'activity tab'                           => array( 'activity', false ),
+		);
+	}
+
+	/**
+	 * The request accepted link marks read on the group root, whatever the group's default tab.
+	 *
+	 * @dataProvider data_group_default_tabs
+	 *
+	 * @param string $default_tab   Group default tab.
+	 * @param bool   $tab_redirects Whether the tab's screen redirects.
+	 */
+	public function test_group_request_accepted_link_marks_read_through_the_request_for_every_default_tab( $default_tab, $tab_redirects ) {
+		// go_to() re-runs init, which registers the ReadyLaunch header block a second time in the test process.
+		$this->setExpectedIncorrectUsage( 'WP_Block_Type_Registry::register' );
+
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$this->add_user_to_group( $this->u1, $g );
+
+		$accepted    = $this->notification( $this->u1, 'groups', 'bb_groups_request_accepted', $g );
+		$promoted    = $this->notification( $this->u1, 'groups', 'member_promoted_to_mod', $g );
+		$u2_accepted = $this->notification( $this->u2, 'groups', 'bb_groups_request_accepted', $g );
+
+		// The test suite skips the groups component's late includes, so load the tab's screen as a real request does.
+		require_once buddypress()->groups->path . 'bp-groups/screens/single/' . $default_tab . '.php';
+
+		$default = function () use ( $default_tab ) {
+			return $default_tab;
+		};
+		add_filter( 'bp_groups_default_extension', $default );
+
+		$link = bb_notification_get_renderable_notifications( bp_notifications_get_notification( $accepted ), 'object' );
+		$this->assertStringStartsWith( bp_get_group_permalink( groups_get_group( $g ) ) . '?', $link->href, 'The link opens the group root.' );
+
+		$group_link = bp_get_group_permalink( groups_get_group( $g ) );
+
+		// Without the token the group opens and nothing is written.
+		$this->open_until_redirect( $group_link . '?n=1' );
+		$this->assertSame( 1, $this->is_new( $accepted ), 'No token: unchanged.' );
+
+		// Another member's token: nothing is written.
+		$this->open_until_redirect( add_query_arg( bb_notification_read_token_key(), bb_notification_read_token( 'groups_n', $this->u2 ), $group_link . '?n=1' ) );
+		$this->assertSame( 1, $this->is_new( $accepted ), "Another member's token: unchanged." );
+
+		// The real link.
+		$location = $this->open_until_redirect( $link->href );
+
+		remove_filter( 'bp_groups_default_extension', $default );
+
+		if ( $tab_redirects ) {
+			$this->assertStringContainsString( 'members/all-members', $location, 'The default tab redirected, as on a real site.' );
+			$this->assertStringNotContainsString( bb_notification_read_token_key(), $location, 'The tab redirect drops the query string.' );
+		} else {
+			$this->assertSame( '', $location, 'The default tab did not redirect.' );
+		}
+
+		$this->assertSame( 0, $this->is_new( $accepted ), 'Opening the link marks it read before any tab redirect.' );
+		$this->assertSame( 0, $this->is_new( $promoted ), 'Other request and promotion notifications for the group are read too.' );
+		$this->assertSame( 1, $this->is_new( $u2_accepted ), "Another member's notification: unchanged." );
+	}
+
+	public function test_group_n_link_mark_runs_before_the_group_screens() {
+		$priority = has_action( 'bp_template_redirect', 'bb_groups_group_details_update_mark_notifications' );
+
+		$this->assertNotFalse( $priority );
+		$this->assertLessThan( has_action( 'bp_template_redirect', 'bp_screens' ), $priority );
+		$this->assertGreaterThan( has_action( 'bp_template_redirect', 'bp_actions' ), $priority, 'Group access checks run first.' );
+	}
+
+	public function test_group_page_without_n_runs_no_notification_query() {
+		$g = self::factory()->group->create( array( 'creator_id' => $this->u2 ) );
+		$this->add_user_to_group( $this->u1, $g );
+		$this->notification( $this->u1, 'groups', 'bb_groups_request_accepted', $g );
+
+		$this->setExpectedIncorrectUsage( 'WP_Block_Type_Registry::register' );
+		$this->assertSame( '', $this->open_until_redirect( bp_get_group_permalink( groups_get_group( $g ) ) . 'activity/' ) );
+		$this->assertTrue( bp_is_group_single(), 'The request reached the single group.' );
+
+		global $wpdb;
+		$before = $wpdb->num_queries;
+		bb_groups_group_details_update_mark_notifications();
+		$this->assertSame( $before, $wpdb->num_queries, 'A normal group page load runs no query in the handler.' );
+	}
 }
