@@ -7,6 +7,8 @@ defined( 'ABSPATH' ) || exit;
  * Fire to add support for third party plugin
  *
  * @since BuddyBoss 1.1.9
+ * @since BuddyBoss [BBVERSION] LearnDash & bbPress Integration is no longer deactivated, and the
+ *                              ID of the period its requirements are missing is kept up to date.
  */
 function bp_helper_plugins_loaded_callback() {
 
@@ -26,8 +28,12 @@ function bp_helper_plugins_loaded_callback() {
 		 */
 		remove_action( 'admin_init', 'wdm_activation_dependency_check' );
 
+		$missing = bb_core_learndash_bbpress_missing_requirements();
+
+		bb_core_learndash_bbpress_update_missing_id( $missing );
+
 		// The integration stays active. Only the site admin activates or deactivates it.
-		if ( ! empty( bb_core_learndash_bbpress_missing_requirements() ) ) {
+		if ( ! empty( $missing ) ) {
 			bb_core_learndash_bbpress_unhook();
 
 			add_action( 'admin_notices', 'bp_core_learndash_bbpress_notices' );
@@ -666,6 +672,64 @@ function bb_core_learndash_bbpress_unhook() {
 }
 
 /**
+ * Keep an ID for the current period in which the LearnDash & bbPress Integration plugin is
+ * missing a requirement.
+ *
+ * A new ID is stored in the current site's options each time a requirement goes missing, and
+ * it is set to '' once nothing is missing. A dismissal of the notice is saved with this ID, so
+ * the notice comes back for every user when a requirement goes missing again after it was met.
+ * The option is written only when that state changes, and it is autoloaded, so reading it costs
+ * no query.
+ *
+ * Support LearnDash & bbPress Integration
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $missing Missing requirements, from bb_core_learndash_bbpress_missing_requirements().
+ *
+ * @return string ID of the current period, or '' when nothing is missing.
+ */
+function bb_core_learndash_bbpress_update_missing_id( $missing ) {
+	$missing_id = get_option( 'bb_learndash_bbpress_missing_id', false );
+
+	if ( empty( $missing ) ) {
+		if ( '' !== $missing_id ) {
+			update_option( 'bb_learndash_bbpress_missing_id', '', true );
+		}
+
+		return '';
+	}
+
+	if ( empty( $missing_id ) ) {
+		$missing_id = uniqid();
+		update_option( 'bb_learndash_bbpress_missing_id', $missing_id, true );
+	}
+
+	return $missing_id;
+}
+
+/**
+ * Get the capability needed to see and dismiss the LearnDash & bbPress Integration notice.
+ *
+ * Support LearnDash & bbPress Integration
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string 'manage_network_plugins' when the integration is network-activated, else 'activate_plugins'.
+ */
+function bb_core_learndash_bbpress_notice_capability() {
+	if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+
+	if ( is_multisite() && is_plugin_active_for_network( 'learndash-bbpress/learndash-bbpress.php' ) ) {
+		return 'manage_network_plugins';
+	}
+
+	return 'activate_plugins';
+}
+
+/**
  * Show an admin notice while the LearnDash & bbPress Integration plugin is active without
  * the Forum Discussions component or the LearnDash LMS plugin.
  *
@@ -682,15 +746,16 @@ function bp_core_learndash_bbpress_notices() {
 		return;
 	}
 
-	$plugin_file     = 'learndash-bbpress/learndash-bbpress.php';
-	$network_active  = is_multisite() && is_plugin_active_for_network( $plugin_file );
-	$plugins_cap     = $network_active ? 'manage_network_plugins' : 'activate_plugins';
-	$plugins_url     = $network_active ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
-	$missing_state   = implode( ',', $missing );
-	$dismissed_state = get_user_meta( get_current_user_id(), 'bb_learndash_bbpress_notice_dismissed', true );
+	$plugins_cap   = bb_core_learndash_bbpress_notice_capability();
+	$plugins_url   = 'manage_network_plugins' === $plugins_cap ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
+	$missing_state = implode( ',', $missing );
+	$dismissed     = get_user_option( 'bb_learndash_bbpress_notice_dismissed' );
 
-	// Shown to the users who can act on it, until they dismiss it for the current missing requirement.
-	if ( ! current_user_can( $plugins_cap ) || $missing_state === $dismissed_state ) {
+	// Shown to the users who can act on it, until they dismiss it for the current missing requirement on this site.
+	if (
+		! current_user_can( $plugins_cap ) ||
+		get_option( 'bb_learndash_bbpress_missing_id', '' ) . ':' . $missing_state === $dismissed
+	) {
 		return;
 	}
 
@@ -725,14 +790,13 @@ function bp_core_learndash_bbpress_notices() {
 	</div>
 	<?php
 	// Saves the dismissal when the notice's close button is clicked.
-	wp_print_inline_script_tag(
-		'( function () {
+	$script = '( function () {
 			var notice = document.querySelector( ".bb-learndash-bbpress-notice" );
 			if ( ! notice ) {
 				return;
 			}
 			notice.addEventListener( "click", function ( event ) {
-				if ( ! event.target.classList.contains( "notice-dismiss" ) ) {
+				if ( ! event.target.closest || ! event.target.closest( ".notice-dismiss" ) ) {
 					return;
 				}
 				var data = new FormData();
@@ -741,15 +805,22 @@ function bp_core_learndash_bbpress_notices() {
 				data.append( "state", notice.getAttribute( "data-state" ) );
 				window.fetch( ' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ', { method: "POST", credentials: "same-origin", body: data } );
 			} );
-		} )();'
-	);
+		} )();';
+
+	// wp_print_inline_script_tag() exists since WordPress 5.7.
+	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
+		wp_print_inline_script_tag( $script );
+	} else {
+		echo '<script>' . $script . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static script, the only value in it is passed through wp_json_encode().
+	}
 }
 
 /**
- * Remember that the current user dismissed the LearnDash & bbPress Integration notice.
+ * Remember that the current user dismissed the LearnDash & bbPress Integration notice on the current site.
  *
- * The missing requirement is stored with it, so the notice comes back when a different
- * requirement goes missing.
+ * The missing requirement and the ID of the period it has been missing are stored with it, so
+ * the notice comes back when a different requirement goes missing, or when a requirement goes
+ * missing again after it was met.
  *
  * Support LearnDash & bbPress Integration
  *
@@ -758,7 +829,7 @@ function bp_core_learndash_bbpress_notices() {
  * @return void
  */
 function bb_core_learndash_bbpress_dismiss_notice() {
-	if ( ! current_user_can( 'activate_plugins' ) && ! current_user_can( 'manage_network_plugins' ) ) {
+	if ( ! current_user_can( bb_core_learndash_bbpress_notice_capability() ) ) {
 		wp_send_json_error();
 	}
 
@@ -770,7 +841,7 @@ function bb_core_learndash_bbpress_dismiss_notice() {
 		wp_send_json_error();
 	}
 
-	update_user_meta( get_current_user_id(), 'bb_learndash_bbpress_notice_dismissed', $state );
+	update_user_option( get_current_user_id(), 'bb_learndash_bbpress_notice_dismissed', get_option( 'bb_learndash_bbpress_missing_id', '' ) . ':' . $state );
 
 	wp_send_json_success();
 }
