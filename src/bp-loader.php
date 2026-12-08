@@ -167,6 +167,31 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 
 		global $bp_plugin_file, $bb_plugin_file, $bp_is_multisite, $buddyboss_platform_plugin_file;
 
+		/*
+		 * This filter runs on every read of the active plugins. Once the check below has settled for the
+		 * current request, it is not repeated.
+		 */
+		static $is_request_checked = false;
+
+		if ( $bp_is_multisite ) {
+			// Check if Forum Component is enabled if so then add.
+			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
+			}
+			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
+		} else {
+			// Check if Forum Component is enabled if so then add.
+			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+				array_push( $value, $bb_plugin_file );
+			}
+			array_push( $value, $bp_plugin_file );
+		}
+
+		// Only admin requests, admin-ajax.php included, can be the plugins screen or an admin-ajax.php request.
+		if ( $is_request_checked || ! is_admin() ) {
+			return $value;
+		}
+
 		// Do not add the "bbpress/bbpress.php" & "buddypress/bp-loader.php" on "/wp-admin/plugins.php" page otherwise it will show the plugin file not exists error.
 
 		$admin_url    = admin_url();
@@ -176,7 +201,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		$ajax_path    = $root_path . 'admin-ajax.php';
 
 		// Hide My WP plugin compatibility.
-		if ( class_exists( 'HideMyWP' ) ) {
+		if ( class_exists( 'HideMyWP', false ) ) {
 			if ( is_multisite() ) {
 				// Get the current site ID.
 				$site_id = get_current_blog_id();
@@ -259,20 +284,16 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 			 */
 			add_action( 'plugin_loaded', 'bp_core_set_bbpress_buddypress_on_admin_notices', - 1 );
 			add_action( 'admin_notices', 'bp_core_set_bbpress_buddypress_on_admin_notices', - 1 );
-		}
 
-		if ( $bp_is_multisite ) {
-			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
-				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
-			}
-			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
-		} else {
-			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
-				array_push( $value, $bb_plugin_file );
-			}
-			array_push( $value, $bp_plugin_file );
+			// The hooks above are registered, so later reads do not need the check again.
+			$is_request_checked = true;
+		} elseif ( did_action( 'wp_loaded' ) ) {
+			/*
+			 * Plugins that load after this one can change the result until WordPress is fully loaded:
+			 * for example, Hide My WP declares its class when it loads and changes the request URI and the
+			 * admin URL on init. Keep a negative result only from then on.
+			 */
+			$is_request_checked = true;
 		}
 
 		return $value;
