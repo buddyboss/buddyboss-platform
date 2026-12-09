@@ -448,9 +448,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * is on in either place, or the option was never saved (Pro's default list includes it),
 		 * or Pro is not active, presence works as before.
 		 *
-		 * The options are read directly so the early presence endpoints, which run without
-		 * plugins, give the same answer as the REST API and Heartbeat. The early path works
-		 * this out before it switches the plugins off for the request.
+		 * When Pro is loaded (the full REST API, Heartbeat, pages), each place is asked through
+		 * Pro's own helpers, so Pro's filters `bb_pro_member_directory_element_online-status_enable`
+		 * and `bb_pro_profile_headers_element_online-status_enable` apply. The early presence
+		 * endpoints run before Pro loads, so there the options are read directly and those two
+		 * filters do not apply; `bb_presence_online_status_hidden` below can still change the
+		 * answer from a must-use plugin. The early path works this out before it switches the
+		 * plugins off for the request.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -459,8 +463,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public static function bb_is_online_status_hidden() {
 			if ( null === self::$online_status_hidden ) {
 				$hidden = self::bb_is_platform_pro_active() &&
-					! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ) ) &&
-					! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ) );
+					! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ), 'bb_platform_pro_enable_member_directory_element' ) &&
+					! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ), 'bb_platform_pro_profile_header_element_enable' );
 
 				/**
 				 * Filters whether every member is shown as offline because the online status is
@@ -493,6 +497,10 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Whether BuddyBoss Platform Pro is active on this site or network.
 		 *
+		 * Before Pro loads, any active plugin whose main file is `buddyboss-platform-pro.php`
+		 * counts, whatever its folder is called (for example a copy installed from a zip as
+		 * `buddyboss-platform-pro-main/`).
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return bool
@@ -502,16 +510,36 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return true;
 			}
 
-			$basename = 'buddyboss-platform-pro/buddyboss-platform-pro.php';
-			$plugins  = get_option( 'active_plugins', array() );
-			if ( is_array( $plugins ) && in_array( $basename, $plugins, true ) ) {
+			$plugins = get_option( 'active_plugins', array() );
+			if ( is_array( $plugins ) && self::bb_has_platform_pro_basename( $plugins ) ) {
 				return true;
 			}
 
 			if ( is_multisite() ) {
 				$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
 
-				return is_array( $network_plugins ) && isset( $network_plugins[ $basename ] );
+				return is_array( $network_plugins ) && self::bb_has_platform_pro_basename( array_keys( $network_plugins ) );
+			}
+
+			return false;
+		}
+
+		/**
+		 * Whether a list of plugin basenames includes BuddyBoss Platform Pro in any folder.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array $basenames Plugin basenames, such as `folder/file.php`.
+		 *
+		 * @return bool
+		 */
+		private static function bb_has_platform_pro_basename( $basenames ) {
+			$file = '/buddyboss-platform-pro.php';
+
+			foreach ( $basenames as $basename ) {
+				if ( is_string( $basename ) && substr( $basename, -strlen( $file ) ) === $file ) {
+					return true;
+				}
 			}
 
 			return false;
@@ -520,16 +548,22 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Whether a BuddyBoss Platform Pro element list includes the online status.
 		 *
-		 * Reads the option as bp_get_option() does: from the root blog on multisite.
+		 * When Pro is loaded its helper decides, so Pro's per-element filter applies. Otherwise
+		 * the option is read as bp_get_option() does: from the root blog on multisite.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @param string $option   Option name.
 		 * @param array  $fallback Pro's default list, used when the option was never saved.
+		 * @param string $helper   Pro function that checks one element of this list.
 		 *
 		 * @return bool
 		 */
-		private static function bb_is_online_status_element_enabled( $option, $fallback ) {
+		private static function bb_is_online_status_element_enabled( $option, $fallback, $helper ) {
+			if ( function_exists( $helper ) ) {
+				return (bool) call_user_func( $helper, 'online-status' );
+			}
+
 			if ( function_exists( 'bp_get_option' ) ) {
 				$elements = bp_get_option( $option, $fallback );
 			} else {

@@ -35,6 +35,9 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 
 	public function tear_down() {
 		remove_all_filters( 'bb_presence_online_status_hidden' );
+		remove_all_filters( 'bb_pro_member_directory_element_online-status_enable' );
+		remove_all_filters( 'bb_pro_profile_headers_element_online-status_enable' );
+		remove_filter( 'bp_enable_private_network', '__return_true' );
 		$this->reset();
 
 		parent::tear_down();
@@ -52,11 +55,12 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 	/**
 	 * Mark Pro active and save the two element lists.
 	 *
-	 * @param bool $directory Online status on in the member directory.
-	 * @param bool $header    Online status on in the profile header.
+	 * @param bool   $directory Online status on in the member directory.
+	 * @param bool   $header    Online status on in the profile header.
+	 * @param string $basename  Pro plugin basename to mark active.
 	 */
-	protected function set_pro_elements( $directory, $header ) {
-		update_option( 'active_plugins', array_merge( (array) get_option( 'active_plugins', array() ), array( self::PRO ) ) );
+	protected function set_pro_elements( $directory, $header, $basename = self::PRO ) {
+		update_option( 'active_plugins', array_merge( (array) get_option( 'active_plugins', array() ), array( $basename ) ) );
 		bp_update_option( 'bb-pro-member-directory-elements', $directory ? array( 'online-status', 'profile-type' ) : array( 'profile-type' ) );
 		bp_update_option( 'bb-pro-profile-headers-layout-elements', $header ? array( 'online-status', 'member-handle' ) : array( 'member-handle' ) );
 		$this->reset();
@@ -160,5 +164,125 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 
 		$this->assertCount( 100, $result );
 		$this->assertSame( 0, $wpdb->num_queries - $before );
+	}
+	/**
+	 * Define Pro's two element helpers, as Pro does, for the tests that need Pro loaded.
+	 *
+	 * Pro is not loaded in this suite. The copies read the same options and apply the same
+	 * filters as Pro's `includes/platform-settings/profiles/bb-pro-profiles-functions.php`.
+	 */
+	protected function load_pro_element_helpers() {
+		if ( ! function_exists( 'bb_platform_pro_enable_member_directory_element' ) ) {
+			// phpcs:ignore Squiz.PHP.Eval.Discouraged -- Test-only copy of a Pro function.
+			eval( 'function bb_platform_pro_enable_member_directory_element( $element, $default = array( "online-status", "profile-type", "followers", "last-active", "joined-date" ) ) { $elements = bp_get_option( "bb-pro-member-directory-elements", $default ); return (bool) apply_filters( "bb_pro_member_directory_element_" . $element . "_enable", ! empty( $elements ) && in_array( $element, $elements, true ) ); }' );
+		}
+		if ( ! function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
+			// phpcs:ignore Squiz.PHP.Eval.Discouraged -- Test-only copy of a Pro function.
+			eval( 'function bb_platform_pro_profile_header_element_enable( $element, $default = array( "online-status", "profile-type", "member-handle", "joined-date", "last-active", "followers", "following", "social-networks" ) ) { $elements = bp_get_option( "bb-pro-profile-headers-layout-elements", $default ); return (bool) apply_filters( "bb_pro_profile_headers_element_" . $element . "_enable", ! empty( $elements ) && in_array( $element, $elements, true ) ); }' );
+		}
+	}
+
+	/**
+	 * Pro installed in a renamed folder still counts as Pro.
+	 */
+	public function test_pro_in_a_renamed_folder_is_detected() {
+		$this->set_pro_elements( false, false, 'buddyboss-platform-pro-main/buddyboss-platform-pro.php' );
+
+		$this->assertTrue( BB_Presence::bb_is_online_status_hidden() );
+		$this->assertSame( array_fill_keys( self::$members, 'offline' ), $this->statuses( self::$members[0] ) );
+	}
+
+	/**
+	 * Only a file named exactly buddyboss-platform-pro.php inside a folder counts as Pro.
+	 */
+	public function test_a_plugin_with_a_similar_file_name_is_not_pro() {
+		$this->set_pro_elements( false, false, 'my-buddyboss-platform-pro.php' );
+		update_option( 'active_plugins', array_diff( (array) get_option( 'active_plugins' ), array( self::PRO ) ) );
+		$this->reset();
+
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+	}
+
+	/**
+	 * With Pro loaded, Pro's element filter forcing the status on wins over the saved options.
+	 */
+	public function test_pro_element_filter_forcing_the_status_on_keeps_presence() {
+		$this->load_pro_element_helpers();
+		$this->set_pro_elements( false, false );
+
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_true' );
+		$this->reset();
+
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+	}
+
+	/**
+	 * With Pro loaded, Pro's element filters forcing the status off hide presence.
+	 */
+	public function test_pro_element_filters_forcing_the_status_off_hide_presence() {
+		$this->load_pro_element_helpers();
+		$this->set_pro_elements( true, true );
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_false' );
+		add_filter( 'bb_pro_profile_headers_element_online-status_enable', '__return_false' );
+		$this->reset();
+
+		$this->assertTrue( BB_Presence::bb_is_online_status_hidden() );
+	}
+
+	/**
+	 * Who's Online widget output for the current member.
+	 *
+	 * @return array First render HTML, Heartbeat online list and Heartbeat total.
+	 */
+	protected function whos_online() {
+		ob_start();
+		the_widget( 'BP_Core_Whos_Online_Widget', array( 'max_members' => 5 ) );
+		$render = ob_get_clean();
+
+		$response = buddyboss_theme_whos_online_widget_heartbeat( array(), array( 'boss_whos_online_widget' => 5 ) );
+
+		return array( $render, $response['boss_whos_online_widget'], $response['boss_whos_online_widget_total'] );
+	}
+
+	/**
+	 * Who's Online shows its empty state and a count of 0 while the status is hidden.
+	 */
+	public function test_whos_online_widget_is_empty_while_the_online_status_is_hidden() {
+		add_filter( 'bp_enable_private_network', '__return_true' );
+		$this->set_current_user( self::$members[0] );
+
+		// Status shown: the other members are listed.
+		$this->set_pro_elements( true, false );
+		list( $render, $heartbeat, $total ) = $this->whos_online();
+		$this->assertGreaterThan( 0, preg_match_all( '/class="item-avatar item-avatar-/', $render ), 'First render, status shown.' );
+		$this->assertGreaterThan( 0, preg_match_all( '/class="item-avatar item-avatar-/', $heartbeat ), 'Heartbeat, status shown.' );
+		$this->assertGreaterThan( 0, $total );
+
+		// Status hidden: the empty state everywhere, count 0.
+		$this->set_pro_elements( false, false );
+		list( $render, $heartbeat, $total ) = $this->whos_online();
+		$this->assertSame( 0, preg_match_all( '/class="item-avatar item-avatar-/', $render ), 'First render, status hidden.' );
+		$this->assertStringContainsString( 'widget-error-users', $render );
+		$this->assertMatchesRegularExpression( '/id="online-members"[^>]*>\s*Online\s*<span class="widget-num-count">0<\/span>/', $render );
+		$this->assertSame( 0, preg_match_all( '/class="item-avatar item-avatar-/', $heartbeat ), 'Heartbeat, status hidden.' );
+		$this->assertStringContainsString( 'widget-error-users', $heartbeat );
+		$this->assertSame( 0, $total );
+	}
+
+	/**
+	 * Recently Active still lists members while the status is hidden.
+	 */
+	public function test_recently_active_widget_is_unchanged_while_the_online_status_is_hidden() {
+		add_filter( 'bp_enable_private_network', '__return_true' );
+		$this->set_current_user( self::$members[0] );
+		$this->set_pro_elements( false, false );
+
+		$response = buddyboss_theme_recently_active_widget_heartbeat( array(), array( 'boss_recently_active_widget' => 50 ) );
+
+		foreach ( self::$members as $member ) {
+			$this->assertStringContainsString( 'user-' . $member . '-avatar', $response['boss_recently_active_widget'] );
+		}
 	}
 }

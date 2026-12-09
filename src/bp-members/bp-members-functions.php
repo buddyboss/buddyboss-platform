@@ -6106,3 +6106,25 @@ function bb_rest_members_hide_online_status( $response ) {
 function bb_reset_presence_online_status_hidden() {
 	BB_Presence::bb_reset_online_status_hidden();
 }
+
+/**
+ * Show the Who's Online widget empty while the online status is turned off.
+ *
+ * When BuddyBoss Platform Pro has the online status turned off in both the member directory
+ * and the profile header, every member is shown offline, so the widget lists nobody: its
+ * first render, its Heartbeat refresh and its online counts all show the empty state. The
+ * Recently Active widget is not affected.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $show Whether the widget lists online members.
+ *
+ * @return bool
+ */
+function bb_members_whos_online_hide_when_status_hidden( $show ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return false;
+	}
+
+	return $show;
+}

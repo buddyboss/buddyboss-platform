@@ -46,6 +46,7 @@ foreach ( array( 'bb-pro-member-directory-elements', 'bb-pro-profile-headers-lay
 }
 unset( $bb_presence_option );
 add_action( 'update_site_option_active_sitewide_plugins', 'bb_reset_presence_online_status_hidden' );
+add_filter( 'bb_show_online_users', 'bb_members_whos_online_hide_when_status_hidden' );
 
 /**
  * Load additional sign-up sanitization filters on bp_loaded.
