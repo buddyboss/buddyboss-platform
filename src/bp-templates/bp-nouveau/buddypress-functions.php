@@ -811,6 +811,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * These localizations require information that may not be loaded even by init.
 	 *
 	 * @since BuddyBoss 2.1.4
+	 * @since BuddyBoss [BBVERSION] Adds `online_status_hidden`, true when the admin turned the online
+	 *              status off, so dots that scripts set to online stay offline.
 	 */
 	public function presence_localize_scripts() {
 
@@ -824,6 +826,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 			'native_presence'           => (bool) bp_get_option( 'bb_use_core_native_presence', false ),
 			'native_presence_url'       => buddypress()->plugin_url . 'bp-core/bb-core-native-presence.php',
 			'presence_rest_url'         => home_url( 'wp-json/buddyboss/v1/members/presence' ),
+			'online_status_hidden'      => BB_Presence::bb_is_online_status_hidden(),
 		);
 
 		/**

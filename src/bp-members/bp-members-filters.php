@@ -34,6 +34,19 @@ add_action( 'deleted_user', 'bb_member_remove_default_png_avatar_on_deleted_user
 // Exclude account related notifications.
 add_filter( 'bp_notifications_get_where_conditions', 'bb_members_hide_account_settings_notifications', 10, 2 );
 
+// Show members offline in REST member data when the admin turned the online status off.
+add_filter( 'bp_rest_members_prepare_value', 'bb_rest_members_hide_online_status', 20 );
+add_filter( 'bp_rest_group_members_prepare_value', 'bb_rest_members_hide_online_status', 20 );
+
+// Read the online status setting again when it or the active plugins change.
+foreach ( array( 'bb-pro-member-directory-elements', 'bb-pro-profile-headers-layout-elements', 'active_plugins' ) as $bb_presence_option ) {
+	add_action( "add_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+	add_action( "update_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+	add_action( "delete_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+}
+unset( $bb_presence_option );
+add_action( 'update_site_option_active_sitewide_plugins', 'bb_reset_presence_online_status_hidden' );
+
 /**
  * Load additional sign-up sanitization filters on bp_loaded.
  *

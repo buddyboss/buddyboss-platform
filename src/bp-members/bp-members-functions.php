@@ -5327,12 +5327,19 @@ function bb_profile_drop_down_order_metabox_translate_order_text( $translated_te
  * Get the given user ID online/offline status.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Returns 'offline' for every member when the admin turned the online
+ *              status off in both the member directory and the profile header.
  *
- * @param int $user_id User id.
+ * @param int      $user_id User id.
+ * @param bool|int $expiry  Given time or whether to check the default timeframe.
  *
  * @return string
  */
 function bb_get_user_presence( $user_id, $expiry = false ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return 'offline';
+	}
+
 	if ( bb_is_online_user( $user_id, $expiry ) ) {
 		return 'online';
 	} else {
@@ -6063,4 +6070,39 @@ function bb_members_widget_heartbeat_restore_request( $saved ) {
 	foreach ( (array) $saved as $key => $value ) {
 		$_REQUEST[ $key ] = $value;
 	}
+}
+
+/**
+ * Report a member as offline in REST member data when the admin turned the online status off.
+ *
+ * The members and group members REST responses carry `is_online`, which the app uses to draw the
+ * presence dot. It follows the same rule as the presence endpoints and the dots on the web.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_REST_Response $response Member response.
+ *
+ * @return WP_REST_Response
+ */
+function bb_rest_members_hide_online_status( $response ) {
+	if ( ! $response instanceof WP_REST_Response || ! BB_Presence::bb_is_online_status_hidden() ) {
+		return $response;
+	}
+
+	$data = $response->get_data();
+	if ( is_array( $data ) && array_key_exists( 'is_online', $data ) ) {
+		$data['is_online'] = false;
+		$response->set_data( $data );
+	}
+
+	return $response;
+}
+
+/**
+ * Read the online status setting again after it or the active plugins change.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_reset_presence_online_status_hidden() {
+	BB_Presence::bb_reset_online_status_hidden();
 }

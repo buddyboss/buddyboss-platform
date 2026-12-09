@@ -69,6 +69,17 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public static $is_switched_user = false;
 
 		/**
+		 * Whether the admin turned the online status off everywhere it can be configured.
+		 *
+		 * Worked out once per request by bb_is_online_status_hidden(). Null until then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool|null
+		 */
+		private static $online_status_hidden = null;
+
+		/**
 		 * Users found to have no last activity row during one presence lookup.
 		 *
 		 * Set by bb_start_presence_lookup() and cleared by bb_end_presence_lookup(), so a
@@ -425,10 +436,122 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Whether presence must show every member as offline because the admin turned the
+		 * online status off.
+		 *
+		 * The online status dot can be turned on or off in BuddyBoss Platform Pro, once for the
+		 * member directory (`bb-pro-member-directory-elements`) and once for the profile header
+		 * (`bb-pro-profile-headers-layout-elements`). Each option holds the list of enabled
+		 * elements; `online-status` is the dot. When Pro is active and the dot is off in both
+		 * places, no screen is meant to show who is online, so every presence answer and every
+		 * dot rendered by the server reports `offline`, the viewer's own included. When the dot
+		 * is on in either place, or the option was never saved (Pro's default list includes it),
+		 * or Pro is not active, presence works as before.
+		 *
+		 * The options are read directly so the early presence endpoints, which run without
+		 * plugins, give the same answer as the REST API and Heartbeat. The early path works
+		 * this out before it switches the plugins off for the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool True when every member must be shown offline.
+		 */
+		public static function bb_is_online_status_hidden() {
+			if ( null === self::$online_status_hidden ) {
+				$hidden = self::bb_is_platform_pro_active() &&
+					! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ) ) &&
+					! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ) );
+
+				/**
+				 * Filters whether every member is shown as offline because the online status is
+				 * turned off.
+				 *
+				 * The early presence endpoints run before regular plugins and the theme load, so
+				 * only a must-use plugin can change the answer there.
+				 *
+				 * @since BuddyBoss [BBVERSION]
+				 *
+				 * @param bool $hidden True when the online status is off in both the member
+				 *                     directory and the profile header of BuddyBoss Platform Pro.
+				 */
+				self::$online_status_hidden = (bool) apply_filters( 'bb_presence_online_status_hidden', $hidden );
+			}
+
+			return self::$online_status_hidden;
+		}
+
+		/**
+		 * Forget the decision of bb_is_online_status_hidden(), so the next call reads the
+		 * settings again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_reset_online_status_hidden() {
+			self::$online_status_hidden = null;
+		}
+
+		/**
+		 * Whether BuddyBoss Platform Pro is active on this site or network.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_platform_pro_active() {
+			if ( function_exists( 'bb_platform_pro' ) ) {
+				return true;
+			}
+
+			$basename = 'buddyboss-platform-pro/buddyboss-platform-pro.php';
+			$plugins  = get_option( 'active_plugins', array() );
+			if ( is_array( $plugins ) && in_array( $basename, $plugins, true ) ) {
+				return true;
+			}
+
+			if ( is_multisite() ) {
+				$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+
+				return is_array( $network_plugins ) && isset( $network_plugins[ $basename ] );
+			}
+
+			return false;
+		}
+
+		/**
+		 * Whether a BuddyBoss Platform Pro element list includes the online status.
+		 *
+		 * Reads the option as bp_get_option() does: from the root blog on multisite.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $option   Option name.
+		 * @param array  $fallback Pro's default list, used when the option was never saved.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_online_status_element_enabled( $option, $fallback ) {
+			if ( function_exists( 'bp_get_option' ) ) {
+				$elements = bp_get_option( $option, $fallback );
+			} else {
+				$elements = get_option( $option, $fallback );
+				if ( is_multisite() && function_exists( 'get_blog_option' ) ) {
+					$root_blog_id = defined( 'BP_ROOT_BLOG' ) ? (int) BP_ROOT_BLOG : (int) get_main_site_id();
+					if ( $root_blog_id && get_current_blog_id() !== $root_blog_id ) {
+						$elements = get_blog_option( $root_blog_id, $option, $fallback );
+					}
+				}
+			}
+
+			return in_array( 'online-status', (array) $elements, true );
+		}
+
+		/**
 		 * Get the online or offline status of members for the viewer.
 		 *
 		 * Shared by the REST route, Heartbeat and the early presence endpoints. Cleans and limits
 		 * the IDs, reads every last activity in one batch and reports hidden members as offline.
+		 * Reports every member as offline, without reading anything, when the admin turned the
+		 * online status off (see bb_is_online_status_hidden()).
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -443,6 +566,19 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$user_ids = self::bb_prepare_presence_user_ids( $user_ids );
 			if ( empty( $user_ids ) ) {
 				return array();
+			}
+
+			// The admin turned the online status off: nobody is shown online, so nothing is read.
+			if ( self::bb_is_online_status_hidden() ) {
+				$presence_data = array();
+				foreach ( $user_ids as $user_id ) {
+					$presence_data[] = array(
+						'id'     => $user_id,
+						'status' => 'offline',
+					);
+				}
+
+				return $presence_data;
 			}
 
 			if ( ! is_callable( $callback ) ) {
@@ -1369,6 +1505,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				if ( null === $user_id ) {
 					return;
 				}
+
+				// Read the online status setting now: the filters below hide every plugin, Pro included.
+				self::bb_is_online_status_hidden();
 
 				/**
 				 * Remove WordPress Extra Headaches.

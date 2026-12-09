@@ -5153,7 +5153,20 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Set the presence dot of a member.
+		 *
+		 * @since BuddyBoss [BBVERSION] Keeps the dot offline when the admin turned the online status off,
+		 *              also for live updates such as Pusher events.
+		 *
+		 * @param {number} user_id Member ID.
+		 * @param {string} status  'online' or 'offline'.
+		 */
 		updateUserPresence: function( user_id, status ) {
+			if ( 'undefined' !== typeof BB_Nouveau_Presence && BB_Nouveau_Presence.online_status_hidden ) {
+				status = 'offline';
+			}
+
 			$( document )
 				.find( '.member-status[data-bb-user-id="' + user_id + '"]' )
 				.removeClass( 'offline online' )
