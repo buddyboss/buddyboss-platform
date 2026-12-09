@@ -106,7 +106,8 @@ class BB_Tests_Core_Popup_Scripts extends BP_UnitTestCase {
 	 * @return string[]
 	 */
 	protected function handles_in( $html ) {
-		preg_match_all( '/<script[^>]+\sid=["\']([^"\']+)-js["\']/', $html, $matches );
+		// WordPress prints the id first on themes with HTML5 script support, and after type="…" on others.
+		preg_match_all( '/<script\b[^>]*\sid=["\']([^"\']+)-js["\']/', $html, $matches );
 
 		return array_values( array_unique( $matches[1] ) );
 	}

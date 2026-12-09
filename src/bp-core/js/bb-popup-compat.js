@@ -2,7 +2,9 @@
  * Keeps scripts written for Magnific Popup, which BuddyBoss used before bb-popup.js, working.
  *
  * Registered under the old "bp-nouveau-magnific-popup" handle, so code that lists that handle as a
- * dependency gets $.fn.magnificPopup backed by bb-popup.js. Inline popups only.
+ * dependency gets $.fn.magnificPopup backed by bb-popup.js. Inline popups only: a call for an
+ * image, iframe, ajax or gallery popup is left alone with a console warning, so a bound link
+ * still opens its href.
  * See bb_core_get_popup_scripts() and bb_core_enqueue_legacy_popup().
  *
  * @since BuddyBoss [BBVERSION]
@@ -14,7 +16,53 @@
 		return;
 	}
 
-	$.fn.magnificPopup = $.fn.bbPopup;
-	$.magnificPopup    = $.bbPopup;
+	/**
+	 * Whether the options ask for an inline popup, the only type bb-popup.js shows.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {Object|string} options Magnific Popup options, or a method name.
+	 *
+	 * @return {boolean}
+	 */
+	function isInline( options ) {
+		var type, item;
+
+		if ( ! options || 'string' === typeof options ) {
+			return true;
+		}
+
+		type = options.type;
+		item = Array.isArray( options.items ) ? options.items[0] : options.items;
+
+		if ( item && item.type ) {
+			type = item.type;
+		}
+
+		if ( ! type || 'inline' === type ) {
+			return true;
+		}
+
+		if ( window.console && window.console.warn ) {
+			window.console.warn( 'BuddyBoss no longer includes Magnific Popup. The "' + type + '" popup type is not available; only inline popups are. Load your own copy of Magnific Popup to keep using it.' );
+		}
+
+		return false;
+	}
+
+	$.fn.magnificPopup = function ( options ) {
+		return isInline( options ) ? $.fn.bbPopup.apply( this, arguments ) : this;
+	};
+
+	// A copy, so open() can be wrapped. instance, proto and defaults stay the objects bb-popup.js uses.
+	$.magnificPopup = $.extend(
+		{},
+		$.bbPopup,
+		{
+			open: function ( options ) {
+				return isInline( options ) ? $.bbPopup.open( options ) : undefined;
+			}
+		}
+	);
 
 } )( jQuery );
