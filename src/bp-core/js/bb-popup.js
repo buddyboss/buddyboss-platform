@@ -153,7 +153,7 @@
 		if ( self.isOpen ) {
 			// A trigger for the element already shown (a popup can be its own trigger): nothing to swap.
 			// The content and its close button stay as they are, with the handlers callers bound to them.
-			if ( self.content && self.content.length && source && $( source ).first()[0] === self.content[0] ) {
+			if ( self.content && self.content.length && self.find( source )[0] === self.content[0] ) {
 				self.currItem = { el: trigger, src: source };
 				return;
 			}
@@ -222,6 +222,36 @@
 	};
 
 	/**
+	 * Find the element a source points to.
+	 *
+	 * A string is only ever used as a selector for an element on the page. It can come from a link's
+	 * href or data-mfp-src attribute, so it is never handed to $(), which would build elements from a
+	 * string that looks like HTML.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {string|Object} source Selector, element or jQuery object.
+	 *
+	 * @return {Object} jQuery object with the element, or empty.
+	 */
+	BBPopup.prototype.find = function ( source ) {
+		if ( ! source ) {
+			return $();
+		}
+
+		if ( 'string' !== typeof source ) {
+			return $( source ).first();
+		}
+
+		try {
+			return $( document ).find( source ).first();
+		} catch ( error ) {
+			// Not a selector, for example a link to another page.
+			return $();
+		}
+	};
+
+	/**
 	 * Move the content element into the overlay.
 	 *
 	 * @since BuddyBoss [BBVERSION]
@@ -229,7 +259,7 @@
 	 * @param {string|Object} source Selector or element to show.
 	 */
 	BBPopup.prototype.show = function ( source ) {
-		var content = source ? $( source ).first() : $(),
+		var content = this.find( source ),
 			heading;
 
 		this.content = content;
