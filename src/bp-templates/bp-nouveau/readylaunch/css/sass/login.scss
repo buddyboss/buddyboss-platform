@@ -341,7 +341,8 @@ body .mfp-bg {
 }
 
 .mfp-wrap .mfp-container {
-	display: flow-root; // Keeps the content's top margin inside the container.
+	// Keeps the content's top margin inside the container.
+	display: flow-root;
 	position: static;
 	box-sizing: border-box;
 	width: auto;

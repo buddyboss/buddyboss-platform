@@ -1,7 +1,9 @@
 // Overlay for the popups opened by bp-core/js/bb-popup.js.
 //
-// The script builds: .mfp-bg (backdrop) and .mfp-wrap > .mfp-container > .mfp-content > the element shown.
-// These class names are the ones the templates, the add-ons and site stylesheets already use.
+// The script builds .mfp-bg (the backdrop) and
+// .mfp-wrap > .mfp-container > .mfp-content > the element shown.
+// These class names are the ones the templates, the add-ons and site
+// stylesheets already use.
 
 .mfp-bg,
 .mfp-wrap {
@@ -23,9 +25,10 @@
 	outline: 0;
 }
 
-// Centres the content and lets a popup taller than the screen scroll inside .mfp-wrap.
-// The two-class selectors keep this layout when another stylesheet on the page still
-// positions .mfp-container and .mfp-content the way the previous popup library did.
+// Centres the content and lets a popup taller than the screen scroll
+// inside .mfp-wrap. The two-class selectors keep this layout when another
+// stylesheet on the page still positions .mfp-container and .mfp-content
+// the way the previous popup library did.
 .mfp-wrap .mfp-container {
 	display: flex;
 	align-items: center;
