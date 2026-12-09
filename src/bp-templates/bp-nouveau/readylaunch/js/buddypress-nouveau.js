@@ -1018,11 +1018,14 @@ window.bp = window.bp || {};
 						objectData = self.getStorage( 'bp-' + object );
 					}
 
-					var typeType = window.location.hash.substr( 1 );
-					scope        = ( undefined !== typeType && 'following' === typeType ) ? typeType : ( undefined !== objectData.scope ? objectData.scope : '' );
-					filter       = ( undefined !== objectData.filter && null !== objectData.filter ) ? objectData.filter : ( !_.isNull( filter ) ? filter : 0 );
+					// A #following or #followers hash (widgets, emails) opens that tab, as in the legacy template.
+					var typeType  = window.location.hash.substr( 1 ),
+						hashScope = ( 'following' === typeType || 'followers' === typeType ) ? typeType : '';
+					scope         = '' !== hashScope ? hashScope : ( undefined !== objectData.scope ? objectData.scope : '' );
+					filter        = ( undefined !== objectData.filter && null !== objectData.filter ) ? objectData.filter : ( !_.isNull( filter ) ? filter : 0 );
 
-					if ( 'activity' === object ) {
+					// The hash wins over the default "Show" option, like the stored scope does.
+					if ( 'activity' === object && '' === hashScope ) {
 						var local_scope = $( '#bb-subnav-filter-show > ul > li.selected' ).data( 'bp-scope' );
 						if( undefined !== scope && objectData.scope !== scope ) {
 							scope = local_scope;
