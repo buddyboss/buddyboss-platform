@@ -70,6 +70,7 @@ add_action( 'deleted_user', 'bp_core_clear_member_count_caches' );
  * Clear the directory_pages cache when one of the pages is updated.
  *
  * @since BuddyPress 2.0.0
+ * @since BuddyBoss [BBVERSION] Clears every filtered variant of the cache key.
  *
  * @param int $post_id ID of the page that was saved.
  */
@@ -92,13 +93,7 @@ function bp_core_clear_directory_pages_cache_page_edit( $post_id = 0 ) {
 		return;
 	}
 
-	$cache_key = 'directory_pages';
-
-	if ( is_multisite() ) {
-		$cache_key = $cache_key . '_' . get_current_blog_id();
-	}
-
-	wp_cache_delete( $cache_key, 'bp_pages' );
+	bb_core_clear_directory_pages_cache();
 }
 add_action( 'save_post', 'bp_core_clear_directory_pages_cache_page_edit' );
 
@@ -106,22 +101,62 @@ add_action( 'save_post', 'bp_core_clear_directory_pages_cache_page_edit' );
  * Clear the directory_pages cache when the bp-pages option is updated.
  *
  * @since BuddyPress 2.0.0
+ * @since BuddyBoss [BBVERSION] Clears every filtered variant of the cache key.
  *
  * @param string $option Option name.
  */
 function bp_core_clear_directory_pages_cache_settings_edit( $option ) {
 	if ( 'bp-pages' === $option ) {
-
-		$cache_key = 'directory_pages';
-
-		if ( is_multisite() ) {
-			$cache_key = $cache_key . '_' . get_current_blog_id();
-		}
-
-		wp_cache_delete( $cache_key, 'bp_pages' );
+		bb_core_clear_directory_pages_cache();
 	}
 }
 add_action( 'update_option', 'bp_core_clear_directory_pages_cache_settings_edit' );
+
+/**
+ * Get the cache key of the directory_pages cache.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string Cache key in the 'bp_pages' cache group.
+ */
+function bb_core_get_directory_pages_cache_key() {
+	$cache_key = 'directory_pages';
+
+	if ( is_multisite() ) {
+		$cache_key = $cache_key . '_' . get_current_blog_id();
+	}
+
+	/**
+	 * Filters the cache key of the directory_pages cache.
+	 *
+	 * Use it when the cached directory pages differ per request context, for example per language.
+	 * Add bp_core_get_incrementor( 'bp_pages' ) to a filtered key so that
+	 * bb_core_clear_directory_pages_cache() invalidates every variant.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $cache_key Cache key in the 'bp_pages' cache group.
+	 */
+	return (string) apply_filters( 'bb_core_directory_pages_cache_key', $cache_key );
+}
+
+/**
+ * Clear the directory_pages cache, including every filtered variant of its key.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_core_clear_directory_pages_cache() {
+	$cache_key = 'directory_pages';
+
+	if ( is_multisite() ) {
+		$cache_key = $cache_key . '_' . get_current_blog_id();
+	}
+
+	wp_cache_delete( $cache_key, 'bp_pages' );
+
+	// Invalidate the keys built by the 'bb_core_directory_pages_cache_key' filter.
+	bp_core_reset_incrementor( 'bp_pages' );
+}
 
 /**
  * Clear the root_blog_options cache when any of its options are updated.

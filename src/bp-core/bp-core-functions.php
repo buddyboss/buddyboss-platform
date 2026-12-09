@@ -588,17 +588,14 @@ function bp_core_update_directory_page_ids( $blog_page_ids ) {
  * Get names and slugs for BuddyPress component directory pages.
  *
  * @since BuddyPress 1.5.0
+ * @since BuddyBoss [BBVERSION] The cache key can be filtered with 'bb_core_directory_pages_cache_key'.
  *
  * @return object Page names, IDs, and slugs.
  */
 function bp_core_get_directory_pages() {
 	global $wpdb;
 
-	$cache_key = 'directory_pages';
-
-	if ( is_multisite() ) {
-		$cache_key = $cache_key . '_' . get_current_blog_id();
-	}
+	$cache_key = bb_core_get_directory_pages_cache_key();
 
 	// Look in cache first.
 	$pages = wp_cache_get( $cache_key, 'bp_pages' );
@@ -821,6 +818,9 @@ function bp_core_get_directory_page_default_titles() {
  * @link https://buddypress.trac.wordpress.org/ticket/6226
  *
  * @since BuddyPress 2.2.0
+ * @since BuddyBoss [BBVERSION] Reads the stored bp-pages option, saves only when a directory page is deleted,
+ *                              removes every component mapped to the deleted page and keeps the mapping
+ *                              when a translation of the page is deleted.
  *
  * @param int $post_id Post ID.
  */
@@ -837,14 +837,55 @@ function bp_core_on_directory_page_delete( $post_id ) {
 		return;
 	}
 
-	$component_name = array_search( (int) $post_id, array_map( 'intval', $page_ids ), true );
+	$post_id         = (int) $post_id;
+	$stored_page_ids = array_map( 'intval', $page_ids );
 
-	// Only save when the deleted post was a directory page.
-	if ( empty( $component_name ) ) {
+	// A page can be mapped to more than one component.
+	$component_names = array_keys( $stored_page_ids, $post_id, true );
+
+	/**
+	 * Filters the page ID that the directory pages store for a page.
+	 *
+	 * A translation plugin returns the ID of the page in the default language,
+	 * so deleting a translated page does not remove the component mapping.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $post_id ID of the page being deleted.
+	 */
+	$stored_post_id = (int) apply_filters( 'bb_core_get_directory_page_stored_id', $post_id );
+
+	// The deleted post is a translation of another page.
+	if ( ! empty( $stored_post_id ) && $stored_post_id !== $post_id ) {
+
+		if ( empty( $component_names ) ) {
+
+			// Translation of a directory page: keep the mapping, drop cached pages built from the translation.
+			if ( in_array( $stored_post_id, $stored_page_ids, true ) ) {
+				bb_core_clear_directory_pages_cache();
+			}
+
+			return;
+		}
+
+		// The translated ID was stored by mistake: map the components back to the original page.
+		foreach ( $component_names as $component_name ) {
+			$page_ids[ $component_name ] = $stored_post_id;
+		}
+
+		bp_core_update_directory_page_ids( $page_ids );
+
 		return;
 	}
 
-	unset( $page_ids[ $component_name ] );
+	// Only save when the deleted post was a directory page.
+	if ( empty( $component_names ) ) {
+		return;
+	}
+
+	foreach ( $component_names as $component_name ) {
+		unset( $page_ids[ $component_name ] );
+	}
 
 	bp_core_update_directory_page_ids( $page_ids );
 }
