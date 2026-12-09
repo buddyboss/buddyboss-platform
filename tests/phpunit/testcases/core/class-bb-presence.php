@@ -54,6 +54,13 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 		BB_Presence::$is_switched_user = false;
 		update_option( 'bbapp_jwt_secret', $this->secret );
+
+		// Each test is a new presence request: nothing has loaded pluggable.php for a cookie check yet.
+		if ( property_exists( 'BB_Presence', 'auth_dependencies_loaded' ) ) {
+			$loaded = new ReflectionProperty( 'BB_Presence', 'auth_dependencies_loaded' );
+			$loaded->setAccessible( true );
+			$loaded->setValue( BB_Presence::instance(), false );
+		}
 	}
 
 	public function tear_down() {
@@ -695,9 +702,11 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 	/**
 	 * A genuine login cookie whose nonce fails on the early route, as on a site where a normal plugin
-	 * changes `nonce_life`, is left to the full REST API: no early 403, no answer and no write.
+	 * changes `nonce_life`, gets 403 at once with the `bb_presence_full_route` marker, so the browser
+	 * can ask the full REST API with `?bypass=1`. The request is never continued after the cookie check
+	 * loaded pluggable.php, the current user is reset and no last activity is written.
 	 */
-	public function test_presence_mu_route_leaves_a_failing_nonce_to_the_rest_api() {
+	public function test_presence_mu_route_answers_a_failing_nonce_with_403_and_the_full_route_marker() {
 		$presence = BB_Presence::instance();
 		$u        = self::factory()->user->create();
 		unset( $_SERVER['HTTP_ACCESSTOKEN'] );
@@ -713,39 +722,78 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertNotFalse( wp_verify_nonce( $_SERVER['HTTP_X_WP_NONCE'], 'wp_rest' ), 'The full site accepts the nonce.' );
 		remove_filter( 'nonce_life', $nonce_life );
 		wp_set_current_user( 0 );
-
-		$result = $presence->bb_get_presence_user_id();
-		$this->assertWPError( $result, 'The native presence file still answers 403.' );
-		$this->assertSame( 'rest_cookie_invalid_nonce', $result->get_error_code() );
-		$this->assertTrue( $presence->bb_should_defer_to_rest_api() );
-		$this->assertNull( $GLOBALS['current_user'], 'The full REST API works out the user itself.' );
-
-		// The mu route returns without answering, hiding plugins or writing last activity.
 		bp_update_user_last_activity( $u, '2020-01-01 00:00:00' );
-		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_SERVER['REQUEST_URI']    = wp_parse_url( home_url( '/' ), PHP_URL_PATH ) . 'wp-json/buddyboss/v1/members/presence';
-		$_POST['ids']              = array( $u );
-		$this->assertTrue( $presence->bb_is_presence_route_request() );
-		$plugin_filters = isset( $GLOBALS['wp_filter']['option_active_plugins'] ) ? count( $GLOBALS['wp_filter']['option_active_plugins']->callbacks, COUNT_RECURSIVE ) : 0;
-		$presence->bb_prepare_presence_mu();
-		unset( $_POST['ids'] );
-		$this->assertSame(
-			$plugin_filters,
-			isset( $GLOBALS['wp_filter']['option_active_plugins'] ) ? count( $GLOBALS['wp_filter']['option_active_plugins']->callbacks, COUNT_RECURSIVE ) : 0,
-			'Plugins stay loaded for the full REST API.'
-		);
+
+		// Early mu route: 403 with the marker; never continued, user reset to 0.
+		$result = $presence->bb_get_presence_user_id( true );
+		$this->assertWPError( $result );
+		$this->assertSame( 'rest_cookie_invalid_nonce', $result->get_error_code() );
+		$data = $result->get_error_data();
+		$this->assertSame( 403, $data['status'] );
+		$this->assertTrue( $data['bb_presence_full_route'] );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api(), 'A cookie request is never continued after pluggable.php is loaded.' );
+		$this->assertSame( 0, get_current_user_id(), 'The cookie user is not left as the current user.' );
+
+		$response = rest_convert_error_to_response( $result );
+		$this->assertSame( 403, $response->get_status() );
+		$body = $response->get_data();
+		$this->assertTrue( $body['data']['bb_presence_full_route'], 'The browser sees the marker.' );
 		$this->assertSame( '2020-01-01 00:00:00', $this->last_activity_row( $u ) );
+
+		// The native presence file has no full route behind it: 403 without the marker.
+		$result = $presence->bb_get_presence_user_id();
+		$this->assertWPError( $result );
+		$this->assertArrayNotHasKey( 'bb_presence_full_route', $result->get_error_data() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
 
 		// The nonce of the current settings is answered early, as before.
 		$this->send_cookie_and_nonce( $u );
-		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id( true ) );
 		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
 
-		// A forged cookie is never left to the REST API: 401 at once.
+		// A forged cookie gets 401 at once, without the marker.
 		$_COOKIE[ LOGGED_IN_COOKIE ] = 'admin|9999999999|x|x';
 		$_SERVER['HTTP_X_WP_NONCE']  = 'not-a-nonce';
-		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
 		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+	}
+
+	/**
+	 * Only a request that never loaded pluggable.php or the cookie constants may continue to the full
+	 * REST API: once the cookie check has loaded them, a normal plugin that defines a pluggable function
+	 * without a function_exists() guard would fatal, and a guarded override would be skipped.
+	 */
+	public function test_presence_mu_route_never_continues_after_loading_pluggable() {
+		$presence = BB_Presence::instance();
+		$loaded   = new ReflectionProperty( 'BB_Presence', 'auth_dependencies_loaded' );
+		$loaded->setAccessible( true );
+		$previous = $loaded->getValue( $presence );
+
+		$u   = self::factory()->user->create();
+		$jti = 'jti-issuer-guard';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => 'https://other-domain.test:rest-api' ) );
+
+		// The app token path loads neither pluggable.php nor the cookie constants: it may continue.
+		$loaded->setValue( $presence, false );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertFalse( $loaded->getValue( $presence ), 'The app token path does not load the auth dependencies.' );
+		$this->assertTrue( $presence->bb_should_defer_to_rest_api() );
+
+		// Once they were loaded in this request, the same token is answered 401 early instead.
+		$loaded->setValue( $presence, true );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+
+		// The cookie check marks them as loaded.
+		$loaded->setValue( $presence, false );
+		unset( $_SERVER['HTTP_ACCESSTOKEN'] );
+		$this->send_cookie_and_nonce( $u );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id( true ) );
+		$this->assertTrue( $loaded->getValue( $presence ) );
+
+		$loaded->setValue( $presence, $previous );
 	}
 
 	/**

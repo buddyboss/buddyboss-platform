@@ -5134,13 +5134,18 @@ window.bp = window.bp || {};
 		 * page stops fetching nonces until a presence request succeeds again, so a nonce that
 		 * keeps failing costs one request per poll, not three.
 		 *
+		 * When the early presence route answers 403 with `bb_presence_full_route` (it cannot check
+		 * the nonce with every plugin loaded), send the same request once to the full REST API
+		 * with `?bypass=1`, and keep using that URL for the rest of the page.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @param {Object}  params  Request data, with `ids`.
 		 * @param {boolean} retried Whether this request is already the retry.
 		 */
 		requestUsersPresence: function ( params, retried ) {
-			var url = '1' === BB_Nouveau_Presence.native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
+			var native_presence = '1' === BB_Nouveau_Presence.native_presence;
+			var url             = native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
 			$.ajax(
 				{
 					type: 'POST',
@@ -5165,6 +5170,14 @@ window.bp = window.bp || {};
 					},
 					error: function ( xhr ) {
 						var nonceFailed = xhr && 403 === xhr.status && xhr.responseJSON && 'rest_cookie_invalid_nonce' === xhr.responseJSON.code;
+						var fullRoute   = nonceFailed && ! native_presence && xhr.responseJSON.data && true === xhr.responseJSON.data.bb_presence_full_route;
+
+						// The early route cannot check this nonce: ask the full REST API once, and from now on.
+						if ( fullRoute && -1 === url.indexOf( 'bypass=' ) ) {
+							BB_Nouveau_Presence.presence_rest_url = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
+							bp.Nouveau.requestUsersPresence( params, retried );
+							return;
+						}
 
 						// The fresh nonce failed too: stop refreshing on this page.
 						if ( retried && nonceFailed ) {

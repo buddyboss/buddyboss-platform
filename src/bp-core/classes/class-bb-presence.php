@@ -106,16 +106,28 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Whether the early presence endpoint should leave the request to the full REST API.
 		 *
-		 * Set by bb_get_presence_user_id() when the credential is genuine but a check depends
-		 * on settings that normal plugins can change and that are not loaded yet: a valid
-		 * login cookie whose REST nonce fails (`nonce_life`), or an app token that is valid
-		 * except for its issuer (`home_url`).
+		 * Set by bb_get_presence_user_id() when an app token is valid except for its issuer,
+		 * which the app builds from `home_url` after normal plugins load. Only honoured while
+		 * the request has not loaded pluggable.php (see $auth_dependencies_loaded).
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @var bool
 		 */
 		private $defer_to_rest_api = false;
+
+		/**
+		 * Whether this request loaded pluggable.php and the cookie constants for the cookie check.
+		 *
+		 * A request that did must be answered on the early route: continuing it would let normal
+		 * plugins load after the core pluggable functions are defined, so an unguarded pluggable
+		 * function in a plugin would fatal and a guarded override would be skipped.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 */
+		private $auth_dependencies_loaded = false;
 
 		/**
 		 * Download plugin text which appears on admin side.
@@ -1252,6 +1264,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @return void
 		 */
 		private function bb_load_auth_dependencies() {
+			$this->auth_dependencies_loaded = true;
+
 			if ( ! function_exists( 'wp_validate_auth_cookie' ) ) {
 				require_once ABSPATH . WPINC . '/pluggable.php';
 			}
@@ -1768,17 +1782,26 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
 		 * core check again, after loading the whole site.
 		 *
-		 * A valid cookie with a failing nonce, and an app token that is valid except for its
-		 * issuer, also mark the request with bb_should_defer_to_rest_api(): the presence API
-		 * mu-plugin then leaves it to the full REST API, which checks it with every plugin loaded.
+		 * A valid cookie with a failing nonce gets a 403 WP_Error. The nonce may depend on a
+		 * `nonce_life` filter of a normal plugin that is not loaded yet, so on the presence API
+		 * mu-plugin route the error carries `bb_presence_full_route`: the browser then asks the
+		 * full REST API once with `?bypass=1`, which the mu-plugin does not answer. The request
+		 * itself is never continued, because the cookie check has loaded pluggable.php.
+		 *
+		 * An app token that is valid except for its issuer marks the request with
+		 * bb_should_defer_to_rest_api(): the mu-plugin then leaves it to the full REST API, which
+		 * the app answers with every plugin loaded. That path loads no pluggable function.
 		 * Nothing is answered or written for such a request here. The native presence file has
 		 * no full route behind it and answers 403 or 401.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
+		 * @param bool $mu_route Whether the presence API mu-plugin route asks, which has the full
+		 *                       REST API behind it. Default false (native presence file).
+		 *
 		 * @return int|WP_Error Member ID; 0 when there is no verified member; WP_Error for a bad nonce.
 		 */
-		public function bb_get_presence_user_id() {
+		public function bb_get_presence_user_id( $mu_route = false ) {
 			$this->defer_to_rest_api = false;
 
 			// App requests: the token is the credential, and the app sends no nonce.
@@ -1829,18 +1852,21 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			wp_set_current_user( $user_id );
 
 			if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
-				// The cookie is genuine, but `nonce_life` may be changed by a normal plugin that is not
-				// loaded here. Clear the user so the full REST API works out the user and checks the
-				// nonce itself, with every plugin loaded.
-				global $current_user;
-				$current_user = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				wp_set_current_user( 0 );
 
-				$this->defer_to_rest_api = true;
+				$error_data = array( 'status' => 403 );
+
+				// The cookie is genuine, but `nonce_life` may be changed by a normal plugin that is not
+				// loaded here. Tell the browser to ask the full REST API, which checks the nonce with
+				// every plugin loaded, instead of continuing this request after pluggable.php.
+				if ( $mu_route ) {
+					$error_data['bb_presence_full_route'] = true;
+				}
 
 				return new WP_Error(
 					'rest_cookie_invalid_nonce',
 					__( 'Cookie check failed', 'buddyboss' ),
-					array( 'status' => 403 )
+					$error_data
 				);
 			}
 
@@ -1850,12 +1876,14 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Whether the last bb_get_presence_user_id() call left the request to the full REST API.
 		 *
+		 * Never true once the request loaded pluggable.php for the cookie check.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return bool
 		 */
 		public function bb_should_defer_to_rest_api() {
-			return $this->defer_to_rest_api;
+			return $this->defer_to_rest_api && ! $this->auth_dependencies_loaded;
 		}
 
 		/**
@@ -1863,17 +1891,19 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * @since BuddyBoss 2.3.1
 		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route.
-		 * @since BuddyBoss [BBVERSION] Leaves a valid cookie with a failing nonce, and an app token valid
-		 *                              except for its issuer, to the full REST API.
+		 * @since BuddyBoss [BBVERSION] Leaves an app token valid except for its issuer to the full REST API,
+		 *                              and answers a valid cookie with a failing nonce with 403 and the
+		 *                              `bb_presence_full_route` marker.
 		 */
 		public function bb_prepare_presence_mu() {
 
 			// Check if we are in WP API.
 			if ( $this->bb_is_presence_route_request() ) {
 
-				$user_id = $this->bb_get_presence_user_id();
+				$user_id = $this->bb_get_presence_user_id( true );
 
-				// Leave a genuine credential that failed a check depending on normal plugins to the full REST API.
+				// Leave an app token whose issuer depends on normal plugins to the full REST API. Never set
+				// once pluggable.php was loaded here, so a continued request has no pluggable function defined.
 				if ( $this->bb_should_defer_to_rest_api() ) {
 					return;
 				}
