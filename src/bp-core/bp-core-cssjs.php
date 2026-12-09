@@ -406,19 +406,55 @@ function bb_core_release_legacy_popup_handle() {
 add_action( 'wp_enqueue_scripts', 'bb_core_release_legacy_popup_handle', 20 );
 
 /**
- * Load the Magnific Popup compatibility script next to bb-popup.js for older BuddyBoss Platform Pro releases.
+ * Script handles of older BuddyBoss Platform Pro releases that call $.fn.magnificPopup without
+ * depending on a popup handle.
  *
+ * Those scripts relied on the BuddyBoss Theme or on the Pro Zoom integration loading Magnific
+ * Popup on every page. Only checked while bb_core_is_legacy_popup_required() is true.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string[]
+ */
+function bb_core_get_legacy_popup_handles() {
+	/**
+	 * Filters the script handles that need the Magnific Popup compatibility script when they are enqueued.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string[] $handles Script handles. Default: the Pro OneSignal web push script.
+	 */
+	return (array) apply_filters( 'bb_core_legacy_popup_handles', array( 'bb-pro-onesignal-js' ) );
+}
+
+/**
+ * Load the Magnific Popup compatibility script for older BuddyBoss Platform Pro releases.
+ *
+ * Loads it next to bb-popup.js, and on screens where an older Pro script from
+ * bb_core_get_legacy_popup_handles() is enqueued. The compatibility script pulls in bb-popup.js.
  * Runs just before the footer scripts print, so it also sees scripts enqueued while the page
  * was rendered. ReadyLaunch keeps it: the file is in Platform.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_core_enqueue_legacy_popup() {
-	if ( ! bb_core_is_legacy_popup_required() || ! wp_script_is( 'bb-popup' ) ) {
+	if ( ! bb_core_is_legacy_popup_required() ) {
 		return;
 	}
 
-	wp_enqueue_script( 'bp-nouveau-magnific-popup' );
+	$required = wp_script_is( 'bb-popup' );
+	if ( ! $required ) {
+		foreach ( bb_core_get_legacy_popup_handles() as $handle ) {
+			if ( wp_script_is( $handle ) ) {
+				$required = true;
+				break;
+			}
+		}
+	}
+
+	if ( $required ) {
+		wp_enqueue_script( 'bp-nouveau-magnific-popup' );
+	}
 }
 add_action( 'wp_footer', 'bb_core_enqueue_legacy_popup', 19 );
 add_action( 'login_footer', 'bb_core_enqueue_legacy_popup', 19 );

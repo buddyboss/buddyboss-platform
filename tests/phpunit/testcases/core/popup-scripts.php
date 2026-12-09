@@ -321,4 +321,95 @@ class BB_Tests_Core_Popup_Scripts extends BP_UnitTestCase {
 		$this->assertContains( 'bp-nouveau', $printed );
 		$this->assertNotContains( 'bb-popup', $printed );
 	}
+
+	/**
+	 * Go to a plain post with Moderation off and ReadyLaunch off, where nothing in Platform loads bb-popup.
+	 */
+	protected function go_to_plain_post() {
+		add_filter( 'bb_is_readylaunch_enabled_for_page', '__return_false' );
+		unset( buddypress()->active_components['moderation'] );
+
+		$this->go_to( get_permalink( self::factory()->post->create() ) );
+		$this->assertFalse( bb_core_is_popup_required() );
+	}
+
+	/**
+	 * Stand in for the OneSignal script of BuddyBoss Platform Pro releases before bb-popup.js: it calls
+	 * $.fn.magnificPopup on a click and depends on no popup handle.
+	 */
+	protected function enqueue_old_pro_onesignal() {
+		add_action(
+			'wp_enqueue_scripts',
+			function () {
+				wp_enqueue_script( 'bb-pro-onesignal-js', 'http://example.org/bb-onesignal.js', array( 'jquery' ), '1', true );
+			},
+			99
+		);
+	}
+
+	/**
+	 * Run the front-end enqueue, then print the head and the footer through wp_footer, so the
+	 * footer callbacks that enqueue late run too.
+	 *
+	 * @return string[]
+	 */
+	protected function front_end_page_scripts() {
+		ob_start();
+		do_action( 'wp_enqueue_scripts' );
+		ob_end_clean();
+
+		ob_start();
+		wp_print_head_scripts();
+		do_action( 'wp_footer' );
+
+		return $this->handles_in( ob_get_clean() );
+	}
+
+	/**
+	 * Older Pro OneSignal script queued, no bb-popup: the compatibility script and bb-popup load in the footer.
+	 */
+	public function test_legacy_popup_caller_loads_compatibility_script() {
+		add_filter( 'bb_core_is_legacy_popup_required', '__return_true' );
+		$this->enqueue_old_pro_onesignal();
+		$this->go_to_plain_post();
+
+		$printed = $this->front_end_page_scripts();
+		$list    = implode( ',', $printed );
+
+		$this->assertContains( 'bb-pro-onesignal-js', $printed, $list );
+		$this->assertPopupPrintsBefore( $printed, array( 'bp-nouveau-magnific-popup' ) );
+	}
+
+	/**
+	 * Pro from the bb-popup.js release turns legacy support off: nothing extra loads.
+	 */
+	public function test_legacy_popup_caller_without_legacy_support_loads_nothing() {
+		add_filter( 'bb_core_is_legacy_popup_required', '__return_false' );
+		$this->enqueue_old_pro_onesignal();
+		$this->go_to_plain_post();
+
+		$printed = $this->front_end_page_scripts();
+		$list    = implode( ',', $printed );
+
+		$this->assertContains( 'bb-pro-onesignal-js', $printed, $list );
+		$this->assertNotContains( 'bp-nouveau-magnific-popup', $printed, $list );
+		$this->assertNotContains( 'bb-popup', $printed, $list );
+		$this->assertNotContains( 'bb-a11y-dialog', $printed, $list );
+	}
+
+	/**
+	 * Legacy support on but no older popup caller queued: nothing extra loads.
+	 */
+	public function test_no_legacy_popup_caller_loads_nothing() {
+		add_filter( 'bb_core_is_legacy_popup_required', '__return_true' );
+		$this->go_to_plain_post();
+
+		$printed = $this->front_end_page_scripts();
+		$list    = implode( ',', $printed );
+
+		$this->assertContains( 'bp-nouveau', $printed, $list );
+		$this->assertNotContains( 'bp-nouveau-magnific-popup', $printed, $list );
+		$this->assertNotContains( 'bb-popup', $printed, $list );
+		$this->assertNotContains( 'bb-a11y-dialog', $printed, $list );
+	}
 }
