@@ -279,9 +279,6 @@ add_action( 'bp_admin_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
  * Scripts for the inline popup used by the register, login, moderation, messages and add-on screens.
  *
  * All of them load in the footer: every caller binds on document ready or on a user action.
- * "bp-nouveau-magnific-popup" is the handle Magnific Popup used before bb-popup.js. It is kept
- * for code that lists it as a dependency and now loads bb-popup-compat.js, which maps
- * $.fn.magnificPopup and $.magnificPopup to bb-popup.js.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -303,6 +300,8 @@ function bb_core_get_popup_scripts() {
 			'dependencies' => array( 'jquery', 'bb-a11y-dialog' ),
 			'footer'       => true,
 		),
+		// The handle Magnific Popup used before bb-popup.js. Kept for code that lists it as a dependency:
+		// it now loads bb-popup-compat.js, which maps $.fn.magnificPopup and $.magnificPopup to bb-popup.js.
 		'bp-nouveau-magnific-popup' => array(
 			'file'         => "{$url}bb-popup-compat{$min}.js",
 			'dependencies' => array( 'bb-popup' ),
@@ -323,6 +322,8 @@ function bb_core_localize_popup_script() {
 		array(
 			// Accessible name for a popup whose content has no heading.
 			'label' => __( 'Popup', 'buddyboss' ),
+			// Title of the close button added to a popup that has none.
+			'close' => __( 'Close', 'buddyboss' ),
 		)
 	);
 }

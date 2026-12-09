@@ -319,37 +319,36 @@ body .mfp-bg {
 }
 
 
-.mfp-bg {
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	z-index: 1042;
-	overflow: hidden;
+// Overlay for the popups opened by bp-core/js/bb-popup.js.
+.mfp-bg,
+.mfp-wrap {
 	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.mfp-bg {
+	z-index: 1042;
 	background: #0b0b0b;
 	opacity: 0.8;
 }
 
 .mfp-wrap {
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
 	z-index: 1043;
-	position: fixed;
-	outline: 0 !important;
+	outline: 0;
 }
 
-.mfp-container {
-	text-align: center;
-	position: absolute;
-	width: 100%;
-	height: 100%;
-	left: 0;
-	top: 0;
-	padding: 0 8px;
+.mfp-wrap .mfp-container {
+	display: flow-root; // Keeps the content's top margin inside the container.
+	position: static;
 	box-sizing: border-box;
+	width: auto;
+	height: auto;
+	min-height: 100%;
+	padding: 0 8px;
+	text-align: center;
 }
 
 

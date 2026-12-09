@@ -477,9 +477,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * Register Template Pack JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
-	 * @since BuddyBoss [BBVERSION] Registers bb-popup.js and a11y-dialog in place of Magnific Popup,
-	 *                              and keeps bp-nouveau-magnific-popup as the compatibility script.
-	 *                              bp-nouveau depends on bb-popup on the screens that open popups.
+	 * @since BuddyBoss [BBVERSION] Registers the popup scripts from bb_core_get_popup_scripts() in place of
+	 *                              Magnific Popup. bp-nouveau depends on bb-popup on the screens that open popups.
 	 */
 	public function register_scripts() {
 		$min          = bp_core_get_minified_asset_suffix();

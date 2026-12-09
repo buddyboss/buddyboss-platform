@@ -463,23 +463,8 @@ module.exports = function (grunt) {
 							'!**/bp-core/admin/bb-settings/**/*.js',
 							'!**/bp-core/blocks/**/*.js',
 							'!**/js/admin/**/*.js',
-							'!bp-core/js/bb-popup.js',
 						]
 					)
-				},
-				// bb-popup.js is derived from Magnific Popup (MIT): keep its /*! ... */ notice in the .min.js.
-				popup: {
-					options: {
-						output: {
-							comments: /^!/
-						}
-					},
-					cwd: SOURCE_DIR,
-					dest: SOURCE_DIR,
-					extDot: 'last',
-					expand: true,
-					ext: '.min.js',
-					src: [ 'bp-core/js/bb-popup.js' ]
 				}
 			},
 			stylelint: {
