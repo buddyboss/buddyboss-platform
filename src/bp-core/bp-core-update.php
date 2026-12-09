@@ -587,6 +587,35 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23633 — rewrite rules regenerated during a BuddyBoss page request were
+		// stored with the post rule ahead of the page rule, so regular pages returned 404
+		// (PROD-10720). This version bump runs the updater on every update path, including
+		// auto-updates and FTP or deploy copies that never flush the rules themselves.
+		// Regenerate them here explicitly, so the repair does not depend on the flush in
+		// bp_core_install().
+		if ( $raw_db_version < 23641 ) {
+			flush_rewrite_rules( false );
+		}
+
+		// DB version 23632 — the activity REST endpoints now refuse comments whose root
+		// activity the user cannot read (PROD-10649). Purge their App API cache so comments
+		// cached before the update are not served for 30 days.
+		// Heal oversized/aggregate-oversized draft usermeta rows and
+		// start the draft retention machinery.
+		// Gated above 23631, the db_version 3.7.0 shipped with, so sites
+		// already on 3.7.0 still run it.
+		if ( $raw_db_version < 23641 ) {
+			bb_drafts_cleanup_on_upgrade();
+			bb_purge_activity_api_cache_for_comment_access();
+		}
+
+		// DB version 23651 — restore the default document extensions on sites whose
+		// list was stored as an empty array by bb_update_to_2_4_10() or an earlier
+		// toggle-only save, so Manage File Extensions lists them again (PROD-10342).
+		if ( $raw_db_version < 23651 ) {
+			bb_repair_empty_document_extensions_on_upgrade();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -3276,17 +3305,29 @@ function bb_update_to_2_4_10() {
 
 	if ( bp_is_active( 'document' ) ) {
 		$saved_extensions = bp_get_option( 'bp_document_extensions_support', array() );
-		$default          = bp_media_allowed_document_type();
 
-		foreach ( $default as $key => $value ) {
-			if ( isset( $saved_extensions[ $key ] ) ) {
-				$document_file_extension          = substr( strrchr( $value['extension'], '.' ), 1 );
-				$new_icon                         = bp_document_svg_icon( $document_file_extension );
-				$saved_extensions[ $key ]['icon'] = $new_icon;
+		// Only touch the option when something was actually saved. Writing
+		// array() back here when nothing existed used to permanently poison
+		// the option: get_option() would then keep returning that stored
+		// empty value forever, indistinguishable from an admin's later
+		// deliberate "delete all extensions" save (see
+		// bb_media_get_saved_extensions() in
+		// bp-core/admin/settings/media/callbacks.php).
+		//
+		// @since BuddyBoss 3.8.2.
+		if ( ! empty( $saved_extensions ) ) {
+			$default = bp_media_allowed_document_type();
+
+			foreach ( $default as $key => $value ) {
+				if ( isset( $saved_extensions[ $key ] ) ) {
+					$document_file_extension          = substr( strrchr( $value['extension'], '.' ), 1 );
+					$new_icon                         = bp_document_svg_icon( $document_file_extension );
+					$saved_extensions[ $key ]['icon'] = $new_icon;
+				}
 			}
-		}
 
-		bp_update_option( 'bp_document_extensions_support', $saved_extensions );
+			bp_update_option( 'bp_document_extensions_support', $saved_extensions );
+		}
 	}
 
 	if ( ! bp_is_active( 'groups' ) ) {
@@ -4726,6 +4767,134 @@ function bb_purge_forums_api_cache_for_legacy_embed() {
 		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bbp-topics' );
 		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bbp-replies' );
 	}
+}
+
+/**
+ * Start the draft cleanup on upgrade.
+ *
+ * Records the epoch that timestamp-less legacy drafts age from, queues the
+ * `bb_draft_oneshot` continuation, and only THEN runs the first healing
+ * slice synchronously (bounded by its time budget) so already-affected
+ * sites - where oversized draft rows poison the per-user meta cache entry -
+ * begin recovering on the upgrade request itself, even on hosts where
+ * loopback requests and cron are unreliable. The continuation is queued
+ * first because this routine runs inside a non-resumable window: see the
+ * inline note. It is unscheduled again when the slice completes, and the
+ * `wp bb drafts cleanup` WP-CLI command can drain it manually.
+ *
+ * Idempotent: the epoch is only recorded once, disposal of an absent row
+ * is a no-op, and the `bb_drafts_cleanup_on_upgrade` option timestamps the
+ * last synchronous slice so the updater firing more than once inside an
+ * upgrade window cannot repeat it.
+ *
+ * @since BuddyBoss 3.7.1
+ *
+ * @return void
+ */
+function bb_drafts_cleanup_on_upgrade() {
+	if ( ! get_site_option( 'bb_draft_cleanup_epoch' ) ) {
+		update_site_option( 'bb_draft_cleanup_epoch', time() );
+	}
+
+	// Guarded with an autoload-false OPTION rather than a transient, for the
+	// same reason bb_draft_oneshot_done is one: transients live in the very
+	// object cache this routine repairs, so on the installs it exists for the
+	// guard can evaporate and this 10-second synchronous slice would re-run on
+	// every admin request in the upgrade window.
+	$last_started = (int) get_site_option( 'bb_drafts_cleanup_on_upgrade', 0 );
+
+	if ( $last_started && ( time() - $last_started ) < HOUR_IN_SECONDS ) {
+		return;
+	}
+
+	update_site_option( 'bb_drafts_cleanup_on_upgrade', time() );
+
+	// Scheduled BEFORE the first slice runs, not after it. _bp_db_version is
+	// bumped by bp_version_bump() inside bp_is_update() - before this updater
+	// body executes - so bp_setup_updater() never re-enters it. A fatal or a
+	// max_execution_time timeout inside the slice below would therefore skip
+	// both the continuation AND the remaining migrations in this routine, with
+	// no retry. Scheduling first means the healing still finishes on cron even
+	// if this request dies (H1).
+	// Scheduled on the ROOT blog: the healing is network-wide but this updater
+	// runs on whichever subsite's admin loads first after the version bump, and
+	// cron events are per-blog - so a naive schedule here could strand the
+	// continuation on a low-traffic subsite's cron (L10).
+	bb_draft_oneshot_schedule( MINUTE_IN_SECONDS );
+
+	$result = bb_drafts_oneshot_batch( 10 );
+
+	// Finished inside this request after all, so the queued continuation has
+	// nothing left to do.
+	if ( ! empty( $result['complete'] ) ) {
+		bb_draft_oneshot_unschedule();
+	}
+}
+
+/**
+ * Purge the App API cache of activities.
+ *
+ * The activity REST endpoints now refuse an activity comment to users who cannot read
+ * its root activity, such as non-members of a private or hidden group. Responses cached
+ * before the update still hold those comments for up to 30 days, and the cache is read
+ * before the REST permission check, so clear them once on the upgrade (PROD-10649).
+ *
+ * `bp-activity` also matches the per-item `bp-activity_<id>` groups.
+ *
+ * @since BuddyBoss 3.7.1
+ *
+ * @return void
+ */
+function bb_purge_activity_api_cache_for_comment_access() {
+	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-activity' );
+	}
+}
+
+/**
+ * Restore the default document extensions when the saved list is empty.
+ *
+ * Before this release, bb_update_to_2_4_10() and the toggle-only save of the
+ * Settings 2.0 extensions field wrote an empty array to
+ * `bp_document_extensions_support` on sites that had never saved the list.
+ * The Manage File Extensions modal then showed no extensions, and the
+ * Add-ons seed (bb_addons_document_save_default_extensions()) skips the
+ * option because the row exists. Uploads are not affected:
+ * bp_document_extensions_list() merges the defaults into the saved list, so
+ * an empty, missing or default list allows the same types.
+ *
+ * Only an option that is exactly an empty array is changed. When the
+ * defaults are loaded (BuddyBoss Add-ons, Documents), they are saved now.
+ * Otherwise the empty row is deleted, so the Add-ons seed saves the defaults
+ * on the first admin request where they are available. An admin who empties
+ * the list after this upgrade keeps an empty list. The video list is left
+ * alone: an empty video list blocks every video upload, so restoring the
+ * defaults there would change which files members can upload.
+ *
+ * @since BuddyBoss 3.8.2
+ *
+ * @param array|null $defaults Optional. Default document list to save. Default null reads
+ *                             bp_media_allowed_document_type() when it is loaded.
+ *
+ * @return void
+ */
+function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
+	$saved = bp_get_option( 'bp_document_extensions_support', false );
+
+	if ( array() !== $saved ) {
+		return;
+	}
+
+	if ( null === $defaults ) {
+		$defaults = function_exists( 'bp_media_allowed_document_type' ) ? bp_media_allowed_document_type() : array();
+	}
+
+	if ( ! empty( $defaults ) && is_array( $defaults ) ) {
+		bp_update_option( 'bp_document_extensions_support', $defaults );
+		return;
+	}
+
+	bp_delete_option( 'bp_document_extensions_support' );
 }
 
 /**

@@ -171,8 +171,13 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			$args['per_page'] = 0;
 		}
 
-		$privacy   = array();
-		$privacy[] = $args['privacy'];
+		// The requested privacy used to be added to the levels below, so privacy=onlyme or privacy=friends listed other
+		// members' private albums. Only moderators may still ask for a level outside what they would see anyway.
+		$is_moderator = bp_current_user_can( 'bp_moderate' );
+		$privacy      = array( 'public' );
+		if ( $is_moderator ) {
+			$privacy[] = $args['privacy'];
+		}
 		if ( is_user_logged_in() ) {
 			$privacy[]       = 'loggedin';
 			$current_user_id = ( isset( $args['user_id'] ) && ! empty( $args['user_id'] ) ? $args['user_id'] : 0 );
@@ -204,6 +209,23 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 
 		$args['privacy'] = $privacy;
 
+		// Requested IDs are fetched without any privacy check, so only pass on the albums this viewer may open.
+		$can_see_albums = true;
+		if ( ! empty( $args['album_ids'] ) && ! $is_moderator ) {
+			$args['album_ids'] = array_values(
+				array_filter(
+					wp_parse_id_list( $args['album_ids'] ),
+					function ( $album_id ) {
+						$access = bb_media_user_can_access( $album_id, 'album' );
+						$album  = new BP_Media_Album( $album_id );
+						return ! empty( $access['can_view'] ) && $this->media_endpoint->bb_rest_viewer_can_access_item_group( $album->group_id );
+					}
+				)
+			);
+
+			$can_see_albums = ! empty( $args['album_ids'] );
+		}
+
 		/**
 		 * Filter the query arguments for the request.
 		 *
@@ -214,7 +236,16 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		 */
 		$args = apply_filters( 'bp_rest_media_albums_get_items_query_args', $args, $request );
 
-		$medias = $this->assemble_response_data( $args );
+		// Nothing this viewer may see: skip the query but keep the normal response flow (headers and the action below).
+		if ( $can_see_albums ) {
+			$medias = $this->assemble_response_data( $args );
+		} else {
+			$medias = array(
+				'albums'         => array(),
+				'total'          => 0,
+				'has_more_items' => false,
+			);
+		}
 
 		$retval = array();
 		foreach ( $medias['albums'] as $album ) {
@@ -259,6 +290,30 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 					'status' => rest_authorization_required_code(),
 				)
 			);
+		}
+
+		// A private or hidden group's albums are listed only to its members, checked for the viewer.
+		$group_id = (int) $request->get_param( 'group_id' );
+		if ( true === $retval && ! empty( $group_id ) && bp_is_active( 'groups' ) && ! bp_current_user_can( 'bp_moderate' ) ) {
+			$group = groups_get_group( $group_id );
+
+			if ( empty( $group->id ) ) {
+				$retval = new WP_Error(
+					'bp_rest_group_invalid_id',
+					__( 'Invalid group ID.', 'buddyboss' ),
+					array(
+						'status' => 404,
+					)
+				);
+			} elseif ( 'public' !== bp_get_group_status( $group ) && ! groups_is_user_member( bp_loggedin_user_id(), $group->id ) ) {
+				$retval = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, Restrict access to only group members.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+			}
 		}
 
 		/**
@@ -408,6 +463,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.2 The album is owned by the current user. A `user_id` is used only when a site moderator sends it.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/media/albums Create Album
 	 * @apiName        CreateBBAlbum
@@ -418,16 +474,22 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 * @apiParam {String} title New Album Title.
 	 * @apiParam {String=public,loggedin,friends,onlyme,grouponly} [privacy=public] The privacy of album.
 	 * @apiParam {Number} [group_id] A unique numeric ID for the Group.
-	 * @apiParam {Number} [user_id] The ID for the author of the Album.
+	 * @apiParam {Number} [user_id] The ID for the author of the Album. Only a site moderator can set it; it is ignored for other users.
 	 * @apiParam {Array} [upload_ids] Media specific IDs.
 	 */
 	public function create_item( $request ) {
+
+		// A member always creates their own album. Only a site moderator may create one for another user.
+		$user_id = get_current_user_id();
+		if ( ! empty( $request['user_id'] ) && bp_current_user_can( 'bp_moderate' ) ) {
+			$user_id = (int) $request['user_id'];
+		}
 
 		$args = array(
 			'upload_ids' => $request['upload_ids'],
 			'privacy'    => $request['privacy'],
 			'title'      => $request['title'],
-			'user_id'    => ( ! empty( $request['user_id'] ) ? (int) $request['user_id'] : get_current_user_id() ),
+			'user_id'    => $user_id,
 		);
 
 		if ( empty( $request['title'] ) ) {
@@ -559,6 +621,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.2 An update without `privacy` keeps the stored privacy.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/media/albums/:id Update Album
 	 * @apiName        UpdateBBAlbum
@@ -651,8 +714,9 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 *
 	 * @param WP_REST_Request $request Full details about the request.
 	 *
-	 * @return bool
+	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.2 A personal album can only be updated by a user who can edit it (the owner or a site moderator).
 	 */
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -673,6 +737,15 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 					__( 'Invalid Album ID.', 'buddyboss' ),
 					array(
 						'status' => 404,
+					)
+				);
+			} elseif ( empty( $album->group_id ) && ! bp_album_user_can_edit( $album ) ) {
+				// Personal album: only the owner (or a moderator) may edit it.
+				$retval = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, you are not allowed to update this album.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
 					)
 				);
 			} else {
@@ -762,7 +835,7 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( ! bp_album_user_can_delete( $request['id'] ) ) {
-			return WP_Error(
+			return new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to delete this album.', 'buddyboss' ),
 				array(
@@ -937,6 +1010,9 @@ class BP_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			);
 			$args['title']['required']   = false;
 			$args['privacy']['required'] = false;
+
+			// An update without a privacy keeps the stored one, so it must not fall back to the create default.
+			unset( $args['privacy']['default'] );
 		}
 
 		if ( WP_REST_Server::CREATABLE === $method ) {

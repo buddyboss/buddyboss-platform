@@ -826,7 +826,7 @@ define({ "api": [
             "type": "Number",
             "optional": true,
             "field": "user_id",
-            "description": "<p>The ID for the author of the activity.</p>"
+            "description": "<p>The ID for the author of the activity. The author cannot be changed, so this value is ignored on update.</p>"
           },
           {
             "group": "Parameter",
@@ -5078,7 +5078,7 @@ define({ "api": [
             "type": "Number",
             "optional": true,
             "field": "user_id",
-            "description": "<p>The ID for the author of the Album.</p>"
+            "description": "<p>The ID for the author of the Album. Only a site moderator can set it; it is ignored for other users.</p>"
           },
           {
             "group": "Parameter",
@@ -6693,9 +6693,18 @@ define({ "api": [
           {
             "group": "Parameter",
             "type": "Boolean",
-            "optional": false,
+            "optional": true,
             "field": "is_hidden",
-            "description": "<p>List the archived threads.</p>"
+            "defaultValue": "false",
+            "description": "<p>List the archived threads. By default, archived threads are excluded.</p>"
+          },
+          {
+            "group": "Parameter",
+            "type": "Boolean",
+            "optional": true,
+            "field": "include_messages",
+            "defaultValue": "true",
+            "description": "<p>Embed the messages of each thread. Set false for a lighter thread list: messages and message.rendered are then empty.</p>"
           }
         ]
       }
