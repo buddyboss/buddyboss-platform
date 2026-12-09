@@ -479,6 +479,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * @since BuddyPress 3.0.0
 	 * @since BuddyBoss [BBVERSION] Registers bb-popup.js and a11y-dialog in place of Magnific Popup,
 	 *                              and keeps bp-nouveau-magnific-popup as the compatibility script.
+	 *                              bp-nouveau depends on bb-popup on the screens that open popups.
 	 */
 	public function register_scripts() {
 		$min          = bp_core_get_minified_asset_suffix();
@@ -519,6 +520,23 @@ class BP_Nouveau extends BP_Theme_Compat {
 		// Bail if no scripts
 		if ( empty( $scripts ) ) {
 			return;
+		}
+
+		/*
+		 * buddypress-nouveau.js binds the register, login and report popups as soon as it loads, so
+		 * bb-popup.js must print before it. Both load in the footer, where WordPress prints the queue
+		 * in order; a script enqueued earlier that depends on bp-nouveau (the ReadyLaunch front script,
+		 * add-on scripts) would otherwise pull bp-nouveau in ahead of bb-popup.
+		 */
+		if ( isset( $scripts['bp-nouveau'] ) && bb_core_is_popup_required() ) {
+			$scripts['bp-nouveau']['dependencies'] = array_values(
+				array_unique(
+					array_merge(
+						isset( $scripts['bp-nouveau']['dependencies'] ) ? (array) $scripts['bp-nouveau']['dependencies'] : array(),
+						array( 'bb-popup' )
+					)
+				)
+			);
 		}
 
 		// Add The password verify if needed.

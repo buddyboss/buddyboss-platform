@@ -331,8 +331,9 @@ function bb_core_localize_popup_script() {
  * Whether the current screen can open a popup from bb-popup.js.
  *
  * True on the register page, wp-login.php and, with Moderation active, every page (report and
- * block buttons can show anywhere). The messages script and the add-on scripts that use popups
- * list bb-popup as a dependency, so they load it on their own screens.
+ * block buttons can show anywhere). There bp-nouveau lists bb-popup as a dependency, because
+ * buddypress-nouveau.js binds those popups as it loads. The messages script and the add-on scripts
+ * that use popups list bb-popup as a dependency, so they load it on their own screens.
  *
  * @since BuddyBoss [BBVERSION]
  *

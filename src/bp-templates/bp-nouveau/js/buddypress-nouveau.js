@@ -3599,8 +3599,20 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		/**
+		 * Whether bb-popup.js is loaded. It loads only on the screens that open popups, so the
+		 * popup bindings below are skipped elsewhere instead of stopping start().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {boolean}
+		 */
+		hasPopup: function () {
+			return 'function' === typeof $.fn.bbPopup;
+		},
+
 		registerPopUp: function () {
-			if ( $( '.popup-modal-register' ).length ) {
+			if ( $( '.popup-modal-register' ).length && this.hasPopup() ) {
 				$( '.popup-modal-register' ).bbPopup(
 					{
 						type: 'inline',
@@ -3620,7 +3632,7 @@ window.bp = window.bp || {};
 			}
 		},
 		loginPopUp: function () {
-			if ( $( '.popup-modal-login' ).length ) {
+			if ( $( '.popup-modal-login' ).length && this.hasPopup() ) {
 				$( '.popup-modal-login' ).bbPopup(
 					{
 						type: 'inline',
@@ -3714,7 +3726,7 @@ window.bp = window.bp || {};
 		},
 
 		reportPopUp: function () {
-			if ( $( '.report-content, .block-member' ).length > 0 ) {
+			if ( $( '.report-content, .block-member' ).length > 0 && this.hasPopup() ) {
 				$( '.report-content, .block-member' ).bbPopup(
 					{
 						type: 'inline',
@@ -3897,7 +3909,7 @@ window.bp = window.bp || {};
 			);
 		},
 		reportedPopup: function () {
-			if ( $( '.reported-content' ).length > 0 ) {
+			if ( $( '.reported-content' ).length > 0 && this.hasPopup() ) {
 				$( '.reported-content' ).bbPopup(
 					{
 						type: 'inline',
