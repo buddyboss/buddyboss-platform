@@ -87,7 +87,8 @@ require_once __DIR__ . '/classes/class-bb-presence.php';
 
 BB_Presence::instance()->bb_presence_mu_loader();
 
-$loggedin_user_id = ! empty( get_current_user_id() ) ? get_current_user_id() : BB_Presence::instance()->bb_get_loggedin_user_id();
+// Same identity rules as the presence REST route: a verified app token, or a valid login cookie with a REST nonce.
+$loggedin_user_id = BB_Presence::instance()->bb_get_presence_user_id();
 
 // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 $users = ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );

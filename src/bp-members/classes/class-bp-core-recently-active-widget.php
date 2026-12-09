@@ -196,6 +196,13 @@ class BP_Core_Recently_Active_Widget extends WP_Widget {
  * Periodically update members list for recently active members widget.
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Limits the member count, ignores request overrides of the loop size and
+ *                              skips guests on a private site.
+ *
+ * @param array $response The Heartbeat response.
+ * @param array $data     The $_POST data sent.
+ *
+ * @return array The Heartbeat response.
  */
 function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), $data = array() ) {
 	global $members_template;
@@ -204,7 +211,17 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 		return $response;
 	}
 
-	$number = (int) $data['boss_recently_active_widget'];
+	// A guest on a private site would get this list removed, so do not build it.
+	if ( bb_private_network_is_guest_heartbeat_key_restricted( 'boss_recently_active_widget' ) ) {
+		return $response;
+	}
+
+	$number = bb_members_widget_heartbeat_number( $data['boss_recently_active_widget'] );
+	if ( ! $number ) {
+		return $response;
+	}
+
+	$request_overrides = bb_members_widget_heartbeat_clean_request();
 
 	ob_start();
 
@@ -255,6 +272,7 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 
 	// Restore the global.
 	$members_template = $old_members_template;
+	bb_members_widget_heartbeat_restore_request( $request_overrides );
 
 	$response['boss_recently_active_widget'] = ob_get_clean();
 	return $response;

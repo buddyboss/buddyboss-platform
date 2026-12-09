@@ -5967,3 +5967,100 @@ function bb_get_invite_allowed_member_type( $invite_id ) {
 
 	return $member_type;
 }
+
+/**
+ * Largest number of members a members widget can ask for through Heartbeat.
+ *
+ * The Members, Recently Active and Who's Online widgets send their "max members" setting with
+ * every Heartbeat. The value comes from the browser, so it is limited to this number, which is
+ * never lower than the largest value saved in any of those widgets.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int
+ */
+function bb_members_widget_heartbeat_max_members() {
+	$max = 50;
+
+	foreach ( array( 'widget_bp_core_members_widget', 'widget_bp_core_recently_active_widget', 'widget_bp_core_whos_online_widget' ) as $option ) {
+		$instances = get_option( $option, array() );
+		if ( ! is_array( $instances ) ) {
+			continue;
+		}
+
+		foreach ( $instances as $instance ) {
+			if ( is_array( $instance ) && ! empty( $instance['max_members'] ) ) {
+				$max = max( $max, absint( $instance['max_members'] ) );
+			}
+		}
+	}
+
+	/**
+	 * Filters the largest number of members a members widget can ask for through Heartbeat.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $max Largest number of members. Default 50, or the largest saved widget setting when higher.
+	 */
+	return max( 1, (int) apply_filters( 'bb_members_widget_heartbeat_max_members', $max ) );
+}
+
+/**
+ * Turn the member count a widget sent with Heartbeat into a safe query size.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $number Count sent by the browser.
+ *
+ * @return int Members to fetch, or 0 when the value is not a positive number.
+ */
+function bb_members_widget_heartbeat_number( $number ) {
+	if ( ! is_scalar( $number ) || ! is_numeric( $number ) ) {
+		return 0;
+	}
+
+	$number = (int) $number;
+	if ( $number < 1 ) {
+		return 0;
+	}
+
+	return min( $number, bb_members_widget_heartbeat_max_members() );
+}
+
+/**
+ * Remove the request values that resize or page a members loop, for a widget Heartbeat query.
+ *
+ * The members loop (bp_has_members()) lets `num`, the page argument (`upage`) and `letter` in
+ * $_REQUEST override the loop arguments. A widget refresh must use only the count it was given, so these are taken
+ * out for the query and put back by bb_members_widget_heartbeat_restore_request().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array The removed values, to pass to bb_members_widget_heartbeat_restore_request().
+ */
+function bb_members_widget_heartbeat_clean_request() {
+	$saved = array();
+
+	foreach ( array( 'num', 'upage', 'letter' ) as $key ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST[ $key ] ) ) {
+			$saved[ $key ] = $_REQUEST[ $key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			unset( $_REQUEST[ $key ] );
+		}
+	}
+
+	return $saved;
+}
+
+/**
+ * Put back the request values removed by bb_members_widget_heartbeat_clean_request().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $saved Values returned by bb_members_widget_heartbeat_clean_request().
+ */
+function bb_members_widget_heartbeat_restore_request( $saved ) {
+	foreach ( (array) $saved as $key => $value ) {
+		$_REQUEST[ $key ] = $value;
+	}
+}

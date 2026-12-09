@@ -69,6 +69,19 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public static $is_switched_user = false;
 
 		/**
+		 * Users found to have no last activity row during one presence lookup.
+		 *
+		 * Set by bb_start_presence_lookup() and cleared by bb_end_presence_lookup(), so a
+		 * presence poll asks the database about a member without a row only once. Null
+		 * outside a presence lookup.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var array|null
+		 */
+		private static $users_without_last_activity = null;
+
+		/**
 		 * Download plugin text which appears on admin side.
 		 *
 		 * @since BuddyBoss 2.3.1
@@ -114,8 +127,19 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @param string $time Time into the mysql format.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Does nothing for a user that does not exist or is marked spam or deleted.
 		 */
 		public static function bb_update_last_activity( $user_id, $time = '' ) {
+			if ( ! function_exists( 'get_user_by' ) ) {
+				// Require files used for cookie-based user authentication.
+				require_once ABSPATH . WPINC . '/pluggable.php';
+			}
+
+			// Never show a missing, spam or deleted account as active.
+			if ( ! self::bb_is_active_user( $user_id ) ) {
+				return;
+			}
+
 			// Fall back on current time.
 			if ( empty( $time ) ) {
 				$time = current_time( 'mysql', true );
@@ -140,17 +164,18 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return;
 			}
 
-			if ( ! function_exists( 'get_user_by ' ) ) {
-				// Require files used for cookie-based user authentication.
-				require ABSPATH . WPINC . '/pluggable.php';
-			}
-
 			// Update last activity in user meta also.
-			remove_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10 );
-			remove_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10 );
+			// Put the warnings back only where they were hooked: the presence endpoints run before
+			// Platform loads, and hooking a missing function there fatals the next user meta read.
+			$has_update_warning = remove_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10 );
+			$has_get_warning    = remove_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10 );
 			update_user_meta( $user_id, 'last_activity', $time );
-			add_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10, 4 );
-			add_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10, 4 );
+			if ( $has_update_warning ) {
+				add_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10, 4 );
+			}
+			if ( $has_get_warning ) {
+				add_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10, 4 );
+			}
 
 			if ( ! empty( $activity[ $user_id ]['activity_id'] ) ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -209,6 +234,259 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			// Set cache.
 			wp_cache_set( $user_id, $activity[ $user_id ], 'bp_last_activity' );
+
+			if ( is_array( self::$users_without_last_activity ) ) {
+				unset( self::$users_without_last_activity[ (int) $user_id ] );
+			}
+		}
+
+		/**
+		 * Whether a user exists and is not marked as spam or deleted.
+		 *
+		 * Same rule as bp_is_user_inactive(), which is not loaded on the presence endpoints.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $user_id User ID.
+		 *
+		 * @return bool
+		 */
+		public static function bb_is_active_user( $user_id ) {
+			$user_id = (int) $user_id;
+			if ( $user_id < 1 ) {
+				return false;
+			}
+
+			// The cached users row only: no meta or capabilities are loaded for this check.
+			$user = WP_User::get_data_by( 'id', $user_id );
+
+			return self::bb_is_active_user_row( $user );
+		}
+
+		/**
+		 * Whether a users table row belongs to an account that is not spam or deleted.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param object|false $user Row from the users table, or false when there is none.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_active_user_row( $user ) {
+			if ( empty( $user ) || ! is_object( $user ) ) {
+				return false;
+			}
+
+			// 1 = spam and 2 = deleted on a single site; multisite uses its own columns.
+			if (
+				in_array( (int) $user->user_status, array( 1, 2 ), true ) ||
+				( is_multisite() && ( ! empty( $user->spam ) || ! empty( $user->deleted ) ) )
+			) {
+				return false;
+			}
+
+			return true;
+		}
+
+		/**
+		 * Maximum number of members one presence request returns.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		public static function bb_get_presence_max_user_ids() {
+			/**
+			 * Filters the maximum number of members one presence request returns.
+			 *
+			 * Extra IDs are dropped, not rejected: the members directory and the app send every
+			 * member shown on the page, and an error would stop all presence dots from updating.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param int $max Maximum number of member IDs. Default 100.
+			 */
+			return max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
+		}
+
+		/**
+		 * Clean the member IDs of a presence request and keep the first ones up to the limit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array|string $user_ids Member IDs, as an array or a comma separated list.
+		 *
+		 * @return int[]
+		 */
+		public static function bb_prepare_presence_user_ids( $user_ids ) {
+			if ( ! is_array( $user_ids ) && ! is_scalar( $user_ids ) ) {
+				return array();
+			}
+
+			$user_ids = array_values( array_filter( wp_parse_id_list( $user_ids ) ) );
+
+			return array_slice( $user_ids, 0, self::bb_get_presence_max_user_ids() );
+		}
+
+		/**
+		 * Members whose presence must show as offline to the viewer.
+		 *
+		 * A member is shown offline, rather than left out, so the response keeps one entry per
+		 * requested ID and does not reveal why. Hidden are: missing, spam and deleted accounts,
+		 * suspended members, and members blocked by the viewer or who blocked the viewer.
+		 * Written in SQL because the presence endpoints answer before the moderation
+		 * functions load.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $user_ids  Member IDs.
+		 * @param int   $viewer_id ID of the member asking. 0 for a guest.
+		 *
+		 * @return int[] IDs from $user_ids to report as offline.
+		 */
+		public static function bb_get_presence_hidden_user_ids( $user_ids, $viewer_id = 0 ) {
+			global $wpdb;
+
+			$user_ids  = wp_parse_id_list( $user_ids );
+			$viewer_id = (int) $viewer_id;
+			if ( empty( $user_ids ) ) {
+				return array();
+			}
+
+			// One query for the accounts that are not in the object cache yet; no user meta is loaded.
+			$uncached = _get_non_cached_ids( $user_ids, 'users' );
+			if ( ! empty( $uncached ) ) {
+				// IDs are integers from wp_parse_id_list(), as in core's cache_users().
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->users} WHERE ID IN (" . implode( ',', array_map( 'intval', $uncached ) ) . ')' );
+				foreach ( (array) $rows as $row ) {
+					update_user_caches( $row );
+				}
+			}
+
+			$hidden = array();
+			$rows   = wp_cache_get_multiple( $user_ids, 'users' );
+			foreach ( $user_ids as $user_id ) {
+				if ( ! self::bb_is_active_user_row( isset( $rows[ $user_id ] ) ? $rows[ $user_id ] : false ) ) {
+					$hidden[] = $user_id;
+				}
+			}
+
+			if ( self::bb_is_moderation_active() ) {
+				$prefix       = function_exists( 'bp_core_get_table_prefix' ) ? bp_core_get_table_prefix() : $wpdb->base_prefix;
+				$suspend      = $prefix . 'bp_suspend';
+				$moderation   = $prefix . 'bp_moderation';
+				$user_ids_sql = implode( ',', $user_ids );
+
+				// Suspended members.
+				$sql = $wpdb->prepare(
+					"SELECT s.item_id FROM {$suspend} s WHERE s.item_type = %s AND s.user_suspended = 1 AND s.item_id IN ({$user_ids_sql})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'user'
+				);
+
+				/** This filter is documented in bp-moderation/bp-moderation-functions.php */
+				if ( $viewer_id && apply_filters( 'bp_is_moderation_member_blocking_enable', (bool) get_option( 'bpm_blocking_member_blocking', 0 ) ) ) {
+					// Members the viewer blocked, and members who blocked the viewer.
+					$sql .= $wpdb->prepare(
+						" UNION SELECT s.item_id FROM {$suspend} s INNER JOIN {$moderation} m ON m.moderation_id = s.id WHERE s.item_type = %s AND s.reported != 0 AND m.user_report != 1 AND m.user_id = %d AND s.item_id IN ({$user_ids_sql})" . // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						" UNION SELECT m.user_id FROM {$suspend} s INNER JOIN {$moderation} m ON m.moderation_id = s.id WHERE s.item_type = %s AND s.reported != 0 AND m.user_report != 1 AND s.item_id = %d AND m.user_id IN ({$user_ids_sql})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						'user',
+						$viewer_id,
+						'user',
+						$viewer_id
+					);
+				}
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$moderated = $wpdb->get_col( $sql );
+				if ( ! empty( $moderated ) ) {
+					$hidden = array_merge( $hidden, array_map( 'intval', $moderated ) );
+				}
+			}
+
+			return array_values( array_intersect( $user_ids, array_unique( $hidden ) ) );
+		}
+
+		/**
+		 * Whether the Moderation component is active.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_moderation_active() {
+			if ( function_exists( 'bp_is_active' ) ) {
+				return bp_is_active( 'moderation' );
+			}
+
+			$components = get_option( 'bp-active-components', array() );
+
+			return is_array( $components ) && ! empty( $components['moderation'] );
+		}
+
+		/**
+		 * Get the online or offline status of members for the viewer.
+		 *
+		 * Shared by the REST route, Heartbeat and the early presence endpoints. Cleans and limits
+		 * the IDs, reads every last activity in one batch and reports hidden members as offline.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array|string  $user_ids  Member IDs.
+		 * @param int           $viewer_id ID of the member asking. 0 for a guest.
+		 * @param callable|null $callback  Returns 'online' or 'offline' for one member ID. Default
+		 *                                 BB_Presence::bb_get_user_presence().
+		 *
+		 * @return array List of array( 'id' => int, 'status' => string ).
+		 */
+		public static function bb_get_presence_for_viewer( $user_ids, $viewer_id = 0, $callback = null ) {
+			$user_ids = self::bb_prepare_presence_user_ids( $user_ids );
+			if ( empty( $user_ids ) ) {
+				return array();
+			}
+
+			if ( ! is_callable( $callback ) ) {
+				$callback = array( __CLASS__, 'bb_get_user_presence' );
+			}
+
+			$hidden = array_flip( self::bb_get_presence_hidden_user_ids( $user_ids, $viewer_id ) );
+
+			self::bb_start_presence_lookup( array_diff( $user_ids, array_keys( $hidden ) ) );
+
+			$presence_data = array();
+			foreach ( $user_ids as $user_id ) {
+				$presence_data[] = array(
+					'id'     => $user_id,
+					'status' => isset( $hidden[ $user_id ] ) ? 'offline' : call_user_func( $callback, $user_id ),
+				);
+			}
+
+			self::bb_end_presence_lookup();
+
+			return $presence_data;
+		}
+
+		/**
+		 * Read the last activity of many members at once before checking them one by one.
+		 *
+		 * Until bb_end_presence_lookup(), a member with no last activity row is not queried again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $user_ids Member IDs.
+		 */
+		public static function bb_start_presence_lookup( $user_ids ) {
+			self::$users_without_last_activity = array();
+			self::bb_get_users_last_activity( $user_ids );
+		}
+
+		/**
+		 * End the lookup started by bb_start_presence_lookup().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_end_presence_lookup() {
+			self::$users_without_last_activity = null;
 		}
 
 		/**
@@ -230,14 +508,16 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			$uncached_user_ids = array();
 			$cached_data       = array();
+			$caches            = wp_cache_get_multiple( $user_ids, 'bp_last_activity' );
 
 			foreach ( $user_ids as $user_id ) {
 				$user_id = (int) $user_id;
-				$cache   = wp_cache_get( $user_id, 'bp_last_activity' );
-				if ( false === $cache ) {
-					$uncached_user_ids[] = $user_id;
-				} else {
+				$cache   = isset( $caches[ $user_id ] ) ? $caches[ $user_id ] : false;
+				if ( false !== $cache ) {
 					$cached_data[ $user_id ] = $cache;
+				} elseif ( ! isset( self::$users_without_last_activity[ $user_id ] ) ) {
+					// Not already known to have no row in this presence lookup.
+					$uncached_user_ids[] = $user_id;
 				}
 			}
 
@@ -248,7 +528,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$query = self::$wpdb->prepare( "SELECT id, user_id, date_recorded FROM {$table_name} WHERE component = %s AND type = 'last_activity' AND user_id IN ({$user_ids_sql})", 'members' );
 
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Rows are cached below.
 				$last_activities = self::$wpdb->get_results( $query, ARRAY_A );
 
 				if ( ! empty( $last_activities ) ) {
@@ -268,6 +548,15 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 						);
 
 						$cached_data[ $last_activity['user_id'] ] = $data;
+					}
+				}
+
+				// Remember members without a row for the rest of this presence lookup.
+				if ( is_array( self::$users_without_last_activity ) ) {
+					foreach ( $uncached_user_ids as $user_id ) {
+						if ( ! isset( $cached_data[ $user_id ] ) ) {
+							self::$users_without_last_activity[ $user_id ] = true;
+						}
 					}
 				}
 			}
@@ -726,6 +1015,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * @since BuddyBoss 2.3.1
 		 * @since BuddyBoss [BBVERSION] Verifies the token signature and jti, and flags app View As.
+		 * @since BuddyBoss [BBVERSION] Refuses a refresh token, which only renews an access token.
 		 *
 		 * @param int $user_id User ID.
 		 *
@@ -733,17 +1023,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 */
 		public function bb_jwt_auth_support( $user_id ) {
 
-			$header = $this->bb_get_all_headers();
-
-			$jwt_token = false;
-			if ( ! empty( $header ) ) {
-				foreach ( $header as $k => $v ) {
-					if ( 'accesstoken' === strtolower( $k ) ) {
-						$jwt_token = $v;
-						break;
-					}
-				}
-			}
+			$jwt_token = $this->bb_get_access_token();
 
 			if ( $jwt_token ) {
 
@@ -782,6 +1062,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					isset( $token['data']->user ) &&
 					isset( $token['data']->user->id )
 				) {
+					// A refresh token only gets a new access token from the app; it is not a login.
+					if ( isset( $token['data']->refreshtoken ) && true === $token['data']->refreshtoken ) {
+						return $user_id;
+					}
+
 					$jti           = ( isset( $token['jti'] ) ) ? $token['jti'] : false;
 					$token_user_id = (int) $token['data']->user->id;
 
@@ -813,6 +1098,27 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			return $user_id;
 
+		}
+
+		/**
+		 * Get the app access token sent with the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string Empty string when there is none.
+		 */
+		public function bb_get_access_token() {
+			$headers = $this->bb_get_all_headers();
+
+			if ( ! empty( $headers ) && is_array( $headers ) ) {
+				foreach ( $headers as $name => $value ) {
+					if ( 'accesstoken' === strtolower( $name ) ) {
+						return is_string( $value ) ? trim( $value ) : '';
+					}
+				}
+			}
+
+			return '';
 		}
 
 		/**
@@ -943,14 +1249,126 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Whether the request is a POST to the presence REST route.
+		 *
+		 * Compares the path only, so the route name in a query string or inside another
+		 * path does not match, and any other method is left to the REST API.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		public function bb_is_presence_route_request() {
+			if ( empty( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
+				return false;
+			}
+
+			if ( empty( $_SERVER['REQUEST_URI'] ) ) {
+				return false;
+			}
+
+			// parse_url(): wp_parse_url() is not loaded when the native presence file uses SHORTINIT.
+			$path  = parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$route = 'wp-json/buddyboss/v1/members/presence';
+			if ( empty( $path ) || ! is_string( $path ) || substr( untrailingslashit( $path ), -strlen( $route ) ) !== $route ) {
+				return false;
+			}
+
+			if ( ! function_exists( 'home_url' ) ) {
+				return false;
+			}
+
+			$home_path = parse_url( home_url( '/' ), PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+			$route     = trailingslashit( is_string( $home_path ) ? $home_path : '/' ) . $route;
+
+			return untrailingslashit( $path ) === $route;
+		}
+
+		/**
+		 * Work out which member a presence request is made for.
+		 *
+		 * - An app access token is used when sent; it must pass bb_jwt_auth_support().
+		 * - Otherwise a login cookie must pass wp_validate_auth_cookie() and come with a valid
+		 *   `wp_rest` nonce (X-WP-Nonce header or _wpnonce), as on every cookie-authenticated
+		 *   REST request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $can_defer Whether an invalid login cookie may be left to the REST API
+		 *                        (true on the MU path, which then keeps loading WordPress).
+		 *
+		 * @return int|WP_Error|null Member ID; 0 when there is no verified member; WP_Error for a
+		 *                           bad nonce; null when the REST API should decide.
+		 */
+		public function bb_get_presence_user_id( $can_defer = false ) {
+			$this->bb_load_auth_dependencies();
+
+			// App requests: the token is the credential, and the app sends no nonce.
+			if ( '' !== $this->bb_get_access_token() ) {
+				return (int) $this->bb_jwt_auth_support( 0 );
+			}
+
+			$has_cookie = false;
+			foreach ( array( LOGGED_IN_COOKIE, SECURE_AUTH_COOKIE, AUTH_COOKIE ) as $cookie_name ) {
+				if ( ! empty( $_COOKIE[ $cookie_name ] ) ) {
+					$has_cookie = true;
+					break;
+				}
+			}
+
+			if ( ! $has_cookie ) {
+				return 0;
+			}
+
+			$user_id = (int) $this->bb_cookie_support( 0 );
+			if ( ! $user_id ) {
+				// Let the full REST API, and any plugin that replaces cookie checks, decide.
+				return $can_defer ? null : 0;
+			}
+
+			$nonce = '';
+			if ( ! empty( $_SERVER['HTTP_X_WP_NONCE'] ) ) {
+				$nonce = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) );
+			} elseif ( ! empty( $_REQUEST['_wpnonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$nonce = sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			}
+
+			// Without a nonce the REST API treats a cookie request as signed out.
+			if ( '' === $nonce ) {
+				return 0;
+			}
+
+			wp_set_current_user( $user_id );
+
+			if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+				wp_set_current_user( 0 );
+
+				return new WP_Error(
+					'rest_cookie_invalid_nonce',
+					__( 'Cookie check failed', 'buddyboss' ),
+					array( 'status' => 403 )
+				);
+			}
+
+			return $user_id;
+		}
+
+		/**
 		 * Function to load response from mu plugin.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route, and leaves a
+		 *                              request with an invalid login cookie to the REST API.
 		 */
 		public function bb_prepare_presence_mu() {
 
 			// Check if we are in WP API.
-			if ( false !== strpos( $this->bb_get_current_path(), 'wp-json/buddyboss/v1/members/presence' ) ) {
+			if ( $this->bb_is_presence_route_request() ) {
+
+				$user_id = $this->bb_get_presence_user_id( true );
+				if ( null === $user_id ) {
+					return;
+				}
 
 				/**
 				 * Remove WordPress Extra Headaches.
@@ -1019,8 +1437,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					}
 				);
 
-				$user_id = $this->bb_get_loggedin_user_id() ?? 0;
-
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				$ids = (array) ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );
 
@@ -1036,13 +1452,24 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * @since BuddyBoss 2.3.1
 		 * @since BuddyBoss [BBVERSION] Skips the last activity write under app or web View As.
+		 * @since BuddyBoss [BBVERSION] Accepts a WP_Error for a failed nonce check, limits the number of
+		 *                              IDs and reports hidden members as offline.
 		 *
-		 * @param int   $user_id User id.
-		 * @param array $ids     Post user ids.
+		 * @param int|WP_Error $user_id User id, or the error to return.
+		 * @param array        $ids     Post user ids.
 		 *
 		 * @return void
 		 */
 		public function bb_endpoint_render( $user_id, $ids ) {
+			if ( is_wp_error( $user_id ) ) {
+				$error_data = rest_convert_error_to_response( $user_id );
+
+				header( 'Content-Type: application/json' );
+				header( 'HTTP/1.0 ' . $error_data->get_status() . ' ' . get_status_header_desc( $error_data->get_status() ) );
+				echo wp_json_encode( $error_data->get_data() );
+				exit;
+			}
+
 			// Added support for row format in rest API.
 			if ( empty( $ids ) ) {
 				$json = file_get_contents( 'php://input' );
@@ -1158,13 +1585,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				}
 			}
 
-			$presence_data = array();
-			foreach ( array_unique( $ids ) as $user_id ) {
-				$presence_data[] = array(
-					'id'     => $user_id,
-					'status' => self::bb_get_user_presence( $user_id ),
-				);
-			}
+			// Same cap and visibility rules as bb_get_users_presence() on the REST route and Heartbeat.
+			$presence_data = self::bb_get_presence_for_viewer( $ids, $user_id );
 
 			echo wp_json_encode( apply_filters( 'rest_post_dispatch_cache', $presence_data, $current_endpoint ) );
 			exit;

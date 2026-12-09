@@ -314,6 +314,8 @@ class BP_Core_Members_Widget extends WP_Widget {
  * Periodically update active members for Members widget.
  *
  * @since BuddyBoss 2.4.40
+ * @since BuddyBoss [BBVERSION] Limits the member count, ignores request overrides of the loop size and
+ *                              skips guests on a private site.
  *
  * @param array  $response The Heartbeat response.
  * @param array  $data     The $_POST data sent.
@@ -327,10 +329,19 @@ function buddyboss_members_widget_active_heartbeat( $response = array(), $data =
 		return $response;
 	}
 
-	$max_members = (int) $data['buddyboss_members_widget_active'];
+	// A guest on a private site would get this list removed, so do not build it.
+	if ( bb_private_network_is_guest_heartbeat_key_restricted( 'buddyboss_members_widget_active' ) ) {
+		return $response;
+	}
+
+	$max_members = bb_members_widget_heartbeat_number( $data['buddyboss_members_widget_active'] );
+	if ( ! $max_members ) {
+		return $response;
+	}
 
 	// Back up global.
 	$old_members_template = $members_template;
+	$request_overrides    = bb_members_widget_heartbeat_clean_request();
 
 	$members_args = array(
 		'user_id'         => 0,
@@ -379,6 +390,7 @@ function buddyboss_members_widget_active_heartbeat( $response = array(), $data =
 
 	// Restore the global.
 	$members_template = $old_members_template;
+	bb_members_widget_heartbeat_restore_request( $request_overrides );
 
 	$response['buddyboss_members_widget_active'] = $active_members_html;
 

@@ -8992,9 +8992,11 @@ function bb_presence_interval() {
  * Function to fetch the user's online status based on ids.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Returns at most `bb_presence_max_user_ids` members (extra IDs are dropped),
+ *                              and reports missing, spam, deleted, suspended and blocked members as offline.
  *
- * @param array  $users        Array of user ids.
- * @param string $compare_time Time difference.
+ * @param array|string $users        Array or comma separated list of user ids.
+ * @param string       $compare_time Time difference.
  *
  * @return array
  */
@@ -9003,15 +9005,13 @@ function bb_get_users_presence( $users, $compare_time = false ) {
 		return array();
 	}
 
-	$presence_data = array();
-	foreach ( array_unique( $users ) as $user_id ) {
-		$presence_data[] = array(
-			'id'     => $user_id,
-			'status' => bb_get_user_presence( $user_id, $compare_time ),
-		);
-	}
-
-	return $presence_data;
+	return BB_Presence::bb_get_presence_for_viewer(
+		$users,
+		bp_loggedin_user_id(),
+		function ( $user_id ) use ( $compare_time ) {
+			return bb_get_user_presence( $user_id, $compare_time );
+		}
+	);
 }
 
 /**
