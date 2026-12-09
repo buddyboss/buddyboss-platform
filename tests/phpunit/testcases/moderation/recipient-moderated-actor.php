@@ -203,6 +203,53 @@ class BB_Tests_Moderation_Recipient_Moderated_Actor extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A member who runs the follower job does not drop followers they blocked or were blocked by.
+	 */
+	public function test_following_post_notification_ignores_blocks_of_member_running_job() {
+		if ( ! bp_is_active( 'activity' ) || ! bp_is_active( 'notifications' ) ) {
+			$this->markTestSkipped( 'Activity and Notifications components are required.' );
+		}
+
+		$poster     = self::factory()->user->create();
+		$unrelated  = self::factory()->user->create();
+		$blocked    = self::factory()->user->create();
+		$blocked_by = self::factory()->user->create();
+
+		foreach ( array( $blocked, $blocked_by ) as $follower ) {
+			bp_start_following(
+				array(
+					'leader_id'   => $poster,
+					'follower_id' => $follower,
+				)
+			);
+		}
+		$this->block( $unrelated, $blocked );
+		$this->block( $blocked_by, $unrelated );
+
+		$activity_id = self::factory()->activity->create(
+			array(
+				'user_id'   => $poster,
+				'component' => 'activity',
+				'type'      => 'activity_update',
+			)
+		);
+
+		// The queue is run by an unrelated member's request.
+		self::set_current_user( $unrelated );
+
+		bb_activity_following_post_notification(
+			array(
+				'activity' => new BP_Activity_Activity( $activity_id ),
+				'item_id'  => $poster,
+				'paged'    => 1,
+			)
+		);
+
+		$this->assertSame( 1, $this->count_following_notifications( $blocked, $activity_id ), 'A follower the job runner blocked is not notified.' );
+		$this->assertSame( 1, $this->count_following_notifications( $blocked_by, $activity_id ), 'A follower who blocked the job runner is not notified.' );
+	}
+
+	/**
 	 * Group-subscription rule: the recipient blocked the poster, read for the given actor.
 	 */
 	public function test_group_rule_reads_actor_id_as_user_zero() {
