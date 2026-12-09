@@ -70,7 +70,8 @@ add_action( 'deleted_user', 'bp_core_clear_member_count_caches' );
  * Clear the directory_pages cache when one of the pages is updated.
  *
  * @since BuddyPress 2.0.0
- * @since BuddyBoss [BBVERSION] Clears every filtered variant of the cache key.
+ * @since BuddyBoss [BBVERSION] Clears every filtered variant of the cache key, also when a translation
+ *              of a directory page is saved.
  *
  * @param int $post_id ID of the page that was saved.
  */
@@ -90,7 +91,19 @@ function bp_core_clear_directory_pages_cache_page_edit( $post_id = 0 ) {
 
 	// Bail if post ID is not a directory page
 	if ( ! in_array( $post_id, $page_ids ) ) {
-		return;
+
+		// The filtered list holds the current language only: also match a stored page or its translation.
+		if ( 'page' !== get_post_type( $post_id ) ) {
+			return;
+		}
+
+		/** This filter is documented in bp-core/bp-core-functions.php */
+		$stored_post_id  = (int) apply_filters( 'bb_core_get_directory_page_stored_id', (int) $post_id );
+		$stored_page_ids = array_map( 'intval', (array) bp_get_option( 'bp-pages', array() ) );
+
+		if ( ! in_array( $stored_post_id, $stored_page_ids, true ) ) {
+			return;
+		}
 	}
 
 	bb_core_clear_directory_pages_cache();

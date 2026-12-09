@@ -843,11 +843,17 @@ function bp_core_on_directory_page_delete( $post_id ) {
 	// A page can be mapped to more than one component.
 	$component_names = array_keys( $stored_page_ids, $post_id, true );
 
+	// Directory pages are pages: skip the translation lookup for every other post type.
+	if ( empty( $component_names ) && 'page' !== get_post_type( $post_id ) ) {
+		return;
+	}
+
 	/**
 	 * Filters the page ID that the directory pages store for a page.
 	 *
 	 * A translation plugin returns the ID of the page in the default language,
 	 * so deleting a translated page does not remove the component mapping.
+	 * Also applied when a page is saved, to clear the cached directory pages of every language.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *

@@ -71,6 +71,13 @@ class BB_Tests_Core_Functions_BbCoreDirectoryPagesWpml extends BP_UnitTestCase {
 	 */
 	protected $stored_pages;
 
+	/**
+	 * Calls of the stored-ID filter.
+	 *
+	 * @var int
+	 */
+	protected $stored_id_lookups = 0;
+
 	public function setUp(): void {
 		parent::setUp();
 
@@ -326,6 +333,7 @@ class BB_Tests_Core_Functions_BbCoreDirectoryPagesWpml extends BP_UnitTestCase {
 			$this->assertSame( $new_members, (int) bp_core_get_directory_pages()->members->id, $language );
 		}
 	}
+
 	/**
 	 * Remove a translation's language data, as WPML does on 'delete_post' before Platform's handler.
 	 *
@@ -373,5 +381,59 @@ class BB_Tests_Core_Functions_BbCoreDirectoryPagesWpml extends BP_UnitTestCase {
 		$stored = bp_get_option( 'bp-pages' );
 		$this->assertArrayHasKey( 'members', $stored );
 		$this->assertSame( $this->members_en, (int) $stored['members'] );
+	}
+	/**
+	 * Saving the German Members page while English is current clears the German cache entry.
+	 */
+	public function test_save_translation_in_default_language_clears_its_cache() {
+		$this->current_language = 'de';
+		$this->assertSame( get_post_field( 'post_name', $this->members_de ), bp_core_get_directory_pages()->members->slug );
+
+		$this->current_language = 'en';
+		wp_update_post( array( 'ID' => $this->members_de, 'post_name' => 'mitglieder-neu' ) );
+
+		$this->current_language = 'de';
+		$this->assertSame( 'mitglieder-neu', bp_core_get_directory_pages()->members->slug );
+	}
+
+	/**
+	 * Saving the English Members page while German is current clears the English cache entry.
+	 */
+	public function test_save_default_page_in_second_language_clears_its_cache() {
+		$this->current_language = 'en';
+		$this->assertSame( get_post_field( 'post_name', $this->members_en ), bp_core_get_directory_pages()->members->slug );
+
+		$this->current_language = 'de';
+		wp_update_post( array( 'ID' => $this->members_en, 'post_name' => 'community-en' ) );
+
+		$this->current_language = 'en';
+		$this->assertSame( 'community-en', bp_core_get_directory_pages()->members->slug );
+	}
+
+	/**
+	 * Count calls of the stored-ID filter.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return int
+	 */
+	public function count_stored_id_lookup( $post_id ) {
+		++$this->stored_id_lookups;
+
+		return $post_id;
+	}
+
+	/**
+	 * Deleting a post that is not a page does not look up translations.
+	 */
+	public function test_delete_non_page_skips_translation_lookup() {
+		$post_id                 = self::factory()->post->create();
+		$this->stored_id_lookups = 0;
+		add_filter( 'bb_core_get_directory_page_stored_id', array( $this, 'count_stored_id_lookup' ), 1 );
+
+		wp_delete_post( $post_id, true );
+
+		$this->assertSame( 0, $this->stored_id_lookups );
+		$this->assertSame( $this->stored_pages, bp_get_option( 'bp-pages' ) );
 	}
 }

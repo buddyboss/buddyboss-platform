@@ -74,6 +74,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			add_filter( 'bp_core_get_directory_page_ids', array( $this, 'bb_core_get_wpml_directory_page_ids' ), 10, 1 );
 			add_filter( 'pre_update_option_bp-pages', array( $this, 'bb_core_save_wpml_default_directory_page_ids' ), 10, 1 );
 			add_action( 'before_delete_post', array( $this, 'bb_core_record_deleting_page_default_id' ), 10, 1 );
+			add_action( 'deleted_post', array( $this, 'bb_core_forget_deleting_page_default_id' ), 10, 1 );
 			add_filter( 'bb_core_get_directory_page_stored_id', array( $this, 'bb_core_get_deleting_page_default_id' ), 10, 1 );
 			add_filter( 'bb_core_directory_pages_cache_key', array( $this, 'bb_core_wpml_directory_pages_cache_key' ), 10, 1 );
 
@@ -287,6 +288,17 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			}
 
 			$this->deleting_page_default_ids[ $post_id ] = $this->bb_core_get_wpml_default_page_id( $post_id );
+		}
+
+		/**
+		 * Forget the recorded default-language ID once a page is deleted.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $post_id ID of the deleted post.
+		 */
+		public function bb_core_forget_deleting_page_default_id( $post_id ) {
+			unset( $this->deleting_page_default_ids[ (int) $post_id ] );
 		}
 
 		/**
