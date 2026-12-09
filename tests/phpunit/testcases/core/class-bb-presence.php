@@ -9,6 +9,11 @@
  * - the app (JWT) and web (old user cookie) View As detection that stops the
  *   presence endpoints from recording activity for the viewed-as member.
  *
+ * PROD-10923 adds:
+ * - no last activity for missing, spam or deleted accounts, and no app refresh token as a login;
+ * - the exact POST route match and the REST nonce rule of the early presence endpoints;
+ * - the member ID limit, batched last activity read and offline status for hidden members.
+ *
  * @group core
  * @group presence
  */
@@ -52,6 +57,11 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 	public function tear_down() {
 		$_COOKIE = $this->old_cookie;
 		$_SERVER = $this->old_server;
+		unset( $_REQUEST['_wpnonce'] );
+		remove_all_filters( 'bb_presence_max_user_ids' );
+		if ( method_exists( 'BB_Presence', 'bb_end_presence_lookup' ) ) {
+			BB_Presence::bb_end_presence_lookup();
+		}
 
 		BB_Presence::$is_switched_user = false;
 		delete_option( 'bbapp_jwt_secret' );
@@ -206,5 +216,291 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 		// A leftover old user cookie for the admin's own account is not a switch.
 		$this->assertFalse( BB_Presence::instance()->bb_is_web_member_switched( $admin ) );
+	}
+	/**
+	 * Mark a user as online now.
+	 *
+	 * @param int $user_id User.
+	 */
+	protected function set_online( $user_id ) {
+		bp_update_user_last_activity( $user_id, gmdate( 'Y-m-d H:i:s' ) );
+	}
+
+	/**
+	 * Read the last activity row straight from the table.
+	 *
+	 * @param int $user_id User.
+	 *
+	 * @return string|null
+	 */
+	protected function last_activity_row( $user_id ) {
+		global $wpdb;
+
+		return $wpdb->get_var( $wpdb->prepare( "SELECT date_recorded FROM {$wpdb->base_prefix}bp_activity WHERE component = 'members' AND type = 'last_activity' AND user_id = %d", $user_id ) );
+	}
+
+	/**
+	 * Presence status by member ID.
+	 *
+	 * @param array $presence Presence list.
+	 *
+	 * @return array
+	 */
+	protected function statuses( $presence ) {
+		return wp_list_pluck( $presence, 'status', 'id' );
+	}
+
+	public function test_update_last_activity_skips_spam_and_deleted_users() {
+		global $wpdb;
+
+		$spam    = self::factory()->user->create();
+		$deleted = self::factory()->user->create();
+		$active  = self::factory()->user->create();
+
+		$wpdb->update( $wpdb->users, array( 'user_status' => 1 ), array( 'ID' => $spam ) );
+		$wpdb->update( $wpdb->users, array( 'user_status' => 2 ), array( 'ID' => $deleted ) );
+		clean_user_cache( $spam );
+		clean_user_cache( $deleted );
+
+		$spam_before    = $this->last_activity_row( $spam );
+		$deleted_before = $this->last_activity_row( $deleted );
+
+		BB_Presence::bb_update_last_activity( $spam, '2030-01-01 00:00:00' );
+		BB_Presence::bb_update_last_activity( $deleted, '2030-01-01 00:00:00' );
+		BB_Presence::bb_update_last_activity( $active, '2030-01-01 00:00:00' );
+
+		$this->assertSame( $spam_before, $this->last_activity_row( $spam ) );
+		$this->assertSame( $deleted_before, $this->last_activity_row( $deleted ) );
+		$this->assertSame( '2030-01-01 00:00:00', $this->last_activity_row( $active ) );
+	}
+
+	public function test_update_last_activity_skips_missing_user() {
+		global $wpdb;
+
+		$missing = (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->users}" ) + 1000;
+
+		BB_Presence::bb_update_last_activity( $missing, '2026-01-01 00:00:00' );
+
+		$this->assertNull( $this->last_activity_row( $missing ) );
+		$this->assertNull( $wpdb->get_var( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d", $missing ) ) );
+	}
+
+	public function test_jwt_support_rejects_refresh_token() {
+		$u   = self::factory()->user->create();
+		$jti = 'jti-refresh';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+
+		$header  = $this->b64url( wp_json_encode( array( 'typ' => 'JWT', 'alg' => 'HS256' ) ) );
+		$payload = $this->b64url(
+			wp_json_encode(
+				array(
+					'exp'  => time() + HOUR_IN_SECONDS,
+					'jti'  => $jti,
+					'data' => array(
+						'user'         => array( 'id' => $u ),
+						'refreshtoken' => true,
+					),
+				)
+			)
+		);
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $header . '.' . $payload . '.' . $this->b64url( hash_hmac( 'sha256', $header . '.' . $payload, $this->secret, true ) );
+
+		$this->assertSame( 0, BB_Presence::instance()->bb_jwt_auth_support( 0 ) );
+	}
+
+	public function test_presence_route_match_is_exact_and_post_only() {
+		$presence = BB_Presence::instance();
+		$route    = wp_parse_url( home_url( '/' ), PHP_URL_PATH ) . 'wp-json/buddyboss/v1/members/presence';
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		$_SERVER['REQUEST_URI'] = $route;
+		$this->assertTrue( $presence->bb_is_presence_route_request() );
+
+		$_SERVER['REQUEST_URI'] = $route . '/?foo=1';
+		$this->assertTrue( $presence->bb_is_presence_route_request() );
+
+		$_SERVER['REQUEST_URI'] = '/?x=wp-json/buddyboss/v1/members/presence';
+		$this->assertFalse( $presence->bb_is_presence_route_request() );
+
+		$_SERVER['REQUEST_URI'] = '/members/wp-json/buddyboss/v1/members/presence';
+		$this->assertFalse( $presence->bb_is_presence_route_request() );
+
+		$_SERVER['REQUEST_URI'] = $route . '-foo';
+		$this->assertFalse( $presence->bb_is_presence_route_request() );
+
+		$_SERVER['REQUEST_URI']    = $route;
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$this->assertFalse( $presence->bb_is_presence_route_request() );
+	}
+
+	public function test_presence_user_id_requires_rest_nonce_for_cookie() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		$cookie   = $this->make_logged_in_cookie( $u );
+		unset( $_SERVER['HTTP_ACCESSTOKEN'], $_SERVER['HTTP_X_WP_NONCE'] );
+
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $cookie;
+
+		// No nonce: signed out, as on the REST API.
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+
+		// Wrong nonce.
+		$_SERVER['HTTP_X_WP_NONCE'] = 'not-a-nonce';
+		$error                      = $presence->bb_get_presence_user_id();
+		$this->assertWPError( $error );
+		$this->assertSame( 'rest_cookie_invalid_nonce', $error->get_error_code() );
+
+		// Valid nonce for that session.
+		wp_set_current_user( $u );
+		$_SERVER['HTTP_X_WP_NONCE'] = wp_create_nonce( 'wp_rest' );
+		wp_set_current_user( 0 );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
+	}
+
+	public function test_presence_user_id_with_invalid_cookie() {
+		$presence = BB_Presence::instance();
+		unset( $_SERVER['HTTP_ACCESSTOKEN'], $_SERVER['HTTP_X_WP_NONCE'] );
+
+		// No credentials at all: answered as signed out on every path.
+		$_COOKIE = array();
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+
+		// A forged cookie: the MU path leaves it to the REST API, the native file answers 401.
+		$_COOKIE[ LOGGED_IN_COOKIE ] = 'admin|9999999999|x|x';
+		$this->assertNull( $presence->bb_get_presence_user_id( true ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( false ) );
+	}
+
+	public function test_presence_user_id_uses_valid_app_token_without_nonce() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		$jti      = 'jti-presence';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		unset( $_SERVER['HTTP_X_WP_NONCE'] );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id( true ) );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, 'not-the-secret' );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+	}
+
+	public function test_presence_ids_are_parsed_and_limited() {
+		$this->assertSame( array( 3, 7 ), BB_Presence::bb_prepare_presence_user_ids( '3,7,3,0' ) );
+		$this->assertCount( 100, BB_Presence::bb_prepare_presence_user_ids( range( 1, 250 ) ) );
+		$this->assertSame( range( 1, 100 ), BB_Presence::bb_prepare_presence_user_ids( range( 1, 250 ) ) );
+
+		add_filter(
+			'bb_presence_max_user_ids',
+			function () {
+				return 5;
+			}
+		);
+		$this->assertSame( range( 1, 5 ), BB_Presence::bb_prepare_presence_user_ids( range( 1, 250 ) ) );
+	}
+
+	public function test_users_presence_returns_at_most_the_limit() {
+		$users = self::factory()->user->create_many( 3 );
+
+		add_filter(
+			'bb_presence_max_user_ids',
+			function () {
+				return 2;
+			}
+		);
+
+		$presence = bb_get_users_presence( $users );
+
+		$this->assertSame( array_slice( $users, 0, 2 ), wp_list_pluck( $presence, 'id' ) );
+	}
+
+	public function test_users_presence_accepts_a_comma_separated_list() {
+		$u = self::factory()->user->create();
+		$this->set_online( $u );
+
+		$this->assertSame( array( $u => 'online' ), $this->statuses( bb_get_users_presence( (string) $u ) ) );
+	}
+
+	public function test_users_presence_shows_inactive_accounts_offline() {
+		global $wpdb;
+
+		$viewer = self::factory()->user->create();
+		$spam   = self::factory()->user->create();
+		$active = self::factory()->user->create();
+		$this->set_online( $spam );
+		$this->set_online( $active );
+
+		// Marked spam after the last activity was recorded.
+		$wpdb->update( $wpdb->users, array( 'user_status' => 1 ), array( 'ID' => $spam ) );
+		clean_user_cache( $spam );
+
+		$this->set_current_user( $viewer );
+		$statuses = $this->statuses( bb_get_users_presence( array( $spam, $active ) ) );
+
+		$this->assertSame( 'offline', $statuses[ $spam ] );
+		$this->assertSame( 'online', $statuses[ $active ] );
+	}
+
+	public function test_users_presence_hides_blocked_and_suspended_members() {
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'Moderation is not active.' );
+		}
+
+		$viewer     = self::factory()->user->create();
+		$blocked    = self::factory()->user->create();
+		$blocker    = self::factory()->user->create();
+		$suspended  = self::factory()->user->create();
+		$unrelated  = self::factory()->user->create();
+		$all        = array( $blocked, $blocker, $suspended, $unrelated );
+
+		foreach ( $all as $u ) {
+			$this->set_online( $u );
+		}
+
+		add_filter( 'bp_is_moderation_member_blocking_enable', '__return_true' );
+
+		// The viewer blocks one member; another member blocks the viewer.
+		$this->set_current_user( $viewer );
+		bp_moderation_add( array( 'content_id' => $blocked, 'content_type' => BP_Moderation_Members::$moderation_type ) );
+		$this->set_current_user( $blocker );
+		bp_moderation_add( array( 'content_id' => $viewer, 'content_type' => BP_Moderation_Members::$moderation_type ) );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		$this->set_current_user( $viewer );
+		$statuses = $this->statuses( bb_get_users_presence( $all ) );
+
+		remove_filter( 'bp_is_moderation_member_blocking_enable', '__return_true' );
+
+		$this->assertSame( 'offline', $statuses[ $blocked ] );
+		$this->assertSame( 'offline', $statuses[ $blocker ] );
+		$this->assertSame( 'offline', $statuses[ $suspended ] );
+		$this->assertSame( 'online', $statuses[ $unrelated ] );
+
+		// The member the viewer blocked still sees nothing changed for unrelated members.
+		$this->set_current_user( $unrelated );
+		$statuses = $this->statuses( bb_get_users_presence( array( $blocked, $blocker ) ) );
+		$this->assertSame( 'online', $statuses[ $blocked ] );
+		$this->assertSame( 'online', $statuses[ $blocker ] );
+	}
+
+	public function test_users_presence_reads_members_without_activity_once() {
+		global $wpdb;
+
+		$users = self::factory()->user->create_many( 20 );
+		foreach ( $users as $u ) {
+			BP_Core_User::delete_last_activity( $u );
+			wp_cache_delete( $u, 'bp_last_activity' );
+		}
+
+		$before   = $wpdb->num_queries;
+		$presence = bb_get_users_presence( $users );
+		$queries  = $wpdb->num_queries - $before;
+
+		$this->assertCount( 20, $presence );
+		$this->assertSame( array( 'offline' ), array_values( array_unique( wp_list_pluck( $presence, 'status' ) ) ) );
+		$this->assertLessThan( 10, $queries, 'Each member without a last activity row was queried on its own.' );
 	}
 }
