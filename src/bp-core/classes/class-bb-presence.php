@@ -1184,7 +1184,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Check if user logged in or not.
 		 *
+		 * Before the current user is set, this runs the `bb_rest_cache_pre_current_user_id` filter,
+		 * which validates the login cookie with bb_cookie_support(). That loads pluggable.php, so
+		 * a caller at `muplugins_loaded` must end the request afterwards, as the presence
+		 * endpoints do, or later plugins cannot declare pluggable functions.
+		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Validates the login cookie, which loads pluggable.php.
 		 *
 		 * @return bool|int
 		 */
@@ -1792,7 +1798,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * bb_should_defer_to_rest_api(): the mu-plugin then leaves it to the full REST API, which
 		 * the app answers with every plugin loaded. That path loads no pluggable function.
 		 * Nothing is answered or written for such a request here. The native presence file has
-		 * no full route behind it and answers 403 or 401.
+		 * no full route behind it and answers 403 or 401. In the browser, a native 403 that a
+		 * fresh nonce does not cure sends the poll to the full REST API with `?bypass=1`.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
