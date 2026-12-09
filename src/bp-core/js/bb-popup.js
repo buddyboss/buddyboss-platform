@@ -148,12 +148,20 @@
 			item = item[0];
 		}
 
-		source = item && item.src ? item.src : trigger.attr( 'href' );
+		source = item && item.src ? item.src : ( trigger.attr( 'data-mfp-src' ) || trigger.attr( 'href' ) );
 
 		if ( self.isOpen ) {
-			self.release();
+			// A trigger for the element already shown (a popup can be its own trigger): nothing to swap.
+			// The content and its close button stay as they are, with the handlers callers bound to them.
+			if ( self.content && self.content.length && source && $( source ).first()[0] === self.content[0] ) {
+				self.currItem = { el: trigger, src: source };
+				return;
+			}
+
+			self.release( true );
 			self.currItem = { el: trigger, src: source };
 			self.show( source );
+			self.focusIn();
 			return;
 		}
 
@@ -174,6 +182,21 @@
 		$( document.body ).prepend( self.bgOverlay, self.wrap );
 		self.show( source );
 		self.isOpen = true;
+
+		// a11y-dialog hears Esc only while the focus is inside the popup. This covers the moments it
+		// is not: the focused control was removed, or the content was replaced.
+		$( document ).on(
+			'keydown' + EVENTS,
+			function ( keyEvent ) {
+				if ( 'Escape' !== keyEvent.key || ! self.isOpen || ! self.st.enableEscapeKey ) {
+					return;
+				}
+
+				if ( self.wrap[0] !== keyEvent.target && ! $.contains( self.wrap[0], keyEvent.target ) ) {
+					$.bbPopup.instance.close();
+				}
+			}
+		);
 
 		if ( self.dialog ) {
 			self.dialog.show( event );
@@ -219,9 +242,18 @@
 		this.holder.append( content.removeClass( 'mfp-hide' ) );
 
 		if ( this.st.showCloseBtn && ! content.find( '.mfp-close' ).length ) {
-			this.addedBtn = $( '<button type="button" class="mfp-close">&#215;</button>' )
-				.attr( 'title', strings.close || 'Close' )
-				.appendTo( this.st.closeBtnInside && content.length ? content : this.wrap );
+			// One button per open popup: when the content is replaced the same button moves to the
+			// new content, so a handler a caller bound to it keeps working.
+			if ( ! this.addedBtn ) {
+				this.addedBtn = $( '<button type="button" class="mfp-close">&#215;</button>' ).attr(
+					{
+						title: strings.close || 'Close',
+						'aria-label': strings.close || 'Close'
+					}
+				);
+			}
+
+			this.addedBtn.appendTo( this.st.closeBtnInside && content.length ? content : this.wrap );
 		}
 
 		// Name the dialog after its first heading.
@@ -245,14 +277,46 @@
 	};
 
 	/**
-	 * Put the content element back where it was on the page.
+	 * Move the focus into the popup when it is not there, so the keyboard keeps working after the
+	 * content was replaced.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 */
-	BBPopup.prototype.release = function () {
+	BBPopup.prototype.focusIn = function () {
+		var active = document.activeElement,
+			target = this.st.focus && this.content ? this.content.find( this.st.focus ).first() : $();
+
+		if ( active && active !== this.wrap[0] && $.contains( this.wrap[0], active ) ) {
+			return;
+		}
+
+		if ( ! target.length ) {
+			target = this.wrap.find( 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])' ).filter( ':visible' ).first();
+		}
+
+		if ( ! target.length ) {
+			target = this.wrap.attr( 'tabindex', '-1' );
+		}
+
+		target.trigger( 'focus' );
+	};
+
+	/**
+	 * Put the content element back where it was on the page.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {boolean} keepButton Optional. True when other content follows: the added close button
+	 *                             is kept, with its handlers, for show() to place again.
+	 */
+	BBPopup.prototype.release = function ( keepButton ) {
 		if ( this.addedBtn ) {
-			this.addedBtn.remove();
-			this.addedBtn = null;
+			if ( keepButton ) {
+				this.addedBtn.detach();
+			} else {
+				this.addedBtn.remove();
+				this.addedBtn = null;
+			}
 		}
 
 		if ( this.content && this.content.length ) {
@@ -281,6 +345,7 @@
 
 		this.callback( 'beforeClose' );
 		this.isOpen = false;
+		$( document ).off( 'keydown' + EVENTS );
 
 		this.release();
 		this.callback( 'close' );
@@ -417,6 +482,14 @@
 			return set;
 		}
 
+		// Any other method name: leave the popup bound to these elements as it is.
+		if ( 'string' === typeof options ) {
+			if ( window.console && window.console.warn ) {
+				window.console.warn( 'bbPopup: "' + options + '" is not available. Use "open" or "close".' );
+			}
+			return set;
+		}
+
 		options = $.extend( {}, options );
 
 		set.data( OPTIONS, options ).off( 'click' + EVENTS ).on(
@@ -426,6 +499,11 @@
 
 				// Leave "open in a new tab" clicks to the browser.
 				if ( ! midClick && ( 1 === event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) ) {
+					return;
+				}
+
+				// A close button inside a popup that is its own trigger closes it; it must not open it again.
+				if ( this !== event.target && $( event.target ).closest( '.mfp-close' ).length ) {
 					return;
 				}
 
