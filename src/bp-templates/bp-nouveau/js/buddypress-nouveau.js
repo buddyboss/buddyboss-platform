@@ -5058,6 +5058,13 @@ window.bp = window.bp || {};
 			$( dropzone.element ).find( '.dz-global-progress > p').html( message );
 		},
 
+		/**
+		 * Poll the presence of the members shown on the page.
+		 *
+		 * @since BuddyBoss 2.1.4
+		 * @since BuddyBoss [BBVERSION] Sends at most `presence_max_ids` members per poll, in turns, and
+		 *              renews an expired REST nonce.
+		 */
 		userPresenceStatus: function() {
 		 	// Active user on page load.
 			window.bb_is_user_active = true;
@@ -5066,13 +5073,20 @@ window.bp = window.bp || {};
 			// setup the idle time user check.
 			bp.Nouveau.userPresenceChecker( idle_interval );
 
+			// WordPress sends a new REST nonce with Heartbeat when the old one is about to expire.
+			$( document ).on( 'heartbeat-tick', function ( event, data ) {
+				if ( data && 'string' === typeof data.rest_nonce && '' !== data.rest_nonce ) {
+					BB_Nouveau_Presence.rest_nonce = data.rest_nonce;
+				}
+			} );
+
 			if ( '' !== BB_Nouveau_Presence.heartbeat_enabled && parseInt( BB_Nouveau_Presence.presence_interval ) <= 60 ) {
 				$( document ).on( 'heartbeat-send', function ( event, data ) {
 					if (
 						'undefined' !== typeof window.bb_is_user_active &&
 						true === window.bb_is_user_active
 					) {
-						var paged_user_id  = bp.Nouveau.getPageUserIDs();
+						var paged_user_id  = bp.Nouveau.getPresenceUserIDs();
 						// Add user data to Heartbeat.
 						data.presence_users = paged_user_id.join( ',' );
 					}
@@ -5096,7 +5110,7 @@ window.bp = window.bp || {};
 							'undefined' !== typeof window.bb_is_user_active &&
 							true === window.bb_is_user_active
 						) {
-							params.ids = bp.Nouveau.getPageUserIDs();
+							params.ids = bp.Nouveau.getPresenceUserIDs();
 						}
 
 						if (
@@ -5104,30 +5118,108 @@ window.bp = window.bp || {};
 							'undefined' !== typeof params.ids.length &&
 							0 < params.ids.length
 						) {
-							var url = '1' === BB_Nouveau_Presence.native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
-							$.ajax(
-								{
-									type: 'POST',
-									url: url,
-									data: params,
-									beforeSend: function ( xhr ) {
-										xhr.setRequestHeader( 'X-WP-Nonce', BB_Nouveau_Presence.rest_nonce );
-									},
-									success: function ( data ) {
-										// Check for our data, and use it.
-										if ( ! data ) {
-											return;
-										}
-
-										bp.Nouveau.updateUsersPresence( data );
-									}
-								}
-							);
+							bp.Nouveau.requestUsersPresence( params, false );
 						}
 					},
 					parseInt( BB_Nouveau_Presence.presence_default_interval ) * 1000 // 1 min.
 				);
 			}
+		},
+
+		/**
+		 * Ask the presence REST route, or the native presence file, for the presence of members.
+		 *
+		 * When the page's REST nonce has expired (403 `rest_cookie_invalid_nonce`), fetch a new
+		 * one from WordPress and send the same request once more.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object}  params  Request data, with `ids`.
+		 * @param {boolean} retried Whether this request is already the retry.
+		 */
+		requestUsersPresence: function ( params, retried ) {
+			var url = '1' === BB_Nouveau_Presence.native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
+			$.ajax(
+				{
+					type: 'POST',
+					url: url,
+					data: params,
+					beforeSend: function ( xhr ) {
+						xhr.setRequestHeader( 'X-WP-Nonce', BB_Nouveau_Presence.rest_nonce );
+					},
+					success: function ( data ) {
+						// Check for our data, and use it.
+						if ( ! data ) {
+							return;
+						}
+
+						bp.Nouveau.updateUsersPresence( data );
+					},
+					error: function ( xhr ) {
+						if (
+							retried ||
+							! xhr ||
+							403 !== xhr.status ||
+							! xhr.responseJSON ||
+							'rest_cookie_invalid_nonce' !== xhr.responseJSON.code ||
+							! BB_Nouveau_Presence.rest_nonce_url
+						) {
+							return;
+						}
+
+						$.ajax(
+							{
+								type: 'GET',
+								url: BB_Nouveau_Presence.rest_nonce_url,
+								dataType: 'text',
+								success: function ( nonce ) {
+									nonce = 'string' === typeof nonce ? $.trim( nonce ) : '';
+
+									// A signed out session gets "0" or "-1" instead of a nonce.
+									if ( ! /^[a-zA-Z0-9_-]+$/.test( nonce ) || '0' === nonce || '-1' === nonce || nonce === BB_Nouveau_Presence.rest_nonce ) {
+										return;
+									}
+
+									BB_Nouveau_Presence.rest_nonce = nonce;
+									bp.Nouveau.requestUsersPresence( params, true );
+								}
+							}
+						);
+					}
+				}
+			);
+		},
+
+		/**
+		 * Member IDs to send with the next presence poll.
+		 *
+		 * One request answers at most `presence_max_ids` members. When the page shows more,
+		 * each poll sends the next batch, wrapping around, so every dot is refreshed in turn
+		 * with one request per poll.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {Array} Member IDs.
+		 */
+		getPresenceUserIDs: function () {
+			var user_ids = bp.Nouveau.getPageUserIDs();
+			var max_ids  = parseInt( BB_Nouveau_Presence.presence_max_ids, 10 ) || 100;
+
+			if ( user_ids.length <= max_ids ) {
+				bp.Nouveau.presenceBatchStart = 0;
+				return user_ids;
+			}
+
+			var start = ( parseInt( bp.Nouveau.presenceBatchStart, 10 ) || 0 ) % user_ids.length;
+			var batch = user_ids.slice( start, start + max_ids );
+
+			if ( batch.length < max_ids ) {
+				batch = batch.concat( user_ids.slice( 0, max_ids - batch.length ) );
+			}
+
+			bp.Nouveau.presenceBatchStart = ( start + max_ids ) % user_ids.length;
+
+			return batch;
 		},
 
 		getPageUserIDs: function() {

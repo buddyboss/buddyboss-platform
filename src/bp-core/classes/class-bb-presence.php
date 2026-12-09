@@ -80,6 +80,17 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		private static $online_status_hidden = null;
 
 		/**
+		 * ID of the blog that holds the BuddyBoss settings, for the early presence endpoints.
+		 *
+		 * Worked out once per request by bb_get_root_blog_id(). Null until then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var int|null
+		 */
+		private static $root_blog_id = null;
+
+		/**
 		 * Users found to have no last activity row during one presence lookup.
 		 *
 		 * Set by bb_start_presence_lookup() and cleared by bb_end_presence_lookup(), so a
@@ -430,9 +441,66 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return bp_is_active( 'moderation' );
 			}
 
-			$components = get_option( 'bp-active-components', array() );
+			$components = self::bb_get_root_blog_option( 'bp-active-components', array() );
 
 			return is_array( $components ) && ! empty( $components['moderation'] );
+		}
+
+		/**
+		 * ID of the blog that holds the BuddyBoss settings, worked out before Platform loads.
+		 *
+		 * Same rule as BuddyPress::setup_globals(): on a multisite network where Platform is
+		 * network activated (and BP_ENABLE_MULTIBLOG is off) the settings live on the main site,
+		 * otherwise on the current blog. The early presence endpoints call this before they turn
+		 * the plugins off for the request, because that also hides the network active plugins.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		private static function bb_get_root_blog_id() {
+			if ( defined( 'BP_ROOT_BLOG' ) ) {
+				return (int) BP_ROOT_BLOG;
+			}
+
+			if ( null === self::$root_blog_id ) {
+				self::$root_blog_id = (int) get_current_blog_id();
+
+				if ( is_multisite() && ( ! defined( 'BP_ENABLE_MULTIBLOG' ) || ! constant( 'BP_ENABLE_MULTIBLOG' ) ) ) {
+					$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+					if ( is_array( $network_plugins ) && self::bb_has_plugin_basename( array_keys( $network_plugins ), '/bp-loader.php' ) ) {
+						self::$root_blog_id = (int) get_main_site_id();
+					}
+				}
+			}
+
+			return self::$root_blog_id;
+		}
+
+		/**
+		 * Read a BuddyBoss setting as bp_get_option() does: from the blog that holds the settings.
+		 *
+		 * The early presence endpoints run before bp_get_option() is loaded, and a presence request
+		 * can reach any blog of a network.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $option        Option name.
+		 * @param mixed  $default_value Value when the option was never saved.
+		 *
+		 * @return mixed
+		 */
+		private static function bb_get_root_blog_option( $option, $default_value ) {
+			if ( function_exists( 'bp_get_option' ) ) {
+				return bp_get_option( $option, $default_value );
+			}
+
+			$root_blog_id = self::bb_get_root_blog_id();
+			if ( is_multisite() && function_exists( 'get_blog_option' ) && $root_blog_id && get_current_blog_id() !== $root_blog_id ) {
+				return get_blog_option( $root_blog_id, $option, $default_value );
+			}
+
+			return get_option( $option, $default_value );
 		}
 
 		/**
@@ -450,11 +518,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * When Pro is loaded (the full REST API, Heartbeat, pages), each place is asked through
 		 * Pro's own helpers, so Pro's filters `bb_pro_member_directory_element_online-status_enable`
-		 * and `bb_pro_profile_headers_element_online-status_enable` apply. The early presence
-		 * endpoints run before Pro loads, so there the options are read directly and those two
-		 * filters do not apply; `bb_presence_online_status_hidden` below can still change the
-		 * answer from a must-use plugin. The early path works this out before it switches the
-		 * plugins off for the request.
+		 * and `bb_pro_profile_headers_element_online-status_enable` apply, and the answer is saved
+		 * for the early presence endpoints, which run before Pro loads. Those endpoints use
+		 * bb_load_early_online_status_hidden() instead, so every transport gives the same answer.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -462,26 +528,104 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 */
 		public static function bb_is_online_status_hidden() {
 			if ( null === self::$online_status_hidden ) {
-				$hidden = self::bb_is_platform_pro_active() &&
-					! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ), 'bb_platform_pro_enable_member_directory_element' ) &&
-					! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ), 'bb_platform_pro_profile_header_element_enable' );
+				$hidden = false;
 
-				/**
-				 * Filters whether every member is shown as offline because the online status is
-				 * turned off.
-				 *
-				 * The early presence endpoints run before regular plugins and the theme load, so
-				 * only a must-use plugin can change the answer there.
-				 *
-				 * @since BuddyBoss [BBVERSION]
-				 *
-				 * @param bool $hidden True when the online status is off in both the member
-				 *                     directory and the profile header of BuddyBoss Platform Pro.
-				 */
-				self::$online_status_hidden = (bool) apply_filters( 'bb_presence_online_status_hidden', $hidden );
+				if ( self::bb_is_platform_pro_active() ) {
+					$hidden = self::bb_is_online_status_off_in_pro();
+
+					// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
+					if ( function_exists( 'bb_platform_pro_enable_member_directory_element' ) && function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
+						self::bb_save_online_status_hidden( $hidden );
+					}
+				}
+
+				self::$online_status_hidden = self::bb_filter_online_status_hidden( $hidden );
 			}
 
 			return self::$online_status_hidden;
+		}
+
+		/**
+		 * Work out the online status rule on the early presence endpoints.
+		 *
+		 * Pro and its element filters are not loaded there, so the answer saved by the last full
+		 * request is used; it already includes Pro's filters. The saved element lists are read only
+		 * when no answer was saved yet. Called before the endpoint turns the plugins off for the
+		 * request, because Pro is found through the active plugins. Does nothing when the rule
+		 * was already worked out in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_load_early_online_status_hidden() {
+			if ( null !== self::$online_status_hidden ) {
+				return;
+			}
+
+			$hidden = false;
+
+			if ( self::bb_is_platform_pro_active() ) {
+				$saved  = get_option( 'bb_presence_online_status_hidden_mu', false );
+				$hidden = false !== $saved ? (bool) (int) $saved : self::bb_is_online_status_off_in_pro();
+			}
+
+			self::$online_status_hidden = self::bb_filter_online_status_hidden( $hidden );
+		}
+
+		/**
+		 * Whether the online status is off in both Pro settings, without the final filter.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_online_status_off_in_pro() {
+			return ! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ), 'bb_platform_pro_enable_member_directory_element' ) &&
+				! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ), 'bb_platform_pro_profile_header_element_enable' );
+		}
+
+		/**
+		 * Keep Pro's answer for the early presence endpoints when it changed.
+		 *
+		 * Stored in `bb_presence_online_status_hidden_mu` of the current blog, like the other
+		 * `_mu` presence settings. Written only when the answer changes, so a page load does not
+		 * write to the database. bb_reset_presence_online_status_hidden() removes it when the
+		 * Pro settings or the active plugins change.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $hidden Pro's answer.
+		 */
+		private static function bb_save_online_status_hidden( $hidden ) {
+			$value = $hidden ? '1' : '0';
+
+			if ( (string) get_option( 'bb_presence_online_status_hidden_mu', '' ) !== $value ) {
+				update_option( 'bb_presence_online_status_hidden_mu', $value );
+			}
+		}
+
+		/**
+		 * Apply `bb_presence_online_status_hidden` to the online status rule.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $hidden True when the online status is off in both Pro settings.
+		 *
+		 * @return bool
+		 */
+		private static function bb_filter_online_status_hidden( $hidden ) {
+			/**
+			 * Filters whether every member is shown as offline because the online status is
+			 * turned off.
+			 *
+			 * The early presence endpoints run before regular plugins and the theme load, so
+			 * only a must-use plugin can change the answer there.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param bool $hidden True when the online status is off in both the member
+			 *                     directory and the profile header of BuddyBoss Platform Pro.
+			 */
+			return (bool) apply_filters( 'bb_presence_online_status_hidden', $hidden );
 		}
 
 		/**
@@ -510,32 +654,47 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return true;
 			}
 
+			return self::bb_is_plugin_file_active( '/buddyboss-platform-pro.php' );
+		}
+
+		/**
+		 * Whether an active plugin of this site or network has the given main file, in any folder.
+		 *
+		 * Reads the active plugin lists directly, for the early presence endpoints. Call it
+		 * before the endpoint turns the plugins off for the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $file Main file with a leading slash, such as `/sitepress.php`.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_plugin_file_active( $file ) {
 			$plugins = get_option( 'active_plugins', array() );
-			if ( is_array( $plugins ) && self::bb_has_platform_pro_basename( $plugins ) ) {
+			if ( is_array( $plugins ) && self::bb_has_plugin_basename( $plugins, $file ) ) {
 				return true;
 			}
 
 			if ( is_multisite() ) {
 				$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
 
-				return is_array( $network_plugins ) && self::bb_has_platform_pro_basename( array_keys( $network_plugins ) );
+				return is_array( $network_plugins ) && self::bb_has_plugin_basename( array_keys( $network_plugins ), $file );
 			}
 
 			return false;
 		}
 
 		/**
-		 * Whether a list of plugin basenames includes BuddyBoss Platform Pro in any folder.
+		 * Whether a list of plugin basenames includes a plugin main file in any folder.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @param array $basenames Plugin basenames, such as `folder/file.php`.
+		 * @param array  $basenames Plugin basenames, such as `folder/file.php`.
+		 * @param string $file      Main file with a leading slash, such as `/buddyboss-platform-pro.php`.
 		 *
 		 * @return bool
 		 */
-		private static function bb_has_platform_pro_basename( $basenames ) {
-			$file = '/buddyboss-platform-pro.php';
-
+		private static function bb_has_plugin_basename( $basenames, $file ) {
 			foreach ( $basenames as $basename ) {
 				if ( is_string( $basename ) && substr( $basename, -strlen( $file ) ) === $file ) {
 					return true;
@@ -549,7 +708,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Whether a BuddyBoss Platform Pro element list includes the online status.
 		 *
 		 * When Pro is loaded its helper decides, so Pro's per-element filter applies. Otherwise
-		 * the option is read as bp_get_option() does: from the root blog on multisite.
+		 * the option is read as bp_get_option() does: from the blog that holds the BuddyBoss settings.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -564,17 +723,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return (bool) call_user_func( $helper, 'online-status' );
 			}
 
-			if ( function_exists( 'bp_get_option' ) ) {
-				$elements = bp_get_option( $option, $fallback );
-			} else {
-				$elements = get_option( $option, $fallback );
-				if ( is_multisite() && function_exists( 'get_blog_option' ) ) {
-					$root_blog_id = defined( 'BP_ROOT_BLOG' ) ? (int) BP_ROOT_BLOG : (int) get_main_site_id();
-					if ( $root_blog_id && get_current_blog_id() !== $root_blog_id ) {
-						$elements = get_blog_option( $root_blog_id, $option, $fallback );
-					}
-				}
-			}
+			$elements = self::bb_get_root_blog_option( $option, $fallback );
 
 			return in_array( 'online-status', (array) $elements, true );
 		}
@@ -1186,6 +1335,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss 2.3.1
 		 * @since BuddyBoss [BBVERSION] Verifies the token signature and jti, and flags app View As.
 		 * @since BuddyBoss [BBVERSION] Refuses a refresh token, which only renews an access token.
+		 * @since BuddyBoss [BBVERSION] Checks the issuer and the not-before and issued-at times as the app
+		 *                              does, and uses the secret of the app's activation only.
 		 *
 		 * @param int $user_id User ID.
 		 *
@@ -1218,11 +1369,20 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				$token = (array) json_decode( (string) $this->bb_base64url_decode( $token[1] ) );
 
 				if ( ! empty( $token ) ) {
-					if ( empty( $token['exp'] ) ) {
+					$now = time();
+
+					// The same time checks as the app's JWT library: expired, or not valid yet.
+					if (
+						empty( $token['exp'] ) ||
+						(int) $token['exp'] <= $now ||
+						( isset( $token['nbf'] ) && (int) $token['nbf'] > $now ) ||
+						( isset( $token['iat'] ) && (int) $token['iat'] > $now )
+					) {
 						return $user_id;
 					}
 
-					if ( $token['exp'] < time() ) {
+					// Issued by the app of this site, as the app's verify_token_iss() checks.
+					if ( ! isset( $token['iss'] ) || ! is_string( $token['iss'] ) || ! in_array( $token['iss'], $this->bb_get_app_token_issuers(), true ) ) {
 						return $user_id;
 					}
 				}
@@ -1313,25 +1473,109 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return false;
 			}
 
-			// Stored per site, or on the main network site when the app is network activated.
-			$secrets = array( get_option( 'bbapp_jwt_secret' ) );
-			if ( is_multisite() ) {
-				$secrets[] = get_network_option( 1, 'bbapp_jwt_secret' );
+			// The app signs with the network secret when it is network activated, and with the site's own otherwise.
+			$secret = self::bb_is_app_network_activated() ? get_network_option( 1, 'bbapp_jwt_secret' ) : get_option( 'bbapp_jwt_secret' );
+
+			if ( ! is_string( $secret ) || '' === $secret ) {
+				return false;
 			}
 
-			foreach ( array_unique( array_filter( $secrets, 'is_string' ) ) as $secret ) {
-				if ( '' === $secret ) {
-					continue;
-				}
+			$expected = hash_hmac( 'sha256', $token_parts[0] . '.' . $token_parts[1], $secret, true );
 
-				$expected = hash_hmac( 'sha256', $token_parts[0] . '.' . $token_parts[1], $secret, true );
+			return hash_equals( $expected, $signature );
+		}
 
-				if ( hash_equals( $expected, $signature ) ) {
-					return true;
+		/**
+		 * Whether the BuddyBoss App is network activated, as the app's is_network_activated() checks.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_app_network_activated() {
+			if ( ! is_multisite() ) {
+				return false;
+			}
+
+			$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+
+			return is_array( $network_plugins ) && isset( $network_plugins['buddyboss-app/buddyboss-app.php'] );
+		}
+
+		/**
+		 * Issuers an app access token of this site can carry in its `iss` claim.
+		 *
+		 * Built like Jwt::plugins_loaded() in the BuddyBoss App: the network home URL when the app
+		 * is network activated, otherwise the home URL, plus `:rest-api`. With WPML using a
+		 * directory for the default language, the app's issuer carries that directory, so the
+		 * home URL with the default language is accepted too. The app's `bbapp_jwt_rest_issuer`
+		 * filter applies; like in the app it has to be added from a must-use plugin. No other
+		 * plugin filters home_url() here, because the early presence endpoints answer first.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string[]
+		 */
+		private function bb_get_app_token_issuers() {
+			if ( ! function_exists( 'home_url' ) ) {
+				// The native presence file loads WordPress with SHORTINIT, which leaves link-template.php out.
+				require_once ABSPATH . WPINC . '/link-template.php';
+			}
+
+			if ( self::bb_is_app_network_activated() ) {
+				$urls = array( network_home_url() );
+			} else {
+				$urls     = array( home_url() );
+				$language = self::bb_get_wpml_default_language_directory();
+				if ( '' !== $language ) {
+					$urls[] = trailingslashit( home_url() ) . $language;
+					$urls[] = trailingslashit( home_url() ) . $language . '/';
 				}
 			}
 
-			return false;
+			$issuers = array();
+			foreach ( $urls as $url ) {
+				/**
+				 * Filters the issuer of BuddyBoss App tokens.
+				 *
+				 * This is the BuddyBoss App's own filter, applied here so the early presence
+				 * endpoints accept the issuer the app signs its tokens with.
+				 *
+				 * @since BuddyBoss [BBVERSION]
+				 *
+				 * @param string $issuer Token issuer.
+				 */
+				$issuers[] = (string) apply_filters( 'bbapp_jwt_rest_issuer', $url . ':rest-api' );
+			}
+
+			return array_unique( $issuers );
+		}
+
+		/**
+		 * Directory of WPML's default language when WPML puts the default language in a directory.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string Language code, or an empty string when WPML is not active or uses no such directory.
+		 */
+		private static function bb_get_wpml_default_language_directory() {
+			if ( ! self::bb_is_plugin_file_active( '/sitepress.php' ) ) {
+				return '';
+			}
+
+			$settings = get_option( 'icl_sitepress_settings', array() );
+			if (
+				! is_array( $settings ) ||
+				empty( $settings['default_language'] ) ||
+				! is_string( $settings['default_language'] ) ||
+				empty( $settings['language_negotiation_type'] ) ||
+				1 !== (int) $settings['language_negotiation_type'] ||
+				empty( $settings['urls']['directory_for_default_language'] )
+			) {
+				return '';
+			}
+
+			return preg_replace( '/[^a-zA-Z0-9_-]/', '', $settings['default_language'] );
 		}
 
 		/**
@@ -1455,6 +1699,35 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * URL the browser polls for presence when it uses the REST route.
+		 *
+		 * The path is built from the saved home URL, which is what bb_is_presence_route_request()
+		 * compares with on the early endpoint: language plugins such as WPML add a language
+		 * directory to home_url() and rest_url() (`/de/wp-json/...`), which that exact match
+		 * rejects, so every poll would load the whole site. The scheme and host still come from
+		 * home_url(), so a language on its own domain keeps the domain the page is on and its
+		 * login cookie.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string
+		 */
+		public static function bb_get_presence_rest_url() {
+			$home = wp_parse_url( home_url( '/' ) );
+			$path = wp_parse_url( get_option( 'home' ), PHP_URL_PATH );
+			$path = trailingslashit( is_string( $path ) ? $path : '/' ) . 'wp-json/buddyboss/v1/members/presence';
+
+			if ( empty( $home['host'] ) ) {
+				return home_url( 'wp-json/buddyboss/v1/members/presence' );
+			}
+
+			$scheme = ! empty( $home['scheme'] ) ? $home['scheme'] : ( is_ssl() ? 'https' : 'http' );
+			$port   = ! empty( $home['port'] ) ? ':' . $home['port'] : '';
+
+			return $scheme . '://' . $home['host'] . $port . $path;
+		}
+
+		/**
 		 * Work out which member a presence request is made for.
 		 *
 		 * - An app access token is used when sent; it must pass bb_jwt_auth_support().
@@ -1463,6 +1736,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *   REST request.
 		 *
 		 * A missing, invalid, expired or forged cookie gives 0, so the endpoint answers 401 at once.
+		 * So does a spam, deleted or suspended member: the full site signs them out on their next
+		 * page load, and the early endpoints answer before that check runs.
 		 * Handing such a request to the full REST API would not help a plugin that replaces the
 		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
 		 * core check again, after loading the whole site.
@@ -1476,7 +1751,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			// App requests: the token is the credential, and the app sends no nonce.
 			if ( '' !== $this->bb_get_access_token() ) {
-				return (int) $this->bb_jwt_auth_support( 0 );
+				$user_id = (int) $this->bb_jwt_auth_support( 0 );
+
+				return $user_id && ! self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ? $user_id : 0;
 			}
 
 			$has_cookie = false;
@@ -1493,6 +1770,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			$user_id = (int) $this->bb_cookie_support( 0 );
 			if ( ! $user_id ) {
+				return 0;
+			}
+
+			// A spam, deleted or suspended member is signed out on the next full page load; answer as signed out here.
+			if ( self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ) {
 				return 0;
 			}
 
@@ -1536,8 +1818,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 				$user_id = $this->bb_get_presence_user_id();
 
-				// Read the online status setting now: the filters below hide every plugin, Pro included.
-				self::bb_is_online_status_hidden();
+				// Read what depends on the active plugins now: the filters below hide every plugin, Pro included.
+				self::bb_get_root_blog_id();
+				self::bb_load_early_online_status_hidden();
 
 				/**
 				 * Remove WordPress Extra Headaches.
@@ -1623,6 +1906,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Skips the last activity write under app or web View As.
 		 * @since BuddyBoss [BBVERSION] Accepts a WP_Error for a failed nonce check, limits the number of
 		 *                              IDs and reports hidden members as offline.
+		 * @since BuddyBoss [BBVERSION] Follows the online status rule saved by the last full request.
 		 *
 		 * @param int|WP_Error $user_id User id, or the error to return.
 		 * @param array        $ids     Post user ids.
@@ -1630,6 +1914,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @return void
 		 */
 		public function bb_endpoint_render( $user_id, $ids ) {
+			// Already done on the presence API mu-plugin route; the native presence file needs it here.
+			self::bb_load_early_online_status_hidden();
+
 			if ( is_wp_error( $user_id ) ) {
 				$error_data = rest_convert_error_to_response( $user_id );
 

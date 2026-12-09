@@ -12,7 +12,9 @@
  * PROD-10923 adds:
  * - no last activity for missing, spam or deleted accounts, and no app refresh token as a login;
  * - the exact POST route match and the REST nonce rule of the early presence endpoints;
- * - the member ID limit, batched last activity read and offline status for hidden members.
+ * - the member ID limit, batched last activity read and offline status for hidden members;
+ * - no presence answer for a spam or suspended member, the app token issuer and time checks,
+ *   and a presence URL without a language directory.
  *
  * @group core
  * @group presence
@@ -86,18 +88,24 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 	 * @param int    $user_id Token user.
 	 * @param string $jti     Token ID.
 	 * @param string $secret  Signing secret.
+	 * @param array  $claims  Claims to add or replace.
 	 *
 	 * @return string
 	 */
-	protected function make_jwt( $user_id, $jti, $secret ) {
+	protected function make_jwt( $user_id, $jti, $secret, $claims = array() ) {
 		$header  = $this->b64url( wp_json_encode( array( 'typ' => 'JWT', 'alg' => 'HS256' ) ) );
 		$payload = $this->b64url(
 			wp_json_encode(
-				array(
-					'iss'  => home_url(),
-					'exp'  => time() + HOUR_IN_SECONDS,
-					'jti'  => $jti,
-					'data' => array( 'user' => array( 'id' => $user_id ) ),
+				array_merge(
+					array(
+						'iss'  => home_url() . ':rest-api',
+						'iat'  => time(),
+						'nbf'  => time(),
+						'exp'  => time() + HOUR_IN_SECONDS,
+						'jti'  => $jti,
+						'data' => array( 'user' => array( 'id' => $user_id ) ),
+					),
+					$claims
 				)
 			)
 		);
@@ -294,6 +302,7 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$payload = $this->b64url(
 			wp_json_encode(
 				array(
+					'iss'  => home_url() . ':rest-api',
 					'exp'  => time() + HOUR_IN_SECONDS,
 					'jti'  => $jti,
 					'data' => array(
@@ -367,13 +376,8 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$_COOKIE = array();
 		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
 
-		/*
-		 * A forged or stale cookie is answered as signed out too, so the early path returns 401
-		 * at once. The extra argument is what the early path used to pass to leave such a
-		 * request to the full REST API; it must not change the answer.
-		 */
+		// A forged or stale cookie is answered as signed out too, so the early path returns 401 at once.
 		$_COOKIE[ LOGGED_IN_COOKIE ] = 'admin|9999999999|x|x';
-		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
 		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
 	}
 
@@ -506,5 +510,186 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertCount( 20, $presence );
 		$this->assertSame( array( 'offline' ), array_values( array_unique( wp_list_pluck( $presence, 'status' ) ) ) );
 		$this->assertLessThan( 10, $queries, 'Each member without a last activity row was queried on its own.' );
+	}
+
+	/**
+	 * Send a valid login cookie and REST nonce for a member.
+	 *
+	 * @param int $user_id Member.
+	 */
+	protected function send_cookie_and_nonce( $user_id ) {
+		unset( $_SERVER['HTTP_ACCESSTOKEN'] );
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->make_logged_in_cookie( $user_id );
+
+		wp_set_current_user( $user_id );
+		$_SERVER['HTTP_X_WP_NONCE'] = wp_create_nonce( 'wp_rest' );
+		wp_set_current_user( 0 );
+	}
+
+	/**
+	 * A spam or suspended member with a valid session or app token gets no presence answer.
+	 */
+	public function test_presence_user_id_refuses_spam_and_suspended_members() {
+		global $wpdb;
+
+		$presence = BB_Presence::instance();
+		$member   = self::factory()->user->create();
+		$spam     = self::factory()->user->create();
+
+		$this->send_cookie_and_nonce( $member );
+		$this->assertSame( $member, $presence->bb_get_presence_user_id(), 'A member with a valid session is answered.' );
+
+		$wpdb->update( $wpdb->users, array( 'user_status' => 1 ), array( 'ID' => $spam ) );
+		clean_user_cache( $spam );
+		$this->send_cookie_and_nonce( $spam );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id(), 'A spam member is answered as signed out.' );
+
+		if ( bp_is_active( 'moderation' ) ) {
+			BP_Suspend_Member::suspend_user( $member );
+
+			$this->send_cookie_and_nonce( $member );
+			$this->assertSame( 0, $presence->bb_get_presence_user_id(), 'A suspended member with a valid session is answered as signed out.' );
+
+			$jti = 'jti-suspended';
+			update_user_meta( $member, '_bbapp_jwt_jti', array( $jti => array() ) );
+			$_COOKIE                     = array();
+			$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $member, $jti, $this->secret );
+			$this->assertSame( 0, $presence->bb_get_presence_user_id(), 'A suspended member with a valid app token is answered as signed out.' );
+
+			BP_Suspend_Member::unsuspend_user( $member );
+			$this->assertSame( $member, $presence->bb_get_presence_user_id(), 'The member is answered again once unsuspended.' );
+		}
+	}
+
+	/**
+	 * An app token must come from this site and be valid now, as the app checks it.
+	 */
+	public function test_jwt_support_checks_the_issuer_and_the_token_times() {
+		$u   = self::factory()->user->create();
+		$jti = 'jti-claims';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		$presence = BB_Presence::instance();
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( $u, $presence->bb_jwt_auth_support( 0 ), 'A token issued by this site is accepted.' );
+
+		$rejected = array(
+			'issued by another site'          => array( 'iss' => 'https://another-site.test:rest-api' ),
+			'home URL without the app suffix' => array( 'iss' => home_url() ),
+			'no issuer'                       => array( 'iss' => null ),
+			'not valid yet'                   => array( 'nbf' => time() + HOUR_IN_SECONDS ),
+			'issued in the future'            => array( 'iat' => time() + HOUR_IN_SECONDS ),
+			'expired'                         => array( 'exp' => time() - 1 ),
+		);
+
+		foreach ( $rejected as $label => $claims ) {
+			$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, $claims );
+			$this->assertSame( 0, $presence->bb_jwt_auth_support( 0 ), 'Rejected: ' . $label );
+		}
+
+		// The app's issuer filter, which a must-use plugin can add, applies here too.
+		$issuer = function () {
+			return 'custom-issuer:rest-api';
+		};
+		add_filter( 'bbapp_jwt_rest_issuer', $issuer );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( 0, $presence->bb_jwt_auth_support( 0 ), 'The default issuer no longer matches the filtered one.' );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => 'custom-issuer:rest-api' ) );
+		$this->assertSame( $u, $presence->bb_jwt_auth_support( 0 ), 'The filtered issuer is accepted.' );
+
+		remove_filter( 'bbapp_jwt_rest_issuer', $issuer );
+	}
+
+	/**
+	 * With WPML putting the default language in a directory, the app issuer carries it.
+	 */
+	public function test_jwt_support_accepts_the_wpml_default_language_issuer() {
+		$u   = self::factory()->user->create();
+		$jti = 'jti-wpml';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		$presence = BB_Presence::instance();
+		$iss      = trailingslashit( home_url() ) . 'en:rest-api';
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => $iss ) );
+		$this->assertSame( 0, $presence->bb_jwt_auth_support( 0 ), 'Without WPML a language directory is not this site.' );
+
+		$plugins = get_option( 'active_plugins', array() );
+		update_option( 'active_plugins', array_merge( (array) $plugins, array( 'sitepress-multilingual-cms/sitepress.php' ) ) );
+		update_option(
+			'icl_sitepress_settings',
+			array(
+				'default_language'          => 'en',
+				'language_negotiation_type' => 1,
+				'urls'                      => array( 'directory_for_default_language' => 1 ),
+			)
+		);
+
+		$this->assertSame( $u, $presence->bb_jwt_auth_support( 0 ), 'WPML with the default language in a directory.' );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( $u, $presence->bb_jwt_auth_support( 0 ), 'The home URL issuer is still accepted.' );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => trailingslashit( home_url() ) . 'fr:rest-api' ) );
+		$this->assertSame( 0, $presence->bb_jwt_auth_support( 0 ), 'Another language directory is not the default one.' );
+
+		update_option( 'active_plugins', $plugins );
+		delete_option( 'icl_sitepress_settings' );
+	}
+
+	/**
+	 * The presence URL keeps the early route when a language plugin adds a directory to home_url().
+	 */
+	public function test_presence_rest_url_has_no_language_directory() {
+		$presence = BB_Presence::instance();
+		$language = function ( $url ) {
+			return preg_replace( '#^(https?://[^/]+)(/|$)#', '$1/de/', $url, 1 );
+		};
+
+		add_filter( 'home_url', $language );
+		$url = BB_Presence::bb_get_presence_rest_url();
+		remove_filter( 'home_url', $language );
+
+		$this->assertSame( home_url( 'wp-json/buddyboss/v1/members/presence' ), $url );
+
+		// The early route, which runs before any language plugin, answers that path.
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_SERVER['REQUEST_URI']    = wp_parse_url( $url, PHP_URL_PATH );
+		$this->assertTrue( $presence->bb_is_presence_route_request() );
+
+		// A language on its own domain keeps that domain, so the login cookie is sent.
+		$domain = function ( $url ) {
+			return str_replace( '://' . wp_parse_url( $url, PHP_URL_HOST ), '://de.example.test', $url );
+		};
+		add_filter( 'home_url', $domain );
+		$url = BB_Presence::bb_get_presence_rest_url();
+		remove_filter( 'home_url', $domain );
+
+		$this->assertSame( 'de.example.test', wp_parse_url( $url, PHP_URL_HOST ) );
+		$this->assertSame( wp_parse_url( home_url( 'wp-json/buddyboss/v1/members/presence' ), PHP_URL_PATH ), wp_parse_url( $url, PHP_URL_PATH ) );
+	}
+
+	/**
+	 * The presence script gets the batch size, the nonce renewal URL and the presence URL.
+	 */
+	public function test_presence_script_settings_include_the_batch_size_and_nonce_url() {
+		if ( ! function_exists( 'bp_nouveau' ) || ! bp_nouveau() ) {
+			$this->markTestSkipped( 'The Nouveau template pack is not loaded.' );
+		}
+
+		$params  = array();
+		$capture = function ( $value ) use ( &$params ) {
+			$params = $value;
+
+			return $value;
+		};
+		add_filter( 'presence_localize_scripts', $capture );
+		bp_nouveau()->presence_localize_scripts();
+		remove_filter( 'presence_localize_scripts', $capture );
+
+		$this->assertSame( BB_Presence::bb_get_presence_max_user_ids(), $params['presence_max_ids'] );
+		$this->assertSame( admin_url( 'admin-ajax.php?action=rest-nonce' ), $params['rest_nonce_url'] );
+		$this->assertSame( BB_Presence::bb_get_presence_rest_url(), $params['presence_rest_url'] );
 	}
 }

@@ -5,6 +5,7 @@
  * The online status dot is an element of the Pro member directory (`bb-pro-member-directory-elements`)
  * and profile header (`bb-pro-profile-headers-layout-elements`) settings. When Pro is active and the
  * dot is off in both, every presence answer and every server-rendered dot is `offline`.
+ * The early presence endpoints, which run before Pro, use the answer kept by the last full request.
  *
  * @group core
  * @group presence
@@ -284,5 +285,97 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 		foreach ( self::$members as $member ) {
 			$this->assertStringContainsString( 'user-' . $member . '-avatar', $response['boss_recently_active_widget'] );
 		}
+	}
+
+	/**
+	 * The answer the early endpoints use, worked out as they do it.
+	 *
+	 * @return bool
+	 */
+	protected function early_answer() {
+		$this->reset();
+		BB_Presence::bb_load_early_online_status_hidden();
+		$hidden = BB_Presence::bb_is_online_status_hidden();
+		$this->reset();
+
+		return $hidden;
+	}
+
+	/**
+	 * Pro's element filter forcing the status on reaches the early endpoints through the kept answer.
+	 */
+	public function test_early_endpoints_follow_pro_filters_through_the_kept_answer() {
+		$this->load_pro_element_helpers();
+		$this->set_pro_elements( false, false );
+		delete_option( 'bb_presence_online_status_hidden_mu' );
+
+		// Before any full request the early endpoints can only read the saved lists.
+		$this->assertTrue( $this->early_answer(), 'No kept answer: saved lists, status off.' );
+
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_true' );
+		$this->reset();
+
+		// A full request, with Pro and its filters loaded.
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+		$this->assertSame( '0', (string) get_option( 'bb_presence_online_status_hidden_mu' ) );
+
+		$this->assertFalse( $this->early_answer(), 'The early endpoints follow Pro\'s filter.' );
+		$this->assertSame( 'online', wp_list_pluck( BB_Presence::bb_get_presence_for_viewer( self::$members, self::$members[0] ), 'status', 'id' )[ self::$members[1] ] );
+
+		// Pro's filter forcing the status off is followed too.
+		remove_all_filters( 'bb_pro_member_directory_element_online-status_enable' );
+		$this->set_pro_elements( true, true );
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_false' );
+		add_filter( 'bb_pro_profile_headers_element_online-status_enable', '__return_false' );
+		$this->reset();
+
+		$this->assertTrue( BB_Presence::bb_is_online_status_hidden() );
+		$this->assertTrue( $this->early_answer() );
+	}
+
+	/**
+	 * The kept answer does not apply once Pro is turned off, and the final filter still applies on top of it.
+	 */
+	public function test_kept_answer_is_ignored_without_pro_and_still_filtered() {
+		$this->set_pro_elements( true, true );
+		update_option( 'bb_presence_online_status_hidden_mu', '1' );
+		$this->assertTrue( $this->early_answer() );
+
+		add_filter( 'bb_presence_online_status_hidden', '__return_false' );
+		$this->assertFalse( $this->early_answer(), 'bb_presence_online_status_hidden still has the last word.' );
+		remove_filter( 'bb_presence_online_status_hidden', '__return_false' );
+
+		update_option( 'active_plugins', array_diff( (array) get_option( 'active_plugins' ), array( self::PRO ) ) );
+		update_option( 'bb_presence_online_status_hidden_mu', '1' );
+		$this->assertFalse( $this->early_answer(), 'Pro is not active.' );
+	}
+
+	/**
+	 * Saving a Pro setting or changing the active plugins drops the kept answer.
+	 */
+	public function test_changing_the_settings_drops_the_kept_answer() {
+		update_option( 'bb_presence_online_status_hidden_mu', '0' );
+		bp_update_option( 'bb-pro-member-directory-elements', array( 'profile-type' ) );
+		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ) );
+
+		update_option( 'bb_presence_online_status_hidden_mu', '0' );
+		update_option( 'active_plugins', array_merge( (array) get_option( 'active_plugins', array() ), array( 'some-plugin/some-plugin.php' ) ) );
+		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ) );
+	}
+
+	/**
+	 * Working the rule out on every page does not write to the database when nothing changed.
+	 */
+	public function test_kept_answer_is_written_only_when_it_changes() {
+		global $wpdb;
+
+		$this->load_pro_element_helpers();
+		$this->set_pro_elements( true, true );
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+		$this->reset();
+
+		$before = $wpdb->num_queries;
+		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+		$this->assertSame( 0, $wpdb->num_queries - $before );
 	}
 }

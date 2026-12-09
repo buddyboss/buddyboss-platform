@@ -6101,10 +6101,14 @@ function bb_rest_members_hide_online_status( $response ) {
 /**
  * Read the online status setting again after it or the active plugins change.
  *
+ * Also removes the answer kept for the early presence endpoints, so they read the saved
+ * settings until the next full request works the rule out again.
+ *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_reset_presence_online_status_hidden() {
 	BB_Presence::bb_reset_online_status_hidden();
+	delete_option( 'bb_presence_online_status_hidden_mu' );
 }
 
 /**
