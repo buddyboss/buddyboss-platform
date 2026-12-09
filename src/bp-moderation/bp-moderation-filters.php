@@ -726,17 +726,21 @@ add_filter( 'bp_core_get_js_dependencies', 'bp_moderation_get_js_dependencies', 
  * Check the user blocked/suspended or not?
  *
  * @since BuddyBoss 2.0.3
+ * @since BuddyBoss [BBVERSION] Checks the blocks between the recipient and `$user_id` instead of the
+ *                              current user, so background jobs (current user 0) honour them.
  *
  * @param bool $retval  Default false.
  * @param int  $item_id Blocking User ID ( Receiver user id ).
- * @param int  $user_id Current User ID.
+ * @param int  $user_id Member who acted (sender, poster). Default 0, the current user.
  *
  * @return bool True if the user blocked/suspended otherwise false.
  */
-function bb_moderation_is_recipient_moderated( $retval, $item_id, $user_id ) {
+function bb_moderation_is_recipient_moderated( $retval, $item_id, $user_id = 0 ) {
+	$user_id = (int) $user_id;
+
 	if (
-		bp_moderation_is_user_blocked( $item_id ) ||
-		bb_moderation_is_user_blocked_by( $item_id ) ||
+		bp_moderation_is_user_blocked( $item_id, ! empty( $user_id ) ? $user_id : false ) ||
+		bb_moderation_is_user_blocked_by( $item_id, $user_id ) ||
 		bp_moderation_is_user_suspended( $item_id )
 	) {
 		return true;
