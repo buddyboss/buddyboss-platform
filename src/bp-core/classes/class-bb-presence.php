@@ -1428,15 +1428,16 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *   `wp_rest` nonce (X-WP-Nonce header or _wpnonce), as on every cookie-authenticated
 		 *   REST request.
 		 *
+		 * A missing, invalid, expired or forged cookie gives 0, so the endpoint answers 401 at once.
+		 * Handing such a request to the full REST API would not help a plugin that replaces the
+		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
+		 * core check again, after loading the whole site.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @param bool $can_defer Whether an invalid login cookie may be left to the REST API
-		 *                        (true on the MU path, which then keeps loading WordPress).
-		 *
-		 * @return int|WP_Error|null Member ID; 0 when there is no verified member; WP_Error for a
-		 *                           bad nonce; null when the REST API should decide.
+		 * @return int|WP_Error Member ID; 0 when there is no verified member; WP_Error for a bad nonce.
 		 */
-		public function bb_get_presence_user_id( $can_defer = false ) {
+		public function bb_get_presence_user_id() {
 			$this->bb_load_auth_dependencies();
 
 			// App requests: the token is the credential, and the app sends no nonce.
@@ -1458,8 +1459,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			$user_id = (int) $this->bb_cookie_support( 0 );
 			if ( ! $user_id ) {
-				// Let the full REST API, and any plugin that replaces cookie checks, decide.
-				return $can_defer ? null : 0;
+				return 0;
 			}
 
 			$nonce = '';
@@ -1493,18 +1493,14 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Function to load response from mu plugin.
 		 *
 		 * @since BuddyBoss 2.3.1
-		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route, and leaves a
-		 *                              request with an invalid login cookie to the REST API.
+		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route.
 		 */
 		public function bb_prepare_presence_mu() {
 
 			// Check if we are in WP API.
 			if ( $this->bb_is_presence_route_request() ) {
 
-				$user_id = $this->bb_get_presence_user_id( true );
-				if ( null === $user_id ) {
-					return;
-				}
+				$user_id = $this->bb_get_presence_user_id();
 
 				// Read the online status setting now: the filters below hide every plugin, Pro included.
 				self::bb_is_online_status_hidden();

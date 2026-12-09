@@ -363,14 +363,18 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$presence = BB_Presence::instance();
 		unset( $_SERVER['HTTP_ACCESSTOKEN'], $_SERVER['HTTP_X_WP_NONCE'] );
 
-		// No credentials at all: answered as signed out on every path.
+		// No credentials at all: answered as signed out.
 		$_COOKIE = array();
-		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
 
-		// A forged cookie: the MU path leaves it to the REST API, the native file answers 401.
+		/*
+		 * A forged or stale cookie is answered as signed out too, so the early path returns 401
+		 * at once. The extra argument is what the early path used to pass to leave such a
+		 * request to the full REST API; it must not change the answer.
+		 */
 		$_COOKIE[ LOGGED_IN_COOKIE ] = 'admin|9999999999|x|x';
-		$this->assertNull( $presence->bb_get_presence_user_id( true ) );
-		$this->assertSame( 0, $presence->bb_get_presence_user_id( false ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
 	}
 
 	public function test_presence_user_id_uses_valid_app_token_without_nonce() {
@@ -381,10 +385,10 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		unset( $_SERVER['HTTP_X_WP_NONCE'] );
 
 		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
-		$this->assertSame( $u, $presence->bb_get_presence_user_id( true ) );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
 
 		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, 'not-the-secret' );
-		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
 	}
 
 	public function test_presence_ids_are_parsed_and_limited() {
