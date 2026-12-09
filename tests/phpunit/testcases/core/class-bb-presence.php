@@ -692,4 +692,97 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertSame( admin_url( 'admin-ajax.php?action=rest-nonce' ), $params['rest_nonce_url'] );
 		$this->assertSame( BB_Presence::bb_get_presence_rest_url(), $params['presence_rest_url'] );
 	}
+
+	/**
+	 * A genuine login cookie whose nonce fails on the early route, as on a site where a normal plugin
+	 * changes `nonce_life`, is left to the full REST API: no early 403, no answer and no write.
+	 */
+	public function test_presence_mu_route_leaves_a_failing_nonce_to_the_rest_api() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		unset( $_SERVER['HTTP_ACCESSTOKEN'] );
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->make_logged_in_cookie( $u );
+
+		// The page was rendered with a normal plugin's nonce life, which is not loaded on the early route.
+		$nonce_life = function () {
+			return 3 * DAY_IN_SECONDS;
+		};
+		wp_set_current_user( $u );
+		add_filter( 'nonce_life', $nonce_life );
+		$_SERVER['HTTP_X_WP_NONCE'] = wp_create_nonce( 'wp_rest' );
+		$this->assertNotFalse( wp_verify_nonce( $_SERVER['HTTP_X_WP_NONCE'], 'wp_rest' ), 'The full site accepts the nonce.' );
+		remove_filter( 'nonce_life', $nonce_life );
+		wp_set_current_user( 0 );
+
+		$result = $presence->bb_get_presence_user_id();
+		$this->assertWPError( $result, 'The native presence file still answers 403.' );
+		$this->assertSame( 'rest_cookie_invalid_nonce', $result->get_error_code() );
+		$this->assertTrue( $presence->bb_should_defer_to_rest_api() );
+		$this->assertNull( $GLOBALS['current_user'], 'The full REST API works out the user itself.' );
+
+		// The mu route returns without answering, hiding plugins or writing last activity.
+		bp_update_user_last_activity( $u, '2020-01-01 00:00:00' );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_SERVER['REQUEST_URI']    = wp_parse_url( home_url( '/' ), PHP_URL_PATH ) . 'wp-json/buddyboss/v1/members/presence';
+		$_POST['ids']              = array( $u );
+		$this->assertTrue( $presence->bb_is_presence_route_request() );
+		$plugin_filters = isset( $GLOBALS['wp_filter']['option_active_plugins'] ) ? count( $GLOBALS['wp_filter']['option_active_plugins']->callbacks, COUNT_RECURSIVE ) : 0;
+		$presence->bb_prepare_presence_mu();
+		unset( $_POST['ids'] );
+		$this->assertSame(
+			$plugin_filters,
+			isset( $GLOBALS['wp_filter']['option_active_plugins'] ) ? count( $GLOBALS['wp_filter']['option_active_plugins']->callbacks, COUNT_RECURSIVE ) : 0,
+			'Plugins stay loaded for the full REST API.'
+		);
+		$this->assertSame( '2020-01-01 00:00:00', $this->last_activity_row( $u ) );
+
+		// The nonce of the current settings is answered early, as before.
+		$this->send_cookie_and_nonce( $u );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+
+		// A forged cookie is never left to the REST API: 401 at once.
+		$_COOKIE[ LOGGED_IN_COOKIE ] = 'admin|9999999999|x|x';
+		$_SERVER['HTTP_X_WP_NONCE']  = 'not-a-nonce';
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+	}
+
+	/**
+	 * An app token that is valid except for its issuer is left to the app on the full REST API,
+	 * because a normal plugin may change home_url(). Any other bad token still gets 401 early.
+	 */
+	public function test_presence_user_id_leaves_an_issuer_only_mismatch_to_the_rest_api() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		$jti      = 'jti-issuer';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		$other = array( 'iss' => 'https://other-domain.test:rest-api' );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, $other );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$this->assertTrue( $presence->bb_should_defer_to_rest_api(), 'Issuer only: left to the app.' );
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api(), 'Matching issuer: answered early.' );
+
+		$refresh = array_merge( $other, array( 'data' => array( 'user' => array( 'id' => $u ), 'refreshtoken' => true ) ) );
+		$refused = array(
+			'bad signature' => $this->make_jwt( $u, $jti, 'not-the-secret', $other ),
+			'revoked jti'   => $this->make_jwt( $u, 'jti-revoked', $this->secret, $other ),
+			'expired'       => $this->make_jwt( $u, $jti, $this->secret, array_merge( $other, array( 'exp' => time() - 1 ) ) ),
+			'not valid yet' => $this->make_jwt( $u, $jti, $this->secret, array_merge( $other, array( 'nbf' => time() + HOUR_IN_SECONDS ) ) ),
+			'no issuer'     => $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => null ) ),
+			'refresh token' => $this->make_jwt( $u, $jti, $this->secret, $refresh ),
+			'unsigned'      => $this->b64url( wp_json_encode( array( 'typ' => 'JWT', 'alg' => 'none' ) ) ) . '.' . $this->b64url( wp_json_encode( array_merge( $other, array( 'exp' => time() + 60, 'jti' => $jti, 'data' => array( 'user' => array( 'id' => $u ) ) ) ) ) ) . '.',
+		);
+
+		foreach ( $refused as $label => $token ) {
+			$_SERVER['HTTP_ACCESSTOKEN'] = $token;
+			$this->assertSame( 0, $presence->bb_get_presence_user_id(), 'Refused: ' . $label );
+			$this->assertFalse( $presence->bb_should_defer_to_rest_api(), 'Answered 401 early: ' . $label );
+		}
+	}
 }

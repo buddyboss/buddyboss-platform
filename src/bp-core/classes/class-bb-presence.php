@@ -104,6 +104,20 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		private static $users_without_last_activity = null;
 
 		/**
+		 * Whether the early presence endpoint should leave the request to the full REST API.
+		 *
+		 * Set by bb_get_presence_user_id() when the credential is genuine but a check depends
+		 * on settings that normal plugins can change and that are not loaded yet: a valid
+		 * login cookie whose REST nonce fails (`nonce_life`), or an app token that is valid
+		 * except for its issuer (`home_url`).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 */
+		private $defer_to_rest_api = false;
+
+		/**
 		 * Download plugin text which appears on admin side.
 		 *
 		 * @since BuddyBoss 2.3.1
@@ -1337,6 +1351,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Refuses a refresh token, which only renews an access token.
 		 * @since BuddyBoss [BBVERSION] Checks the issuer and the not-before and issued-at times as the app
 		 *                              does, and uses the secret of the app's activation only.
+		 * @since BuddyBoss [BBVERSION] Marks a token that is valid except for its issuer, so the early
+		 *                              presence endpoint leaves it to the app on the full REST API.
 		 *
 		 * @param int $user_id User ID.
 		 *
@@ -1381,10 +1397,12 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 						return $user_id;
 					}
 
-					// Issued by the app of this site, as the app's verify_token_iss() checks.
-					if ( ! isset( $token['iss'] ) || ! is_string( $token['iss'] ) || ! in_array( $token['iss'], $this->bb_get_app_token_issuers(), true ) ) {
+					if ( ! isset( $token['iss'] ) || ! is_string( $token['iss'] ) ) {
 						return $user_id;
 					}
+
+					// Issued by the app of this site, as the app's verify_token_iss() checks.
+					$issuer_matches = in_array( $token['iss'], $this->bb_get_app_token_issuers(), true );
 				}
 
 				if (
@@ -1403,6 +1421,14 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					// The token must not be revoked: its jti has to still be registered for the user.
 					$jti_data = get_user_meta( $token_user_id, '_bbapp_jwt_jti', true );
 					if ( ! $jti || ! is_array( $jti_data ) || ! isset( $jti_data[ $jti ] ) ) {
+						return $user_id;
+					}
+
+					// A genuine token whose issuer differs from the one built here: a normal plugin may
+					// change home_url(), and it is not loaded on the early endpoints. Let the app decide.
+					if ( empty( $issuer_matches ) ) {
+						$this->defer_to_rest_api = true;
+
 						return $user_id;
 					}
 
@@ -1742,12 +1768,18 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
 		 * core check again, after loading the whole site.
 		 *
+		 * A valid cookie with a failing nonce, and an app token that is valid except for its
+		 * issuer, also mark the request with bb_should_defer_to_rest_api(): the presence API
+		 * mu-plugin then leaves it to the full REST API, which checks it with every plugin loaded.
+		 * Nothing is answered or written for such a request here. The native presence file has
+		 * no full route behind it and answers 403 or 401.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return int|WP_Error Member ID; 0 when there is no verified member; WP_Error for a bad nonce.
 		 */
 		public function bb_get_presence_user_id() {
-			$this->bb_load_auth_dependencies();
+			$this->defer_to_rest_api = false;
 
 			// App requests: the token is the credential, and the app sends no nonce.
 			if ( '' !== $this->bb_get_access_token() ) {
@@ -1755,6 +1787,10 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 				return $user_id && ! self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ? $user_id : 0;
 			}
+
+			// Cookie constants and pluggable.php; an app token needs neither, so its request can still
+			// be left to the full REST API before any pluggable function is defined.
+			$this->bb_load_auth_dependencies();
 
 			$has_cookie = false;
 			foreach ( array( LOGGED_IN_COOKIE, SECURE_AUTH_COOKIE, AUTH_COOKIE ) as $cookie_name ) {
@@ -1793,7 +1829,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			wp_set_current_user( $user_id );
 
 			if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
-				wp_set_current_user( 0 );
+				// The cookie is genuine, but `nonce_life` may be changed by a normal plugin that is not
+				// loaded here. Clear the user so the full REST API works out the user and checks the
+				// nonce itself, with every plugin loaded.
+				global $current_user;
+				$current_user = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+				$this->defer_to_rest_api = true;
 
 				return new WP_Error(
 					'rest_cookie_invalid_nonce',
@@ -1806,10 +1848,23 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Whether the last bb_get_presence_user_id() call left the request to the full REST API.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		public function bb_should_defer_to_rest_api() {
+			return $this->defer_to_rest_api;
+		}
+
+		/**
 		 * Function to load response from mu plugin.
 		 *
 		 * @since BuddyBoss 2.3.1
 		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route.
+		 * @since BuddyBoss [BBVERSION] Leaves a valid cookie with a failing nonce, and an app token valid
+		 *                              except for its issuer, to the full REST API.
 		 */
 		public function bb_prepare_presence_mu() {
 
@@ -1817,6 +1872,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			if ( $this->bb_is_presence_route_request() ) {
 
 				$user_id = $this->bb_get_presence_user_id();
+
+				// Leave a genuine credential that failed a check depending on normal plugins to the full REST API.
+				if ( $this->bb_should_defer_to_rest_api() ) {
+					return;
+				}
 
 				// Read what depends on the active plugins now: the filters below hide every plugin, Pro included.
 				self::bb_get_root_blog_id();

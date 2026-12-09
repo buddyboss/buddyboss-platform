@@ -4375,7 +4375,9 @@ window.bp = window.bp || {};
 		 * Ask the presence REST route, or the native presence file, for the presence of members.
 		 *
 		 * When the page's REST nonce has expired (403 `rest_cookie_invalid_nonce`), fetch a new
-		 * one from WordPress and send the same request once more.
+		 * one from WordPress and send the same request once more. When that does not help, the
+		 * page stops fetching nonces until a presence request succeeds again, so a nonce that
+		 * keeps failing costs one request per poll, not three.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -4400,13 +4402,24 @@ window.bp = window.bp || {};
 
 						bp.Nouveau.updateUsersPresence( data );
 					},
+					complete: function ( xhr ) {
+						// The nonce works again, so a later expiry can be refreshed.
+						if ( xhr && 200 <= xhr.status && 300 > xhr.status ) {
+							BB_Nouveau_Presence.rest_nonce_refresh_failed = false;
+						}
+					},
 					error: function ( xhr ) {
+						var nonceFailed = xhr && 403 === xhr.status && xhr.responseJSON && 'rest_cookie_invalid_nonce' === xhr.responseJSON.code;
+
+						// The fresh nonce failed too: stop refreshing on this page.
+						if ( retried && nonceFailed ) {
+							BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+						}
+
 						if (
 							retried ||
-							! xhr ||
-							403 !== xhr.status ||
-							! xhr.responseJSON ||
-							'rest_cookie_invalid_nonce' !== xhr.responseJSON.code ||
+							! nonceFailed ||
+							BB_Nouveau_Presence.rest_nonce_refresh_failed ||
 							! BB_Nouveau_Presence.rest_nonce_url
 						) {
 							return;
@@ -4422,6 +4435,7 @@ window.bp = window.bp || {};
 
 									// A signed out session gets "0" or "-1" instead of a nonce.
 									if ( ! /^[a-zA-Z0-9_-]+$/.test( nonce ) || '0' === nonce || '-1' === nonce || nonce === BB_Nouveau_Presence.rest_nonce ) {
+										BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
 										return;
 									}
 
