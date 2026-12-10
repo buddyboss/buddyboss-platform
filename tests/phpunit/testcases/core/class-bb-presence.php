@@ -833,4 +833,39 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 			$this->assertFalse( $presence->bb_should_defer_to_rest_api(), 'Answered 401 early: ' . $label );
 		}
 	}
+	/**
+	 * The early loader runs on every request of the site. It must not load the `buddyboss` translations
+	 * there: they are only needed when a presence request is answered with an error message.
+	 */
+	public function test_presence_mu_loader_loads_translations_only_for_an_error() {
+		$presence = BB_Presence::instance();
+		$loads    = array();
+		$record   = function ( $domain ) use ( &$loads ) {
+			if ( 'buddyboss' === $domain ) {
+				$loads[] = $domain;
+			}
+		};
+		add_action( 'load_textdomain', $record );
+		unload_textdomain( 'buddyboss' );
+
+		// A normal page request.
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_SERVER['REQUEST_URI']    = '/';
+		$presence->bb_presence_mu_loader();
+		remove_filter( 'bb_rest_cache_pre_current_user_id', array( $presence, 'bb_cookie_support' ), 1 );
+		remove_filter( 'bb_rest_cache_pre_current_user_id', array( $presence, 'bb_jwt_auth_support' ), 2 );
+		remove_action( 'set_current_user', array( $presence, 'bb_is_set_current_user' ), 1 );
+		$this->assertSame( array(), $loads, 'No translation is loaded on a request that is not answered early.' );
+
+		// A presence request with a failing nonce builds an error message, so the translations are loaded.
+		$u = self::factory()->user->create();
+		unset( $_SERVER['HTTP_ACCESSTOKEN'] );
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $this->make_logged_in_cookie( $u );
+		$_SERVER['HTTP_X_WP_NONCE']  = 'not-a-nonce';
+		$result                      = $presence->bb_get_presence_user_id( true );
+		remove_action( 'load_textdomain', $record );
+
+		$this->assertWPError( $result );
+		$this->assertNotEmpty( $loads, 'The error message is built with the translations loaded.' );
+	}
 }

@@ -194,4 +194,43 @@ class BB_Tests_Core_Presence_Heartbeat_Widgets extends BP_UnitTestCase {
 		$this->assertSame( 0, $this->count_items( $response['boss_whos_online_widget'] ) );
 		$this->assertSame( 0, $response['boss_whos_online_widget_total'] );
 	}
+	/**
+	 * `member_type` in the request turns off the exclusion of profile types hidden from the members
+	 * directory in bp_has_members(). A widget refresh must not let a request list those members.
+	 */
+	public function test_whos_online_ignores_member_type_request_override() {
+		add_filter( 'bp_enable_private_network', '__return_true' );
+
+		$type = 'p10923hidden';
+		bp_register_member_type( $type );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => bp_get_member_type_post_type(),
+				'post_status' => 'publish',
+				'post_title'  => 'Hidden type',
+			)
+		);
+		update_post_meta( $post_id, '_bp_member_type_key', $type );
+		update_post_meta( $post_id, '_bp_member_type_enable_remove', 1 );
+		wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+
+		$hidden = self::$members[1];
+		bp_set_member_type( $hidden, $type );
+		$this->set_current_user( self::$members[0] );
+
+		$link = bp_core_get_user_domain( $hidden );
+
+		$response = buddyboss_theme_whos_online_widget_heartbeat( array(), array( 'boss_whos_online_widget' => 10 ) );
+		$this->assertStringNotContainsString( $link, $response['boss_whos_online_widget'], 'Hidden from the directory, so not listed.' );
+
+		$_REQUEST['member_type'] = $type;
+
+		$response = buddyboss_theme_whos_online_widget_heartbeat( array(), array( 'boss_whos_online_widget' => 10 ) );
+		$this->assertStringNotContainsString( $link, $response['boss_whos_online_widget'], 'A request member_type does not list the hidden type.' );
+		$this->assertGreaterThan( 0, $this->count_items( $response['boss_whos_online_widget'] ), 'Other online members are still listed.' );
+		$this->assertSame( $type, $_REQUEST['member_type'], 'The request value is put back after the query.' );
+
+		$response = buddyboss_theme_recently_active_widget_heartbeat( array(), array( 'boss_recently_active_widget' => 10 ) );
+		$this->assertStringNotContainsString( $link, $response['boss_recently_active_widget'] );
+	}
 }

@@ -6035,11 +6035,12 @@ function bb_members_widget_heartbeat_number( $number ) {
 }
 
 /**
- * Remove the request values that resize or page a members loop, for a widget Heartbeat query.
+ * Remove the request values that resize, page or filter a members loop, for a widget Heartbeat query.
  *
- * The members loop (bp_has_members()) lets `num`, the page argument (`upage`) and `letter` in
+ * The members loop (bp_has_members()) lets `num`, the page argument (`upage`), `letter` and `member_type` in
  * $_REQUEST override the loop arguments. A widget refresh must use only the count it was given, so these are taken
- * out for the query and put back by bb_members_widget_heartbeat_restore_request().
+ * out for the query and put back by bb_members_widget_heartbeat_restore_request(). `member_type` also turns off
+ * the exclusion of profile types hidden from the members directory, so a request could otherwise list those members.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -6048,7 +6049,7 @@ function bb_members_widget_heartbeat_number( $number ) {
 function bb_members_widget_heartbeat_clean_request() {
 	$saved = array();
 
-	foreach ( array( 'num', 'upage', 'letter' ) as $key ) {
+	foreach ( array( 'num', 'upage', 'letter', 'member_type' ) as $key ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_REQUEST[ $key ] ) ) {
 			$saved[ $key ] = $_REQUEST[ $key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash

@@ -1139,6 +1139,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Load the hooks for the mu level.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] No longer loads the translations on every request. They are loaded
+		 *                              only when a presence request is answered with an error message.
 		 *
 		 * @return void
 		 */
@@ -1147,8 +1149,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_cookie_support' ), 1 );
 			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_jwt_auth_support' ), 2 );
-
-			$this->bb_load_translations();
 
 			if ( ! isset( $_GET['bypass'] ) ) { // phpcs:ignore
 				$this->bb_prepare_presence_mu();
@@ -1870,6 +1870,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					$error_data['bb_presence_full_route'] = true;
 				}
 
+				$this->bb_load_translations();
+
 				return new WP_Error(
 					'rest_cookie_invalid_nonce',
 					__( 'Cookie check failed', 'buddyboss' ),
@@ -2037,6 +2039,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			// When the cache generated to user is not matched with it's being delivered to output error.
 			// Here we avoid passing another user cached instead of logged in.
 			if ( empty( $user_id ) ) {
+				$this->bb_load_translations();
+
 				header( 'HTTP/1.0 401 Unauthorized' );
 				header( 'Content-Type: application/json' );
 				$retval = new WP_Error(
@@ -2053,6 +2057,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			}
 
 			if ( empty( $ids ) ) {
+				$this->bb_load_translations();
+
 				$retval = new WP_Error(
 					'rest_missing_callback_param',
 					/* translators: %s: List of required parameters. */
@@ -2090,6 +2096,10 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			$valid_check    = call_user_func( 'rest_validate_request_arg', $ids, $object, 'ids' );
 			$invalid_params = array();
+
+			if ( true !== $valid_check ) {
+				$this->bb_load_translations();
+			}
 
 			if ( false === $valid_check ) {
 				$invalid_params['ids'] = __( 'Invalid parameter.', 'buddyboss' );
@@ -2149,6 +2159,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Function to load translations at mu level.
 		 *
 		 * @since BuddyBoss 2.7.90
+		 * @since BuddyBoss [BBVERSION] Called only before a presence error message is built, not on every request.
 		 */
 		public function bb_load_translations() {
 			$domain = 'buddyboss';
