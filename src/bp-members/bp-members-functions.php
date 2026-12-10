@@ -5162,11 +5162,17 @@ function bb_member_get_profile_action_arguments( $page = 'directory', $clicked =
  * Mark Member notification read.
  *
  * @since BuddyBoss 1.9.3
+ * @since BuddyBoss [BBVERSION] Marks a notification read only when the link carries its read token.
  *
  * @return void
  */
 function bb_members_notifications_mark_read() {
 	if ( ! is_user_logged_in() ) {
+		return;
+	}
+
+	// The notification link carries a read token; without it, only the page loads.
+	if ( empty( $_GET['rid'] ) || ! bb_notification_verify_read_token( (int) $_GET['rid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the read token is the check.
 		return;
 	}
 

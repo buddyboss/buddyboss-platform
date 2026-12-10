@@ -2398,8 +2398,27 @@ function bp_media_import_reset_options() {
  * AJAX function for media import status
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Requires the `manage_options` capability and a valid nonce.
  */
 function bp_media_import_status_request() {
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_send_json_error(
+			array(
+				'error_msg' => __( 'You do not have permission to run the media import.', 'buddyboss' ),
+			),
+			403
+		);
+	}
+
+	if ( ! check_ajax_referer( 'bp_media_import_status_request', '_wpnonce', false ) ) {
+		wp_send_json_error(
+			array(
+				'error_msg' => __( 'Your session has expired. Please reload the page and try again.', 'buddyboss' ),
+			),
+			403
+		);
+	}
 
 	$import_status = get_option( 'bp_media_import_status' );
 
