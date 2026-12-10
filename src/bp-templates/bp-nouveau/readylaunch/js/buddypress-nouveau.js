@@ -4294,6 +4294,13 @@ window.bp = window.bp || {};
 			$dropzoneElement.find( '.dz-global-progress > p' ).html( message );
 		},
 
+		/**
+		 * Poll the presence of the members shown on the page.
+		 *
+		 * @since BuddyBoss 2.1.4
+		 * @since BuddyBoss [BBVERSION] Sends at most `presence_max_ids` members per poll, in turns, and
+		 *              renews an expired REST nonce.
+		 */
 		userPresenceStatus: function () {
 			// Active user on page load.
 			window.bb_is_user_active = true;
@@ -4301,6 +4308,16 @@ window.bp = window.bp || {};
 
 			// setup the idle time user check.
 			bp.Nouveau.userPresenceChecker( idle_interval );
+
+			// WordPress sends a new REST nonce with Heartbeat when the old one is about to expire.
+			$( document ).on(
+				'heartbeat-tick',
+				function ( event, data ) {
+					if ( data && 'string' === typeof data.rest_nonce && '' !== data.rest_nonce ) {
+						BB_Nouveau_Presence.rest_nonce = data.rest_nonce;
+					}
+				}
+			);
 
 			if ( '' !== BB_Nouveau_Presence.heartbeat_enabled && parseInt( BB_Nouveau_Presence.presence_interval ) <= 60 ) {
 				$( document ).on(
@@ -4310,7 +4327,7 @@ window.bp = window.bp || {};
 							'undefined' !== typeof window.bb_is_user_active &&
 							true === window.bb_is_user_active
 						) {
-							var paged_user_id = bp.Nouveau.getPageUserIDs();
+							var paged_user_id = bp.Nouveau.getPresenceUserIDs();
 							// Add user data to Heartbeat.
 							data.presence_users = paged_user_id.join( ',' );
 						}
@@ -4338,7 +4355,7 @@ window.bp = window.bp || {};
 							'undefined' !== typeof window.bb_is_user_active &&
 							true === window.bb_is_user_active
 						) {
-							params.ids = bp.Nouveau.getPageUserIDs();
+							params.ids = bp.Nouveau.getPresenceUserIDs();
 						}
 
 						if (
@@ -4346,30 +4363,169 @@ window.bp = window.bp || {};
 							'undefined' !== typeof params.ids.length &&
 							0 < params.ids.length
 						) {
-							var url = '1' === BB_Nouveau_Presence.native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
-							$.ajax(
-								{
-									type: 'POST',
-									url: url,
-									data: params,
-									beforeSend: function ( xhr ) {
-										xhr.setRequestHeader( 'X-WP-Nonce', BB_Nouveau_Presence.rest_nonce );
-									},
-									success: function ( data ) {
-										// Check for our data, and use it.
-										if ( ! data ) {
-											return;
-										}
-
-										bp.Nouveau.updateUsersPresence( data );
-									}
-								}
-							);
+							bp.Nouveau.requestUsersPresence( params, false );
 						}
 					},
 					parseInt( BB_Nouveau_Presence.presence_default_interval ) * 1000 // 1 min.
 				);
 			}
+		},
+
+		/**
+		 * Ask the presence REST route, or the native presence file, for the presence of members.
+		 *
+		 * Polls go to an early route that answers before normal plugins load: the native presence
+		 * file in native mode, otherwise the presence REST route that the presence API mu-plugin
+		 * answers.
+		 *
+		 * - A 403 `rest_cookie_invalid_nonce` (expired nonce, or a nonce made for an older login)
+		 *   fetches a new nonce from WordPress and sends the request once more to the same route.
+		 * - When the early route refuses that fresh nonce too, it cannot check nonces on this site,
+		 *   for example because a normal plugin filters `nonce_life`. So does a refresh that hands
+		 *   back the same nonce. The request is then sent once to the full REST API with
+		 *   `?bypass=1`, which the mu-plugin does not answer. In native mode any nonce failure
+		 *   counts; on the mu-plugin route only one marked `bb_presence_full_route`. When the full
+		 *   REST API accepts the nonce, the page keeps polling it.
+		 * - When the refreshed nonce is refused by the full REST API too, or WordPress sends no
+		 *   nonce, the page stops refreshing until a presence request succeeds again.
+		 *
+		 * One poll sends at most 4 requests: early route, nonce, early route, full REST API. Once
+		 * refreshing has stopped, each poll sends 1 request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object}  params    Request data, with `ids`.
+		 * @param {boolean} retried   Whether this request already carries a refreshed nonce.
+		 * @param {boolean} fullRoute Whether to send this request to the full REST API.
+		 */
+		requestUsersPresence: function ( params, retried, fullRoute ) {
+			var native_presence = '1' === BB_Nouveau_Presence.native_presence;
+			var full_route      = true === fullRoute || true === BB_Nouveau_Presence.presence_full_route;
+			var url             = native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
+
+			if ( full_route ) {
+				url = BB_Nouveau_Presence.presence_rest_url;
+				url = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
+			}
+
+			$.ajax(
+				{
+					type: 'POST',
+					url: url,
+					data: params,
+					beforeSend: function ( xhr ) {
+						xhr.setRequestHeader( 'X-WP-Nonce', BB_Nouveau_Presence.rest_nonce );
+					},
+					success: function ( data ) {
+						// Check for our data, and use it.
+						if ( ! data ) {
+							return;
+						}
+
+						bp.Nouveau.updateUsersPresence( data );
+					},
+					complete: function ( xhr ) {
+						if ( xhr && 200 <= xhr.status && 300 > xhr.status ) {
+							// The nonce works again, so a later expiry can be refreshed.
+							BB_Nouveau_Presence.rest_nonce_refresh_failed = false;
+
+							// The early route refused a nonce that the full REST API accepts: keep the full REST API.
+							if ( full_route ) {
+								BB_Nouveau_Presence.presence_full_route = true;
+							}
+						}
+					},
+					error: function ( xhr ) {
+						var body         = xhr && xhr.responseJSON ? xhr.responseJSON : {};
+						var nonceFailed  = xhr && 403 === xhr.status && 'rest_cookie_invalid_nonce' === body.code;
+						var earlyRefused = nonceFailed && ! full_route && ( native_presence || ( body.data && true === body.data.bb_presence_full_route ) );
+
+						if ( retried ) {
+							// The early route refused the fresh nonce too: ask the full REST API once.
+							if ( earlyRefused ) {
+								bp.Nouveau.requestUsersPresence( params, true, true );
+								return;
+							}
+
+							// The fresh nonce was refused too: stop refreshing on this page.
+							if ( nonceFailed ) {
+								BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+							}
+							return;
+						}
+
+						if (
+							! nonceFailed ||
+							BB_Nouveau_Presence.rest_nonce_refresh_failed ||
+							! BB_Nouveau_Presence.rest_nonce_url
+						) {
+							return;
+						}
+
+						$.ajax(
+							{
+								type: 'GET',
+								url: BB_Nouveau_Presence.rest_nonce_url,
+								dataType: 'text',
+								success: function ( nonce ) {
+									nonce = 'string' === typeof nonce ? $.trim( nonce ) : '';
+
+									// A signed out session gets "0" or "-1" instead of a nonce.
+									if ( ! /^[a-zA-Z0-9_-]+$/.test( nonce ) || '0' === nonce || '-1' === nonce ) {
+										BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+										return;
+									}
+
+									// WordPress still issues the refused nonce: only the early route refuses it.
+									if ( nonce === BB_Nouveau_Presence.rest_nonce ) {
+										if ( earlyRefused ) {
+											bp.Nouveau.requestUsersPresence( params, true, true );
+										} else {
+											BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+										}
+										return;
+									}
+
+									BB_Nouveau_Presence.rest_nonce = nonce;
+									bp.Nouveau.requestUsersPresence( params, true, false );
+								}
+							}
+						);
+					}
+				}
+			);
+		},
+
+		/**
+		 * Member IDs to send with the next presence poll.
+		 *
+		 * One request answers at most `presence_max_ids` members. When the page shows more,
+		 * each poll sends the next batch, wrapping around, so every dot is refreshed in turn
+		 * with one request per poll.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {Array} Member IDs.
+		 */
+		getPresenceUserIDs: function () {
+			var user_ids = bp.Nouveau.getPageUserIDs();
+			var max_ids  = parseInt( BB_Nouveau_Presence.presence_max_ids, 10 ) || 100;
+
+			if ( user_ids.length <= max_ids ) {
+				bp.Nouveau.presenceBatchStart = 0;
+				return user_ids;
+			}
+
+			var start = ( parseInt( bp.Nouveau.presenceBatchStart, 10 ) || 0 ) % user_ids.length;
+			var batch = user_ids.slice( start, start + max_ids );
+
+			if ( batch.length < max_ids ) {
+				batch = batch.concat( user_ids.slice( 0, max_ids - batch.length ) );
+			}
+
+			bp.Nouveau.presenceBatchStart = ( start + max_ids ) % user_ids.length;
+
+			return batch;
 		},
 
 		getPageUserIDs: function () {
@@ -4400,7 +4556,20 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Set the presence dot of a member.
+		 *
+		 * @since BuddyBoss [BBVERSION] Keeps the dot offline when the admin turned the online status off,
+		 *              also for live updates such as Pusher events.
+		 *
+		 * @param {number} user_id Member ID.
+		 * @param {string} status  'online' or 'offline'.
+		 */
 		updateUserPresence: function ( user_id, status ) {
+			if ( 'undefined' !== typeof BB_Nouveau_Presence && BB_Nouveau_Presence.online_status_hidden ) {
+				status = 'offline';
+			}
+
 			$( document )
 			.find( '.member-status[data-bb-user-id="' + user_id + '"]' )
 			.removeClass( 'offline online' )

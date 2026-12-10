@@ -1333,6 +1333,23 @@ function bp_update_user_last_activity( $user_id = 0, $time = '' ) {
 		return false;
 	}
 
+	/**
+	 * Filters whether to skip recording last activity for this user.
+	 *
+	 * The bp_current_member_switched() check above only covers the cookie based member
+	 * switching used on the web. Integrations that implement their own impersonation,
+	 * such as the BuddyBoss App's JWT "View As", can return true here so an admin's
+	 * requests are not recorded as activity for the member they are viewing as.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $skip    Whether to skip updating last activity. Default false.
+	 * @param int  $user_id ID of the user whose activity would be recorded.
+	 */
+	if ( true === apply_filters( 'bb_pre_update_user_last_activity', false, $user_id ) ) {
+		return false;
+	}
+
 	// Fall back on current time.
 	if ( empty( $time ) ) {
 		$time = bp_core_current_time();
@@ -5310,12 +5327,19 @@ function bb_profile_drop_down_order_metabox_translate_order_text( $translated_te
  * Get the given user ID online/offline status.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Returns 'offline' for every member when the admin turned the online
+ *              status off in both the member directory and the profile header.
  *
- * @param int $user_id User id.
+ * @param int      $user_id User id.
+ * @param bool|int $expiry  Given time or whether to check the default timeframe.
  *
  * @return string
  */
 function bb_get_user_presence( $user_id, $expiry = false ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return 'offline';
+	}
+
 	if ( bb_is_online_user( $user_id, $expiry ) ) {
 		return 'online';
 	} else {
@@ -5949,4 +5973,163 @@ function bb_get_invite_allowed_member_type( $invite_id ) {
 	}
 
 	return $member_type;
+}
+
+/**
+ * Largest number of members a members widget can ask for through Heartbeat.
+ *
+ * The Members, Recently Active and Who's Online widgets send their "max members" setting with
+ * every Heartbeat. The value comes from the browser, so it is limited to this number, which is
+ * never lower than the largest value saved in any of those widgets.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int
+ */
+function bb_members_widget_heartbeat_max_members() {
+	$max = 50;
+
+	foreach ( array( 'widget_bp_core_members_widget', 'widget_bp_core_recently_active_widget', 'widget_bp_core_whos_online_widget' ) as $option ) {
+		$instances = get_option( $option, array() );
+		if ( ! is_array( $instances ) ) {
+			continue;
+		}
+
+		foreach ( $instances as $instance ) {
+			if ( is_array( $instance ) && ! empty( $instance['max_members'] ) ) {
+				$max = max( $max, absint( $instance['max_members'] ) );
+			}
+		}
+	}
+
+	/**
+	 * Filters the largest number of members a members widget can ask for through Heartbeat.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $max Largest number of members. Default 50, or the largest saved widget setting when higher.
+	 */
+	return max( 1, (int) apply_filters( 'bb_members_widget_heartbeat_max_members', $max ) );
+}
+
+/**
+ * Turn the member count a widget sent with Heartbeat into a safe query size.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $number Count sent by the browser.
+ *
+ * @return int Members to fetch, or 0 when the value is not a positive number.
+ */
+function bb_members_widget_heartbeat_number( $number ) {
+	if ( ! is_scalar( $number ) || ! is_numeric( $number ) ) {
+		return 0;
+	}
+
+	$number = (int) $number;
+	if ( $number < 1 ) {
+		return 0;
+	}
+
+	return min( $number, bb_members_widget_heartbeat_max_members() );
+}
+
+/**
+ * Remove the request values that resize, page or filter a members loop, for a widget Heartbeat query.
+ *
+ * The members loop (bp_has_members()) lets `num`, the page argument (`upage`), `letter` and `member_type` in
+ * $_REQUEST override the loop arguments. A widget refresh must use only the count it was given, so these are taken
+ * out for the query and put back by bb_members_widget_heartbeat_restore_request(). `member_type` also turns off
+ * the exclusion of profile types hidden from the members directory, so a request could otherwise list those members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array The removed values, to pass to bb_members_widget_heartbeat_restore_request().
+ */
+function bb_members_widget_heartbeat_clean_request() {
+	$saved = array();
+
+	foreach ( array( 'num', 'upage', 'letter', 'member_type' ) as $key ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST[ $key ] ) ) {
+			$saved[ $key ] = $_REQUEST[ $key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			unset( $_REQUEST[ $key ] );
+		}
+	}
+
+	return $saved;
+}
+
+/**
+ * Put back the request values removed by bb_members_widget_heartbeat_clean_request().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $saved Values returned by bb_members_widget_heartbeat_clean_request().
+ */
+function bb_members_widget_heartbeat_restore_request( $saved ) {
+	foreach ( (array) $saved as $key => $value ) {
+		$_REQUEST[ $key ] = $value;
+	}
+}
+
+/**
+ * Report a member as offline in REST member data when the admin turned the online status off.
+ *
+ * The members and group members REST responses carry `is_online`, which the app uses to draw the
+ * presence dot. It follows the same rule as the presence endpoints and the dots on the web.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_REST_Response $response Member response.
+ *
+ * @return WP_REST_Response
+ */
+function bb_rest_members_hide_online_status( $response ) {
+	if ( ! $response instanceof WP_REST_Response || ! BB_Presence::bb_is_online_status_hidden() ) {
+		return $response;
+	}
+
+	$data = $response->get_data();
+	if ( is_array( $data ) && array_key_exists( 'is_online', $data ) ) {
+		$data['is_online'] = false;
+		$response->set_data( $data );
+	}
+
+	return $response;
+}
+
+/**
+ * Read the online status setting again after it or the active plugins change.
+ *
+ * Also removes the answer kept for the early presence endpoints, so they read the saved
+ * settings until the next full request works the rule out again.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_reset_presence_online_status_hidden() {
+	BB_Presence::bb_reset_online_status_hidden();
+	delete_option( 'bb_presence_online_status_hidden_mu' );
+}
+
+/**
+ * Show the Who's Online widget empty while the online status is turned off.
+ *
+ * When BuddyBoss Platform Pro has the online status turned off in both the member directory
+ * and the profile header, every member is shown offline, so the widget lists nobody: its
+ * first render, its Heartbeat refresh and its online counts all show the empty state. The
+ * Recently Active widget is not affected.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $show Whether the widget lists online members.
+ *
+ * @return bool
+ */
+function bb_members_whos_online_hide_when_status_hidden( $show ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return false;
+	}
+
+	return $show;
 }

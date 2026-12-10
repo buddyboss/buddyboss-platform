@@ -55,6 +55,81 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public static $table_name;
 
 		/**
+		 * Whether the current request is an app "View As" (switched user) session.
+		 *
+		 * Set by bb_jwt_auth_support() when the access token carries an active switch.
+		 * The presence endpoints run under SHORTINIT or with all plugins disabled, so
+		 * the app plugin cannot hook bb_pre_update_user_last_activity there. This flag
+		 * lets those paths make the same decision on their own.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 */
+		public static $is_switched_user = false;
+
+		/**
+		 * Whether the admin turned the online status off everywhere it can be configured.
+		 *
+		 * Worked out once per request by bb_is_online_status_hidden(). Null until then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool|null
+		 */
+		private static $online_status_hidden = null;
+
+		/**
+		 * ID of the blog that holds the BuddyBoss settings, for the early presence endpoints.
+		 *
+		 * Worked out once per request by bb_get_root_blog_id(). Null until then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var int|null
+		 */
+		private static $root_blog_id = null;
+
+		/**
+		 * Users found to have no last activity row during one presence lookup.
+		 *
+		 * Set by bb_start_presence_lookup() and cleared by bb_end_presence_lookup(), so a
+		 * presence poll asks the database about a member without a row only once. Null
+		 * outside a presence lookup.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var array|null
+		 */
+		private static $users_without_last_activity = null;
+
+		/**
+		 * Whether the early presence endpoint should leave the request to the full REST API.
+		 *
+		 * Set by bb_get_presence_user_id() when an app token is valid except for its issuer,
+		 * which the app builds from `home_url` after normal plugins load. Only honoured while
+		 * the request has not loaded pluggable.php (see $auth_dependencies_loaded).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 */
+		private $defer_to_rest_api = false;
+
+		/**
+		 * Whether this request loaded pluggable.php and the cookie constants for the cookie check.
+		 *
+		 * A request that did must be answered on the early route: continuing it would let normal
+		 * plugins load after the core pluggable functions are defined, so an unguarded pluggable
+		 * function in a plugin would fatal and a guarded override would be skipped.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 */
+		private $auth_dependencies_loaded = false;
+
+		/**
 		 * Download plugin text which appears on admin side.
 		 *
 		 * @since BuddyBoss 2.3.1
@@ -100,8 +175,19 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @param string $time Time into the mysql format.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Does nothing for a user that does not exist or is marked spam or deleted.
 		 */
 		public static function bb_update_last_activity( $user_id, $time = '' ) {
+			if ( ! function_exists( 'get_user_by' ) ) {
+				// Require files used for cookie-based user authentication.
+				require_once ABSPATH . WPINC . '/pluggable.php';
+			}
+
+			// Never show a missing, spam or deleted account as active.
+			if ( ! self::bb_is_active_user( $user_id ) ) {
+				return;
+			}
+
 			// Fall back on current time.
 			if ( empty( $time ) ) {
 				$time = current_time( 'mysql', true );
@@ -126,17 +212,18 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return;
 			}
 
-			if ( ! function_exists( 'get_user_by ' ) ) {
-				// Require files used for cookie-based user authentication.
-				require ABSPATH . WPINC . '/pluggable.php';
-			}
-
 			// Update last activity in user meta also.
-			remove_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10 );
-			remove_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10 );
+			// Put the warnings back only where they were hooked: the presence endpoints run before
+			// Platform loads, and hooking a missing function there fatals the next user meta read.
+			$has_update_warning = remove_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10 );
+			$has_get_warning    = remove_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10 );
 			update_user_meta( $user_id, 'last_activity', $time );
-			add_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10, 4 );
-			add_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10, 4 );
+			if ( $has_update_warning ) {
+				add_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10, 4 );
+			}
+			if ( $has_get_warning ) {
+				add_filter( 'get_user_metadata', '_bp_get_user_meta_last_activity_warning', 10, 4 );
+			}
 
 			if ( ! empty( $activity[ $user_id ]['activity_id'] ) ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -195,6 +282,556 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			// Set cache.
 			wp_cache_set( $user_id, $activity[ $user_id ], 'bp_last_activity' );
+
+			if ( is_array( self::$users_without_last_activity ) ) {
+				unset( self::$users_without_last_activity[ (int) $user_id ] );
+			}
+		}
+
+		/**
+		 * Whether a user exists and is not marked as spam or deleted.
+		 *
+		 * Same rule as bp_is_user_inactive(), which is not loaded on the presence endpoints.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $user_id User ID.
+		 *
+		 * @return bool
+		 */
+		public static function bb_is_active_user( $user_id ) {
+			$user_id = (int) $user_id;
+			if ( $user_id < 1 ) {
+				return false;
+			}
+
+			// The cached users row only: no meta or capabilities are loaded for this check.
+			$user = WP_User::get_data_by( 'id', $user_id );
+
+			return self::bb_is_active_user_row( $user );
+		}
+
+		/**
+		 * Whether a users table row belongs to an account that is not spam or deleted.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param object|false $user Row from the users table, or false when there is none.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_active_user_row( $user ) {
+			if ( empty( $user ) || ! is_object( $user ) ) {
+				return false;
+			}
+
+			// 1 = spam and 2 = deleted on a single site; multisite uses its own columns.
+			if (
+				in_array( (int) $user->user_status, array( 1, 2 ), true ) ||
+				( is_multisite() && ( ! empty( $user->spam ) || ! empty( $user->deleted ) ) )
+			) {
+				return false;
+			}
+
+			return true;
+		}
+
+		/**
+		 * Maximum number of members one presence request returns.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		public static function bb_get_presence_max_user_ids() {
+			/**
+			 * Filters the maximum number of members one presence request returns.
+			 *
+			 * Extra IDs are dropped, not rejected: the members directory and the app send every
+			 * member shown on the page, and an error would stop all presence dots from updating.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param int $max Maximum number of member IDs. Default 100.
+			 */
+			return max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
+		}
+
+		/**
+		 * Clean the member IDs of a presence request and keep the first ones up to the limit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array|string $user_ids Member IDs, as an array or a comma separated list.
+		 *
+		 * @return int[]
+		 */
+		public static function bb_prepare_presence_user_ids( $user_ids ) {
+			if ( ! is_array( $user_ids ) && ! is_scalar( $user_ids ) ) {
+				return array();
+			}
+
+			$user_ids = array_values( array_filter( wp_parse_id_list( $user_ids ) ) );
+
+			return array_slice( $user_ids, 0, self::bb_get_presence_max_user_ids() );
+		}
+
+		/**
+		 * Members whose presence must show as offline to the viewer.
+		 *
+		 * A member is shown offline, rather than left out, so the response keeps one entry per
+		 * requested ID and does not reveal why. Hidden are: missing, spam and deleted accounts,
+		 * suspended members, and members blocked by the viewer or who blocked the viewer.
+		 * Written in SQL because the presence endpoints answer before the moderation
+		 * functions load.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $user_ids  Member IDs.
+		 * @param int   $viewer_id ID of the member asking. 0 for a guest.
+		 *
+		 * @return int[] IDs from $user_ids to report as offline.
+		 */
+		public static function bb_get_presence_hidden_user_ids( $user_ids, $viewer_id = 0 ) {
+			global $wpdb;
+
+			$user_ids  = wp_parse_id_list( $user_ids );
+			$viewer_id = (int) $viewer_id;
+			if ( empty( $user_ids ) ) {
+				return array();
+			}
+
+			// One query for the accounts that are not in the object cache yet; no user meta is loaded.
+			$uncached = _get_non_cached_ids( $user_ids, 'users' );
+			if ( ! empty( $uncached ) ) {
+				// IDs are integers from wp_parse_id_list(), as in core's cache_users().
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->users} WHERE ID IN (" . implode( ',', array_map( 'intval', $uncached ) ) . ')' );
+				foreach ( (array) $rows as $row ) {
+					update_user_caches( $row );
+				}
+			}
+
+			$hidden = array();
+			$rows   = wp_cache_get_multiple( $user_ids, 'users' );
+			foreach ( $user_ids as $user_id ) {
+				if ( ! self::bb_is_active_user_row( isset( $rows[ $user_id ] ) ? $rows[ $user_id ] : false ) ) {
+					$hidden[] = $user_id;
+				}
+			}
+
+			if ( self::bb_is_moderation_active() ) {
+				$prefix       = function_exists( 'bp_core_get_table_prefix' ) ? bp_core_get_table_prefix() : $wpdb->base_prefix;
+				$suspend      = $prefix . 'bp_suspend';
+				$moderation   = $prefix . 'bp_moderation';
+				$user_ids_sql = implode( ',', $user_ids );
+
+				// Suspended members.
+				$sql = $wpdb->prepare(
+					"SELECT s.item_id FROM {$suspend} s WHERE s.item_type = %s AND s.user_suspended = 1 AND s.item_id IN ({$user_ids_sql})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'user'
+				);
+
+				/** This filter is documented in bp-moderation/bp-moderation-functions.php */
+				if ( $viewer_id && apply_filters( 'bp_is_moderation_member_blocking_enable', (bool) get_option( 'bpm_blocking_member_blocking', 0 ) ) ) {
+					// Members the viewer blocked, and members who blocked the viewer.
+					$sql .= $wpdb->prepare(
+						" UNION SELECT s.item_id FROM {$suspend} s INNER JOIN {$moderation} m ON m.moderation_id = s.id WHERE s.item_type = %s AND s.reported != 0 AND m.user_report != 1 AND m.user_id = %d AND s.item_id IN ({$user_ids_sql})" . // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						" UNION SELECT m.user_id FROM {$suspend} s INNER JOIN {$moderation} m ON m.moderation_id = s.id WHERE s.item_type = %s AND s.reported != 0 AND m.user_report != 1 AND s.item_id = %d AND m.user_id IN ({$user_ids_sql})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						'user',
+						$viewer_id,
+						'user',
+						$viewer_id
+					);
+				}
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$moderated = $wpdb->get_col( $sql );
+				if ( ! empty( $moderated ) ) {
+					$hidden = array_merge( $hidden, array_map( 'intval', $moderated ) );
+				}
+			}
+
+			return array_values( array_intersect( $user_ids, array_unique( $hidden ) ) );
+		}
+
+		/**
+		 * Whether the Moderation component is active.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_moderation_active() {
+			if ( function_exists( 'bp_is_active' ) ) {
+				return bp_is_active( 'moderation' );
+			}
+
+			$components = self::bb_get_root_blog_option( 'bp-active-components', array() );
+
+			return is_array( $components ) && ! empty( $components['moderation'] );
+		}
+
+		/**
+		 * ID of the blog that holds the BuddyBoss settings, worked out before Platform loads.
+		 *
+		 * Same rule as BuddyPress::setup_globals(): on a multisite network where Platform is
+		 * network activated (and BP_ENABLE_MULTIBLOG is off) the settings live on the main site,
+		 * otherwise on the current blog. The early presence endpoints call this before they turn
+		 * the plugins off for the request, because that also hides the network active plugins.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		private static function bb_get_root_blog_id() {
+			if ( defined( 'BP_ROOT_BLOG' ) ) {
+				return (int) BP_ROOT_BLOG;
+			}
+
+			if ( null === self::$root_blog_id ) {
+				self::$root_blog_id = (int) get_current_blog_id();
+
+				if ( is_multisite() && ( ! defined( 'BP_ENABLE_MULTIBLOG' ) || ! constant( 'BP_ENABLE_MULTIBLOG' ) ) ) {
+					$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+					if ( is_array( $network_plugins ) && self::bb_has_plugin_basename( array_keys( $network_plugins ), '/bp-loader.php' ) ) {
+						self::$root_blog_id = (int) get_main_site_id();
+					}
+				}
+			}
+
+			return self::$root_blog_id;
+		}
+
+		/**
+		 * Read a BuddyBoss setting as bp_get_option() does: from the blog that holds the settings.
+		 *
+		 * The early presence endpoints run before bp_get_option() is loaded, and a presence request
+		 * can reach any blog of a network.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $option        Option name.
+		 * @param mixed  $default_value Value when the option was never saved.
+		 *
+		 * @return mixed
+		 */
+		private static function bb_get_root_blog_option( $option, $default_value ) {
+			if ( function_exists( 'bp_get_option' ) ) {
+				return bp_get_option( $option, $default_value );
+			}
+
+			$root_blog_id = self::bb_get_root_blog_id();
+			if ( is_multisite() && function_exists( 'get_blog_option' ) && $root_blog_id && get_current_blog_id() !== $root_blog_id ) {
+				return get_blog_option( $root_blog_id, $option, $default_value );
+			}
+
+			return get_option( $option, $default_value );
+		}
+
+		/**
+		 * Whether presence must show every member as offline because the admin turned the
+		 * online status off.
+		 *
+		 * The online status dot can be turned on or off in BuddyBoss Platform Pro, once for the
+		 * member directory (`bb-pro-member-directory-elements`) and once for the profile header
+		 * (`bb-pro-profile-headers-layout-elements`). Each option holds the list of enabled
+		 * elements; `online-status` is the dot. When Pro is active and the dot is off in both
+		 * places, no screen is meant to show who is online, so every presence answer and every
+		 * dot rendered by the server reports `offline`, the viewer's own included. When the dot
+		 * is on in either place, or the option was never saved (Pro's default list includes it),
+		 * or Pro is not active, presence works as before.
+		 *
+		 * When Pro is loaded (the full REST API, Heartbeat, pages), each place is asked through
+		 * Pro's own helpers, so Pro's filters `bb_pro_member_directory_element_online-status_enable`
+		 * and `bb_pro_profile_headers_element_online-status_enable` apply, and the answer is saved
+		 * for the early presence endpoints, which run before Pro loads. Those endpoints use
+		 * bb_load_early_online_status_hidden() instead, so every transport gives the same answer.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool True when every member must be shown offline.
+		 */
+		public static function bb_is_online_status_hidden() {
+			if ( null === self::$online_status_hidden ) {
+				$hidden = false;
+
+				if ( self::bb_is_platform_pro_active() ) {
+					$hidden = self::bb_is_online_status_off_in_pro();
+
+					// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
+					if ( function_exists( 'bb_platform_pro_enable_member_directory_element' ) && function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
+						self::bb_save_online_status_hidden( $hidden );
+					}
+				}
+
+				self::$online_status_hidden = self::bb_filter_online_status_hidden( $hidden );
+			}
+
+			return self::$online_status_hidden;
+		}
+
+		/**
+		 * Work out the online status rule on the early presence endpoints.
+		 *
+		 * Pro and its element filters are not loaded there, so the answer saved by the last full
+		 * request is used; it already includes Pro's filters. The saved element lists are read only
+		 * when no answer was saved yet. Called before the endpoint turns the plugins off for the
+		 * request, because Pro is found through the active plugins. Does nothing when the rule
+		 * was already worked out in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_load_early_online_status_hidden() {
+			if ( null !== self::$online_status_hidden ) {
+				return;
+			}
+
+			$hidden = false;
+
+			if ( self::bb_is_platform_pro_active() ) {
+				$saved  = get_option( 'bb_presence_online_status_hidden_mu', false );
+				$hidden = false !== $saved ? (bool) (int) $saved : self::bb_is_online_status_off_in_pro();
+			}
+
+			self::$online_status_hidden = self::bb_filter_online_status_hidden( $hidden );
+		}
+
+		/**
+		 * Whether the online status is off in both Pro settings, without the final filter.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_online_status_off_in_pro() {
+			return ! self::bb_is_online_status_element_enabled( 'bb-pro-member-directory-elements', array( 'online-status', 'profile-type', 'followers', 'last-active', 'joined-date' ), 'bb_platform_pro_enable_member_directory_element' ) &&
+				! self::bb_is_online_status_element_enabled( 'bb-pro-profile-headers-layout-elements', array( 'online-status', 'profile-type', 'member-handle', 'joined-date', 'last-active', 'followers', 'following', 'social-networks' ), 'bb_platform_pro_profile_header_element_enable' );
+		}
+
+		/**
+		 * Keep Pro's answer for the early presence endpoints when it changed.
+		 *
+		 * Stored in `bb_presence_online_status_hidden_mu` of the current blog, like the other
+		 * `_mu` presence settings. Written only when the answer changes, so a page load does not
+		 * write to the database. bb_reset_presence_online_status_hidden() removes it when the
+		 * Pro settings or the active plugins change.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $hidden Pro's answer.
+		 */
+		private static function bb_save_online_status_hidden( $hidden ) {
+			$value = $hidden ? '1' : '0';
+
+			if ( (string) get_option( 'bb_presence_online_status_hidden_mu', '' ) !== $value ) {
+				update_option( 'bb_presence_online_status_hidden_mu', $value );
+			}
+		}
+
+		/**
+		 * Apply `bb_presence_online_status_hidden` to the online status rule.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $hidden True when the online status is off in both Pro settings.
+		 *
+		 * @return bool
+		 */
+		private static function bb_filter_online_status_hidden( $hidden ) {
+			/**
+			 * Filters whether every member is shown as offline because the online status is
+			 * turned off.
+			 *
+			 * The early presence endpoints run before regular plugins and the theme load, so
+			 * only a must-use plugin can change the answer there.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param bool $hidden True when the online status is off in both the member
+			 *                     directory and the profile header of BuddyBoss Platform Pro.
+			 */
+			return (bool) apply_filters( 'bb_presence_online_status_hidden', $hidden );
+		}
+
+		/**
+		 * Forget the decision of bb_is_online_status_hidden(), so the next call reads the
+		 * settings again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_reset_online_status_hidden() {
+			self::$online_status_hidden = null;
+		}
+
+		/**
+		 * Whether BuddyBoss Platform Pro is active on this site or network.
+		 *
+		 * Before Pro loads, any active plugin whose main file is `buddyboss-platform-pro.php`
+		 * counts, whatever its folder is called (for example a copy installed from a zip as
+		 * `buddyboss-platform-pro-main/`).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_platform_pro_active() {
+			if ( function_exists( 'bb_platform_pro' ) ) {
+				return true;
+			}
+
+			return self::bb_is_plugin_file_active( '/buddyboss-platform-pro.php' );
+		}
+
+		/**
+		 * Whether an active plugin of this site or network has the given main file, in any folder.
+		 *
+		 * Reads the active plugin lists directly, for the early presence endpoints. Call it
+		 * before the endpoint turns the plugins off for the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $file Main file with a leading slash, such as `/sitepress.php`.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_plugin_file_active( $file ) {
+			$plugins = get_option( 'active_plugins', array() );
+			if ( is_array( $plugins ) && self::bb_has_plugin_basename( $plugins, $file ) ) {
+				return true;
+			}
+
+			if ( is_multisite() ) {
+				$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+
+				return is_array( $network_plugins ) && self::bb_has_plugin_basename( array_keys( $network_plugins ), $file );
+			}
+
+			return false;
+		}
+
+		/**
+		 * Whether a list of plugin basenames includes a plugin main file in any folder.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array  $basenames Plugin basenames, such as `folder/file.php`.
+		 * @param string $file      Main file with a leading slash, such as `/buddyboss-platform-pro.php`.
+		 *
+		 * @return bool
+		 */
+		private static function bb_has_plugin_basename( $basenames, $file ) {
+			foreach ( $basenames as $basename ) {
+				if ( is_string( $basename ) && substr( $basename, -strlen( $file ) ) === $file ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * Whether a BuddyBoss Platform Pro element list includes the online status.
+		 *
+		 * When Pro is loaded its helper decides, so Pro's per-element filter applies. Otherwise
+		 * the option is read as bp_get_option() does: from the blog that holds the BuddyBoss settings.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $option   Option name.
+		 * @param array  $fallback Pro's default list, used when the option was never saved.
+		 * @param string $helper   Pro function that checks one element of this list.
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_online_status_element_enabled( $option, $fallback, $helper ) {
+			if ( function_exists( $helper ) ) {
+				return (bool) call_user_func( $helper, 'online-status' );
+			}
+
+			$elements = self::bb_get_root_blog_option( $option, $fallback );
+
+			return in_array( 'online-status', (array) $elements, true );
+		}
+
+		/**
+		 * Get the online or offline status of members for the viewer.
+		 *
+		 * Shared by the REST route, Heartbeat and the early presence endpoints. Cleans and limits
+		 * the IDs, reads every last activity in one batch and reports hidden members as offline.
+		 * Reports every member as offline, without reading anything, when the admin turned the
+		 * online status off (see bb_is_online_status_hidden()).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array|string  $user_ids  Member IDs.
+		 * @param int           $viewer_id ID of the member asking. 0 for a guest.
+		 * @param callable|null $callback  Returns 'online' or 'offline' for one member ID. Default
+		 *                                 BB_Presence::bb_get_user_presence().
+		 *
+		 * @return array List of array( 'id' => int, 'status' => string ).
+		 */
+		public static function bb_get_presence_for_viewer( $user_ids, $viewer_id = 0, $callback = null ) {
+			$user_ids = self::bb_prepare_presence_user_ids( $user_ids );
+			if ( empty( $user_ids ) ) {
+				return array();
+			}
+
+			// The admin turned the online status off: nobody is shown online, so nothing is read.
+			if ( self::bb_is_online_status_hidden() ) {
+				$presence_data = array();
+				foreach ( $user_ids as $user_id ) {
+					$presence_data[] = array(
+						'id'     => $user_id,
+						'status' => 'offline',
+					);
+				}
+
+				return $presence_data;
+			}
+
+			if ( ! is_callable( $callback ) ) {
+				$callback = array( __CLASS__, 'bb_get_user_presence' );
+			}
+
+			$hidden = array_flip( self::bb_get_presence_hidden_user_ids( $user_ids, $viewer_id ) );
+
+			self::bb_start_presence_lookup( array_diff( $user_ids, array_keys( $hidden ) ) );
+
+			$presence_data = array();
+			foreach ( $user_ids as $user_id ) {
+				$presence_data[] = array(
+					'id'     => $user_id,
+					'status' => isset( $hidden[ $user_id ] ) ? 'offline' : call_user_func( $callback, $user_id ),
+				);
+			}
+
+			self::bb_end_presence_lookup();
+
+			return $presence_data;
+		}
+
+		/**
+		 * Read the last activity of many members at once before checking them one by one.
+		 *
+		 * Until bb_end_presence_lookup(), a member with no last activity row is not queried again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $user_ids Member IDs.
+		 */
+		public static function bb_start_presence_lookup( $user_ids ) {
+			self::$users_without_last_activity = array();
+			self::bb_get_users_last_activity( $user_ids );
+		}
+
+		/**
+		 * End the lookup started by bb_start_presence_lookup().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_end_presence_lookup() {
+			self::$users_without_last_activity = null;
 		}
 
 		/**
@@ -216,14 +853,16 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			$uncached_user_ids = array();
 			$cached_data       = array();
+			$caches            = wp_cache_get_multiple( $user_ids, 'bp_last_activity' );
 
 			foreach ( $user_ids as $user_id ) {
 				$user_id = (int) $user_id;
-				$cache   = wp_cache_get( $user_id, 'bp_last_activity' );
-				if ( false === $cache ) {
-					$uncached_user_ids[] = $user_id;
-				} else {
+				$cache   = isset( $caches[ $user_id ] ) ? $caches[ $user_id ] : false;
+				if ( false !== $cache ) {
 					$cached_data[ $user_id ] = $cache;
+				} elseif ( ! isset( self::$users_without_last_activity[ $user_id ] ) ) {
+					// Not already known to have no row in this presence lookup.
+					$uncached_user_ids[] = $user_id;
 				}
 			}
 
@@ -234,7 +873,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$query = self::$wpdb->prepare( "SELECT id, user_id, date_recorded FROM {$table_name} WHERE component = %s AND type = 'last_activity' AND user_id IN ({$user_ids_sql})", 'members' );
 
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Rows are cached below.
 				$last_activities = self::$wpdb->get_results( $query, ARRAY_A );
 
 				if ( ! empty( $last_activities ) ) {
@@ -254,6 +893,15 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 						);
 
 						$cached_data[ $last_activity['user_id'] ] = $data;
+					}
+				}
+
+				// Remember members without a row for the rest of this presence lookup.
+				if ( is_array( self::$users_without_last_activity ) ) {
+					foreach ( $uncached_user_ids as $user_id ) {
+						if ( ! isset( $cached_data[ $user_id ] ) ) {
+							self::$users_without_last_activity[ $user_id ] = true;
+						}
 					}
 				}
 			}
@@ -491,6 +1139,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Load the hooks for the mu level.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] No longer loads the translations on every request. They are loaded
+		 *                              only when a presence request is answered with an error message.
 		 *
 		 * @return void
 		 */
@@ -499,8 +1149,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_cookie_support' ), 1 );
 			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_jwt_auth_support' ), 2 );
-
-			$this->bb_load_translations();
 
 			if ( ! isset( $_GET['bypass'] ) ) { // phpcs:ignore
 				$this->bb_prepare_presence_mu();
@@ -536,7 +1184,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Check if user logged in or not.
 		 *
+		 * Before the current user is set, this runs the `bb_rest_cache_pre_current_user_id` filter,
+		 * which validates the login cookie with bb_cookie_support(). That loads pluggable.php, so
+		 * a caller at `muplugins_loaded` must end the request afterwards, as the presence
+		 * endpoints do, or later plugins cannot declare pluggable functions.
+		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Validates the login cookie, which loads pluggable.php.
 		 *
 		 * @return bool|int
 		 */
@@ -571,56 +1225,89 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Get Pre User ID from WordPress Cookie.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Validates the auth cookie (HMAC, expiry and session token)
+		 *                              instead of trusting the username stored in it.
 		 *
 		 * @param int $user_id User ID.
 		 *
 		 * @return int
 		 */
 		public function bb_cookie_support( $user_id ) {
-			$scheme = apply_filters( 'auth_redirect_scheme', '' );
+			$this->bb_load_auth_dependencies();
 
-			$header = $this->bb_get_all_headers();
+			$auth_cookies = array(
+				'logged_in'   => LOGGED_IN_COOKIE,
+				'secure_auth' => SECURE_AUTH_COOKIE,
+				'auth'        => AUTH_COOKIE,
+			);
 
-			$cookies = '';
-			if ( ! empty( $header ) ) {
-				foreach ( $header as $k => $v ) {
-					if ( 'cookie' === strtolower( $k ) ) {
-						$cookies = $v;
-						break;
-					}
+			foreach ( $auth_cookies as $scheme => $cookie_name ) {
+				if ( empty( $_COOKIE[ $cookie_name ] ) ) {
+					continue;
+				}
+
+				// The same check WordPress runs on a normal request, so a forged cookie cannot pick a user.
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$valid_user_id = wp_validate_auth_cookie( wp_unslash( $_COOKIE[ $cookie_name ] ), $scheme );
+
+				if ( $valid_user_id ) {
+					return (int) $valid_user_id;
 				}
 			}
 
-			$wp_cookie = '';
+			return $user_id;
+		}
 
-			if ( ! empty( $cookies ) ) {
-				$cookies = explode( ';', trim( $cookies ) );
-				if ( ! empty( $cookies ) ) {
-					foreach ( $cookies as $cookie ) {
-						$cookie = trim( $cookie );
-						if (
-							strpos( $cookie, 'wordpress_test_' ) === false &&
-							strpos( $cookie, 'wordpress_' ) !== false
-						) {
-							$wp_cookie = $cookie;
-							break;
-						}
-					}
-				}
+		/**
+		 * Load what is needed to validate auth cookies on the presence endpoints.
+		 *
+		 * The presence API MU plugin runs at muplugins_loaded, before WordPress loads
+		 * pluggable.php and defines the cookie constants. The native presence file
+		 * loads both itself, so this is a no-op there.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return void
+		 */
+		private function bb_load_auth_dependencies() {
+			$this->auth_dependencies_loaded = true;
+
+			if ( ! function_exists( 'wp_validate_auth_cookie' ) ) {
+				require_once ABSPATH . WPINC . '/pluggable.php';
 			}
 
-			$cookie_elements = $this->bb_wp_parse_auth_cookie( $wp_cookie, $scheme );
-
-			if ( $cookie_elements && isset( $cookie_elements['username'] ) ) {
-				global $wpdb;
-
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$get_user = $wpdb->get_row( $wpdb->prepare( "SELECT ID FROM $wpdb->users WHERE user_login=%s", $cookie_elements['username'] ) );
-
-				if ( $get_user ) {
-					return $get_user->ID;
-				}
+			if ( ! defined( 'LOGGED_IN_COOKIE' ) || ! defined( 'COOKIEHASH' ) ) {
+				wp_cookie_constants();
 			}
+		}
+
+		/**
+		 * Whether the request comes from an admin using the web "View As" (member switching).
+		 *
+		 * Web View As logs the browser in as the member and keeps the admin in the old user
+		 * cookie. bp_current_member_switched() is not available on the presence endpoints,
+		 * so validate that cookie here the same way BP_Core_Members_Switching::get_old_user() does.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $user_id ID of the user the request is authenticated as.
+		 *
+		 * @return bool True when a valid old user cookie belongs to someone other than $user_id.
+		 */
+		public function bb_is_web_member_switched( $user_id ) {
+			$this->bb_load_auth_dependencies();
+
+			$cookie_name = defined( 'BP_MEMBER_SWITCHING_OLDUSER_COOKIE' ) ? BP_MEMBER_SWITCHING_OLDUSER_COOKIE : 'buddyboss_user_sw_olduser_' . COOKIEHASH;
+
+			if ( empty( $_COOKIE[ $cookie_name ] ) ) {
+				return false;
+			}
+
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$old_user_id = (int) wp_validate_auth_cookie( wp_unslash( $_COOKIE[ $cookie_name ] ), 'logged_in' );
+
+			// A leftover cookie for the same account is not a switch; the user is browsing as themselves.
+			return $old_user_id && $old_user_id !== (int) $user_id;
 		}
 
 		/**
@@ -680,6 +1367,12 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Function to get user if from JWT token.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Verifies the token signature and jti, and flags app View As.
+		 * @since BuddyBoss [BBVERSION] Refuses a refresh token, which only renews an access token.
+		 * @since BuddyBoss [BBVERSION] Checks the issuer and the not-before and issued-at times as the app
+		 *                              does, and uses the secret of the app's activation only.
+		 * @since BuddyBoss [BBVERSION] Marks a token that is valid except for its issuer, so the early
+		 *                              presence endpoint leaves it to the app on the full REST API.
 		 *
 		 * @param int $user_id User ID.
 		 *
@@ -687,24 +1380,18 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 */
 		public function bb_jwt_auth_support( $user_id ) {
 
-			$header = $this->bb_get_all_headers();
-
-			$jwt_token = false;
-			if ( ! empty( $header ) ) {
-				foreach ( $header as $k => $v ) {
-					if ( 'accesstoken' === strtolower( $k ) ) {
-						$jwt_token = $v;
-						break;
-					}
-				}
-			}
+			$jwt_token = $this->bb_get_access_token();
 
 			if ( $jwt_token ) {
 
 				$token = explode( '.', $jwt_token );
 
-				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-				$token_pre = (array) json_decode( base64_decode( $token[0] ) );
+				// Only trust a token signed with the app's secret, the same check the app runs.
+				if ( ! $this->bb_verify_jwt_signature( $token ) ) {
+					return $user_id;
+				}
+
+				$token_pre = (array) json_decode( (string) $this->bb_base64url_decode( $token[0] ) );
 
 				if (
 					array(
@@ -715,17 +1402,27 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					return $user_id;
 				}
 
-				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-				$token = (array) json_decode( base64_decode( $token[1] ) );
+				$token = (array) json_decode( (string) $this->bb_base64url_decode( $token[1] ) );
 
 				if ( ! empty( $token ) ) {
-					if ( empty( $token['exp'] ) ) {
+					$now = time();
+
+					// The same time checks as the app's JWT library: expired, or not valid yet.
+					if (
+						empty( $token['exp'] ) ||
+						(int) $token['exp'] <= $now ||
+						( isset( $token['nbf'] ) && (int) $token['nbf'] > $now ) ||
+						( isset( $token['iat'] ) && (int) $token['iat'] > $now )
+					) {
 						return $user_id;
 					}
 
-					if ( $token['exp'] < time() ) {
+					if ( ! isset( $token['iss'] ) || ! is_string( $token['iss'] ) ) {
 						return $user_id;
 					}
+
+					// Issued by the app of this site, as the app's verify_token_iss() checks.
+					$issuer_matches = in_array( $token['iss'], $this->bb_get_app_token_issuers(), true );
 				}
 
 				if (
@@ -733,15 +1430,39 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					isset( $token['data']->user ) &&
 					isset( $token['data']->user->id )
 				) {
-					$user_id = $token['data']->user->id;
+					// A refresh token only gets a new access token from the app; it is not a login.
+					if ( isset( $token['data']->refreshtoken ) && true === $token['data']->refreshtoken ) {
+						return $user_id;
+					}
+
+					$jti           = ( isset( $token['jti'] ) ) ? $token['jti'] : false;
+					$token_user_id = (int) $token['data']->user->id;
+
+					// The token must not be revoked: its jti has to still be registered for the user.
+					$jti_data = get_user_meta( $token_user_id, '_bbapp_jwt_jti', true );
+					if ( ! $jti || ! is_array( $jti_data ) || ! isset( $jti_data[ $jti ] ) ) {
+						return $user_id;
+					}
+
+					// A genuine token whose issuer differs from the one built here: a normal plugin may
+					// change home_url(), and it is not loaded on the early endpoints. Let the app decide.
+					if ( empty( $issuer_matches ) ) {
+						$this->defer_to_rest_api = true;
+
+						return $user_id;
+					}
+
+					$user_id = $token_user_id;
 
 					// Check if there is any switch user.
 					$switch_data = get_user_meta( $user_id, '_bbapp_jwt_switch_user', true );
 					$switch_data = ( ! is_array( $switch_data ) ) ? array() : $switch_data;
-					$jti         = ( isset( $token['jti'] ) ) ? $token['jti'] : false;
 
 					// if switch user is found for current access token pass it.
 					if ( $jti && isset( $switch_data[ $jti ] ) && is_numeric( $switch_data[ $jti ] ) ) {
+						// An admin is viewing the app as this member, so the request is not their own activity.
+						self::$is_switched_user = true;
+
 						return (int) $switch_data[ $jti ];
 					}
 
@@ -753,6 +1474,173 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 			return $user_id;
 
+		}
+
+		/**
+		 * Get the app access token sent with the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string Empty string when there is none.
+		 */
+		public function bb_get_access_token() {
+			$headers = $this->bb_get_all_headers();
+
+			if ( ! empty( $headers ) && is_array( $headers ) ) {
+				foreach ( $headers as $name => $value ) {
+					if ( 'accesstoken' === strtolower( $name ) ) {
+						return is_string( $value ) ? trim( $value ) : '';
+					}
+				}
+			}
+
+			return '';
+		}
+
+		/**
+		 * Verify the HS256 signature of an app access token.
+		 *
+		 * The presence endpoints answer before the BuddyBoss App plugin loads, so the
+		 * token is checked here against the secret the app signs it with.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array $token_parts Token split on '.' (header, payload, signature).
+		 *
+		 * @return bool
+		 */
+		private function bb_verify_jwt_signature( $token_parts ) {
+			if ( 3 !== count( $token_parts ) || '' === $token_parts[2] ) {
+				return false;
+			}
+
+			$signature = $this->bb_base64url_decode( $token_parts[2] );
+			if ( empty( $signature ) ) {
+				return false;
+			}
+
+			// The app signs with the network secret when it is network activated, and with the site's own otherwise.
+			$secret = self::bb_is_app_network_activated() ? get_network_option( 1, 'bbapp_jwt_secret' ) : get_option( 'bbapp_jwt_secret' );
+
+			if ( ! is_string( $secret ) || '' === $secret ) {
+				return false;
+			}
+
+			$expected = hash_hmac( 'sha256', $token_parts[0] . '.' . $token_parts[1], $secret, true );
+
+			return hash_equals( $expected, $signature );
+		}
+
+		/**
+		 * Whether the BuddyBoss App is network activated, as the app's is_network_activated() checks.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_app_network_activated() {
+			if ( ! is_multisite() ) {
+				return false;
+			}
+
+			$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+
+			return is_array( $network_plugins ) && isset( $network_plugins['buddyboss-app/buddyboss-app.php'] );
+		}
+
+		/**
+		 * Issuers an app access token of this site can carry in its `iss` claim.
+		 *
+		 * Built like Jwt::plugins_loaded() in the BuddyBoss App: the network home URL when the app
+		 * is network activated, otherwise the home URL, plus `:rest-api`. With WPML using a
+		 * directory for the default language, the app's issuer carries that directory, so the
+		 * home URL with the default language is accepted too. The app's `bbapp_jwt_rest_issuer`
+		 * filter applies; like in the app it has to be added from a must-use plugin. No other
+		 * plugin filters home_url() here, because the early presence endpoints answer first.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string[]
+		 */
+		private function bb_get_app_token_issuers() {
+			if ( ! function_exists( 'home_url' ) ) {
+				// The native presence file loads WordPress with SHORTINIT, which leaves link-template.php out.
+				require_once ABSPATH . WPINC . '/link-template.php';
+			}
+
+			if ( self::bb_is_app_network_activated() ) {
+				$urls = array( network_home_url() );
+			} else {
+				$urls     = array( home_url() );
+				$language = self::bb_get_wpml_default_language_directory();
+				if ( '' !== $language ) {
+					$urls[] = trailingslashit( home_url() ) . $language;
+					$urls[] = trailingslashit( home_url() ) . $language . '/';
+				}
+			}
+
+			$issuers = array();
+			foreach ( $urls as $url ) {
+				/**
+				 * Filters the issuer of BuddyBoss App tokens.
+				 *
+				 * This is the BuddyBoss App's own filter, applied here so the early presence
+				 * endpoints accept the issuer the app signs its tokens with.
+				 *
+				 * @since BuddyBoss [BBVERSION]
+				 *
+				 * @param string $issuer Token issuer.
+				 */
+				$issuers[] = (string) apply_filters( 'bbapp_jwt_rest_issuer', $url . ':rest-api' );
+			}
+
+			return array_unique( $issuers );
+		}
+
+		/**
+		 * Directory of WPML's default language when WPML puts the default language in a directory.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string Language code, or an empty string when WPML is not active or uses no such directory.
+		 */
+		private static function bb_get_wpml_default_language_directory() {
+			if ( ! self::bb_is_plugin_file_active( '/sitepress.php' ) ) {
+				return '';
+			}
+
+			$settings = get_option( 'icl_sitepress_settings', array() );
+			if (
+				! is_array( $settings ) ||
+				empty( $settings['default_language'] ) ||
+				! is_string( $settings['default_language'] ) ||
+				empty( $settings['language_negotiation_type'] ) ||
+				1 !== (int) $settings['language_negotiation_type'] ||
+				empty( $settings['urls']['directory_for_default_language'] )
+			) {
+				return '';
+			}
+
+			return preg_replace( '/[^a-zA-Z0-9_-]/', '', $settings['default_language'] );
+		}
+
+		/**
+		 * Decode a base64url string (RFC 4648 §5), as used by JWT.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $input Encoded string.
+		 *
+		 * @return string|false
+		 */
+		private function bb_base64url_decode( $input ) {
+			$remainder = strlen( $input ) % 4;
+			if ( $remainder ) {
+				$input .= str_repeat( '=', 4 - $remainder );
+			}
+
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+			return base64_decode( strtr( $input, '-_', '+/' ), true );
 		}
 
 		/**
@@ -821,14 +1709,217 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Whether the request is a POST to the presence REST route.
+		 *
+		 * Compares the path only, so the route name in a query string or inside another
+		 * path does not match, and any other method is left to the REST API.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		public function bb_is_presence_route_request() {
+			if ( empty( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
+				return false;
+			}
+
+			if ( empty( $_SERVER['REQUEST_URI'] ) ) {
+				return false;
+			}
+
+			// parse_url(): wp_parse_url() is not loaded when the native presence file uses SHORTINIT.
+			$path  = parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$route = 'wp-json/buddyboss/v1/members/presence';
+			if ( empty( $path ) || ! is_string( $path ) || substr( untrailingslashit( $path ), -strlen( $route ) ) !== $route ) {
+				return false;
+			}
+
+			if ( ! function_exists( 'home_url' ) ) {
+				return false;
+			}
+
+			$home_path = parse_url( home_url( '/' ), PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+			$route     = trailingslashit( is_string( $home_path ) ? $home_path : '/' ) . $route;
+
+			return untrailingslashit( $path ) === $route;
+		}
+
+		/**
+		 * URL the browser polls for presence when it uses the REST route.
+		 *
+		 * The path is built from the saved home URL, which is what bb_is_presence_route_request()
+		 * compares with on the early endpoint: language plugins such as WPML add a language
+		 * directory to home_url() and rest_url() (`/de/wp-json/...`), which that exact match
+		 * rejects, so every poll would load the whole site. The scheme and host still come from
+		 * home_url(), so a language on its own domain keeps the domain the page is on and its
+		 * login cookie.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string
+		 */
+		public static function bb_get_presence_rest_url() {
+			$home = wp_parse_url( home_url( '/' ) );
+			$path = wp_parse_url( get_option( 'home' ), PHP_URL_PATH );
+			$path = trailingslashit( is_string( $path ) ? $path : '/' ) . 'wp-json/buddyboss/v1/members/presence';
+
+			if ( empty( $home['host'] ) ) {
+				return home_url( 'wp-json/buddyboss/v1/members/presence' );
+			}
+
+			$scheme = ! empty( $home['scheme'] ) ? $home['scheme'] : ( is_ssl() ? 'https' : 'http' );
+			$port   = ! empty( $home['port'] ) ? ':' . $home['port'] : '';
+
+			return $scheme . '://' . $home['host'] . $port . $path;
+		}
+
+		/**
+		 * Work out which member a presence request is made for.
+		 *
+		 * - An app access token is used when sent; it must pass bb_jwt_auth_support().
+		 * - Otherwise a login cookie must pass wp_validate_auth_cookie() and come with a valid
+		 *   `wp_rest` nonce (X-WP-Nonce header or _wpnonce), as on every cookie-authenticated
+		 *   REST request.
+		 *
+		 * A missing, invalid, expired or forged cookie gives 0, so the endpoint answers 401 at once.
+		 * So does a spam, deleted or suspended member: the full site signs them out on their next
+		 * page load, and the early endpoints answer before that check runs.
+		 * Handing such a request to the full REST API would not help a plugin that replaces the
+		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
+		 * core check again, after loading the whole site.
+		 *
+		 * A valid cookie with a failing nonce gets a 403 WP_Error. The nonce may depend on a
+		 * `nonce_life` filter of a normal plugin that is not loaded yet, so on the presence API
+		 * mu-plugin route the error carries `bb_presence_full_route`: the browser then asks the
+		 * full REST API once with `?bypass=1`, which the mu-plugin does not answer. The request
+		 * itself is never continued, because the cookie check has loaded pluggable.php.
+		 *
+		 * An app token that is valid except for its issuer marks the request with
+		 * bb_should_defer_to_rest_api(): the mu-plugin then leaves it to the full REST API, which
+		 * the app answers with every plugin loaded. That path loads no pluggable function.
+		 * Nothing is answered or written for such a request here. The native presence file has
+		 * no full route behind it and answers 403 or 401. In the browser, a native 403 that a
+		 * fresh nonce does not cure sends the poll to the full REST API with `?bypass=1`.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $mu_route Whether the presence API mu-plugin route asks, which has the full
+		 *                       REST API behind it. Default false (native presence file).
+		 *
+		 * @return int|WP_Error Member ID; 0 when there is no verified member; WP_Error for a bad nonce.
+		 */
+		public function bb_get_presence_user_id( $mu_route = false ) {
+			$this->defer_to_rest_api = false;
+
+			// App requests: the token is the credential, and the app sends no nonce.
+			if ( '' !== $this->bb_get_access_token() ) {
+				$user_id = (int) $this->bb_jwt_auth_support( 0 );
+
+				return $user_id && ! self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ? $user_id : 0;
+			}
+
+			// Cookie constants and pluggable.php; an app token needs neither, so its request can still
+			// be left to the full REST API before any pluggable function is defined.
+			$this->bb_load_auth_dependencies();
+
+			$has_cookie = false;
+			foreach ( array( LOGGED_IN_COOKIE, SECURE_AUTH_COOKIE, AUTH_COOKIE ) as $cookie_name ) {
+				if ( ! empty( $_COOKIE[ $cookie_name ] ) ) {
+					$has_cookie = true;
+					break;
+				}
+			}
+
+			if ( ! $has_cookie ) {
+				return 0;
+			}
+
+			$user_id = (int) $this->bb_cookie_support( 0 );
+			if ( ! $user_id ) {
+				return 0;
+			}
+
+			// A spam, deleted or suspended member is signed out on the next full page load; answer as signed out here.
+			if ( self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ) {
+				return 0;
+			}
+
+			$nonce = '';
+			if ( ! empty( $_SERVER['HTTP_X_WP_NONCE'] ) ) {
+				$nonce = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) );
+			} elseif ( ! empty( $_REQUEST['_wpnonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$nonce = sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			}
+
+			// Without a nonce the REST API treats a cookie request as signed out.
+			if ( '' === $nonce ) {
+				return 0;
+			}
+
+			wp_set_current_user( $user_id );
+
+			if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+				wp_set_current_user( 0 );
+
+				$error_data = array( 'status' => 403 );
+
+				// The cookie is genuine, but `nonce_life` may be changed by a normal plugin that is not
+				// loaded here. Tell the browser to ask the full REST API, which checks the nonce with
+				// every plugin loaded, instead of continuing this request after pluggable.php.
+				if ( $mu_route ) {
+					$error_data['bb_presence_full_route'] = true;
+				}
+
+				$this->bb_load_translations();
+
+				return new WP_Error(
+					'rest_cookie_invalid_nonce',
+					__( 'Cookie check failed', 'buddyboss' ),
+					$error_data
+				);
+			}
+
+			return $user_id;
+		}
+
+		/**
+		 * Whether the last bb_get_presence_user_id() call left the request to the full REST API.
+		 *
+		 * Never true once the request loaded pluggable.php for the cookie check.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		public function bb_should_defer_to_rest_api() {
+			return $this->defer_to_rest_api && ! $this->auth_dependencies_loaded;
+		}
+
+		/**
 		 * Function to load response from mu plugin.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Answers only a POST to the exact presence route.
+		 * @since BuddyBoss [BBVERSION] Leaves an app token valid except for its issuer to the full REST API,
+		 *                              and answers a valid cookie with a failing nonce with 403 and the
+		 *                              `bb_presence_full_route` marker.
 		 */
 		public function bb_prepare_presence_mu() {
 
 			// Check if we are in WP API.
-			if ( false !== strpos( $this->bb_get_current_path(), 'wp-json/buddyboss/v1/members/presence' ) ) {
+			if ( $this->bb_is_presence_route_request() ) {
+
+				$user_id = $this->bb_get_presence_user_id( true );
+
+				// Leave an app token whose issuer depends on normal plugins to the full REST API. Never set
+				// once pluggable.php was loaded here, so a continued request has no pluggable function defined.
+				if ( $this->bb_should_defer_to_rest_api() ) {
+					return;
+				}
+
+				// Read what depends on the active plugins now: the filters below hide every plugin, Pro included.
+				self::bb_get_root_blog_id();
+				self::bb_load_early_online_status_hidden();
 
 				/**
 				 * Remove WordPress Extra Headaches.
@@ -897,8 +1988,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					}
 				);
 
-				$user_id = $this->bb_get_loggedin_user_id() ?? 0;
-
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				$ids = (array) ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );
 
@@ -913,13 +2002,29 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Function to cache rendered response in cache.
 		 *
 		 * @since BuddyBoss 2.3.1
+		 * @since BuddyBoss [BBVERSION] Skips the last activity write under app or web View As.
+		 * @since BuddyBoss [BBVERSION] Accepts a WP_Error for a failed nonce check, limits the number of
+		 *                              IDs and reports hidden members as offline.
+		 * @since BuddyBoss [BBVERSION] Follows the online status rule saved by the last full request.
 		 *
-		 * @param int   $user_id User id.
-		 * @param array $ids     Post user ids.
+		 * @param int|WP_Error $user_id User id, or the error to return.
+		 * @param array        $ids     Post user ids.
 		 *
 		 * @return void
 		 */
 		public function bb_endpoint_render( $user_id, $ids ) {
+			// Already done on the presence API mu-plugin route; the native presence file needs it here.
+			self::bb_load_early_online_status_hidden();
+
+			if ( is_wp_error( $user_id ) ) {
+				$error_data = rest_convert_error_to_response( $user_id );
+
+				header( 'Content-Type: application/json' );
+				header( 'HTTP/1.0 ' . $error_data->get_status() . ' ' . get_status_header_desc( $error_data->get_status() ) );
+				echo wp_json_encode( $error_data->get_data() );
+				exit;
+			}
+
 			// Added support for row format in rest API.
 			if ( empty( $ids ) ) {
 				$json = file_get_contents( 'php://input' );
@@ -934,6 +2039,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			// When the cache generated to user is not matched with it's being delivered to output error.
 			// Here we avoid passing another user cached instead of logged in.
 			if ( empty( $user_id ) ) {
+				$this->bb_load_translations();
+
 				header( 'HTTP/1.0 401 Unauthorized' );
 				header( 'Content-Type: application/json' );
 				$retval = new WP_Error(
@@ -950,6 +2057,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			}
 
 			if ( empty( $ids ) ) {
+				$this->bb_load_translations();
+
 				$retval = new WP_Error(
 					'rest_missing_callback_param',
 					/* translators: %s: List of required parameters. */
@@ -988,6 +2097,10 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$valid_check    = call_user_func( 'rest_validate_request_arg', $ids, $object, 'ids' );
 			$invalid_params = array();
 
+			if ( true !== $valid_check ) {
+				$this->bb_load_translations();
+			}
+
 			if ( false === $valid_check ) {
 				$invalid_params['ids'] = __( 'Invalid parameter.', 'buddyboss' );
 			}
@@ -1020,8 +2133,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$current_endpoint = $this->bb_get_current_endpoint();
 			$header           = apply_filters( 'bb_rest_post_dispatch_header_cache', array(), $current_endpoint );
 
-			// Update login users last activity.
-			self::bb_update_last_activity( $user_id );
+			// Update login users last activity, unless an admin is viewing the app or the web
+			// as this member. See self::$is_switched_user and bb_is_web_member_switched().
+			if ( ! self::$is_switched_user && ! $this->bb_is_web_member_switched( $user_id ) ) {
+				self::bb_update_last_activity( $user_id );
+			}
 
 			$header['bb-presence-mu-api'] = 'hit';
 			$header['Content-Type']       = 'application/json';
@@ -1032,13 +2148,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				}
 			}
 
-			$presence_data = array();
-			foreach ( array_unique( $ids ) as $user_id ) {
-				$presence_data[] = array(
-					'id'     => $user_id,
-					'status' => self::bb_get_user_presence( $user_id ),
-				);
-			}
+			// Same cap and visibility rules as bb_get_users_presence() on the REST route and Heartbeat.
+			$presence_data = self::bb_get_presence_for_viewer( $ids, $user_id );
 
 			echo wp_json_encode( apply_filters( 'rest_post_dispatch_cache', $presence_data, $current_endpoint ) );
 			exit;
@@ -1048,6 +2159,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Function to load translations at mu level.
 		 *
 		 * @since BuddyBoss 2.7.90
+		 * @since BuddyBoss [BBVERSION] Called only before a presence error message is built, not on every request.
 		 */
 		public function bb_load_translations() {
 			$domain = 'buddyboss';
