@@ -6,25 +6,10 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'MyCLabs\\Enum\\' => array($vendorDir . '/myclabs/php-enum/src'),
-    'Composer\\Installers\\' => array($vendorDir . '/composer/installers/src/Composer/Installers'),
-    'BuddyBossPlatform\\ZipStream\\' => array($vendorDir . '/maennchen/zipstream-php/src'),
-    'BuddyBossPlatform\\Symfony\\Polyfill\\Php80\\' => array($vendorDir . '/symfony/polyfill-php80'),
-    'BuddyBossPlatform\\Symfony\\Polyfill\\Mbstring\\' => array($vendorDir . '/symfony/polyfill-mbstring'),
-    'BuddyBossPlatform\\Symfony\\Polyfill\\Ctype\\' => array($vendorDir . '/symfony/polyfill-ctype'),
-    'BuddyBossPlatform\\Symfony\\Component\\Process\\' => array($vendorDir . '/symfony/process'),
-    'BuddyBossPlatform\\Symfony\\Component\\Filesystem\\' => array($vendorDir . '/symfony/filesystem'),
-    'BuddyBossPlatform\\Psr\\Log\\' => array($vendorDir . '/psr/log/Psr/Log'),
-    'BuddyBossPlatform\\Psr\\Http\\Message\\' => array($vendorDir . '/psr/http-message/src'),
     'BuddyBossPlatform\\Psr\\Container\\' => array($vendorDir . '/psr/container/src'),
-    'BuddyBossPlatform\\Neutron\\' => array($vendorDir . '/neutron/temporary-filesystem/src/Neutron'),
     'BuddyBossPlatform\\GroundLevel\\Support\\' => array($vendorDir . '/caseproof/ground-level-support'),
     'BuddyBossPlatform\\GroundLevel\\Mothership\\' => array($vendorDir . '/caseproof/ground-level-mothership'),
     'BuddyBossPlatform\\GroundLevel\\Insights\\' => array($vendorDir . '/caseproof/ground-level-insights'),
     'BuddyBossPlatform\\GroundLevel\\InProductNotifications\\' => array($vendorDir . '/caseproof/ground-level-in-product-notifications'),
     'BuddyBossPlatform\\GroundLevel\\Container\\' => array($vendorDir . '/caseproof/ground-level-container'),
-    'BuddyBossPlatform\\FFMpeg\\' => array($vendorDir . '/php-ffmpeg/php-ffmpeg/src/FFMpeg'),
-    'BuddyBossPlatform\\Evenement\\' => array($vendorDir . '/evenement/evenement/src'),
-    'BuddyBossPlatform\\Doctrine\\Common\\Cache\\' => array($vendorDir . '/doctrine/cache/lib/Doctrine/Common/Cache'),
-    'BuddyBossPlatform\\Alchemy\\' => array($vendorDir . '/alchemy/binary-driver/src/Alchemy'),
 );
