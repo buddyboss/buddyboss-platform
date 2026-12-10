@@ -156,34 +156,6 @@ function bb_activity_clear_comment_tree_cache( $activity_ids ) {
 }
 
 /**
- * Clear the comment trees of the root activities whose comments were deleted.
- *
- * Deleting a member runs `bp_activity_delete( array( 'user_id' => $user_id ) )`, which
- * removes the member's comments on other members' activities without going through
- * `bp_activity_delete_comment()`, so the cached trees of those activities kept
- * rendering the deleted comments.
- *
- * @since BuddyBoss [BBVERSION]
- *
- * @param array $activities Activity rows that were deleted.
- */
-function bb_activity_clear_comment_tree_cache_on_delete( $activities ) {
-	if ( empty( $activities ) || ! is_array( $activities ) ) {
-		return;
-	}
-
-	$root_ids = array();
-	foreach ( $activities as $activity ) {
-		if ( isset( $activity->type, $activity->item_id ) && 'activity_comment' === $activity->type ) {
-			$root_ids[] = $activity->item_id;
-		}
-	}
-
-	bb_activity_clear_comment_tree_cache( $root_ids );
-}
-add_action( 'bp_activity_after_delete', 'bb_activity_clear_comment_tree_cache_on_delete', 10, 1 );
-
-/**
  * Clear the caches of a member's activities after all of them were marked as spam or ham.
  *
  * `bp_activity_spam_all_user_data()` and `bp_activity_ham_all_user_data()` change
@@ -236,8 +208,10 @@ add_action( 'bp_activity_ham_all_user_data', 'bb_activity_clear_cache_on_user_sp
  * comment under the comment (see BP_Activity_Activity::get_activity_comments()). A tree
  * cached under a comment is only served while the root activity's entry is unchanged, so
  * clearing the root activity's entry retires every tree of the thread. Most comment writes
- * already clear it; this also covers a comment saved or deleted directly, and the thread a
- * comment was moved out of.
+ * already clear it; this also covers a comment saved or deleted directly (for example when
+ * deleting a member runs `bp_activity_delete( array( 'user_id' => $user_id ) )`, which skips
+ * `bp_activity_delete_comment()`), and the thread a comment was moved out of. The parent's
+ * `bp_get_child_comments_` list is cleared by bb_activity_clear_cache_after_deleted_activity().
  *
  * @since BuddyBoss [BBVERSION]
  *
