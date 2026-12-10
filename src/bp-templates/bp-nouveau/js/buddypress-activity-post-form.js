@@ -8912,6 +8912,11 @@ window.bp = window.bp || {};
 					event.preventDefault();
 				}
 
+				// A post is already being sent: ignore a repeated Ctrl+Enter or submit so it is not posted twice.
+				if ( self.model.get( 'posting' ) ) {
+					return;
+				}
+
 				// unset all errors before submit.
 				self.model.unset( 'errors' );
 
