@@ -77,6 +77,7 @@ function bb_blog_get_version_compat_notice_field( $name, $order ) {
  * Register Blogs feature side panels, sections and fields.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Adds the Copy Link toggle to Social Links.
  *
  * @return void
  */
@@ -215,13 +216,6 @@ function bb_blogging_register_admin_settings() {
 			'email'    => 0,
 			'copy'     => 0,
 		);
-
-	// The settings screen shows a missing toggle as on, so store the default for links added after activation.
-	foreach ( $bb_blog_social_defaults as $bb_blog_platform => $bb_blog_platform_default ) {
-		if ( '__bb_blog_missing__' === bp_get_option( 'bb_blog_social_link_' . $bb_blog_platform, '__bb_blog_missing__' ) ) {
-			bp_update_option( 'bb_blog_social_link_' . $bb_blog_platform, $bb_blog_platform_default );
-		}
-	}
 
 	$bb_blog_social_labels = array(
 		'facebook' => __( 'Facebook', 'buddyboss' ),

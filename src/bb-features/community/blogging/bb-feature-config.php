@@ -43,11 +43,14 @@ bb_register_feature(
 /**
  * Seed Blogs feature option defaults on activation.
  *
- * The Settings 2.0 AJAX handler reads toggle_list option_prefix values with
- * a hardcoded default of 1, so mixed defaults must exist as real options.
- * Only missing options are written; existing values are never overwritten.
+ * Stores each social link's default as a real option. The Settings 2.0 AJAX
+ * handler also falls back to the field's per-key default for a missing
+ * option, so a link added later (e.g. Copy Link) shows its default without
+ * being seeded. Only missing options are written; existing values are never
+ * overwritten.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Also seeds the Copy Link option.
  *
  * @param string $feature_id The activated feature ID.
  *
