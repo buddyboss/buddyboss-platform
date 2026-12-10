@@ -43,11 +43,14 @@ bb_register_feature(
 /**
  * Seed Blogs feature option defaults on activation.
  *
- * The Settings 2.0 AJAX handler reads toggle_list option_prefix values with
- * a hardcoded default of 1, so mixed defaults must exist as real options.
- * Only missing options are written; existing values are never overwritten.
+ * Stores each social link's default as a real option. The Settings 2.0 AJAX
+ * handler also falls back to the field's per-key default for a missing
+ * option, so a link added later (e.g. Copy Link) shows its default without
+ * being seeded. Only missing options are written; existing values are never
+ * overwritten.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Also seeds the Copy Link option.
  *
  * @param string $feature_id The activated feature ID.
  *
@@ -69,6 +72,7 @@ function bb_blog_seed_default_options( $feature_id ) {
 			'x'        => 0,
 			'whatsapp' => 0,
 			'email'    => 0,
+			'copy'     => 0,
 		);
 
 	$defaults = array();
@@ -83,6 +87,39 @@ function bb_blog_seed_default_options( $feature_id ) {
 	}
 }
 add_action( 'bb_feature_activated', 'bb_blog_seed_default_options' );
+
+/**
+ * Store the Social Link options a site with Blogs already active is missing.
+ *
+ * The activation seed only runs when Blogs is turned on, so a site that
+ * activated Blogs before a link was added (e.g. Copy Link) has no option for
+ * it, and every single post view looks the missing option up again. Called by
+ * bp_version_updater() on a database version change. Only missing options are
+ * stored, with their declared defaults; stored values are never changed, and
+ * the BuddyBoss Theme share box option is left as it is.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_blog_migration() {
+	if ( ! function_exists( 'bb_feature_registry' ) || ! bb_feature_registry()->bb_is_feature_active( 'blogging' ) ) {
+		return;
+	}
+
+	// Storing a default does not change what is shown, so do not sync it to the theme.
+	$has_theme_sync = function_exists( 'bb_blog_theme_sync_in_progress' );
+	$was_syncing    = $has_theme_sync && bb_blog_theme_sync_in_progress();
+	if ( $has_theme_sync ) {
+		bb_blog_theme_sync_in_progress( true );
+	}
+
+	bb_blog_seed_default_options( 'blogging' );
+
+	if ( $has_theme_sync ) {
+		bb_blog_theme_sync_in_progress( $was_syncing );
+	}
+}
 
 // Admin settings registration (admin, AJAX, REST and WP-CLI contexts).
 if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {

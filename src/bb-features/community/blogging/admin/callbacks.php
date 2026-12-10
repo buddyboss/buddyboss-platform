@@ -78,6 +78,7 @@ function bb_blog_page_settings_is_available() {
  * The blog social share platform keys and their default enabled state.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Adds `copy` (off by default).
  *
  * @return int[] Platform key => default 0|1.
  */
@@ -88,6 +89,7 @@ function bb_blog_social_link_platforms() {
 		'x'        => 0,
 		'whatsapp' => 0,
 		'email'    => 0,
+		'copy'     => 0,
 	);
 }
 

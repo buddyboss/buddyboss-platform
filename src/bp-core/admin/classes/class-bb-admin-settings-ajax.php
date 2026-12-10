@@ -441,6 +441,7 @@ class BB_Admin_Settings_Ajax {
 	 * Get feature settings.
 	 *
 	 * @since BuddyBoss 3.0.0
+	 * @since BuddyBoss [BBVERSION] A missing `toggle_list` option with `option_prefix` reads the field's per-key default.
 	 */
 	public function bb_admin_get_feature_settings() {
 		$this->bb_verify_request();
@@ -511,8 +512,10 @@ class BB_Admin_Settings_Ajax {
 					if ( '' === $key ) {
 						continue;
 					}
-					$opt_name       = $prefix . $key;
-					$stored         = bp_get_option( $opt_name, 1 );
+					$opt_name = $prefix . $key;
+					// A missing option shows the field's per-key default when it declares one, otherwise on.
+					$default        = ( isset( $field['default'] ) && is_array( $field['default'] ) && array_key_exists( $key, $field['default'] ) ) ? $field['default'][ $key ] : 1;
+					$stored         = bp_get_option( $opt_name, $default );
 					$mapped[ $key ] = in_array( $stored, $truthy, true ) ? 1 : 0;
 				}
 				$settings[ $field['name'] ] = $mapped;

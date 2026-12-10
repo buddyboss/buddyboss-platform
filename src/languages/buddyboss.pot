@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.2\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-02 14:40:56+00:00\n"
+"POT-Creation-Date: 2026-12-10 10:11:23+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -148,7 +148,7 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/pages-panel.php:319
 #: bb-features/community/appearance/admin/pages-panel.php:438
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2747
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2750
 msgid "— Select a page —"
 msgstr ""
 
@@ -210,8 +210,8 @@ msgstr ""
 
 #. translators: %d: WordPress page ID, used as a fallback when a page has no title.
 #: bb-features/community/appearance/admin/pages-panel.php:812
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2760
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2821
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2763
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2824
 #, php-format
 msgid "(no title) #%d"
 msgstr ""
@@ -223,7 +223,7 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/settings.php:127
 #: bb-features/community/appearance/admin/settings.php:1038
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:584
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:587
 #: bp-core/admin/settings/activity/settings-sharing.php:143
 #: bp-core/admin/settings/activity/settings-sharing.php:311
 #: bp-core/admin/settings/notifications/settings-web-push.php:205
@@ -856,7 +856,7 @@ msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:147
 #: bb-features/community/blogging/admin/member-blogs-addon.php:299
-#: bb-features/community/blogging/admin/settings.php:334
+#: bb-features/community/blogging/admin/settings.php:337
 msgid "Member Blogging"
 msgstr ""
 
@@ -920,12 +920,12 @@ msgid "We could not reach BuddyBoss to check which add-ons are in your plan. Che
 msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:390
-#: bb-features/community/blogging/admin/settings.php:335
+#: bb-features/community/blogging/admin/settings.php:338
 msgid "Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan."
 msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:391
-#: bb-features/community/blogging/admin/settings.php:336
+#: bb-features/community/blogging/admin/settings.php:339
 msgid "Upgrade to Scale"
 msgstr ""
 
@@ -980,23 +980,23 @@ msgstr ""
 msgid "Blog Bookmarking and Subscriptions require BuddyBoss Platform Pro %s or later. Please update BuddyBoss Platform Pro to use these features."
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:90
+#: bb-features/community/blogging/admin/settings.php:91
 msgid "Blog Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:112
+#: bb-features/community/blogging/admin/settings.php:113
 msgid "Post Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:140
+#: bb-features/community/blogging/admin/settings.php:141
 msgid "Bookmarking"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:142
+#: bb-features/community/blogging/admin/settings.php:143
 msgid "Allow users to bookmark blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:157
+#: bb-features/community/blogging/admin/settings.php:158
 #: bp-core/admin/settings/forums/settings-forum-features.php:77
 #: bp-core/admin/settings/forums/settings-forum-permalinks.php:180
 #: bp-core/admin/settings/groups/settings-group-settings.php:70
@@ -1005,49 +1005,49 @@ msgstr ""
 msgid "Subscriptions"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:159
+#: bb-features/community/blogging/admin/settings.php:160
 msgid "Allow users to subscribe to blog post categories"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:173
+#: bb-features/community/blogging/admin/settings.php:174
 msgid "Page Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:193
+#: bb-features/community/blogging/admin/settings.php:194
 msgid "The Blog Page Settings are only available when the BuddyBoss Theme or ReadyLaunch is selected."
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:219
-#: bb-features/community/blogging/bb-blogging-functions.php:97
+#: bb-features/community/blogging/admin/settings.php:221
+#: bb-features/community/blogging/bb-blogging-functions.php:232
 #: bp-core/admin/settings/activity/settings-sharing.php:426
 #: bp-core/admin/settings/registration/settings-registration.php:322
 #: bp-xprofile/bp-xprofile-functions.php:1980
 msgid "Facebook"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:220
-#: bb-features/community/blogging/bb-blogging-functions.php:102
+#: bb-features/community/blogging/admin/settings.php:222
+#: bb-features/community/blogging/bb-blogging-functions.php:237
 #: bp-core/admin/settings/activity/settings-sharing.php:436
 #: bp-core/admin/settings/registration/settings-registration.php:332
 msgid "Linkedin"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:221
-#: bb-features/community/blogging/bb-blogging-functions.php:107
+#: bb-features/community/blogging/admin/settings.php:223
+#: bb-features/community/blogging/bb-blogging-functions.php:242
 #: bp-core/admin/settings/activity/settings-sharing.php:431
 #: bp-core/admin/settings/registration/settings-registration.php:327
 #: bp-xprofile/bp-xprofile-functions.php:2100
 msgid "X"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:222
-#: bb-features/community/blogging/bb-blogging-functions.php:112
+#: bb-features/community/blogging/admin/settings.php:224
+#: bb-features/community/blogging/bb-blogging-functions.php:247
 #: bp-core/admin/settings/activity/settings-sharing.php:441
 msgid "Whatsapp"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:223
-#: bb-features/community/blogging/bb-blogging-functions.php:117
+#: bb-features/community/blogging/admin/settings.php:225
+#: bb-features/community/blogging/bb-blogging-functions.php:252
 #: bp-core/bp-core-functions.php:3457
 #: bp-core/bp-core-functions.php:3553
 #: bp-core/bp-core-functions.php:8073
@@ -1073,51 +1073,60 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:240
+#: bb-features/community/blogging/admin/settings.php:226
+#: bb-features/community/blogging/bb-blogging-functions.php:258
+msgid "Copy Link"
+msgstr ""
+
+#: bb-features/community/blogging/admin/settings.php:243
 msgid "Social Links"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:258
-#: bb-features/community/blogging/bb-blogging-functions.php:342
+#: bb-features/community/blogging/admin/settings.php:261
+#: bb-features/community/blogging/bb-blogging-functions.php:510
 msgid "Related Posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:260
+#: bb-features/community/blogging/admin/settings.php:263
 msgid "Enable related posts at the bottom of blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:274
+#: bb-features/community/blogging/admin/settings.php:277
 msgid "Author Bio"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:276
+#: bb-features/community/blogging/admin/settings.php:279
 msgid "Enable the Author Bio box at the bottom of blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:294
-#: bb-features/community/blogging/admin/settings.php:308
+#: bb-features/community/blogging/admin/settings.php:297
+#: bb-features/community/blogging/admin/settings.php:311
 msgid "Member Blogs"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:225
+#: bb-features/community/blogging/bb-blogging-functions.php:374
 msgid "Share"
+msgstr ""
+
+#: bb-features/community/blogging/bb-blogging-functions.php:385
+msgid "Link Copied"
 msgstr ""
 
 #. translators: 1: sub-tab label, 2: item count.
 #. translators: 1: user display name, 2: username (user_nicename).
-#: bb-features/community/blogging/bb-blogging-functions.php:492
+#: bb-features/community/blogging/bb-blogging-functions.php:660
 #: bp-core/admin/classes/class-bb-admin-groups-ajax.php:1888
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:556
-#: bb-features/community/blogging/bb-blogging-functions.php:621
+#: bb-features/community/blogging/bb-blogging-functions.php:724
+#: bb-features/community/blogging/bb-blogging-functions.php:789
 msgid "Sort posts"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:557
-#: bb-features/community/blogging/bb-blogging-functions.php:599
+#: bb-features/community/blogging/bb-blogging-functions.php:725
+#: bb-features/community/blogging/bb-blogging-functions.php:767
 #: bp-core/deprecated/buddypress/1.6.php:159
 #: bp-core/deprecated/buddypress/1.6.php:187
 #: bp-friends/classes/class-bp-core-friends-widget.php:149
@@ -1133,8 +1142,8 @@ msgstr ""
 msgid "Newest"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:558
-#: bb-features/community/blogging/bb-blogging-functions.php:600
+#: bb-features/community/blogging/bb-blogging-functions.php:726
+#: bb-features/community/blogging/bb-blogging-functions.php:768
 #: bp-groups/bp-groups-template.php:5645
 #: bp-templates/bp-nouveau/includes/members/functions.php:121
 #: bp-templates/bp-nouveau/readylaunch/blog/archive-header.php:92
@@ -6642,7 +6651,7 @@ msgid "This email address or domain has been blacklisted. If you think you are s
 msgstr ""
 
 #: bp-core/admin/bp-core-admin-actions.php:854
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1857
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1860
 msgid "Settings saved successfully."
 msgstr ""
 
@@ -8715,8 +8724,8 @@ msgid "Setting saved successfully."
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:350
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:453
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1567
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:454
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1570
 msgid "Feature ID is required."
 msgstr ""
 
@@ -8725,8 +8734,8 @@ msgid "Invalid status. Must be \"active\" or \"inactive\"."
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:358
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:457
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1571
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:458
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1574
 msgid "Feature registry not available."
 msgstr ""
 
@@ -8748,29 +8757,29 @@ msgstr ""
 msgid "deactivated"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:465
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:466
 msgid "Feature not found."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1342
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1345
 #: bp-core/admin/settings/emails/email-digest-placeholder.php:862
 msgid "START"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1563
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1566
 msgid "Invalid settings format."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1580
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1583
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1586
 msgid "Invalid settings data."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1620
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1623
 msgid "No fields registered for this feature."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2633
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2636
 #: bp-core/admin/settings/groups/settings-group-images.php:219
 #: bp-core/admin/settings/members/settings-profile-image.php:233
 #: bp-core/admin/settings/registration/settings-login-redirects.php:55
@@ -8778,21 +8787,21 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2637
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2640
 #: bp-core/admin/settings/registration/settings-registration.php:96
 msgid "Custom URL"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2742
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2906
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2745
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2909
 msgid "Insufficient permissions on the target site."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2865
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2868
 msgid "Missing page slug."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2883
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2886
 msgid "Unknown directory slug."
 msgstr ""
 
