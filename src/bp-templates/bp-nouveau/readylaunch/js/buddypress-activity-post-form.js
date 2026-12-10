@@ -8030,6 +8030,14 @@ window.bp = window.bp || {};
 							setTimeout(
 								function () {
 									$elem.find( '#bb-rl-whats-new' ).blur();
+
+									// Save the draft first, as the close button does, so text typed just before Esc is kept.
+									if ( $( '.bb-rl-activity-update-form.modal-popup' ).length && ! $( '#bb-rl-whats-new-form' ).hasClass( 'bb-rl-activity-edit' ) ) {
+										bp.Nouveau.Activity.postForm.clearDraftInterval();
+										bp.Nouveau.Activity.postForm.collectDraftActivity();
+										bp.Nouveau.Activity.postForm.postDraftActivity( false, false );
+									}
+
 									$elem.find( '#bb-rl-aw-whats-new-reset' ).trigger( 'click' );
 									// Post activity hide modal.
 									var $singleActivityFormWrap = $( '#bb-rl-single-activity-edit-form-wrap' );
