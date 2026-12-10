@@ -150,6 +150,8 @@ class BP_Core_Suspend {
 			$wpdb->insert( $table_name, $args ); // phpcs:ignore
 		}
 
+		$suspend_id = ! empty( $recode ) ? (int) $recode->id : (int) $wpdb->insert_id;
+
 		if ( ! empty( $members ) && empty( $action_suspend ) ) {
 			$members = (array) $members;
 			foreach ( $members as $member ) {
@@ -161,6 +163,9 @@ class BP_Core_Suspend {
 				);
 			}
 		}
+
+		// The item's cached suspend data was read before the write above.
+		bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $members, $suspend_id );
 
 		/**
 		 * Hook fire when item suspended
@@ -335,6 +340,9 @@ class BP_Core_Suspend {
 
 			// Remove suspend record if item is not hidden.
 			// self::maybe_delete( $where['item_id'], $where['item_type'] );
+
+			// The item's cached suspend data was read before the write above.
+			bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $member, $recode->id );
 
 			/**
 			 * Hook fire when item unsuspended
@@ -590,6 +598,8 @@ class BP_Core_Suspend {
 					'item_type' => $item_type,
 				)
 			);
+
+			bb_moderation_clear_item_cache( $item_type, $item_id, array(), $recode->id );
 
 			/**
 			 * Hook to fire after the suspend record delete.

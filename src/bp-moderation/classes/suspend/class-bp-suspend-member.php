@@ -726,6 +726,9 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			remove_filter( 'bb_get_friendship_ids_for_user_join_sql', 'bb_moderation_get_friendship_ids_for_user_join_sql', 10, 2 );
 			remove_filter( 'bb_get_friendship_ids_for_user_where_sql', 'bb_moderation_get_friendship_ids_for_user_where_sql', 10, 1 );
 
+			// Read the member's friendships from the database, not from a list cached with the moderation filters.
+			bb_moderation_clear_friendship_cache( $member_id );
+
 			// Update friend count for the suspend users only not for the blocked users.
 			$friend_ids = friends_get_friend_user_ids( $member_id );
 
@@ -733,6 +736,9 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			add_filter( 'bb_get_friendship_ids_for_user_where_sql', 'bb_moderation_get_friendship_ids_for_user_where_sql', 10, 1 );
 
 			if ( ! empty( $friend_ids ) ) {
+				// The friends' cached lists still hold the member's previous status, and their counts are read from them.
+				bb_moderation_clear_friendship_cache( $friend_ids );
+
 				if ( $this->background_disabled || count( $friend_ids ) < 50 ) {
 					$this->bb_update_member_friend_count( $member_id, $friend_ids, $action );
 				} else {

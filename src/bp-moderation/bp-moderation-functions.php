@@ -2371,3 +2371,203 @@ function bp_moderation_maybe_translate_report_term( $term ) {
 
 	return $term;
 }
+
+/**
+ * Delete the cached moderation records of one item.
+ *
+ * Removes the `bp_moderation` cache keys that hold the item's suspend and report
+ * records, and resets the incrementor of the moderation query caches. Call it after
+ * the item's records are written, so the next read comes from the database.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string    $item_type  Moderation item type, for example 'activity' or 'user'.
+ * @param int       $item_id    Item ID.
+ * @param int|array $user_ids   Optional. Members whose block of the item changed.
+ * @param int       $suspend_id Optional. ID of the item's record in the suspend table.
+ */
+function bb_moderation_clear_item_cache( $item_type, $item_id, $user_ids = array(), $suspend_id = 0 ) {
+	if ( empty( $item_type ) || empty( $item_id ) ) {
+		return;
+	}
+
+	$item_id      = (int) $item_id;
+	$member_types = array( BP_Moderation_Members::$moderation_type, BP_Moderation_Members::$moderation_type_report );
+	$item_types   = in_array( $item_type, $member_types, true ) ? $member_types : array( $item_type );
+	$user_ids     = wp_parse_id_list( $user_ids );
+
+	// Used in bb_moderation_suspend_record_exist().
+	$keys = array( 'bb_suspend_' . $item_id );
+
+	foreach ( $item_types as $type ) {
+		$key_suffix = $type . '_' . $item_id;
+
+		$keys[] = 'bb_get_recode_' . $key_suffix;                 // Used in BP_Core_Suspend::get_recode().
+		$keys[] = 'bb_check_hidden_content_' . $key_suffix;       // Used in BP_Core_Suspend::check_hidden_content().
+		$keys[] = 'bb_check_suspended_content_' . $key_suffix;    // Used in BP_Core_Suspend::check_suspended_content().
+		$keys[] = 'bb_is_content_reported_hidden_' . $key_suffix; // Used in BP_Suspend_Abstract::is_content_reported_hidden().
+		$keys[] = 'bb_check_moderation_' . $key_suffix . '_';     // Used in BP_Moderation::check_moderation_exist() for content.
+		$keys[] = 'bb_check_moderation_' . $key_suffix . '_1';    // Used in BP_Moderation::check_moderation_exist() for member reports.
+		$keys[] = 'bb_check_any_moderation_' . $key_suffix;       // Used in BP_Moderation::check_any_moderation_exist().
+		$keys[] = 'bb_get_specific_moderation_' . $key_suffix;    // Used in BP_Moderation::get_specific_moderation().
+
+		foreach ( $user_ids as $user_id ) {
+			$keys[] = 'bb_check_blocked_user_content_' . $user_id . '_' . $key_suffix; // Used in BP_Core_Suspend::check_blocked_user_content().
+		}
+	}
+
+	// Used in BP_Core_Suspend::check_user_suspend() for a single member.
+	if ( in_array( $item_type, $member_types, true ) ) {
+		$keys[] = 'bb_check_user_suspend_user_' . BP_Suspend_Member::$type . '_' . md5( maybe_serialize( wp_parse_id_list( array( $item_id ) ) ) );
+	}
+
+	if ( ! empty( $suspend_id ) ) {
+		$keys[] = (int) $suspend_id; // Used in BP_Moderation::populate() and BP_Moderation::get_moderation_data().
+		wp_cache_delete( (int) $suspend_id, 'bp_moderation_reporters' ); // Used in BP_Moderation::get_moderation_reporters().
+	}
+
+	bb_core_cache_delete_multiple( $keys, 'bp_moderation' );
+
+	// Used in BP_Core_Suspend::check_blocked_content() and BP_Moderation::get().
+	bp_core_reset_incrementor( 'bp_moderation' );
+}
+
+/**
+ * Invalidate the cached lists and counts that moderation filters.
+ *
+ * Moderation joins the suspend and report tables into the queries of other components,
+ * so a block, report, hide or suspension changes their results without changing their
+ * own tables. This resets the incrementors of those query caches, which costs one cache
+ * delete per group, and clears the per-member caches of the members involved.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|array $user_ids Optional. Members whose own lists and counts changed.
+ */
+function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
+
+	/**
+	 * Filters the cache groups whose incremented query caches moderation filters.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $cache_groups Cache groups.
+	 */
+	$cache_groups = (array) apply_filters(
+		'bb_moderation_visibility_cache_groups',
+		array(
+			'bp_moderation',
+			'bp_activity',
+			'bp_activity_with_last_activity',
+			'bp_groups',
+			'bp_invitations',
+			'bp_media',
+			'bp_media_album',
+			'bp_messages',
+			'bb_subscriptions',
+		)
+	);
+
+	foreach ( array_unique( $cache_groups ) as $cache_group ) {
+		bp_core_reset_incrementor( $cache_group );
+	}
+
+	// Forum lists (WP_Query) and blog comment lists (WP_Comment_Query) are filtered by moderation too.
+	if ( bp_is_active( 'forums' ) ) {
+
+		// Forums live on the root blog, and the posts cache group is per blog.
+		$switched = ! bp_is_root_blog();
+		if ( $switched ) {
+			switch_to_blog( bp_get_root_blog_id() );
+		}
+
+		if ( function_exists( 'wp_cache_set_posts_last_changed' ) ) {
+			wp_cache_set_posts_last_changed();
+		} else {
+			wp_cache_set( 'last_changed', microtime(), 'posts' );
+		}
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+	}
+
+	if ( function_exists( 'wp_cache_set_comments_last_changed' ) ) {
+		wp_cache_set_comments_last_changed();
+	} else {
+		wp_cache_set( 'last_changed', microtime(), 'comment' );
+	}
+
+	$user_ids = array_filter( wp_parse_id_list( $user_ids ) );
+	if ( empty( $user_ids ) ) {
+		return;
+	}
+
+	bb_moderation_clear_friendship_cache( $user_ids );
+
+	foreach ( $user_ids as $user_id ) {
+		if ( function_exists( 'bp_notifications_clear_all_for_user_cache' ) ) {
+			bp_notifications_clear_all_for_user_cache( $user_id );
+		}
+
+		wp_cache_delete( $user_id, 'bp_messages_unread_count' );
+	}
+}
+
+/**
+ * Delete the cached friendship lists of members.
+ *
+ * Friendship lists leave out blocked and suspended members, so they change when a
+ * member is blocked or suspended.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|array $user_ids Member IDs.
+ */
+function bb_moderation_clear_friendship_cache( $user_ids ) {
+	$keys = array();
+	foreach ( wp_parse_id_list( $user_ids ) as $user_id ) {
+		$keys[] = $user_id;                                   // Used in BP_Friends_Friendship::get_friendships().
+		$keys[] = 'get_friendship_ids_for_user_' . $user_id; // Used in BP_Friends_Friendship::get_friendship_ids_for_user().
+	}
+
+	// A suspended member can have thousands of connections, so the keys are deleted in batches.
+	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp_friends_friendships_for_user' );
+	}
+}
+
+/**
+ * Clear the cached lists and counts that hiding or unhiding a batch of related content changes.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $related_contents Content IDs keyed by moderation item type.
+ */
+function bb_moderation_clear_related_content_cache( $related_contents ) {
+	if ( empty( $related_contents ) ) {
+		return;
+	}
+
+	bb_moderation_clear_visibility_cache();
+
+	if ( ! bp_is_active( 'activity' ) || empty( $related_contents[ BP_Suspend_Activity_Comment::$type ] ) ) {
+		return;
+	}
+
+	// Comment trees and comment counts are cached per activity, not with incremented keys.
+	$keys = array();
+	foreach ( wp_parse_id_list( $related_contents[ BP_Suspend_Activity_Comment::$type ] ) as $comment_id ) {
+		$comment = new BP_Activity_Activity( $comment_id );
+		if ( empty( $comment->id ) ) {
+			continue;
+		}
+
+		$keys[] = $comment->item_id;                                       // Used in BP_Activity_Activity::get_activity_comments().
+		$keys[] = 'bp_get_child_comments_' . $comment->secondary_item_id; // Used in BP_Activity_Activity::get_child_comments().
+
+		bb_activity_comment_reset_count( $comment );
+	}
+
+	bb_core_cache_delete_multiple( array_unique( $keys ), 'bp_activity_comments' );
+}
