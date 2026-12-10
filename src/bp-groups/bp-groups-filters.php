@@ -1226,7 +1226,8 @@ function bb_group_remove_suspended_user( $user_id, $hide_sitewide = 1 ) {
 	}
 
 	// A member block hides the user for the blocker only (hide_sitewide = 0). Only a suspension removes the organizer.
-	if ( empty( $hide_sitewide ) ) {
+	// A null value is not a block; the suspension check below decides.
+	if ( isset( $hide_sitewide ) && empty( $hide_sitewide ) ) {
 		return;
 	}
 
@@ -1301,8 +1302,8 @@ function bb_group_remove_suspended_user( $user_id, $hide_sitewide = 1 ) {
  * @since BuddyBoss 2.6.10
  * @since BuddyBoss [BBVERSION] Added the `$hide_sitewide` parameter. The user is not re-assigned while they stay hidden sitewide.
  *
- * @param int $user_id       User id.
- * @param int $hide_sitewide Whether the user stays hidden sitewide after this un-hide.
+ * @param int      $user_id       User id.
+ * @param int|null $hide_sitewide Whether the user stays hidden sitewide after this un-hide.
  *
  * @return void
  */
@@ -1314,9 +1315,14 @@ function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
 	}
 
 	// A member unblocking a suspended user un-hides with hide_sitewide = 1: the suspension stays, so does the removal.
-	if ( ! empty( $hide_sitewide ) ) {
+	if (
+		! empty( $hide_sitewide ) ||
+		( function_exists( 'bp_moderation_is_user_suspended' ) && bp_moderation_is_user_suspended( $user_id ) )
+	) {
 		return;
 	}
+
+	$user_id = (int) $user_id;
 
 	// Remove user when un-suspended.
 	$group_metas = $wpdb->get_results(
@@ -1333,8 +1339,8 @@ function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
 			$group_meta = maybe_unserialize( $group['meta_value'] );
 
 			if ( ! empty( $group_meta ) && ! empty( $group_meta['admin'] ) ) {
-				// Search for the value in the array.
-				$result_index = array_search( $user_id, $group_meta['admin'] );
+				// Search for the exact user ID; the LIKE query above also matches IDs that contain it (5 in 15).
+				$result_index = array_search( $user_id, array_map( 'intval', (array) $group_meta['admin'] ), true );
 
 				// Check if the value was found.
 				if ( false !== $result_index ) {
@@ -1359,8 +1365,18 @@ function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
 					$member = new BP_Groups_Member( $user_id, $group['group_id'] );
 					$member->promote( 'admin' );
 
-					// Update the group meta.
-					groups_update_groupmeta( $group['group_id'], 'bb_suspended_users', $group_meta );
+					// Update the group meta, or delete it once no suspended organiser is left.
+					if ( empty( $group_meta['admin'] ) ) {
+						unset( $group_meta['admin'] );
+					} else {
+						$group_meta['admin'] = array_values( $group_meta['admin'] );
+					}
+
+					if ( empty( $group_meta ) ) {
+						groups_delete_groupmeta( $group['group_id'], 'bb_suspended_users' );
+					} else {
+						groups_update_groupmeta( $group['group_id'], 'bb_suspended_users', $group_meta );
+					}
 				}
 			}
 		}

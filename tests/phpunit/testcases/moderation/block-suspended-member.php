@@ -441,6 +441,91 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 	}
 
 	/**
+	 * @group groups
+	 */
+	public function test_suspended_organizers_meta_is_deleted_when_the_last_one_is_restored() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$organizer = self::factory()->user->create();
+		$group     = self::factory()->group->create( array( 'creator_id' => $organizer ) );
+
+		BP_Suspend_Member::suspend_user( $organizer );
+		$this->assertNotEmpty( groups_get_groupmeta( $group, 'bb_suspended_users' ) );
+
+		BP_Suspend_Member::unsuspend_user( $organizer );
+
+		$this->assertTrue( (bool) groups_is_user_admin( $organizer, $group ) );
+		$this->assertSame( '', groups_get_groupmeta( $group, 'bb_suspended_users' ), 'An empty suspended organizers list was left behind.' );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_unsuspend_does_not_touch_a_group_that_only_lists_a_similar_user_id() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$target  = self::factory()->user->create();
+		$creator = self::factory()->user->create();
+		$group   = self::factory()->group->create( array( 'creator_id' => $creator ) );
+
+		// An ID that contains the target's ID, so the LIKE lookup returns this group.
+		$similar = array( 'admin' => array( (int) ( '1' . $target ) ) );
+		groups_update_groupmeta( $group, 'bb_suspended_users', $similar );
+
+		BP_Suspend_Member::suspend_user( $target );
+		BP_Suspend_Member::unsuspend_user( $target );
+
+		$this->assertFalse( (bool) groups_is_user_member( $target, $group ), 'The member was added to a group they were never removed from.' );
+		$this->assertSame( $similar, groups_get_groupmeta( $group, 'bb_suspended_users' ) );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_user_hide_without_hide_sitewide_still_removes_a_suspended_organizer() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$organizer = self::factory()->user->create();
+		$group     = self::factory()->group->create( array( 'creator_id' => $organizer ) );
+
+		// Suspend the row without firing the hide hook, then fire it the way a third party might: no hide_sitewide.
+		BP_Core_Suspend::add_suspend(
+			array(
+				'item_id'        => $organizer,
+				'item_type'      => BP_Suspend_Member::$type,
+				'user_suspended' => 1,
+				'hide_sitewide'  => 1,
+			)
+		);
+		bb_group_remove_suspended_user( $organizer, null );
+
+		$this->assertFalse( (bool) groups_is_user_admin( $organizer, $group ), 'A null hide_sitewide was treated as a member block.' );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_user_unhide_without_hide_sitewide_does_not_restore_a_suspended_organizer() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$organizer = self::factory()->user->create();
+		$group     = self::factory()->group->create( array( 'creator_id' => $organizer ) );
+
+		BP_Suspend_Member::suspend_user( $organizer );
+		bb_group_add_unsuspended_user( $organizer, null );
+
+		$this->assertFalse( (bool) groups_is_user_admin( $organizer, $group ), 'A suspended organizer got the role back.' );
+	}
+
+	/**
 	 * Record the hide_sitewide value each bp_suspend_hide_user call receives for $user_id.
 	 *
 	 * @param int $user_id User ID.
