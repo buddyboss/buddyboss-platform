@@ -438,7 +438,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$group_link = bp_get_group_permalink( $group );
 			$amount     = 'single';
 
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bp_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -484,7 +484,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$group             = groups_get_group( $group_id );
 			$group_link        = bp_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$promote_text      = bp_notifications_get_meta( $notification_id, 'promoted_to', true );
 			$title             = bp_get_group_name( $group );
 
@@ -551,10 +551,10 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$title      = bp_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
-				$notification_link = bp_core_get_user_domain( $notification->user_id ) . bp_get_groups_slug() . '/invites/?n=1';
+				$notification_link = bb_notification_add_read_token( bp_core_get_user_domain( $notification->user_id ) . bp_get_groups_slug() . '/invites/?n=1', 'groups_n', $notification->user_id );
 				$text              = __( 'You\'ve been invited to join this group.', 'buddyboss' );
 			} else {
-				$notification_link = bp_loggedin_user_domain() . bp_get_groups_slug() . '/invites/?n=1';
+				$notification_link = bb_notification_add_read_token( bp_loggedin_user_domain() . bp_get_groups_slug() . '/invites/?n=1', 'groups_n', $notification->user_id );
 
 				if ( (int) $total_items > 1 ) {
 					$text = sprintf(
@@ -596,7 +596,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$group_link        = bp_get_group_permalink( $group );
 			$amount            = 'single';
 			$title             = bp_get_group_name( $group );
-			$notification_link = $group_link . 'admin/membership-requests/?n=1';
+			$notification_link = bb_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n', $notification->user_id );
 
 			if ( 'web_push' === $screen ) {
 				$user_fullname = bp_core_get_user_displayname( $notification->secondary_item_id );
@@ -648,7 +648,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$group             = groups_get_group( $group_id );
 			$group_link        = bp_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bp_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -663,7 +663,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 					);
 
 					$amount            = 'multiple';
-					$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+					$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n', $notification->user_id );
 				} else {
 					$text = sprintf(
 					/* translators: group name. */
@@ -696,7 +696,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 			$group             = groups_get_group( $group_id );
 			$group_link        = bp_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bb_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bp_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -711,7 +711,7 @@ class BP_Groups_Notification extends BP_Core_Notification_Abstract {
 					);
 
 					$amount            = 'multiple';
-					$notification_link = trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1';
+					$notification_link = bb_notification_add_read_token( trailingslashit( bp_loggedin_user_domain() . bp_get_groups_slug() ) . '?n=1', 'groups_n', $notification->user_id );
 				} else {
 					$text = sprintf(
 					/* translators: group name. */
