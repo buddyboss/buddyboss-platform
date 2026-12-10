@@ -2065,6 +2065,7 @@ function bb_update_to_1_8_6() {
  * Upload default cover image to temp directory.
  *
  * @since BuddyBoss 1.8.6
+ * @since BuddyBoss [BBVERSION] The temp folder gets the WordPress directory permissions instead of 0777.
  *
  * @param string $cover_type The option name of cover. 'buddyboss_profile_cover_default' or 'buddyboss_group_cover_default'.
  * @return array Array containing the path, URL, and file name.
@@ -2100,7 +2101,21 @@ function bb_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 
 			// Create temp folder.
 			wp_mkdir_p( $upload_dir );
-			chmod( $upload_dir, 0777 );
+
+			/*
+			 * wp_mkdir_p() copies the permissions of the parent folder, which can be
+			 * world-writable. Use the directory permissions WordPress uses instead.
+			 */
+			if ( is_dir( $upload_dir ) ) {
+				if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+				}
+
+				$dir_perms          = defined( 'FS_CHMOD_DIR' ) ? FS_CHMOD_DIR : ( fileperms( ABSPATH ) & 0777 | 0755 );
+				$file_system_direct = new WP_Filesystem_Direct( false );
+				$file_system_direct->chmod( $upload_dir, $dir_perms );
+			}
 		}
 
 		if ( is_dir( $upload_dir ) ) {
