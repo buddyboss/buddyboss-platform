@@ -1653,16 +1653,29 @@ add_filter( 'authenticate', 'bp_core_boot_spammer', 30 );
  * Delete last_activity data for the user when the user is deleted.
  *
  * @since BuddyPress 1.0.0
+ * @since BuddyBoss [BBVERSION] Replaced the global `wp_cache_flush()` with
+ *              targeted cache deletions scoped to the affected user, so the
+ *              rest of the object cache stays warm when a user is deleted
+ *              or marked as a spammer.
  *
  * @param int $user_id The user ID for the user to delete usermeta for.
  */
 function bp_core_remove_data( $user_id ) {
 
-	// Remove last_activity data.
+	// Remove last_activity data. Clears its own 'bp_last_activity' cache entry.
 	BP_Core_User::delete_last_activity( $user_id );
 
-	// Flush the cache to remove the user from all cached objects.
-	wp_cache_flush();
+	// Clear the legacy BuddyPress `bp_user_{$user_id}` cache entry. Platform no longer
+	// sets it, but third-party code may. Caches that other members hold about this
+	// user are cleared by each component's own remove-data listeners (for example
+	// `friends_remove_data`, `bp_remove_follow_data` and `bb_messages_after_delete_user_message`).
+	bp_core_clear_user_object_cache( $user_id );
+	// Clear the user's profile type caches and their cached `bb_user` row. Also hooked to
+	// `delete_user`/`wpmu_delete_user` directly; called here so the
+	// `bp_make_spam_user` flow is covered as well.
+	bp_members_clear_member_type_cache( $user_id );
+	// Clear member count caches and transients.
+	bp_core_clear_member_count_caches();
 }
 add_action( 'wpmu_delete_user', 'bp_core_remove_data' );
 add_action( 'delete_user', 'bp_core_remove_data' );
@@ -4018,15 +4031,19 @@ function bp_get_user_gender_pronoun_type( $user_id = '' ) {
  * Sets authorization cookies containing the originating user information.
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Added the `$expiration` parameter, so the switched session can be given
+ *                              the same expiration as these cookies.
  *
  * @param int    $old_user_id The ID of the originating user, usually the current logged in user.
  * @param bool   $pop Optional. Pop the latest user off the auth cookie, instead of appending the new one. Default false.
  * @param string $token Optional. The old user's session token to store for later reuse. Default empty string.
+ * @param int    $expiration Optional. Expiration of the cookies as a Unix timestamp. Default 0, which uses
+ *                           48 hours from now.
  */
-function bp_member_switching_set_olduser_cookie( $old_user_id, $pop = false, $token = '' ) {
+function bp_member_switching_set_olduser_cookie( $old_user_id, $pop = false, $token = '', $expiration = 0 ) {
 	$secure_auth_cookie    = BP_Core_Members_Switching::secure_auth_cookie();
 	$secure_olduser_cookie = BP_Core_Members_Switching::secure_olduser_cookie();
-	$expiration            = time() + 172800; // 48 hours
+	$expiration            = $expiration > 0 ? (int) $expiration : time() + 172800; // 48 hours
 	$auth_cookie           = bp_member_switching_get_auth_cookie();
 	$olduser_cookie        = wp_generate_auth_cookie( $old_user_id, $expiration, 'logged_in', $token );
 
@@ -4140,6 +4157,29 @@ function bp_member_switching_get_auth_cookie() {
  * Switches the current logged in user to the specified user.
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Stores the original user ID and a keyed hash of their session token
+ *                              (`bb_switched_from_id`, `bb_switched_from_session_hash`) instead of the
+ *                              plain token, under keys of its own so sessions created by the User
+ *                              Switching plugin (`switched_from_id`, `switched_from_session`) are
+ *                              never read as BuddyBoss switches. The switched session expires no
+ *                              later than the switching cookies, also with "remember me". A chained
+ *                              switch, from a session that was itself created by switching from the
+ *                              user in the switching cookies, keeps pointing at that original user
+ *                              and ends the intermediate switched session. When the current session
+ *                              can't be checked (there is no session record, or it carries no switch
+ *                              data because a custom `session_token_manager` does not store extra
+ *                              session data), valid switching cookies for another user are kept as
+ *                              before, but the current session is not ended. A session that was
+ *                              switched from a different user, or a normal session stored by the
+ *                              default session manager, is never ended here; the switch starts a new
+ *                              list from the current user. The session filter is added only when
+ *                              switching to a user and is removed right after the new session is
+ *                              created.
+ * @since BuddyBoss [BBVERSION] Stores no hash when the original user has no session token, so switch
+ *                              back is not refused for a hash of an empty token. A chained switch
+ *                              from a session created before the update (one that holds the plain
+ *                              token or was rewritten from it) can't be checked: the switching
+ *                              cookies keep pointing at the original user and that session is kept.
  *
  * @param  int  $user_id The ID of the user to switch to.
  * @param  bool $remember Optional. Whether to 'remember' the user in the form of a persistent browser cookie. Default false.
@@ -4154,44 +4194,124 @@ function bp_member_switch_to( $user_id, $remember = false, $set_old_user = true 
 		return false;
 	}
 
-	$old_user_id  = ( is_user_logged_in() ) ? get_current_user_id() : false;
-	$old_token    = function_exists( 'wp_get_session_token' ) ? wp_get_session_token() : '';
-	$auth_cookie  = bp_member_switching_get_auth_cookie();
-	$cookie_parts = wp_parse_auth_cookie( end( $auth_cookie ) );
+	$old_user_id        = ( is_user_logged_in() ) ? get_current_user_id() : false;
+	$old_token          = function_exists( 'wp_get_session_token' ) ? wp_get_session_token() : '';
+	$auth_cookie        = bp_member_switching_get_auth_cookie();
+	$cookie_parts       = wp_parse_auth_cookie( end( $auth_cookie ) );
+	$session_filter     = null;
+	$expiration_filter  = null;
+	$intermediate_token = '';
 
 	if ( $set_old_user && $old_user_id ) {
 		// Switching to another user.
-		$new_token = '';
-		// We'll not override the old user.
-		if ( empty( $auth_cookie ) ) {
-			bp_member_switching_set_olduser_cookie( $old_user_id, false, $old_token );
+		$new_token     = '';
+		$original_user = ! empty( $auth_cookie ) ? BP_Core_Members_Switching::get_old_user() : false;
+		$old_session   = $original_user ? bb_member_switching_get_current_session() : null;
+		$from_original = false;
+		$unverifiable  = false;
+
+		if (
+			$original_user &&
+			(int) $original_user->ID !== (int) $old_user_id &&
+			! empty( $cookie_parts['token'] ) &&
+			BP_Core_Members_Switching::authenticate_old_user( $original_user )
+		) {
+			if ( isset( $old_session['bb_switched_from_id'] ) && (int) $old_session['bb_switched_from_id'] === (int) $original_user->ID ) {
+				$from_original = true;
+			} elseif ( null === $old_session ) {
+				$unverifiable = true;
+			} elseif ( bb_member_switching_is_legacy_session( $old_session ) ) {
+				// Created before the update: a chained switch stored the intermediate user there, not
+				// the user in the switching cookies, so it can't be told apart from another switch.
+				$unverifiable = true;
+			} elseif ( ! isset( $old_session['bb_switched_from_id'] ) && ! isset( $old_session['bb_switched_from_session_hash'] ) ) {
+				// The default session manager stores the switch data, so a session it holds without
+				// that data is a normal session. A custom manager may drop it, so it can't be told apart.
+				$unverifiable = ! bb_member_switching_session_manager_stores_data( $old_user_id );
+			}
 		}
+
+		if ( $from_original || $unverifiable ) {
+			// Chained switch: the switching cookies keep pointing at the original user. The
+			// intermediate session is ended only when it was created by switching from the original
+			// user, so it does not outlive the switch. A session that can't be checked is kept.
+			$switched_from_id    = (int) $original_user->ID;
+			$switched_from_token = $cookie_parts['token'];
+			$intermediate_token  = $from_original ? $old_token : '';
+			$switch_expiration   = ! empty( $cookie_parts['expiration'] ) ? (int) $cookie_parts['expiration'] : time() + 172800;
+		} else {
+			if ( ! empty( $auth_cookie ) ) {
+				// Switching cookies left over from a switch that has ended, or a current session
+				// that was not created by switching from the cookies' user: start a new list.
+				unset( $_COOKIE[ BP_MEMBER_SWITCHING_COOKIE ], $_COOKIE[ BP_MEMBER_SWITCHING_SECURE_COOKIE ] );
+			}
+
+			// The switching cookies last 48 hours.
+			$switch_expiration = time() + 172800;
+
+			bp_member_switching_set_olduser_cookie( $old_user_id, false, $old_token, $switch_expiration );
+
+			$switched_from_id    = (int) $old_user_id;
+			$switched_from_token = $old_token;
+		}
+
+		$switched_from_hash = bb_member_switching_hash_token( $switched_from_token );
+
+		/**
+		 * Attaches the original user ID and a keyed hash of their session token to the new session.
+		 * No hash is stored when the original user has no session token.
+		 *
+		 * @param array $session Array of extra data.
+		 *
+		 * @return array Array of extra data.
+		 */
+		$session_filter = static function ( $session ) use ( $switched_from_id, $switched_from_hash ) {
+			$session = (array) $session;
+
+			$session['bb_switched_from_id'] = $switched_from_id;
+
+			if ( '' !== $switched_from_hash ) {
+				$session['bb_switched_from_session_hash'] = $switched_from_hash;
+			}
+
+			return $session;
+		};
+
+		/**
+		 * Keeps the switched session from outliving the switching cookies, so a browser is never left
+		 * logged in as the member without a way to switch back. A "remember me" session would
+		 * otherwise last 14 days while the cookies last 48 hours.
+		 *
+		 * @param int $length Session length in seconds.
+		 *
+		 * @return int Session length in seconds, at most until the switching cookies expire.
+		 */
+		$expiration_filter = static function ( $length ) use ( $switch_expiration ) {
+			return min( (int) $length, max( 0, $switch_expiration - time() ) );
+		};
+
+		add_filter( 'attach_session_information', $session_filter, 99 );
+		add_filter( 'auth_cookie_expiration', $expiration_filter, PHP_INT_MAX );
 	} else {
 		// Switching back, either after being switched off or after being switched to another user.
 		$new_token = isset( $cookie_parts['token'] ) ? $cookie_parts['token'] : '';
 		bp_member_switching_clear_olduser_cookie( false );
 	}
 
-	/**
-	 * Attaches the original user ID and session token to the new session when a user switches to another user.
-	 *
-	 * @param array $session Array of extra data.
-	 * @param int $user_id User ID.
-	 *
-	 * @return array Array of extra data.
-	 */
-	$session_filter = function ( array $session, $user_id ) use ( $old_user_id, $old_token ) {
-		$session['switched_from_id']      = $old_user_id;
-		$session['switched_from_session'] = $old_token;
-
-		return $session;
-	};
-
-	add_filter( 'attach_session_information', $session_filter, 99, 2 );
-
 	wp_clear_auth_cookie();
 	wp_set_auth_cookie( $user_id, $remember, '', $new_token );
+
+	if ( $session_filter ) {
+		remove_filter( 'attach_session_information', $session_filter, 99 );
+		remove_filter( 'auth_cookie_expiration', $expiration_filter, PHP_INT_MAX );
+	}
+
 	wp_set_current_user( $user_id );
+
+	if ( $intermediate_token && $old_user_id ) {
+		// Chained switch: end the intermediate user's switched session.
+		WP_Session_Tokens::get_instance( $old_user_id )->destroy( $intermediate_token );
+	}
 
 	if ( $old_token && $old_user_id && ! $set_old_user ) {
 		// When switching back, destroy the session for the old user.
@@ -4200,6 +4320,410 @@ function bp_member_switch_to( $user_id, $remember = false, $set_old_user = true 
 	}
 
 	return $user;
+}
+
+/**
+ * Hashes a session token before it is stored in another user's session data.
+ *
+ * The hash is keyed with the `auth` salt, so it differs from the `sha256` verifier WordPress
+ * uses as the session key. It can't be used as a cookie value or to look up the original
+ * user's session.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $token Session token.
+ *
+ * @return string Keyed hash, or an empty string for an empty token.
+ */
+function bb_member_switching_hash_token( $token ) {
+	$token = is_string( $token ) ? $token : '';
+
+	if ( '' === $token ) {
+		return '';
+	}
+
+	return hash_hmac( 'sha256', $token, wp_salt( 'auth' ) );
+}
+
+/**
+ * Returns the data stored with the current user's session.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array|null Session data, or null when there is no current session or the session
+ *                    token manager does not return an array.
+ */
+function bb_member_switching_get_current_session() {
+	$user_id = get_current_user_id();
+	$token   = wp_get_session_token();
+
+	if ( ! $user_id || '' === $token ) {
+		return null;
+	}
+
+	$session = WP_Session_Tokens::get_instance( $user_id )->get( $token );
+
+	return is_array( $session ) ? $session : null;
+}
+
+/**
+ * Whether the session token manager for a user stores the extra session data member switching adds.
+ *
+ * The default manager (`WP_User_Meta_Session_Tokens`) stores everything `attach_session_information`
+ * returns. A custom `session_token_manager` may drop it, so a session without switch data can't be
+ * told apart from a switched one there.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id User ID.
+ *
+ * @return bool
+ */
+function bb_member_switching_session_manager_stores_data( $user_id ) {
+	return 'WP_User_Meta_Session_Tokens' === get_class( WP_Session_Tokens::get_instance( $user_id ) );
+}
+
+/**
+ * Whether the standalone User Switching plugin is active.
+ *
+ * That plugin stores `switched_from_id` and the plain `switched_from_session` token in the sessions it
+ * creates, the same keys member switching stored before the update. While it is active those values
+ * may be its own, so they are left as they are.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_member_switching_user_switching_plugin_active() {
+	/**
+	 * Filters whether the standalone User Switching plugin is active.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $active Whether the User Switching plugin is active.
+	 */
+	return (bool) apply_filters( 'bb_member_switching_user_switching_plugin_active', class_exists( 'user_switching' ) );
+}
+
+/**
+ * Returns the member switching data stored with a session.
+ *
+ * Reads the keys member switching stores now (`bb_switched_from_id`, `bb_switched_from_session_hash`,
+ * `bb_switched_from_legacy`) and, when they are absent, the keys it stored before the update
+ * (`switched_from_id` and the plain `switched_from_session` token). The User Switching plugin uses
+ * those older keys too; such a session is read as one created before the update, which can't be
+ * checked, so it never gains anything here.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $session Session data.
+ *
+ * @return array|null Array with `id`, `hash`, `plain` and `legacy`, or null when the session holds no
+ *                    switch data.
+ */
+function bb_member_switching_get_session_switch_data( $session ) {
+	if ( ! is_array( $session ) ) {
+		return null;
+	}
+
+	if ( isset( $session['bb_switched_from_id'] ) || isset( $session['bb_switched_from_session_hash'] ) ) {
+		return array(
+			'id'     => isset( $session['bb_switched_from_id'] ) ? $session['bb_switched_from_id'] : null,
+			'hash'   => isset( $session['bb_switched_from_session_hash'] ) ? $session['bb_switched_from_session_hash'] : '',
+			'plain'  => '',
+			'legacy' => ! empty( $session['bb_switched_from_legacy'] ),
+		);
+	}
+
+	if ( isset( $session['switched_from_id'] ) || isset( $session['switched_from_session'] ) ) {
+		return array(
+			'id'     => isset( $session['switched_from_id'] ) ? $session['switched_from_id'] : null,
+			'hash'   => '',
+			'plain'  => isset( $session['switched_from_session'] ) ? $session['switched_from_session'] : '',
+			'legacy' => true,
+		);
+	}
+
+	return null;
+}
+
+/**
+ * Whether a session was created by member switching before the original session token was hashed.
+ *
+ * Such a session holds the plain token in `switched_from_session`, or was rewritten from it and is
+ * marked with `bb_switched_from_legacy`. On a chained switch the code before the update stored the
+ * intermediate user in `switched_from_id`, not the user in the switching cookies.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $session Session data.
+ *
+ * @return bool
+ */
+function bb_member_switching_is_legacy_session( $session ) {
+	$data = bb_member_switching_get_session_switch_data( $session );
+
+	return null !== $data && $data['legacy'];
+}
+
+/**
+ * Replaces the plain session tokens stored by member switching before the update with the keyed hash.
+ *
+ * Before the update, switching to a member stored `switched_from_id` and the original user's plain
+ * session token as `switched_from_session` in the member's session data. Each such session is moved to
+ * the keys member switching stores now: `bb_switched_from_id`, `bb_switched_from_session_hash` (only for
+ * a non-empty token) and `bb_switched_from_legacy`. The old keys are removed. Sessions without the key
+ * are returned unchanged.
+ *
+ * The standalone User Switching plugin stores the same two keys in the sessions it creates, and the
+ * values can't be told apart, so nothing is changed while that plugin is active.
+ *
+ * Used by the upgrade batch and on every write of the `session_tokens` user meta, so values written
+ * after the batch has passed (a stale read written back, or a server still on the old code) are
+ * replaced on the next write too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $sessions Sessions, as stored in the `session_tokens` user meta.
+ *
+ * @return mixed The sessions without plain tokens, or the value unchanged when it is not an array.
+ */
+function bb_member_switching_hash_legacy_sessions( $sessions ) {
+	if ( ! is_array( $sessions ) || bb_member_switching_user_switching_plugin_active() ) {
+		return $sessions;
+	}
+
+	foreach ( $sessions as $verifier => $session ) {
+		if ( ! is_array( $session ) || ! array_key_exists( 'switched_from_session', $session ) ) {
+			continue;
+		}
+
+		$plain = $session['switched_from_session'];
+
+		if ( ! isset( $session['bb_switched_from_id'] ) && isset( $session['switched_from_id'] ) ) {
+			$session['bb_switched_from_id'] = $session['switched_from_id'];
+		}
+
+		if ( ! isset( $session['bb_switched_from_session_hash'] ) && is_string( $plain ) && '' !== $plain ) {
+			$session['bb_switched_from_session_hash'] = bb_member_switching_hash_token( $plain );
+		}
+
+		unset( $session['switched_from_session'], $session['switched_from_id'] );
+
+		$session['bb_switched_from_legacy'] = true;
+		$sessions[ $verifier ]              = $session;
+	}
+
+	return $sessions;
+}
+
+/**
+ * Checks that the current switched session was created from the original user's session.
+ *
+ * Used only when switching back. Whether the original session still exists and has not
+ * expired is checked before this, by `wp_validate_auth_cookie()` on the switching cookies.
+ * The session must name the original user in `bb_switched_from_id`, and its stored hash must
+ * match the original session token. A session written before this check existed holds
+ * `switched_from_id` and the plain token in `switched_from_session`; it is accepted once, because
+ * switching back destroys it. A session with no stored token (the original user had no session
+ * token when switching) can't be checked and is accepted. When nobody is logged in, or the current
+ * user has no session token (for example the switched session was destroyed elsewhere, so the
+ * browser is logged out but still holds the switching cookies), no session is being left:
+ * switch back is decided by the switching cookies alone, as it was before this check existed.
+ * A logged-in session that carries no switch data at all is accepted only with a custom
+ * `session_token_manager` that does not store extra data; the default session manager always
+ * stores it, so there it is refused.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $original_user_id ID of the user to switch back to.
+ * @param string $original_token   Session token of that user, from the switching auth cookie.
+ *
+ * @return bool True when the session matches or can't be checked, false when it doesn't match.
+ */
+function bb_member_switching_verify_switched_session( $original_user_id, $original_token ) {
+	if ( ! get_current_user_id() || '' === wp_get_session_token() ) {
+		// No session to check: the switching cookies, already validated, decide.
+		return true;
+	}
+
+	$session = bb_member_switching_get_current_session();
+	$data    = bb_member_switching_get_session_switch_data( $session );
+
+	if ( null === $data ) {
+		// No switch data: fail closed unless a custom session manager may have dropped it.
+		return ! bb_member_switching_session_manager_stores_data( get_current_user_id() );
+	}
+
+	if ( null === $data['id'] || (int) $data['id'] !== (int) $original_user_id ) {
+		return false;
+	}
+
+	$stored_hash  = $data['hash'];
+	$stored_plain = $data['plain'];
+
+	if ( ! is_string( $stored_hash ) || ! is_string( $stored_plain ) ) {
+		return false;
+	}
+
+	if ( '' === $stored_hash && '' === $stored_plain ) {
+		// The original user had no session token when switching, so there is nothing to compare.
+		return true;
+	}
+
+	$original_token = is_string( $original_token ) ? $original_token : '';
+
+	if ( '' === $original_token ) {
+		return false;
+	}
+
+	if ( '' !== $stored_hash ) {
+		return hash_equals( $stored_hash, bb_member_switching_hash_token( $original_token ) );
+	}
+
+	return hash_equals( $stored_plain, $original_token );
+}
+
+/**
+ * Whether the current session is a switched session whose original user can no longer switch back.
+ *
+ * True when the old-user switching cookie names another user, that cookie no longer
+ * validates (the original session was destroyed or has expired, or the user was deleted),
+ * and the current session was created by member switching.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_member_switching_is_orphaned_switch() {
+	if ( ! is_user_logged_in() ) {
+		return false;
+	}
+
+	$cookie = bp_member_switching_get_olduser_cookie();
+
+	if ( empty( $cookie ) || ! is_string( $cookie ) || BP_Core_Members_Switching::get_old_user() ) {
+		return false;
+	}
+
+	$parts = wp_parse_auth_cookie( $cookie, 'logged_in' );
+
+	if ( empty( $parts['username'] ) || wp_get_current_user()->user_login === $parts['username'] ) {
+		return false;
+	}
+
+	$session = bb_member_switching_get_current_session();
+
+	return null !== bb_member_switching_get_session_switch_data( $session );
+}
+
+/**
+ * Ends the current switched session and clears the switching cookies.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_member_switching_end_switch() {
+	bp_member_switching_clear_olduser_cookie( true );
+	wp_logout();
+}
+
+/**
+ * Returns the login URL used after a switched session has been ended.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string
+ */
+function bb_member_switching_ended_login_url() {
+	return add_query_arg( 'bb_switch_ended', '1', wp_login_url() );
+}
+
+/**
+ * Logs out a switched session whose original user can no longer switch back, and asks to log in.
+ *
+ * Runs only on page requests: AJAX, REST, cron and XML-RPC requests are left alone.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_member_switching_maybe_end_orphaned_switch() {
+	if (
+		wp_doing_ajax() ||
+		wp_doing_cron() ||
+		( defined( 'REST_REQUEST' ) && REST_REQUEST ) ||
+		( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) ||
+		( defined( 'WP_CLI' ) && WP_CLI )
+	) {
+		return;
+	}
+
+	if ( ! bb_member_switching_is_orphaned_switch() ) {
+		return;
+	}
+
+	bb_member_switching_end_switch();
+
+	wp_safe_redirect( bb_member_switching_ended_login_url() );
+	exit;
+}
+
+/**
+ * Ends the sessions left behind by member switching when a user logs in or out.
+ *
+ * When the switching cookies are present, this destroys the original user's session held only
+ * by those cookies and, on login, the switched session of the request's previous logged-in
+ * cookie. `bp_member_switching_clear_olduser_cookie()` stays hooked to clear the cookies.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_member_switching_end_sessions_on_auth_change() {
+	$auth_cookie = bp_member_switching_get_auth_cookie();
+
+	if ( empty( $auth_cookie ) ) {
+		return;
+	}
+
+	// The original user's session, held only by the switching auth cookie.
+	$scheme           = BP_Core_Members_Switching::secure_auth_cookie() ? 'secure_auth' : 'auth';
+	$original_cookie  = end( $auth_cookie );
+	$original_user_id = is_string( $original_cookie ) ? wp_validate_auth_cookie( $original_cookie, $scheme ) : false;
+
+	if ( $original_user_id ) {
+		$parts = wp_parse_auth_cookie( $original_cookie, $scheme );
+
+		if ( ! empty( $parts['token'] ) ) {
+			WP_Session_Tokens::get_instance( $original_user_id )->destroy( $parts['token'] );
+		}
+	}
+
+	// The switched session of the request's logged-in cookie (already destroyed by core on logout).
+	if ( empty( $_COOKIE[ LOGGED_IN_COOKIE ] ) || ! is_string( $_COOKIE[ LOGGED_IN_COOKIE ] ) ) {
+		return;
+	}
+
+	$parts = wp_parse_auth_cookie( wp_unslash( $_COOKIE[ LOGGED_IN_COOKIE ] ), 'logged_in' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+	if ( empty( $parts['username'] ) || empty( $parts['token'] ) ) {
+		return;
+	}
+
+	$switched_user = get_user_by( 'login', $parts['username'] );
+
+	if ( ! $switched_user ) {
+		return;
+	}
+
+	$manager = WP_Session_Tokens::get_instance( $switched_user->ID );
+	$session = $manager->get( $parts['token'] );
+
+	if ( null !== bb_member_switching_get_session_switch_data( $session ) ) {
+		$manager->destroy( $parts['token'] );
+	}
 }
 
 /**
@@ -5162,11 +5686,17 @@ function bb_member_get_profile_action_arguments( $page = 'directory', $clicked =
  * Mark Member notification read.
  *
  * @since BuddyBoss 1.9.3
+ * @since BuddyBoss [BBVERSION] Marks a notification read only when the link carries its read token.
  *
  * @return void
  */
 function bb_members_notifications_mark_read() {
 	if ( ! is_user_logged_in() ) {
+		return;
+	}
+
+	// The notification link carries a read token; without it, only the page loads.
+	if ( empty( $_GET['rid'] ) || ! bb_notification_verify_read_token( (int) $_GET['rid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the read token is the check.
 		return;
 	}
 

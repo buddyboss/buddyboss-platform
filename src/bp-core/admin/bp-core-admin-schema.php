@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * routines on, typically the first time a component is activated in Settings.
  *
  * @since BuddyPress 1.0.0
+ * @since BuddyBoss [BBVERSION] Under WP-CLI the rewrite rules are rebuilt on the next web request.
  *
  * @param array|bool $active_components Components to install.
  */
@@ -136,8 +137,9 @@ function bp_core_install( $active_components = false ) {
 	// Needs to flush all cache when component activate/deactivate.
 	wp_cache_flush();
 
-	// Reset the permalink to fix the 404 on some pages.
-	flush_rewrite_rules();
+	// Reset the permalink to fix the 404 on some pages. Under WP-CLI (`wp bp component activate`)
+	// the next web request does it, so a table built without every plugin loaded is not stored.
+	bb_flush_rewrite_rules_or_defer();
 }
 
 /**
