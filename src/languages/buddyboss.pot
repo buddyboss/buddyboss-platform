@@ -12801,6 +12801,7 @@ msgstr ""
 #: bp-core/admin/templates/register-banner.php:138
 #: bp-core/admin/templates/register-banner.php:148
 #: bp-core/admin/templates/update-buddyboss.php:82
+#: bp-core/bp-core-cssjs.php:326
 #: bp-core/classes/class-bp-admin-tab.php:185
 #: bp-forums/core/actions.php:1781
 #: bp-forums/topics/template.php:3051
@@ -13530,6 +13531,10 @@ msgstr ""
 
 #: bp-core/bp-core-cssjs.php:271
 msgid "You cannot upload more than 10 files at a time."
+msgstr ""
+
+#: bp-core/bp-core-cssjs.php:324
+msgid "Popup"
 msgstr ""
 
 #: bp-core/bp-core-cssjs.php:370
