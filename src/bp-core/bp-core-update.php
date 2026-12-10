@@ -164,8 +164,19 @@ function bp_version_bump() {
  * Set up the BuddyPress updater.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] A DB version change is no longer run inside the request of a user who
+ *                              can't manage the site (for example a member's `admin-ajax.php` call).
+ *                              That request starts a separate background request that runs it, and
+ *                              returns without waiting. The DB version is not bumped there, so the
+ *                              update still runs if that request is blocked, on the next request of a
+ *                              user who can manage the site.
  */
 function bp_setup_updater() {
+
+	if ( bb_is_db_update_pending() && ! bb_can_run_db_update_in_request() ) {
+		bb_dispatch_db_update_request();
+		return;
+	}
 
 	// Are we running an outdated version of BuddyPress?
 	if ( ! bp_is_update() ) {
@@ -173,6 +184,142 @@ function bp_setup_updater() {
 	}
 
 	bp_version_updater();
+}
+
+/**
+ * Whether the DB version stored for the site differs from the DB version of the code.
+ *
+ * Unlike `bp_is_update()`, this does not bump the stored version.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_is_db_update_pending() {
+	return (int) bp_get_option( '_bp_db_version' ) !== (int) bp_get_db_version();
+}
+
+/**
+ * Whether the current request may run a pending DB update.
+ *
+ * True for a user who can manage the site, for WP-CLI, and for the background request started by
+ * `bb_dispatch_db_update_request()`. A DB update can take a long time on a large site, so it is not
+ * run inside the request of any other user.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_can_run_db_update_in_request() {
+	$can_run = (
+		( defined( 'WP_CLI' ) && WP_CLI ) ||
+		current_user_can( 'manage_options' ) ||
+		bb_is_db_update_request()
+	);
+
+	/**
+	 * Filters whether the current request may run a pending DB update.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $can_run Whether the current request may run a pending DB update.
+	 */
+	return (bool) apply_filters( 'bb_can_run_db_update_in_request', $can_run );
+}
+
+/**
+ * Whether the current request is the background request started to run a pending DB update.
+ *
+ * The request carries a one-time key stored by `bb_dispatch_db_update_request()`. The key is removed
+ * when it is matched, so it can be used once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_is_db_update_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The one-time key below is the check.
+	if (
+		! wp_doing_ajax() ||
+		empty( $_POST['action'] ) ||
+		'bb_run_db_update' !== $_POST['action'] ||
+		empty( $_POST['key'] ) ||
+		! is_string( $_POST['key'] )
+	) {
+		return false;
+	}
+
+	$key = sanitize_text_field( wp_unslash( $_POST['key'] ) );
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( ! is_array( $stored ) || empty( $stored['key'] ) || ! is_string( $stored['key'] ) || ! hash_equals( $stored['key'], $key ) ) {
+		return false;
+	}
+
+	bp_delete_option( 'bb_db_update_request' );
+
+	return true;
+}
+
+/**
+ * Starts a background request that runs a pending DB update.
+ *
+ * Sends a non-blocking request to `admin-ajax.php` with a one-time key, so the current request does
+ * not wait for the update. At most one request is started per minute. If the request does not arrive
+ * (some hosts block requests to the site itself), the update runs on the next request of a user who
+ * can manage the site.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool Whether a request was started.
+ */
+function bb_dispatch_db_update_request() {
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( is_array( $stored ) && ! empty( $stored['time'] ) && ( time() - (int) $stored['time'] ) < MINUTE_IN_SECONDS ) {
+		return false;
+	}
+
+	$key = wp_generate_password( 32, false );
+
+	bp_update_option(
+		'bb_db_update_request',
+		array(
+			'key'  => $key,
+			'time' => time(),
+		)
+	);
+
+	wp_remote_post(
+		admin_url( 'admin-ajax.php' ),
+		array(
+			'timeout'   => 0.01,
+			'blocking'  => false,
+			/** This filter is documented in wp-includes/class-wp-http-streams.php */
+			'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+			'body'      => array(
+				'action' => 'bb_run_db_update',
+				'key'    => $key,
+			),
+		)
+	);
+
+	return true;
+}
+
+/**
+ * Ends the background request that ran a pending DB update.
+ *
+ * The update itself runs earlier in the request, on `admin_init`.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_db_update_request_handler() {
+	wp_die( '', '', array( 'response' => 200 ) );
 }
 
 /**
@@ -614,6 +761,13 @@ function bp_version_updater() {
 		// toggle-only save, so Manage File Extensions lists them again (PROD-10342).
 		if ( $raw_db_version < 23651 ) {
 			bb_repair_empty_document_extensions_on_upgrade();
+		}
+
+		// DB version 23661 — member switching stored the original user's plain session token
+		// in the switched-to member's session data. Replace the values already stored with a
+		// keyed hash, in background batches (PROD-11016).
+		if ( $raw_db_version < 23661 ) {
+			bb_update_to_member_switching_session_hash();
 		}
 
 		if ( $raw_db_version !== $current_db ) {
@@ -4895,6 +5049,197 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
 	}
 
 	bp_delete_option( 'bp_document_extensions_support' );
+}
+
+/**
+ * Queue the removal of plain session tokens stored by member switching.
+ *
+ * Before this release, switching to a member stored the original user's plain session token
+ * as `switched_from_session` in the member's `session_tokens` user meta. WordPress removes
+ * expired sessions only when it next writes that user's sessions, so the values stay for
+ * members who don't log in again. The background job replaces each value with the keyed hash
+ * that switching stores now.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_member_switching_session_hash() {
+	$is_already_run = get_transient( 'bb_update_to_member_switching_session_hash' );
+	if ( $is_already_run ) {
+		return;
+	}
+
+	bb_background_member_switching_session_hash();
+
+	set_transient( 'bb_update_to_member_switching_session_hash', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Register the background job that replaces plain member switching session tokens.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ *
+ * @return void
+ */
+function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
+	global $bb_background_updater, $wpdb;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$table_name = $bb_background_updater::$table_name;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$total_bg = $wpdb->get_row(
+		$wpdb->prepare(
+			"SELECT count(DISTINCT id) as total FROM {$table_name} WHERE `type` = %s AND `group` = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'member_switching_session_hash',
+			'bb_member_switching_session_hash'
+		)
+	);
+
+	// Ensure that the background job count does not exceed 4.
+	if ( ! empty( $total_bg->total ) && $total_bg->total > 4 ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'member_switching_session_hash',
+			'group'    => 'bb_member_switching_session_hash',
+			'priority' => 5,
+			'callback' => 'bb_member_switching_session_hash_batch',
+			'args'     => array( absint( $last_meta_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Replace plain member switching session tokens for one batch of users.
+ *
+ * Reads the `session_tokens` rows that still hold a `switched_from_session` key, in user meta
+ * ID order, straight from the database. Each row is rewritten only if it still holds, byte for
+ * byte, the value that was read: the UPDATE matches the row's `umeta_id` and its stored
+ * `meta_value`. A row that changed in between (a logout, a login, a destroyed session) is
+ * therefore never overwritten with the older sessions. It is read again and rewritten from the
+ * new value, up to three times. A row that is gone by then, or no longer holds the key, needs
+ * no change. A row that still could not be written makes the next batch start again just
+ * before it, once; if it fails again there, the batch moves on and the row keeps its value
+ * until WordPress drops the expired session. The user meta cache of each rewritten user is
+ * cleared so the next read loads the new value. Sessions without the key are not changed.
+ * Registers the next batch until no row is left.
+ *
+ * Each value is rewritten by `bb_member_switching_hash_legacy_sessions()`, which also marks the
+ * session with `bb_switched_from_legacy` and runs on every later write of `session_tokens`, so a
+ * value written back after this batch passed is replaced then. While the standalone User Switching
+ * plugin is active nothing is scanned or changed: it stores the same keys in its own sessions.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ * @param int $limit        Optional. Number of rows per batch. Default 100.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100 ) {
+	global $wpdb;
+
+	if ( bb_member_switching_user_switching_plugin_active() ) {
+		return;
+	}
+
+	$last_meta_id = absint( $last_meta_id );
+	$limit        = max( 1, absint( $limit ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT umeta_id, user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND meta_value LIKE %s ORDER BY umeta_id ASC LIMIT %d",
+			'session_tokens',
+			$last_meta_id,
+			'%' . $wpdb->esc_like( 's:21:"switched_from_session";' ) . '%',
+			$limit
+		)
+	);
+
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	$retry_from = 0;
+
+	foreach ( $rows as $row ) {
+		$meta_id = (int) $row->umeta_id;
+		$raw     = $row->meta_value;
+		$settled = false;
+
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$sessions = maybe_unserialize( $raw );
+
+			if ( ! is_array( $sessions ) ) {
+				$settled = true;
+				break;
+			}
+
+			$hashed = bb_member_switching_hash_legacy_sessions( $sessions );
+
+			if ( $hashed === $sessions ) {
+				$settled = true;
+				break;
+			}
+
+			// Compare-and-swap: write only if the row still holds, byte for byte, the value that was read.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = CAST( %s AS BINARY )",
+					maybe_serialize( $hashed ),
+					$meta_id,
+					'session_tokens',
+					$raw
+				)
+			);
+
+			if ( $updated ) {
+				wp_cache_delete( (int) $row->user_id, 'user_meta' );
+				$settled = true;
+				break;
+			}
+
+			// The row changed or is gone: read it again from the database.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$raw = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT meta_value FROM {$wpdb->usermeta} WHERE umeta_id = %d AND meta_key = %s",
+					$meta_id,
+					'session_tokens'
+				)
+			);
+
+			if ( null === $raw ) {
+				$settled = true;
+				break;
+			}
+		}
+
+		if ( ! $settled && ! $retry_from && $meta_id - 1 !== $last_meta_id ) {
+			$retry_from = $meta_id;
+		}
+	}
+
+	if ( $retry_from ) {
+		// Start the next batch just before the row that could not be written.
+		bb_background_member_switching_session_hash( $retry_from - 1 );
+	} elseif ( count( $rows ) >= $limit ) {
+		$last_row = end( $rows );
+		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
+	}
 }
 
 /**
