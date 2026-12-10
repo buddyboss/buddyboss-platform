@@ -8747,6 +8747,14 @@ window.bp = window.bp || {};
 						if ( event.keyCode === 27 && false === event.ctrlKey ) {
 							setTimeout( function() {
 								$( '.activity-update-form.modal-popup #whats-new' ).blur();
+
+								// Save the draft first, as the close button does, so text typed just before Esc is kept.
+								if ( $( '.activity-update-form.modal-popup' ).length && ! $( '#whats-new-form' ).hasClass( 'bp-activity-edit' ) ) {
+									bp.Nouveau.Activity.postForm.clearDraftInterval();
+									bp.Nouveau.Activity.postForm.collectDraftActivity();
+									bp.Nouveau.Activity.postForm.postDraftActivity( false, false );
+								}
+
 								$( '.activity-update-form.modal-popup #aw-whats-new-reset' ).trigger( 'click' );
 								// Post activity hide modal
 								var $singleActivityFormWrap = $( '#bp-nouveau-single-activity-edit-form-wrap' );
