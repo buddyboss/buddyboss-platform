@@ -88,6 +88,26 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		public static $rd_cache_group = 'bb_reaction_data';
 
 		/**
+		 * Reactions of members on activity comments, loaded in bulk in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @access protected
+		 * @var array User ID => array( comment ID => array( 'count' => int, 'reaction_id' => int ) ).
+		 */
+		protected $bb_primed_comment_user_reactions = array();
+
+		/**
+		 * Reaction summaries of activity comments, loaded in bulk in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @access protected
+		 * @var array Comment ID => summary row, or false when the comment has none.
+		 */
+		protected $bb_primed_comment_summaries = array();
+
+		/**
 		 * Check initialize action status.
 		 *
 		 * @since  BuddyBoss 2.4.30
@@ -147,6 +167,13 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 					'validate_callback' => array( $this, 'bb_validate_activity_comment_reaction_request' ),
 				)
 			);
+
+			// Comment reactions loaded in bulk are read again after a reaction of the comment changes.
+			add_action( 'bb_reaction_after_add_user_item_reaction', array( $this, 'bb_forget_primed_reactions_on_add' ), 10, 2 );
+			add_action( 'bb_reaction_after_remove_user_item_reaction', array( $this, 'bb_forget_primed_reactions_on_remove' ), 10, 3 );
+			add_action( 'bb_reaction_after_remove_user_item_reactions', array( $this, 'bb_forget_primed_reactions_on_bulk_remove' ), 10, 2 );
+			add_action( 'bb_reaction_after_add_reactions_data', array( $this, 'bb_forget_primed_summary_on_save' ), 10, 2 );
+			add_action( 'update_option_bb_all_reactions', array( $this, 'bb_reset_primed_activity_comment_reactions' ), 10, 0 );
 		}
 
 		/******************* Required functions ******************/
@@ -1088,30 +1115,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 			}
 
 			// reaction_id.
-			if ( ! empty( $r['reaction_id'] ) ) {
-				$reaction_id_in = implode( ',', wp_parse_id_list( $r['reaction_id'] ) );
-				if ( ! empty( $reaction_id_in ) ) {
-					$where_conditions['reaction_id'] = "ur.reaction_id IN ({$reaction_id_in})";
-				} else {
-					$where_conditions['reaction_id'] = '1=0';
-				}
-				// If no reaction_id is specified, get all reactions having active emotions.
-			} elseif ( bb_is_reaction_emotions_enabled() ) {
-				$reactions      = $this->bb_get_reactions( 'emotions' );
-				$reaction_id_in = implode( ',', wp_list_pluck( $reactions, 'id' ) );
-				if ( ! empty( $reaction_id_in ) ) {
-					$where_conditions['reaction_id'] = "ur.reaction_id IN ({$reaction_id_in})";
-				} else {
-					$where_conditions['reaction_id'] = '1=0';
-				}
-			} else {
-				$reaction_id_in = $this->bb_reactions_get_like_reaction_id();
-				if ( ! empty( $reaction_id_in ) ) {
-					$where_conditions['reaction_id'] = "ur.reaction_id = {$reaction_id_in}";
-				} else {
-					$where_conditions['reaction_id'] = '1=0';
-				}
-			}
+			$where_conditions['reaction_id'] = $this->bb_get_user_reactions_reaction_where( $r['reaction_id'] );
 
 			// item_id.
 			if ( ! empty( $r['item_id'] ) ) {
@@ -1253,6 +1257,468 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		}
 
 		/**
+		 * Get the reaction condition of the user reactions query.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int|array $reaction_id Reaction ID(s). Empty for every active reaction: the
+		 *                               active emotions, or the like reaction in likes mode.
+		 *
+		 * @return string SQL condition on `ur.reaction_id`.
+		 */
+		protected function bb_get_user_reactions_reaction_where( $reaction_id ) {
+			if ( ! empty( $reaction_id ) ) {
+				$reaction_id_in = implode( ',', wp_parse_id_list( $reaction_id ) );
+				if ( ! empty( $reaction_id_in ) ) {
+					return "ur.reaction_id IN ({$reaction_id_in})";
+				}
+
+				return '1=0';
+			}
+
+			// If no reaction_id is specified, get all reactions having active emotions.
+			if ( bb_is_reaction_emotions_enabled() ) {
+				$reactions      = $this->bb_get_reactions( 'emotions' );
+				$reaction_id_in = implode( ',', wp_list_pluck( $reactions, 'id' ) );
+				if ( ! empty( $reaction_id_in ) ) {
+					return "ur.reaction_id IN ({$reaction_id_in})";
+				}
+
+				return '1=0';
+			}
+
+			$reaction_id_in = $this->bb_reactions_get_like_reaction_id();
+			if ( ! empty( $reaction_id_in ) ) {
+				return "ur.reaction_id = {$reaction_id_in}";
+			}
+
+			return '1=0';
+		}
+
+		/**
+		 * Get the reactions of a user on an activity comment, loaded in bulk.
+		 *
+		 * Rendering a comment asks whether the viewer reacted to it and with which reaction
+		 * (bb_activity_is_item_favorite(), bb_activity_get_user_reaction_by_item(),
+		 * bb_user_reacted_reaction_id()) and, for the REST API, how many members reacted
+		 * (bb_activity_reaction_names_and_count()). Asked one comment at a time that is up to
+		 * four queries per comment, one of them a full BP_Activity_Activity::get() to validate
+		 * the comment. This reads them for every comment loaded with `$comment_id` in this
+		 * request (BP_Activity_Activity::bb_get_loaded_comment_ids()) at once, with the same
+		 * validation and the same conditions as bb_get_user_reactions() for every active
+		 * reaction.
+		 *
+		 * Returns null when the bulk read does not apply (a custom validate callback, or a
+		 * filter on the user reactions query that it would skip); the caller then uses the
+		 * query for one comment.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $comment_id Activity comment ID.
+		 * @param int $user_id    User ID. 0 counts the reactions of every member, as
+		 *                        bb_get_user_reactions() does without a user.
+		 *
+		 * @return array|null {
+		 *     @type int $count       Number of reactions, as bb_get_user_reactions_count().
+		 *     @type int $reaction_id Reaction of the latest of them, 0 when none.
+		 * }
+		 */
+		public function bb_get_activity_comment_user_reaction( $comment_id, $user_id ) {
+			$comment_id = (int) $comment_id;
+			$user_id    = (int) $user_id;
+
+			if ( empty( $comment_id ) ) {
+				return null;
+			}
+
+			if ( ! isset( $this->bb_primed_comment_user_reactions[ $user_id ][ $comment_id ] ) ) {
+				$this->bb_prime_activity_comment_user_reactions( $this->bb_get_loaded_comment_ids( $comment_id ), $user_id );
+			}
+
+			if ( ! isset( $this->bb_primed_comment_user_reactions[ $user_id ][ $comment_id ] ) ) {
+				return null;
+			}
+
+			return $this->bb_primed_comment_user_reactions[ $user_id ][ $comment_id ];
+		}
+
+		/**
+		 * Get the reaction summary of an activity comment, loaded in bulk.
+		 *
+		 * Same row as bb_get_reactions_data( name = item_summary, rel1 = activity_comment,
+		 * rel2 = comment ID, per_page = 1 ), read for every comment loaded with `$comment_id` in
+		 * this request at once.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $comment_id Activity comment ID.
+		 *
+		 * @return object|false|null The summary row, false when the comment has none, null when
+		 *                           the bulk read does not apply (a filter on the reaction data
+		 *                           query that it would skip).
+		 */
+		public function bb_get_activity_comment_summary( $comment_id ) {
+			$comment_id = (int) $comment_id;
+
+			if ( empty( $comment_id ) ) {
+				return null;
+			}
+
+			if ( ! array_key_exists( $comment_id, $this->bb_primed_comment_summaries ) ) {
+				$this->bb_prime_activity_comment_summaries( $this->bb_get_loaded_comment_ids( $comment_id ) );
+			}
+
+			if ( ! array_key_exists( $comment_id, $this->bb_primed_comment_summaries ) ) {
+				return null;
+			}
+
+			return $this->bb_primed_comment_summaries[ $comment_id ];
+		}
+
+		/**
+		 * Forget the comment reactions loaded in bulk in this request.
+		 *
+		 * Runs when the reaction settings change; a single reaction change only forgets its comment.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public function bb_reset_primed_activity_comment_reactions() {
+			$this->bb_primed_comment_user_reactions = array();
+			$this->bb_primed_comment_summaries      = array();
+		}
+
+		/**
+		 * Forget the bulk-loaded reactions and summary of one activity comment.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $item_type Item type.
+		 * @param mixed  $item_id   Item ID.
+		 */
+		protected function bb_forget_primed_activity_comment( $item_type, $item_id ) {
+			if ( 'activity_comment' !== $item_type ) {
+				return;
+			}
+
+			if ( ! is_numeric( $item_id ) || empty( $item_id ) ) {
+				$this->bb_reset_primed_activity_comment_reactions();
+
+				return;
+			}
+
+			$item_id = (int) $item_id;
+			unset( $this->bb_primed_comment_summaries[ $item_id ] );
+			foreach ( array_keys( $this->bb_primed_comment_user_reactions ) as $user_id ) {
+				unset( $this->bb_primed_comment_user_reactions[ $user_id ][ $item_id ] );
+			}
+		}
+
+		/**
+		 * Hook: a user reaction was added.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int   $user_reaction_id User reaction ID.
+		 * @param array $r                Arguments of the reaction.
+		 */
+		public function bb_forget_primed_reactions_on_add( $user_reaction_id, $r = array() ) {
+			$this->bb_forget_primed_activity_comment( isset( $r['item_type'] ) ? $r['item_type'] : '', isset( $r['item_id'] ) ? $r['item_id'] : 0 );
+		}
+
+		/**
+		 * Hook: a user reaction was removed.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int       $user_reaction_id User reaction ID.
+		 * @param int|false $deleted          Rows deleted.
+		 * @param object    $reaction         The removed reaction.
+		 */
+		public function bb_forget_primed_reactions_on_remove( $user_reaction_id, $deleted = 0, $reaction = null ) {
+			$this->bb_forget_primed_activity_comment( isset( $reaction->item_type ) ? $reaction->item_type : '', isset( $reaction->item_id ) ? $reaction->item_id : 0 );
+		}
+
+		/**
+		 * Hook: user reactions were removed in bulk (for example all reactions of a member).
+		 *
+		 * Only a removal for given activity comments forgets just those comments. Any other
+		 * removal (no item type, no item, or a reaction of every item) can touch any comment,
+		 * so everything loaded in bulk is read again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int|false $deleted Rows deleted.
+		 * @param array     $r       Arguments of the removal.
+		 */
+		public function bb_forget_primed_reactions_on_bulk_remove( $deleted = 0, $r = array() ) {
+			$item_ids = ! empty( $r['item_id'] ) ? array_filter( wp_parse_id_list( $r['item_id'] ) ) : array();
+
+			if ( isset( $r['item_type'] ) && 'activity_comment' === $r['item_type'] && ! empty( $item_ids ) ) {
+				foreach ( $item_ids as $item_id ) {
+					$this->bb_forget_primed_activity_comment( 'activity_comment', $item_id );
+				}
+
+				return;
+			}
+
+			$this->bb_reset_primed_activity_comment_reactions();
+		}
+
+		/**
+		 * Hook: a reaction summary was saved.
+		 *
+		 * The REST API saves the summary of every comment it reads, so only that comment's
+		 * summary is read again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int   $reaction_data_id Reaction data ID.
+		 * @param array $r                Arguments of the reaction data.
+		 */
+		public function bb_forget_primed_summary_on_save( $reaction_data_id, $r = array() ) {
+			if ( ! empty( $r['rel1'] ) && 'activity_comment' !== $r['rel1'] ) {
+				return;
+			}
+
+			if ( ! empty( $r['rel1'] ) && ! empty( $r['rel2'] ) && is_numeric( $r['rel2'] ) ) {
+				unset( $this->bb_primed_comment_summaries[ (int) $r['rel2'] ] );
+
+				return;
+			}
+
+			$this->bb_primed_comment_summaries = array();
+		}
+
+		/**
+		 * Get the comments loaded in this request together with a comment.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $comment_id Activity comment ID.
+		 *
+		 * @return int[]
+		 */
+		protected function bb_get_loaded_comment_ids( $comment_id ) {
+			if ( class_exists( 'BP_Activity_Activity' ) && method_exists( 'BP_Activity_Activity', 'bb_get_loaded_comment_ids' ) ) {
+				return BP_Activity_Activity::bb_get_loaded_comment_ids( $comment_id );
+			}
+
+			return array( (int) $comment_id );
+		}
+
+		/**
+		 * Whether a bulk read would skip a filter on a query it replaces.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string[] $hooks Filter names.
+		 *
+		 * @return bool
+		 */
+		protected function bb_has_query_filters( $hooks ) {
+			foreach ( $hooks as $hook ) {
+				if ( has_filter( $hook ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * Load the reactions of a user on activity comments in one query.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $comment_ids Activity comment IDs.
+		 * @param int   $user_id     User ID, 0 for every member.
+		 */
+		protected function bb_prime_activity_comment_user_reactions( $comment_ids, $user_id ) {
+			global $wpdb;
+
+			$user_id     = (int) $user_id;
+			$comment_ids = array_filter( wp_parse_id_list( $comment_ids ) );
+			if ( isset( $this->bb_primed_comment_user_reactions[ $user_id ] ) ) {
+				$comment_ids = array_diff( $comment_ids, array_keys( $this->bb_primed_comment_user_reactions[ $user_id ] ) );
+			}
+
+			if ( empty( $comment_ids ) ) {
+				return;
+			}
+
+			// Only the built-in validation can check many comments at once.
+			$item_types = $this->bb_get_registered_reaction_item_types();
+			$validate   = isset( $item_types['activity_comment']['validate_callback'] ) ? $item_types['activity_comment']['validate_callback'] : null;
+			if (
+				! is_array( $validate ) ||
+				! isset( $validate[0], $validate[1] ) ||
+				$this !== $validate[0] ||
+				'bb_validate_activity_comment_reaction_request' !== $validate[1]
+			) {
+				return;
+			}
+
+			// The bulk read would skip these filters of bb_get_user_reactions().
+			if (
+				$this->bb_has_query_filters(
+					array(
+						'bp_before_bb_get_user_reactions_count_parse_args',
+						'bp_after_bb_get_user_reactions_count_parse_args',
+						'bp_before_bb_reactions_get_reaction_parse_args',
+						'bp_after_bb_reactions_get_reaction_parse_args',
+						'bb_get_user_reactions_where_conditions',
+						'bb_get_user_reactions_join_sql',
+						'bb_get_user_reactions_paged_sql',
+						'bb_get_user_reactions_total_sql',
+					)
+				)
+			) {
+				return;
+			}
+
+			$result = array_fill_keys(
+				$comment_ids,
+				array(
+					'count'       => 0,
+					'reaction_id' => 0,
+				)
+			);
+
+			// A comment that fails validation has no reactions, as in bb_get_user_reactions().
+			$valid_ids = $this->bb_validate_activity_comment_reaction_request(
+				array(
+					'item_type' => 'activity_comment',
+					'item_id'   => $comment_ids,
+				)
+			);
+			$valid_ids = array_filter( wp_parse_id_list( $valid_ids ) );
+
+			if ( ! empty( $valid_ids ) ) {
+				$where_conditions = array(
+					'user_id'     => ! empty( $user_id ) ? "ur.user_id IN ({$user_id})" : '',
+					'reaction_id' => $this->bb_get_user_reactions_reaction_where( 0 ),
+					'item_id'     => 'ur.item_id IN (' . implode( ',', $valid_ids ) . ')',
+					'item_type'   => $wpdb->prepare( 'ur.item_type = %s', 'activity_comment' ),
+				);
+				$where_conditions = array_filter( $where_conditions );
+
+				// Per comment: the count, as COUNT(DISTINCT ur.id) of the per-comment query, and
+				// the newest reaction, the first row of its ORDER BY ur.id DESC. Only these are
+				// read, not every reaction of the comments.
+				$sql = 'SELECT ur.item_id, COUNT(DISTINCT ur.id) AS total, MAX(ur.id) AS newest_id FROM ' . self::$user_reaction_table . ' ur WHERE ' . join( ' AND ', $where_conditions ) . ' GROUP BY ur.item_id'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+
+				$rows = bp_core_get_incremented_cache( $sql, self::$cache_group );
+				if ( false === $rows ) {
+					$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					bp_core_set_incremented_cache( $sql, self::$cache_group, $rows );
+				}
+
+				$newest_ids = array();
+				foreach ( (array) $rows as $row ) {
+					$item_id = ! empty( $row->item_id ) ? (int) $row->item_id : 0;
+					if ( empty( $item_id ) || ! isset( $result[ $item_id ] ) ) {
+						continue;
+					}
+
+					$result[ $item_id ]['count'] = (int) $row->total;
+					$newest_ids[ $item_id ]      = (int) $row->newest_id;
+				}
+
+				// The newest rows, from the same cache as bb_get_user_reactions().
+				$uncached_ids = bp_get_non_cached_ids( array_values( $newest_ids ), self::$cache_group );
+				if ( ! empty( $uncached_ids ) ) {
+					$uncached_ids_sql = implode( ',', wp_parse_id_list( $uncached_ids ) );
+					$queried_data     = $wpdb->get_results( 'SELECT * FROM ' . self::$user_reaction_table . " WHERE id IN ({$uncached_ids_sql})" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+					foreach ( (array) $queried_data as $urdata ) {
+						wp_cache_set( $urdata->id, $urdata, self::$cache_group );
+					}
+				}
+
+				foreach ( $newest_ids as $item_id => $newest_id ) {
+					$user_reaction = wp_cache_get( $newest_id, self::$cache_group );
+					if ( ! empty( $user_reaction ) ) {
+						$result[ $item_id ]['reaction_id'] = (int) $user_reaction->reaction_id;
+					}
+				}
+			}
+
+			foreach ( $result as $item_id => $data ) {
+				$this->bb_primed_comment_user_reactions[ $user_id ][ $item_id ] = $data;
+			}
+		}
+
+		/**
+		 * Load the reaction summaries of activity comments in one query.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $comment_ids Activity comment IDs.
+		 */
+		protected function bb_prime_activity_comment_summaries( $comment_ids ) {
+			global $wpdb;
+
+			$comment_ids = array_diff( array_filter( wp_parse_id_list( $comment_ids ) ), array_keys( $this->bb_primed_comment_summaries ) );
+			if ( empty( $comment_ids ) ) {
+				return;
+			}
+
+			// The bulk read would skip these filters of bb_get_reactions_data().
+			if (
+				$this->bb_has_query_filters(
+					array(
+						'bp_before_bb_get_reactions_data_parse_args',
+						'bp_after_bb_get_reactions_data_parse_args',
+						'bb_get_reactions_data_where_conditions',
+						'bb_get_reactions_data_join_sql',
+						'bb_get_reactions_data_paged_sql',
+					)
+				)
+			) {
+				return;
+			}
+
+			$rel2_in = "'" . implode( "','", array_map( 'intval', $comment_ids ) ) . "'";
+			$sql     = $wpdb->prepare( 'SELECT rd.id, rd.rel2 FROM ' . self::$reaction_data_table . ' rd WHERE rd.rel1 = %s AND rd.name = %s', 'activity_comment', 'item_summary' ) . " AND rd.rel2 IN ({$rel2_in}) ORDER BY rd.id DESC"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+
+			$rows = bp_core_get_incremented_cache( $sql, self::$rd_cache_group );
+			if ( false === $rows ) {
+				$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				bp_core_set_incremented_cache( $sql, self::$rd_cache_group, $rows );
+			}
+
+			// Newest first: the first row of a comment is the one per_page = 1 returns.
+			$summary_ids = array();
+			foreach ( (array) $rows as $row ) {
+				$item_id = (int) $row->rel2;
+				if ( ! isset( $summary_ids[ $item_id ] ) ) {
+					$summary_ids[ $item_id ] = (int) $row->id;
+				}
+			}
+
+			// The rows, from the same cache as bb_get_reactions_data().
+			$uncached_ids = bp_get_non_cached_ids( array_values( $summary_ids ), self::$rd_cache_group );
+			if ( ! empty( $uncached_ids ) ) {
+				$uncached_ids_sql = implode( ',', wp_parse_id_list( $uncached_ids ) );
+				$queried_data     = $wpdb->get_results( 'SELECT * FROM ' . self::$reaction_data_table . " WHERE id IN ({$uncached_ids_sql})" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+				foreach ( (array) $queried_data as $rddata ) {
+					wp_cache_set( $rddata->id, $rddata, self::$rd_cache_group );
+				}
+			}
+
+			foreach ( $comment_ids as $comment_id ) {
+				$summary = false;
+				if ( isset( $summary_ids[ $comment_id ] ) ) {
+					$summary = wp_cache_get( $summary_ids[ $comment_id ], self::$rd_cache_group );
+					$summary = ! empty( $summary ) ? $summary : false;
+				}
+
+				$this->bb_primed_comment_summaries[ $comment_id ] = $summary;
+			}
+		}
+
+		/**
 		 * Fetch single user reaction.
 		 *
 		 * @since BuddyBoss 2.4.30
@@ -1286,6 +1752,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * Get user reactions count.
 		 *
 		 * @since BuddyBoss 2.4.30
+		 * @since BuddyBoss [BBVERSION] Counts the reactions of activity comments loaded together in bulk.
 		 *
 		 * @param array $args Args of the user reactions count.
 		 *
@@ -1305,6 +1772,22 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				),
 				'bb_get_user_reactions_count'
 			);
+
+			// The reactions of one activity comment for every active reaction: read with the
+			// other comments loaded in this request.
+			if (
+				'activity_comment' === $r['item_type'] &&
+				is_numeric( $r['item_id'] ) &&
+				is_numeric( $r['user_id'] ) &&
+				empty( $r['reaction_id'] ) &&
+				empty( $r['id'] ) &&
+				empty( $r['before'] )
+			) {
+				$comment_reaction = $this->bb_get_activity_comment_user_reaction( $r['item_id'], $r['user_id'] );
+				if ( null !== $comment_reaction ) {
+					return (int) $comment_reaction['count'];
+				}
+			}
 
 			$total_count = $this->bb_get_user_reactions( $r );
 			$total_count = ! empty( $total_count ) && ! empty( $total_count['total'] ) ? $total_count['total'] : 0;
@@ -2125,6 +2608,14 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 
 			if ( empty( $args['item_id'] ) || empty( $args['item_type'] ) ) {
 				return 0;
+			}
+
+			// Activity comments: read with the other comments loaded in this request.
+			if ( 'activity_comment' === $args['item_type'] && is_numeric( $args['item_id'] ) ) {
+				$comment_reaction = $this->bb_get_activity_comment_user_reaction( $args['item_id'], ! empty( $args['user_id'] ) ? $args['user_id'] : bp_loggedin_user_id() );
+				if ( null !== $comment_reaction ) {
+					return (int) $comment_reaction['reaction_id'];
+				}
 			}
 
 			$user_reaction = $this->bb_get_user_reactions(
