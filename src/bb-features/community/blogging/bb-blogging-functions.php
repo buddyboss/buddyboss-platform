@@ -23,6 +23,7 @@ function bb_blog_is_blog_context() {
  * Get the enabled social share platforms.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Includes the `copy` platform (off by default).
  *
  * @return string[] Enabled platform keys.
  */
@@ -96,43 +97,73 @@ function bb_blog_enqueue_copy_link_script() {
 
 	$script = <<<'JS'
 ( function () {
-	function copyText( text ) {
-		if ( navigator.clipboard && window.isSecureContext ) {
-			return navigator.clipboard.writeText( text );
+	// Copy through a hidden textarea. Used on pages not served over HTTPS and when the Clipboard API is refused.
+	function legacyCopy( text ) {
+		var active = document.activeElement,
+			field  = document.createElement( 'textarea' ),
+			copied = false;
+
+		field.value = text;
+		field.setAttribute( 'readonly', '' );
+		field.style.position = 'fixed';
+		field.style.top = '0';
+		field.style.opacity = '0';
+		document.body.appendChild( field );
+		field.select();
+		// iOS Safari needs an explicit selection range.
+		field.setSelectionRange( 0, text.length );
+		try {
+			copied = document.execCommand( 'copy' );
+		} catch ( error ) {
+			copied = false;
+		}
+		document.body.removeChild( field );
+
+		// Give focus back so keyboard users stay on the button.
+		if ( active && active.focus ) {
+			active.focus();
 		}
 
-		// Fallback for pages that are not served over HTTPS.
-		return new Promise( function ( resolve, reject ) {
-			var field = document.createElement( 'textarea' );
-			field.value = text;
-			field.setAttribute( 'readonly', '' );
-			field.style.position = 'fixed';
-			field.style.opacity = '0';
-			document.body.appendChild( field );
-			field.select();
-			try {
-				if ( document.execCommand( 'copy' ) ) {
-					resolve();
-				} else {
-					reject();
+		return copied;
+	}
+
+	function copyText( text ) {
+		if ( navigator.clipboard && window.isSecureContext ) {
+			// The Clipboard API can be refused (e.g. in an iframe without clipboard permission).
+			return navigator.clipboard.writeText( text ).catch( function () {
+				if ( ! legacyCopy( text ) ) {
+					throw new Error( 'copy failed' );
 				}
-			} catch ( error ) {
-				reject( error );
+			} );
+		}
+
+		return new Promise( function ( resolve, reject ) {
+			if ( legacyCopy( text ) ) {
+				resolve();
+			} else {
+				reject();
 			}
-			document.body.removeChild( field );
 		} );
 	}
 
 	function setState( link, copied ) {
-		var icon  = link.querySelector( 'i' ),
-			label = link.getAttribute( copied ? 'data-copied-label' : 'data-copy-label' );
+		var icon    = link.querySelector( 'i' ),
+			label   = link.getAttribute( copied ? 'data-copied-label' : 'data-copy-label' ),
+			tooltip = link.hasAttribute( 'data-balloon' ) ? 'data-balloon' : 'data-bp-tooltip';
 
 		if ( icon ) {
 			icon.className = link.getAttribute( copied ? 'data-copied-icon' : 'data-copy-icon' );
 		}
 		link.setAttribute( 'aria-label', label );
-		link.setAttribute( link.hasAttribute( 'data-balloon' ) ? 'data-balloon' : 'data-bp-tooltip', label );
+		link.setAttribute( tooltip, label );
 		link.classList.toggle( 'is-copied', copied );
+
+		// Keep the tooltip open while copied, not only on hover, so keyboard and touch users see it.
+		if ( copied ) {
+			link.setAttribute( tooltip + '-visible', '' );
+		} else {
+			link.removeAttribute( tooltip + '-visible' );
+		}
 	}
 
 	function onCopy( event ) {
@@ -149,9 +180,17 @@ function bb_blog_enqueue_copy_link_script() {
 
 		event.preventDefault();
 
+		// Holding Space repeats keydown; copy once per press.
+		if ( 'keydown' === event.type && event.repeat ) {
+			return;
+		}
+
 		copyText( link.getAttribute( 'data-copy-url' ) ).then(
 			function () {
 				setState( link, true );
+				if ( window.wp && window.wp.a11y && window.wp.a11y.speak ) {
+					window.wp.a11y.speak( link.getAttribute( 'data-copied-label' ), 'polite' );
+				}
 				clearTimeout( link.bbBlogCopyTimer );
 				link.bbBlogCopyTimer = setTimeout(
 					function () {
@@ -168,7 +207,7 @@ function bb_blog_enqueue_copy_link_script() {
 } )();
 JS;
 
-	wp_register_script( 'bb-blog-copy-link', false, array(), bp_get_version(), true );
+	wp_register_script( 'bb-blog-copy-link', false, array( 'wp-a11y' ), bp_get_version(), true );
 	wp_enqueue_script( 'bb-blog-copy-link' );
 	wp_add_inline_script( 'bb-blog-copy-link', $script );
 }
@@ -177,13 +216,15 @@ JS;
  * Build share links for a post, limited to enabled platforms.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Adds the `copy` platform, whose entry carries `type` => 'copy'.
  *
  * @param int $post_id Post ID.
  *
  * @return array[] Array of { label, url, icon } keyed by platform. The copy link also has type 'copy'.
  */
 function bb_blog_get_share_links( $post_id ) {
-	$permalink = rawurlencode( get_permalink( $post_id ) );
+	$post_url  = get_permalink( $post_id );
+	$permalink = rawurlencode( $post_url );
 	$title     = rawurlencode( get_the_title( $post_id ) );
 
 	$all = array(
@@ -215,7 +256,7 @@ function bb_blog_get_share_links( $post_id ) {
 		// Copies the post URL to the clipboard instead of opening a share page.
 		'copy'     => array(
 			'label' => __( 'Copy Link', 'buddyboss' ),
-			'url'   => esc_url( get_permalink( $post_id ) ),
+			'url'   => esc_url( $post_url ),
 			'icon'  => 'bb-icons-rl-copy',
 			'type'  => 'copy',
 		),
@@ -226,7 +267,12 @@ function bb_blog_get_share_links( $post_id ) {
 	/**
 	 * Filter the blog share links for a post.
 	 *
+	 * Each link is { label, url, icon }. An entry with `type` => 'copy' renders as a
+	 * copy-to-clipboard button for its `url` instead of a share link; outside
+	 * ReadyLaunch that button uses the legacy copy glyph, not `icon`.
+	 *
 	 * @since BuddyBoss 3.2.0
+	 * @since BuddyBoss [BBVERSION] Entries may carry `type` => 'copy'.
 	 *
 	 * @param array $links   Share links keyed by platform.
 	 * @param int   $post_id Post ID.
@@ -278,6 +324,7 @@ function bb_blog_get_related_posts( $post_id, $limit = 3 ) {
  * Render the post footer sections (share links, related posts, author bio).
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] The email link opens in the same tab and a `copy` link renders as a copy button.
  *
  * @return string Rendered HTML (may be empty).
  */
