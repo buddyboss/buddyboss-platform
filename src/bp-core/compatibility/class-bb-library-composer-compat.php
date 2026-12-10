@@ -13,7 +13,7 @@
  *
  * @todo: Remove after 3 release.
  *
- * @since   BuddyBoss [BBVERSION]
+ * @since   BuddyBoss 3.8.3
  * @package BuddyBoss\Core
  */
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  * Composer class.
  *
  * @since BuddyBoss 2.6.30
- * @since BuddyBoss [BBVERSION] Reduced to a compatibility layer; the libraries moved to BuddyBoss Add-ons.
+ * @since BuddyBoss 3.8.3 Reduced to a compatibility layer; the libraries moved to BuddyBoss Add-ons.
  */
 class Composer {
 
@@ -58,7 +58,7 @@ class Composer {
 	 * Zip helper with the methods older Add-ons builds call, backed by ZipArchive.
 	 *
 	 * @since BuddyBoss 2.6.30
-	 * @since BuddyBoss [BBVERSION] No longer returns the zipstream-php library.
+	 * @since BuddyBoss 3.8.3 No longer returns the zipstream-php library.
 	 *
 	 * @return object
 	 */
@@ -68,7 +68,7 @@ class Composer {
 			/**
 			 * Archive options: remembers the stream the zip has to be written to.
 			 *
-			 * @since BuddyBoss [BBVERSION]
+			 * @since BuddyBoss 3.8.3
 			 *
 			 * @return object
 			 */
@@ -108,7 +108,7 @@ class Composer {
 			 * extension, or the file cannot be opened), instead of letting the caller
 			 * send an empty file.
 			 *
-			 * @since BuddyBoss [BBVERSION]
+			 * @since BuddyBoss 3.8.3
 			 *
 			 * @param string $file_name Unused; the zip is written to the options' stream.
 			 * @param object $options   Options from archive().
@@ -223,7 +223,7 @@ class Composer {
 	 * "FFmpeg is not available".
 	 *
 	 * @since BuddyBoss 2.6.30
-	 * @since BuddyBoss [BBVERSION] No longer returns the php-ffmpeg library.
+	 * @since BuddyBoss 3.8.3 No longer returns the php-ffmpeg library.
 	 *
 	 * @return object
 	 */
@@ -233,7 +233,7 @@ class Composer {
 			/**
 			 * Any library call: not available.
 			 *
-			 * @since BuddyBoss [BBVERSION]
+			 * @since BuddyBoss 3.8.3
 			 *
 			 * @throws \Exception Always.
 			 *

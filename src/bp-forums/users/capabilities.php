@@ -185,7 +185,7 @@ function bbp_get_user_blog_role( $user_id = 0 ) {
  * leaves the role untouched without an error.
  *
  * @since bbPress (r4235)
- * @since BuddyBoss [BBVERSION] Requires a valid `update-user_{$user_id}` nonce, and only a
+ * @since BuddyBoss 3.8.3 Requires a valid `update-user_{$user_id}` nonce, and only a
  *                              Keymaster may grant the Keymaster role.
  *
  * @param int $user_id

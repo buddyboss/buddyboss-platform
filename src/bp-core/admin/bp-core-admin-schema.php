@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * routines on, typically the first time a component is activated in Settings.
  *
  * @since BuddyPress 1.0.0
- * @since BuddyBoss [BBVERSION] Under WP-CLI the rewrite rules are rebuilt on the next web request.
+ * @since BuddyBoss 3.8.3 Under WP-CLI the rewrite rules are rebuilt on the next web request.
  *
  * @param array|bool $active_components Components to install.
  */

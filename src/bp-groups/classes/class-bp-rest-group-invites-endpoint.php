@@ -134,7 +134,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] No PHP warning when `inviter_id` is not passed.
+	 * @since BuddyBoss 3.8.3 No PHP warning when `inviter_id` is not passed.
 	 *
 	 * @api            {GET} /wp-json/buddyboss/v1/groups/invites Invites
 	 * @apiName        GetBBGroupsInvites
@@ -232,7 +232,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Members can only list invites they sent or received. Listing a whole group, or
+	 * @since BuddyBoss 3.8.3 Members can only list invites they sent or received. Listing a whole group, or
 	 *                              another user's invites, needs a group organizer, a group moderator or a site admin.
 	 *                              A hidden group the user cannot see answers like an unknown group.
 	 */
@@ -370,7 +370,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Only the invitee, the inviter, group organizers and moderators and site admins can read an invite.
+	 * @since BuddyBoss 3.8.3 Only the invitee, the inviter, group organizers and moderators and site admins can read an invite.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$user_id = bp_loggedin_user_id();
@@ -504,7 +504,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] The inviter must pass the group invite setting, and inviting a member or a banned user
+	 * @since BuddyBoss 3.8.3 The inviter must pass the group invite setting, and inviting a member or a banned user
 	 *                              returns 403. A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function create_item_permissions_check( $request ) {
@@ -589,7 +589,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] User IDs that do not exist are skipped.
+	 * @since BuddyBoss 3.8.3 User IDs that do not exist are skipped.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/groups/invites/multiple Create Group Invite
 	 * @apiName        CreateBBGroupsMultipleInvites
@@ -686,7 +686,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] The inviter must pass the group invite setting, and the request returns 403 when none
+	 * @since BuddyBoss 3.8.3 The inviter must pass the group invite setting, and the request returns 403 when none
 	 *                              of the users can be invited (members, banned users or unknown IDs).
 	 *                              A hidden group the user cannot see answers like an unknown group.
 	 */
@@ -772,7 +772,7 @@ class BP_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * Members and banned users cannot be invited. Stops at the first user who can be invited.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $user_ids User IDs from the request.
 	 * @param int   $group_id Group ID.

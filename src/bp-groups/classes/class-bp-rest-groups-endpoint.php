@@ -328,7 +328,7 @@ class BP_REST_Groups_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_Error|bool
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] A hidden group the user cannot see answers like an unknown group (404).
+	 * @since BuddyBoss 3.8.3 A hidden group the user cannot see answers like an unknown group (404).
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;

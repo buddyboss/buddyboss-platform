@@ -159,7 +159,7 @@ class BP_REST_Attachments_Group_Cover_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] A hidden group the user cannot see answers like an unknown group.
+	 * @since BuddyBoss 3.8.3 A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;

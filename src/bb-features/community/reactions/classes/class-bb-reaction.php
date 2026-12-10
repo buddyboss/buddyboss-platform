@@ -90,7 +90,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Reactions of members on activity comments, loaded in bulk in this request.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @access protected
 		 * @var array User ID => array( comment ID => array( 'count' => int, 'reaction_id' => int ) ).
@@ -100,7 +100,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Reaction summaries of activity comments, loaded in bulk in this request.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @access protected
 		 * @var array Comment ID => summary row, or false when the comment has none.
@@ -1259,7 +1259,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Get the reaction condition of the user reactions query.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int|array $reaction_id Reaction ID(s). Empty for every active reaction: the
 		 *                               active emotions, or the like reaction in likes mode.
@@ -1312,7 +1312,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * filter on the user reactions query that it would skip); the caller then uses the
 		 * query for one comment.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int $comment_id Activity comment ID.
 		 * @param int $user_id    User ID. 0 counts the reactions of every member, as
@@ -1349,7 +1349,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * rel2 = comment ID, per_page = 1 ), read for every comment loaded with `$comment_id` in
 		 * this request at once.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int $comment_id Activity comment ID.
 		 *
@@ -1380,7 +1380,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 *
 		 * Runs when the reaction settings change; a single reaction change only forgets its comment.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 */
 		public function bb_reset_primed_activity_comment_reactions() {
 			$this->bb_primed_comment_user_reactions = array();
@@ -1390,7 +1390,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Forget the bulk-loaded reactions and summary of one activity comment.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string $item_type Item type.
 		 * @param mixed  $item_id   Item ID.
@@ -1416,7 +1416,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Hook: a user reaction was added.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int   $user_reaction_id User reaction ID.
 		 * @param array $r                Arguments of the reaction.
@@ -1428,7 +1428,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Hook: a user reaction was removed.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int       $user_reaction_id User reaction ID.
 		 * @param int|false $deleted          Rows deleted.
@@ -1445,7 +1445,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * removal (no item type, no item, or a reaction of every item) can touch any comment,
 		 * so everything loaded in bulk is read again.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int|false $deleted Rows deleted.
 		 * @param array     $r       Arguments of the removal.
@@ -1470,7 +1470,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * The REST API saves the summary of every comment it reads, so only that comment's
 		 * summary is read again.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int   $reaction_data_id Reaction data ID.
 		 * @param array $r                Arguments of the reaction data.
@@ -1492,7 +1492,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Get the comments loaded in this request together with a comment.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int $comment_id Activity comment ID.
 		 *
@@ -1509,7 +1509,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Whether a bulk read would skip a filter on a query it replaces.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string[] $hooks Filter names.
 		 *
@@ -1528,7 +1528,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Load the reactions of a user on activity comments in one query.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int[] $comment_ids Activity comment IDs.
 		 * @param int   $user_id     User ID, 0 for every member.
@@ -1651,7 +1651,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		/**
 		 * Load the reaction summaries of activity comments in one query.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int[] $comment_ids Activity comment IDs.
 		 */
@@ -1752,7 +1752,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * Get user reactions count.
 		 *
 		 * @since BuddyBoss 2.4.30
-		 * @since BuddyBoss [BBVERSION] Counts the reactions of activity comments loaded together in bulk.
+		 * @since BuddyBoss 3.8.3 Counts the reactions of activity comments loaded together in bulk.
 		 *
 		 * @param array $args Args of the user reactions count.
 		 *

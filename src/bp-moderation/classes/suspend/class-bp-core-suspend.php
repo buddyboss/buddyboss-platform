@@ -19,7 +19,7 @@ class BP_Core_Suspend {
 	/**
 	 * Suspended state of content read from the database in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array Item type => array( item ID => bool ).
 	 */
 	protected static $bb_request_suspended_content = array();
@@ -434,7 +434,7 @@ class BP_Core_Suspend {
 	 *
 	 * @since BuddyBoss 1.5.6
 	 *
-	 * @since BuddyBoss [BBVERSION] An activity comment that is not cached is read together with
+	 * @since BuddyBoss 3.8.3 An activity comment that is not cached is read together with
 	 *                              the comments loaded with it, see bb_prime_hidden_content().
 	 *
 	 * @param int    $item_id   item id.
@@ -464,7 +464,7 @@ class BP_Core_Suspend {
 	/**
 	 * Read the hidden state of the activity comments loaded with a comment, in one query.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -500,7 +500,7 @@ class BP_Core_Suspend {
 	 * follow read them from the cache. Every moderation change flushes the object cache (see
 	 * bb_moderation_clear_status_change_cache()), as for the per-item entries.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[]  $item_ids  Item IDs.
 	 * @param string $item_type Item type.
@@ -640,7 +640,7 @@ class BP_Core_Suspend {
 	 * so a template that checks every rendered item runs one query instead of one per item.
 	 * Adding, removing or deleting a suspension clears what was read.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -681,7 +681,7 @@ class BP_Core_Suspend {
 	/**
 	 * Whether the suspended state of an item was already read in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -697,7 +697,7 @@ class BP_Core_Suspend {
 	 *
 	 * It runs whenever a suspend record is added, changed or deleted.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	public static function bb_reset_request_suspended_content() {
 		self::$bb_request_suspended_content = array();

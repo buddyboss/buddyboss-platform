@@ -1288,7 +1288,7 @@ add_action( 'wp_ajax_bp_avatar_upload', 'bp_avatar_ajax_upload' );
  * Handle avatar webcam capture.
  *
  * @since BuddyPress 2.3.0
- * @since BuddyBoss [BBVERSION] The capture is validated as a PNG/JPEG image of limited dimensions and re-encoded
+ * @since BuddyBoss 3.8.3 The capture is validated as a PNG/JPEG image of limited dimensions and re-encoded
  *                              as a PNG without metadata before it is stored. The item ID must be a whole number.
  *
  * @param string $data    Decoded image data of the capture.
@@ -1373,7 +1373,7 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 	 * The dimensions are read from the image header before the image is decoded,
 	 * so a small file declaring huge dimensions is refused before it uses memory.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $max_dimension Largest width or height in pixels. Default 4096.
 	 * @param int $item_id       ID of the item the capture is for.

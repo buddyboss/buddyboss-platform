@@ -585,7 +585,7 @@ class BP_REST_Notifications_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] `link_url` is HTML-entity decoded, so a link with several query arguments keeps its `&` separators and its fragment.
+	 * @since BuddyBoss 3.8.3 `link_url` is HTML-entity decoded, so a link with several query arguments keeps its `&` separators and its fragment.
 	 */
 	public function prepare_item_for_response( $notification, $request ) {
 		$data = array(

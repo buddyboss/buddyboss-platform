@@ -63,7 +63,7 @@ add_action( 'bp_blogs_remove_blog', 'bp_blogs_clear_blog_object_cache' );
  * direct query, which can change the sitewide blog total as well as the user's
  * own blog list and count.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id ID of the user whose blog data was removed.
  */

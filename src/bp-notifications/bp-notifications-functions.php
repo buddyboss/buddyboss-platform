@@ -1485,7 +1485,7 @@ function bb_notification_avatar_url_args( $args ) {
  * Notification renderable.
  *
  * @since BuddyBoss 2.0.5
- * @since BuddyBoss [BBVERSION] Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
+ * @since BuddyBoss 3.8.3 Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
  *
  * @param object $notification_item Notification item.
  * @param string $format            Format of the notification.

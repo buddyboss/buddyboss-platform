@@ -26,7 +26,7 @@
  *
  * @package BuddyBoss\Core\Administration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 
 // Exit if accessed directly.
@@ -35,7 +35,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * BuddyBoss Add-ons main plugin file, relative to the plugins directory.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 if ( ! defined( 'BB_ADDONS_BUNDLE_PLUGIN_FILE' ) ) {
 	define( 'BB_ADDONS_BUNDLE_PLUGIN_FILE', 'buddyboss-addons/buddyboss-addons.php' );
@@ -44,7 +44,7 @@ if ( ! defined( 'BB_ADDONS_BUNDLE_PLUGIN_FILE' ) ) {
 /**
  * Whether the notice belongs in Network Admin (Platform is network-activated).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -58,7 +58,7 @@ function bb_addons_bundle_notice_is_network() {
  * The version the "requires updates to the following plugins" notice asks for,
  * which is also the version bb_update_addons_bundle_to_required_version() updates to.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string
  */
@@ -77,7 +77,7 @@ function bb_addons_bundle_notice_target_version() {
  * the static copy in bb_get_installed_addons_version(), so a version read before an
  * update in the same request is not reused.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string Version, or an empty string when it is not installed or unreadable.
  */
@@ -101,7 +101,7 @@ function bb_addons_bundle_notice_installed_version() {
  * When the BuddyBoss root site is not the current site (multisite with another root
  * site) the read goes through bp_get_option().
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $option Option name.
  *
@@ -126,7 +126,7 @@ function bb_addons_bundle_notice_get_flag( $option ) {
  * so the notice and the option reads stop on their own. Never installs, updates or
  * activates anything.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param bool $check_update Optional. Whether to resolve the update flag, which reads the
  *                           header of every installed plugin. Pass false for a user who
@@ -180,7 +180,7 @@ function bb_addons_bundle_notice_get_state( $check_update = true ) {
  * Mirrors the checks of the handler behind each button, so the notice is never shown
  * to a user whose click would be refused.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $state Notice state from bb_addons_bundle_notice_get_state().
  *
@@ -206,7 +206,7 @@ function bb_addons_bundle_notice_user_can( $state ) {
 /**
  * Render the BuddyBoss Add-ons install / update notice.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */
@@ -364,7 +364,7 @@ add_action( 'network_admin_notices', 'bb_addons_bundle_render_notice' );
  * Clears the flags the updater raised. The BuddyBoss Add-ons screen and the
  * "requires updates to the following plugins" notice still offer the same actions.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */

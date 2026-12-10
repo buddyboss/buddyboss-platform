@@ -150,7 +150,7 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
  * Clear friend-related notifications when ?new=1
  *
  * @since BuddyPress 1.2.0
- * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function friends_clear_friend_notifications() {
 	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
@@ -164,7 +164,7 @@ add_action( 'bp_activity_screen_my_activity', 'friends_clear_friend_notification
  * Delete any friendship request notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Marks notifications read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function bp_friends_mark_friendship_request_notifications_by_type() {
 	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
@@ -178,7 +178,7 @@ add_action( 'friends_screen_requests', 'bp_friends_mark_friendship_request_notif
  * Delete any friendship acceptance notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bp_friends_mark_friendship_accepted_notifications_by_type() {
 	bb_notification_defer_view_mark( 'friends_accepted' );
@@ -188,7 +188,7 @@ add_action( 'friends_screen_my_friends', 'bp_friends_mark_friendship_accepted_no
 /**
  * Register the connections screen that marks the viewer's notifications read once shown.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array $contexts View mark contexts.
  *
@@ -209,7 +209,7 @@ add_filter( 'bb_notification_view_mark_contexts', 'bb_friends_register_view_mark
 /**
  * Mark the member's accepted connection notifications read (the connections screen was shown).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $item_id Unused.
  * @param int $user_id Member viewing the screen.

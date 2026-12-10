@@ -33,7 +33,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * get_activity_object(), with all its comments. While an item is added, the checks
 	 * reuse the activity being prepared instead. See bb_rest_prepare_activity_for_collection().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @var BP_Activity_Activity[]
 	 */
@@ -42,7 +42,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	/**
 	 * Item schema built by bb_rest_build_item_schema(), without the additional fields.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @var array|null
 	 */
@@ -1443,7 +1443,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @return bool|WP_Error
 	 * @since 0.1.0
 	 * @since BuddyBoss 3.5.1 A privacy-only update is exempt from the edit toggle and window.
-	 * @since BuddyBoss [BBVERSION] Turned-off commenting no longer blocks editing the activity.
+	 * @since BuddyBoss 3.8.3 Turned-off commenting no longer blocks editing the activity.
 	 */
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -2755,7 +2755,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * WordPress runs for the `targetHints` of the item's `self` link get `$activity` from
 	 * get_activity_object() instead of loading it again with all its comments.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param WP_REST_Response|mixed      $response Response of prepare_item_for_response().
 	 * @param BP_Activity_Activity|object $activity The activity the response was prepared for.
@@ -2797,7 +2797,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * request lists ham activities only ('ham_only', the default), as other privileged
 	 * query parameters of the API are quietly limited (for example `show_hidden` of groups).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param WP_REST_Request $request Full details about the request.
 	 *
@@ -3027,7 +3027,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return boolean
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] A scheduled activity is readable only by its author or a site moderator.
+	 * @since BuddyBoss 3.8.3 A scheduled activity is readable only by its author or a site moderator.
 	 */
 	protected function can_see( $request ) {
 		$activity = $this->get_activity_object( $request );
@@ -3061,7 +3061,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * the post or comment the sub-activity belongs to (secondary_item_id) is.
 	 *
 	 * @since BuddyBoss 3.7.1
-	 * @since BuddyBoss [BBVERSION] Forum topic and reply activity also needs access to its forum.
+	 * @since BuddyBoss 3.8.3 Forum topic and reply activity also needs access to its forum.
 	 *
 	 * @param BP_Activity_Activity|object $activity Activity object.
 	 *
@@ -3331,7 +3331,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return array
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] The schema is built once per endpoint object; the additional fields and the filter still run on every call.
+	 * @since BuddyBoss 3.8.3 The schema is built once per endpoint object; the additional fields and the filter still run on every call.
 	 */
 	public function get_item_schema() {
 		// prepare_item_for_response() and add_additional_fields_to_object() read the schema for every
@@ -3351,7 +3351,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	/**
 	 * Build the plugin schema, without the additional fields.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return array
 	 */
@@ -3849,7 +3849,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return int|mixed
 	 *
-	 * @since BuddyBoss [BBVERSION] Reads the count without saving it, and an activity comment's count with the other comments loaded in the request.
+	 * @since BuddyBoss 3.8.3 Reads the count without saving it, and an activity comment's count with the other comments loaded in the request.
 	 */
 	public function get_activity_favorite_count( $activity ) {
 

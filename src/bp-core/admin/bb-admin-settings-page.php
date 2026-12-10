@@ -637,7 +637,7 @@ function bb_admin_settings_page() {
 /**
  * Enqueue the Settings 2.0 React app and attach its translations.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $build_url Base URL of the Settings build directory.
  * @param array  $asset     Build asset data with `dependencies` and `version`.

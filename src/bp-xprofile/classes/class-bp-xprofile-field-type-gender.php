@@ -217,7 +217,7 @@ class BP_XProfile_Field_Type_Gender extends BP_XProfile_Field_Type {
 	 * Must be used inside the {@link bp_profile_fields()} template loop.
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] No longer saves the posted option order; the Settings 2.0 profile field save stores it.
+	 * @since BuddyBoss 3.8.3 No longer saves the posted option order; the Settings 2.0 profile field save stores it.
 	 *
 	 * @param BP_XProfile_Field $current_field The current profile field on the add/edit screen.
 	 * @param string            $control_type  Optional. HTML input type used to render the current

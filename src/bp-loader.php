@@ -51,7 +51,7 @@ if ( version_compare( phpversion(), BP_REQUIRED_PHP_VERSION, '<' ) ) {
 	 * Adds an admin notice to installations that don't meet minimum PHP requirement.
 	 *
 	 * @since BuddyPress 2.8.0
-	 * @since BuddyBoss [BBVERSION] Declared before the Composer autoloader and the plugin hooks
+	 * @since BuddyBoss 3.8.3 Declared before the Composer autoloader and the plugin hooks
 	 *                              load, and loads the bundled translations itself.
 	 */
 	function bp_php_requirements_notice() {
@@ -213,7 +213,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * @param $option
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] bbPress is reported active from the saved Forum Discussions
+	 * @since BuddyBoss 3.8.3 bbPress is reported active from the saved Forum Discussions
 	 *                              setting on `plugins_loaded` before components are set up.
 	 * @return mixed
 	 */
@@ -345,7 +345,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * Before `plugins_loaded`, while plugin files are still being loaded, the answer stays "no"
 	 * as it was, so code that runs at that point sees no change.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return bool
 	 */

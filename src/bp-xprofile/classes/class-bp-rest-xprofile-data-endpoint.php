@@ -216,8 +216,8 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Returns 400 when `value` is missing or a required field would be left empty.
-	 * @since BuddyBoss [BBVERSION] Validates the value with xprofile_validate_field() and returns 400 when it is refused.
+	 * @since BuddyBoss 3.8.3 Returns 400 when `value` is missing or a required field would be left empty.
+	 * @since BuddyBoss 3.8.3 Validates the value with xprofile_validate_field() and returns 400 when it is refused.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/xprofile/:field_id/data/:user_id Update xProfile Field Data
 	 * @apiName        UpdateBBxProfileData
@@ -449,7 +449,7 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Returns 400 when the field is required.
+	 * @since BuddyBoss 3.8.3 Returns 400 when the field is required.
 	 *
 	 * @api {DELETE} /wp-json/buddyboss/v1/xprofile/:field_id/data/:user_id Delete xProfile Field Data
 	 * @apiName DeleteBBxProfileData
@@ -807,7 +807,7 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 * not copied for those other fields, so it cannot wipe a WordPress copy that still holds the
 	 * name either. The changed field is always copied, so clearing it through this endpoint sticks.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $field_id ID of the field that was saved or deleted.
 	 * @param int $user_id  ID of the member the field belongs to.
@@ -849,7 +849,7 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 *
 	 * Mirrors xprofile_set_field_data(), which treats integer 0 and the string '0' as values.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param mixed $value Submitted value.
 	 *

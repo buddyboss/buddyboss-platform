@@ -19,7 +19,7 @@ class BP_Core_Members_Switching {
 	 * Sets up all the filters and actions.
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] Ends the sessions left behind by switching on login and logout, and
+	 * @since BuddyBoss 3.8.3 Ends the sessions left behind by switching on login and logout, and
 	 *                              logs out a switched session whose original user can't switch back.
 	 */
 	public function init_hooks() {
@@ -123,7 +123,7 @@ class BP_Core_Members_Switching {
 	 * session lasts longer than the default cookie lifetime. Falls back to `remember()` when there is no
 	 * valid original user in the switching cookies or the session record can't be read.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return bool Whether the original user is being 'remembered' or not.
 	 */
@@ -150,10 +150,10 @@ class BP_Core_Members_Switching {
 	 * Loads localisation files and routes actions depending on the 'action' query var.
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] Switch back logs out a switched session whose original session has
+	 * @since BuddyBoss 3.8.3 Switch back logs out a switched session whose original session has
 	 *                              ended, and refuses switch back (asking to log in again) when the
 	 *                              switched session does not match the original session.
-	 * @since BuddyBoss [BBVERSION] "Remember me" for the switched and the restored session is taken from
+	 * @since BuddyBoss 3.8.3 "Remember me" for the switched and the restored session is taken from
 	 *                              the original user's session when the switching cookies hold one.
 	 */
 	public function action_init() {
@@ -426,7 +426,7 @@ class BP_Core_Members_Switching {
 	/**
 	 * Checks the current switched session against the original user's session in the switching auth cookie.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param WP_User $user The original user.
 	 *
@@ -542,7 +542,7 @@ class BP_Core_Members_Switching {
 	 * Adds a 'Switch back to {user}' link to the WordPress login screen.
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] Asks to log in again after a switched session was ended because the
+	 * @since BuddyBoss 3.8.3 Asks to log in again after a switched session was ended because the
 	 *                              original user's session has ended.
 	 *
 	 * @param  string $message The login screen message.

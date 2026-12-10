@@ -99,7 +99,7 @@ function bb_platform_3_pro_required_version() {
  * creates no video thumbnails and builds folder downloads with ZipArchive.
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Raised to 1.3.7; the version below which Video and Documents
+ * @since BuddyBoss 3.8.3 Raised to 1.3.7; the version below which Video and Documents
  *                              are kept off moved to bb_platform_3_addons_components_required_version().
  *
  * @return string Add-ons version to update to.
@@ -127,7 +127,7 @@ function bb_platform_3_addons_required_version() {
  * This is the single source of that floor: bb_get_addons_required_version()
  * reads it for the components check and the Media settings panels.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string Minimum Add-ons version.
  */

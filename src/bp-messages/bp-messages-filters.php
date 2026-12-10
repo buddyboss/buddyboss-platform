@@ -1087,7 +1087,7 @@ function bb_messages_hide_archived_notifications( $where_conditions, $args ) {
  * or third-party forms that still print that nonce. A POST that carries the field without a valid nonce is not a settings save,
  * so it must not change the digest schedule.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool True when the request posts the delay field with a valid nonce.
  */
@@ -1106,7 +1106,7 @@ function bb_messages_is_delay_settings_save_request() {
  * a valid `bp-notifications-options` nonce reaches the rescheduling; no shipped form does.
  *
  * @since BuddyBoss 2.1.4
- * @since BuddyBoss [BBVERSION] Runs only for a request with a valid `bp-notifications-options` nonce.
+ * @since BuddyBoss 3.8.3 Runs only for a request with a valid `bp-notifications-options` nonce.
  */
 function bb_schedule_event_on_update_notification_settings() {
 
@@ -1161,7 +1161,7 @@ add_action( 'bp_init', 'bb_schedule_event_on_update_notification_settings', 2 );
  * built earlier than on release, which would start scheduling unrelated declared crons.
  *
  * @since BuddyBoss 3.6.2
- * @since BuddyBoss [BBVERSION] Skips only for a delay settings save that carries a valid nonce.
+ * @since BuddyBoss 3.8.3 Skips only for a delay settings save that carries a valid nonce.
  */
 function bb_messages_maybe_schedule_digest_email_notifications() {
 

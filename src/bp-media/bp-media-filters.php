@@ -833,7 +833,7 @@ function bp_media_message_validated_content( $validated_content, $content, $post
  * Add Import Media admin menu in tools
  *
  * @since BuddyPress 3.0.0
- * @since BuddyBoss [BBVERSION] Checks a posted import form on the page's load action, before any output.
+ * @since BuddyBoss 3.8.3 Checks a posted import form on the page's load action, before any output.
  */
 function bp_media_import_admin_menu() {
 
@@ -860,7 +860,7 @@ add_action( bp_core_admin_hook(), 'bp_media_import_admin_menu' );
  * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
  * standard 403 response and the import status is not touched.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_media_import_verify_request() {
 	if ( ! isset( $_POST['bp-media-import-submit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is checked below.
@@ -878,7 +878,7 @@ function bb_media_import_verify_request() {
  * Import Media menu page
  *
  * @since BuddyBoss 1.0.0
- * @since BuddyBoss [BBVERSION] The Run / Re-Run Migration form carries a nonce that is checked before the import is reset.
+ * @since BuddyBoss 3.8.3 The Run / Re-Run Migration form carries a nonce that is checked before the import is reset.
  */
 function bp_media_import_submenu_page() {
 	global $wpdb;

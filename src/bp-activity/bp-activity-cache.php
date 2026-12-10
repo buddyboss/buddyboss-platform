@@ -133,7 +133,7 @@ add_action( 'bp_activity_after_delete', 'bb_activity_clear_cache_after_deleted_a
  * spam filter. Any change to a comment that is not made through the single comment
  * functions (which clear these keys themselves) must clear the tree of its root.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int[] $activity_ids Root activity IDs whose comment trees should be cleared.
  */
@@ -163,7 +163,7 @@ function bb_activity_clear_comment_tree_cache( $activity_ids ) {
  * comment trees of the activities they commented on keep the old spam status.
  * The rows are not deleted, so they can be read here, after the update.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id ID of the member whose activities were marked as spam or ham.
  */
@@ -213,7 +213,7 @@ add_action( 'bp_activity_ham_all_user_data', 'bb_activity_clear_cache_on_user_sp
  * `bp_activity_delete_comment()`), and the thread a comment was moved out of. The parent's
  * `bp_get_child_comments_` list is cleared by bb_activity_clear_cache_after_deleted_activity().
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param BP_Activity_Activity|array $activities Saved activity, or deleted activities.
  */
@@ -250,7 +250,7 @@ add_action( 'bp_activity_after_delete', 'bb_activity_clear_comment_trees_of_thre
 /**
  * Remember the thread of a comment before it is saved, so the thread it leaves is cleared too.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param BP_Activity_Activity $activity Activity about to be saved.
  */
@@ -370,7 +370,7 @@ add_action( 'bp_remove_follow_data', 'bp_activity_follow_delete_follow_ids_objec
  * so the other members must be captured before the rows are gone and their
  * follower/following caches cleared afterwards.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int        $user_id  ID of the user whose follow data is being removed.
  * @param array|null $user_ids Optional. Member IDs to store. Omit to pull (return
@@ -399,7 +399,7 @@ function bb_activity_follow_remove_data_related_users( $user_id, $user_ids = nul
  * Capture the members on the other side of a user's follow relationships
  * before the user's follow data is removed.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id ID of the user whose follow data is being removed.
  */
@@ -429,7 +429,7 @@ add_action( 'bp_before_remove_follow_data', 'bb_activity_follow_capture_related_
  * Mirrors `bp_activity_follow_reset_cache_incrementor()`, which clears both sides
  * of a single follow relationship, for every relationship the user had.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int        $user_id ID of the user whose follow data was removed.
  * @param array|bool $ids     Array of deleted follow IDs, or false if nothing was deleted.

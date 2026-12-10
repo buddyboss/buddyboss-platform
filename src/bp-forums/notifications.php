@@ -783,7 +783,7 @@ function bb_forums_add_notification_metas( $notification ) {
  * Mark notifications as read when a user visits an particular discussion/reply.
  *
  * @since BuddyBoss 2.3.0
- * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bb_forums_remove_screen_notifications() {
 	$reply_id = isset( $_GET['rid'] ) ? filter_var( wp_unslash( $_GET['rid'] ), FILTER_VALIDATE_INT ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.

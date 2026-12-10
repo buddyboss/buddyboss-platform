@@ -502,7 +502,7 @@ function bp_the_notification_description() {
  * @param object $notification Notification object.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
+ * @since BuddyBoss 3.8.3 Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
  *
  * @return string
  */

@@ -1677,7 +1677,7 @@ if ( ! class_exists( 'BP_Members_Admin' ) ) :
 		 * before the 2.0.0 upgrade.
 		 *
 		 * @since BuddyPress 2.0.0
-		 * @since BuddyBoss [BBVERSION] Checks for a pending DB update without bumping the stored DB version.
+		 * @since BuddyBoss 3.8.3 Checks for a pending DB update without bumping the stored DB version.
 		 *
 		 * @param WP_User_Query|null $query The users query.
 		 *

@@ -26,7 +26,7 @@ class BP_Activity_Activity {
 	 * The whole clause is passed to the `bp_activity_comments_get_misc_sql` filter, which
 	 * can replace it.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	const COMMENTS_ORDER_SQL = 'ORDER BY a.date_recorded ASC, a.id ASC';
 
@@ -43,14 +43,14 @@ class BP_Activity_Activity {
 	 * see bb_filter_comment_tree_for_viewer(). A tree cached under a comment ID (the replies of
 	 * one comment) also has the `root_stamp` of its thread, see bb_get_comment_thread_stamp().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	const COMMENT_TREE_CACHE_VERSION = 5;
 
 	/**
 	 * Most comments kept in the loaded-comments list of a request, see bb_get_loaded_comment_ids().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	const LOADED_COMMENTS_LIMIT = 10000;
 
@@ -60,7 +60,7 @@ class BP_Activity_Activity {
 	 * Per-comment lookups made while the comments are rendered (child counts, reactions,
 	 * suspended content) use it to load the data of every loaded comment in one query.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array Root activity ID => array( comment ID => comment object ).
 	 */
 	protected static $bb_loaded_comments = array();
@@ -68,7 +68,7 @@ class BP_Activity_Activity {
 	/**
 	 * Root activity ID of each comment in self::$bb_loaded_comments.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var int[] Comment ID => root activity ID.
 	 */
 	protected static $bb_loaded_comment_roots = array();
@@ -76,7 +76,7 @@ class BP_Activity_Activity {
 	/**
 	 * Comments whose child counts were already looked up in bulk in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var bool[] Comment ID => true.
 	 */
 	protected static $bb_children_count_primed = array();
@@ -84,7 +84,7 @@ class BP_Activity_Activity {
 	/**
 	 * Whether the comment query being filtered builds a tree cached for every viewer.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var bool
 	 */
 	protected static $bb_building_shared_tree = false;
@@ -93,7 +93,7 @@ class BP_Activity_Activity {
 	 * Child counts of comments counted for the current viewer in this request, when counts
 	 * are not the same for every viewer (see bb_comment_counts_are_shared()).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array User ID => array( comment ID => counts ).
 	 */
 	protected static $bb_viewer_children_counts = array();
@@ -101,7 +101,7 @@ class BP_Activity_Activity {
 	/**
 	 * Comments whose child counts were already looked up in bulk for a viewer in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array User ID => array( comment ID => true ).
 	 */
 	protected static $bb_viewer_children_count_primed = array();
@@ -1049,7 +1049,7 @@ class BP_Activity_Activity {
 	 * page does), so a spammed activity can still be shown to who may read it, but spam
 	 * comments under it must not be listed.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $r Arguments of the activity query.
 	 *
@@ -1061,7 +1061,7 @@ class BP_Activity_Activity {
 		/**
 		 * Filters the spam status used for the comments of queried activities.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string $spam Spam status of the comments: 'ham_only', 'spam_only' or 'all'.
 		 * @param array  $r    Arguments of the activity query.
@@ -1076,7 +1076,7 @@ class BP_Activity_Activity {
 	 * populate() and get_activity_data() store, so a later `new BP_Activity_Activity( $id )`
 	 * reads it from the cache instead of running its own query.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[] $activity_ids Activity IDs.
 	 */
@@ -1882,7 +1882,7 @@ class BP_Activity_Activity {
 			 * direction, so comments recorded in the same second page correctly.
 			 *
 			 * @since BuddyBoss 2.4.20
-			 * @since BuddyBoss [BBVERSION] The default clause has an `a.id` tie-breaker, and one is
+			 * @since BuddyBoss 3.8.3 The default clause has an `a.id` tie-breaker, and one is
 			 *                              appended to a filtered clause that has none.
 			 *
 			 * @param string $misc Activity Comment from query
@@ -1988,7 +1988,7 @@ class BP_Activity_Activity {
 				 * Filters the MySQL Where query for legacy activity comment.
 				 *
 				 * @since BuddyPress 2.0.0
-				 * @since BuddyBoss [BBVERSION] While bb_is_building_shared_comment_tree() is true,
+				 * @since BuddyBoss 3.8.3 While bb_is_building_shared_comment_tree() is true,
 				 *                              conditions that depend on the viewer must be left out.
 				 *
 				 * @param string $where Activity Comment from query
@@ -2066,7 +2066,7 @@ class BP_Activity_Activity {
 				 * Filters the MySQL Where query for legacy activity comment.
 				 *
 				 * @since BuddyBoss 1.5.6
-				 * @since BuddyBoss [BBVERSION] While bb_is_building_shared_comment_tree() is true,
+				 * @since BuddyBoss 3.8.3 While bb_is_building_shared_comment_tree() is true,
 				 *                              conditions that depend on the viewer must be left out.
 				 *
 				 * @param string $where Activity Comment from query
@@ -2234,7 +2234,7 @@ class BP_Activity_Activity {
 	 *
 	 * The comments are copied, so the cached tree is not changed.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array  $comments            Comment tree.
 	 * @param string $spam                Spam status of the request.
@@ -2271,7 +2271,7 @@ class BP_Activity_Activity {
 	/**
 	 * Copy a comment tree, node by node.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $comments Comment tree.
 	 *
@@ -2300,7 +2300,7 @@ class BP_Activity_Activity {
 	 * REST API reads for each comment) is not: it is only served while its `root_stamp` is
 	 * the stamp of the root activity's entry, which every change of the thread clears.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $entry               Cached entry.
 	 * @param int   $activity_id         Activity or comment ID the entry is cached under.
@@ -2321,7 +2321,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the stamp of a thread: a value kept in the root activity's tree entry.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int  $root_id ID of the root activity.
 	 * @param bool $create  Whether to write a new entry with a stamp when there is none.
@@ -2361,7 +2361,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get a new thread stamp.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return string
 	 */
@@ -2379,7 +2379,7 @@ class BP_Activity_Activity {
 	 * that condition removes from the `bb_activity_comment_tree_hidden_ids` filter instead.
 	 * They are taken out of the tree for each request, see bb_filter_comment_tree_for_viewer().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return bool
 	 */
@@ -2390,7 +2390,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the SQL condition on the spam status of comments.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $spam Spam status: 'ham_only', 'spam_only' or 'all'.
 	 *
@@ -2410,7 +2410,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the WHERE clause of the query of a full comment tree, before it is filtered.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $spam                Spam status: 'ham_only', 'spam_only' or 'all'.
 	 * @param int    $top_level_parent_id ID of the root activity of the comments.
@@ -2446,7 +2446,7 @@ class BP_Activity_Activity {
 	 *
 	 * The cached tree is not changed: the comments are copied before they are built again.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array  $comments            Full comment tree.
 	 * @param int[]  $order               IDs of its comments in the order the query returned them.
@@ -2475,7 +2475,7 @@ class BP_Activity_Activity {
 		 * conditions that depend on the viewer. Return the IDs of the comments those conditions
 		 * remove for the current viewer here instead, on every request.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int[]  $hidden_ids          IDs of the comments to take out.
 		 * @param string $where_sql           WHERE clause of the tree query, before it is filtered.
@@ -2532,7 +2532,7 @@ class BP_Activity_Activity {
 	/**
 	 * Forget the comments of a root activity loaded in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $root_id ID of the root activity.
 	 */
@@ -2557,7 +2557,7 @@ class BP_Activity_Activity {
 	 * parent is spam, hidden or outside the page, or a comment in a parent loop). Every
 	 * comment gets its depth in the whole thread, and its child counts when asked.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array  $descendants         Comment rows in fetch order.
 	 * @param int    $top_level_parent_id ID of the root activity of the comments.
@@ -2669,7 +2669,7 @@ class BP_Activity_Activity {
 	/**
 	 * Remember comments loaded in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $comments Comment tree (comments with nested `children`) or flat list.
 	 * @param int   $root_id  ID of the root activity the comments belong to.
@@ -2713,7 +2713,7 @@ class BP_Activity_Activity {
 	 * in this request, so code that runs once per rendered comment can load its data for all
 	 * of them in one query. A comment that was not loaded that way is returned alone.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $comment_id Comment ID.
 	 *
@@ -2732,7 +2732,7 @@ class BP_Activity_Activity {
 	/**
 	 * Forget the comments loaded in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	public static function bb_reset_loaded_comments() {
 		self::$bb_loaded_comments       = array();
@@ -2747,7 +2747,7 @@ class BP_Activity_Activity {
 	 * It runs when comments are loaded again, saved or deleted, and when a moderation
 	 * record changes (see BP_Core_Suspend::bb_reset_request_suspended_content()).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	public static function bb_reset_viewer_children_counts() {
 		self::$bb_viewer_children_counts       = array();
@@ -2757,7 +2757,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the root activity whose comments a child count reads.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param object $activity Activity or activity comment.
 	 *
@@ -2779,7 +2779,7 @@ class BP_Activity_Activity {
 	 * of members they blocked or are blocked by; such counts must not be cached for others,
 	 * nor served from what another viewer counted.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $root_id ID of the root activity of the comments.
 	 *
@@ -2792,7 +2792,7 @@ class BP_Activity_Activity {
 		 * Return false when the count query gives the current viewer counts another viewer
 		 * may not get. The counts are then counted for this viewer and kept for the request.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param bool $shared  Whether the counts are the same for every viewer.
 		 * @param int  $root_id ID of the root activity of the comments.
@@ -2814,7 +2814,7 @@ class BP_Activity_Activity {
 	 *
 	 * The tree does not depend on the viewer: see bb_filter_comment_tree_for_viewer().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $spam              Spam status: 'ham_only', 'spam_only' or 'all'.
 	 * @param string $order_sql         ORDER BY clause of the comment query.
@@ -2844,7 +2844,7 @@ class BP_Activity_Activity {
 		 * comments a viewer must not see out with the `bb_activity_comment_tree_hidden_ids`
 		 * filter instead.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string $variant     Variant key.
 		 * @param int    $activity_id Activity ID the tree belongs to.
@@ -2862,7 +2862,7 @@ class BP_Activity_Activity {
 	 * they can differ between requests: the Moderation component adds none when it is
 	 * inactive, or for an administrator who bypasses moderation (`modbypass`).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return string
 	 */
@@ -2910,7 +2910,7 @@ class BP_Activity_Activity {
 	 * A `bp_activity_comments_get_misc_sql` filter that does not sort by date first keeps the
 	 * cursor used before, which compares the ID first.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int        $last_comment_id        ID of the last comment of the previous page.
 	 * @param int|string $last_comment_timestamp Its timestamp sent by the client: a Unix time or a date.
@@ -2974,7 +2974,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the recorded date (GMT) of the comment a "View more comments" page starts after.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $comment_id Comment ID.
 	 * @param int $root_id    ID of the root activity the comment must belong to.
@@ -3017,7 +3017,7 @@ class BP_Activity_Activity {
 	 * Clauses that already sort by an `id` column, or that have no ORDER BY, are returned
 	 * unchanged.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $misc      ORDER BY (and optional LIMIT) clause.
 	 * @param string $direction Paging direction, 'ASC' or 'DESC'. Empty uses the direction
@@ -3056,7 +3056,7 @@ class BP_Activity_Activity {
 	 * nested, so the tree builder puts them at the root. Comments that hang below a loop
 	 * are not part of it and nest as usual.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $ref Comments keyed by ID, each with a `secondary_item_id`.
 	 *
@@ -3582,7 +3582,7 @@ class BP_Activity_Activity {
 	 * Get all activity children comments count and top level comment count based on id.
 	 *
 	 * @since BuddyBoss 2.5.80
-	 * @since BuddyBoss [BBVERSION] Reads the cache before building the query, and counts all
+	 * @since BuddyBoss 3.8.3 Reads the cache before building the query, and counts all
 	 *                              comments loaded in the same request in one query.
 	 *
 	 * @param array $args Array of arguments.
@@ -3726,7 +3726,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the item ID whose comments bb_get_all_activity_comment_children_count() counts.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param object $activity Activity or activity comment.
 	 *
@@ -3779,7 +3779,7 @@ class BP_Activity_Activity {
 	 * Comments whose count is cached already, comments without mptt bounds and comments that
 	 * were not loaded with others are left to the per-comment query.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * When the counts are not the same for every viewer (`$shared` false), they are counted
 	 * the same way for the current viewer and kept for this viewer and request only.
@@ -3946,7 +3946,7 @@ class BP_Activity_Activity {
 	/**
 	 * Count the values of a sorted list that are strictly between two bounds.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[] $sorted Sorted integers.
 	 * @param int   $low    Lower bound, excluded.
@@ -3969,7 +3969,7 @@ class BP_Activity_Activity {
 	/**
 	 * Get the first index of a sorted list whose value is above (or at) a bound.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[] $sorted    Sorted integers.
 	 * @param int   $bound     Bound.

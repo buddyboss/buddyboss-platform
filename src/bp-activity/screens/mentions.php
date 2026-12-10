@@ -35,7 +35,7 @@ function bp_activity_screen_mentions() {
  * Reset the logged-in user's new mentions data when he visits his mentions screen.
  *
  * @since BuddyPress 1.5.0
- * @since BuddyBoss [BBVERSION] Resets them from the page once it is shown, through a nonce-protected request.
+ * @since BuddyBoss 3.8.3 Resets them from the page once it is shown, through a nonce-protected request.
  */
 function bp_activity_reset_my_new_mentions() {
 	if ( bp_is_my_profile() ) {
