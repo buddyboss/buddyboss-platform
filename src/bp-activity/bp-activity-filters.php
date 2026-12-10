@@ -2322,6 +2322,7 @@ function bp_activity_edit_update_media( $media_ids ) {
  * Generate permalink for comment mention notification.
  *
  * @since BuddyBoss 1.2.5
+ * @since BuddyBoss [BBVERSION] Looks up the notification of the member it is rendered for, and the read token is signed for that member.
  *
  * @param $link
  * @param $item_id
@@ -2342,9 +2343,11 @@ function bp_activity_new_at_mention_permalink( $link, $item_id, $secondary_item_
 			$component_action = 'bb_new_mention';
 		}
 
+		$recipient_id = bb_notification_render_user_id();
+
 		$notification = BP_Notifications_Notification::get(
 			array(
-				'user_id'           => bp_loggedin_user_id(),
+				'user_id'           => ! empty( $recipient_id ) ? $recipient_id : bp_loggedin_user_id(),
 				'item_id'           => $item_id,
 				'secondary_item_id' => $secondary_item_id,
 				'component_name'    => $component_name,
@@ -2354,7 +2357,7 @@ function bp_activity_new_at_mention_permalink( $link, $item_id, $secondary_item_
 
 		if ( ! empty( $notification ) ) {
 			$id   = current( $notification )->id;
-			$link = add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_obj->id ) );
+			$link = bb_notification_add_read_token( add_query_arg( 'crid', (int) $id, bp_activity_get_permalink( $activity_obj->id ) ), (int) $id );
 		}
 	}
 

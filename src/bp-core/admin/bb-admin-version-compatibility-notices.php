@@ -87,7 +87,29 @@ function bb_platform_3_pro_required_version() {
 }
 
 /**
- * Minimum BuddyBoss Add-ons version required by this Platform.
+ * BuddyBoss Add-ons version this Platform asks the site to update to.
+ *
+ * Used by the "requires updates to the following plugins" notice and, through
+ * bb_get_addons_update_target_version(), by the post-update Add-ons update. It
+ * does not switch anything off: an older Add-ons build keeps Video and Documents
+ * running as long as it meets bb_platform_3_addons_components_required_version().
+ *
+ * Platform no longer bundles the zipstream-php and php-ffmpeg libraries.
+ * Add-ons 1.3.7 is the first release that ships its own copies; an older build
+ * creates no video thumbnails and builds folder downloads with ZipArchive.
+ *
+ * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION] Raised to 1.3.7; the version below which Video and Documents
+ *                              are kept off moved to bb_platform_3_addons_components_required_version().
+ *
+ * @return string Add-ons version to update to.
+ */
+function bb_platform_3_addons_required_version() {
+	return '1.3.7';
+}
+
+/**
+ * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
  *
  * Platform no longer ships Video and Documents, so the Add-ons copies are
  * the only live code. 1.3.0 is the first Add-ons release with the fixes that
@@ -102,14 +124,14 @@ function bb_platform_3_pro_required_version() {
  * older Add-ons build cannot run them: bb_is_component_directory_available()
  * keeps both components off (their data is kept) until Add-ons is updated.
  *
- * This is the single source of the floor: bb_get_addons_required_version()
- * reads it for the post-update Add-ons update and the Media settings panels.
+ * This is the single source of that floor: bb_get_addons_required_version()
+ * reads it for the components check and the Media settings panels.
  *
- * @since BuddyBoss 3.7.0
+ * @since BuddyBoss [BBVERSION]
  *
  * @return string Minimum Add-ons version.
  */
-function bb_platform_3_addons_required_version() {
+function bb_platform_3_addons_components_required_version() {
 	return '1.3.0';
 }
 

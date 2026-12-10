@@ -490,6 +490,11 @@ add_action( 'wp_ajax_nopriv_bp_moderation_user_actions_request', 'bp_moderation_
  */
 function bb_moderation_content_report_popup() {
 
+	// Report and block buttons are only rendered for logged-in members.
+	if ( ! is_user_logged_in() ) {
+		return;
+	}
+
 	if ( file_exists( buddypress()->core->path . 'bp-moderation/screens/content-report-form.php' ) ) {
 		include buddypress()->core->path . 'bp-moderation/screens/content-report-form.php';
 	}
@@ -701,7 +706,9 @@ function bb_moderation_admin_repair_old_moderation_data() {
 }
 
 /**
- * Added magnific popup as dependencies.
+ * Added the popup script as dependencies.
+ *
+ * @since BuddyBoss [BBVERSION] Adds bb-popup instead of bp-nouveau-magnific-popup.
  *
  * @param array $js_handles Array of handles.
  *
@@ -709,7 +716,7 @@ function bb_moderation_admin_repair_old_moderation_data() {
  */
 function bp_moderation_get_js_dependencies( $js_handles = array() ) {
 	if ( bp_is_active( 'forums' ) && ( bbp_is_single_topic() || bbp_is_single_forum() ) ) { // Topic or forum detail page.
-		$js_handles[] = 'bp-nouveau-magnific-popup';
+		$js_handles[] = 'bb-popup';
 	}
 
 	return $js_handles;
