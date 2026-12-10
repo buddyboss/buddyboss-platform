@@ -6198,6 +6198,8 @@ function bb_bp_get_add_follow_button( $button ) {
  * Function to send email and notification to followers when new activity post created.
  *
  * @since BuddyBoss 2.2.3
+ * @since BuddyBoss [BBVERSION] Reads the poster's followers without the current user's blocks, so the
+ *                              member whose request runs the job no longer drops followers.
  *
  * @param array $args Array of arguments.
  */
@@ -6213,6 +6215,17 @@ function bb_activity_following_post_notification( $args ) {
 		)
 	);
 
+	// This job runs in the background, as user 0 or as whichever member's request ran the
+	// queue. The member query filter would drop followers that member blocked or was blocked
+	// by, so read the poster's full follower list: every follower is checked against the
+	// poster's blocks and suspension below (bb_is_recipient_moderated).
+	$without_moderation = static function ( $where_conditions ) {
+		unset( $where_conditions['suspend_where'] );
+
+		return $where_conditions;
+	};
+	add_filter( 'bp_user_query_where_sql', $without_moderation, 11 );
+
 	$per_page       = apply_filters( 'bb_following_min_count', 20 );
 	$follower_users = bp_get_followers(
 		array(
@@ -6221,6 +6234,8 @@ function bb_activity_following_post_notification( $args ) {
 			'page'     => $r['paged'],
 		)
 	);
+
+	remove_filter( 'bp_user_query_where_sql', $without_moderation, 11 );
 
 	if (
 		empty( $follower_users ) ||
