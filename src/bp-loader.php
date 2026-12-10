@@ -161,6 +161,8 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * @param $option
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss [BBVERSION] bbPress is reported active from the saved Forum Discussions
+	 *                              setting on `plugins_loaded` before components are set up.
 	 * @return mixed
 	 */
 	function bp_core_set_bbpress_buddypress_active( $value = array() ) {
@@ -263,19 +265,53 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 
 		if ( $bp_is_multisite ) {
 			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+			if ( bb_core_spoof_is_forums_active() ) {
 				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
 			}
 			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
 		} else {
 			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+			if ( bb_core_spoof_is_forums_active() ) {
 				array_push( $value, $bb_plugin_file );
 			}
 			array_push( $value, $bp_plugin_file );
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Whether the bbPress spoof should report "bbpress/bbpress.php" as active.
+	 *
+	 * That is the case while the Forum Discussions component is active. Components are set up on
+	 * `bp_loaded` (`plugins_loaded` priority 10). Plugins that check
+	 * `is_plugin_active( 'bbpress/bbpress.php' )` earlier on `plugins_loaded`, such as
+	 * LearnDash & bbPress Integration at priority 1, get the answer from the saved component
+	 * setting, the same setting that decides at the end of this file whether the bbPress class is
+	 * loaded.
+	 *
+	 * Before `plugins_loaded`, while plugin files are still being loaded, the answer stays "no"
+	 * as it was, so code that runs at that point sees no change.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool
+	 */
+	function bb_core_spoof_is_forums_active() {
+		if ( ! function_exists( 'bp_is_active' ) ) {
+			return false;
+		}
+
+		// Components are set up.
+		if ( isset( buddypress()->core ) ) {
+			return bp_is_active( 'forums' );
+		}
+
+		if ( ! did_action( 'plugins_loaded' ) ) {
+			return false;
+		}
+
+		return array_key_exists( 'forums', (array) bp_get_option( 'bp-active-components', array() ) );
 	}
 
 	/**
