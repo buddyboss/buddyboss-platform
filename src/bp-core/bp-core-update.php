@@ -994,11 +994,11 @@ function bp_update_to_1_9() {
  * but legacy installations using the theme will continue to see it.
  *
  * @since BuddyPress 1.9.2
+ * @since BuddyBoss [BBVERSION] No longer stores the `_bp_retain_bp_default` flag. BuddyBoss does not
+ *                              ship bp-default or register a theme directory, so nothing reads it.
  */
 function bp_update_to_1_9_2() {
-	if ( 'bp-default' === get_stylesheet() || 'bp-default' === get_template() ) {
-		update_site_option( '_bp_retain_bp_default', 1 );
-	}
+	// Kept for back-compat with callers. There is nothing left to update.
 }
 
 /**
@@ -1586,11 +1586,14 @@ function bp_core_maybe_install_signups() {
  * Runs on BuddyPress activation.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] No longer clears the `theme_roots` transient, as the plugin registers no theme
+ *                              directory. Deletes the unused `_bp_retain_bp_default` option.
  */
 function bp_activation() {
 
-	// Force refresh theme roots.
-	delete_site_transient( 'theme_roots' );
+	// Remove the legacy bp-default flag. Nothing reads it since BuddyBoss stopped registering a theme directory.
+	delete_site_option( '_bp_retain_bp_default' );
+	bp_delete_option( '_bp_retain_bp_default' );
 
 	// Add options.
 	bp_add_options();
@@ -1614,19 +1617,10 @@ function bp_activation() {
  * Runs on BuddyPress deactivation.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] No longer switches the active theme. A plugin must not change the theme without the admin's action.
+ * @since BuddyBoss [BBVERSION] No longer clears the `theme_roots` transient, as the plugin registers no theme directory.
  */
 function bp_deactivation() {
-
-	// Force refresh theme roots.
-	delete_site_transient( 'theme_roots' );
-
-	// Switch to WordPress's default theme if current parent or child theme
-	// depend on bp-default. This is to prevent white screens of doom.
-	if ( in_array( 'bp-default', array( get_template(), get_stylesheet() ) ) ) {
-		switch_theme( WP_DEFAULT_THEME, WP_DEFAULT_THEME );
-		update_option( 'template_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-		update_option( 'stylesheet_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-	}
 
 	/**
 	 * Fires during the deactivation of BuddyPress.

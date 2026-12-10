@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * these causing load order problems with `bp_core_clear_root_options_cache()`; see #BP7227.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss [BBVERSION] Removed the unused `_bp_retain_bp_default` option.
  *
  * @return array Filtered option names and values.
  */
@@ -145,9 +146,6 @@ function bp_get_default_options() {
 		'_bp_force_buddybar'                         => false,
 
 		/* Legacy *********************************************/
-
-		// Do not register the bp-default themes directory.
-		'_bp_retain_bp_default'                      => false,
 
 		// Ignore deprecated code.
 		'_bp_ignore_deprecated_code'                 => true,
