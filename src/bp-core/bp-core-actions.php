@@ -115,6 +115,8 @@ add_action( 'bp_template_redirect', 'bp_screens', 6 );
 add_action( 'bp_template_redirect', 'bp_post_request', 10 );
 add_action( 'bp_template_redirect', 'bp_get_request', 10 );
 add_action( 'bp_template_redirect', 'bp_private_network_template_redirect', 10 );
+add_action( 'admin_init', 'bb_private_network_register_guest_ajax_restriction', 1 );
+add_filter( 'heartbeat_nopriv_received', 'bb_private_network_restrict_guest_heartbeat', 999 );
 
 /**
  * Add the BuddyPress functions file and the Theme Compat Default features.
@@ -910,6 +912,7 @@ function bb_post_new_comment_reply_notification_helper( $comment_ID, $comment ) 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
+ * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
  */
 function bb_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {
@@ -932,8 +935,8 @@ function bb_core_read_blog_comment_notification() {
 		$comment_id = (int) $_GET['cid'];
 	}
 
-	// Mark individual notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$updated = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -1438,3 +1441,6 @@ function bb_core_schedule_delete_directory_symlinks() {
 
 add_action( 'bp_init', 'bb_core_schedule_delete_directory_symlinks' );
 add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symlinks' );
+
+// Mark the notifications of the screen being viewed read, once the page is shown.
+add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );

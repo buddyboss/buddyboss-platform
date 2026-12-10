@@ -747,7 +747,8 @@ function bb_media_ajax_update_addons() {
 		wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to update plugins.', 'buddyboss' ) ), 403 );
 	}
 
-	// Share the queued runner's lock, so the two never run the upgrader at the same time.
+	// The Media card and the BuddyBoss Add-ons update notice both post here; the lock keeps
+	// two clicks from running the upgrader at the same time.
 	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 
 	if ( ! WP_Upgrader::create_lock( 'bb_addons_bundle_update', 15 * MINUTE_IN_SECONDS ) ) {
