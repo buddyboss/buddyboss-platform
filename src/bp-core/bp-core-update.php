@@ -669,6 +669,11 @@ function bp_version_updater() {
 			if ( function_exists( 'bb_remove_deleted_user_last_activities' ) ) {
 				bb_remove_deleted_user_last_activities();
 			}
+
+			// Store Blogs Social Link options added after the feature was activated.
+			if ( function_exists( 'bb_blog_migration' ) ) {
+				bb_blog_migration();
+			}
 		}
 	}
 

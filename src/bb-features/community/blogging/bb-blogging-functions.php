@@ -23,6 +23,7 @@ function bb_blog_is_blog_context() {
  * Get the enabled social share platforms.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Includes the `copy` platform (off by default).
  *
  * @return string[] Enabled platform keys.
  */
@@ -38,6 +39,7 @@ function bb_blog_get_enabled_social_links() {
 			'x'        => 0,
 			'whatsapp' => 0,
 			'email'    => 0,
+			'copy'     => 0,
 		);
 
 	$enabled = array();
@@ -80,17 +82,152 @@ function bb_blog_is_author_bio_enabled() {
 }
 
 /**
+ * Enqueue the small script behind the "Copy Link" share button.
+ *
+ * Added inline so it works in ReadyLaunch, the BuddyBoss Theme and other themes alike.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_blog_enqueue_copy_link_script() {
+	if ( wp_script_is( 'bb-blog-copy-link', 'enqueued' ) ) {
+		return;
+	}
+
+	$script = <<<'JS'
+( function () {
+	// Copy through a hidden textarea. Used on pages not served over HTTPS and when the Clipboard API is refused.
+	function legacyCopy( text ) {
+		var active = document.activeElement,
+			field  = document.createElement( 'textarea' ),
+			copied = false;
+
+		field.value = text;
+		field.setAttribute( 'readonly', '' );
+		field.style.position = 'fixed';
+		field.style.top = '0';
+		field.style.opacity = '0';
+		document.body.appendChild( field );
+		field.select();
+		// iOS Safari needs an explicit selection range.
+		field.setSelectionRange( 0, text.length );
+		try {
+			copied = document.execCommand( 'copy' );
+		} catch ( error ) {
+			copied = false;
+		}
+		document.body.removeChild( field );
+
+		// Give focus back so keyboard users stay on the button.
+		if ( active && active.focus ) {
+			active.focus();
+		}
+
+		return copied;
+	}
+
+	function copyText( text ) {
+		if ( navigator.clipboard && window.isSecureContext ) {
+			// The Clipboard API can be refused (e.g. in an iframe without clipboard permission).
+			return navigator.clipboard.writeText( text ).catch( function () {
+				if ( ! legacyCopy( text ) ) {
+					throw new Error( 'copy failed' );
+				}
+			} );
+		}
+
+		return new Promise( function ( resolve, reject ) {
+			if ( legacyCopy( text ) ) {
+				resolve();
+			} else {
+				reject();
+			}
+		} );
+	}
+
+	function setState( link, copied ) {
+		var icon    = link.querySelector( 'i' ),
+			label   = link.getAttribute( copied ? 'data-copied-label' : 'data-copy-label' ),
+			tooltip = link.hasAttribute( 'data-balloon' ) ? 'data-balloon' : 'data-bp-tooltip';
+
+		if ( icon ) {
+			icon.className = link.getAttribute( copied ? 'data-copied-icon' : 'data-copy-icon' );
+		}
+		link.setAttribute( 'aria-label', label );
+		link.setAttribute( tooltip, label );
+		link.classList.toggle( 'is-copied', copied );
+
+		// Keep the tooltip open while copied, not only on hover, so keyboard and touch users see it.
+		if ( copied ) {
+			link.setAttribute( tooltip + '-visible', '' );
+		} else {
+			link.removeAttribute( tooltip + '-visible' );
+		}
+	}
+
+	function onCopy( event ) {
+		var link = event.target.closest ? event.target.closest( '.bb-blog-share__link--copy' ) : null;
+
+		if ( ! link ) {
+			return;
+		}
+
+		// A link with role="button" must also react to the Space key.
+		if ( 'keydown' === event.type && ' ' !== event.key && 'Spacebar' !== event.key ) {
+			return;
+		}
+
+		event.preventDefault();
+
+		// Holding Space repeats keydown; copy once per press.
+		if ( 'keydown' === event.type && event.repeat ) {
+			return;
+		}
+
+		copyText( link.getAttribute( 'data-copy-url' ) ).then(
+			function () {
+				setState( link, true );
+				if ( window.wp && window.wp.a11y && window.wp.a11y.speak ) {
+					window.wp.a11y.speak( link.getAttribute( 'data-copied-label' ), 'polite' );
+				}
+				clearTimeout( link.bbBlogCopyTimer );
+				link.bbBlogCopyTimer = setTimeout(
+					function () {
+						setState( link, false );
+					},
+					2000
+				);
+			}
+		).catch( function () {} );
+	}
+
+	document.addEventListener( 'click', onCopy );
+	document.addEventListener( 'keydown', onCopy );
+} )();
+JS;
+
+	wp_register_script( 'bb-blog-copy-link', false, array( 'wp-a11y' ), bp_get_version(), true );
+	wp_enqueue_script( 'bb-blog-copy-link' );
+	wp_add_inline_script( 'bb-blog-copy-link', $script );
+}
+
+/**
  * Build share links for a post, limited to enabled platforms.
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] Adds the `copy` platform, whose entry carries `type` => 'copy'.
+ * @since BuddyBoss [BBVERSION] The X, WhatsApp and Email text uses the title as plain text, without HTML entities.
  *
  * @param int $post_id Post ID.
  *
- * @return array[] Array of { label, url, icon } keyed by platform.
+ * @return array[] Array of { label, url, icon } keyed by platform. The copy link also has type 'copy'.
  */
 function bb_blog_get_share_links( $post_id ) {
-	$permalink = rawurlencode( get_permalink( $post_id ) );
-	$title     = rawurlencode( get_the_title( $post_id ) );
+	$post_url  = get_permalink( $post_id );
+	$permalink = rawurlencode( $post_url );
+	// The share text is plain text, not HTML: decode the rendered title's entities (e.g. &#8217;).
+	$title = rawurlencode( html_entity_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES, 'UTF-8' ) );
 
 	$all = array(
 		'facebook' => array(
@@ -118,6 +255,13 @@ function bb_blog_get_share_links( $post_id ) {
 			'url'   => esc_url( 'mailto:?subject=' . $title . '&body=' . $permalink ),
 			'icon'  => 'bb-icons-rl-envelope-simple',
 		),
+		// Copies the post URL to the clipboard instead of opening a share page.
+		'copy'     => array(
+			'label' => __( 'Copy Link', 'buddyboss' ),
+			'url'   => esc_url( $post_url ),
+			'icon'  => 'bb-icons-rl-copy',
+			'type'  => 'copy',
+		),
 	);
 
 	$links = array_intersect_key( $all, array_flip( bb_blog_get_enabled_social_links() ) );
@@ -125,7 +269,12 @@ function bb_blog_get_share_links( $post_id ) {
 	/**
 	 * Filter the blog share links for a post.
 	 *
+	 * Each link is { label, url, icon }. An entry with `type` => 'copy' renders as a
+	 * copy-to-clipboard button for its `url` instead of a share link; outside
+	 * ReadyLaunch that button uses the legacy copy glyph, not `icon`.
+	 *
 	 * @since BuddyBoss 3.2.0
+	 * @since BuddyBoss [BBVERSION] Entries may carry `type` => 'copy'.
 	 *
 	 * @param array $links   Share links keyed by platform.
 	 * @param int   $post_id Post ID.
@@ -177,6 +326,7 @@ function bb_blog_get_related_posts( $post_id, $limit = 3 ) {
  * Render the post footer sections (share links, related posts, author bio).
  *
  * @since BuddyBoss 3.2.0
+ * @since BuddyBoss [BBVERSION] The email link opens in the same tab and a `copy` link renders as a copy button.
  *
  * @return string Rendered HTML (may be empty).
  */
@@ -202,7 +352,8 @@ function bb_blog_render_post_footer_sections() {
 	// When ReadyLaunch renders the current blog surface the theme's template
 	// (and its share/author/related sections) never outputs, so the theme's
 	// Redux options must not suppress ours.
-	if ( $bb_blog_theme_active && bb_is_readylaunch_enabled() && bb_blog_rl_is_enabled() && bb_blog_is_blog_context() ) {
+	$bb_blog_rl_active = bb_is_readylaunch_enabled() && bb_blog_rl_is_enabled() && bb_blog_is_blog_context();
+	if ( $bb_blog_theme_active && $bb_blog_rl_active ) {
 		$bb_blog_theme_active = false;
 	}
 
@@ -224,7 +375,26 @@ function bb_blog_render_post_footer_sections() {
 		<div class="bb-blog-share">
 			<span class="bb-blog-share__label"><?php esc_html_e( 'Share', 'buddyboss' ); ?></span>
 			<?php foreach ( $share_links as $platform => $link ) : ?>
-				<a class="bb-blog-share__link bb-blog-share__link--<?php echo esc_attr( $platform ); ?>" href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener nofollow" aria-label="<?php echo esc_attr( $link['label'] ); ?>">
+				<?php
+				if ( isset( $link['type'] ) && 'copy' === $link['type'] ) {
+					// The ReadyLaunch icon font only loads in ReadyLaunch, other themes get the legacy glyph.
+					$bb_blog_copy_icon   = $bb_blog_rl_active ? 'bb-icons-rl ' . $link['icon'] : 'bb-icon-l bb-icon-copy';
+					$bb_blog_copied_icon = $bb_blog_rl_active ? 'bb-icons-rl bb-icons-rl-check' : 'bb-icon-l bb-icon-check';
+					// ReadyLaunch and the BuddyBoss Theme each have their own tooltip attribute.
+					$bb_blog_copy_tooltip = $bb_blog_rl_active ? 'data-bp-tooltip' : 'data-balloon';
+					bb_blog_enqueue_copy_link_script();
+					?>
+					<a class="bb-blog-share__link bb-blog-share__link--<?php echo esc_attr( $platform ); ?>" href="<?php echo esc_url( $link['url'] ); ?>" role="button" aria-label="<?php echo esc_attr( $link['label'] ); ?>" <?php echo esc_attr( $bb_blog_copy_tooltip ); ?>-pos="up" <?php echo esc_attr( $bb_blog_copy_tooltip ); ?>="<?php echo esc_attr( $link['label'] ); ?>" data-copy-url="<?php echo esc_url( $link['url'] ); ?>" data-copy-label="<?php echo esc_attr( $link['label'] ); ?>" data-copied-label="<?php esc_attr_e( 'Link Copied', 'buddyboss' ); ?>" data-copy-icon="<?php echo esc_attr( $bb_blog_copy_icon ); ?>" data-copied-icon="<?php echo esc_attr( $bb_blog_copied_icon ); ?>">
+						<i class="<?php echo esc_attr( $bb_blog_copy_icon ); ?>" aria-hidden="true"></i>
+					</a>
+					<?php
+					continue;
+				}
+
+				// An email link opened in a new tab leaves an empty tab behind, so keep it in the same tab.
+				$bb_blog_share_attrs = 0 === strpos( $link['url'], 'mailto:' ) ? '' : ' target="_blank" rel="noopener nofollow"';
+				?>
+				<a class="bb-blog-share__link bb-blog-share__link--<?php echo esc_attr( $platform ); ?>" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo $bb_blog_share_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> aria-label="<?php echo esc_attr( $link['label'] ); ?>">
 					<i class="bb-icons-rl <?php echo esc_attr( $link['icon'] ); ?>"></i>
 				</a>
 			<?php endforeach; ?>
