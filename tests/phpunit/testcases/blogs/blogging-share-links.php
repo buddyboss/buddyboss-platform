@@ -269,6 +269,36 @@ class BB_Tests_Blogging_Share_Links extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
+	 * X, WhatsApp and Email carry the title as plain text, not HTML entities.
+	 */
+	public function test_share_text_uses_decoded_title() {
+		foreach ( array( 'x', 'whatsapp', 'email' ) as $platform ) {
+			bp_update_option( 'bb_blog_social_link_' . $platform, 1 );
+		}
+
+		// Stored as a non-admin's title is stored (kses encodes < and >).
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Dall\'Antica "Live" & 1 &lt; 2 &gt; 0' ) );
+		$visible = 'Dall’Antica “Live” & 1 < 2 > 0';
+		$encoded = rawurlencode( $visible );
+
+		$links = bb_blog_get_share_links( $post_id );
+
+		$this->assertStringContainsString( 'text=' . $encoded, $links['x']['url'] );
+		$this->assertStringContainsString( 'text=' . $encoded . '%20', $links['whatsapp']['url'] );
+		$this->assertStringContainsString( 'subject=' . $encoded, $links['email']['url'] );
+
+		foreach ( array( 'x', 'whatsapp', 'email' ) as $platform ) {
+			$this->assertStringNotContainsString( '%26%23', $links[ $platform ]['url'], $platform );
+			$this->assertStringNotContainsString( '%26amp%3B', $links[ $platform ]['url'], $platform );
+			$this->assertStringNotContainsString( '%26lt%3B', $links[ $platform ]['url'], $platform );
+		}
+
+		// The links are still escaped for output.
+		$this->assertStringNotContainsString( '<', $links['email']['url'] );
+		$this->assertStringNotContainsString( '"', $links['email']['url'] );
+	}
+
+	/**
 	 * Load the Settings 2.0 AJAX class and its helpers.
 	 */
 	protected function load_settings_ajax() {

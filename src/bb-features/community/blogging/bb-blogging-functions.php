@@ -217,6 +217,7 @@ JS;
  *
  * @since BuddyBoss 3.2.0
  * @since BuddyBoss [BBVERSION] Adds the `copy` platform, whose entry carries `type` => 'copy'.
+ * @since BuddyBoss [BBVERSION] The X, WhatsApp and Email text uses the title as plain text, without HTML entities.
  *
  * @param int $post_id Post ID.
  *
@@ -225,7 +226,8 @@ JS;
 function bb_blog_get_share_links( $post_id ) {
 	$post_url  = get_permalink( $post_id );
 	$permalink = rawurlencode( $post_url );
-	$title     = rawurlencode( get_the_title( $post_id ) );
+	// The share text is plain text, not HTML: decode the rendered title's entities (e.g. &#8217;).
+	$title = rawurlencode( html_entity_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES, 'UTF-8' ) );
 
 	$all = array(
 		'facebook' => array(
