@@ -166,6 +166,149 @@ class BB_Tests_Blogging_Share_Links extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
+	 * The activity feed platform toggle list keeps reading a missing key as on
+	 * and a stored key as stored through the same Settings 2.0 getter.
+	 */
+	public function test_settings_screen_activity_platform_types_keep_missing_key_on() {
+		if ( ! bp_is_active( 'activity' ) || ! function_exists( 'bp_platform_default_activity_types' ) ) {
+			$this->markTestSkipped( 'The activity component is not active.' );
+		}
+
+		$this->load_settings_ajax();
+		if ( ! function_exists( 'bb_admin_settings_register_activity_feature' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-settings-activity.php';
+		}
+		$fields = bb_feature_registry()->bb_get_all_fields( 'activity' );
+		if ( ! isset( $fields['bp_platform_activity_types'] ) ) {
+			bb_admin_settings_register_activity_feature();
+		}
+
+		$types = wp_list_pluck( bp_platform_default_activity_types(), 'activity_name' );
+		$this->assertGreaterThanOrEqual( 3, count( $types ) );
+		list( $missing, $stored_off, $stored_on ) = array_slice( array_values( $types ), 0, 3 );
+
+		bp_delete_option( 'bp-feed-platform-' . $missing );
+		bp_update_option( 'bp-feed-platform-' . $stored_off, 0 );
+		bp_update_option( 'bp-feed-platform-' . $stored_on, 1 );
+
+		$value = $this->find_field_value( $this->get_feature_settings( 'activity' ), 'bp_platform_activity_types' );
+
+		bp_delete_option( 'bp-feed-platform-' . $stored_off );
+		bp_delete_option( 'bp-feed-platform-' . $stored_on );
+
+		$this->assertIsArray( $value );
+		$this->assertSame( 1, $value[ $missing ] );
+		$this->assertSame( 0, $value[ $stored_off ] );
+		$this->assertSame( 1, $value[ $stored_on ] );
+		$this->assertSame( '__missing__', bp_get_option( 'bp-feed-platform-' . $missing, '__missing__' ) );
+	}
+
+	/**
+	 * On an upgrade, a site with Blogs active stores only its missing Social Link
+	 * options, with their defaults, and keeps the stored ones.
+	 */
+	public function test_upgrade_stores_missing_social_link_defaults_once() {
+		$active_features = bp_get_option( 'bb-active-features', array() );
+		bp_update_option( 'bb-active-features', array_merge( (array) $active_features, array( 'blogging' => 1 ) ) );
+
+		// Stored before the upgrade: an admin choice that differs from the default.
+		bp_update_option( 'bb_blog_social_link_facebook', 0 );
+		bp_update_option( 'bb_blog_social_link_x', 1 );
+
+		$writes = array();
+		$count  = function ( $option ) use ( &$writes ) {
+			if ( 0 === strpos( $option, 'bb_blog_social_link_' ) ) {
+				$writes[] = $option;
+			}
+		};
+		add_action( 'added_option', $count );
+		add_action( 'updated_option', $count );
+
+		bb_blog_migration();
+		$first_run = $writes;
+		$writes    = array();
+		bb_blog_migration();
+
+		remove_action( 'added_option', $count );
+		remove_action( 'updated_option', $count );
+		bp_update_option( 'bb-active-features', $active_features );
+
+		$this->assertEqualsCanonicalizing(
+			array( 'bb_blog_social_link_linkedin', 'bb_blog_social_link_whatsapp', 'bb_blog_social_link_email', 'bb_blog_social_link_copy' ),
+			$first_run
+		);
+		$this->assertSame( array(), $writes, 'A second run must not write.' );
+
+		$expected = array(
+			'facebook' => 0,
+			'linkedin' => 1,
+			'x'        => 1,
+			'whatsapp' => 0,
+			'email'    => 0,
+			'copy'     => 0,
+		);
+		foreach ( $expected as $platform => $value ) {
+			$this->assertSame( $value, (int) bp_get_option( 'bb_blog_social_link_' . $platform, '__missing__' ), $platform );
+		}
+	}
+
+	/**
+	 * With Blogs inactive the upgrade stores nothing; activation seeds later.
+	 */
+	public function test_upgrade_stores_nothing_when_blogs_inactive() {
+		$active_features = bp_get_option( 'bb-active-features', array() );
+		bp_update_option( 'bb-active-features', array_merge( (array) $active_features, array( 'blogging' => 0 ) ) );
+
+		bb_blog_migration();
+
+		bp_update_option( 'bb-active-features', $active_features );
+
+		foreach ( $this->platforms as $platform ) {
+			$this->assertSame( '__missing__', bp_get_option( 'bb_blog_social_link_' . $platform, '__missing__' ) );
+		}
+	}
+
+	/**
+	 * Load the Settings 2.0 AJAX class and its helpers.
+	 */
+	protected function load_settings_ajax() {
+		if ( ! function_exists( 'bb_admin_verify_ajax_request' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-functions.php';
+		}
+		if ( ! class_exists( 'BB_Admin_Settings_Ajax' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/classes/class-bb-admin-settings-ajax.php';
+		}
+		// Hooks added by an earlier test are reset between tests.
+		if ( ! has_action( 'wp_ajax_bb_admin_get_feature_settings' ) ) {
+			new BB_Admin_Settings_Ajax();
+		}
+	}
+
+	/**
+	 * Run the get-feature-settings AJAX action as an administrator.
+	 *
+	 * @param string $feature_id Feature ID.
+	 *
+	 * @return mixed Response data.
+	 */
+	protected function get_feature_settings( $feature_id ) {
+		$this->_setRole( 'administrator' );
+		$_POST['nonce']      = wp_create_nonce( BB_Admin_Settings_Ajax::NONCE_ACTION );
+		$_POST['feature_id'] = $feature_id;
+
+		try {
+			$this->_handleAjax( 'bb_admin_get_feature_settings' );
+		} catch ( WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+
+		$response = json_decode( $this->_last_response, true );
+		$this->assertTrue( $response['success'] );
+
+		return $response['data'];
+	}
+
+	/**
 	 * Find a field's value in the get-feature-settings response.
 	 *
 	 * @param mixed  $data Response data.
