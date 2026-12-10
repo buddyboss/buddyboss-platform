@@ -2017,8 +2017,31 @@ add_filter( 'mod_rewrite_rules', 'bp_media_protect_download_rewite_rules' );
  */
 function bp_media_check_download_album_protection() {
 
-	$upload_dir = wp_get_upload_dir();
-	$files      = array(
+	$upload_dir               = wp_get_upload_dir();
+	$download_protection_rule = '# Apache 2.2
+<IfModule !mod_authz_core.c>
+	Order Deny,Allow
+	Deny from all
+</IfModule>
+
+# Apache 2.4
+<IfModule mod_authz_core.c>
+	Require all denied
+</IfModule>
+# BEGIN BuddyBoss code execution protection
+<IfModule mod_rewrite.c>
+RewriteRule ^.*$ - [F,L,NC]
+</IfModule>
+<IfModule mod_php5.c>
+php_flag engine 0
+</IfModule>
+<IfModule mod_php7.c>
+php_flag engine 0
+</IfModule>
+AddHandler cgi-script .php .phtml .php3 .pl .py .jsp .asp .htm .shtml .sh .cgi
+Options -ExecCGI
+# END BuddyBoss code execution protection';
+	$files                    = array(
 		array(
 			'base'    => $upload_dir['basedir'] . '/bb_medias',
 			'file'    => 'index.html',
@@ -2052,29 +2075,27 @@ function bp_media_check_download_album_protection() {
 		array(
 			'base'    => $upload_dir['basedir'] . '/bb_medias',
 			'file'    => '.htaccess',
-			'content' => '# Apache 2.2
-<IfModule !mod_authz_core.c>
-	Order Deny,Allow
-	Deny from all
-</IfModule>
-
-# Apache 2.4
-<IfModule mod_authz_core.c>
-	Require all denied
-</IfModule>
-# BEGIN BuddyBoss code execution protection
-<IfModule mod_rewrite.c>
-RewriteRule ^.*$ - [F,L,NC]
-</IfModule>
-<IfModule mod_php5.c>
-php_flag engine 0
-</IfModule>
-<IfModule mod_php7.c>
-php_flag engine 0
-</IfModule>
-AddHandler cgi-script .php .phtml .php3 .pl .py .jsp .asp .htm .shtml .sh .cgi
-Options -ExecCGI
-# END BuddyBoss code execution protection',
+			'content' => $download_protection_rule,
+		),
+		array(
+			'base'    => $upload_dir['basedir'] . '/bb-platform-previews',
+			'file'    => '.htaccess',
+			'content' => $download_protection_rule,
+		),
+		array(
+			'base'    => $upload_dir['basedir'] . '/bb-platform-previews/' . md5( 'bb-media' ),
+			'file'    => '.htaccess',
+			'content' => $download_protection_rule,
+		),
+		array(
+			'base'    => $upload_dir['basedir'] . '/bb-platform-previews/' . md5( 'bb-videos' ),
+			'file'    => '.htaccess',
+			'content' => $download_protection_rule,
+		),
+		array(
+			'base'    => $upload_dir['basedir'] . '/bb-platform-previews/' . md5( 'bb-documents' ),
+			'file'    => '.htaccess',
+			'content' => $download_protection_rule,
 		),
 	);
 
