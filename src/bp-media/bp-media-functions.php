@@ -4112,7 +4112,6 @@ function bb_media_is_forum_post_public( $post_id ) {
  *
  * @since BuddyBoss 1.7.0
  * @since BuddyBoss X.X.X
- * @since BuddyBoss [BBVERSION] A forum file follows the status of its post and who can read its forum.
  * @since BuddyBoss 3.8.3 A file on an activity comment follows who can read that comment.
  */
 function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
