@@ -2,7 +2,8 @@
 /**
  * Background senders check member blocks against the poster or sender they are given.
  *
- * Queued group message emails, queued in-app notifications and forum subscription chunks run from cron (current user 0) or from whichever member's request ran
+ * Delayed message emails, queued group message emails, queued in-app notifications and forum
+ * subscription chunks run from cron (current user 0) or from whichever member's request ran
  * the queue. Each must end with the result of its immediate send, where the current user is
  * the poster or sender.
  *
@@ -293,6 +294,90 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 			$this->assertTrue( bb_moderation_allowed_specific_notification( $args( $blocker, $group_id ) ), 'A group member who blocked the sender gets the group message notice.' );
 			$this->assertFalse( bb_moderation_allowed_specific_notification( $args( $blocked, $group_id ) ), 'The group rule drops a member the sender blocked.' );
 		}
+	}
+
+	/**
+	 * Delayed group message email (cron): the group rule, so the moderator who blocked the
+	 * sender and the member the sender blocked still get it; the member who blocked the sender
+	 * does not.
+	 */
+	public function test_delayed_group_message_email_uses_group_rule() {
+		$f = $this->group_thread_fixture();
+		$this->enable_group_message_email( array( $f['moderator'], $f['blocker'], $f['blocked'] ) );
+
+		$rows = array();
+		foreach ( array( $f['moderator'], $f['blocker'], $f['blocked'] ) as $recipient ) {
+			$rows[ $recipient ] = array(
+				array(
+					'message_id'    => $f['message_id'],
+					'sender_id'     => $f['sender'],
+					'recipients_id' => $recipient,
+					'message'       => 'Hello group',
+					'subject'       => 'Group news',
+					'thread_id'     => (int) $f['thread_id'],
+				),
+			);
+		}
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		bb_render_digest_messages_template( $rows, (int) $f['thread_id'] );
+
+		$to = $this->sent_to();
+		$this->assertContains( $f['moderator'], $to, 'A group moderator who blocked the sender misses the delayed group message email.' );
+		$this->assertContains( $f['blocked'], $to, 'A member the sender blocked misses the delayed group message email.' );
+		$this->assertNotContains( $f['blocker'], $to, 'A member who blocked the sender gets the delayed group message email.' );
+	}
+
+	/**
+	 * Delayed one-to-one message email (cron): a block either way stops it.
+	 */
+	public function test_delayed_private_message_email_keeps_block_both_ways() {
+		if ( ! bp_is_active( 'messages' ) ) {
+			$this->markTestSkipped( 'Messages component is required.' );
+		}
+		$this->install_emails( array( 'messages-unread' ) );
+
+		$sender  = self::factory()->user->create();
+		$threads = array();
+		foreach ( array( 'blocker', 'blocked', 'plain' ) as $who ) {
+			$recipient = self::factory()->user->create();
+			$thread_id = messages_new_message(
+				array(
+					'sender_id'  => $sender,
+					'recipients' => array( $recipient ),
+					'subject'    => 'Hi',
+					'content'    => 'Hi there',
+				)
+			);
+			$this->assertNotEmpty( $thread_id );
+			$threads[ $who ] = array( $recipient, (int) $thread_id, (int) BP_Messages_Thread::get_last_message( (int) $thread_id )->id );
+		}
+		$this->block( $threads['blocker'][0], $sender );
+		$this->block( $sender, $threads['blocked'][0] );
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		foreach ( $threads as $thread ) {
+			list( $recipient, $thread_id, $message_id ) = $thread;
+			bb_render_digest_messages_template(
+				array(
+					$recipient => array(
+						array(
+							'message_id'    => $message_id,
+							'sender_id'     => $sender,
+							'recipients_id' => $recipient,
+							'message'       => 'Hi there',
+							'subject'       => 'Hi',
+							'thread_id'     => $thread_id,
+						),
+					),
+				),
+				$thread_id
+			);
+		}
+
+		$this->assertSame( array( $threads['plain'][0] ), $this->sent_to() );
 	}
 
 	/**

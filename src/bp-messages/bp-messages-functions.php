@@ -2334,6 +2334,8 @@ function bb_messages_is_thread_exists_by_recipients( $recipients = array(), $use
  *
  * @since BuddyBoss 2.1.4
  * @since BuddyBoss 3.6.2 Derives each recipient's email type from their own unread count.
+ * @since BuddyBoss [BBVERSION] Group messages get the group message email's block rule, checked
+ *                              against the sender, so group organizers and moderators keep them.
  *
  * @param array $recipient_messages Message array.
  * @param int   $thread_id          ID of the thread.
@@ -2392,10 +2394,27 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 
 		foreach ( $messages as $message_key => $message ) {
 
-			// Check the sender is blocked by recipient or not.
-			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'];
+			// A group message gets the rule of the immediate group message email
+			// (group_messages_notification_new_message()): only a recipient who blocked the
+			// sender is skipped, and never the group's organizers and moderators. Other
+			// messages keep the one-to-one rule, a block either way. The sender is passed
+			// explicitly because this runs from cron, where no member is logged in.
+			$message_group_id = ! empty( $message['message_id'] ) ? (int) bp_messages_get_meta( $message['message_id'], 'group_id', true ) : 0;
+			$cache_key        = $message['recipients_id'] . '-' . $message['sender_id'] . '-' . $message_group_id;
 			if ( ! isset( $moderation[ $cache_key ] ) ) {
-				$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				if ( ! empty( $message_group_id ) ) {
+					$moderation[ $cache_key ] = function_exists( 'bb_moderation_allowed_specific_notification' ) &&
+						bb_moderation_allowed_specific_notification(
+							array(
+								'type'              => buddypress()->messages->id,
+								'group_id'          => $message_group_id,
+								'recipient_user_id' => $message['recipients_id'],
+								'actor_id'          => $message['sender_id'],
+							)
+						);
+				} else {
+					$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				}
 			}
 
 			if ( true === $moderation[ $cache_key ] ) {
