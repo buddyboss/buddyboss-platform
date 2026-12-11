@@ -38,6 +38,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		BB_Tests_Lock_Queue::$runs        = array();
 		BB_Tests_Lock_Queue::$during_task = null;
+		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
 		$this->queue               = new BB_Tests_Lock_Queue();
 
 		// Every queue shares one job table; start from an empty one (rolled back after the test).
@@ -830,7 +831,8 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$stale = (float) get_site_option( $key );
 
 		// The handover happens at the worker's first read of the timestamp, which still returns the
-		// old value (read before the handover, or from the request's option cache).
+		// old value (read just before the handover). Code without get_lock_timestamp() reads it
+		// through get_site_option().
 		$new_worker = null;
 		$handover   = function ( $pre ) use ( &$new_worker, $stale ) {
 			if ( null !== $new_worker ) {
@@ -842,9 +844,11 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 			return $stale;
 		};
 		add_filter( 'pre_site_option_' . $key, $handover );
+		BB_Tests_Lock_Queue::$pre_timestamp_read = $handover;
 
 		$this->queue->public_handle();
 
+		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
 		remove_filter( 'pre_site_option_' . $key, $handover );
 
 		$this->assertNotEmpty( $new_worker );
@@ -855,6 +859,86 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs, 'The worker ran the batch next to the new worker.' );
 		$this->assertTrue( $this->queue->is_queued(), 'The new worker\'s batch was taken from it.' );
 		$this->assertFalse( $lock_free, 'The new worker lost its named lock.' );
+	}
+
+	/**
+	 * Keep an old lock timestamp in this request's option cache while the database holds another
+	 * one, as in a request that loaded its options before another worker wrote the timestamp.
+	 *
+	 * @param float $timestamp Timestamp the cache keeps.
+	 */
+	protected function keep_lock_timestamp_in_cache( $timestamp ) {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		if ( is_multisite() ) {
+			wp_cache_set( get_current_network_id() . ':' . $key, $timestamp, 'site-options' );
+		} else {
+			$alloptions         = wp_load_alloptions();
+			$alloptions[ $key ] = $timestamp;
+			wp_cache_set( 'alloptions', $alloptions, 'options' );
+			wp_cache_set( $key, $timestamp, 'options' );
+		}
+	}
+
+	/**
+	 * A worker's request loaded the timed-out holder's old timestamp with its options (e.g. a WP-Cron
+	 * request that ran other hooks first). Before its GET_LOCK that holder finishes and a new worker
+	 * takes the named lock and writes a fresh timestamp. The worker must go by the stored timestamp,
+	 * not the one in its option cache, and leave the queue to the new worker.
+	 */
+	public function test_worker_with_an_old_cached_timestamp_leaves_the_queue_to_a_new_holder() {
+		global $wpdb;
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+		$stale = (float) get_site_option( $key );
+
+		list( $connection, $timestamp ) = $this->hand_over_to_a_new_worker();
+		$this->keep_lock_timestamp_in_cache( $stale );
+
+		// The fixture must hold: the cache serves the old timestamp, the database has the new one.
+		$this->assertEqualsWithDelta( $stale, (float) get_site_option( $key ), 0.01, 'The option cache does not keep the old timestamp.' );
+		if ( is_multisite() ) {
+			$stored = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d", $key, get_current_network_id() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$stored = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		$this->assertEqualsWithDelta( $timestamp, (float) $stored, 0.01, 'The database does not hold the new worker\'s timestamp.' );
+
+		// End the run after the first batch, as time_exceeded() does after 20 s.
+		$time_limit = function () {
+			return 0;
+		};
+		add_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		$this->queue->public_handle();
+
+		remove_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+		remove_filter( 'pre_http_request', $block );
+
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( $key, 'options' );
+		wp_cache_delete( get_current_network_id() . ':' . $key, 'site-options' );
+		$timestamp_after = (float) get_site_option( $key );
+		$lock_free       = $this->is_named_lock_free();
+		$connection->close();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs, 'The worker ran a batch next to the new holder.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The new holder\'s batches were taken from it.' );
+		$this->assertEqualsWithDelta( $timestamp, $timestamp_after, 0.01, 'The new holder\'s timestamp was changed.' );
+		$this->assertSame( 0, $loopbacks, 'The worker dispatched a run next to the new holder.' );
+		$this->assertFalse( $lock_free, 'The new holder lost its named lock.' );
 	}
 
 	/**
@@ -904,9 +988,11 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 			return $pre;
 		};
 		add_filter( 'pre_site_option_' . $key, $finish );
+		BB_Tests_Lock_Queue::$pre_timestamp_read = $finish;
 
 		$this->queue->public_handle();
 
+		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
 		remove_filter( 'pre_site_option_' . $key, $finish );
 
 		$this->assertTrue( $finished );
@@ -941,6 +1027,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 			return $pre;
 		};
 		add_filter( 'pre_site_option_' . $key, $finish );
+		BB_Tests_Lock_Queue::$pre_timestamp_read = $finish;
 
 		// A new worker takes the named lock right after this one lets go of it (before its next query).
 		$next     = null;
@@ -963,6 +1050,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->queue->public_handle();
 
 		remove_filter( 'query', $take );
+		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
 		remove_filter( 'pre_site_option_' . $key, $finish );
 
 		$this->assertNotNull( $next, 'The worker did not let go of the named lock.' );
@@ -1099,7 +1187,27 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 	 */
 	public static $during_task = null;
 
+	/**
+	 * Optional callable run before each read of the lock timestamp, cached or fresh, like a
+	 * pre_site_option filter: it receives false and returns false to read the stored value,
+	 * or the value the queue gets instead.
+	 *
+	 * @var callable|null
+	 */
+	public static $pre_timestamp_read = null;
+
 	protected $action = 'prod_10931_lock_test';
+
+	protected function get_lock_timestamp( $fresh = false ) {
+		if ( self::$pre_timestamp_read ) {
+			$timestamp = call_user_func( self::$pre_timestamp_read, false );
+			if ( false !== $timestamp ) {
+				return $timestamp;
+			}
+		}
+
+		return parent::get_lock_timestamp( $fresh );
+	}
 
 	protected function task( $callback ) {
 		self::$runs[] = is_array( $callback ) && isset( $callback['callback'] ) ? $callback['callback'] : $callback;
@@ -1182,6 +1290,12 @@ class BB_Tests_Lock_Queue_Other_Connection extends BB_Tests_Lock_Queue {
 	}
 
 	protected function db_lock_query( $sql ) {
+		// Only the named lock belongs to this worker's connection. Option reads go through the
+		// shared test connection, which sees the test's own uncommitted writes.
+		if ( false === stripos( $sql, '_LOCK(' ) ) {
+			return parent::db_lock_query( $sql );
+		}
+
 		$result = $this->connection->query( $sql );
 		if ( ! $result instanceof mysqli_result ) {
 			return null;

@@ -637,7 +637,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			$running = false;
-			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
+			$lock_timestamp = $this->get_lock_timestamp();
 			if ( $lock_timestamp ) {
 
 				$lock_age = microtime( true ) - $lock_timestamp;
@@ -710,13 +710,17 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * once more: a worker that lost GET_LOCK to a worker that has finished since then runs the
 		 * queue, instead of leaving a timestamp that no worker refreshes.
 		 *
+		 * The timestamp is read from the database, not from the request's option cache: a worker whose
+		 * request loaded the old holder's timestamp before a new worker took the named lock would
+		 * otherwise take the new worker for the timed-out holder and run next to it.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return bool True when the holder timed out, or when this worker took the named lock after the
 		 *              holder let go of it (check $this->db_lock_held). False when the holder is still live.
 		 */
 		protected function is_db_lock_holder_timed_out() {
-			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
+			$lock_timestamp = $this->get_lock_timestamp( true );
 			if ( ! $lock_timestamp ) {
 				update_site_option( $this->identifier . '_process_lock', microtime( true ) );
 
@@ -728,6 +732,41 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			return microtime( true ) - $lock_timestamp > $this->get_db_lock_timeout();
+		}
+
+		/**
+		 * Get the queue lock timestamp.
+		 *
+		 * The cached read is what get_site_option() returns: on a single site the autoloaded option,
+		 * on multisite the network option, both kept in the object cache for the rest of the request.
+		 * A fresh read skips that cache (and the pre_site_option filters) and asks the primary
+		 * database, for decisions that must see a timestamp another worker wrote after this request
+		 * loaded its options.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param bool $fresh Optional. Read the stored value from the database. Default false.
+		 *
+		 * @return string|false The timestamp, or false when none is stored.
+		 */
+		protected function get_lock_timestamp( $fresh = false ) {
+			global $wpdb;
+
+			$key = $this->identifier . '_process_lock';
+
+			if ( ! $fresh ) {
+				return get_site_option( $key );
+			}
+
+			if ( is_multisite() ) {
+				$sql = $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d LIMIT 1", $key, get_current_network_id() );
+			} else {
+				$sql = $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $key );
+			}
+
+			$lock_timestamp = $this->db_lock_query( $sql );
+
+			return ( null === $lock_timestamp ) ? false : maybe_unserialize( $lock_timestamp );
 		}
 
 		/**
@@ -782,7 +821,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @param string $sql Prepared GET_LOCK, RELEASE_LOCK or IS_USED_LOCK query.
+		 * @param string $sql Prepared GET_LOCK, RELEASE_LOCK or IS_USED_LOCK query, or the fresh read of
+		 *                    the lock timestamp in get_lock_timestamp().
 		 *
 		 * @return string|null The query result, or null on error.
 		 */
