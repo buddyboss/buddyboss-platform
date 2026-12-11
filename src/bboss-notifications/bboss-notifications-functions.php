@@ -2031,6 +2031,7 @@ if ( function_exists( 'bboss_notification_avatar_url_args' ) && ! function_exist
  * Notification renderable.
  *
  * @since BuddyBoss 2.0.5
+ * @since BuddyBoss 3.8.3 Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
  *
  * @param object $notification_item Notification item.
  * @param string $format            Format of the notification.
@@ -2050,146 +2051,154 @@ function bboss_notification_get_renderable_notifications( $notification_item, $f
 		$notification_item->total_count = 1;
 	}
 
-	$component_name = $notification_item->component_name;
-	// We prefer that extended profile component-related notifications use
-	// the component_name of 'xprofile'. However, the extended profile child
-	// object in the $bp object is keyed as 'profile', which is where we need
-	// to look for the registered notification callback.
-	if ( 'xprofile' == $notification_item->component_name ) {
-		$component_name = 'profile';
-	}
+	// Legacy callbacks do not receive the recipient; record it so their read tokens are signed for it.
+	$previous_render_user_id = bboss_notification_render_user_id( isset( $notification_item->user_id ) ? (int) $notification_item->user_id : 0 );
 
-	// Callback function exists.
-	if ( isset( $bp->{$component_name}->notification_callback ) && is_callable( $bp->{$component_name}->notification_callback ) ) {
+	// Put the previous recipient back even when a component callback throws.
+	try {
+		$component_name = $notification_item->component_name;
+		// We prefer that extended profile component-related notifications use
+		// the component_name of 'xprofile'. However, the extended profile child
+		// object in the $bp object is keyed as 'profile', which is where we need
+		// to look for the registered notification callback.
+		if ( 'xprofile' == $notification_item->component_name ) {
+			$component_name = 'profile';
+		}
 
-		// Function should return an object.
-		if ( 'object' === $format ) {
+		// Callback function exists.
+		if ( isset( $bp->{$component_name}->notification_callback ) && is_callable( $bp->{$component_name}->notification_callback ) ) {
 
-			// Retrieve the content of the notification using the callback.
-			$content = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count, 'array', $notification_item->id, $screen );
+			// Function should return an object.
+			if ( 'object' === $format ) {
 
-			$content = apply_filters(
-				'bb_notifications_get_component_notification',
-				$content,
+				// Retrieve the content of the notification using the callback.
+				$content = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count, 'array', $notification_item->id, $screen );
+
+				$content = apply_filters(
+					'bb_notifications_get_component_notification',
+					$content,
+					$notification_item->item_id,
+					$notification_item->secondary_item_id,
+					$notification_item->total_count,
+					'array',
+					$notification_item->component_action,
+					$component_name,
+					$notification_item->id,
+					$screen
+				);
+
+				// Create the object to be returned.
+				$notification_object = $notification_item;
+
+				// Minimal backpat with non-compatible notification
+				// callback functions.
+				if ( is_string( $content ) ) {
+					$notification_object->content = $content;
+					$notification_object->href    = bboss_loggedin_user_domain();
+				} else {
+					$notification_object->content = ( isset( $content ) && isset( $content['text'] ) ? $content['text'] : '' );
+					$notification_object->href    = ( isset( $content ) && isset( $content['link'] ) ? $content['link'] : '' );
+					$notification_object->title   = ( isset( $content ) && isset( $content['title'] ) ? $content['title'] : '' );
+					$notification_object->image   = ( isset( $content ) && isset( $content['image'] ) ? $content['image'] : '' );
+				}
+
+				$renderable = $notification_object;
+
+				// Return an array of content strings.
+			} else {
+
+				$content = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count, 'string', $notification_item->id, $screen );
+
+				$content = apply_filters(
+					'bb_notifications_get_component_notification',
+					$content,
+					$notification_item->item_id,
+					$notification_item->secondary_item_id,
+					$notification_item->total_count,
+					'string',
+					$notification_item->component_action,
+					$component_name,
+					$notification_item->id,
+					$screen
+				);
+
+				$renderable = $content;
+			}
+
+			// @deprecated format_notification_function - 1.5
+		} elseif ( isset( $bp->{$component_name}->format_notification_function ) && function_exists( $bp->{$component_name}->format_notification_function ) ) {
+			$renderable = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count );
+
+			// Allow non BuddyPress components to hook in.
+		} else {
+
+			// The array to reference with apply_filters_ref_array().
+			$ref_array = array(
+				$notification_item->component_action,
 				$notification_item->item_id,
 				$notification_item->secondary_item_id,
 				$notification_item->total_count,
-				'array',
-				$notification_item->component_action,
+				$format,
+				$notification_item->component_action, // Duplicated so plugins can check the canonical action name.
 				$component_name,
 				$notification_item->id,
-				$screen
+				$screen,
 			);
 
-			// Create the object to be returned.
-			$notification_object = $notification_item;
+			// Function should return an object.
+			if ( 'object' === $format ) {
 
-			// Minimal backpat with non-compatible notification
-			// callback functions.
-			if ( is_string( $content ) ) {
-				$notification_object->content = $content;
-				$notification_object->href    = bboss_loggedin_user_domain();
+				/**
+				 * Filters the notification content for notifications created by plugins.
+				 * If your plugin extends the {@link BBoss_Component} class, you should use the
+				 * 'notification_callback' parameter in your extended
+				 * {@link BBoss_Component::setup_globals()} method instead.
+				 *
+				 * @since BuddyPress 1.9.0
+				 * @since BuddyPress 2.6.0 Added $component_action_name, $component_name, $id as parameters.
+				 *
+				 * @param string $content               Component action. Deprecated. Do not do checks against this! Use
+				 *                                      the 6th parameter instead - $component_action_name.
+				 * @param int    $item_id               Notification item ID.
+				 * @param int    $secondary_item_id     Notification secondary item ID.
+				 * @param int    $total_items           Number of notifications with the same action.
+				 * @param string $format                Format of return. Either 'string' or 'object'.
+				 * @param string $component_action_name Canonical notification action.
+				 * @param string $component_name        Notification component ID.
+				 * @param int    $id                    Notification ID.
+				 *
+				 * @return string|array If $format is 'string', return a string of the notification content.
+				 *                      If $format is 'object', return an array formatted like:
+				 *                      array( 'text' => 'CONTENT', 'link' => 'LINK' )
+				 */
+				$content = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', $ref_array );
+
+				// Create the object to be returned.
+				$notification_object = $notification_item;
+
+				// Minimal backpat with non-compatible notification
+				// callback functions.
+				if ( is_string( $content ) ) {
+					$notification_object->content = $content;
+					$notification_object->href    = bboss_loggedin_user_domain();
+				} else {
+					$notification_object->content = $content['text'];
+					$notification_object->href    = $content['link'];
+					$notification_object->title   = ( isset( $content['title'] ) ? $content['title'] : '' );
+					$notification_object->image   = ( isset( $content['image'] ) ? $content['image'] : '' );
+				}
+
+				$renderable = $notification_object;
+
+				// Return an array of content strings.
 			} else {
-				$notification_object->content = ( isset( $content ) && isset( $content['text'] ) ? $content['text'] : '' );
-				$notification_object->href    = ( isset( $content ) && isset( $content['link'] ) ? $content['link'] : '' );
-				$notification_object->title   = ( isset( $content ) && isset( $content['title'] ) ? $content['title'] : '' );
-				$notification_object->image   = ( isset( $content ) && isset( $content['image'] ) ? $content['image'] : '' );
+
+				/** This filters is documented in bboss-notifications/bboss-notifications-functions.php */
+				$renderable = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', $ref_array );
 			}
-
-			$renderable = $notification_object;
-
-			// Return an array of content strings.
-		} else {
-
-			$content = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count, 'string', $notification_item->id, $screen );
-
-			$content = apply_filters(
-				'bb_notifications_get_component_notification',
-				$content,
-				$notification_item->item_id,
-				$notification_item->secondary_item_id,
-				$notification_item->total_count,
-				'string',
-				$notification_item->component_action,
-				$component_name,
-				$notification_item->id,
-				$screen
-			);
-
-			$renderable = $content;
 		}
-
-		// @deprecated format_notification_function - 1.5
-	} elseif ( isset( $bp->{$component_name}->format_notification_function ) && function_exists( $bp->{$component_name}->format_notification_function ) ) {
-		$renderable = call_user_func( $bp->{$component_name}->notification_callback, $notification_item->component_action, $notification_item->item_id, $notification_item->secondary_item_id, $notification_item->total_count );
-
-		// Allow non BuddyPress components to hook in.
-	} else {
-
-		// The array to reference with apply_filters_ref_array().
-		$ref_array = array(
-			$notification_item->component_action,
-			$notification_item->item_id,
-			$notification_item->secondary_item_id,
-			$notification_item->total_count,
-			$format,
-			$notification_item->component_action, // Duplicated so plugins can check the canonical action name.
-			$component_name,
-			$notification_item->id,
-			$screen,
-		);
-
-		// Function should return an object.
-		if ( 'object' === $format ) {
-
-			/**
-			 * Filters the notification content for notifications created by plugins.
-			 * If your plugin extends the {@link BBoss_Component} class, you should use the
-			 * 'notification_callback' parameter in your extended
-			 * {@link BBoss_Component::setup_globals()} method instead.
-			 *
-			 * @since BuddyPress 1.9.0
-			 * @since BuddyPress 2.6.0 Added $component_action_name, $component_name, $id as parameters.
-			 *
-			 * @param string $content               Component action. Deprecated. Do not do checks against this! Use
-			 *                                      the 6th parameter instead - $component_action_name.
-			 * @param int    $item_id               Notification item ID.
-			 * @param int    $secondary_item_id     Notification secondary item ID.
-			 * @param int    $total_items           Number of notifications with the same action.
-			 * @param string $format                Format of return. Either 'string' or 'object'.
-			 * @param string $component_action_name Canonical notification action.
-			 * @param string $component_name        Notification component ID.
-			 * @param int    $id                    Notification ID.
-			 *
-			 * @return string|array If $format is 'string', return a string of the notification content.
-			 *                      If $format is 'object', return an array formatted like:
-			 *                      array( 'text' => 'CONTENT', 'link' => 'LINK' )
-			 */
-			$content = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', $ref_array );
-
-			// Create the object to be returned.
-			$notification_object = $notification_item;
-
-			// Minimal backpat with non-compatible notification
-			// callback functions.
-			if ( is_string( $content ) ) {
-				$notification_object->content = $content;
-				$notification_object->href    = bboss_loggedin_user_domain();
-			} else {
-				$notification_object->content = $content['text'];
-				$notification_object->href    = $content['link'];
-				$notification_object->title   = ( isset( $content['title'] ) ? $content['title'] : '' );
-				$notification_object->image   = ( isset( $content['image'] ) ? $content['image'] : '' );
-			}
-
-			$renderable = $notification_object;
-
-			// Return an array of content strings.
-		} else {
-
-			/** This filters is documented in bboss-notifications/bboss-notifications-functions.php */
-			$renderable = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', $ref_array );
-		}
+	} finally {
+		bboss_notification_render_user_id( $previous_render_user_id );
 	}
 
 	/**

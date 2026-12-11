@@ -52,10 +52,11 @@ if ( function_exists( 'bboss_activity_screen_mentions' ) && ! function_exists( '
  * Reset the logged-in user's new mentions data when he visits his mentions screen.
  *
  * @since BuddyPress 1.5.0
+ * @since BuddyBoss 3.8.3 Resets them from the page once it is shown, through a nonce-protected request.
  */
 function bboss_activity_reset_my_new_mentions() {
 	if ( bboss_is_my_profile() ) {
-		bboss_activity_clear_new_mentions( bboss_loggedin_user_id() );
+		bboss_notification_defer_view_mark( 'activity_mentions' );
 	}
 }
 // @bbwt-com-start compat-layer

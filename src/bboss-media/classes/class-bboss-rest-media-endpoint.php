@@ -1472,8 +1472,8 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		if ( 'forums' === $media->privacy ) {
 			// The forum of the post in any status, so moderators keep access to held items, as on the website.
-			if ( function_exists( 'bb_media_get_item_forum_id' ) ) {
-				$forum_id = bb_media_get_item_forum_id( $media->id, $is_video ? 'video' : 'photo' );
+			if ( function_exists( 'bboss_media_get_item_forum_id' ) ) {
+				$forum_id = bboss_media_get_item_forum_id( $media->id, $is_video ? 'video' : 'photo' );
 			} else {
 				$forum_id_callback = $is_video ? 'bp_video_get_forum_id' : 'bp_media_get_forum_id';
 				$forum_id          = function_exists( $forum_id_callback ) ? call_user_func( $forum_id_callback, $media->id ) : 0;
@@ -1546,7 +1546,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	/**
 	 * Whether the current viewer may read the forum an attachment was posted in.
 	 *
-	 * Uses the Platform rule bb_forums_user_can_read_forum() when it exists, the same rule the website applies to forum
+	 * Uses the Platform rule bboss_forums_user_can_read_forum() when it exists, the same rule the website applies to forum
 	 * files, and otherwise the forums endpoint rule. Not bboss_bbp_user_can_view_forum(), which allows hidden and private
 	 * forums outside groups. Logged-out visitors need a published forum (not under a private or hidden one) outside
 	 * private and hidden groups. Members need read access to the forum, access to its group and, for a hidden forum
@@ -1569,8 +1569,8 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( function_exists( 'bb_forums_user_can_read_forum' ) ) {
-			return bb_forums_user_can_read_forum( $forum_id, bboss_loggedin_user_id() );
+		if ( function_exists( 'bboss_forums_user_can_read_forum' ) ) {
+			return bboss_forums_user_can_read_forum( $forum_id, bboss_loggedin_user_id() );
 		}
 
 		if (

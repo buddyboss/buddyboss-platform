@@ -290,6 +290,289 @@ add_action( 'bp_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 add_action( 'bp_admin_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
 
 /**
+ * Scripts for the inline popup used by the register, login, moderation, messages and add-on screens.
+ *
+ * All of them load in the footer: every caller binds on document ready or on a user action.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return array Script definitions keyed by handle.
+ */
+function bboss_core_get_popup_scripts() {
+	$min = bboss_core_get_minified_asset_suffix();
+	$url = bboss()->plugin_url . 'bboss-core/js/';
+
+	return array(
+		'bb-a11y-dialog'            => array(
+			'file'         => "{$url}vendor/a11y-dialog{$min}.js",
+			'dependencies' => array(),
+			'version'      => '8.1.5',
+			'footer'       => true,
+		),
+		'bb-popup'                  => array(
+			'file'         => "{$url}bboss-popup{$min}.js",
+			'dependencies' => array( 'jquery', 'bb-a11y-dialog' ),
+			'footer'       => true,
+		),
+		// The handle Magnific Popup used before bboss-popup.js. Kept for code that lists it as a dependency:
+		// it now loads bboss-popup-compat.js, which maps $.fn.magnificPopup and $.magnificPopup to bboss-popup.js.
+		'bp-nouveau-magnific-popup' => array(
+			'file'         => "{$url}bboss-popup-compat{$min}.js",
+			'dependencies' => array( 'bb-popup' ),
+			'footer'       => true,
+		),
+	);
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_get_popup_scripts' ) && ! function_exists( 'bb_core_get_popup_scripts' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_get_popup_scripts()}.
+	 *
+	 * @deprecated Use bboss_core_get_popup_scripts() instead.
+	 */
+	function bb_core_get_popup_scripts() {
+		return bboss_core_get_popup_scripts();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Strings for bboss-popup.js.
+ *
+ * @since BuddyBoss 3.8.3
+ */
+function bboss_core_localize_popup_script() {
+	wp_localize_script(
+		'bb-popup',
+		'bbPopupL10n',
+		array(
+			// Accessible name for a popup whose content has no heading.
+			'label' => __( 'Popup', 'buddyboss' ),
+			// Title of the close button added to a popup that has none.
+			'close' => __( 'Close', 'buddyboss' ),
+		)
+	);
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_localize_popup_script' ) && ! function_exists( 'bb_core_localize_popup_script' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_localize_popup_script()}.
+	 *
+	 * @deprecated Use bboss_core_localize_popup_script() instead.
+	 */
+	function bb_core_localize_popup_script() {
+		return bboss_core_localize_popup_script();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Whether the current screen can open a popup from bboss-popup.js.
+ *
+ * True on the register page, wp-login.php and, with Moderation active, every page (report and
+ * block buttons can show anywhere). There bp-nouveau lists bb-popup as a dependency, because
+ * buddypress-nouveau.js binds those popups as it loads. The messages script and the add-on scripts
+ * that use popups list bb-popup as a dependency, so they load it on their own screens.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool
+ */
+function bboss_core_is_popup_required() {
+	$required = (
+		bboss_is_register_page() ||
+		( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) ||
+		bboss_is_active( 'moderation' )
+	);
+
+	/**
+	 * Filters whether bboss-popup.js is loaded on the current screen.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param bool $required Whether the screen can open a popup.
+	 */
+	return (bool) apply_filters( 'bb_core_is_popup_required', $required );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_is_popup_required' ) && ! function_exists( 'bb_core_is_popup_required' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_is_popup_required()}.
+	 *
+	 * @deprecated Use bboss_core_is_popup_required() instead.
+	 */
+	function bb_core_is_popup_required() {
+		return bboss_core_is_popup_required();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Whether scripts written for Magnific Popup may be running on the site without asking for it.
+ *
+ * BuddyBoss Platform Pro releases before bboss-popup.js call $.fn.magnificPopup from screens that
+ * never enqueue the "bp-nouveau-magnific-popup" handle. Pro turns this off from the version that
+ * uses bboss-popup.js.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool
+ */
+function bboss_core_is_legacy_popup_required() {
+	/**
+	 * Filters whether the Magnific Popup compatibility script is loaded wherever bboss-popup.js is.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param bool $required True when BuddyBoss Platform Pro is active.
+	 */
+	return (bool) apply_filters( 'bb_core_is_legacy_popup_required', function_exists( 'bb_platform_pro' ) );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_is_legacy_popup_required' ) && ! function_exists( 'bb_core_is_legacy_popup_required' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_is_legacy_popup_required()}.
+	 *
+	 * @deprecated Use bboss_core_is_legacy_popup_required() instead.
+	 */
+	function bb_core_is_legacy_popup_required() {
+		return bboss_core_is_legacy_popup_required();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Point the old handle at the compatibility script when something registered it with the Magnific
+ * Popup file Platform no longer ships.
+ *
+ * Platform registers the handle on bp_enqueue_scripts. Code that ran first and registered it with
+ * the old bboss-core/js/vendor/magnific-popup.js URL would otherwise load a missing file.
+ *
+ * @since BuddyBoss 3.8.3
+ */
+function bboss_core_release_legacy_popup_handle() {
+	$script = wp_scripts()->query( 'bp-nouveau-magnific-popup', 'registered' );
+	if ( ! $script || false === strpos( (string) $script->src, 'bboss-core/js/vendor/magnific-popup.js' ) ) {
+		return;
+	}
+
+	$scripts = bboss_core_get_popup_scripts();
+
+	// The queue keeps the handle, so a script that was enqueued stays enqueued.
+	wp_deregister_script( 'bp-nouveau-magnific-popup' );
+	foreach ( $scripts as $handle => $data ) {
+		if ( 'bp-nouveau-magnific-popup' === $handle || ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script( $handle, $data['file'], $data['dependencies'], isset( $data['version'] ) ? $data['version'] : bboss_get_version(), $data['footer'] );
+		}
+	}
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_release_legacy_popup_handle' ) && ! function_exists( 'bb_core_release_legacy_popup_handle' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_release_legacy_popup_handle()}.
+	 *
+	 * @deprecated Use bboss_core_release_legacy_popup_handle() instead.
+	 */
+	function bb_core_release_legacy_popup_handle() {
+		return bboss_core_release_legacy_popup_handle();
+	}
+}
+// @bbwt-com-end compat-layer
+
+add_action( 'wp_enqueue_scripts', 'bb_core_release_legacy_popup_handle', 20 );
+
+/**
+ * Script handles of older BuddyBoss Platform Pro releases that call $.fn.magnificPopup without
+ * depending on a popup handle.
+ *
+ * Those scripts relied on the BuddyBoss Theme or on the Pro Zoom integration loading Magnific
+ * Popup on every page. Only checked while bboss_core_is_legacy_popup_required() is true.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return string[]
+ */
+function bboss_core_get_legacy_popup_handles() {
+	/**
+	 * Filters the script handles that need the Magnific Popup compatibility script when they are enqueued.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param string[] $handles Script handles. Default: the Pro OneSignal web push script.
+	 */
+	return (array) apply_filters( 'bb_core_legacy_popup_handles', array( 'bb-pro-onesignal-js' ) );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_get_legacy_popup_handles' ) && ! function_exists( 'bb_core_get_legacy_popup_handles' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_get_legacy_popup_handles()}.
+	 *
+	 * @deprecated Use bboss_core_get_legacy_popup_handles() instead.
+	 */
+	function bb_core_get_legacy_popup_handles() {
+		return bboss_core_get_legacy_popup_handles();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Load the Magnific Popup compatibility script for older BuddyBoss Platform Pro releases.
+ *
+ * Loads it next to bboss-popup.js, and on screens where an older Pro script from
+ * bboss_core_get_legacy_popup_handles() is enqueued. The compatibility script pulls in bboss-popup.js.
+ * Runs just before the footer scripts print, so it also sees scripts enqueued while the page
+ * was rendered. ReadyLaunch keeps it: the file is in Platform.
+ *
+ * @since BuddyBoss 3.8.3
+ */
+function bboss_core_enqueue_legacy_popup() {
+	if ( ! bboss_core_is_legacy_popup_required() ) {
+		return;
+	}
+
+	$required = wp_script_is( 'bb-popup' );
+	if ( ! $required ) {
+		foreach ( bboss_core_get_legacy_popup_handles() as $handle ) {
+			if ( wp_script_is( $handle ) ) {
+				$required = true;
+				break;
+			}
+		}
+	}
+
+	if ( $required ) {
+		wp_enqueue_script( 'bp-nouveau-magnific-popup' );
+	}
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_enqueue_legacy_popup' ) && ! function_exists( 'bb_core_enqueue_legacy_popup' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_enqueue_legacy_popup()}.
+	 *
+	 * @deprecated Use bboss_core_enqueue_legacy_popup() instead.
+	 */
+	function bb_core_enqueue_legacy_popup() {
+		return bboss_core_enqueue_legacy_popup();
+	}
+}
+// @bbwt-com-end compat-layer
+
+add_action( 'wp_footer', 'bb_core_enqueue_legacy_popup', 19 );
+add_action( 'login_footer', 'bb_core_enqueue_legacy_popup', 19 );
+
+/**
  * Register styles commonly used by BuddyPress.
  *
  * @since BuddyPress 2.1.0

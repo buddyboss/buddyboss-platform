@@ -96,13 +96,7 @@ function bboss_admin_integrations_page() {
 	// it (and guarantees load order) when the bundle is enqueued.
 	$integrations_deps = array_unique( array_merge( $asset['dependencies'], array( 'bb-admin-common' ) ) );
 
-	wp_enqueue_script(
-		'bb-admin-integrations',
-		$build_url . '/index.js',
-		$integrations_deps,
-		$asset['version'],
-		true
-	);
+	bboss_admin_integrations_enqueue_app_script( $build_url, $integrations_deps, $asset['version'] );
 
 	// Resolve the admin CSS path. Unlike the Settings build (Grunt emits .min +
 	// RTL variants), the integrations SCSS step emits a single, already-compressed
@@ -257,6 +251,42 @@ if ( function_exists( 'bboss_admin_integrations_page' ) && ! function_exists( 'b
 	 */
 	function bb_admin_integrations_page() {
 		return bboss_admin_integrations_page();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Enqueue the Integrations React app and attach its translations.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param string $build_url    Base URL of the Integrations build directory.
+ * @param array  $dependencies Script dependencies (including bb-admin-common).
+ * @param string $version      Script version.
+ *
+ * @return void
+ */
+function bboss_admin_integrations_enqueue_app_script( $build_url, $dependencies, $version ) {
+	wp_enqueue_script(
+		'bb-admin-integrations',
+		$build_url . '/index.js',
+		$dependencies,
+		$version,
+		true
+	);
+	bboss_admin_set_script_translations( 'bb-admin-integrations' );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_admin_integrations_enqueue_app_script' ) && ! function_exists( 'bb_admin_integrations_enqueue_app_script' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_admin_integrations_enqueue_app_script()}.
+	 *
+	 * @deprecated Use bboss_admin_integrations_enqueue_app_script() instead.
+	 */
+	function bb_admin_integrations_enqueue_app_script( $build_url, $dependencies, $version ) {
+		return bboss_admin_integrations_enqueue_app_script( $build_url, $dependencies, $version );
 	}
 }
 // @bbwt-com-end compat-layer

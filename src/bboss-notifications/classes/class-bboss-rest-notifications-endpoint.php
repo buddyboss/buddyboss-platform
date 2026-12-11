@@ -585,6 +585,7 @@ class BBoss_REST_Notifications_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 `link_url` is HTML-entity decoded, so a link with several query arguments keeps its `&` separators and its fragment.
 	 */
 	public function prepare_item_for_response( $notification, $request ) {
 		$data = array(
@@ -690,8 +691,12 @@ class BBoss_REST_Notifications_Endpoint extends WP_REST_Controller {
 			// Extract the first URL from Description.
 			preg_match( '/\bhttps?:\/\/[^,\s()<>]+(?:\([\w\d]+\)|([^,[:punct:]\s]|\/))/', $data['description']['rendered'], $matches_url );
 
-			if ( isset( $matches_url[0] ) && wp_http_validate_url( $matches_url[0] ) ) {
-				$data['link_url'] = $matches_url[0];
+			// The description is escaped HTML, so a link with more than one query argument
+			// carries `&#038;`. Decode it, or everything after the `#` reads as the fragment.
+			$link_url = isset( $matches_url[0] ) ? wp_specialchars_decode( $matches_url[0] ) : '';
+
+			if ( ! empty( $link_url ) && wp_http_validate_url( $link_url ) ) {
+				$data['link_url'] = $link_url;
 			}
 		}
 

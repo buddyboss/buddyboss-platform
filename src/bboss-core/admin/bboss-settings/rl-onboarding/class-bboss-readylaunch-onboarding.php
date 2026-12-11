@@ -533,6 +533,10 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 			true
 		);
 
+		if ( function_exists( 'bboss_admin_set_script_translations' ) ) {
+			bboss_admin_set_script_translations( $this->get_config( 'react_script_handle' ) );
+		}
+
 		// Enqueue the CSS.
 		wp_enqueue_style(
 			$this->get_config( 'react_style_handle' ),

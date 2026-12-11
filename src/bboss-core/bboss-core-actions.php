@@ -233,7 +233,7 @@ add_action(
 				require_once ABSPATH . 'wp-admin/includes/post.php';
 			}
 			bboss_core_add_page_mappings( $added, 'keep', false );
-			add_action( 'shutdown', 'flush_rewrite_rules' );
+			add_action( 'shutdown', 'bb_flush_rewrite_rules_or_defer' );
 		}
 	},
 	10,
@@ -800,6 +800,9 @@ add_filter( 'rest_request_before_callbacks', 'bb_restricate_rest_api_callback', 
  * Function will run after plugin successfully update.
  *
  * @since BuddyBoss 1.9.1
+ * @since BuddyBoss 3.8.3 Leaves the rewrite flush to the next web request instead of
+ *                              flushing in the upgrader process, and handles the single-plugin
+ *                              upgrader shape (`plugin`) as well as the bulk one (`plugins`).
  *
  * @param object $upgrader_object WP_Upgrader instance.
  * @param array  $options         Array of bulk item update data.
@@ -808,13 +811,30 @@ function bboss_plugin_upgrade_function_callback( $upgrader_object, $options ) {
 	$show_display_popup = false;
 	// The path to our plugin's main file.
 	$our_plugin = 'buddyboss-platform/bp-loader.php';
-	if ( ! empty( $options ) && 'update' === $options['action'] && 'plugin' === $options['type'] && isset( $options['plugins'] ) ) {
-		foreach ( $options['plugins'] as $plugin ) {
-			if ( ! empty( $plugin ) && $plugin === $our_plugin ) {
-				update_option( '_bb_is_update', $show_display_popup );
-				flush_rewrite_rules(); // Flush rewrite rules when update the Buddyboss platform plugin.
-			}
-		}
+
+	if (
+		empty( $options ) ||
+		! isset( $options['action'], $options['type'] ) ||
+		'update' !== $options['action'] ||
+		'plugin' !== $options['type']
+	) {
+		return;
+	}
+
+	if ( isset( $options['plugins'] ) ) {
+		$plugins = (array) $options['plugins'];
+	} elseif ( isset( $options['plugin'] ) ) {
+		$plugins = array( $options['plugin'] );
+	} else {
+		$plugins = array();
+	}
+
+	if ( in_array( $our_plugin, $plugins, true ) ) {
+		update_option( '_bb_is_update', $show_display_popup );
+
+		// This process may still run the previous Platform code, or WP-CLI without every
+		// plugin loaded, so let the next web request rebuild the rewrite rules.
+		bboss_defer_rewrite_rules_flush();
 	}
 }
 // @bbwt-com-start compat-layer
@@ -832,6 +852,7 @@ if ( function_exists( 'bboss_plugin_upgrade_function_callback' ) && ! function_e
 // @bbwt-com-end compat-layer
 
 add_action( 'upgrader_process_complete', 'bb_plugin_upgrade_function_callback', 10, 2 );
+add_action( 'wp_loaded', 'bb_maybe_flush_rewrite_rules' );
 
 /**
  * Render registered notifications into frontend.
@@ -1220,6 +1241,7 @@ if ( function_exists( 'bboss_post_new_comment_reply_notification_helper' ) && ! 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bboss_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {
@@ -1242,8 +1264,8 @@ function bboss_core_read_blog_comment_notification() {
 		$comment_id = (int) $_GET['cid'];
 	}
 
-	// Mark individual notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bboss_notification_verify_read_token( $comment_id ) ) {
 		$updated = BBoss_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -1919,3 +1941,6 @@ if ( function_exists( 'bboss_core_schedule_delete_directory_symlinks' ) && ! fun
 
 add_action( 'bp_init', 'bb_core_schedule_delete_directory_symlinks' );
 add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symlinks' );
+
+// Mark the notifications of the screen being viewed read, once the page is shown.
+add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );

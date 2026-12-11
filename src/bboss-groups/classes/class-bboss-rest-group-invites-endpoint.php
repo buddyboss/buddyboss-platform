@@ -134,11 +134,12 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 No PHP warning when `inviter_id` is not passed.
 	 *
 	 * @api            {GET} /wp-json/buddyboss/v1/groups/invites Invites
 	 * @apiName        GetBBGroupsInvites
 	 * @apiGroup       Groups
-	 * @apiDescription Retrieve invites for group
+	 * @apiDescription Retrieve invites for group. Members only get invites they sent or received; the whole group list needs a group organizer, a group moderator or a site admin.
 	 * @apiVersion     1.0.0
 	 * @apiPermission  LoggedInUser
 	 * @apiParam {Number} [page] Current page of the collection.
@@ -171,7 +172,7 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 		}
 
 		// If the query is not restricted by group, user or inviter, limit it to the current user, if not an admin.
-		if ( ! $args['item_id'] && ! $args['user_id'] && ! $args['inviter_id'] && ! bboss_current_user_can( 'bp_moderate' ) ) {
+		if ( ! $args['item_id'] && ! $args['user_id'] && empty( $args['inviter_id'] ) && ! bboss_current_user_can( 'bp_moderate' ) ) {
 			$args['user_id'] = bboss_loggedin_user_id();
 		}
 
@@ -231,6 +232,9 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 Members can only list invites they sent or received. Listing a whole group, or
+	 *                              another user's invites, needs a group organizer, a group moderator or a site admin.
+	 *                              A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function get_items_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -256,8 +260,8 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 		if ( $user_id ) {
 			$retval = true;
 
-			// If a group ID has been passed, check that it is valid.
-			if ( $request['group_id'] && ! $group instanceof BBoss_Groups_Group ) {
+			// If a group ID has been passed, check that it is valid. A hidden group the user cannot see answers the same way.
+			if ( $request['group_id'] && ( ! $group instanceof BBoss_Groups_Group || ! $this->groups_endpoint->can_see( $group ) ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
 					__( 'Invalid group ID.', 'buddyboss' ),
@@ -283,6 +287,28 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 					__( 'Invalid member ID.', 'buddyboss' ),
 					array(
 						'status' => 404,
+					)
+				);
+
+				// Members can only list invites sent to them or sent by them. The whole group list is for group organizers and moderators.
+			} elseif (
+				! bboss_current_user_can( 'bp_moderate' ) &&
+				( $request['group_id'] || $request['user_id'] || $request['inviter_id'] ) &&
+				(int) $request['user_id'] !== $user_id &&
+				(int) $request['inviter_id'] !== $user_id &&
+				! (
+					$group instanceof BBoss_Groups_Group &&
+					(
+						bboss_groups_is_user_admin( $user_id, $group->id ) ||
+						bboss_groups_is_user_mod( $user_id, $group->id )
+					)
+				)
+			) {
+				$retval = new WP_Error(
+					'bp_rest_group_invites_cannot_get_items',
+					__( 'Sorry, you are not allowed to fetch group invitations with those arguments.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
 					)
 				);
 			}
@@ -344,6 +370,7 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 Only the invitee, the inviter, group organizers and moderators and site admins can read an invite.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$user_id = bboss_loggedin_user_id();
@@ -365,6 +392,21 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 					__( 'Invalid group invitation ID.', 'buddyboss' ),
 					array(
 						'status' => 404,
+					)
+				);
+
+				// Only the invitee, the inviter, group admins/mods and site admins can see an invite.
+			} elseif (
+				! bboss_current_user_can( 'bp_moderate' ) &&
+				! in_array( $user_id, array( (int) $invite->user_id, (int) $invite->inviter_id ), true ) &&
+				! bboss_groups_is_user_admin( $user_id, $invite->item_id ) &&
+				! bboss_groups_is_user_mod( $user_id, $invite->item_id )
+			) {
+				$retval = new WP_Error(
+					'bp_rest_group_invite_cannot_get_item',
+					__( 'Sorry, you are not allowed to see this group invitation.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
 					)
 				);
 			}
@@ -462,6 +504,8 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 The inviter must pass the group invite setting, and inviting a member or a banned user
+	 *                              returns 403. A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function create_item_permissions_check( $request ) {
 		$inviter_id_arg = $request['inviter_id'] ? $request['inviter_id'] : bboss_loggedin_user_id();
@@ -479,7 +523,7 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 		if ( is_user_logged_in() ) {
 			$retval = true;
 
-			if ( empty( $group->id ) ) {
+			if ( empty( $group->id ) || ! $this->groups_endpoint->can_see( $group ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
 					__( 'Invalid group ID.', 'buddyboss' ),
@@ -497,6 +541,26 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 				);
 				// Only a site admin or the user herself can extend invites.
 			} elseif ( ! bboss_current_user_can( 'bp_moderate' ) && bboss_loggedin_user_id() !== $inviter_id_arg ) {
+				$retval = new WP_Error(
+					'bp_rest_group_invite_cannot_create_item',
+					__( 'Sorry, you are not allowed to create the invitation as requested.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+
+				// The inviter must be allowed to send invites for this group (group invite setting).
+			} elseif ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_user_can_send_invites( $group->id, $inviter->ID ) ) {
+				$retval = new WP_Error(
+					'bp_rest_group_invite_cannot_create_item',
+					__( 'Sorry, you are not allowed to create the invitation as requested.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+
+				// The invited user must not already be a member of, or banned from, the group.
+			} elseif ( ! bboss_user_can( $user->ID, 'groups_receive_invitation', array( 'group_id' => $group->id ) ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invite_cannot_create_item',
 					__( 'Sorry, you are not allowed to create the invitation as requested.', 'buddyboss' ),
@@ -525,6 +589,7 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 User IDs that do not exist are skipped.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/groups/invites/multiple Create Group Invite
 	 * @apiName        CreateBBGroupsMultipleInvites
@@ -548,7 +613,12 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 
 		if ( ! empty( $user_ids ) ) {
 			foreach ( $user_ids as $user_id ) {
-				$users[] = bboss_rest_get_user( $user_id );
+				$user = bboss_rest_get_user( $user_id );
+
+				// Skip user IDs that do not exist.
+				if ( $user instanceof WP_User ) {
+					$users[] = $user;
+				}
 			}
 		}
 
@@ -616,6 +686,9 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 The inviter must pass the group invite setting, and the request returns 403 when none
+	 *                              of the users can be invited (members, banned users or unknown IDs).
+	 *                              A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function create_multiple_item_permissions_check( $request ) {
 		$inviter_id_arg = $request['inviter_id'] ? $request['inviter_id'] : bboss_loggedin_user_id();
@@ -633,7 +706,7 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 		if ( is_user_logged_in() ) {
 			$retval = true;
 
-			if ( empty( $group->id ) ) {
+			if ( empty( $group->id ) || ! $this->groups_endpoint->can_see( $group ) ) {
 				$retval = new WP_Error(
 					'bp_rest_group_invalid_id',
 					__( 'Invalid group ID.', 'buddyboss' ),
@@ -659,6 +732,26 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 						'status' => rest_authorization_required_code(),
 					)
 				);
+
+				// The inviter must be allowed to send invites for this group (group invite setting).
+			} elseif ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_user_can_send_invites( $group->id, $inviter->ID ) ) {
+				$retval = new WP_Error(
+					'bp_rest_group_invite_cannot_create_item',
+					__( 'Sorry, you are not allowed to create the invitation as requested.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+
+				// At least one user must exist and not already be a member of, or banned from, the group.
+			} elseif ( ! $this->has_invitable_user( $user_ids, $group->id ) ) {
+				$retval = new WP_Error(
+					'bp_rest_group_invite_cannot_create_item',
+					__( 'Sorry, you are not allowed to create the invitation as requested.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
 			}
 		}
 
@@ -672,6 +765,30 @@ class BBoss_REST_Group_Invites_Endpoint extends WP_REST_Controller {
 		 * @param bool|WP_Error   $retval  Whether the request can continue.
 		 */
 		return apply_filters( 'bp_rest_group_invites_multiple_create_item_permissions_check', $retval, $request );
+	}
+
+	/**
+	 * Whether at least one of the users exists and can receive an invitation to the group.
+	 *
+	 * Members and banned users cannot be invited. Stops at the first user who can be invited.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param array $user_ids User IDs from the request.
+	 * @param int   $group_id Group ID.
+	 *
+	 * @return bool
+	 */
+	protected function has_invitable_user( $user_ids, $group_id ) {
+		foreach ( (array) $user_ids as $user_id ) {
+			$user = bboss_rest_get_user( $user_id );
+
+			if ( $user instanceof WP_User && bboss_user_can( $user->ID, 'groups_receive_invitation', array( 'group_id' => $group_id ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

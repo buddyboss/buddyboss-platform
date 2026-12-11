@@ -328,6 +328,7 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_Error|bool
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 A hidden group the user cannot see answers like an unknown group (404).
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;
@@ -344,24 +345,15 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 
 		$group = $this->get_group_object( $request );
 
-		if ( true === $retval ) {
-			if ( empty( $group->id ) ) {
-				$retval = new WP_Error(
-					'bp_rest_group_invalid_id',
-					__( 'Invalid group ID.', 'buddyboss' ),
-					array(
-						'status' => 404,
-					)
-				);
-			} elseif ( ! $this->can_see( $group ) ) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'Sorry, you cannot view the group.', 'buddyboss' ),
-					array(
-						'status' => rest_authorization_required_code(),
-					)
-				);
-			}
+		// A hidden group the current user cannot see answers exactly like a group that does not exist.
+		if ( true === $retval && ( empty( $group->id ) || ! $this->can_see( $group ) ) ) {
+			$retval = new WP_Error(
+				'bp_rest_group_invalid_id',
+				__( 'Invalid group ID.', 'buddyboss' ),
+				array(
+					'status' => 404,
+				)
+			);
 		}
 
 		/**

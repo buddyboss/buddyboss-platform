@@ -25,6 +25,30 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	protected $user_favorites = null;
 
 	/**
+	 * Activities being added to a response collection, by ID.
+	 *
+	 * WordPress (6.7+) adds `targetHints` to an item's `self` link in
+	 * prepare_response_for_collection(), and for that it runs every permission check of the
+	 * item route (GET, POST, PUT, PATCH and DELETE). Each check loaded the activity again with
+	 * get_activity_object(), with all its comments. While an item is added, the checks
+	 * reuse the activity being prepared instead. See bb_rest_prepare_activity_for_collection().
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @var BBoss_Activity_Activity[]
+	 */
+	protected static $bb_rest_collection_activities = array();
+
+	/**
+	 * Item schema built by bb_rest_build_item_schema(), without the additional fields.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @var array|null
+	 */
+	protected $bb_rest_item_schema = null;
+
+	/**
 	 * Allow batch.
 	 *
 	 * @var true[] $allow_batch
@@ -252,7 +276,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'search_terms'      => $request['search'],
 			'sort'              => strtoupper( $request['order'] ),
 			'order_by'          => $request['orderby'],
-			'spam'              => $request['status'],
+			'spam'              => $this->bb_rest_get_activity_spam_status( $request ),
 			'display_comments'  => $request['display_comments'],
 			'site_id'           => $request['site_id'],
 			'group_id'          => $request['group_id'],
@@ -399,8 +423,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				continue;
 			}
 
-			$retval[] = $this->prepare_response_for_collection(
-				$this->prepare_item_for_response( $activity, $request )
+			$retval[] = $this->bb_rest_prepare_activity_for_collection(
+				$this->prepare_item_for_response( $activity, $request ),
+				$activity
 			);
 		}
 
@@ -483,8 +508,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		$retval = $this->prepare_response_for_collection(
-			$this->prepare_item_for_response( $activity, $request )
+		$retval = $this->bb_rest_prepare_activity_for_collection(
+			$this->prepare_item_for_response( $activity, $request ),
+			$activity
 		);
 
 		$response = rest_ensure_response( $retval );
@@ -1423,6 +1449,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @return bool|WP_Error
 	 * @since 0.1.0
 	 * @since BuddyBoss 3.5.1 A privacy-only update is exempt from the edit toggle and window.
+	 * @since BuddyBoss 3.8.3 Turned-off commenting no longer blocks editing the activity.
 	 */
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -2630,7 +2657,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		} elseif ( isset( $activity->all_child_count ) ) {
 				$data['comment_count'] = $activity->all_child_count;
 		} else {
-			$activity->children    = BBoss_Activity_Activity::get_activity_comments( $activity->id, $activity->mptt_left, $activity->mptt_right, $request['status'], $top_level_parent_id, true );
+			// Comments are counted ham only, as they are listed (spam only when listing spam).
+			$comments_spam_status  = 'spam_only' === $this->bb_rest_get_activity_spam_status( $request ) ? 'spam_only' : 'ham_only';
+			$activity->children    = BBoss_Activity_Activity::get_activity_comments( $activity->id, $activity->mptt_left, $activity->mptt_right, $comments_spam_status, $top_level_parent_id, true );
 			$data['comment_count'] = ! empty( $activity->children ) ? bboss_activity_recurse_comment_count( $activity ) : 0;
 		}
 
@@ -2713,8 +2742,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		foreach ( $comments as $comment ) {
-			$data[] = $this->prepare_response_for_collection(
-				$this->prepare_item_for_response( $comment, $request )
+			$data[] = $this->bb_rest_prepare_activity_for_collection(
+				$this->prepare_item_for_response( $comment, $request ),
+				$comment
 			);
 		}
 
@@ -2728,6 +2758,75 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		 * @since 0.1.0
 		 */
 		return apply_filters( 'bp_rest_activity_prepare_comments', $data, $comments, $request );
+	}
+
+	/**
+	 * Prepare an activity response for a collection, reusing the activity for its link hints.
+	 *
+	 * Same as prepare_response_for_collection(). While it runs, the permission checks that
+	 * WordPress runs for the `targetHints` of the item's `self` link get `$activity` from
+	 * get_activity_object() instead of loading it again with all its comments.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param WP_REST_Response|mixed      $response Response of prepare_item_for_response().
+	 * @param BBoss_Activity_Activity|object $activity The activity the response was prepared for.
+	 *
+	 * @return array|mixed Response data, ready for insertion into a collection.
+	 */
+	public function bb_rest_prepare_activity_for_collection( $response, $activity ) {
+		$activity_id = ! empty( $activity->id ) ? (int) $activity->id : 0;
+
+		if ( empty( $activity_id ) ) {
+			return $this->prepare_response_for_collection( $response );
+		}
+
+		// A comment is prepared inside its parent's response, so keep what was there before.
+		$previous = isset( self::$bb_rest_collection_activities[ $activity_id ] ) ? self::$bb_rest_collection_activities[ $activity_id ] : null;
+
+		self::$bb_rest_collection_activities[ $activity_id ] = $activity;
+
+		// Restore the map even when preparing the response throws, so a caller that catches
+		// the exception is not served this activity later in the request.
+		try {
+			$data = $this->prepare_response_for_collection( $response );
+		} finally {
+			if ( null === $previous ) {
+				unset( self::$bb_rest_collection_activities[ $activity_id ] );
+			} else {
+				self::$bb_rest_collection_activities[ $activity_id ] = $previous;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Get the spam status of the activities a request may list.
+	 *
+	 * Listing spam activities ('spam_only' or 'all') is for site moderators, as on the
+	 * website, where spam is only listed in the admin Activity screen. For anyone else the
+	 * request lists ham activities only ('ham_only', the default), as other privileged
+	 * query parameters of the API are quietly limited (for example `show_hidden` of groups).
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return string 'ham_only', 'spam_only' or 'all'.
+	 */
+	public function bb_rest_get_activity_spam_status( $request ) {
+		$status = ! empty( $request['status'] ) ? $request['status'] : 'ham_only';
+
+		if ( ! in_array( $status, array( 'ham_only', 'spam_only', 'all' ), true ) ) {
+			$status = 'ham_only';
+		}
+
+		if ( 'ham_only' !== $status && ! bboss_current_user_can( 'bp_moderate' ) ) {
+			$status = 'ham_only';
+		}
+
+		return $status;
 	}
 
 	/**
@@ -2940,11 +3039,28 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return boolean
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 A scheduled activity is readable only by its author or a site moderator.
 	 */
 	protected function can_see( $request ) {
 		$activity = $this->get_activity_object( $request );
 
-		return ( ! empty( $activity ) ? $this->user_can_read_activity( $activity ) : false );
+		if ( empty( $activity ) ) {
+			return false;
+		}
+
+		// A scheduled (unpublished) activity is only readable by its author or a site moderator.
+		// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
+		if (
+			function_exists( 'bboss_get_activity_scheduled_status' ) &&
+			isset( $activity->status ) &&
+			bboss_get_activity_scheduled_status() === $activity->status &&
+			bboss_loggedin_user_id() !== (int) $activity->user_id &&
+			! bboss_current_user_can( 'bp_moderate' )
+		) {
+			return false;
+		}
+
+		return $this->user_can_read_activity( $activity );
 	}
 
 	/**
@@ -2957,6 +3073,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * the post or comment the sub-activity belongs to (secondary_item_id) is.
 	 *
 	 * @since BuddyBoss 3.7.1
+	 * @since BuddyBoss 3.8.3 Forum topic and reply activity also needs access to its forum.
 	 *
 	 * @param BBoss_Activity_Activity|object $activity Activity object.
 	 *
@@ -3028,6 +3145,15 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// Forum topics and replies outside groups are stored as public activity, and only the forum
+		// knows they are private or hidden. Platform checks that on the root of the chain. The root is
+		// passed by ID, which every version of the helper accepts.
+		$root = end( $activities );
+
+		if ( function_exists( 'bboss_activity_user_can_view' ) && ! bboss_activity_user_can_view( (int) $root->id, $user_id ) ) {
+			return false;
+		}
+
 		return true;
 	}
 
@@ -3076,6 +3202,15 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function get_activity_object( $request ) {
 		$activity_id = is_numeric( $request ) ? $request : (int) $request['id'];
+
+		// The link hints of an activity being added to a collection: reuse it (see bb_rest_prepare_activity_for_collection()).
+		if (
+			$request instanceof WP_REST_Request &&
+			empty( $request['activity_status'] ) &&
+			isset( self::$bb_rest_collection_activities[ (int) $activity_id ] )
+		) {
+			return self::$bb_rest_collection_activities[ (int) $activity_id ];
+		}
 
 		$activity = bboss_activity_get_specific(
 			array(
@@ -3208,8 +3343,31 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return array
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 The schema is built once per endpoint object; the additional fields and the filter still run on every call.
 	 */
 	public function get_item_schema() {
+		// prepare_item_for_response() and add_additional_fields_to_object() read the schema for every
+		// activity and comment of a response; building it translates every description.
+		if ( null === $this->bb_rest_item_schema ) {
+			$this->bb_rest_item_schema = $this->bb_rest_build_item_schema();
+		}
+
+		/**
+		 * Filters the activity schema.
+		 *
+		 * @param string $schema The endpoint schema.
+		 */
+		return apply_filters( 'bp_rest_activity_schema', $this->add_additional_fields_schema( $this->bb_rest_item_schema ) );
+	}
+
+	/**
+	 * Build the plugin schema, without the additional fields.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @return array
+	 */
+	protected function bb_rest_build_item_schema() {
 		$schema = array(
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
 			'title'      => 'bp_activity',
@@ -3532,12 +3690,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		/**
-		 * Filters the activity schema.
-		 *
-		 * @param string $schema The endpoint schema.
-		 */
-		return apply_filters( 'bp_rest_activity_schema', $this->add_additional_fields_schema( $schema ) );
+		return $schema;
 	}
 
 	/**
@@ -3707,6 +3860,8 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @param BBoss_Activity_Activity $activity Activity data.
 	 *
 	 * @return int|mixed
+	 *
+	 * @since BuddyBoss 3.8.3 Reads the count without saving it, and an activity comment's count with the other comments loaded in the request.
 	 */
 	public function get_activity_favorite_count( $activity ) {
 
@@ -3715,12 +3870,18 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( function_exists( 'bboss_load_reaction' ) && bboss_load_reaction() ) {
-			$fav_count = bboss_load_reaction()->bb_total_item_reactions_count(
-				array(
-					'item_id'   => $activity->id,
-					'item_type' => 'activity_comment' === $activity->type ? 'activity_comment' : 'activity',
-				)
+			$reaction_args = array(
+				'item_id'   => $activity->id,
+				'item_type' => 'activity_comment' === $activity->type ? 'activity_comment' : 'activity',
 			);
+
+			if ( method_exists( bboss_load_reaction(), 'bb_get_user_reactions_count' ) ) {
+				// The same count as bb_total_item_reactions_count(), which also saved it on every read.
+				// Reactions are added and removed with the summary refresh that saves it already.
+				$fav_count = bboss_load_reaction()->bb_get_user_reactions_count( $reaction_args );
+			} else {
+				$fav_count = bboss_load_reaction()->bb_total_item_reactions_count( $reaction_args );
+			}
 		}
 
 		return (int) ( ! empty( $fav_count ) ? $fav_count : 0 );
@@ -3886,12 +4047,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$parent_activity = empty( $activity->item_id ) ? false : new BBoss_Activity_Activity( $activity->item_id );
 
-		// For getting group comment activity_data.
+		// For getting group comment activity_data: the call below then reads the parent's cached edit data.
 		if ( 'activity_comment' === $activity->type && ! empty( $parent_activity->id ) && 'groups' === $parent_activity->component && ! empty( $parent_activity->item_id ) ) {
 			$activities_template->activity = $parent_activity;
-			$edit_activity_data            = bboss_activity_get_edit_data( $activity->item_id );
-		} else {
-			$edit_activity_data = bboss_activity_get_edit_data( $activity->id );
+			bboss_activity_get_edit_data( $activity->item_id );
 		}
 
 		$edit_activity_data = bboss_activity_get_edit_data( $activity->id );

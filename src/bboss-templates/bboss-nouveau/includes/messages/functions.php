@@ -53,6 +53,7 @@ if ( function_exists( 'bboss_nouveau_messages_enqueue_styles' ) && ! function_ex
  * Register Scripts for the Messages component
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss 3.8.3 The messages script depends on bb-popup.
  *
  * @param array $scripts The array of scripts to register
  *
@@ -74,7 +75,7 @@ function bboss_nouveau_messages_register_scripts( $scripts = array() ) {
 			),
 			'bp-nouveau-messages'    => array(
 				'file'         => 'js/buddypress-messages%s.js',
-				'dependencies' => array( 'bp-nouveau', 'json2', 'wp-backbone', 'bp-nouveau-messages-at', 'bp-select2' ),
+				'dependencies' => array( 'bp-nouveau', 'json2', 'wp-backbone', 'bp-nouveau-messages-at', 'bp-select2', 'bb-popup' ),
 				'footer'       => true,
 			),
 		)

@@ -1366,3 +1366,44 @@ if ( function_exists( 'bboss_clear_activity_results_cache' ) && ! function_exist
 
 
 add_action( 'bb_after_migrate_topic', 'bb_clear_activity_results_cache', 10, 6 );
+
+/**
+ * Delete multiple cache keys from one group.
+ *
+ * Falls back to deleting the keys one by one on WordPress versions
+ * before 6.0, which do not have wp_cache_delete_multiple().
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param array  $keys  Cache keys to delete.
+ * @param string $group Cache group.
+ */
+function bboss_core_cache_delete_multiple( $keys, $group ) {
+	if ( empty( $keys ) ) {
+		return;
+	}
+
+	if ( function_exists( 'wp_cache_delete_multiple' ) ) {
+		wp_cache_delete_multiple( $keys, $group );
+
+		return;
+	}
+
+	foreach ( $keys as $key ) {
+		wp_cache_delete( $key, $group );
+	}
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_cache_delete_multiple' ) && ! function_exists( 'bb_core_cache_delete_multiple' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_cache_delete_multiple()}.
+	 *
+	 * @deprecated Use bboss_core_cache_delete_multiple() instead.
+	 */
+	function bb_core_cache_delete_multiple( $keys, $group ) {
+		return bboss_core_cache_delete_multiple( $keys, $group );
+	}
+}
+// @bbwt-com-end compat-layer
+

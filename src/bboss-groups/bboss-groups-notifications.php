@@ -570,7 +570,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: 1: number of membership requests, 2: group name. */
 				$text              = sprintf( __( '%1$d new membership requests for the group "%2$s"', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = $group_link . 'admin/membership-requests/?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -624,7 +624,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				$user_fullname     = bboss_core_get_user_displayname( $requesting_user_id );
 				/* translators: 1: requesting user full name, 2: group name. */
 				$text              = sprintf( __( '%1$s requests membership for the group: %2$s', 'buddyboss' ), $user_fullname, $group->name );
-				$notification_link = $group_link . 'admin/membership-requests/?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -689,7 +689,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: %d: number of accepted group membership requests. */
 				$text              = sprintf( __( '%d accepted group membership requests', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+				$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -736,7 +736,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: %s: group name. */
 				$text              = sprintf( __( 'Membership for group "%s" accepted', 'buddyboss' ), $group->name );
 				$filter            = 'bp_groups_single_membership_request_accepted_notification';
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -794,7 +794,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: %d: number of rejected group membership requests. */
 				$text              = sprintf( __( '%d rejected group membership requests', 'buddyboss' ), (int) $total_items, $group->name );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+				$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -840,7 +840,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 			} else {
 				/* translators: %s: group name. */
 				$text              = sprintf( __( 'Membership for group "%s" rejected', 'buddyboss' ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 
@@ -898,7 +898,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: 1: group organizer role label, 2: number of groups. */
 				$text              = sprintf( __( 'You were promoted to the role of %1$s in %2$d groups', 'buddyboss' ), strtolower( bboss_get_group_role_label( $group_id, 'organizer_singular_label_name' ) ), (int) $total_items );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+				$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -939,7 +939,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 			} else {
 				/* translators: 1: group organizer role label, 2: group name. */
 				$text              = sprintf( __( 'You were promoted to the role of %1$s in the group "%2$s"', 'buddyboss' ), strtolower( bboss_get_group_role_label( $group_id, 'organizer_singular_label_name' ) ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -995,7 +995,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 				/* translators: 1: group moderator role label, 2: number of groups. */
 				$text              = sprintf( __( 'You were promoted to a %1$s in %2$d groups', 'buddyboss' ), strtolower( bboss_get_group_role_label( $group_id, 'moderator_singular_label_name' ) ), (int) $total_items );
 				$amount            = 'multiple';
-				$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+				$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -1036,7 +1036,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 			} else {
 				/* translators: 1: group moderator role label, 2: group name. */
 				$text              = sprintf( __( 'You were promoted to a %1$s in the group "%2$s"', 'buddyboss' ), strtolower( bboss_get_group_role_label( $group_id, 'moderator_singular_label_name' ) ), $group->name );
-				$notification_link = $group_link . '?n=1';
+				$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n' );
 
 				if ( 'string' == $format ) {
 					/**
@@ -1087,7 +1087,7 @@ function bboss_groups_format_notifications( $action, $item_id, $secondary_item_i
 			$group_link = bboss_get_group_permalink( $group );
 			$amount     = 'single';
 
-			$notification_link = bboss_loggedin_user_domain() . bboss_get_groups_slug() . '/invites/?n=1';
+			$notification_link = bboss_notification_add_read_token( bboss_loggedin_user_domain() . bboss_get_groups_slug() . '/invites/?n=1', 'groups_n' );
 
 			if ( (int) $total_items > 1 ) {
 				/* translators: %d: number of new group invitations. */
@@ -1397,11 +1397,12 @@ add_action( 'groups_membership_rejected', 'bp_groups_accept_request_mark_notific
  * Mark notifications read when a member views their group memberships.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the `?n=` link carries its read token.
  */
 function bboss_groups_screen_my_groups_mark_notifications() {
 
 	// Delete group request notifications for the user.
-	if ( isset( $_GET['n'] ) && bboss_is_active( 'notifications' ) ) {
+	if ( isset( $_GET['n'] ) && bboss_is_active( 'notifications' ) && bboss_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 
 		// Get the necessary ID's.
 		$group_id = bboss()->groups->id;
@@ -1442,11 +1443,11 @@ add_action( 'groups_screen_group_request_membership', 'bp_groups_screen_my_group
  * Mark group invitation notifications read when a member views their invitations.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bboss_groups_screen_invites_mark_notifications() {
 	if ( bboss_is_active( 'notifications' ) ) {
-		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->groups->id, 'group_invite' );
-		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->groups->id, 'bb_groups_new_invite' );
+		bboss_notification_defer_view_mark( 'groups_invites' );
 	}
 }
 // @bbwt-com-start compat-layer
@@ -1469,12 +1470,13 @@ add_action( 'groups_screen_group_invites', 'bp_groups_screen_invites_mark_notifi
  * Mark group join requests read when an admin or moderator visits the group administration area.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
+ *
+ * @param int $group_id Group ID.
  */
 function bboss_groups_screen_group_admin_requests_mark_notifications( $group_id ) {
 	if ( bboss_is_active( 'notifications' ) && ! empty( $group_id ) ) {
-		// Mark as read group join requests notification.
-		bboss_notifications_mark_notifications_by_item_id( bboss_loggedin_user_id(), $group_id, bboss()->groups->id, 'new_membership_request' );
-		bboss_notifications_mark_notifications_by_item_id( bboss_loggedin_user_id(), $group_id, bboss()->groups->id, 'bb_groups_new_request' );
+		bboss_notification_defer_view_mark( 'groups_requests', (int) $group_id );
 	}
 }
 // @bbwt-com-start compat-layer
@@ -1492,6 +1494,150 @@ if ( function_exists( 'bboss_groups_screen_group_admin_requests_mark_notificatio
 // @bbwt-com-end compat-layer
 
 add_action( 'groups_screen_group_admin_requests', 'bp_groups_screen_group_admin_requests_mark_notifications', 10 );
+
+/**
+ * Notification actions marked read by the group screens that mark notifications read on view.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param string $context 'groups_invites' or 'groups_requests'.
+ *
+ * @return array Component actions.
+ */
+function bboss_groups_view_mark_actions( $context ) {
+	if ( 'groups_requests' === $context ) {
+		return array( 'new_membership_request', 'bb_groups_new_request' );
+	}
+
+	return array( 'group_invite', 'bb_groups_new_invite' );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_view_mark_actions' ) && ! function_exists( 'bb_groups_view_mark_actions' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_view_mark_actions()}.
+	 *
+	 * @deprecated Use bboss_groups_view_mark_actions() instead.
+	 */
+	function bb_groups_view_mark_actions( $context ) {
+		return bboss_groups_view_mark_actions( $context );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Register the group screens that mark the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bboss_groups_register_view_mark_contexts( $contexts ) {
+	$contexts['groups_invites'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return bboss_notification_user_has_unread( $user_id, bboss()->groups->id, bboss_groups_view_mark_actions( 'groups_invites' ) );
+		},
+		'mark'  => 'bb_groups_mark_viewed_invites',
+	);
+
+	$contexts['groups_requests'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return ! empty( $item_id ) && bboss_notification_user_has_unread( $user_id, bboss()->groups->id, bboss_groups_view_mark_actions( 'groups_requests' ), $item_id );
+		},
+		'mark'  => 'bb_groups_mark_viewed_requests',
+	);
+
+	return $contexts;
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_register_view_mark_contexts' ) && ! function_exists( 'bb_groups_register_view_mark_contexts' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_register_view_mark_contexts()}.
+	 *
+	 * @deprecated Use bboss_groups_register_view_mark_contexts() instead.
+	 */
+	function bb_groups_register_view_mark_contexts( $contexts ) {
+		return bboss_groups_register_view_mark_contexts( $contexts );
+	}
+}
+// @bbwt-com-end compat-layer
+
+add_filter( 'bb_notification_view_mark_contexts', 'bb_groups_register_view_mark_contexts' );
+
+/**
+ * Mark the member's group invitation notifications read (the invites screen was shown).
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing the screen.
+ */
+function bboss_groups_mark_viewed_invites( $item_id, $user_id ) {
+	if ( empty( $user_id ) || ! bboss_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	foreach ( bboss_groups_view_mark_actions( 'groups_invites' ) as $action ) {
+		bboss_notifications_mark_notifications_by_type( $user_id, bboss()->groups->id, $action );
+	}
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_mark_viewed_invites' ) && ! function_exists( 'bb_groups_mark_viewed_invites' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_mark_viewed_invites()}.
+	 *
+	 * @deprecated Use bboss_groups_mark_viewed_invites() instead.
+	 */
+	function bb_groups_mark_viewed_invites( $item_id, $user_id ) {
+		return bboss_groups_mark_viewed_invites( $item_id, $user_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Mark the member's join request notifications for a group read (its requests screen was shown).
+ *
+ * Only for a group organizer or moderator, or a site moderator: the members who can open
+ * that screen.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $group_id Group ID.
+ * @param int $user_id  Member viewing the screen.
+ */
+function bboss_groups_mark_viewed_requests( $group_id, $user_id ) {
+	if ( empty( $user_id ) || empty( $group_id ) || ! bboss_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	if ( ! bboss_groups_is_user_admin( $user_id, $group_id ) && ! bboss_groups_is_user_mod( $user_id, $group_id ) && ! bboss_user_can( $user_id, 'bp_moderate' ) ) {
+		return;
+	}
+
+	foreach ( bboss_groups_view_mark_actions( 'groups_requests' ) as $action ) {
+		bboss_notifications_mark_notifications_by_item_id( $user_id, $group_id, bboss()->groups->id, $action );
+	}
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_mark_viewed_requests' ) && ! function_exists( 'bb_groups_mark_viewed_requests' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_mark_viewed_requests()}.
+	 *
+	 * @deprecated Use bboss_groups_mark_viewed_requests() instead.
+	 */
+	function bb_groups_mark_viewed_requests( $group_id, $user_id ) {
+		return bboss_groups_mark_viewed_requests( $group_id, $user_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Delete new group membership notifications when a user is being deleted.
@@ -1806,20 +1952,57 @@ if ( function_exists( 'bboss_groups_notification_groups_updated' ) && ! function
 
 
 /**
- * Mark group detail update notifications as read when a member views their group.
+ * Mark the member's notifications about a group read when a `?n=` link opens that group.
+ *
+ * The links of these notifications open the group itself (`<group>/?n=1`). The group root
+ * shows the group's default tab, so the "My Groups" screen handler
+ * (bboss_groups_screen_my_groups_mark_notifications()) does not run there; this handler runs on
+ * every single group page and marks the notifications for this group only.
+ *
+ * It runs on `bp_template_redirect` at priority 5: after `bp_actions` (4), where the group
+ * access checks run, and before `bp_screens` (6). A default tab can redirect from the group
+ * root without the query string (Members goes to `members/all-members/`), so a later priority
+ * never sees the `?n=` link.
  *
  * @since BuddyBoss 1.9.3
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the `?n=` link carries its read token, and also
+ *                              marks the accepted/rejected request and promotion notifications for the group.
+ * @since BuddyBoss 3.8.3 Runs before the group screens, so a default tab that redirects cannot skip it.
  */
 function bboss_groups_group_details_update_mark_notifications() {
-	if ( isset( $_GET['n'] ) && bboss_is_active( 'notifications' ) && bboss_is_group_single() ) {
+	if ( isset( $_GET['n'] ) && bboss_is_active( 'notifications' ) && bboss_is_group_single() && bboss_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 
 		// Get the necessary ID's.
 		$group_id = bboss_get_current_group_id();
 		$user_id  = bboss_loggedin_user_id();
 
+		$actions = array(
+			'bb_groups_details_updated',
+			'bb_groups_promoted',
+			'bb_groups_request_accepted',
+			'bb_groups_request_rejected',
+			'membership_request_accepted',
+			'membership_request_rejected',
+			'member_promoted_to_admin',
+			'member_promoted_to_mod',
+		);
+
+		// Only the actions that have an unread notification for this group need a write.
+		$unread = BBoss_Notifications_Notification::get(
+			array(
+				'user_id'           => $user_id,
+				'item_id'           => $group_id,
+				'component_name'    => bboss()->groups->id,
+				'component_action'  => $actions,
+				'is_new'            => true,
+				'update_meta_cache' => false,
+			)
+		);
+
 		// Mark notifications read.
-		bboss_notifications_mark_notifications_by_item_id( $user_id, $group_id, bboss()->groups->id, 'bb_groups_details_updated' );
-		bboss_notifications_mark_notifications_by_item_id( $user_id, $group_id, bboss()->groups->id, 'bb_groups_promoted' );
+		foreach ( array_unique( wp_list_pluck( $unread, 'component_action' ) ) as $action ) {
+			bboss_notifications_mark_notifications_by_item_id( $user_id, $group_id, bboss()->groups->id, $action );
+		}
 	}
 }
 // @bbwt-com-start compat-layer
@@ -1837,7 +2020,7 @@ if ( function_exists( 'bboss_groups_group_details_update_mark_notifications' ) &
 // @bbwt-com-end compat-layer
 
 
-add_action( 'bp_template_redirect', 'bb_groups_group_details_update_mark_notifications' );
+add_action( 'bp_template_redirect', 'bb_groups_group_details_update_mark_notifications', 5 );
 
 /**
  * Create notification meta based on groups.

@@ -318,6 +318,7 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 	 * Update blocked comment template
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss 3.8.3 Reads the suspended state of all loaded comments in one query.
 	 *
 	 * @param string $template_names Template name.
 	 *
@@ -332,7 +333,15 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 			}
 		}
 
-		if ( BBoss_Core_Suspend::check_suspended_content( $activities_template->activity->current_comment->id, self::$type, true ) ) {
+		// Read from the database like check_suspended_content( …, true ), but for all the
+		// comments loaded with this one at once, instead of one query per rendered comment.
+		$comment_id = (int) $activities_template->activity->current_comment->id;
+		$prime_ids  = array();
+		if ( ! BBoss_Core_Suspend::bb_has_request_suspended_content( $comment_id, self::$type ) ) {
+			$prime_ids = BBoss_Activity_Activity::bb_get_loaded_comment_ids( $comment_id );
+		}
+
+		if ( BBoss_Core_Suspend::bb_check_suspended_content_in_request( $comment_id, self::$type, $prime_ids ) ) {
 			return 'activity/blocked-comment.php';
 		}
 
@@ -598,13 +607,7 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 		$where                  = array();
 		$where['suspend_where'] = $this->exclude_where_query();
 
-		if ( is_string( $where_conditions ) ) {
-			$where_conditions_explode = explode( 'WHERE ', $where_conditions );
-			if ( isset( $where_conditions_explode[1] ) ) {
-				$and_conditions_explode = explode( ' AND ', $where_conditions_explode[1] );
-				$where_conditions       = $and_conditions_explode;
-			}
-		}
+		$where_conditions = self::bb_get_where_conditions_list( $where_conditions );
 
 		/**
 		 * Filters the hidden activity comment count Where SQL statement.
@@ -620,6 +623,27 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 
 		if ( ! empty( array_filter( $where ) ) ) {
 			$where_conditions['suspend_where'] = '( ' . implode( ' AND ', $where ) . ' )';
+		}
+
+		return $where_conditions;
+	}
+
+	/**
+	 * Split the WHERE clause of an activity comment query into its conditions.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param string|array $where_conditions WHERE clause, starting with 'WHERE ', or conditions.
+	 *
+	 * @return string|array The conditions joined by ' AND ', or the value as given when it
+	 *                      is not a WHERE clause.
+	 */
+	public static function bb_get_where_conditions_list( $where_conditions ) {
+		if ( is_string( $where_conditions ) ) {
+			$where_conditions_explode = explode( 'WHERE ', $where_conditions );
+			if ( isset( $where_conditions_explode[1] ) ) {
+				$where_conditions = explode( ' AND ', $where_conditions_explode[1] );
+			}
 		}
 
 		return $where_conditions;

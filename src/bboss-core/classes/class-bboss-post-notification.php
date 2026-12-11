@@ -132,7 +132,7 @@ class BBoss_Post_Notification extends BBoss_Core_Notification_Abstract {
 			in_array( $notification->component_name, array( 'core' ), true ) ) {
 			$comment           = get_comment( $notification->item_id );
 			$excerpt           = wp_strip_all_tags( $comment->comment_content );
-			$notification_link = add_query_arg( 'cid', (int) $notification_id, get_comment_link( $comment ) );
+			$notification_link = bboss_notification_add_read_token( add_query_arg( 'cid', (int) $notification_id, get_comment_link( $comment ) ), (int) $notification_id, $notification->user_id );
 			$comment_author    = get_user_by( 'email', $comment->comment_author_email );
 			$commenter_name    = ! empty( $comment_author ) ? bboss_core_get_user_displayname( $comment_author->ID ) : $comment->comment_author;
 

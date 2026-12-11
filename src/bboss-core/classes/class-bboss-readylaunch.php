@@ -2314,6 +2314,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		 * Register Scripts for the Member component
 		 *
 		 * @since BuddyBoss 2.9.00
+		 * @since BuddyBoss 3.8.3 No longer registers Magnific Popup. The popup scripts come from BBoss_Nouveau::register_scripts().
 		 *
 		 * @param array $scripts The array of scripts to register.
 		 *
@@ -2336,11 +2337,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 						'file'         => bboss()->plugin_url . 'bboss-templates/bboss-nouveau/readylaunch/js/bboss-readylaunch-group-invites%s.js',
 						'dependencies' => array( 'bp-nouveau', 'json2', 'wp-backbone' ),
 						'footer'       => true,
-					),
-					'bp-nouveau-magnific-popup' => array(
-						'file'         => bboss()->plugin_url . 'bboss-core/js/vendor/magnific-popup.js',
-						'dependencies' => array( 'jquery' ),
-						'footer'       => false,
 					),
 					'guillotine-js'             => array(
 						'file'         => bboss()->plugin_url . 'bboss-templates/bboss-nouveau/js/jquery.guillotine.min.js',

@@ -204,13 +204,7 @@ function bboss_admin_settings_page() {
 	}
 
 	// Enqueue scripts and styles.
-	wp_enqueue_script(
-		'bb-admin-settings',
-		$build_url . '/index.js',
-		$asset['dependencies'],
-		$asset['version'],
-		true
-	);
+	bboss_admin_settings_enqueue_app_script( $build_url, $asset );
 
 	// Resolve the LTR admin CSS path. Bake the .min suffix into the URL the
 	// same way bboss-icons{$min}.css does two enqueues above — WordPress does
@@ -747,6 +741,41 @@ if ( function_exists( 'bboss_admin_settings_page' ) && ! function_exists( 'bb_ad
 	 */
 	function bb_admin_settings_page() {
 		return bboss_admin_settings_page();
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Enqueue the Settings 2.0 React app and attach its translations.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param string $build_url Base URL of the Settings build directory.
+ * @param array  $asset     Build asset data with `dependencies` and `version`.
+ *
+ * @return void
+ */
+function bboss_admin_settings_enqueue_app_script( $build_url, $asset ) {
+	wp_enqueue_script(
+		'bb-admin-settings',
+		$build_url . '/index.js',
+		$asset['dependencies'],
+		$asset['version'],
+		true
+	);
+	bboss_admin_set_script_translations( 'bb-admin-settings' );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_admin_settings_enqueue_app_script' ) && ! function_exists( 'bb_admin_settings_enqueue_app_script' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_admin_settings_enqueue_app_script()}.
+	 *
+	 * @deprecated Use bboss_admin_settings_enqueue_app_script() instead.
+	 */
+	function bb_admin_settings_enqueue_app_script( $build_url, $asset ) {
+		return bboss_admin_settings_enqueue_app_script( $build_url, $asset );
 	}
 }
 // @bbwt-com-end compat-layer

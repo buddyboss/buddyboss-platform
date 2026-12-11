@@ -1057,8 +1057,9 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 				break;
 			}
 
-			$data[] = $this->activity_endpoint->prepare_response_for_collection(
-				$this->activity_endpoint->prepare_item_for_response( $comment, $request )
+			$data[] = $this->activity_endpoint->bb_rest_prepare_activity_for_collection(
+				$this->activity_endpoint->prepare_item_for_response( $comment, $request ),
+				$comment
 			);
 
 			$comment_loaded_count++;

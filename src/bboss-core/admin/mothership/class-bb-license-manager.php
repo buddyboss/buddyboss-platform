@@ -752,11 +752,6 @@ class BB_License_Manager {
 		if ( function_exists( 'bboss_flush_field_upgrades_cache_full' ) ) {
 			bboss_flush_field_upgrades_cache_full();
 		}
-
-		// A queued Add-ons update kept while the license was not entitled can run now.
-		if ( function_exists( 'bboss_retry_queued_addons_bundle_update_soon' ) ) {
-			bboss_retry_queued_addons_bundle_update_soon();
-		}
 	}
 
 	/**

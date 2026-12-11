@@ -189,6 +189,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 * Add the admin menus
 		 *
 		 * @since bbPress (r2646)
+		 * @since BuddyBoss 3.8.3 Checks the update request on the page's load action, before any output.
 		 *
 		 * @uses add_management_page() To add the Recount page in Tools section
 		 * @uses add_options_page() To add the Forums settings page in Settings
@@ -206,7 +207,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 				return;
 			}
 
-			add_submenu_page(
+			$hook = add_submenu_page(
 				'index.php',
 				__( 'Update Forums', 'buddyboss' ),
 				__( 'Update Forums', 'buddyboss' ),
@@ -214,6 +215,10 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 				'bbp-update',
 				array( $this, 'update_screen' )
 			);
+
+			if ( $hook ) {
+				add_action( 'load-' . $hook, array( $this, 'verify_update_request' ) );
+			}
 		}
 
 		/**
@@ -221,6 +226,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 *
 		 * @since bbPress (r3689)
 		 * @uses add_submenu_page() To add the Update Forums page in Updates
+		 * @since BuddyBoss 3.8.3 Checks the update request on the page's load action, before any output.
 		 */
 		public function network_admin_menus() {
 
@@ -229,7 +235,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 				return;
 			}
 
-			add_submenu_page(
+			$hook = add_submenu_page(
 				'upgrade.php',
 				__( 'Update Forums', 'buddyboss' ),
 				__( 'Update Forums', 'buddyboss' ),
@@ -237,6 +243,53 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 				'bbpress-update',
 				array( $this, 'network_update_screen' )
 			);
+
+			if ( $hook ) {
+				add_action( 'load-' . $hook, array( $this, 'verify_network_update_request' ) );
+			}
+		}
+
+		/**
+		 * Refuse a forged forum update request before the admin page prints anything.
+		 *
+		 * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
+		 * standard 403 response instead of an error printed inside the admin page.
+		 *
+		 * @since BuddyBoss 3.8.3
+		 */
+		public function verify_update_request() {
+			self::verify_update_action( 'bbp-update' );
+		}
+
+		/**
+		 * Refuse a forged network forum update request before the admin page prints anything.
+		 *
+		 * @since BuddyBoss 3.8.3
+		 */
+		public function verify_network_update_request() {
+			self::verify_update_action( 'bbpress-update' );
+		}
+
+		/**
+		 * Check the capability and nonce when the request asks to run an update.
+		 *
+		 * @since BuddyBoss 3.8.3
+		 *
+		 * @param string $action Update action name, also the nonce action.
+		 */
+		private static function verify_update_action( $action ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce is checked below.
+			$requested = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+
+			if ( $action !== $requested ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'manage_network' ) ) {
+				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss' ), 403 );
+			}
+
+			check_admin_referer( $action );
 		}
 
 		/**
@@ -550,6 +603,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 * Update all forums across all sites
 		 *
 		 * @since bbPress (r3689)
+		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
 		 *
 		 * @uses get_blog_option()
 		 * @uses wp_remote_get()
@@ -557,7 +611,17 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		public static function update_screen() {
 
 			// Get action
-			$action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; ?>
+			$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+
+			// Running the updater needs the menu's capability and the nonce from the Update button.
+			if ( 'bbp-update' === $action ) {
+				if ( ! current_user_can( 'manage_network' ) ) {
+					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss' ), 403 );
+				}
+
+				check_admin_referer( 'bbp-update' );
+			}
+			?>
 
 			<div class="wrap">
 				<div id="icon-edit" class="icon32 icon32-posts-topic"><br /></div>
@@ -584,7 +648,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 						?>
 
 						<p><?php esc_html_e( 'You can update your forum through this page. Hit the link below to update.', 'buddyboss' ); ?></p>
-						<p><a class="button" href="index.php?page=bbp-update&amp;action=bbp-update"><?php esc_html_e( 'Update Forum', 'buddyboss' ); ?></a></p>
+						<p><a class="button" href="<?php echo esc_url( wp_nonce_url( 'index.php?page=bbp-update&action=bbp-update', 'bbp-update' ) ); ?>"><?php esc_html_e( 'Update Forum', 'buddyboss' ); ?></a></p>
 
 						<?php
 						break;
@@ -600,6 +664,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 * Update all forums across all sites
 		 *
 		 * @since bbPress (r3689)
+		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
 		 *
 		 * @uses get_blog_option()
 		 * @uses wp_remote_get()
@@ -608,7 +673,17 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 			$bbp_db = bboss_bbp_db();
 
 			// Get action
-			$action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : '';
+			$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+
+			// Running the updater needs the menu's capability and the nonce carried by the
+			// Update button, the Next link and the automatic redirect to the next batch.
+			if ( 'bbpress-update' === $action ) {
+				if ( ! current_user_can( 'manage_network' ) ) {
+					wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss' ), 403 );
+				}
+
+				check_admin_referer( 'bbpress-update' );
+			}
 			?>
 
 			<div class="wrap">
@@ -688,18 +763,21 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 
 					</ul>
 
+						<?php
+						$next_url = wp_nonce_url( 'update-core.php?page=bbpress-update&action=bbpress-update&n=' . ( $n + 5 ), 'bbpress-update' );
+						?>
 					<p>
 						<?php esc_html_e( 'If your browser doesn\'t start loading the next page automatically, click this link:', 'buddyboss' ); ?>
-						<a class="button" href="update-core.php?page=bbpress-update&amp;action=bbpress-update&amp;n=<?php echo esc_attr( $n + 5 ); ?>"><?php esc_html_e( 'Next Forums', 'buddyboss' ); ?></a>
+						<a class="button" href="<?php echo esc_url( $next_url ); ?>"><?php esc_html_e( 'Next Forums', 'buddyboss' ); ?></a>
 					</p>
 						<?php
 						/*
-						 * Load the next batch of five sites automatically. $n is an integer
-						 * (intval() above), JSON-encoded into the script.
+						 * Load the next batch of five sites automatically. The address carries the
+						 * nonce the updater checks; it is JSON-encoded into the script.
 						 */
 						$bbp_next_batch_js = sprintf(
 							'function nextpage() { location.href = %s; } setTimeout( nextpage, 250 );',
-							wp_json_encode( 'update-core.php?page=bbpress-update&action=bbpress-update&n=' . ( $n + 5 ) )
+							wp_json_encode( esc_url_raw( html_entity_decode( $next_url ) ) )
 						);
 						wp_print_inline_script_tag( $bbp_next_batch_js );
 
@@ -712,7 +790,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 						?>
 
 					<p><?php esc_html_e( 'You can update all the forums on your network through this page. It works by calling the update script of each site automatically. Hit the link below to update.', 'buddyboss' ); ?></p>
-					<p><a class="button" href="update-core.php?page=bbpress-update&amp;action=bbpress-update"><?php esc_html_e( 'Update Forums', 'buddyboss' ); ?></a></p>
+					<p><a class="button" href="<?php echo esc_url( wp_nonce_url( 'update-core.php?page=bbpress-update&action=bbpress-update', 'bbpress-update' ) ); ?>"><?php esc_html_e( 'Update Forums', 'buddyboss' ); ?></a></p>
 
 						<?php
 						break;

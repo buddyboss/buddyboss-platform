@@ -177,7 +177,7 @@ class BBoss_Members_Mentions_Notification extends BBoss_Core_Notification_Abstra
 				$commenter_name    = ! empty( $comment_author ) ? bboss_core_get_user_displayname( $comment_author->ID ) : $comment->comment_author;
 			}
 
-			$notification_link = add_query_arg( 'cid', (int) $notification_id, $notification_link );
+			$notification_link = bboss_notification_add_read_token( add_query_arg( 'cid', (int) $notification_id, $notification_link ), (int) $notification_id, $notification->user_id );
 			$amount            = 'single';
 
 			if ( 'web_push' === $screen ) {
@@ -324,7 +324,7 @@ class BBoss_Members_Mentions_Notification extends BBoss_Core_Notification_Abstra
 				}
 			}
 
-			$notification_link = add_query_arg( 'rid', (int) $notification_id, $notification_link );
+			$notification_link = bboss_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, $notification_link ), (int) $notification_id, $notification->user_id );
 
 			$content = apply_filters(
 				'bb_members_' . $amount . '_' . $notification->component_action . '_notification',

@@ -3020,6 +3020,17 @@ if ( function_exists( 'bboss_activity_get_comments' ) && ! function_exists( 'bp_
 function bboss_activity_recurse_comments( $comment, $args = array() ) {
 	global $activities_template;
 
+	/**
+	 * Filters the direction of the activity comment paging ("View more comments").
+	 *
+	 * @since BuddyBoss 2.5.80
+	 * @since BuddyBoss 3.8.3 Defaults to the direction of the comment query
+	 *                              (`bp_activity_comments_get_misc_sql`) instead of 'ASC'.
+	 *
+	 * @param string $order 'ASC' or 'DESC'.
+	 */
+	$comment_order_by = apply_filters( 'bb_activity_recurse_comments_order_by', bboss_get_activity_comments_order() );
+
 	$r = bboss_parse_args(
 		$args,
 		array(
@@ -3030,7 +3041,7 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
 			'is_ajax_load_more'      => false,
 			'last_comment_timestamp' => '',
 			'last_comment_id'        => 0,
-			'comment_order_by'       => apply_filters( 'bb_activity_recurse_comments_order_by', 'ASC' ),
+			'comment_order_by'       => $comment_order_by,
 		),
 		'bb_activity_recurse_comments'
 	);

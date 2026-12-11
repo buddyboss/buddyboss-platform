@@ -52,7 +52,7 @@ function bboss_friends_format_notifications( $action, $item_id, $secondary_item_
 			break;
 
 		case 'friendship_request':
-			$link = bboss_loggedin_user_domain() . bboss_get_friends_slug() . '/requests/?new';
+			$link = bboss_notification_add_read_token( bboss_loggedin_user_domain() . bboss_get_friends_slug() . '/requests/?new', 'friends_new' );
 
 			$action = 'request';
 
@@ -168,9 +168,10 @@ if ( function_exists( 'bboss_friends_format_notifications' ) && ! function_exist
  * Clear friend-related notifications when ?new=1
  *
  * @since BuddyPress 1.2.0
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function bboss_friends_clear_friend_notifications() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bboss_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'friendship_accepted' );
 		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'bb_connections_request_accepted' );
 	}
@@ -195,9 +196,10 @@ add_action( 'bp_activity_screen_my_activity', 'friends_clear_friend_notification
  * Delete any friendship request notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function bboss_friends_mark_friendship_request_notifications_by_type() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bboss_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'friendship_request' );
 		bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'bb_connections_new_request' );
 	}
@@ -222,10 +224,10 @@ add_action( 'friends_screen_requests', 'bp_friends_mark_friendship_request_notif
  * Delete any friendship acceptance notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bboss_friends_mark_friendship_accepted_notifications_by_type() {
-	bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'friendship_accepted' );
-	bboss_notifications_mark_notifications_by_type( bboss_loggedin_user_id(), bboss()->friends->id, 'bb_connections_request_accepted' );
+	bboss_notification_defer_view_mark( 'friends_accepted' );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -242,6 +244,72 @@ if ( function_exists( 'bboss_friends_mark_friendship_accepted_notifications_by_t
 // @bbwt-com-end compat-layer
 
 add_action( 'friends_screen_my_friends', 'bp_friends_mark_friendship_accepted_notifications_by_type' );
+
+/**
+ * Register the connections screen that marks the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bboss_friends_register_view_mark_contexts( $contexts ) {
+	$contexts['friends_accepted'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return bboss_notification_user_has_unread( $user_id, bboss()->friends->id, array( 'friendship_accepted', 'bb_connections_request_accepted' ) );
+		},
+		'mark'  => 'bb_friends_mark_viewed_accepted',
+	);
+
+	return $contexts;
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_friends_register_view_mark_contexts' ) && ! function_exists( 'bb_friends_register_view_mark_contexts' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_friends_register_view_mark_contexts()}.
+	 *
+	 * @deprecated Use bboss_friends_register_view_mark_contexts() instead.
+	 */
+	function bb_friends_register_view_mark_contexts( $contexts ) {
+		return bboss_friends_register_view_mark_contexts( $contexts );
+	}
+}
+// @bbwt-com-end compat-layer
+
+add_filter( 'bb_notification_view_mark_contexts', 'bb_friends_register_view_mark_contexts' );
+
+/**
+ * Mark the member's accepted connection notifications read (the connections screen was shown).
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing the screen.
+ */
+function bboss_friends_mark_viewed_accepted( $item_id, $user_id ) {
+	if ( empty( $user_id ) || ! bboss_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	bboss_notifications_mark_notifications_by_type( $user_id, bboss()->friends->id, 'friendship_accepted' );
+	bboss_notifications_mark_notifications_by_type( $user_id, bboss()->friends->id, 'bb_connections_request_accepted' );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_friends_mark_viewed_accepted' ) && ! function_exists( 'bb_friends_mark_viewed_accepted' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_friends_mark_viewed_accepted()}.
+	 *
+	 * @deprecated Use bboss_friends_mark_viewed_accepted() instead.
+	 */
+	function bb_friends_mark_viewed_accepted( $item_id, $user_id ) {
+		return bboss_friends_mark_viewed_accepted( $item_id, $user_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Notify one use that another user has requested their virtual friendship.
