@@ -1939,8 +1939,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * bb_should_defer_to_rest_api(): the mu-plugin then leaves it to the full REST API, which
 		 * the app answers with every plugin loaded. That path loads no pluggable function.
 		 * Nothing is answered or written for such a request here. The native presence file has
-		 * no full route behind it and answers 403 or 401. In the browser, a native 403 that a
-		 * fresh nonce does not cure sends the poll to the full REST API with `?bypass=1`.
+		 * no full route behind it: it answers that token 401 with `bb_presence_full_route` (see
+		 * bb_native_presence_render()). In the browser, a native 403 that a fresh nonce does not
+		 * cure sends the poll to the full REST API with `?bypass=1`.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -2140,6 +2141,46 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Answer a request to the native presence file.
+		 *
+		 * The native presence file loads WordPress with SHORTINIT and calls this. Same identity rules
+		 * as the presence REST route: a verified app token, or a valid login cookie with a REST nonce.
+		 *
+		 * The native file has no full REST API behind it. So an app token that is valid except for its
+		 * issuer (see bb_should_defer_to_rest_api()) gets the usual 401 with `bb_presence_full_route`
+		 * in its data, which tells a client that knows the marker to ask the full REST API with
+		 * `?bypass=1`. Only a token signed with this site's app secret gets that far, so the marker
+		 * tells nothing about any other request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return void
+		 */
+		public function bb_native_presence_render() {
+			$this->bb_presence_mu_loader();
+
+			$user_id = $this->bb_get_presence_user_id();
+
+			if ( $this->bb_should_defer_to_rest_api() ) {
+				$this->bb_load_translations();
+
+				$user_id = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+					array(
+						'status'                 => 401,
+						'bb_presence_full_route' => true,
+					)
+				);
+			}
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$ids = ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );
+
+			$this->bb_endpoint_render( $user_id, $ids );
+		}
+
+		/**
 		 * Function to cache rendered response in cache.
 		 *
 		 * @since BuddyBoss 2.3.1
@@ -2147,6 +2188,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Accepts a WP_Error for a failed nonce check, limits the number of
 		 *                              IDs and reports hidden members as offline.
 		 * @since BuddyBoss [BBVERSION] Follows the online status rule saved by the last full request.
+		 * @since BuddyBoss [BBVERSION] Sends every answer through bb_send_presence_response(), and builds no
+		 *                              translated string on a successful answer.
 		 *
 		 * @param int|WP_Error $user_id User id, or the error to return.
 		 * @param array        $ids     Post user ids.
@@ -2160,10 +2203,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			if ( is_wp_error( $user_id ) ) {
 				$error_data = rest_convert_error_to_response( $user_id );
 
-				header( 'Content-Type: application/json' );
-				header( 'HTTP/1.0 ' . $error_data->get_status() . ' ' . get_status_header_desc( $error_data->get_status() ) );
-				echo wp_json_encode( $error_data->get_data() );
-				exit;
+				$this->bb_send_presence_response( $error_data->get_status(), array( 'Content-Type' => 'application/json' ), $error_data->get_data() );
+
+				return;
 			}
 
 			// Added support for row format in rest API.
@@ -2182,8 +2224,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			if ( empty( $user_id ) ) {
 				$this->bb_load_translations();
 
-				header( 'HTTP/1.0 401 Unauthorized' );
-				header( 'Content-Type: application/json' );
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
@@ -2193,8 +2233,10 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				);
 
 				$error_data = rest_convert_error_to_response( $retval );
-				echo wp_json_encode( $error_data->get_data() );
-				exit;
+
+				$this->bb_send_presence_response( 401, array( 'Content-Type' => 'application/json' ), $error_data->get_data() );
+
+				return;
 			}
 
 			if ( empty( $ids ) ) {
@@ -2212,16 +2254,17 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 				$error_data = rest_convert_error_to_response( $retval );
 
-				header( 'Content-Type: application/json' );
-				header( 'HTTP/1.0 ' . $error_data->get_status() . ' Bad Request' );
-				echo wp_json_encode( $error_data->get_data() );
-				exit;
+				$this->bb_send_presence_response( $error_data->get_status(), array( 'Content-Type' => 'application/json' ), $error_data->get_data() );
+
+				return;
 			}
 
+			// Not translated: the description is never output, and a successful answer must not load the
+			// `buddyboss` translations just in time, which WordPress reports as too early on these endpoints.
 			$arguments = array(
 				'args' => array(
 					'ids' => array(
-						'description'       => __( 'A unique users IDs of the member.', 'buddyboss' ),
+						'description'       => 'A unique users IDs of the member.',
 						'type'              => 'array',
 						'required'          => true,
 						'items'             => array( 'type' => 'integer' ),
@@ -2265,10 +2308,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 				$error_data = rest_convert_error_to_response( $retval );
 
-				header( 'Content-Type: application/json' );
-				header( 'HTTP/1.0 ' . $error_data->get_status() . ' Bad Request' );
-				echo wp_json_encode( $error_data->get_data() );
-				exit;
+				$this->bb_send_presence_response( $error_data->get_status(), array( 'Content-Type' => 'application/json' ), $error_data->get_data() );
+
+				return;
 			}
 
 			$current_endpoint = $this->bb_get_current_endpoint();
@@ -2283,16 +2325,33 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$header['bb-presence-mu-api'] = 'hit';
 			$header['Content-Type']       = 'application/json';
 
-			if ( ! empty( $header ) ) {
-				foreach ( $header as $header_key => $header_value ) {
-					header( $header_key . ':' . $header_value );
-				}
-			}
-
 			// Same cap and visibility rules as bb_get_users_presence() on the REST route and Heartbeat.
 			$presence_data = self::bb_get_presence_for_viewer( $ids, $user_id );
 
-			echo wp_json_encode( apply_filters( 'rest_post_dispatch_cache', $presence_data, $current_endpoint ) );
+			$this->bb_send_presence_response( 200, $header, apply_filters( 'rest_post_dispatch_cache', $presence_data, $current_endpoint ) );
+		}
+
+		/**
+		 * Send a presence answer and end the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int   $status  HTTP status code.
+		 * @param array $headers Header values by header name.
+		 * @param mixed $body    Data to send as JSON.
+		 *
+		 * @return void
+		 */
+		protected function bb_send_presence_response( $status, $headers, $body ) {
+			if ( 200 !== (int) $status ) {
+				header( 'HTTP/1.0 ' . (int) $status . ' ' . get_status_header_desc( (int) $status ) );
+			}
+
+			foreach ( (array) $headers as $header_key => $header_value ) {
+				header( $header_key . ':' . $header_value );
+			}
+
+			echo wp_json_encode( $body );
 			exit;
 		}
 

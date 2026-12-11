@@ -85,14 +85,7 @@ if ( isset( $_GET['direct_allow'] ) ) { // phpcs:ignore WordPress.Security.Nonce
 // Include BB_Presence class.
 require_once __DIR__ . '/classes/class-bb-presence.php';
 
-BB_Presence::instance()->bb_presence_mu_loader();
-
 // Same identity rules as the presence REST route: a verified app token, or a valid login cookie with a REST nonce.
-$loggedin_user_id = BB_Presence::instance()->bb_get_presence_user_id();
-
-// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-$users = ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );
-
-BB_Presence::instance()->bb_endpoint_render( $loggedin_user_id, $users );
+BB_Presence::instance()->bb_native_presence_render();
 
 exit;
