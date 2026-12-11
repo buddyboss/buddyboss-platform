@@ -24,7 +24,6 @@ return array(
 		array( 'Add New Link', '', '' ),
 		array( 'Add Link', '', '' ),
 		array( 'Edit Link', '', '' ),
-		array( 'Activate License', '', '' ),
 		array( 'Activating…', '', '' ),
 		array( 'Install & Activate', '', '' ),
 		array( '%1$s (%2$s)', '', '' ),
