@@ -241,17 +241,8 @@ function bp_friends_filter_document_scope( $retval = array(), $filter = array() 
 
 	if ( ! empty( $filter['search_terms'] ) ) {
 		if ( ! empty( $folder_id ) ) {
-			$folder_ids           = array();
-			$user_root_folder_ids = bp_document_get_folder_children( (int) $folder_id );
-			if ( $user_root_folder_ids ) {
-				foreach ( $user_root_folder_ids as $single_folder ) {
-					$single_folder_ids = bp_document_get_folder_children( (int) $single_folder );
-					if ( $single_folder_ids ) {
-						array_merge( $folder_ids, $single_folder_ids );
-					}
-					array_push( $folder_ids, $single_folder );
-				}
-			}
+			// Every folder below this one, at any depth, followed by the folder itself.
+			$folder_ids   = bp_document_get_folder_children( (int) $folder_id );
 			$folder_ids[] = $folder_id;
 			$folders      = array(
 				'column'  => 'parent',
@@ -328,17 +319,8 @@ function bp_friends_filter_folder_scope( $retval = array(), $filter = array() ) 
 
 	if ( ! empty( $filter['search_terms'] ) ) {
 		if ( ! empty( $folder_id ) ) {
-			$folder_ids           = array();
-			$user_root_folder_ids = bp_document_get_folder_children( (int) $folder_id );
-			if ( $user_root_folder_ids ) {
-				foreach ( $user_root_folder_ids as $single_folder ) {
-					$single_folder_ids = bp_document_get_folder_children( (int) $single_folder );
-					if ( $single_folder_ids ) {
-						array_merge( $folder_ids, $single_folder_ids );
-					}
-					array_push( $folder_ids, $single_folder );
-				}
-			}
+			// Every folder below this one, at any depth, followed by the folder itself.
+			$folder_ids   = bp_document_get_folder_children( (int) $folder_id );
 			$folder_ids[] = $folder_id;
 			$folders      = array(
 				'column'  => 'parent',
