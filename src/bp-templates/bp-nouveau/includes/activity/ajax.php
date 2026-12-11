@@ -1226,6 +1226,7 @@ function bp_nouveau_ajax_post_update() {
 				'post_title' => $post_title,
 				'content'    => $_POST['content'],
 				'group_id'   => $item_id,
+				'error_type' => 'wp_error',
 			);
 
 			if ( ! empty( $_POST['post_title_cleared'] ) ) {
