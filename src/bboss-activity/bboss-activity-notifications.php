@@ -483,12 +483,12 @@ function bboss_activity_remove_screen_notifications_single_activity_permalink( $
 
 	$comment_id = 0;
 	// For replies to a parent update.
-	if ( ! empty( $_GET['rid'] ) ) {
-		$comment_id = (int) $_GET['rid'];
+	if ( ! empty( $_GET['rid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
+		$comment_id = (int) $_GET['rid']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 
 		// For replies to an activity comment.
-	} elseif ( ! empty( $_GET['crid'] ) ) {
-		$comment_id = (int) $_GET['crid'];
+	} elseif ( ! empty( $_GET['crid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
+		$comment_id = (int) $_GET['crid']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 	}
 
 	// Mark individual activity reply notification as read, only from a link that carries its read token.
@@ -664,7 +664,7 @@ if ( function_exists( 'bboss_activity_mark_viewed_mentions' ) && ! function_exis
  * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bboss_activity_remove_screen_notifications_for_non_mentions() {
-	if ( false === is_singular() || false === is_user_logged_in() || empty( $_GET['nid'] ) ) {
+	if ( false === is_singular() || false === is_user_logged_in() || empty( $_GET['nid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 		return;
 	}
 
@@ -679,7 +679,7 @@ function bboss_activity_remove_screen_notifications_for_non_mentions() {
 		),
 		array(
 			'user_id' => bboss_loggedin_user_id(),
-			'id'      => (int) $_GET['nid'],
+			'id'      => (int) $_GET['nid'], // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 		)
 	);
 }

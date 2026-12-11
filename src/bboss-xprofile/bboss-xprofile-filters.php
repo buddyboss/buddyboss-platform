@@ -967,7 +967,7 @@ if ( function_exists( 'bboss_xprofile_filter_meta_query' ) && ! function_exists(
  * @param string $field_name
  * @return string
  */
-function xprofile_filter_field_edit_name( $field_name ) {
+function bboss_xprofile_filter_field_edit_name( $field_name ) {
 	$is_field_edit_mode = false;
 
 	$current_field = false;
@@ -1002,6 +1002,20 @@ function xprofile_filter_field_edit_name( $field_name ) {
 
 	return $field_name;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_filter_field_edit_name' ) && ! function_exists( 'xprofile_filter_field_edit_name' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_filter_field_edit_name()}.
+	 *
+	 * @deprecated Use bboss_xprofile_filter_field_edit_name() instead.
+	 */
+	function xprofile_filter_field_edit_name( $field_name ) {
+		return bboss_xprofile_filter_field_edit_name( $field_name );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Conditionally filters 'bp_core_get_user_displayname' to return user display name from xprofile.
@@ -1018,7 +1032,7 @@ function xprofile_filter_field_edit_name( $field_name ) {
  * @param  int    $current_user_id
  * @return string
  */
-function xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id ) {
+function bboss_xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id ) {
 	static $cache;
 	if ( empty( $user_id ) || empty( $current_user_id ) ) {
 		return $full_name;
@@ -1086,6 +1100,20 @@ function xprofile_filter_get_user_display_name( $full_name, $user_id, $current_u
 
 	return $full_name;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_filter_get_user_display_name' ) && ! function_exists( 'xprofile_filter_get_user_display_name' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_filter_get_user_display_name()}.
+	 *
+	 * @deprecated Use bboss_xprofile_filter_get_user_display_name() instead.
+	 */
+	function xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id ) {
+		return bboss_xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Validate First Name and Last Name with Maximum Length.

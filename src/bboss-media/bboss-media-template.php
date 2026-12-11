@@ -1111,7 +1111,7 @@ function bboss_media_user_can_delete( $media = false ) {
 		}
 
 		if ( bboss_is_active( 'groups' ) && $media->group_id > 0 ) {
-			$manage   = groups_can_user_manage_media( bboss_loggedin_user_id(), $media->group_id );
+			$manage   = bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $media->group_id );
 			$is_admin = bboss_groups_is_user_admin( bboss_loggedin_user_id(), $media->group_id );
 			$is_mod   = bboss_groups_is_user_mod( bboss_loggedin_user_id(), $media->group_id );
 			if ( $manage ) {
@@ -3020,7 +3020,7 @@ function bboss_media_user_can_edit( $media = false ) {
 		}
 
 		if ( bboss_is_active( 'groups' ) && $media->group_id > 0 ) {
-			$manage   = groups_can_user_manage_media( bboss_loggedin_user_id(), $media->group_id );
+			$manage   = bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $media->group_id );
 			$status   = bboss_group_get_media_status( $media->group_id );
 			$is_admin = bboss_groups_is_user_admin( bboss_loggedin_user_id(), $media->group_id );
 			$is_mod   = bboss_groups_is_user_mod( bboss_loggedin_user_id(), $media->group_id );
@@ -3099,7 +3099,7 @@ function bboss_album_user_can_edit( $album = false ) {
 		} elseif ( bboss_current_user_can( 'bp_moderate' ) ) {
 			$can_edit = true;
 			// Groups medias have their own access.
-		} elseif ( ! empty( $album->group_id ) && groups_can_user_manage_media( bboss_loggedin_user_id(), $album->group_id ) ) {
+		} elseif ( ! empty( $album->group_id ) && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $album->group_id ) ) {
 			$can_edit = true;
 		}
 	}

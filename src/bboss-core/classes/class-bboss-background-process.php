@@ -1,6 +1,6 @@
 <?php
 /**
- * Abstract WP_Background_Process class.
+ * Abstract BBoss_WP_Background_Process class.
  *
  * Uses https://github.com/A5hleyRich/wp-background-processing to handle DB
  * updates in the background.
@@ -12,18 +12,18 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'BBoss_Background_Process' ) ) {
 
-	if ( ! class_exists( 'WP_Async_Request', false ) ) {
+	if ( ! class_exists( 'BBoss_WP_Async_Request', false ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/libraries/wp-async-request.php';
 	}
 
-	if ( ! class_exists( 'WP_Background_Process', false ) ) {
+	if ( ! class_exists( 'BBoss_WP_Background_Process', false ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/libraries/wp-background-process.php';
 	}
 
 	/**
 	 * BBoss_Background_Process class.
 	 */
-	abstract class BBoss_Background_Process extends WP_Background_Process {
+	abstract class BBoss_Background_Process extends BBoss_WP_Background_Process {
 
 		/**
 		 * Is queue empty.

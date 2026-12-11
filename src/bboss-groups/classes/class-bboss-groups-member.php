@@ -468,7 +468,7 @@ class BBoss_Groups_Member {
 		}
 
 		// Delete group member metas.
-		groups_delete_membermeta( $this->id );
+		bboss_groups_delete_membermeta( $this->id );
 
 		// Update the user's group count.
 		self::refresh_total_group_count_for_user( $this->user_id );
@@ -553,7 +553,7 @@ class BBoss_Groups_Member {
 
 		// Delete group member metas.
 		$member = new BBoss_Groups_Member( $user_id, $group_id );
-		groups_delete_membermeta( $member->id );
+		bboss_groups_delete_membermeta( $member->id );
 
 		$bp     = bboss();
 		$remove = $wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->groups->table_name_members} WHERE user_id = %d AND group_id = %d", $user_id, $group_id ) );

@@ -197,7 +197,7 @@ class BBoss_Friends_Component extends BBoss_Component {
 				'slug'            => 'mutual',
 				'parent_url'      => $friends_link,
 				'parent_slug'     => $slug,
-				'screen_function' => 'friends_screen_mutual_friends',
+				'screen_function' => 'bboss_friends_screen_mutual_friends',
 				'position'        => 20,
 				'user_has_access' => ! bboss_is_my_profile() && bboss_loggedin_user_id(),
 			);

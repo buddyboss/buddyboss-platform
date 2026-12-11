@@ -314,6 +314,7 @@ function bboss_core_get_popup_scripts() {
 			'dependencies' => array( 'jquery', 'bb-a11y-dialog' ),
 			'footer'       => true,
 		),
+		// @bbwt-com-start magnific-compat
 		// The handle Magnific Popup used before bboss-popup.js. Kept for code that lists it as a dependency:
 		// it now loads bboss-popup-compat.js, which maps $.fn.magnificPopup and $.magnificPopup to bboss-popup.js.
 		'bp-nouveau-magnific-popup' => array(
@@ -321,6 +322,7 @@ function bboss_core_get_popup_scripts() {
 			'dependencies' => array( 'bb-popup' ),
 			'footer'       => true,
 		),
+		// @bbwt-com-end magnific-compat
 	);
 }
 // @bbwt-com-start compat-layer
@@ -413,6 +415,7 @@ if ( function_exists( 'bboss_core_is_popup_required' ) && ! function_exists( 'bb
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start magnific-compat
 /**
  * Whether scripts written for Magnific Popup may be running on the site without asking for it.
  *
@@ -571,6 +574,7 @@ if ( function_exists( 'bboss_core_enqueue_legacy_popup' ) && ! function_exists( 
 
 add_action( 'wp_footer', 'bb_core_enqueue_legacy_popup', 19 );
 add_action( 'login_footer', 'bb_core_enqueue_legacy_popup', 19 );
+// @bbwt-com-end magnific-compat
 
 /**
  * Register styles commonly used by BuddyPress.

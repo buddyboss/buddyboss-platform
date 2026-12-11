@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 2.4.0
  */
-function groups_screen_group_albums() {
+function bboss_groups_screen_group_albums() {
 
 	if ( ! bboss_is_single_item() ) {
 		return false;
@@ -36,3 +36,17 @@ function groups_screen_group_albums() {
 	 */
 	bboss_core_load_template( apply_filters( 'groups_screen_group_albums', 'groups/single/home' ) );
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_screen_group_albums' ) && ! function_exists( 'groups_screen_group_albums' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_screen_group_albums()}.
+	 *
+	 * @deprecated Use bboss_groups_screen_group_albums() instead.
+	 */
+	function groups_screen_group_albums() {
+		return bboss_groups_screen_group_albums();
+	}
+}
+// @bbwt-com-end compat-layer
+

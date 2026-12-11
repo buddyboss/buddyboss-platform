@@ -1621,7 +1621,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				// and the member can't post there (or there is no group to post in).
 				$changes_place  = $new_component !== $activity->component || $new_group_id !== (int) $activity->item_id;
 				$moves_to_group = $to_groups && $changes_place;
-				$can_post_there = $moves_to_group && ! empty( $new_group_id ) && ( bboss_groups_is_user_member( $current_user_id, $new_group_id ) || groups_is_user_allowed_posting( $current_user_id, $new_group_id ) );
+				$can_post_there = $moves_to_group && ! empty( $new_group_id ) && ( bboss_groups_is_user_member( $current_user_id, $new_group_id ) || bboss_groups_is_user_allowed_posting( $current_user_id, $new_group_id ) );
 				$blocked_group  = $moves_to_group && ! $can_post_there;
 
 				if ( $changes_type || $blocked_group ) {

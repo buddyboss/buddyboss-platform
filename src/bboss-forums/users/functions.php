@@ -1709,7 +1709,7 @@ if ( function_exists( 'bboss_bbp_sanitize_displayed_user_field' ) && ! function_
 function bboss_bbp_user_maybe_convert_pass() {
 
 	// Bail if no username
-	$username = ! empty( $_POST['log'] ) ? $_POST['log'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- login name; only used as a %s value in $wpdb->prepare() and handed to the converter callback_pass().
+	$username = ! empty( $_POST['log'] ) ? $_POST['log'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- login name; only used as a %s value in $wpdb->prepare() and handed to the converter callback_pass().
 	if ( empty( $username ) ) {
 		return;
 	}
@@ -1741,7 +1741,7 @@ function bboss_bbp_user_maybe_convert_pass() {
 
 	// Try to call the conversion method.
 	if ( is_a( $converter, 'BBP_Converter_Base' ) && method_exists( $converter, 'callback_pass' ) ) {
-		$converter->callback_pass( $username, $_POST['pwd'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password; must reach the converter callback_pass() unchanged.
+		$converter->callback_pass( $username, isset( $_POST['pwd'] ) ? $_POST['pwd'] : null ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password; must reach the converter callback_pass() unchanged.
 	}
 }
 // @bbwt-com-start compat-layer

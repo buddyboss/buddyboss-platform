@@ -614,7 +614,7 @@ add_action( 'xprofile_fields_saved_field', 'xprofile_update_clones_on_template_u
  *
  * @param \BBoss_XProfile_Field $field Description
  */
-function xprofile_update_clones_on_template_update( $field ) {
+function bboss_xprofile_update_clones_on_template_update( $field ) {
 	global $wpdb;
 	$bp = bboss();
 
@@ -683,6 +683,20 @@ function xprofile_update_clones_on_template_update( $field ) {
 		}
 	}
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_update_clones_on_template_update' ) && ! function_exists( 'xprofile_update_clones_on_template_update' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_update_clones_on_template_update()}.
+	 *
+	 * @deprecated Use bboss_xprofile_update_clones_on_template_update() instead.
+	 */
+	function xprofile_update_clones_on_template_update( $field ) {
+		return bboss_xprofile_update_clones_on_template_update( $field );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_action( 'xprofile_fields_deleted_field', 'xprofile_delete_clones_on_template_delete' );
 
@@ -691,7 +705,7 @@ add_action( 'xprofile_fields_deleted_field', 'xprofile_delete_clones_on_template
  *
  * @param \BBoss_XProfile_Field $field Description
  */
-function xprofile_delete_clones_on_template_delete( $field ) {
+function bboss_xprofile_delete_clones_on_template_delete( $field ) {
 	global $wpdb;
 	$bp = bboss();
 
@@ -713,6 +727,20 @@ function xprofile_delete_clones_on_template_delete( $field ) {
 		$clone_field->delete( true );
 	}
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_delete_clones_on_template_delete' ) && ! function_exists( 'xprofile_delete_clones_on_template_delete' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_delete_clones_on_template_delete()}.
+	 *
+	 * @deprecated Use bboss_xprofile_delete_clones_on_template_delete() instead.
+	 */
+	function xprofile_delete_clones_on_template_delete( $field ) {
+		return bboss_xprofile_delete_clones_on_template_delete( $field );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_action( 'xprofile_updated_field_position', 'xprofile_update_clone_positions_on_template_position_update', 10, 3 );
 
@@ -727,7 +755,7 @@ add_action( 'xprofile_updated_field_position', 'xprofile_update_clone_positions_
  * @param int $template_field_group_id
  * @return type
  */
-function xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id ) {
+function bboss_xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id ) {
 
 	//
 	// Check if template field is now moved to another field set
@@ -799,6 +827,20 @@ function xprofile_update_clone_positions_on_template_position_update( $template_
 		}
 	}
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_update_clone_positions_on_template_position_update' ) && ! function_exists( 'xprofile_update_clone_positions_on_template_position_update' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_update_clone_positions_on_template_position_update()}.
+	 *
+	 * @deprecated Use bboss_xprofile_update_clone_positions_on_template_position_update() instead.
+	 */
+	function xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id ) {
+		return bboss_xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_filter( 'bp_xprofile_field_get_children', 'bp_xprofile_repeater_field_get_children', 10, 3 );
 

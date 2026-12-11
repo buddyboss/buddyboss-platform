@@ -27,7 +27,7 @@ function groups_widget_click_handler() {
 			jQuery.post(
 				ajaxurl,
 				{
-					action: 'widget_groups_list',
+					action: 'bboss_widget_groups_list',
 					'cookie': encodeURIComponent( document.cookie ),
 					'_wpnonce': jQuery( 'input#_wpnonce-groups' ).val(),
 					'max_groups': jQuery( 'input#groups_widget_max' ).val(),

@@ -546,7 +546,7 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 			);
 		}
 
-		if ( bboss_is_active( 'messages' ) && true === bboss_disable_group_messages() && groups_can_user_manage_messages( bboss_loggedin_user_id(), $this->group->id ) ) {
+		if ( bboss_is_active( 'messages' ) && true === bboss_disable_group_messages() && bboss_groups_can_user_manage_messages( bboss_loggedin_user_id(), $this->group->id ) ) {
 			$nav_items['messages'] = array(
 				'name'        => __( 'Send Messages', 'buddyboss' ),
 				'slug'        => 'messages',

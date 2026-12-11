@@ -264,7 +264,7 @@ add_action( 'bp_actions', 'bp_member_invite_submit' );
 function bboss_invites_member_invite_filter_subject( $subject, $email ) {
 
 	if ( isset( $_POST['bp_member_invites_custom_subject'] ) && '' !== $_POST['bp_member_invites_custom_subject'] && 'invites-member-invite' === $email->get( 'type' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
-		$subject = bboss_get_member_invites_wildcard_replace( $_POST['bp_member_invites_custom_subject'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
+		$subject = bboss_get_member_invites_wildcard_replace( $_POST['bp_member_invites_custom_subject'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
 	}
 	return apply_filters( 'bp_invites_member_invite_filter_subject', $subject, $email );
 }

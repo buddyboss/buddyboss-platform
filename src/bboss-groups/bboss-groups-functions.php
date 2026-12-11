@@ -217,7 +217,7 @@ function bboss_groups_create_group( $args = '' ) {
 		$member->save();
 
 		// add the Organizer to group joined date.
-		groups_update_membermeta( $member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $member->id, 'joined_date', bboss_core_current_time() );
 
 		/**
 		 * Fires after the creation of a new group and a group creator needs to be made.
@@ -456,7 +456,7 @@ function bboss_groups_edit_group_settings( $group_id, $enable_forum, $status, $i
 	 * from public and there are existing activity feed, change feed status private. ( hide_sitewide = 1 )
 	 */
 	if ( 'public' === $group->status && ( 'private' === $status || 'hidden' === $status ) ) {
-		groups_change_all_activity_feed_status( $group->id, 1 );
+		bboss_groups_change_all_activity_feed_status( $group->id, 1 );
 	}
 
 	/**
@@ -464,7 +464,7 @@ function bboss_groups_edit_group_settings( $group_id, $enable_forum, $status, $i
 	 * from private and there are existing activity feed, change feed status public. ( hide_sitewide = 0 )
 	 */
 	if ( ( 'private' === $group->status || 'hidden' === $group->status ) && 'public' === $status ) {
-		groups_change_all_activity_feed_status( $group->id, 0 );
+		bboss_groups_change_all_activity_feed_status( $group->id, 0 );
 	}
 
 	// Now update the status.
@@ -891,14 +891,14 @@ function bboss_groups_join_group( $group_id, $user_id = 0 ) {
 
 	// Tracking join a public group.
 	if ( 'public' === $group->status ) {
-		groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
 	} elseif ( ! empty( $_POST['bp-groups-new-members'] ) && in_array( $group->status, array( 'private', 'hidden' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads a flag; groups_join_group() is an API function and the nonce is checked by the caller that handles the request (BB_Admin_Groups_Ajax sets this flag after its own nonce check).
-		groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
 	}
 
 	// Add meta when user added from the backend.
 	if ( ! empty( $_POST['bp-groups-new-members'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads a flag; groups_join_group() is an API function and the nonce is checked by the caller that handles the request (BB_Admin_Groups_Ajax sets this flag after its own nonce check).
-		groups_update_membermeta( $new_member->id, 'joined_from', 'admin' );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_from', 'admin' );
 	}
 
 	/**
@@ -1961,7 +1961,7 @@ if ( function_exists( 'bboss_groups_is_user_member' ) && ! function_exists( 'gro
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_is_user_allowed_posting( $user_id, $group_id ) {
+function bboss_groups_is_user_allowed_posting( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -1991,6 +1991,20 @@ function groups_is_user_allowed_posting( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_is_user_allowed_posting' ) && ! function_exists( 'groups_is_user_allowed_posting' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_is_user_allowed_posting()}.
+	 *
+	 * @deprecated Use bboss_groups_is_user_allowed_posting() instead.
+	 */
+	function groups_is_user_allowed_posting( $user_id, $group_id ) {
+		return bboss_groups_is_user_allowed_posting( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is allowed to manage media in a given group.
@@ -2001,7 +2015,7 @@ function groups_is_user_allowed_posting( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_media( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_media( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -2035,6 +2049,20 @@ function groups_can_user_manage_media( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_media' ) && ! function_exists( 'groups_can_user_manage_media' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_media()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_media() instead.
+	 */
+	function groups_can_user_manage_media( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_media( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is allowed to manage albums in a given group.
@@ -2045,7 +2073,7 @@ function groups_can_user_manage_media( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_albums( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_albums( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -2079,6 +2107,20 @@ function groups_can_user_manage_albums( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_albums' ) && ! function_exists( 'groups_can_user_manage_albums' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_albums()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_albums() instead.
+	 */
+	function groups_can_user_manage_albums( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_albums( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is banned from a given group.
@@ -2281,7 +2323,7 @@ function bboss_groups_post_update( $args = '' ) {
 	$bp->groups->current_group = bboss_groups_get_group( $group_id );
 
 	// Be sure the user is a member of the group before posting.
-	if ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_is_user_member( $user_id, $group_id ) && ! groups_is_user_allowed_posting( $user_id, $group_id ) ) {
+	if ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_is_user_member( $user_id, $group_id ) && ! bboss_groups_is_user_allowed_posting( $user_id, $group_id ) ) {
 		return false;
 	}
 
@@ -3092,7 +3134,7 @@ function bboss_groups_promote_member( $user_id, $group_id, $status ) {
 
 	if ( $status_updated ) {
 		// Track promoted time.
-		groups_add_membermeta( $member_id, 'promoted_' . $status . '_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'promoted_' . $status . '_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -3144,7 +3186,7 @@ function bboss_groups_demote_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track demoted time.
-		groups_add_membermeta( $member_id, 'demoted_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'demoted_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -3196,7 +3238,7 @@ function bboss_groups_ban_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track banned time.
-		groups_add_membermeta( $member_id, 'banned_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'banned_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -3248,7 +3290,7 @@ function bboss_groups_unban_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track unbanned time.
-		groups_add_membermeta( $member_id, 'unbanned_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'unbanned_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -3739,7 +3781,7 @@ if ( function_exists( 'bboss_groups_get_membership_requested_user_ids' ) && ! fu
  *
  * @return bool True on success, false on failure.
  */
-function groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
+function bboss_groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
 	global $wpdb, $bp;
 
 	// bail if no group_id
@@ -3763,6 +3805,20 @@ function groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
 
 	return true;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_change_all_activity_feed_status' ) && ! function_exists( 'groups_change_all_activity_feed_status' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_change_all_activity_feed_status()}.
+	 *
+	 * @deprecated Use bboss_groups_change_all_activity_feed_status() instead.
+	 */
+	function groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
+		return bboss_groups_change_all_activity_feed_status( $group_id, $status );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Accept all pending membership requests to a group.
@@ -3997,7 +4053,7 @@ if ( function_exists( 'bboss_groups_add_groupmeta' ) && ! function_exists( 'grou
  *
  * @return bool True on success, false on failure.
  */
-function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
+function bboss_groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
 	global $wpdb;
 
 	// Legacy - if no meta_key is passed, delete all for the item.
@@ -4024,6 +4080,20 @@ function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = 
 
 	return $retval;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_delete_membermeta' ) && ! function_exists( 'groups_delete_membermeta' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_delete_membermeta()}.
+	 *
+	 * @deprecated Use bboss_groups_delete_membermeta() instead.
+	 */
+	function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
+		return bboss_groups_delete_membermeta( $member_id, $meta_key, $meta_value, $delete_all );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Get a piece of member metadata.
@@ -4038,13 +4108,27 @@ function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = 
  *
  * @return mixed Metadata value.
  */
-function groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
+function bboss_groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
 	add_filter( 'query', 'bp_filter_metaid_column_name' );
 	$retval = get_metadata( 'member', $member_id, $meta_key, $single );
 	remove_filter( 'query', 'bp_filter_metaid_column_name' );
 
 	return $retval;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_get_membermeta' ) && ! function_exists( 'groups_get_membermeta' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_get_membermeta()}.
+	 *
+	 * @deprecated Use bboss_groups_get_membermeta() instead.
+	 */
+	function groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
+		return bboss_groups_get_membermeta( $member_id, $meta_key, $single );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Update a piece of member metadata.
@@ -4062,13 +4146,27 @@ function groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
  *                          metadata, returns true. On successful creation of new metadata,
  *                          returns the integer ID of the new metadata row.
  */
-function groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value = '' ) {
+function bboss_groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value = '' ) {
 	add_filter( 'query', 'bp_filter_metaid_column_name' );
 	$retval = update_metadata( 'member', $member_id, $meta_key, $meta_value, $prev_value );
 	remove_filter( 'query', 'bp_filter_metaid_column_name' );
 
 	return $retval;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_update_membermeta' ) && ! function_exists( 'groups_update_membermeta' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_update_membermeta()}.
+	 *
+	 * @deprecated Use bboss_groups_update_membermeta() instead.
+	 */
+	function groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value = '' ) {
+		return bboss_groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Add a piece of member metadata.
@@ -4085,13 +4183,27 @@ function groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_val
  *
  * @return int|bool The meta ID on successful update, false on failure.
  */
-function groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique = false ) {
+function bboss_groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique = false ) {
 	add_filter( 'query', 'bp_filter_metaid_column_name' );
 	$retval = add_metadata( 'member', $member_id, $meta_key, $meta_value, $unique );
 	remove_filter( 'query', 'bp_filter_metaid_column_name' );
 
 	return $retval;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_add_membermeta' ) && ! function_exists( 'groups_add_membermeta' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_add_membermeta()}.
+	 *
+	 * @deprecated Use bboss_groups_add_membermeta() instead.
+	 */
+	function groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique = false ) {
+		return bboss_groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /** Group Cleanup Functions ***************************************************/
 
@@ -5914,7 +6026,7 @@ add_action( 'bp_before_directory_groups_page', 'bp_group_directory_page_content'
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_folders( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_folders( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -5944,6 +6056,20 @@ function groups_can_user_manage_folders( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_folders' ) && ! function_exists( 'groups_can_user_manage_folders' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_folders()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_folders() instead.
+	 */
+	function groups_can_user_manage_folders( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_folders( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is allowed to manage document in a given group.
@@ -5954,7 +6080,7 @@ function groups_can_user_manage_folders( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_document( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_document( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -5988,6 +6114,20 @@ function groups_can_user_manage_document( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_document' ) && ! function_exists( 'groups_can_user_manage_document' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_document()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_document() instead.
+	 */
+	function groups_can_user_manage_document( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_document( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is allowed to manage messages in a given group.
@@ -5998,7 +6138,7 @@ function groups_can_user_manage_document( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_messages( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_messages( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -6029,6 +6169,20 @@ function groups_can_user_manage_messages( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_messages' ) && ! function_exists( 'groups_can_user_manage_messages' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_messages()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_messages() instead.
+	 */
+	function groups_can_user_manage_messages( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_messages( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Mentions results for groups.
@@ -6211,7 +6365,7 @@ add_action( 'groups_cover_image_deleted', 'bp_groups_reset_cover_image_position'
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_video( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_video( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -6245,6 +6399,20 @@ function groups_can_user_manage_video( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_video' ) && ! function_exists( 'groups_can_user_manage_video' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_video()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_video() instead.
+	 */
+	function groups_can_user_manage_video( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_video( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Check whether a user is allowed to manage video albums in a given group.
@@ -6255,7 +6423,7 @@ function groups_can_user_manage_video( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_video_albums( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_video_albums( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -6285,6 +6453,20 @@ function groups_can_user_manage_video_albums( $user_id, $group_id ) {
 
 	return $is_allowed;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_groups_can_user_manage_video_albums' ) && ! function_exists( 'groups_can_user_manage_video_albums' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_groups_can_user_manage_video_albums()}.
+	 *
+	 * @deprecated Use bboss_groups_can_user_manage_video_albums() instead.
+	 */
+	function groups_can_user_manage_video_albums( $user_id, $group_id ) {
+		return bboss_groups_can_user_manage_video_albums( $user_id, $group_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Get members list for group directory.

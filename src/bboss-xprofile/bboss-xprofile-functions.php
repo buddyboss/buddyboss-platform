@@ -870,9 +870,23 @@ if ( function_exists( 'bboss_xprofile_check_is_required_field' ) && ! function_e
  *
  * @since BuddyBoss 1.0.0
  */
-function xprofile_validate_field( $field_id, $value, $UserId ) {
+function bboss_xprofile_validate_field( $field_id, $value, $UserId ) {
 	return apply_filters( 'xprofile_validate_field', '', $field_id, $value, $UserId );
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_validate_field' ) && ! function_exists( 'xprofile_validate_field' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_validate_field()}.
+	 *
+	 * @deprecated Use bboss_xprofile_validate_field() instead.
+	 */
+	function xprofile_validate_field( $field_id, $value, $UserId ) {
+		return bboss_xprofile_validate_field( $field_id, $value, $UserId );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Returns the ID for the field based on the field name.

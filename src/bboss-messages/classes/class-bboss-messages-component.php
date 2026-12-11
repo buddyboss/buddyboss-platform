@@ -284,7 +284,7 @@ class BBoss_Messages_Component extends BBoss_Component {
 				'slug'            => 'archived',
 				'parent_url'      => $messages_link,
 				'parent_slug'     => $slug,
-				'screen_function' => 'messages_screen_archived',
+				'screen_function' => 'bboss_messages_screen_archived',
 				'position'        => 35,
 				'user_has_access' => $access,
 			);

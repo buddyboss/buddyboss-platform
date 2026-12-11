@@ -6837,11 +6837,11 @@ function bboss_user_has_access_upload_document( $group_id = 0, $user_id = 0, $fo
 	}
 
 	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return groups_can_user_manage_document( $user_id, $group_id );
+		return bboss_groups_can_user_manage_document( $user_id, $group_id );
 	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
 		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
 		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_document( $user_id, current( $group_ids ) );
+			return bboss_groups_can_user_manage_document( $user_id, current( $group_ids ) );
 		} else {
 			return ( function_exists( 'bboss_is_forums_document_support_enabled' ) && bboss_is_forums_document_support_enabled() ) && bboss_user_can_create_document();
 		}
@@ -6850,7 +6850,7 @@ function bboss_user_has_access_upload_document( $group_id = 0, $user_id = 0, $fo
 		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
 		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
 		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_document( $user_id, $group_id );
+			return bboss_groups_can_user_manage_document( $user_id, $group_id );
 		} else {
 			return ( function_exists( 'bboss_is_messages_document_support_enabled' ) && bboss_is_messages_document_support_enabled() ) && bboss_user_can_create_document();
 		}
@@ -6900,11 +6900,11 @@ function bboss_user_has_access_upload_media( $group_id = 0, $user_id = 0, $forum
 	}
 
 	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return groups_can_user_manage_media( $user_id, $group_id );
+		return bboss_groups_can_user_manage_media( $user_id, $group_id );
 	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
 		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
 		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_media( $user_id, current( $group_ids ) );
+			return bboss_groups_can_user_manage_media( $user_id, current( $group_ids ) );
 		} else {
 			return ( function_exists( 'bboss_is_forums_media_support_enabled' ) && bboss_is_forums_media_support_enabled() ) && bboss_user_can_create_media();
 		}
@@ -6913,7 +6913,7 @@ function bboss_user_has_access_upload_media( $group_id = 0, $user_id = 0, $forum
 		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
 		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
 		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_media( $user_id, $group_id );
+			return bboss_groups_can_user_manage_media( $user_id, $group_id );
 		} else {
 			return ( function_exists( 'bboss_is_messages_media_support_enabled' ) && bboss_is_messages_media_support_enabled() ) && bboss_user_can_create_media();
 		}
@@ -7208,11 +7208,11 @@ function bboss_user_has_access_upload_video( $group_id = 0, $user_id = 0, $forum
 	}
 
 	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return groups_can_user_manage_video( $user_id, $group_id );
+		return bboss_groups_can_user_manage_video( $user_id, $group_id );
 	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
 		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
 		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_video( $user_id, current( $group_ids ) );
+			return bboss_groups_can_user_manage_video( $user_id, current( $group_ids ) );
 		} else {
 			return ( function_exists( 'bboss_is_forums_video_support_enabled' ) && bboss_is_forums_video_support_enabled() ) && bboss_user_can_create_video();
 		}
@@ -7221,7 +7221,7 @@ function bboss_user_has_access_upload_video( $group_id = 0, $user_id = 0, $forum
 		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
 		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
 		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return groups_can_user_manage_video( $user_id, $group_id );
+			return bboss_groups_can_user_manage_video( $user_id, $group_id );
 		} else {
 			return ( function_exists( 'bboss_is_messages_video_support_enabled' ) && bboss_is_messages_video_support_enabled() ) && bboss_user_can_create_video();
 		}

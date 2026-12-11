@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.0.0
  */
-function friends_screen_mutual_friends() {
+function bboss_friends_screen_mutual_friends() {
 
 	/**
 	 * Fires before the loading of template for the Mutual Connections page.
@@ -32,3 +32,17 @@ function friends_screen_mutual_friends() {
 	 */
 	bboss_core_load_template( apply_filters( 'friends_template_mutual_friends', 'members/single/home' ) );
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_friends_screen_mutual_friends' ) && ! function_exists( 'friends_screen_mutual_friends' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_friends_screen_mutual_friends()}.
+	 *
+	 * @deprecated Use bboss_friends_screen_mutual_friends() instead.
+	 */
+	function friends_screen_mutual_friends() {
+		return bboss_friends_screen_mutual_friends();
+	}
+}
+// @bbwt-com-end compat-layer
+

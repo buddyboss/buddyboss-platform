@@ -14,7 +14,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $bp_is_group = bboss_is_group();
-if ( ( ( bboss_is_my_profile() && bboss_user_can_create_media() ) || ( $bp_is_group && groups_can_user_manage_albums( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) ) {
+if ( ( ( bboss_is_my_profile() && bboss_user_can_create_media() ) || ( $bp_is_group && bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) ) {
 	$bp_is_group_albums_support_enabled   = bboss_is_group_albums_support_enabled();
 	$bp_is_profile_albums_support_enabled = bboss_is_profile_albums_support_enabled();
 	?>

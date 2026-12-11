@@ -56,7 +56,7 @@ function bboss_admin_repair_list() {
 	$repair_list[38] = array(
 		'bp-wordpress-update-display-name',
 		esc_html__( 'Update display name to selected format in profile settings', 'buddyboss' ),
-		'xprofile_update_display_names',
+		'bboss_xprofile_update_display_names',
 	);
 
 	// Connections:
@@ -708,7 +708,7 @@ if ( function_exists( 'bboss_resync_wordpress_xprofile_fields' ) && ! function_e
  *
  * @since BuddyBoss 1.0.0
  */
-function xprofile_update_display_names() {
+function bboss_xprofile_update_display_names() {
 
 	$offset = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bp_admin_repair_tools_wrapper_function().
 
@@ -749,6 +749,20 @@ function xprofile_update_display_names() {
 		);
 	}
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_update_display_names' ) && ! function_exists( 'xprofile_update_display_names' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_update_display_names()}.
+	 *
+	 * @deprecated Use bboss_xprofile_update_display_names() instead.
+	 */
+	function xprofile_update_display_names() {
+		return bboss_xprofile_update_display_names();
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Assemble admin notices relating success/failure of repair processes.

@@ -490,7 +490,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 					$send = bboss_groups_messages_new_message(
 						array(
 							'recipients'    => $members,
-							'subject'       => wp_trim_words( $message, messages_get_default_subject_length() ),
+							'subject'       => wp_trim_words( $message, bboss_messages_get_default_subject_length() ),
 							'content'       => $message,
 							'error_type'    => 'wp_error',
 							'append_thread' => false,
@@ -509,7 +509,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 					$new_reply = bboss_groups_messages_new_message(
 						array(
 							'thread_id'    => $group_thread_id,
-							'subject'      => wp_trim_words( $message, messages_get_default_subject_length() ),
+							'subject'      => wp_trim_words( $message, bboss_messages_get_default_subject_length() ),
 							'content'      => $message,
 							'date_sent'    => bboss_core_current_time(),
 							'mark_visible' => true,
@@ -820,7 +820,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 					$send = bboss_groups_messages_new_message(
 						array(
 							'recipients'    => $members,
-							'subject'       => wp_trim_words( $message, messages_get_default_subject_length() ),
+							'subject'       => wp_trim_words( $message, bboss_messages_get_default_subject_length() ),
 							'content'       => $message,
 							'error_type'    => 'wp_error',
 							'append_thread' => false,
@@ -832,7 +832,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 					$new_reply = bboss_groups_messages_new_message(
 						array(
 							'thread_id'    => $individual_thread_id,
-							'subject'      => wp_trim_words( $message, messages_get_default_subject_length() ),
+							'subject'      => wp_trim_words( $message, bboss_messages_get_default_subject_length() ),
 							'content'      => $message,
 							'date_sent'    => bboss_core_current_time(),
 							'mark_visible' => true,

@@ -1167,7 +1167,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 	 * into, and from which no coincidental token can be stripped out.
 	 *
 	 * Asserted for a guest AND for a logged-in stranger, because the two reach it by different
-	 * paths (the function body and xprofile_filter_get_user_display_name()) and used to disagree.
+	 * paths (the function body and bboss_xprofile_filter_get_user_display_name()) and used to disagree.
 	 *
 	 * @group bb_name_redaction
 	 */
@@ -2297,7 +2297,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 	 *
 	 * bboss_xprofile_get_member_display_name() back-fills a name field that has no stored row from the
 	 * WordPress user meta, and returns that value whether or not the repair was persisted - a member
-	 * search suspends the write while still resolving. xprofile_filter_get_user_display_name() then
+	 * search suspends the write while still resolving. bboss_xprofile_filter_get_user_display_name() then
 	 * decided whether to strip the surname by re-reading the FIELD, a second and independent
 	 * resolution of the same value: on an imported member who never re-saved their profile the field
 	 * is empty while the resolved name carries the surname, so the strip was skipped and a logged-in

@@ -7,14 +7,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! class_exists( 'WP_Async_Request' ) ) {
+if ( ! class_exists( 'BBoss_WP_Async_Request' ) ) {
 
 	/**
-	 * Abstract WP_Async_Request class.
+	 * Abstract BBoss_WP_Async_Request class.
 	 *
 	 * @abstract
 	 */
-	abstract class WP_Async_Request {
+	abstract class BBoss_WP_Async_Request {
 
 		/**
 		 * Prefix

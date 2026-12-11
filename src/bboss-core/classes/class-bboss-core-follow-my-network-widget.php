@@ -46,8 +46,13 @@ class BBoss_Core_Follow_My_Network_Widget extends WP_Widget {
 			add_action( 'bp_enqueue_scripts', array( __CLASS__, 'enqueue_scripts' ) );
 		}
 
+		// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+		add_action( 'wp_ajax_bboss_widget_follow_my_network', array( $this, 'bb_ajax_widget_follow_my_network' ) );
+		add_action( 'wp_ajax_nopriv_bboss_widget_follow_my_network', array( $this, 'bb_ajax_widget_follow_my_network' ) );
+		// @bbwt-com-start legacy-ajax-actions
 		add_action( 'wp_ajax_widget_follow_my_network', array( $this, 'bb_ajax_widget_follow_my_network' ) );
 		add_action( 'wp_ajax_nopriv_widget_follow_my_network', array( $this, 'bb_ajax_widget_follow_my_network' ) );
+		// @bbwt-com-end legacy-ajax-actions
 	}
 
 	/**

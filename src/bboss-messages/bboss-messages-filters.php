@@ -201,7 +201,7 @@ function bboss_maybe_redirects_to_previous_thread_message() {
 		return;
 	}
 
-	$is_thread_archived = messages_is_valid_archived_thread( $thread_id, bboss_loggedin_user_id() );
+	$is_thread_archived = bboss_messages_is_valid_archived_thread( $thread_id, bboss_loggedin_user_id() );
 
 	if ( ! $is_thread_archived ) {
 		$thread_url = esc_url( bboss_core_get_user_domain( bboss_loggedin_user_id() ) . bboss_get_messages_slug() . '/view/' . $thread_id . '/' );

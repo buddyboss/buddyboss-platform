@@ -177,7 +177,7 @@ function bboss_xprofile_screen_edit_profile() {
 				}
 			}
 
-			if ( empty( $social_fields_validation[ $field_id ] ) && isset( $_POST[ 'field_' . $field_id ] ) && $message = xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], bboss_displayed_user_id() ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the xprofile_validate_field callbacks; the saved value is sanitised by xprofile_sanitize_data_value_before_save().
+			if ( empty( $social_fields_validation[ $field_id ] ) && isset( $_POST[ 'field_' . $field_id ] ) && $message = bboss_xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], bboss_displayed_user_id() ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the xprofile_validate_field callbacks; the saved value is sanitised by xprofile_sanitize_data_value_before_save().
 				$errors = true;
 
 				// Add social networks validation messages to validations array.

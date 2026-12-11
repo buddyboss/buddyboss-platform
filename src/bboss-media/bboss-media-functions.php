@@ -4288,7 +4288,7 @@ function bboss_media_user_can_upload( $user_id = 0, $group_id = 0 ) {
 	}
 
 	if ( ! empty( $group_id ) && bboss_is_group_media_support_enabled() ) {
-		return groups_can_user_manage_media( $user_id, $group_id );
+		return bboss_groups_can_user_manage_media( $user_id, $group_id );
 	}
 
 	if ( bboss_is_profile_media_support_enabled() && bboss_user_can_create_media() ) {

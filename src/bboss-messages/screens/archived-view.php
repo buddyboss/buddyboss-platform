@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 2.1.4
  */
-function messages_screen_archived() {
+function bboss_messages_screen_archived() {
 
 	// Bail if not viewing a single message.
 	if ( ! bboss_is_messages_component() || 'view' !== bboss_action_variable( 0 ) ) {
@@ -24,7 +24,7 @@ function messages_screen_archived() {
 	$thread_id   = (int) bboss_action_variable( 1 );
 	$is_redirect = false;
 
-	if ( empty( $thread_id ) || ! bboss_messages_is_valid_thread( $thread_id ) || ! messages_is_valid_archived_thread( $thread_id ) ) {
+	if ( empty( $thread_id ) || ! bboss_messages_is_valid_thread( $thread_id ) || ! bboss_messages_is_valid_archived_thread( $thread_id ) ) {
 		$is_redirect = true;
 	}
 
@@ -90,4 +90,18 @@ function messages_screen_archived() {
 	 */
 	bboss_core_load_template( apply_filters( 'messages_template_archived', 'members/single/home' ) );
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_messages_screen_archived' ) && ! function_exists( 'messages_screen_archived' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_messages_screen_archived()}.
+	 *
+	 * @deprecated Use bboss_messages_screen_archived() instead.
+	 */
+	function messages_screen_archived() {
+		return bboss_messages_screen_archived();
+	}
+}
+// @bbwt-com-end compat-layer
+
 add_action( 'bp_screens', 'messages_screen_archived' );

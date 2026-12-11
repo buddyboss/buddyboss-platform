@@ -1468,7 +1468,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 				$send = bboss_groups_messages_new_message(
 					array(
 						'recipients'    => $members,
-						'subject'       => wp_trim_words( $content, messages_get_default_subject_length() ),
+						'subject'       => wp_trim_words( $content, bboss_messages_get_default_subject_length() ),
 						'content'       => $content,
 						'error_type'    => 'wp_error',
 						'append_thread' => false,
@@ -1804,7 +1804,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 				$send = bboss_groups_messages_new_message(
 					array(
 						'recipients'    => $members,
-						'subject'       => wp_trim_words( $content, messages_get_default_subject_length() ),
+						'subject'       => wp_trim_words( $content, bboss_messages_get_default_subject_length() ),
 						'content'       => $content,
 						'error_type'    => 'wp_error',
 						'append_thread' => false,

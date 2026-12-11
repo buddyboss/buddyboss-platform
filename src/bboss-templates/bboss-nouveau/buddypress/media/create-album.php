@@ -31,7 +31,7 @@ defined( 'ABSPATH' ) || exit;
 
 					<?php
 					if (
-						( bboss_is_group() && groups_can_user_manage_media( bboss_loggedin_user_id(), bboss_get_group_id() ) ) ||
+						( bboss_is_group() && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), bboss_get_group_id() ) ) ||
 						( ( bboss_is_my_profile() || bboss_is_user_media() ) && bboss_user_can_create_media() )
 					) {
 						?>

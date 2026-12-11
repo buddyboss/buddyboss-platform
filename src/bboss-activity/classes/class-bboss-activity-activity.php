@@ -1846,14 +1846,14 @@ class BBoss_Activity_Activity {
 
 		if (
 			bboss_is_rest() &&
-			isset( $_GET['apply_limit'] ) &&
-			! empty( (bool) $_GET['apply_limit'] ) &&
-			! empty( $_GET['last_comment_id'] )
+			isset( $_GET['apply_limit'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
+			! empty( (bool) $_GET['apply_limit'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
+			! empty( $_GET['last_comment_id'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
 		) {
 			// The cursor is the last comment of the previous page. Its date is looked up on the
 			// server, the timestamp the client sends is only used when that comment is gone.
-			$args['last_comment_id']        = intval( $_GET['last_comment_id'] );
-			$args['last_comment_timestamp'] = ! empty( $_GET['last_comment_timestamp'] ) ? sanitize_text_field( wp_unslash( $_GET['last_comment_timestamp'] ) ) : '';
+			$args['last_comment_id']        = intval( $_GET['last_comment_id'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
+			$args['last_comment_timestamp'] = ! empty( $_GET['last_comment_timestamp'] ) ? sanitize_text_field( wp_unslash( $_GET['last_comment_timestamp'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
 			/** This filter is documented in bboss-activity/bboss-activity-template.php */
 			$args['comment_order_by'] = apply_filters( 'bb_activity_recurse_comments_order_by', bboss_get_activity_comments_order() );
 		}
@@ -1899,7 +1899,7 @@ class BBoss_Activity_Activity {
 		$with_child_counts = (
 			true === $exclude_childrens ||
 			(
-				bboss_is_rest() && ! isset( $_GET['apply_limit'] )
+				bboss_is_rest() && ! isset( $_GET['apply_limit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only limits the comments that are loaded.
 			)
 		);
 

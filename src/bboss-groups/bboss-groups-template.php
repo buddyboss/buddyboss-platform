@@ -5938,7 +5938,7 @@ function bboss_group_is_member_allowed_posting( $group = false ) {
 		$group =& $groups_template->group;
 	}
 
-	return groups_is_user_allowed_posting( bboss_loggedin_user_id(), $group->id );
+	return bboss_groups_is_user_allowed_posting( bboss_loggedin_user_id(), $group->id );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

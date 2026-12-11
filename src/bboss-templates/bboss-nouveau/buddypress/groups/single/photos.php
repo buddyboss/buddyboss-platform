@@ -63,7 +63,7 @@ if ( bboss_enable_content_counts() && 'photos' === bboss_current_action() ) {
 					if (
 						bboss_is_group_media() &&
 						(
-							groups_can_user_manage_media( $bp_loggedin_user_id, $current_group_id ) ||
+							bboss_groups_can_user_manage_media( $bp_loggedin_user_id, $current_group_id ) ||
 							bboss_groups_is_user_mod( $bp_loggedin_user_id, $current_group_id ) ||
 							bboss_groups_is_user_admin( $bp_loggedin_user_id, $current_group_id )
 						)

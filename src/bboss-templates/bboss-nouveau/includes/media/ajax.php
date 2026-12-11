@@ -275,7 +275,7 @@ function bboss_nouveau_ajax_media_save() {
 
 	if (
 		( ( bboss_is_my_profile() || bboss_is_user_media() ) && empty( bboss_user_can_create_media() ) ) ||
-		( bboss_is_active( 'groups' ) && ! empty( $group_id ) && ( ! groups_can_user_manage_media( bboss_loggedin_user_id(), $group_id ) || ! bboss_is_group_media_support_enabled() ) )
+		( bboss_is_active( 'groups' ) && ! empty( $group_id ) && ( ! bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $group_id ) || ! bboss_is_group_media_support_enabled() ) )
 	) {
 		wp_send_json_error( $response );
 	}
@@ -989,7 +989,7 @@ function bboss_nouveau_ajax_media_album_save() {
 
 	if (
 		empty( $user_id ) ||
-		( ! empty( $group_id ) && ! groups_can_user_manage_albums( $user_id, $group_id ) ) ||
+		( ! empty( $group_id ) && ! bboss_groups_can_user_manage_albums( $user_id, $group_id ) ) ||
 		! empty( $user_id ) && bboss_is_my_profile() && ! bboss_user_can_create_media()
 	) {
 		wp_send_json_error( $response );
@@ -1955,7 +1955,7 @@ function bboss_nouveau_ajax_media_get_album_view() {
 		if ( bboss_is_active( 'groups' ) ) {
 			$group        = bboss_groups_get_group( (int) $id );
 			$first_text   = bboss_get_group_name( $group );
-			$create_album = groups_can_user_manage_albums( bboss_loggedin_user_id(), (int) $id );
+			$create_album = bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), (int) $id );
 		}
 	}
 

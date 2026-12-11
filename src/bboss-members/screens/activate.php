@@ -89,12 +89,12 @@ function bboss_members_action_activate_account() {
 		return;
 	}
 
-	if ( ! empty( $_POST['key'] ) ) {
-		$key = sanitize_text_field( wp_unslash( $_POST['key'] ) );
+	if ( ! empty( $_POST['key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- account activation by a logged-out visitor from the emailed link or the activation form; the activation key is the secret and the link cannot carry a nonce.
+		$key = sanitize_text_field( wp_unslash( $_POST['key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- account activation by a logged-out visitor from the emailed link or the activation form; the activation key is the secret and the link cannot carry a nonce.
 
 		// Backward compatibility with templates using `method="get"` in their activation forms.
-	} elseif ( ! empty( $_GET['key'] ) ) {
-		$key = sanitize_text_field( wp_unslash( $_GET['key'] ) );
+	} elseif ( ! empty( $_GET['key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- account activation by a logged-out visitor from the emailed link; the activation key is the secret and the link cannot carry a nonce.
+		$key = sanitize_text_field( wp_unslash( $_GET['key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- account activation by a logged-out visitor from the emailed link; the activation key is the secret and the link cannot carry a nonce.
 	}
 
 	if ( empty( $key ) ) {

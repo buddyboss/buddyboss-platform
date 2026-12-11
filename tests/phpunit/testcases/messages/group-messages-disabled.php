@@ -577,7 +577,7 @@ class BP_Tests_Messages_Group_Messages_Disabled extends BP_UnitTestCase {
 	public function test_archived_view_screen_redirects_group_thread_when_group_messages_disabled() {
 		global $wpdb;
 
-		if ( ! function_exists( 'messages_screen_archived' ) ) {
+		if ( ! function_exists( 'bboss_messages_screen_archived' ) ) {
 			$this->markTestSkipped( 'messages_screen_archived() is not loaded.' );
 		}
 
@@ -588,7 +588,7 @@ class BP_Tests_Messages_Group_Messages_Disabled extends BP_UnitTestCase {
 		// Archive the group thread for u2 as bp_nouveau_ajax_hide_thread() does.
 		$wpdb->query( $wpdb->prepare( 'UPDATE ' . bboss()->messages->table_name_recipients . ' SET is_hidden = 1 WHERE thread_id = %d AND user_id = %d', $f['group_thread'], $f['u2'] ) ); // phpcs:ignore
 		do_action( 'bb_messages_thread_archived', $f['group_thread'], $f['u2'] );
-		$this->assertTrue( messages_is_valid_archived_thread( $f['group_thread'], $f['u2'] ) );
+		$this->assertTrue( bboss_messages_is_valid_archived_thread( $f['group_thread'], $f['u2'] ) );
 
 		$this->route_messages( $f['u2'], bboss_get_messages_archived_slug(), array( 'view', $f['group_thread'] ) );
 
@@ -1341,7 +1341,7 @@ class BP_Tests_Messages_Group_Messages_Disabled extends BP_UnitTestCase {
 
 	/**
 	 * R6-2: archived group thread by URL, no other archived thread: the archived list loads with the warning
-	 * (messages_action_archived() has no thread to send the member on to).
+	 * (bboss_messages_action_archived() has no thread to send the member on to).
 	 */
 	public function test_archived_view_group_thread_without_other_archived_thread_lands_on_archived_list() {
 		$f = $this->fixture();
