@@ -312,6 +312,42 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		$this->assertNotSame( $name, $other );
 	}
+
+	/**
+	 * LudicrousDB 5.2+ renamed srtm to send_reads_to_primaries and keeps srtm only as a
+	 * __get/__set alias without __isset, so isset( $wpdb->srtm ) is false there. Its write
+	 * regex sends GET_LOCK and RELEASE_LOCK to the primary but not IS_USED_LOCK, so the
+	 * lock check read a replica unless reads are forced to the primary.
+	 */
+	public function test_lock_queries_are_sent_to_the_primary_on_ludicrousdb() {
+		global $wpdb;
+
+		$real   = $wpdb;
+		$double = new BB_Tests_Ludicrous_Wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+		$double->set_prefix( $real->base_prefix );
+		$before                          = array( 'some_table' => true );
+		$double->send_reads_to_primaries = $before;
+
+		$wpdb = $double; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$this->queue->public_acquire_db_lock();
+		$this->queue->public_is_db_lock_in_use();
+		$this->queue->public_release_db_lock();
+		$wpdb = $real; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$seen  = $double->lock_queries;
+		$after = $double->send_reads_to_primaries;
+		$double->close();
+
+		$this->assertSame(
+			array(
+				'GET_LOCK'     => true,
+				'IS_USED_LOCK' => true,
+				'RELEASE_LOCK' => true,
+			),
+			$seen
+		);
+		$this->assertSame( $before, $after, 'The earlier send_reads_to_primaries value is put back.' );
+	}
 }
 
 /**
@@ -383,5 +419,46 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function public_release_db_lock() {
 		$this->release_db_lock();
+	}
+}
+
+/**
+ * Models LudicrousDB 5.2+: the read/write split flag is send_reads_to_primaries, and srtm
+ * is only an alias through __get/__set (no __isset). Records the flag at each lock query.
+ */
+class BB_Tests_Ludicrous_Wpdb extends wpdb {
+
+	public $send_reads_to_primaries = array();
+
+	public $lock_queries = array();
+
+	private static $renamed_vars = array( 'srtm' => 'send_reads_to_primaries' );
+
+	public function __get( $name ) {
+		if ( isset( self::$renamed_vars[ $name ] ) ) {
+			$name = self::$renamed_vars[ $name ];
+		}
+
+		return parent::__get( $name );
+	}
+
+	public function __set( $name, $value ) {
+		if ( isset( self::$renamed_vars[ $name ] ) ) {
+			$name = self::$renamed_vars[ $name ];
+		}
+
+		parent::__set( $name, $value );
+	}
+
+	public function send_reads_to_primaries() {
+		$this->send_reads_to_primaries = true;
+	}
+
+	public function query( $query ) {
+		if ( preg_match( '/\b(GET_LOCK|IS_USED_LOCK|RELEASE_LOCK)\b/', $query, $match ) ) {
+			$this->lock_queries[ $match[1] ] = $this->send_reads_to_primaries;
+		}
+
+		return parent::query( $query );
 	}
 }

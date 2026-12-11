@@ -635,6 +635,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * Named locks only work when every lock query uses the same connection. Database drop-ins
 		 * that split reads and writes (HyperDB, LudicrousDB) send SELECT queries to a replica, so
 		 * reads are sent to the primary for this one query and the earlier setting is put back.
+		 * LudicrousDB 5.2+ names the flag send_reads_to_primaries and keeps srtm only as an alias
+		 * that isset() does not see, so the declared property is used.
 		 * Errors are suppressed: a server without named locks returns null.
 		 *
 		 * @since BuddyBoss [BBVERSION]
@@ -646,18 +648,24 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected function db_lock_query( $sql ) {
 			global $wpdb;
 
-			$has_srtm = isset( $wpdb->srtm );
-			if ( $has_srtm ) {
-				$srtm       = $wpdb->srtm;
-				$wpdb->srtm = true;
+			$primary_flag = '';
+			if ( property_exists( $wpdb, 'send_reads_to_primaries' ) ) {
+				$primary_flag = 'send_reads_to_primaries';
+			} elseif ( property_exists( $wpdb, 'srtm' ) ) {
+				$primary_flag = 'srtm';
+			}
+
+			if ( $primary_flag ) {
+				$previous            = $wpdb->$primary_flag;
+				$wpdb->$primary_flag = true;
 			}
 
 			$suppress = $wpdb->suppress_errors();
 			$result   = $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->suppress_errors( $suppress );
 
-			if ( $has_srtm ) {
-				$wpdb->srtm = $srtm;
+			if ( $primary_flag ) {
+				$wpdb->$primary_flag = $previous;
 			}
 
 			return $result;
