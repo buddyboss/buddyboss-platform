@@ -53,6 +53,8 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 		remove_action( 'bp_send_email', array( $this, 'capture' ), 10 );
 		remove_filter( 'bp_disable_group_messages', '__return_true' );
 		remove_filter( 'bb_delay_email_notifications_enabled', '__return_true' );
+		remove_filter( 'bb_delay_email_notifications_enabled', '__return_false' );
+		remove_filter( 'bb_is_email_queue', '__return_false' );
 		remove_filter( 'pre_http_request', array( $this, 'short_circuit_http' ) );
 		update_option( 'bpm_blocking_member_blocking', $this->blocking_option );
 
@@ -414,6 +416,90 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 		$this->assertNotContains( $f['blocker'], $to, 'A member who blocked the sender gets the queued group message email.' );
 		$this->assertContains( $f['moderator'], $to, 'A group moderator who blocked the sender misses the queued group message email.' );
 		$this->assertContains( $f['blocked'], $to, 'A member the sender blocked misses the queued group message email.' );
+	}
+
+	/**
+	 * Group message email sent one by one ( group_messages_notification_new_message(), also run
+	 * by bb_send_group_message_background() ): checked against the sender, so the job's current
+	 * user does not decide who gets it.
+	 */
+	public function test_group_message_email_direct_send_checks_sender() {
+		$f = $this->group_thread_fixture();
+		$this->enable_group_message_email( array( $f['moderator'], $f['blocker'], $f['blocked'] ) );
+		// The immediate email: with Delay Email Notifications on, this function sends nothing.
+		remove_filter( 'bb_delay_email_notifications_enabled', '__return_true' );
+		add_filter( 'bb_delay_email_notifications_enabled', '__return_false' );
+		// Send each email here rather than through the email queue.
+		add_filter( 'bb_is_email_queue', '__return_false' );
+
+		$recipients = array();
+		foreach ( array( $f['moderator'], $f['blocker'], $f['blocked'] ) as $recipient ) {
+			$recipients[] = (object) array( 'user_id' => $recipient );
+		}
+
+		$runner = self::factory()->user->create();
+		foreach ( array( 0, $runner ) as $current ) {
+			self::set_current_user( $current );
+			$this->sent = array();
+			group_messages_notification_new_message(
+				array(
+					'recipients' => $recipients,
+					'sender_id'  => $f['sender'],
+					'id'         => $f['message_id'],
+					'thread_id'  => (int) $f['thread_id'],
+					'subject'    => 'Group news',
+					'message'    => 'Hello group',
+				)
+			);
+
+			$to = $this->sent_to();
+			$this->assertNotContains( $f['blocker'], $to, "A member who blocked the sender gets the group message email (current user {$current})." );
+			$this->assertContains( $f['moderator'], $to, "A group moderator who blocked the sender misses the group message email (current user {$current})." );
+			$this->assertContains( $f['blocked'], $to, "A member the sender blocked misses the group message email (current user {$current})." );
+		}
+	}
+
+	/**
+	 * In-app notifications for a group message with few recipients, added one by one by
+	 * bp_messages_message_sent_add_notification(): checked against the sender, not the current user.
+	 */
+	public function test_message_notifications_direct_add_checks_sender() {
+		if ( ! bp_is_active( 'notifications' ) ) {
+			$this->markTestSkipped( 'Notifications component is required.' );
+		}
+		$f = $this->group_thread_fixture();
+
+		$message             = new BP_Messages_Message( $f['message_id'] );
+		$message->recipients = array();
+		foreach ( array( $f['moderator'], $f['blocker'], $f['blocked'] ) as $recipient ) {
+			$message->recipients[] = (object) array( 'user_id' => $recipient );
+		}
+		$this->assertSame( (int) $f['sender'], (int) $message->sender_id );
+
+		$runner = self::factory()->user->create();
+		foreach ( array( 0, $runner ) as $current ) {
+			BP_Notifications_Notification::delete( array( 'item_id' => $f['message_id'] ) );
+			self::set_current_user( $current );
+
+			bp_messages_message_sent_add_notification( $message );
+
+			$notified = array_map(
+				'intval',
+				wp_list_pluck(
+					BP_Notifications_Notification::get(
+						array(
+							'item_id'        => $f['message_id'],
+							'component_name' => buddypress()->messages->id,
+						)
+					),
+					'user_id'
+				)
+			);
+
+			$this->assertNotContains( $f['blocker'], $notified, "A member who blocked the sender is notified (current user {$current})." );
+			$this->assertContains( $f['moderator'], $notified, "A group moderator who blocked the sender is not notified (current user {$current})." );
+			$this->assertContains( $f['blocked'], $notified, "A member the sender blocked is not notified (current user {$current})." );
+		}
 	}
 
 	/**
