@@ -567,6 +567,31 @@ class BP_Tests_Core_Functions extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The widget options are added as arrays, so code that reads them as a multi-widget
+	 * array (WP-CLI's `wp widget add`) gets an array, not the empty string false is stored as.
+	 *
+	 * @group bp_get_default_options
+	 */
+	public function test_bp_get_default_options_widget_options_are_multiwidget_arrays() {
+		$defaults = bboss_get_default_options();
+		$widgets  = array_filter(
+			array_keys( $defaults ),
+			function ( $key ) {
+				return 0 === strpos( $key, 'widget_' );
+			}
+		);
+
+		$this->assertNotEmpty( $widgets );
+		foreach ( $widgets as $key ) {
+			$this->assertSame( array( '_multiwidget' => 1 ), $defaults[ $key ], $key );
+
+			delete_option( $key );
+			add_option( $key, $defaults[ $key ] );
+			$this->assertIsArray( get_option( $key ), $key );
+		}
+	}
+
+	/**
 	 * @group bp_core_get_root_options
 	 */
 	public function test_bp_core_get_root_options_cache_invalidate() {
