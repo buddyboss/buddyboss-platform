@@ -740,6 +740,7 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertSame( admin_url( 'admin-ajax.php?action=rest-nonce' ), $params['rest_nonce_url'] );
 		$this->assertSame( BB_Presence::bb_get_presence_rest_url(), $params['presence_rest_url'] );
 		$this->assertArrayHasKey( 'online_status_hidden', $params );
+		$this->assertFalse( $params['logged_in'], 'A guest page.' );
 
 		// A limit raised by the theme is sent to the browser only up to what the early endpoints answer.
 		$raise = function () {
@@ -753,6 +754,7 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		remove_filter( 'bb_presence_max_user_ids', $raise );
 
 		$this->assertSame( 100, $params['presence_max_ids'] );
+		$this->assertTrue( $params['logged_in'], 'A member page.' );
 	}
 
 	/**

@@ -5141,8 +5141,14 @@ window.bp = window.bp || {};
 		 *   `?bypass=1`, which the mu-plugin does not answer. In native mode any nonce failure
 		 *   counts; on the mu-plugin route only one marked `bb_presence_full_route`. When the full
 		 *   REST API accepts the nonce, the page keeps polling it.
-		 * - When the refreshed nonce is refused by the full REST API too, or WordPress sends no
-		 *   nonce, the page stops refreshing until a presence request succeeds again.
+		 * - A 401 from the early route on a page rendered for a signed-in member is sent once to the
+		 *   full REST API with `?bypass=1` too: the early route cannot load a normal plugin that
+		 *   keeps login sessions elsewhere (`session_token_manager`). Anyone can already call
+		 *   `?bypass=1`, so this costs nothing for a forged cookie.
+		 * - When the refreshed nonce is refused by the full REST API too, WordPress sends no nonce,
+		 *   the nonce request fails, or a request sent to the full REST API as a fallback fails for
+		 *   any reason, the page stops refreshing and falling back until a presence request
+		 *   succeeds again.
 		 *
 		 * One poll sends at most 4 requests: early route, nonce, early route, full REST API. Once
 		 * refreshing has stopped, each poll sends 1 request.
@@ -5150,8 +5156,8 @@ window.bp = window.bp || {};
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @param {Object}  params    Request data, with `ids`.
-		 * @param {boolean} retried   Whether this request already carries a refreshed nonce.
-		 * @param {boolean} fullRoute Whether to send this request to the full REST API.
+		 * @param {boolean} retried   Whether this request already carries a refreshed nonce, or is a fallback.
+		 * @param {boolean} fullRoute Whether to send this request to the full REST API as a fallback.
 		 */
 		requestUsersPresence: function ( params, retried, fullRoute ) {
 			var native_presence = '1' === BB_Nouveau_Presence.native_presence;
@@ -5162,6 +5168,12 @@ window.bp = window.bp || {};
 				url = BB_Nouveau_Presence.presence_rest_url;
 				url = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
 			}
+
+			// Stop refreshing and falling back on this page until a presence request succeeds again.
+			var stopRetrying = function () {
+				BB_Nouveau_Presence.rest_nonce_refresh_failed  = true;
+				BB_Nouveau_Presence.presence_full_route_failed = true;
+			};
 
 			$.ajax(
 				{
@@ -5182,22 +5194,37 @@ window.bp = window.bp || {};
 					complete: function ( xhr ) {
 						if ( xhr && 200 <= xhr.status && 300 > xhr.status ) {
 							// The nonce works again, so a later expiry can be refreshed.
-							BB_Nouveau_Presence.rest_nonce_refresh_failed = false;
+							BB_Nouveau_Presence.rest_nonce_refresh_failed  = false;
+							BB_Nouveau_Presence.presence_full_route_failed = false;
 
-							// The early route refused a nonce that the full REST API accepts: keep the full REST API.
+							// The early route refused a request that the full REST API accepts: keep the full REST API.
 							if ( full_route ) {
 								BB_Nouveau_Presence.presence_full_route = true;
 							}
 						}
 					},
 					error: function ( xhr ) {
+						var status       = xhr ? xhr.status : 0;
 						var body         = xhr && xhr.responseJSON ? xhr.responseJSON : {};
-						var nonceFailed  = xhr && 403 === xhr.status && 'rest_cookie_invalid_nonce' === body.code;
+						var nonceFailed  = 403 === status && 'rest_cookie_invalid_nonce' === body.code;
 						var earlyRefused = nonceFailed && ! full_route && ( native_presence || ( body.data && true === body.data.bb_presence_full_route ) );
+						var canFallBack  = ! BB_Nouveau_Presence.presence_full_route_failed;
+
+						// A fallback to the full REST API failed, whatever the reason: do not try again.
+						if ( true === fullRoute ) {
+							stopRetrying();
+							return;
+						}
+
+						// The early route signed out a page rendered for a member: ask the full REST API once.
+						if ( 401 === status && ! full_route && ! retried && BB_Nouveau_Presence.logged_in && canFallBack ) {
+							bp.Nouveau.requestUsersPresence( params, true, true );
+							return;
+						}
 
 						if ( retried ) {
 							// The early route refused the fresh nonce too: ask the full REST API once.
-							if ( earlyRefused ) {
+							if ( earlyRefused && canFallBack ) {
 								bp.Nouveau.requestUsersPresence( params, true, true );
 								return;
 							}
@@ -5233,7 +5260,7 @@ window.bp = window.bp || {};
 
 									// WordPress still issues the refused nonce: only the early route refuses it.
 									if ( nonce === BB_Nouveau_Presence.rest_nonce ) {
-										if ( earlyRefused ) {
+										if ( earlyRefused && canFallBack ) {
 											bp.Nouveau.requestUsersPresence( params, true, true );
 										} else {
 											BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
@@ -5243,6 +5270,10 @@ window.bp = window.bp || {};
 
 									BB_Nouveau_Presence.rest_nonce = nonce;
 									bp.Nouveau.requestUsersPresence( params, true, false );
+								},
+								// Any failure of the nonce request itself (signed out, blocked, server error, network).
+								error: function () {
+									BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
 								}
 							}
 						);
