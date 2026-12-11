@@ -445,6 +445,85 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A task that queues more work calls dispatch() on the queue that runs it, as the migration
+	 * callbacks do with $bb_background_updater. When the worker lost its named lock during that
+	 * task and its timestamp is stale, the check must not treat the worker itself as dead: that
+	 * would wipe its lock state, so it would not notice that another worker took the queue.
+	 */
+	public function test_dispatch_from_a_task_does_not_wipe_the_running_worker_lock_state() {
+		global $wpdb;
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		$processing = null;
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( &$processing ) {
+			global $wpdb;
+
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The connection was dropped mid-task: MySQL freed the lock and the timestamp went stale.
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			update_site_option( $queue->get_identifier() . '_process_lock', microtime( true ) - 98 );
+
+			$processing = $queue->is_processing();
+			$queue->dispatch();
+
+			// Another worker (e.g. the next cron healthcheck) takes the queue.
+			$this->start_other_worker();
+			update_site_option( $queue->get_identifier() . '_process_lock', 1234567890.5 );
+			$queue->set_db_lock_checked_at( microtime( true ) - 30 );
+		};
+
+		$this->queue->public_handle();
+		remove_filter( 'pre_http_request', $block );
+
+		$this->assertTrue( $processing, 'The running worker treated itself as dead.' );
+		$this->assertSame( 0, $loopbacks, 'The running worker started another worker on its own queue.' );
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The worker went on after another worker took the queue.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The worker changed the queue after losing its lock.' );
+		$this->assertSame( 1234567890.5, (float) get_site_option( $this->queue->get_identifier() . '_process_lock' ), 'The other worker\'s timestamp was touched.' );
+	}
+
+	/**
+	 * The worker that finished a run dispatches the next one: is_processing() must not count it
+	 * as running any more once it unlocked.
+	 */
+	public function test_worker_dispatches_the_next_run_after_it_unlocked() {
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+
+		// End the run after the first batch, as time_exceeded() does after 20 s.
+		$time_limit = function () {
+			return 0;
+		};
+		add_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_http_request', $block );
+		remove_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( $this->queue->is_processing() );
+		$this->assertSame( 1, $loopbacks, 'The worker did not dispatch the next run.' );
+	}
+
+	/**
 	 * A connection can keep the named lock for hours after its worker stopped making progress
 	 * (a web node that died without closing TCP, a worker hung in one call). After the default
 	 * timeout of 10 minutes without a refreshed timestamp, the queue runs again as it did

@@ -585,10 +585,19 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              wrote it still holds the queue's MySQL named lock, so a task that runs
 		 *                              longer than the lock time no longer lets a second worker start,
 		 *                              until the named-lock timeout passes.
+		 * @since BuddyBoss [BBVERSION] Return true when this instance is the running worker, e.g. when a task
+		 *                              calls dispatch() on the queue that runs it, so the worker does not
+		 *                              release its own lock state as stale.
 		 *
 		 * @return bool
 		 */
 		public function is_processing() {
+			if ( ! empty( $this->lock_refreshed_at ) ) {
+				// This instance is the running worker. After the task, confirm_db_lock() decides
+				// whether it still owns the queue; its lock state must stay as it is until then.
+				return true;
+			}
+
 			$running = false;
 			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
 			if ( $lock_timestamp ) {
