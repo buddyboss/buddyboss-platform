@@ -241,6 +241,7 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 		$this->private_website_on();
 
 		$this->assertTrue( $this->guest_ajax_allowed( 'check_email' ) );
+		$this->assertTrue( $this->guest_ajax_allowed( 'bboss_check_email' ) );
 		$this->assertTrue( $this->guest_ajax_allowed( 'xprofile_get_field' ) );
 	}
 
@@ -405,6 +406,7 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 	public function test_every_guest_ajax_action_is_classified() {
 		$public_by_design = array(
 			'check_email',                     // Registration form.
+			'bboss_check_email',               // Registration form (the prefixed name the script posts).
 			'xprofile_get_field',              // Registration form.
 			'buddyboss_directory_save_layout', // Stores the grid/list choice; returns no content.
 		);
