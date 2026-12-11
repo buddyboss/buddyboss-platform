@@ -3599,9 +3599,21 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		/**
+		 * Whether bb-popup.js is loaded. It loads only on the screens that open popups, so the
+		 * popup bindings below are skipped elsewhere instead of stopping start().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {boolean}
+		 */
+		hasPopup: function () {
+			return 'function' === typeof $.fn.bbPopup;
+		},
+
 		registerPopUp: function () {
-			if ( $( '.popup-modal-register' ).length ) {
-				$( '.popup-modal-register' ).magnificPopup(
+			if ( $( '.popup-modal-register' ).length && this.hasPopup() ) {
+				$( '.popup-modal-register' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3614,14 +3626,14 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
 		},
 		loginPopUp: function () {
-			if ( $( '.popup-modal-login' ).length ) {
-				$( '.popup-modal-login' ).magnificPopup(
+			if ( $( '.popup-modal-login' ).length && this.hasPopup() ) {
+				$( '.popup-modal-login' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3634,7 +3646,7 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
@@ -3655,14 +3667,14 @@ window.bp = window.bp || {};
 				mf_content.find( '.bp-nonce' ).val( nonce );
 			}
 			if ( $( '#message-threads .block-member' ).length > 0 ) {
-				$( '#message-threads .block-member' ).magnificPopup(
+				$( '#message-threads .block-member' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -3702,20 +3714,20 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				$( '#message-threads .report-content' ).magnificPopup(
+				$( '#message-threads .report-content' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
 		reportPopUp: function () {
-			if ( $( '.report-content, .block-member' ).length > 0 ) {
-				$( '.report-content, .block-member' ).magnificPopup(
+			if ( $( '.report-content, .block-member' ).length > 0 && this.hasPopup() ) {
+				$( '.report-content, .block-member' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -3897,8 +3909,8 @@ window.bp = window.bp || {};
 			);
 		},
 		reportedPopup: function () {
-			if ( $( '.reported-content' ).length > 0 ) {
-				$( '.reported-content' ).magnificPopup(
+			if ( $( '.reported-content' ).length > 0 && this.hasPopup() ) {
+				$( '.reported-content' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,

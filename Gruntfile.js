@@ -299,6 +299,9 @@ module.exports = function (grunt) {
 							'**',
 							'!**/.{svn,git}/**',
 							'!**/readylaunch/css/sass/**',
+							// includes/Library: git-ignored wrappers of the removed zipstream-php and php-ffmpeg
+							// libraries, left behind by `composer scoper` runs from before PROD-11021.
+							'!includes/Library/**',
 							// WP-CLI Behat test harness: dev-only, never loaded at runtime
 							// (Plugin Check flags the shell scripts and the test helpers).
 							'!cli/features/**',
@@ -649,11 +652,21 @@ module.exports = function (grunt) {
 				// WP-CLI makepot with header fixing.
 				// Exclude the compiled React bundles under bb-settings/*/build/* — they
 				// are minified single-line files that blow up WP-CLI's peast JS parser
-				// (memory exhaustion) and contribute no strings to the POT (JS admin i18n
-				// is handled separately; the POT only carries PHP strings). WP_CLI_PHP_ARGS
+				// (memory exhaustion) and only duplicate the source strings. The admin
+				// React *source* (js/admin/*) IS scanned so its strings reach
+				// translators; js/blocks/* stays out of scope here. WP_CLI_PHP_ARGS
 				// raises the memory limit as a safety net for other large JS.
 				makepot_wp: {
-					command: 'WP_CLI_PHP_ARGS="-d memory_limit=512M" wp i18n make-pot src/ src/languages/buddyboss.pot --domain=buddyboss --ignore-domain --exclude="node_modules/*, vendor/*, src/vendor/*, js/*, bp-core/admin/bb-settings/*/build/*"',
+					command: 'WP_CLI_PHP_ARGS="-d memory_limit=512M" wp i18n make-pot src/ src/languages/buddyboss.pot --domain=buddyboss --ignore-domain --exclude="node_modules/*, vendor/*, src/vendor/*, js/blocks/*, bp-core/admin/bb-settings/*/build/*"',
+					cwd: '.',
+					stdout: true
+				},
+				// Admin React translations: write the per-handle string manifest the
+				// runtime serves the React admin from (bp-core/admin/bb-admin-script-translations.php).
+				// No JSON files are generated: the runtime reads the `buddyboss` catalog PHP
+				// loaded, so the bundled .po/.mo files stay the only translation source.
+				admin_js_i18n: {
+					command: 'node bin/admin-js-i18n.js',
 					cwd: '.',
 					stdout: true
 				},
@@ -771,7 +784,7 @@ module.exports = function (grunt) {
 	);
 
 	// WP-CLI makepot task with grunt-wp-i18n compatible headers
-	grunt.registerTask('makepot', ['exec:makepot_wp', 'exec:fix_wp_cli_headers']);
+	grunt.registerTask('makepot', ['exec:makepot_wp', 'exec:fix_wp_cli_headers', 'exec:admin_js_i18n']);
 
 	grunt.registerTask('pre-commit', ['checkDependencies', 'jsvalidate', 'jshint', 'stylelint']);
 	grunt.registerTask('webpack', ['exec:build_blocks', 'exec:build_admin']);

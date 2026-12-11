@@ -181,7 +181,15 @@ function bbp_get_user_blog_role( $user_id = 0 ) {
  * Helper function hooked to 'bbp_profile_update' action to save or
  * update user roles and capabilities.
  *
+ * The role is only changed when the request carries the profile form's nonce
+ * (`update-user_{$user_id}`, printed by wp-admin's user-edit screen and the
+ * forums profile edit form). `profile_update` fires for every wp_update_user()
+ * call, including core's lost-password flow, so a request without that nonce
+ * leaves the role untouched without an error.
+ *
  * @since bbPress (r4235)
+ * @since BuddyBoss 3.8.3 Requires a valid `update-user_{$user_id}` nonce, and only a
+ *                              Keymaster may grant the Keymaster role.
  *
  * @param int $user_id
  * @uses bbp_reset_user_caps() to reset caps
@@ -215,6 +223,19 @@ function bbp_profile_update_role( $user_id = 0 ) {
 
 	// Bail if current user cannot promote the passing user
 	if ( ! current_user_can( 'promote_user', $user_id ) ) {
+		return;
+	}
+
+	// Bail if the request does not come from this user's profile form.
+	if (
+		empty( $_POST['_wpnonce'] ) ||
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'update-user_' . $user_id )
+	) {
+		return;
+	}
+
+	// Only keymasters can set other keymasters, as in bbp_edit_user_forums_role().
+	if ( bbp_get_keymaster_role() === $new_role && ! bbp_is_user_keymaster() ) {
 		return;
 	}
 

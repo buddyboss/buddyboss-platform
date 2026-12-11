@@ -34,6 +34,9 @@ add_action( 'deleted_user', 'bb_member_remove_default_png_avatar_on_deleted_user
 // Exclude account related notifications.
 add_filter( 'bp_notifications_get_where_conditions', 'bb_members_hide_account_settings_notifications', 10, 2 );
 
+// Replace plain member switching tokens left in session data whenever a user's sessions are written.
+add_filter( 'sanitize_user_meta_session_tokens', 'bb_member_switching_hash_legacy_sessions' );
+
 /**
  * Load additional sign-up sanitization filters on bp_loaded.
  *

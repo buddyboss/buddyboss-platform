@@ -619,7 +619,8 @@ function bb_draft_get_user_meta_sizes( $user_id, $flush = false ) {
 		}
 
 		foreach ( $values as $raw_value ) {
-			$bytes           = is_string( $raw_value ) ? strlen( $raw_value ) : strlen( maybe_serialize( $raw_value ) );
+			// A NULL meta_value is returned as null and maybe_serialize() leaves it null.
+			$bytes           = is_string( $raw_value ) ? strlen( $raw_value ) : strlen( (string) maybe_serialize( $raw_value ) );
 			$sizes['total'] += $bytes;
 
 			// Keyed by the LOGICAL draft key, so the cap arithmetic and every

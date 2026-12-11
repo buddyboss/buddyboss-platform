@@ -3,8 +3,8 @@ Contributors: buddyboss
 Tags: community, social network, groups, forums, messaging
 Requires at least: 6.3
 Tested up to: 7.1
-Requires PHP: 7.4.0
-Stable tag: 3.8.2
+Requires PHP: 7.4
+Stable tag: 3.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,7 @@ The full source code, including the uncompressed JavaScript and SCSS sources and
 To run BuddyBoss Platform, we recommend your host supports:
 
 * PHP version 7.4 or greater.
+* WordPress version 6.3 or greater.
 * MySQL version 5.6 or greater, or, MariaDB version 10.0 or greater.
 * HTTPS support.
 
@@ -129,6 +130,31 @@ BuddyBoss Platform connects to the services below only in the situations describ
 * **Who provides it:** Meta Platforms, Inc. for Facebook ([Terms of Service](https://www.facebook.com/terms.php), [Privacy Policy](https://www.facebook.com/privacy/policy/)) and WhatsApp ([Terms of Service](https://www.whatsapp.com/legal/terms-of-service), [Privacy Policy](https://www.whatsapp.com/legal/privacy-policy)); LinkedIn Corporation ([User Agreement](https://www.linkedin.com/legal/user-agreement), [Privacy Policy](https://www.linkedin.com/legal/privacy-policy)); X Corp. ([Terms of Service](https://x.com/en/tos), [Privacy Policy](https://x.com/en/privacy)).
 
 == Changelog ==
+
+= 3.8.3 =
+* Enhancement: Compatibility - Added minimum PHP and WordPress version requirements so the plugin cannot be activated on unsupported versions
+* Enhancement: Core - Added extra security checks to several requests that change settings or data
+* Enhancement: Core - Improved how member switching ("View As") handles the original user's session
+* Enhancement: Core - Improved validation of webcam profile photo captures and folder permissions for avatars and covers
+* Enhancement: Core - Replaced an outdated popup library with an accessible, maintained one
+* Enhancement: Core - Stopped switching the active theme when the plugin is deactivated
+* Enhancement: Core - Updated outdated third-party libraries
+* Enhancement: LearnDash - Stopped deactivating the "LearnDash & bbPress Integration" plugin automatically and added an admin notice instead
+* Enhancement: Security - Improved permission checks for group invites and group avatars in the REST API
+* Bug: Activity - Fixed an issue where nested comment replies could appear as top-level comments
+* Bug: Activity - Fixed an issue where shared posts appeared empty and forum activities could not be shared on the web
+* Bug: Core - Fixed an issue where some pages could return a "page not found" error after plugin updates
+* Bug: Groups - Fixed an issue where searching groups in a second language (WPML) missed some groups
+* Bug: Members - Fixed an issue where @mention search still matched members by their old name after they changed it
+* Bug: Performance - Fixed an issue where media, video and document actions and deleting a user cleared the entire site cache and slowed down large sites
+* Bug: Profiles - Fixed an issue where profile field options were sorted incorrectly in English when English is not the site's default language (WPML)
+* Bug: ReadyLaunch - Fixed an issue where a topic stayed selected in the activity feed after switching back to All
+* Bug: ReadyLaunch - Fixed an issue where editing a News Feed post placed the cursor at the start of the text instead of the end
+* Bug: Security - Fixed a privacy issue with comment media in private groups for signed-out visitors
+* Bug: Security - Fixed a privacy issue with document actions on activity posts for logged-out visitors
+* Bug: Security - Fixed a privacy issue with files attached to forum replies awaiting moderation
+* Bug: Security - Fixed a privacy issue with the Read more link on activity posts for logged-out visitors
+* Bug: Translations - Fixed an issue where the Settings 2.0 admin screens were not translated
 
 = 3.8.2 =
 * Enhancement: Videos - Added support for uploading videos in parts, so the Next Gen app can upload videos over 100 MB on sites behind Cloudflare

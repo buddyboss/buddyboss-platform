@@ -323,12 +323,17 @@ class BP_Nouveau extends BP_Theme_Compat {
 		}
 	}
 
+	/**
+	 * Bind the register, terms and privacy popups on wp-login.php.
+	 *
+	 * @since BuddyBoss 3.8.3 Opens them with bb-popup.js instead of Magnific Popup.
+	 */
 	public function platform_login_scripts() {
 		// Login/register popups on the login screen, printed through the script API (was a raw <script>).
 		$inline_js = <<<'JS'
 jQuery( document ).ready( function () {
 	if ( jQuery('.popup-modal-register').length ) {
-		jQuery('.popup-modal-register').magnificPopup({
+		jQuery('.popup-modal-register').bbPopup({
 			type: 'inline',
 			preloader: false,
 			fixedContentPos: true,
@@ -336,11 +341,11 @@ jQuery( document ).ready( function () {
 		});
 		jQuery('.popup-modal-dismiss').click(function (e) {
 			e.preventDefault();
-			$.magnificPopup.close();
+			jQuery.bbPopup.close();
 		});
 	}
 	if ( jQuery('.popup-modal-login').length ) {
-		jQuery('.popup-modal-login').magnificPopup({
+		jQuery('.popup-modal-login').bbPopup({
 			type: 'inline',
 			preloader: false,
 			fixedBgPos: true,
@@ -348,7 +353,7 @@ jQuery( document ).ready( function () {
 		});
 		jQuery('.popup-modal-dismiss').click(function (e) {
 			e.preventDefault();
-			$.magnificPopup.close();
+			jQuery.bbPopup.close();
 		});
 	}
 });
@@ -492,6 +497,8 @@ JS;
 	 * Register Template Pack JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
+	 * @since BuddyBoss 3.8.3 Registers the popup scripts from bb_core_get_popup_scripts() in place of
+	 *                              Magnific Popup. bp-nouveau depends on bb-popup on the screens that open popups.
 	 */
 	public function register_scripts() {
 		$min          = bp_core_get_minified_asset_suffix();
@@ -534,6 +541,23 @@ JS;
 			return;
 		}
 
+		/*
+		 * buddypress-nouveau.js binds the register, login and report popups as soon as it loads, so
+		 * bb-popup.js must print before it. Both load in the footer, where WordPress prints the queue
+		 * in order; a script enqueued earlier that depends on bp-nouveau (the ReadyLaunch front script,
+		 * add-on scripts) would otherwise pull bp-nouveau in ahead of bb-popup.
+		 */
+		if ( isset( $scripts['bp-nouveau'] ) && bb_core_is_popup_required() ) {
+			$scripts['bp-nouveau']['dependencies'] = array_values(
+				array_unique(
+					array_merge(
+						isset( $scripts['bp-nouveau']['dependencies'] ) ? (array) $scripts['bp-nouveau']['dependencies'] : array(),
+						array( 'bb-popup' )
+					)
+				)
+			);
+		}
+
 		// Add The password verify if needed.
 		if ( bp_is_active( 'settings' ) || bp_get_signup_allowed() ) {
 			$scripts['bp-nouveau-password-verify'] = array(
@@ -543,11 +567,7 @@ JS;
 			);
 		}
 
-		$scripts['bp-nouveau-magnific-popup'] = array(
-			'file'         => buddypress()->plugin_url . 'bp-core/js/vendor/magnific-popup.js',
-			'dependencies' => array( 'jquery' ),
-			'footer'       => false,
-		);
+		$scripts = array_merge( $scripts, bb_core_get_popup_scripts() );
 
 		// @bbwt-com-start wporg-libraries
 		if ( bp_is_active( 'media' ) ) {
@@ -608,6 +628,8 @@ JS;
 			wp_register_script( 'bp-nouveau-codemirror-css', false, array( 'bp-nouveau-codemirror' ), $this->version, true );
 		}
 
+		bb_core_localize_popup_script();
+
 		wp_localize_script( 'bp-nouveau-messages-at', 'BP_Mentions_Options', bp_at_mention_default_options() );
 	}
 
@@ -615,11 +637,12 @@ JS;
 	 * Enqueue the required JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
+	 * @since BuddyBoss 3.8.3 Enqueues bb-popup.js where popups open, instead of Magnific Popup.
 	 */
 	public function enqueue_scripts() {
 
-		if ( bp_is_register_page() || ( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) || bp_is_active( 'moderation' ) ) {
-			wp_enqueue_script( 'bp-nouveau-magnific-popup' );
+		if ( bb_core_is_popup_required() ) {
+			wp_enqueue_script( 'bb-popup' );
 		}
 
 		wp_enqueue_script( 'bp-nouveau' );

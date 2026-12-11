@@ -25,7 +25,7 @@ wp_style_add_data( 'bb-rl-login-style', 'rtl', 'replace' );
 /*
  * Registration page behaviour, attached through the script API instead of a raw <script> tag.
  * The handle has no file: it only carries the inline code, prints in the footer, and depends on
- * the registered Magnific Popup and Select2 handles so they always load first (dependencies are
+ * the registered popup (bb-popup) and Select2 handles so they always load first (dependencies are
  * resolved at print time, after bp_enqueue_scripts has registered them). A nowdoc keeps the JS
  * free of PHP interpolation.
  */
@@ -48,7 +48,7 @@ $bb_rl_register_js = <<<'JS'
 		} );
 
 		if ( $( '.popup-modal-register' ).length ) {
-			$( '.popup-modal-register' ).magnificPopup(
+			$( '.popup-modal-register' ).bbPopup(
 				{
 					type            : 'inline',
 					preloader       : false,
@@ -59,7 +59,7 @@ $bb_rl_register_js = <<<'JS'
 		}
 	} );
 JS;
-wp_register_script( 'bb-rl-register', false, array( 'jquery', 'bp-select2', 'bp-nouveau-magnific-popup' ), bp_get_version(), true );
+wp_register_script( 'bb-rl-register', false, array( 'jquery', 'bp-select2', 'bb-popup' ), bp_get_version(), true );
 wp_add_inline_script( 'bb-rl-register', $bb_rl_register_js );
 wp_enqueue_script( 'bb-rl-register' );
 ?>

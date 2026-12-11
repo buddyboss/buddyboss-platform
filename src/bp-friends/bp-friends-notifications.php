@@ -52,7 +52,7 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
 			break;
 
 		case 'friendship_request':
-			$link = bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new';
+			$link = bb_notification_add_read_token( bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new', 'friends_new' );
 
 			$action = 'request';
 
@@ -154,9 +154,10 @@ function friends_format_notifications( $action, $item_id, $secondary_item_id, $t
  * Clear friend-related notifications when ?new=1
  *
  * @since BuddyPress 1.2.0
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function friends_clear_friend_notifications() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_accepted' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_request_accepted' );
 	}
@@ -167,9 +168,10 @@ add_action( 'bp_activity_screen_my_activity', 'friends_clear_friend_notification
  * Delete any friendship request notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the link carries its read token.
  */
 function bp_friends_mark_friendship_request_notifications_by_type() {
-	if ( isset( $_GET['new'] ) ) {
+	if ( isset( $_GET['new'] ) && bb_notification_verify_read_token( 'friends_new' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_request' );
 		bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_new_request' );
 	}
@@ -180,12 +182,50 @@ add_action( 'friends_screen_requests', 'bp_friends_mark_friendship_request_notif
  * Delete any friendship acceptance notifications for the logged in user.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bp_friends_mark_friendship_accepted_notifications_by_type() {
-	bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'friendship_accepted' );
-	bp_notifications_mark_notifications_by_type( bp_loggedin_user_id(), buddypress()->friends->id, 'bb_connections_request_accepted' );
+	bb_notification_defer_view_mark( 'friends_accepted' );
 }
 add_action( 'friends_screen_my_friends', 'bp_friends_mark_friendship_accepted_notifications_by_type' );
+
+/**
+ * Register the connections screen that marks the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bb_friends_register_view_mark_contexts( $contexts ) {
+	$contexts['friends_accepted'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return bb_notification_user_has_unread( $user_id, buddypress()->friends->id, array( 'friendship_accepted', 'bb_connections_request_accepted' ) );
+		},
+		'mark'  => 'bb_friends_mark_viewed_accepted',
+	);
+
+	return $contexts;
+}
+add_filter( 'bb_notification_view_mark_contexts', 'bb_friends_register_view_mark_contexts' );
+
+/**
+ * Mark the member's accepted connection notifications read (the connections screen was shown).
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing the screen.
+ */
+function bb_friends_mark_viewed_accepted( $item_id, $user_id ) {
+	if ( empty( $user_id ) || ! bp_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	bp_notifications_mark_notifications_by_type( $user_id, buddypress()->friends->id, 'friendship_accepted' );
+	bp_notifications_mark_notifications_by_type( $user_id, buddypress()->friends->id, 'bb_connections_request_accepted' );
+}
 
 /**
  * Notify one use that another user has requested their virtual friendship.

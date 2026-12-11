@@ -164,8 +164,19 @@ function bp_version_bump() {
  * Set up the BuddyPress updater.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss 3.8.3 A DB version change is no longer run inside the request of a user who
+ *                              can't manage the site (for example a member's `admin-ajax.php` call).
+ *                              That request starts a separate background request that runs it, and
+ *                              returns without waiting. The DB version is not bumped there, so the
+ *                              update still runs if that request is blocked, on the next request of a
+ *                              user who can manage the site.
  */
 function bp_setup_updater() {
+
+	if ( bb_is_db_update_pending() && ! bb_can_run_db_update_in_request() ) {
+		bb_dispatch_db_update_request();
+		return;
+	}
 
 	// Are we running an outdated version of BuddyPress?
 	if ( ! bp_is_update() ) {
@@ -173,6 +184,142 @@ function bp_setup_updater() {
 	}
 
 	bp_version_updater();
+}
+
+/**
+ * Whether the DB version stored for the site differs from the DB version of the code.
+ *
+ * Unlike `bp_is_update()`, this does not bump the stored version.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool
+ */
+function bb_is_db_update_pending() {
+	return (int) bp_get_option( '_bp_db_version' ) !== (int) bp_get_db_version();
+}
+
+/**
+ * Whether the current request may run a pending DB update.
+ *
+ * True for a user who can manage the site, for WP-CLI, and for the background request started by
+ * `bb_dispatch_db_update_request()`. A DB update can take a long time on a large site, so it is not
+ * run inside the request of any other user.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool
+ */
+function bb_can_run_db_update_in_request() {
+	$can_run = (
+		( defined( 'WP_CLI' ) && WP_CLI ) ||
+		current_user_can( 'manage_options' ) ||
+		bb_is_db_update_request()
+	);
+
+	/**
+	 * Filters whether the current request may run a pending DB update.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param bool $can_run Whether the current request may run a pending DB update.
+	 */
+	return (bool) apply_filters( 'bb_can_run_db_update_in_request', $can_run );
+}
+
+/**
+ * Whether the current request is the background request started to run a pending DB update.
+ *
+ * The request carries a one-time key stored by `bb_dispatch_db_update_request()`. The key is removed
+ * when it is matched, so it can be used once.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool
+ */
+function bb_is_db_update_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The one-time key below is the check.
+	if (
+		! wp_doing_ajax() ||
+		empty( $_POST['action'] ) ||
+		'bb_run_db_update' !== $_POST['action'] ||
+		empty( $_POST['key'] ) ||
+		! is_string( $_POST['key'] )
+	) {
+		return false;
+	}
+
+	$key = sanitize_text_field( wp_unslash( $_POST['key'] ) );
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( ! is_array( $stored ) || empty( $stored['key'] ) || ! is_string( $stored['key'] ) || ! hash_equals( $stored['key'], $key ) ) {
+		return false;
+	}
+
+	bp_delete_option( 'bb_db_update_request' );
+
+	return true;
+}
+
+/**
+ * Starts a background request that runs a pending DB update.
+ *
+ * Sends a non-blocking request to `admin-ajax.php` with a one-time key, so the current request does
+ * not wait for the update. At most one request is started per minute. If the request does not arrive
+ * (some hosts block requests to the site itself), the update runs on the next request of a user who
+ * can manage the site.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool Whether a request was started.
+ */
+function bb_dispatch_db_update_request() {
+	$stored = bp_get_option( 'bb_db_update_request', array() );
+
+	if ( is_array( $stored ) && ! empty( $stored['time'] ) && ( time() - (int) $stored['time'] ) < MINUTE_IN_SECONDS ) {
+		return false;
+	}
+
+	$key = wp_generate_password( 32, false );
+
+	bp_update_option(
+		'bb_db_update_request',
+		array(
+			'key'  => $key,
+			'time' => time(),
+		)
+	);
+
+	wp_remote_post(
+		admin_url( 'admin-ajax.php' ),
+		array(
+			'timeout'   => 0.01,
+			'blocking'  => false,
+			/** This filter is documented in wp-includes/class-wp-http-streams.php */
+			'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+			'body'      => array(
+				'action' => 'bb_run_db_update',
+				'key'    => $key,
+			),
+		)
+	);
+
+	return true;
+}
+
+/**
+ * Ends the background request that ran a pending DB update.
+ *
+ * The update itself runs earlier in the request, on `admin_init`.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return void
+ */
+function bb_db_update_request_handler() {
+	wp_die( '', '', array( 'response' => 200 ) );
 }
 
 /**
@@ -565,10 +712,11 @@ function bp_version_updater() {
 		}
 
 		// @bbwt-com-start installers
-		// DB version 23604 — install the BuddyBoss Addons bundle for entitled
-		// customers, once, on the upgrade into this release (PROD-10242). Runs on
-		// every update path — Plugins screen, auto-update, or a direct FTP/copy-paste
-		// — because this keys on the stored _bp_db_version vs the code db_version.
+		// DB version 23604 — offer the BuddyBoss Addons bundle to entitled customers,
+		// once, on the upgrade into this release (PROD-10242). Runs on every update
+		// path — Plugins screen, auto-update, or a direct FTP/copy-paste — because this
+		// keys on the stored _bp_db_version vs the code db_version. It only raises the
+		// admin notice; Add-ons is installed when an admin clicks its button.
 		if ( $raw_db_version < 23604 ) {
 			bb_install_addons_bundle_on_upgrade();
 		}
@@ -582,35 +730,31 @@ function bp_version_updater() {
 		}
 
 		// @bbwt-com-start installers
-		// DB version 23631 — install BuddyBoss Add-ons for entitled sites that do not have
-		// it (the 23604 step above already ran on 3.4.2+ sites, so it would not run again),
-		// then queue the update of an active Add-ons to the version this Platform requires
-		// (PROD-9995). Queuing is cheap: the download runs later, on a regular admin page
-		// load by a user who can update plugins.
+		// DB version 23631 — offer BuddyBoss Add-ons to entitled sites that do not have it
+		// (the 23604 step above already ran on 3.4.2+ sites, so it would not run again),
+		// then ask for the update of an active Add-ons to the version this Platform requires
+		// (PROD-9995). Both only raise the admin notice; nothing is downloaded until an
+		// admin clicks its button.
 		if ( $raw_db_version < 23631 ) {
 			bb_install_addons_bundle_on_upgrade();
 			bb_queue_addons_bundle_update();
 		}
 		// @bbwt-com-end installers
 
-		// DB version 23633 — rewrite rules regenerated during a BuddyBoss page request were
-		// stored with the post rule ahead of the page rule, so regular pages returned 404
-		// (PROD-10720). This version bump runs the updater on every update path, including
-		// auto-updates and FTP or deploy copies that never flush the rules themselves.
-		// Regenerate them here explicitly, so the repair does not depend on the flush in
-		// bp_core_install().
+		// DB version 23641 — gated above 23631, the db_version 3.7.0 shipped with, so sites
+		// already on 3.7.0 still run these steps.
+		// - Rewrite rules regenerated during a BuddyBoss page request were stored with the
+		// post rule ahead of the page rule, so regular pages returned 404 (PROD-10720). This
+		// version bump runs the updater on every update path, including auto-updates and FTP
+		// or deploy copies that never flush the rules themselves. Regenerate them here
+		// explicitly, so the repair does not depend on the flush in bp_core_install().
+		// - Heal oversized/aggregate-oversized draft usermeta rows and start the draft
+		// retention machinery.
+		// - The activity REST endpoints now refuse comments whose root activity the user
+		// cannot read (PROD-10649). Purge their App API cache so comments cached before the
+		// update are not served for 30 days.
 		if ( $raw_db_version < 23641 ) {
 			flush_rewrite_rules( false );
-		}
-
-		// DB version 23632 — the activity REST endpoints now refuse comments whose root
-		// activity the user cannot read (PROD-10649). Purge their App API cache so comments
-		// cached before the update are not served for 30 days.
-		// Heal oversized/aggregate-oversized draft usermeta rows and
-		// start the draft retention machinery.
-		// Gated above 23631, the db_version 3.7.0 shipped with, so sites
-		// already on 3.7.0 still run it.
-		if ( $raw_db_version < 23641 ) {
 			bb_drafts_cleanup_on_upgrade();
 			bb_purge_activity_api_cache_for_comment_access();
 		}
@@ -620,6 +764,21 @@ function bp_version_updater() {
 		// toggle-only save, so Manage File Extensions lists them again (PROD-10342).
 		if ( $raw_db_version < 23651 ) {
 			bb_repair_empty_document_extensions_on_upgrade();
+		}
+
+		// DB version 23661 — member switching stored the original user's plain session token
+		// in the switched-to member's session data. Replace the values already stored with a
+		// keyed hash, in background batches (PROD-11016).
+		// DB version 23671 — Platform no longer bundles zipstream-php and php-ffmpeg;
+		// BuddyBoss Add-ons ships its own copies from the version in
+		// bb_get_addons_update_target_version() on (PROD-11021). An older Add-ons build
+		// creates no video thumbnails with this Platform, and the 23631 step does not run
+		// again on sites already past it, so queue the update of an active Add-ons again.
+		if ( $raw_db_version < 23671 ) {
+			bb_update_to_member_switching_session_hash();
+			// @bbwt-com-start installers
+			bb_queue_addons_bundle_update();
+			// @bbwt-com-end installers
 		}
 
 		if ( $raw_db_version !== $current_db ) {
@@ -845,11 +1004,11 @@ function bp_update_to_1_9() {
  * but legacy installations using the theme will continue to see it.
  *
  * @since BuddyPress 1.9.2
+ * @since BuddyBoss 3.8.3 No longer stores the `_bp_retain_bp_default` flag. BuddyBoss does not
+ *                              ship bp-default or register a theme directory, so nothing reads it.
  */
 function bp_update_to_1_9_2() {
-	if ( 'bp-default' === get_stylesheet() || 'bp-default' === get_template() ) {
-		update_site_option( '_bp_retain_bp_default', 1 );
-	}
+	// Kept for back-compat with callers. There is nothing left to update.
 }
 
 /**
@@ -1437,11 +1596,14 @@ function bp_core_maybe_install_signups() {
  * Runs on BuddyPress activation.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss 3.8.3 No longer clears the `theme_roots` transient, as the plugin registers no theme
+ *                              directory. Deletes the unused `_bp_retain_bp_default` option.
  */
 function bp_activation() {
 
-	// Force refresh theme roots.
-	delete_site_transient( 'theme_roots' );
+	// Remove the legacy bp-default flag. Nothing reads it since BuddyBoss stopped registering a theme directory.
+	delete_site_option( '_bp_retain_bp_default' );
+	bp_delete_option( '_bp_retain_bp_default' );
 
 	// Add options.
 	bp_add_options();
@@ -1465,19 +1627,10 @@ function bp_activation() {
  * Runs on BuddyPress deactivation.
  *
  * @since BuddyPress 1.6.0
+ * @since BuddyBoss 3.8.3 No longer switches the active theme. A plugin must not change the theme without the admin's action.
+ * @since BuddyBoss 3.8.3 No longer clears the `theme_roots` transient, as the plugin registers no theme directory.
  */
 function bp_deactivation() {
-
-	// Force refresh theme roots.
-	delete_site_transient( 'theme_roots' );
-
-	// Switch to WordPress's default theme if current parent or child theme
-	// depend on bp-default. This is to prevent white screens of doom.
-	if ( in_array( 'bp-default', array( get_template(), get_stylesheet() ) ) ) {
-		switch_theme( WP_DEFAULT_THEME, WP_DEFAULT_THEME );
-		update_option( 'template_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-		update_option( 'stylesheet_root', get_raw_theme_root( WP_DEFAULT_THEME, true ) );
-	}
 
 	/**
 	 * Fires during the deactivation of BuddyPress.
@@ -1917,6 +2070,7 @@ function bb_update_to_1_8_6() {
  * Upload default cover image to temp directory.
  *
  * @since BuddyBoss 1.8.6
+ * @since BuddyBoss 3.8.3 The temp folder gets the WordPress directory permissions instead of 0777.
  *
  * @param string $cover_type The option name of cover. 'buddyboss_profile_cover_default' or 'buddyboss_group_cover_default'.
  * @return array Array containing the path, URL, and file name.
@@ -1957,7 +2111,21 @@ function bb_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 
 			// Create temp folder.
 			wp_mkdir_p( $upload_dir );
-			chmod( $upload_dir, 0777 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- the plugin's own directory inside uploads, created just above with wp_mkdir_p().
+
+			/*
+			 * wp_mkdir_p() copies the permissions of the parent folder, which can be
+			 * world-writable. Use the directory permissions WordPress uses instead.
+			 */
+			if ( is_dir( $upload_dir ) ) {
+				if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+				}
+
+				$dir_perms          = defined( 'FS_CHMOD_DIR' ) ? FS_CHMOD_DIR : ( fileperms( ABSPATH ) & 0777 | 0755 );
+				$file_system_direct = new WP_Filesystem_Direct( false );
+				$file_system_direct->chmod( $upload_dir, $dir_perms );
+			}
 		}
 
 		if ( is_dir( $upload_dir ) ) {
@@ -4701,25 +4869,58 @@ function bb_is_addons_plugin_active() {
 
 // @bbwt-com-start installers
 /**
- * One-time upgrade migration: install & activate the BuddyBoss Addons bundle
- * for entitled customers.
+ * Raise one of the BuddyBoss Add-ons notice flags on the BuddyBoss root site, autoloaded.
  *
- * Invoked once from bp_version_updater() (PROD-10242). System-migration style,
- * like the sibling bb_update_to_* functions: no capability gate (bp_version_updater
- * is not capability-gated and bumps the stored version on the first admin request,
- * so a cap gate would let a low-privilege user burn the one-shot). Non-interactive
- * (Automatic_Upgrader_Skin) — never prompts, never fatals, never loops. Performs
- * install + activate ONLY; writes no feature settings.
+ * The notice looks for the flags in the autoloaded options only (see
+ * bb_addons_bundle_notice_get_flag()), so a normal admin page spends no query on them.
+ * update_option() keeps the autoload of an existing row when the value is unchanged, so a
+ * row that something stored with autoload off (a database optimiser, manual tuning) is
+ * stored again, autoloaded.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param string $option Flag option name.
+ *
+ * @return void
+ */
+function bb_addons_bundle_raise_notice_flag( $option ) {
+	$root_blog_id = (int) bp_get_root_blog_id();
+	$switched     = is_multisite() && get_current_blog_id() !== $root_blog_id;
+
+	if ( $switched ) {
+		switch_to_blog( $root_blog_id );
+	}
+
+	update_option( $option, 1, true );
+
+	if ( ! array_key_exists( $option, wp_load_alloptions() ) ) {
+		delete_option( $option );
+		add_option( $option, 1, '', true );
+	}
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
+}
+
+/**
+ * One-time upgrade migration: offer the BuddyBoss Addons bundle to entitled customers.
+ *
+ * Invoked once from bp_version_updater() (PROD-10242). When the licence includes
+ * Add-ons and Add-ons is not active, it raises the `bb_addons_bundle_install_notice`
+ * flag. bb_addons_bundle_render_notice() then shows an "Install & activate" (or
+ * "Activate") button to users who can install plugins. Platform never installs or
+ * activates another plugin without that click. No capability gate here:
+ * bp_version_updater() runs on the first admin request after the update, whoever
+ * makes it, and only the notice is gated. Writes no feature settings.
  *
  * @since BuddyBoss 3.4.2
+ * @since BuddyBoss 3.8.3 Raises the admin notice instead of installing and activating Add-ons, and stores its flag autoloaded.
  *
  * @return void
  */
 function bb_install_addons_bundle_on_upgrade() {
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
-
-	// Already active → nothing to do (checked first: no disk/network work, and
-	// keeps the unit test's no-write path hermetic).
+	// Already active → nothing to offer (checked first: no license lookup).
 	if ( bb_is_addons_plugin_active() ) {
 		return;
 	}
@@ -4728,52 +4929,7 @@ function bb_install_addons_bundle_on_upgrade() {
 		return;
 	}
 
-	$plugin_file = 'buddyboss-addons/buddyboss-addons.php';
-
-	// Install only when the files are absent; never re-install over an existing copy.
-	if ( ! file_exists( trailingslashit( WP_PLUGIN_DIR ) . $plugin_file ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/misc.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-
-		$product = \BuddyBoss\Core\Admin\Mothership\BB_Addons_Manager::checkProductBySlug( 'buddyboss-addons' );
-
-		$download_url = \BuddyBoss\Core\Admin\Mothership\BB_Addons_Manager::get_product_download_url( $product );
-
-		if ( '' === $download_url ) {
-			return;
-		}
-
-		$skin      = new Automatic_Upgrader_Skin();
-		$upgrader  = new Plugin_Upgrader( $skin );
-		$installed = $upgrader->install( $download_url );
-
-		if ( true !== $installed ) {
-			// Filesystem not writable / download failed. Fail silently for the
-			// user — the admin can install manually from the Add-ons page.
-			if ( function_exists( 'bb_error_log' ) ) {
-				// Gated on BB_DEBUG_LOG inside bb_error_log(); surfaces auto-install failures for support.
-				bb_error_log( 'BuddyBoss Addons auto-install: install failed' . ( is_wp_error( $installed ) ? ': ' . $installed->get_error_message() : '.' ) );
-			}
-			return;
-		}
-	}
-
-	// Match Platform's activation scope. On a network-activated Platform,
-	// network-activate the add-on so every subsite community gets it; otherwise
-	// this runs inside switch_to_blog( root ), so a plain activate lands on the
-	// root blog only.
-	$network_wide = function_exists( 'bp_is_network_activated' ) && bp_is_network_activated();
-
-	$activated = activate_plugin( $plugin_file, '', $network_wide );
-
-	// Activation can fail even after a clean install (e.g. the add-on fatals on
-	// include, or its dependency check rejects the running Platform version).
-	// Leave it inactive rather than fatal the request, but log for support.
-	if ( is_wp_error( $activated ) && function_exists( 'bb_error_log' ) ) {
-		// Gated on BB_DEBUG_LOG inside bb_error_log(); surfaces post-install activation failures for support.
-		bb_error_log( 'BuddyBoss Addons auto-install: installed but activation failed: ' . $activated->get_error_message() );
-	}
+	bb_addons_bundle_raise_notice_flag( 'bb_addons_bundle_install_notice' );
 }
 // @bbwt-com-end installers
 
@@ -4925,16 +5081,231 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
 }
 
 /**
- * Minimum BuddyBoss Add-ons version this Platform needs.
+ * Queue the removal of plain session tokens stored by member switching.
  *
- * Reads the floor from the version-compatibility notice so both stay in sync;
- * that file is admin-only, hence the fallback.
+ * Before this release, switching to a member stored the original user's plain session token
+ * as `switched_from_session` in the member's `session_tokens` user meta. WordPress removes
+ * expired sessions only when it next writes that user's sessions, so the values stay for
+ * members who don't log in again. The background job replaces each value with the keyed hash
+ * that switching stores now.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return void
+ */
+function bb_update_to_member_switching_session_hash() {
+	$is_already_run = get_transient( 'bb_update_to_member_switching_session_hash' );
+	if ( $is_already_run ) {
+		return;
+	}
+
+	bb_background_member_switching_session_hash();
+
+	set_transient( 'bb_update_to_member_switching_session_hash', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Register the background job that replaces plain member switching session tokens.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ *
+ * @return void
+ */
+function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
+	global $bb_background_updater, $wpdb;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$table_name = $bb_background_updater::$table_name;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$total_bg = $wpdb->get_row(
+		$wpdb->prepare(
+			"SELECT count(DISTINCT id) as total FROM {$table_name} WHERE `type` = %s AND `group` = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'member_switching_session_hash',
+			'bb_member_switching_session_hash'
+		)
+	);
+
+	// Ensure that the background job count does not exceed 4.
+	if ( ! empty( $total_bg->total ) && $total_bg->total > 4 ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'member_switching_session_hash',
+			'group'    => 'bb_member_switching_session_hash',
+			'priority' => 5,
+			'callback' => 'bb_member_switching_session_hash_batch',
+			'args'     => array( absint( $last_meta_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Replace plain member switching session tokens for one batch of users.
+ *
+ * Reads the `session_tokens` rows that still hold a `switched_from_session` key, in user meta
+ * ID order, straight from the database. Each row is rewritten only if it still holds, byte for
+ * byte, the value that was read: the UPDATE matches the row's `umeta_id` and its stored
+ * `meta_value`. A row that changed in between (a logout, a login, a destroyed session) is
+ * therefore never overwritten with the older sessions. It is read again and rewritten from the
+ * new value, up to three times. A row that is gone by then, or no longer holds the key, needs
+ * no change. A row that still could not be written makes the next batch start again just
+ * before it, once; if it fails again there, the batch moves on and the row keeps its value
+ * until WordPress drops the expired session. The user meta cache of each rewritten user is
+ * cleared so the next read loads the new value. Sessions without the key are not changed.
+ * Registers the next batch until no row is left.
+ *
+ * Each value is rewritten by `bb_member_switching_hash_legacy_sessions()`, which also marks the
+ * session with `bb_switched_from_legacy` and runs on every later write of `session_tokens`, so a
+ * value written back after this batch passed is replaced then. While the standalone User Switching
+ * plugin is active nothing is scanned or changed: it stores the same keys in its own sessions.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
+ * @param int $limit        Optional. Number of rows per batch. Default 100.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100 ) {
+	global $wpdb;
+
+	if ( bb_member_switching_user_switching_plugin_active() ) {
+		return;
+	}
+
+	$last_meta_id = absint( $last_meta_id );
+	$limit        = max( 1, absint( $limit ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT umeta_id, user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND meta_value LIKE %s ORDER BY umeta_id ASC LIMIT %d",
+			'session_tokens',
+			$last_meta_id,
+			'%' . $wpdb->esc_like( 's:21:"switched_from_session";' ) . '%',
+			$limit
+		)
+	);
+
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	$retry_from = 0;
+
+	foreach ( $rows as $row ) {
+		$meta_id = (int) $row->umeta_id;
+		$raw     = $row->meta_value;
+		$settled = false;
+
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$sessions = maybe_unserialize( $raw );
+
+			if ( ! is_array( $sessions ) ) {
+				$settled = true;
+				break;
+			}
+
+			$hashed = bb_member_switching_hash_legacy_sessions( $sessions );
+
+			if ( $hashed === $sessions ) {
+				$settled = true;
+				break;
+			}
+
+			// Compare-and-swap: write only if the row still holds, byte for byte, the value that was read.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE umeta_id = %d AND meta_key = %s AND meta_value = CAST( %s AS BINARY )",
+					maybe_serialize( $hashed ),
+					$meta_id,
+					'session_tokens',
+					$raw
+				)
+			);
+
+			if ( $updated ) {
+				wp_cache_delete( (int) $row->user_id, 'user_meta' );
+				$settled = true;
+				break;
+			}
+
+			// The row changed or is gone: read it again from the database.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$raw = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT meta_value FROM {$wpdb->usermeta} WHERE umeta_id = %d AND meta_key = %s",
+					$meta_id,
+					'session_tokens'
+				)
+			);
+
+			if ( null === $raw ) {
+				$settled = true;
+				break;
+			}
+		}
+
+		if ( ! $settled && ! $retry_from && $meta_id - 1 !== $last_meta_id ) {
+			$retry_from = $meta_id;
+		}
+	}
+
+	if ( $retry_from ) {
+		// Start the next batch just before the row that could not be written.
+		bb_background_member_switching_session_hash( $retry_from - 1 );
+	} elseif ( count( $rows ) >= $limit ) {
+		$last_row = end( $rows );
+		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
+	}
+}
+
+/**
+ * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
+ *
+ * Reads the floor from the version-compatibility notice file; that file is
+ * admin-only, hence the fallback. The version the update notice asks for, and
+ * the post-update Add-ons update moves to, can be higher, see
+ * bb_get_addons_update_target_version().
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss 3.8.3 Reads bb_platform_3_addons_components_required_version().
  *
  * @return string Minimum Add-ons version.
  */
 function bb_get_addons_required_version() {
+	if ( ! function_exists( 'bb_platform_3_addons_components_required_version' ) ) {
+		require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-version-compatibility-notices.php';
+	}
+
+	return bb_platform_3_addons_components_required_version();
+}
+
+/**
+ * BuddyBoss Add-ons version the post-update Add-ons update moves an active Add-ons to.
+ *
+ * Can be higher than the components floor in bb_get_addons_required_version(): an
+ * Add-ons build between the two keeps Video and Documents on, but still needs the
+ * update (from Platform 3.8.3 on, Add-ons ships the zipstream-php and php-ffmpeg
+ * libraries Platform no longer bundles). Reads the version the "requires updates"
+ * notice asks for; that file is admin-only, hence the fallback.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return string Add-ons version to update to.
+ */
+function bb_get_addons_update_target_version() {
 	if ( ! function_exists( 'bb_platform_3_addons_required_version' ) ) {
 		require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-version-compatibility-notices.php';
 	}
@@ -4979,9 +5350,24 @@ function bb_is_addons_below_required_version( $version = null ) {
 	return '' !== $version && version_compare( $version, bb_get_addons_required_version(), '<' );
 }
 
+/**
+ * Whether a BuddyBoss Add-ons version is below the version the post-update Add-ons update moves to.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param string|null $version Optional. Version to check. Default: the installed version.
+ *
+ * @return bool False when the version is unknown (not installed or unreadable).
+ */
+function bb_is_addons_below_update_target_version( $version = null ) {
+	$version = null === $version ? bb_get_installed_addons_version() : (string) $version;
+
+	return '' !== $version && version_compare( $version, bb_get_addons_update_target_version(), '<' );
+}
+
 // @bbwt-com-start installers
 /**
- * Update an active BuddyBoss Add-ons below the required version.
+ * Update an active BuddyBoss Add-ons below the update target version.
  *
  * The package comes from the Mothership catalog of the activated license, so the
  * plan decides: a plan that carries the buddyboss-addons product gets the latest
@@ -4990,6 +5376,9 @@ function bb_is_addons_below_required_version( $version = null ) {
  * in its previous scope afterwards, as WordPress does after a manual update.
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss 3.8.3 Compares against bb_get_addons_update_target_version(), not the
+ *                              components floor, so a build that keeps Video and Documents on
+ *                              but lacks the bundled libraries is updated too.
  *
  * @return string Result: 'inactive', 'up_to_date', 'vcs_checkout', 'not_entitled', 'no_package',
  *                'updated' or 'failed'.
@@ -5006,7 +5395,7 @@ function bb_update_addons_bundle_to_required_version() {
 
 	$installed = bb_get_installed_addons_version();
 
-	if ( '' !== $installed && ! bb_is_addons_below_required_version( $installed ) ) {
+	if ( '' !== $installed && ! bb_is_addons_below_update_target_version( $installed ) ) {
 		return 'up_to_date';
 	}
 
@@ -5062,13 +5451,13 @@ function bb_update_addons_bundle_to_required_version() {
 	$download_url = isset( $package['url'] ) ? (string) $package['url'] : '';
 	$latest       = isset( $package['version'] ) ? (string) $package['version'] : '';
 
-	// A build that is newer but still below the required version is not installed: the
-	// queue is kept and retried until Mothership serves the required build.
+	// A build that is newer but still below the update target is not installed: the
+	// queue is kept and retried until Mothership serves the target build.
 	if (
 		'' === $download_url ||
 		'' === $latest ||
 		version_compare( $latest, $installed, '<=' ) ||
-		bb_is_addons_below_required_version( $latest )
+		bb_is_addons_below_update_target_version( $latest )
 	) {
 		return 'no_package';
 	}
@@ -5124,111 +5513,24 @@ function bb_update_addons_bundle_to_required_version() {
 }
 
 /**
- * Queue the update of an active BuddyBoss Add-ons below the required version.
+ * Ask for the update of an active BuddyBoss Add-ons below the update target version.
  *
- * Called once from bp_version_updater() for db version 23631. It only records
- * that the update is due; {@see bb_maybe_run_queued_addons_bundle_update()}
- * performs it, so the upgrade request itself (which can be any front-end
- * admin-ajax call) never downloads or replaces a plugin.
+ * Called once from bp_version_updater() for db versions 23631 and 23671. It only records that
+ * the update is due; bb_addons_bundle_render_notice() then shows an "Update BuddyBoss
+ * Add-ons" button to users who can update plugins, and the update runs when one of
+ * them clicks it (bb_media_ajax_update_addons()). Platform never downloads or
+ * replaces a plugin on its own.
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss 3.8.3 Raises the admin notice instead of queuing an update that ran on the next admin page load, and stores its flag autoloaded.
  *
  * @return void
  */
 function bb_queue_addons_bundle_update() {
-	bp_update_option( 'bb_addons_bundle_update_queued', 1 );
+	bb_addons_bundle_raise_notice_flag( 'bb_addons_bundle_update_queued' );
+
+	// Left by the update runner of earlier versions.
 	bp_delete_option( 'bb_addons_bundle_update_attempts' );
+	delete_transient( 'bb_addons_bundle_update_retry_wait' );
 }
-
-/**
- * Run the queued BuddyBoss Add-ons update.
- *
- * Runs on a regular wp-admin GET page load (not AJAX, cron or REST) by a user
- * who can update plugins, under a lock so concurrent page loads never run the
- * upgrader twice. On multisite it runs only on the root blog, where the queue
- * option lives, so the lock, retry wait and plugin check use the same site and
- * a subsite page load can neither clear the queue nor spend its attempts.
- * Final results clear the queue. A failed download, or no
- * build at the required version being available yet (Mothership not serving
- * it), is retried at most every 12 hours, up to 10 attempts. An inactive or
- * not-entitled Add-ons keeps the update queued without spending an attempt; it
- * is checked again after the same wait, or sooner once Add-ons or a license is
- * activated ({@see bb_retry_queued_addons_bundle_update_soon()}).
- *
- * @since BuddyBoss 3.7.0
- *
- * @return void
- */
-function bb_maybe_run_queued_addons_bundle_update() {
-	if (
-		! bp_get_option( 'bb_addons_bundle_update_queued', false ) ||
-		( is_multisite() && ! bp_is_root_blog() ) ||
-		wp_doing_ajax() ||
-		wp_doing_cron() ||
-		( defined( 'REST_REQUEST' ) && REST_REQUEST ) ||
-		! isset( $_SERVER['REQUEST_METHOD'] ) ||
-		'GET' !== $_SERVER['REQUEST_METHOD'] ||
-		! current_user_can( 'update_plugins' ) ||
-		false !== get_transient( 'bb_addons_bundle_update_retry_wait' )
-	) {
-		return;
-	}
-
-	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-
-	if ( ! WP_Upgrader::create_lock( 'bb_addons_bundle_update', 15 * MINUTE_IN_SECONDS ) ) {
-		return;
-	}
-
-	// Count the attempt and start the wait before running, so a fatal inside the
-	// upgrader is retried later instead of on every admin page load.
-	$attempts = (int) bp_get_option( 'bb_addons_bundle_update_attempts', 0 ) + 1;
-	bp_update_option( 'bb_addons_bundle_update_attempts', $attempts );
-	set_transient( 'bb_addons_bundle_update_retry_wait', 1, 12 * HOUR_IN_SECONDS );
-
-	$result = bb_update_addons_bundle_to_required_version();
-
-	// Nothing was tried: keep the update queued for when Add-ons is active and entitled.
-	if ( in_array( $result, array( 'inactive', 'not_entitled' ), true ) ) {
-		bp_update_option( 'bb_addons_bundle_update_attempts', $attempts - 1 );
-	} elseif ( ! in_array( $result, array( 'failed', 'no_package' ), true ) || $attempts >= 10 ) {
-		bp_delete_option( 'bb_addons_bundle_update_queued' );
-		bp_delete_option( 'bb_addons_bundle_update_attempts' );
-		delete_transient( 'bb_addons_bundle_update_retry_wait' );
-	}
-
-	WP_Upgrader::release_lock( 'bb_addons_bundle_update' );
-
-	// The old Add-ons build is already loaded in this request; reload so the rest
-	// of the page runs against the new files only.
-	if ( 'updated' === $result && ! headers_sent() && isset( $_SERVER['REQUEST_URI'] ) ) {
-		wp_safe_redirect( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) );
-		exit;
-	}
-}
-add_action( 'admin_init', 'bb_maybe_run_queued_addons_bundle_update', 100 );
-
-/**
- * Let a queued BuddyBoss Add-ons update run on the next admin page load.
- *
- * Ends the retry wait once Add-ons is activated, or a license is activated, so an
- * update kept queued while Add-ons was inactive or not entitled does not wait up
- * to 12 hours. Does nothing when no update is queued.
- *
- * @since BuddyBoss 3.7.0
- *
- * @param string $plugin Optional. Activated plugin basename; empty for a license activation.
- *
- * @return void
- */
-function bb_retry_queued_addons_bundle_update_soon( $plugin = '' ) {
-	if ( '' !== $plugin && 'buddyboss-addons/buddyboss-addons.php' !== $plugin ) {
-		return;
-	}
-
-	if ( bp_get_option( 'bb_addons_bundle_update_queued', false ) ) {
-		delete_transient( 'bb_addons_bundle_update_retry_wait' );
-	}
-}
-add_action( 'activated_plugin', 'bb_retry_queued_addons_bundle_update_soon' );
 // @bbwt-com-end installers

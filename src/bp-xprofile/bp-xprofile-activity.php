@@ -249,6 +249,7 @@ add_action( 'xprofile_avatar_uploaded', 'bp_xprofile_new_avatar_activity' );
  * Add an activity item when a user has updated his profile.
  *
  * @since BuddyPress 2.0.0
+ * @since BuddyBoss 3.8.3 Resolves the member's name without back-filling cleared name fields from the not yet synced user meta.
  *
  * @param int   $user_id    ID of the user who has updated his profile.
  * @param array $field_ids  IDs of the fields submitted.
@@ -295,45 +296,55 @@ function bp_xprofile_updated_profile_activity( $user_id, $field_ids = array(), $
 		return false;
 	}
 
-	// Throttle to one activity of this type per 2 hours.
-	$existing = bp_activity_get(
-		array(
-			'max'    => 1,
-			'filter' => array(
-				'user_id' => $user_id,
-				'object'  => buddypress()->profile->id,
-				'action'  => 'updated_profile',
-			),
-		)
-	);
+	// This listener runs before the WordPress name sync (bp_xprofile_sync_wp_profile(), priority
+	// 999), so the member's user meta still holds the names from before the save. Resolving their
+	// name here must not back-fill a name field the member just cleared from that old meta, or
+	// display_name is rebuilt from the name they removed.
+	bb_xprofile_is_display_name_self_heal_suspended( true );
 
-	// Default throttle time is 2 hours. Filter to change (in seconds).
-	if ( ! empty( $existing['activities'] ) ) {
+	try {
+		// Throttle to one activity of this type per 2 hours.
+		$existing = bp_activity_get(
+			array(
+				'max'    => 1,
+				'filter' => array(
+					'user_id' => $user_id,
+					'object'  => buddypress()->profile->id,
+					'action'  => 'updated_profile',
+				),
+			)
+		);
 
-		/**
-		 * Filters the throttle time, in seconds, used to prevent excessive activity posting.
-		 *
-		 * @since BuddyPress 2.0.0
-		 *
-		 * @param int $value Throttle time, in seconds.
-		 */
-		$throttle_period = apply_filters( 'bp_xprofile_updated_profile_activity_throttle_time', HOUR_IN_SECONDS * 2 );
-		$then            = strtotime( $existing['activities'][0]->date_recorded );
-		$now             = bp_core_current_time( true, 'timestamp' );
+		// Default throttle time is 2 hours. Filter to change (in seconds).
+		if ( ! empty( $existing['activities'] ) ) {
 
-		// Bail if throttled.
-		if ( ( $now - $then ) < $throttle_period ) {
-			return false;
+			/**
+			 * Filters the throttle time, in seconds, used to prevent excessive activity posting.
+			 *
+			 * @since BuddyPress 2.0.0
+			 *
+			 * @param int $value Throttle time, in seconds.
+			 */
+			$throttle_period = apply_filters( 'bp_xprofile_updated_profile_activity_throttle_time', HOUR_IN_SECONDS * 2 );
+			$then            = strtotime( $existing['activities'][0]->date_recorded );
+			$now             = bp_core_current_time( true, 'timestamp' );
+
+			// Bail if throttled.
+			if ( ( $now - $then ) < $throttle_period ) {
+				return false;
+			}
 		}
-	}
 
-	return (bool) xprofile_record_activity(
-		array(
-			'user_id'      => $user_id,
-			'component'    => buddypress()->profile->id,
-			'type'         => 'updated_profile',
-		)
-	);
+		return (bool) xprofile_record_activity(
+			array(
+				'user_id'      => $user_id,
+				'component'    => buddypress()->profile->id,
+				'type'         => 'updated_profile',
+			)
+		);
+	} finally {
+		bb_xprofile_is_display_name_self_heal_suspended( false );
+	}
 }
 add_action( 'xprofile_updated_profile', 'bp_xprofile_updated_profile_activity', 10, 5 );
 
