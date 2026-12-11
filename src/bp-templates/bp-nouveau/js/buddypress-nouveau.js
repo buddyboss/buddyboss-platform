@@ -1084,6 +1084,21 @@ window.bp = window.bp || {};
 						save_scope = false;
 					}
 
+					// A ?bb-rl-scope=followers|following link (emails, widgets) opens that list. Unlike the
+					// hash, the query argument survives a login redirect. It is removed once read, as in
+					// ReadyLaunch, so a later reload keeps the tab the member picks.
+					if ( 'members' === object && self.querystring && self.querystring[ 'bb-rl-scope' ] ) {
+						if ( 'followers' === self.querystring[ 'bb-rl-scope' ] || 'following' === self.querystring[ 'bb-rl-scope' ] ) {
+							scope = self.querystring[ 'bb-rl-scope' ];
+						}
+
+						if ( window.URL && window.history && window.history.replaceState ) {
+							var scopeUrl = new URL( window.location.href );
+							scopeUrl.searchParams.delete( 'bb-rl-scope' );
+							window.history.replaceState( {}, '', scopeUrl.toString() );
+						}
+					}
+
 					// Notifications always need to start with Newest ones.
 					if ( undefined !== objectData.extras && 'notifications' !== object ) {
 						extras = objectData.extras;
