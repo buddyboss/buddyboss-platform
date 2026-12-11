@@ -436,4 +436,8 @@ function bp_signup_check_email_username() {
 	wp_send_json( $return, true );
 }
 
+// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+add_action( 'wp_ajax_nopriv_bboss_check_email', 'bp_signup_check_email_username' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_nopriv_check_email', 'bp_signup_check_email_username' );
+// @bbwt-com-end legacy-ajax-actions

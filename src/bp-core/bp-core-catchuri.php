@@ -1524,11 +1524,18 @@ function bb_private_network_guest_ajax_actions() {
 		'video_get_activity'                    => array( 'video', 'activity' ),
 
 		// Widgets.
+		'bboss_widget_members'                  => 'members',
+		'bboss_widget_friends'                  => 'members',
+		'bboss_widget_follow_my_network'        => 'members',
+		'bboss_widget_groups_list'              => 'groups',
+		'bboss_widget_groups_members_list'      => 'groups',
+		// @bbwt-com-start legacy-ajax-actions
 		'widget_members'                        => 'members',
 		'widget_friends'                        => 'members',
 		'widget_follow_my_network'              => 'members',
 		'widget_groups_list'                    => 'groups',
 		'widget_groups_members_list'            => 'groups',
+		// @bbwt-com-end legacy-ajax-actions
 
 		// Never available to a guest while Private Website is on.
 		'bp_search_ajax'                        => '',
@@ -1585,7 +1592,7 @@ function bb_private_network_guest_ajax_actions() {
 	 * Filters the guest AJAX actions that Private Website restricts.
 	 *
 	 * Add-ons that register `wp_ajax_nopriv_` actions returning community content should add them
-	 * here. Registration helpers (`check_email`, `xprofile_get_field`) are intentionally absent.
+	 * here. Registration helpers (`bboss_check_email`, `xprofile_get_field`) are intentionally absent.
 	 *
 	 * @since BuddyBoss 3.8.2
 	 *

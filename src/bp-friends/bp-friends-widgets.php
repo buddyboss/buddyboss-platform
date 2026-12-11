@@ -117,5 +117,10 @@ function bp_core_ajax_widget_friends() {
 		<?php
 	endif;
 }
+// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+add_action( 'wp_ajax_bboss_widget_friends', 'bp_core_ajax_widget_friends' );
+add_action( 'wp_ajax_nopriv_bboss_widget_friends', 'bp_core_ajax_widget_friends' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_widget_friends', 'bp_core_ajax_widget_friends' );
 add_action( 'wp_ajax_nopriv_widget_friends', 'bp_core_ajax_widget_friends' );
+// @bbwt-com-end legacy-ajax-actions

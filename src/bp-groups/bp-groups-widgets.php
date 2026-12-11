@@ -102,5 +102,10 @@ function groups_ajax_widget_groups_list() {
 	endif;
 
 }
+// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+add_action( 'wp_ajax_bboss_widget_groups_list', 'groups_ajax_widget_groups_list' );
+add_action( 'wp_ajax_nopriv_bboss_widget_groups_list', 'groups_ajax_widget_groups_list' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_widget_groups_list', 'groups_ajax_widget_groups_list' );
 add_action( 'wp_ajax_nopriv_widget_groups_list', 'groups_ajax_widget_groups_list' );
+// @bbwt-com-end legacy-ajax-actions

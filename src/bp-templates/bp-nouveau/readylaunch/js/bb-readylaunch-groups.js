@@ -79,7 +79,7 @@ window.bp = window.bp || {};
 			$.post(
 				ajaxurl,
 				{
-					action     : 'widget_groups_members_list',
+					action     : 'bboss_widget_groups_members_list',
 					'_wpnonce' : $groupAttr.nonce,
 					'group_id' : $groupAttr.group_id,
 					'max'      : $groupAttr.max,
