@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.3\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-10 13:54:35+00:00\n"
+"POT-Creation-Date: 2026-12-11 06:09:00+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -444,8 +444,8 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/settings.php:648
 #: bp-core/admin/bb-settings/rl-onboarding/class-bb-readylaunch-onboarding.php:323
-#: bp-core/classes/class-bp-email-tokens.php:267
-#: bp-core/classes/class-bp-email-tokens.php:427
+#: bp-core/classes/class-bp-email-tokens.php:268
+#: bp-core/classes/class-bp-email-tokens.php:428
 #: bp-groups/bp-groups-template.php:769
 #: bp-groups/bp-groups-template.php:774
 #: bp-groups/bp-groups-template.php:779
@@ -589,7 +589,7 @@ msgstr ""
 #: bp-core/bp-core-template.php:561
 #: bp-core/bp-core-update.php:1394
 #: bp-core/classes/class-bb-readylaunch.php:720
-#: bp-core/classes/class-bp-email-tokens.php:477
+#: bp-core/classes/class-bp-email-tokens.php:478
 #: bp-groups/bp-groups-functions.php:4392
 #: bp-groups/bp-groups-functions.php:4411
 #: bp-groups/bp-groups-functions.php:4428
@@ -702,7 +702,7 @@ msgstr ""
 #: bp-core/classes/class-bb-readylaunch.php:780
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1075
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1081
-#: bp-messages/bp-messages-filters.php:919
+#: bp-messages/bp-messages-filters.php:920
 #: bp-messages/bp-messages-notifications.php:33
 #: bp-messages/classes/class-bp-messages-component.php:222
 #: bp-messages/classes/class-bp-messages-component.php:229
@@ -2554,7 +2554,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-activity-notification.php:227
 #: bp-activity/classes/class-bp-activity-notification.php:242
 #: bp-activity/classes/class-bp-activity-notification.php:648
-#: bp-core/classes/class-bb-post-notification.php:146
+#: bp-core/classes/class-bb-post-notification.php:145
 #: bp-forums/classes/class-bp-forums-notification.php:428
 #: bp-messages/classes/class-bp-messages-notification.php:218
 #: bp-notifications/bp-notifications-functions.php:1390
@@ -2583,7 +2583,7 @@ msgstr ""
 #: bp-friends/bp-friends-filters.php:405
 #: bp-groups/bp-groups-notifications.php:1434
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:284
-#: bp-messages/bp-messages-filters.php:920
+#: bp-messages/bp-messages-filters.php:921
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:617
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:663
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:761
@@ -2618,7 +2618,7 @@ msgstr ""
 #: bp-friends/bp-friends-filters.php:406
 #: bp-groups/bp-groups-notifications.php:1435
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:291
-#: bp-messages/bp-messages-filters.php:921
+#: bp-messages/bp-messages-filters.php:922
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:618
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:664
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:762
@@ -2662,7 +2662,7 @@ msgstr ""
 #: bp-groups/bp-groups-notifications.php:1494
 #: bp-groups/bp-groups-notifications.php:1510
 #: bp-groups/bp-groups-notifications.php:1530
-#: bp-messages/bp-messages-filters.php:932
+#: bp-messages/bp-messages-filters.php:933
 msgid "Yes, send email"
 msgstr ""
 
@@ -2678,7 +2678,7 @@ msgstr ""
 #: bp-groups/bp-groups-notifications.php:1500
 #: bp-groups/bp-groups-notifications.php:1516
 #: bp-groups/bp-groups-notifications.php:1536
-#: bp-messages/bp-messages-filters.php:938
+#: bp-messages/bp-messages-filters.php:939
 msgid "No, do not send email"
 msgstr ""
 
@@ -2842,14 +2842,14 @@ msgstr ""
 #: bp-activity/bp-activity-functions.php:4519
 #: bp-blogs/bp-blogs-filters.php:266
 #: bp-core/bp-core-actions.php:1153
-#: bp-core/classes/class-bp-email-tokens.php:2772
+#: bp-core/classes/class-bp-email-tokens.php:2773
 msgid "View Comment"
 msgstr ""
 
 #: bp-activity/bp-activity-functions.php:4522
 #: bp-activity/bp-activity-functions.php:4527
-#: bp-core/classes/class-bp-email-tokens.php:2308
-#: bp-core/classes/class-bp-email-tokens.php:2634
+#: bp-core/classes/class-bp-email-tokens.php:2309
+#: bp-core/classes/class-bp-email-tokens.php:2635
 #: bp-templates/bp-nouveau/buddypress/blog/loop-post.php:70
 #: bp-templates/bp-nouveau/readylaunch/blog/loop-post.php:122
 #: bp-templates/bp-nouveau/readylaunch/blog/loop-post.php:174
@@ -3382,10 +3382,10 @@ msgstr ""
 #: bp-core/bp-core-wp-emails.php:243
 #: bp-core/bp-core-wp-emails.php:550
 #: bp-core/classes/class-bb-readylaunch.php:4003
-#: bp-core/classes/class-bp-email-tokens.php:634
-#: bp-core/classes/class-bp-email-tokens.php:665
-#: bp-core/classes/class-bp-email-tokens.php:997
-#: bp-core/classes/class-bp-email-tokens.php:1208
+#: bp-core/classes/class-bp-email-tokens.php:635
+#: bp-core/classes/class-bp-email-tokens.php:666
+#: bp-core/classes/class-bp-email-tokens.php:998
+#: bp-core/classes/class-bp-email-tokens.php:1209
 #: bp-core/compatibility/class-bb-readylaunch-memberpress-courses-helper.php:829
 #: bp-forums/replies/template.php:51
 #: bp-forums/replies/template.php:1803
@@ -4485,7 +4485,7 @@ msgid "My Friends"
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-details-endpoint.php:301
-#: bp-groups/bp-groups-filters.php:1475
+#: bp-groups/bp-groups-filters.php:1483
 #: bp-groups/classes/class-bp-groups-component.php:647
 #: bp-groups/classes/class-bp-groups-component.php:681
 #: bp-groups/classes/class-bp-groups-component.php:1105
@@ -16321,29 +16321,29 @@ msgid "You will no longer receive emails when someone replies to your comments."
 msgstr ""
 
 #. translators: Excerpt.
-#: bp-core/classes/class-bb-post-notification.php:160
+#: bp-core/classes/class-bb-post-notification.php:159
 #, php-format
 msgid "Replied to your comment: %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-post-notification.php:164
+#: bp-core/classes/class-bb-post-notification.php:163
 msgid "Replied to your comment"
 msgstr ""
 
 #. translators: %s: Total new comment reply count.
-#: bp-core/classes/class-bb-post-notification.php:170
+#: bp-core/classes/class-bb-post-notification.php:169
 #, php-format
 msgid "You have %1$d new comment reply"
 msgstr ""
 
 #. translators: 1: Commenter name, 2: Excerpt.
-#: bp-core/classes/class-bb-post-notification.php:178
+#: bp-core/classes/class-bb-post-notification.php:177
 #, php-format
 msgid "%1$s replied to your comment: %2$s"
 msgstr ""
 
 #. translators: %s: Commenter name.
-#: bp-core/classes/class-bb-post-notification.php:185
+#: bp-core/classes/class-bb-post-notification.php:184
 #, php-format
 msgid "%1$s replied to your comment"
 msgstr ""
@@ -17895,23 +17895,23 @@ msgstr ""
 msgid "Display the post comment reply content."
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:285
+#: bp-core/classes/class-bp-email-tokens.php:286
 #: bp-templates/bp-nouveau/buddypress-functions.php:732
 msgid "members"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:285
+#: bp-core/classes/class-bp-email-tokens.php:286
 #: bp-templates/bp-nouveau/buddypress-functions.php:731
 msgid "member"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:302
-#: bp-core/classes/class-bp-email-tokens.php:314
-#: bp-core/classes/class-bp-email-tokens.php:509
+#: bp-core/classes/class-bp-email-tokens.php:303
+#: bp-core/classes/class-bp-email-tokens.php:315
+#: bp-core/classes/class-bp-email-tokens.php:510
 msgid "Visit Group"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:503
+#: bp-core/classes/class-bp-email-tokens.php:504
 #: bp-groups/bp-groups-template.php:4352
 #: bp-groups/classes/class-bb-group-readylaunch.php:150
 #: bp-templates/bp-nouveau/buddypress/groups/groups-loop.php:175
@@ -17923,21 +17923,21 @@ msgstr ""
 msgid "Leave Group"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:506
+#: bp-core/classes/class-bp-email-tokens.php:507
 #: bp-groups/bp-groups-template.php:4380
 #: bp-groups/bp-groups-template.php:4439
 msgid "Join Group"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:1323
+#: bp-core/classes/class-bp-email-tokens.php:1324
 msgid "connections"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:1323
+#: bp-core/classes/class-bp-email-tokens.php:1324
 msgid "connection"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:1337
+#: bp-core/classes/class-bp-email-tokens.php:1338
 #: bp-members/classes/class-bp-members-admin.php:1283
 #: bp-templates/bp-nouveau/buddypress/members/profile-card.php:82
 #: bp-templates/bp-nouveau/buddypress/members/single/profile/profile-loop.php:13
@@ -17945,7 +17945,7 @@ msgstr ""
 msgid "View Profile"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:1977
+#: bp-core/classes/class-bp-email-tokens.php:1978
 #: bp-templates/bp-nouveau/buddypress/search/loop/message.php:31
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:631
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:636
@@ -17953,14 +17953,14 @@ msgstr ""
 msgid "View Conversation"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:2436
+#: bp-core/classes/class-bp-email-tokens.php:2437
 #: bp-forums/notifications.php:634
 #: bp-forums/topics/template.php:58
 #: bp-forums/topics/template.php:59
 msgid "View Discussion"
 msgstr ""
 
-#: bp-core/classes/class-bp-email-tokens.php:3044
+#: bp-core/classes/class-bp-email-tokens.php:3045
 #, php-format
 msgid "and %d more"
 msgstr ""
@@ -21949,7 +21949,7 @@ msgstr ""
 #: bp-forums/common/widgets.php:1085
 #: bp-groups/bp-groups-template.php:5642
 #: bp-notifications/bp-notifications-template.php:1029
-#: bp-templates/bp-nouveau/includes/template-tags.php:2278
+#: bp-templates/bp-nouveau/includes/template-tags.php:2288
 msgid "Order By:"
 msgstr ""
 
@@ -22941,8 +22941,8 @@ msgid "Please login to subscribe to this discussion."
 msgstr ""
 
 #: bp-forums/templates/default/bbpress/content-single-forum.php:23
-#: bp-messages/bp-messages-filters.php:1027
-#: bp-messages/bp-messages-filters.php:1029
+#: bp-messages/bp-messages-filters.php:1028
+#: bp-messages/bp-messages-filters.php:1030
 #: bp-templates/bp-nouveau/buddypress/blog/loop-post.php:62
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:54
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:152
@@ -24887,7 +24887,7 @@ msgstr ""
 msgid "Edit Forum Settings"
 msgstr ""
 
-#: bp-groups/bp-groups-filters.php:1476
+#: bp-groups/bp-groups-filters.php:1484
 #: bp-groups/classes/class-bp-groups-widget.php:187
 msgid "There are no groups to display."
 msgstr ""
@@ -29392,13 +29392,13 @@ msgid "Yes, I'd like to create a new site"
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:276
-#: bp-templates/bp-nouveau/includes/template-tags.php:2537
+#: bp-templates/bp-nouveau/includes/template-tags.php:2547
 msgid "I would like my site to appear in search engines, and in public listings around this network."
 msgstr ""
 
 #. translators: 1. Term agreement page. 2. Privacy page.
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:311
-#: bp-templates/bp-nouveau/includes/template-tags.php:2719
+#: bp-templates/bp-nouveau/includes/template-tags.php:2729
 #, php-format
 msgid "I agree to the %1$s and %2$s."
 msgstr ""
@@ -29407,8 +29407,8 @@ msgstr ""
 #. translators: Privacy page.
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:318
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:324
-#: bp-templates/bp-nouveau/includes/template-tags.php:2751
-#: bp-templates/bp-nouveau/includes/template-tags.php:2775
+#: bp-templates/bp-nouveau/includes/template-tags.php:2761
+#: bp-templates/bp-nouveau/includes/template-tags.php:2785
 #, php-format
 msgid "I agree to the %s."
 msgstr ""
@@ -29686,38 +29686,38 @@ msgstr ""
 msgid "Joined \"%s\" "
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:582
+#: bp-messages/bp-messages-filters.php:583
 #, php-format
 msgid "Left \"%s\" "
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:769
+#: bp-messages/bp-messages-filters.php:770
 msgid "Repair unread messages count"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:799
+#: bp-messages/bp-messages-filters.php:800
 #, php-format
 msgid "%s message threads updated successfully."
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:809
+#: bp-messages/bp-messages-filters.php:810
 msgid "Repairing unread messages count &hellip; Complete!"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:928
+#: bp-messages/bp-messages-filters.php:929
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:858
 msgid "A member sends you a new message"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1033
+#: bp-messages/bp-messages-filters.php:1034
 msgid "Archived messages"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1040
+#: bp-messages/bp-messages-filters.php:1041
 msgid "Notification preferences"
 msgstr ""
 
-#: bp-messages/bp-messages-filters.php:1040
+#: bp-messages/bp-messages-filters.php:1041
 msgid "Email preferences"
 msgstr ""
 
@@ -31877,10 +31877,10 @@ msgstr ""
 #: bp-moderation/screens/reported-content-popup.php:25
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:332
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:348
-#: bp-templates/bp-nouveau/includes/template-tags.php:2733
-#: bp-templates/bp-nouveau/includes/template-tags.php:2741
-#: bp-templates/bp-nouveau/includes/template-tags.php:2765
-#: bp-templates/bp-nouveau/includes/template-tags.php:2790
+#: bp-templates/bp-nouveau/includes/template-tags.php:2743
+#: bp-templates/bp-nouveau/includes/template-tags.php:2751
+#: bp-templates/bp-nouveau/includes/template-tags.php:2775
+#: bp-templates/bp-nouveau/includes/template-tags.php:2800
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:331
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-header.php:347
 msgid "Close (Esc)"
@@ -33314,7 +33314,7 @@ msgstr ""
 msgid "Delete conversation"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-list.php:228
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-list.php:227
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-list.php:225
 msgid "Play GIF"
 msgstr ""
@@ -33355,7 +33355,7 @@ msgid "Close this notice"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/common/search-and-filters-bar.php:18
-#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:26
+#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:27
 msgid "Open search filters"
 msgstr ""
 
@@ -33516,12 +33516,12 @@ msgid_plural "<span class=\"bb-count\">%d</span> Groups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:16
+#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:17
 #: bp-templates/bp-nouveau/readylaunch/groups/single/activity.php:20
 msgid "Group Feed"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:57
+#: bp-templates/bp-nouveau/buddypress/groups/single/activity.php:58
 msgid "Show by"
 msgstr ""
 
@@ -34434,18 +34434,18 @@ msgstr ""
 msgid "moderated"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment-ajax.php:28
+#: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment-ajax.php:29
 #: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment.php:26
 #: bp-templates/bp-nouveau/readylaunch/search/loop/activity-comment-ajax.php:34
 #: bp-templates/bp-nouveau/readylaunch/search/loop/activity-comment.php:31
 msgid "replied to a post"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:40
+#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:38
 #: bp-templates/bp-nouveau/buddypress/search/loop/albums.php:42
-#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:51
+#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:50
 #: bp-templates/bp-nouveau/buddypress/search/loop/photos.php:56
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:42
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:46
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:45
 #: bp-templates/bp-nouveau/readylaunch/memberpress/courses/single-mpcs-course.php:63
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums-ajax.php:49
@@ -34457,9 +34457,9 @@ msgstr ""
 msgid "By "
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:56
+#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/albums.php:85
-#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:67
+#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:66
 #: bp-templates/bp-nouveau/buddypress/search/loop/photos.php:74
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums-ajax.php:65
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums.php:94
@@ -34469,7 +34469,7 @@ msgid "Based on group privacy"
 msgstr ""
 
 #. translators: total topics
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:42
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:44
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:47
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:49
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:51
@@ -34480,9 +34480,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: total replies
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:52
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:57
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:45
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:49
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:48
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:59
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:61
@@ -34494,9 +34494,9 @@ msgid_plural "%d replies"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:64
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:66
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:70
-#: bp-templates/bp-nouveau/buddypress/search/loop/group-ajax.php:38
+#: bp-templates/bp-nouveau/buddypress/search/loop/group-ajax.php:39
 #: bp-templates/bp-nouveau/buddypress/search/loop/group.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:71
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:74
@@ -34505,7 +34505,7 @@ msgstr[1] ""
 msgid "Last active "
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/member-ajax.php:26
+#: bp-templates/bp-nouveau/buddypress/search/loop/member-ajax.php:29
 #: bp-templates/bp-nouveau/buddypress/search/loop/member.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/member-ajax.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/member.php:38
@@ -34530,7 +34530,7 @@ msgstr ""
 #. translators: %s author name
 #. translators: %s: linked author display name.
 #. translators: %s is the author name.
-#: bp-templates/bp-nouveau/buddypress/search/loop/post-ajax.php:43
+#: bp-templates/bp-nouveau/buddypress/search/loop/post-ajax.php:45
 #: bp-templates/bp-nouveau/buddypress/search/loop/post.php:72
 #: bp-templates/bp-nouveau/readylaunch/blog/loop-post.php:166
 #: bp-templates/bp-nouveau/readylaunch/memberpress/courses/archive-mpcs-courses.php:90
@@ -34540,14 +34540,14 @@ msgstr ""
 msgid "By %s"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/reply-ajax.php:36
+#: bp-templates/bp-nouveau/buddypress/search/loop/reply-ajax.php:38
 #: bp-templates/bp-nouveau/buddypress/search/loop/reply.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/reply-ajax.php:40
 #: bp-templates/bp-nouveau/readylaunch/search/loop/reply.php:57
 msgid "replied to a discussion"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:50
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/topic-ajax.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/topic.php:57
@@ -36079,34 +36079,34 @@ msgstr ""
 msgid "Loading suggestions..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/template-tags.php:2281
+#: bp-templates/bp-nouveau/includes/template-tags.php:2291
 msgid "Show:"
 msgstr ""
 
 #. translators: Do not translate placeholders. 2 = form field name, 3 = "(required)".
-#: bp-templates/bp-nouveau/includes/template-tags.php:2518
+#: bp-templates/bp-nouveau/includes/template-tags.php:2528
 #, php-format
 msgid "<label for=\"%1$s\">%2$s %3$s</label>"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/template-tags.php:2621
+#: bp-templates/bp-nouveau/includes/template-tags.php:2631
 msgid "Toggle password visibility"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/template-tags.php:2724
+#: bp-templates/bp-nouveau/includes/template-tags.php:2734
 #, php-format
 msgid "By creating an account you are agreeing to the %1$s and %2$s."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/template-tags.php:2733
-#: bp-templates/bp-nouveau/includes/template-tags.php:2741
-#: bp-templates/bp-nouveau/includes/template-tags.php:2765
-#: bp-templates/bp-nouveau/includes/template-tags.php:2790
+#: bp-templates/bp-nouveau/includes/template-tags.php:2743
+#: bp-templates/bp-nouveau/includes/template-tags.php:2751
+#: bp-templates/bp-nouveau/includes/template-tags.php:2775
+#: bp-templates/bp-nouveau/includes/template-tags.php:2800
 msgid "×"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/template-tags.php:2756
-#: bp-templates/bp-nouveau/includes/template-tags.php:2780
+#: bp-templates/bp-nouveau/includes/template-tags.php:2766
+#: bp-templates/bp-nouveau/includes/template-tags.php:2790
 #, php-format
 msgid "By creating an account you are agreeing to the %s."
 msgstr ""
