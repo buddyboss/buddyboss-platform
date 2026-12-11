@@ -17762,11 +17762,7 @@ function bboss_notification_print_view_mark_script() {
 
 	$script = 'window.bbViewMarks=' . wp_json_encode( $data ) . ';(function(d){if(!d||window.self!==window.top||!window.fetch||!window.FormData){return;}var s=false;function send(){if(s){return;}s=true;var f=new FormData();f.append("action","bb_mark_viewed_notifications");f.append("nonce",d.nonce);for(var i=0;i<d.marks.length;i++){f.append("marks["+i+"][context]",d.marks[i].context);f.append("marks["+i+"][item_id]",d.marks[i].item_id);}window.fetch(d.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(r){if(r&&r.success){if(window.wp&&window.wp.heartbeat&&window.wp.heartbeat.connectNow){window.wp.heartbeat.connectNow();}if(window.CustomEvent){document.dispatchEvent(new CustomEvent("bb_notifications_view_marked",{detail:r.data}));}}}).catch(function(){});}if("hidden"===document.visibilityState){document.addEventListener("visibilitychange",function(){if("visible"===document.visibilityState){send();}});}else{send();}})(window.bbViewMarks);';
 
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $script, array( 'id' => 'bb-notification-view-marks' ) );
-	} else {
-		echo '<script id="bb-notification-view-marks">' . $script . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON encoded data in a fixed script.
-	}
+	wp_print_inline_script_tag( $script, array( 'id' => 'bb-notification-view-marks' ) );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

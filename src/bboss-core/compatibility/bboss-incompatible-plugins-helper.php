@@ -1059,12 +1059,7 @@ function bboss_core_learndash_bbpress_notices() {
 			} );
 		} )();';
 
-	// wp_print_inline_script_tag() exists since WordPress 5.7.
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $script );
-	} else {
-		echo '<script>' . $script . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static script, the only value in it is passed through wp_json_encode().
-	}
+	wp_print_inline_script_tag( $script );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
