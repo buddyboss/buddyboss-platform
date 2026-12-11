@@ -884,7 +884,7 @@ function bbp_forum_recursive_group_id( $forum_id ) {
  * can refuse access, but it is not enough on its own: it lets anyone read private and hidden forums outside groups.
  * A logged-in member who cannot spectate (Forums role "Blocked") reads no forum, as on forum pages.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int      $forum_id Forum ID.
  * @param int|null $user_id  Optional. User ID, 0 for a logged-out visitor. Default is the current user.
@@ -951,7 +951,7 @@ function bb_forums_user_can_read_forum( $forum_id, $user_id = null ) {
 	/**
 	 * Filters whether a user may read a forum, its discussions and replies.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $retval   Whether the user may read the forum.
 	 * @param int  $forum_id Forum ID.

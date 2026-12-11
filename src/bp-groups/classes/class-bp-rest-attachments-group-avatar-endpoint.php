@@ -175,6 +175,7 @@ class BP_REST_Attachments_Group_Avatar_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 A hidden group the user cannot see answers like an unknown group.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;
@@ -191,7 +192,8 @@ class BP_REST_Attachments_Group_Avatar_Endpoint extends WP_REST_Controller {
 
 		$this->group = $this->groups_endpoint->get_group_object( $request );
 
-		if ( true === $retval && ! $this->group ) {
+		// A hidden group the current user cannot see answers exactly like a group that does not exist.
+		if ( true === $retval && ( ! $this->group || ! $this->groups_endpoint->can_see( $this->group ) ) ) {
 			$retval = new WP_Error(
 				'bp_rest_group_invalid_id',
 				__( 'Invalid group ID.', 'buddyboss' ),

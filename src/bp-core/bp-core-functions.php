@@ -12736,7 +12736,7 @@ function bb_get_url_preview_user_agent() {
  * key so it never collides with the `_wpnonce` that activity delete and spam links already
  * carry next to `?cid=`.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string Query argument name.
  */
@@ -12752,7 +12752,7 @@ function bb_notification_read_token_key() {
  * link built inside it is signed for the member the notification belongs to, also when it is
  * rendered during another member's request.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int|null $user_id Recipient user ID to record, 0 to clear it, or null to only read it.
  *
@@ -12778,7 +12778,7 @@ function bb_notification_render_user_id( $user_id = null ) {
  * type read, so its token carries the day it was issued and stops verifying after
  * bb_notification_read_token_lifetime().
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int|string $scope Notification ID or fixed name.
  *
@@ -12793,7 +12793,7 @@ function bb_notification_read_token_is_item_scope( $scope ) {
  *
  * Only the mark-read stops after this time: the page behind an older link still opens.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return int Lifetime in seconds. Never shorter than one day.
  */
@@ -12802,7 +12802,7 @@ function bb_notification_read_token_lifetime() {
 	/**
 	 * Filters how long a read token for a fixed-name notification link (`?n=`, `?new`) works.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $lifetime Lifetime in seconds. Default 30 days.
 	 */
@@ -12814,7 +12814,7 @@ function bb_notification_read_token_lifetime() {
 /**
  * Keyed hash behind a read token.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int|string $scope   Notification ID or fixed name.
  * @param int        $user_id Recipient user ID.
@@ -12835,7 +12835,7 @@ function bb_notification_read_token_hash( $scope, $user_id, $day = null ) {
 /**
  * Resolve the recipient a read token is made or checked for.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id Recipient user ID, or 0 for the notification being rendered, otherwise the logged-in user.
  *
@@ -12862,7 +12862,7 @@ function bb_notification_read_token_user_id( $user_id = 0 ) {
  * verifying after bb_notification_read_token_lifetime(); a link that leaked keeps working
  * only for that time.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int|string $scope   Notification ID for links that name one notification, or a
  *                            fixed name (such as 'groups_n') for links that mark a type read.
@@ -12890,7 +12890,7 @@ function bb_notification_read_token( $scope, $user_id = 0 ) {
 /**
  * Add the read token to a notification link.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string     $url     Notification link that carries a mark-read argument.
  * @param int|string $scope   Notification ID, or a fixed name for links that mark a type read.
@@ -12916,7 +12916,7 @@ function bb_notification_add_read_token( $url, $scope, $user_id = 0 ) {
  * handler skips the write only; the page still loads. A token for a fixed name verifies
  * only during bb_notification_read_token_lifetime() after the day it was issued.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int|string $scope Notification ID, or the fixed name the link was created with.
  *
@@ -12976,7 +12976,7 @@ function bb_notification_verify_read_token( $scope ) {
  *         ),
  *     )
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return array Registered contexts.
  */
@@ -12985,7 +12985,7 @@ function bb_notification_get_view_mark_contexts() {
 	/**
 	 * Filters the screens that mark the viewer's notifications read after the page is shown.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $contexts Context name => array( 'check' => callable, 'mark' => callable ).
 	 */
@@ -12997,7 +12997,7 @@ function bb_notification_get_view_mark_contexts() {
 /**
  * Read, add to or empty the view marks queued for the current page.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array|null $mark  array( 'context' => string, 'item_id' => int ) to add, or null to only read.
  * @param bool       $reset Empty the queue (tests).
@@ -13029,7 +13029,7 @@ function bb_notification_view_mark_queue( $mark = null, $reset = false ) {
  * request. In an AJAX or REST request there is no page to load, so the mark runs at once,
  * as before.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $context Context registered through `bb_notification_view_mark_contexts`.
  * @param int    $item_id Item the screen shows (group ID, activity ID…), 0 when none.
@@ -13081,7 +13081,7 @@ function bb_notification_defer_view_mark( $context, $item_id = 0 ) {
  *
  * Uses the cached notification count, so a repeat check runs no query.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int          $user_id   User ID.
  * @param string       $component Component name.
@@ -13116,7 +13116,7 @@ function bb_notification_user_has_unread( $user_id, $component, $actions, $item_
  * loaded from another site in an image or a frame marks nothing. After it succeeds the
  * heartbeat is asked to run, which refreshes the notification count in the header.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_notification_print_view_mark_script() {
 	$marks = bb_notification_view_mark_queue();
@@ -13146,7 +13146,7 @@ function bb_notification_print_view_mark_script() {
  * Needs the `bb_mark_viewed_notifications` nonce. Only the logged-in member's own
  * notifications are changed, and each context checks access to its item.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_notification_ajax_mark_viewed() {
 	if ( ! is_user_logged_in() || ! bp_is_post_request() || ! check_ajax_referer( 'bb_mark_viewed_notifications', 'nonce', false ) ) {
@@ -13187,7 +13187,7 @@ function bb_notification_ajax_mark_viewed() {
  * would store can be incomplete and those URLs return 404 until something else
  * flushes. Only a web request is trusted to build the full table.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool True in a web request, false in a command-line process.
  */
@@ -13200,7 +13200,7 @@ function bb_can_flush_rewrite_rules_now() {
 	 * Return true from a command-line loader that registers every plugin's
 	 * rules, or false from a web request that loads only part of the site.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $can_flush True in a web request, false in a command-line process.
 	 */
@@ -13215,7 +13215,7 @@ function bb_can_flush_rewrite_rules_now() {
  * every Platform version, so the table is rebuilt after any update, however it
  * was installed (upgrader, WP-CLI, zip upload, file deploy).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string
  */
@@ -13227,7 +13227,7 @@ function bb_get_rewrite_rules_version() {
 	 * Plugins that add rewrite rules can append their own version so the rules
 	 * are also rebuilt after they are updated.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $version Platform version.
 	 */
@@ -13241,7 +13241,7 @@ function bb_get_rewrite_rules_version() {
  * on the next web request. The row is kept (not deleted) and stays autoloaded,
  * so checking it costs no query.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_defer_rewrite_rules_flush() {
 	update_option( 'bb_rewrite_rules_version', '', true );
@@ -13254,7 +13254,7 @@ function bb_defer_rewrite_rules_flush() {
  * Use instead of flush_rewrite_rules() in code that can run under WP-CLI. In a
  * web request it calls flush_rewrite_rules() with the same argument.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param bool $hard Whether to update .htaccess as well. Passed to flush_rewrite_rules(). Default true.
  */
@@ -13275,7 +13275,7 @@ function bb_flush_rewrite_rules_or_defer( $hard = true ) {
  * `bb_rewrite_rules_version`. A claim older than a minute belongs to a request
  * that died before it finished (fatal error, timeout), so it no longer counts.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed  $stored  Value stored in `bb_rewrite_rules_version`.
  * @param string $version Marker the stored rewrite table must match.
@@ -13299,7 +13299,7 @@ function bb_is_rewrite_rules_rebuild_running( $stored, $version ) {
  * than the database, for example after a database import. The next request
  * then reads the row again instead of acting on the old value.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_delete_rewrite_rules_version_cache() {
 	wp_cache_delete( 'alloptions', 'options' );
@@ -13325,7 +13325,7 @@ function bb_delete_rewrite_rules_version_cache() {
  * another request) is kept, the cached copies are dropped, and a later web
  * request rebuilds again with the rules registered by then.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_maybe_flush_rewrite_rules() {
 	global $wpdb;

@@ -280,7 +280,7 @@ add_action( 'bp_admin_enqueue_scripts', 'bp_core_register_common_scripts', 1 );
  *
  * All of them load in the footer: every caller binds on document ready or on a user action.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return array Script definitions keyed by handle.
  */
@@ -313,7 +313,7 @@ function bb_core_get_popup_scripts() {
 /**
  * Strings for bb-popup.js.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_core_localize_popup_script() {
 	wp_localize_script(
@@ -336,7 +336,7 @@ function bb_core_localize_popup_script() {
  * buddypress-nouveau.js binds those popups as it loads. The messages script and the add-on scripts
  * that use popups list bb-popup as a dependency, so they load it on their own screens.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -350,7 +350,7 @@ function bb_core_is_popup_required() {
 	/**
 	 * Filters whether bb-popup.js is loaded on the current screen.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $required Whether the screen can open a popup.
 	 */
@@ -364,7 +364,7 @@ function bb_core_is_popup_required() {
  * never enqueue the "bp-nouveau-magnific-popup" handle. Pro turns this off from the version that
  * uses bb-popup.js.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -372,7 +372,7 @@ function bb_core_is_legacy_popup_required() {
 	/**
 	 * Filters whether the Magnific Popup compatibility script is loaded wherever bb-popup.js is.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $required True when BuddyBoss Platform Pro is active.
 	 */
@@ -386,7 +386,7 @@ function bb_core_is_legacy_popup_required() {
  * Platform registers the handle on bp_enqueue_scripts. Code that ran first and registered it with
  * the old bp-core/js/vendor/magnific-popup.js URL would otherwise load a missing file.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_core_release_legacy_popup_handle() {
 	$script = wp_scripts()->query( 'bp-nouveau-magnific-popup', 'registered' );
@@ -413,7 +413,7 @@ add_action( 'wp_enqueue_scripts', 'bb_core_release_legacy_popup_handle', 20 );
  * Those scripts relied on the BuddyBoss Theme or on the Pro Zoom integration loading Magnific
  * Popup on every page. Only checked while bb_core_is_legacy_popup_required() is true.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string[]
  */
@@ -421,7 +421,7 @@ function bb_core_get_legacy_popup_handles() {
 	/**
 	 * Filters the script handles that need the Magnific Popup compatibility script when they are enqueued.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string[] $handles Script handles. Default: the Pro OneSignal web push script.
 	 */
@@ -436,7 +436,7 @@ function bb_core_get_legacy_popup_handles() {
  * Runs just before the footer scripts print, so it also sees scripts enqueued while the page
  * was rendered. ReadyLaunch keeps it: the file is in Platform.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  */
 function bb_core_enqueue_legacy_popup() {
 	if ( ! bb_core_is_legacy_popup_required() ) {

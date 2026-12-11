@@ -239,7 +239,7 @@ function bb_admin_integrations_page() {
 /**
  * Enqueue the Integrations React app and attach its translations.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $build_url    Base URL of the Integrations build directory.
  * @param array  $dependencies Script dependencies (including bb-admin-common).

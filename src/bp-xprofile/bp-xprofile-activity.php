@@ -247,7 +247,7 @@ add_action( 'xprofile_avatar_uploaded', 'bp_xprofile_new_avatar_activity' );
  * Add an activity item when a user has updated his profile.
  *
  * @since BuddyPress 2.0.0
- * @since BuddyBoss [BBVERSION] Resolves the member's name without back-filling cleared name fields from the not yet synced user meta.
+ * @since BuddyBoss 3.8.3 Resolves the member's name without back-filling cleared name fields from the not yet synced user meta.
  *
  * @param int   $user_id    ID of the user who has updated his profile.
  * @param array $field_ids  IDs of the fields submitted.

@@ -189,7 +189,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 * Add the admin menus
 		 *
 		 * @since bbPress (r2646)
-		 * @since BuddyBoss [BBVERSION] Checks the update request on the page's load action, before any output.
+		 * @since BuddyBoss 3.8.3 Checks the update request on the page's load action, before any output.
 		 *
 		 * @uses add_management_page() To add the Recount page in Tools section
 		 * @uses add_options_page() To add the Forums settings page in Settings
@@ -226,7 +226,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 *
 		 * @since bbPress (r3689)
 		 * @uses add_submenu_page() To add the Update Forums page in Updates
-		 * @since BuddyBoss [BBVERSION] Checks the update request on the page's load action, before any output.
+		 * @since BuddyBoss 3.8.3 Checks the update request on the page's load action, before any output.
 		 */
 		public function network_admin_menus() {
 
@@ -255,7 +255,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
 		 * standard 403 response instead of an error printed inside the admin page.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 */
 		public function verify_update_request() {
 			self::verify_update_action( 'bbp-update' );
@@ -264,7 +264,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		/**
 		 * Refuse a forged network forum update request before the admin page prints anything.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 */
 		public function verify_network_update_request() {
 			self::verify_update_action( 'bbpress-update' );
@@ -273,7 +273,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		/**
 		 * Check the capability and nonce when the request asks to run an update.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string $action Update action name, also the nonce action.
 		 */
@@ -603,7 +603,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 * Update all forums across all sites
 		 *
 		 * @since bbPress (r3689)
-		 * @since BuddyBoss [BBVERSION] Runs the updater only with the `manage_network` capability and a valid nonce.
+		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
 		 *
 		 * @uses get_blog_option()
 		 * @uses wp_remote_get()
@@ -664,7 +664,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 		 * Update all forums across all sites
 		 *
 		 * @since bbPress (r3689)
-		 * @since BuddyBoss [BBVERSION] Runs the updater only with the `manage_network` capability and a valid nonce.
+		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
 		 *
 		 * @uses get_blog_option()
 		 * @uses wp_remote_get()

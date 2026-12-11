@@ -2072,7 +2072,7 @@ function bb_moderation_to_hide_forum_activity( $activity_id ) {
  * Run Migration related to the Moderation.
  *
  * @since BuddyBoss 2.4.20
- * @since BuddyBoss [BBVERSION] The re-sync of suspended and hidden content runs once. The done flag
+ * @since BuddyBoss 3.8.3 The re-sync of suspended and hidden content runs once. The done flag
  *                              is read back from the database as '1', so it was queued again on every
  *                              DB version change.
  *

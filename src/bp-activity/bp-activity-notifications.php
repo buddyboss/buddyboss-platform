@@ -391,7 +391,7 @@ add_action( 'bp_activity_clear_new_mentions', 'bp_activity_remove_screen_notific
  *
  * @since BuddyPress 2.0.0
  * @since BuddyPress 3.2.0 Marks replies to parent update and replies to an activity comment as read.
- * @since BuddyBoss [BBVERSION] Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token,
+ * @since BuddyBoss 3.8.3 Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token,
  *                              and marks the mention and following notifications from the page once it is shown.
  *
  * @param BP_Activity_Activity $activity Activity object.
@@ -432,7 +432,7 @@ add_action( 'bp_activity_screen_single_activity_permalink', 'bp_activity_remove_
 /**
  * Notification actions marked read when a member views a single activity.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return array Component actions.
  */
@@ -443,7 +443,7 @@ function bb_activity_view_mark_actions() {
 /**
  * Register the activity screens that mark the viewer's notifications read once shown.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array $contexts View mark contexts.
  *
@@ -471,7 +471,7 @@ add_filter( 'bb_notification_view_mark_contexts', 'bb_activity_register_view_mar
 /**
  * Mark the member's mention and following notifications for an activity read (it was shown).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $activity_id Activity ID.
  * @param int $user_id     Member viewing the activity.
@@ -494,7 +494,7 @@ function bb_activity_mark_viewed_single( $activity_id, $user_id ) {
 /**
  * Reset the member's new mentions and mark their mention notifications read (their Mentions screen was shown).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $item_id Unused.
  * @param int $user_id Member viewing their mentions.
@@ -514,7 +514,7 @@ function bb_activity_mark_viewed_mentions( $item_id, $user_id ) {
  * here. See {@link bp_activity_format_notifications()} for more info.
  *
  * @since BuddyPress 2.6.0
- * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bp_activity_remove_screen_notifications_for_non_mentions() {
 	if ( false === is_singular() || false === is_user_logged_in() || empty( $_GET['nid'] ) ) {
@@ -642,7 +642,7 @@ add_action( 'bp_blogs_comment_sync_activity_comment', 'bp_activity_add_notificat
  * Mark notifications as read when a user visits an single post.
  *
  * @since BuddyBoss 1.5.4
- * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bp_activity_remove_screen_notifications_single_post() {
 

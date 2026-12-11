@@ -958,7 +958,7 @@ class BB_Mothership_Loader {
 	 * @since BuddyBoss 3.5.1
 	 *
 	 * @since BuddyBoss 3.5.1 Added the `$license_site` parameter.
-	 * @since BuddyBoss [BBVERSION] The item carries `requires` and `requires_php`: from Mothership's
+	 * @since BuddyBoss 3.8.3 The item carries `requires` and `requires_php`: from Mothership's
 	 *                              version data when present, otherwise from the installed plugin header.
 	 *
 	 * @param array<string, array<string, mixed>> $plugins      Installed plugins ({@see get_plugins()}).

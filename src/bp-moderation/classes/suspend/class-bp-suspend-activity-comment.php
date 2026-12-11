@@ -318,7 +318,7 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 	 * Update blocked comment template
 	 *
 	 * @since BuddyBoss 1.5.6
-	 * @since BuddyBoss [BBVERSION] Reads the suspended state of all loaded comments in one query.
+	 * @since BuddyBoss 3.8.3 Reads the suspended state of all loaded comments in one query.
 	 *
 	 * @param string $template_names Template name.
 	 *
@@ -631,7 +631,7 @@ class BP_Suspend_Activity_Comment extends BP_Suspend_Abstract {
 	/**
 	 * Split the WHERE clause of an activity comment query into its conditions.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string|array $where_conditions WHERE clause, starting with 'WHERE ', or conditions.
 	 *

@@ -634,7 +634,7 @@ add_filter( 'rest_request_before_callbacks', 'bb_restricate_rest_api_callback', 
  * Function will run after plugin successfully update.
  *
  * @since BuddyBoss 1.9.1
- * @since BuddyBoss [BBVERSION] Leaves the rewrite flush to the next web request instead of
+ * @since BuddyBoss 3.8.3 Leaves the rewrite flush to the next web request instead of
  *                              flushing in the upgrader process, and handles the single-plugin
  *                              upgrader shape (`plugin`) as well as the bulk one (`plugins`).
  *
@@ -933,7 +933,7 @@ function bb_post_new_comment_reply_notification_helper( $comment_ID, $comment ) 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
- * @since BuddyBoss [BBVERSION] Marks the notification read only when the link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bb_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {

@@ -558,7 +558,7 @@ add_action( 'wp_ajax_bb_media_check_symlink_status', 'bb_media_ajax_check_symlin
  * notice if FFmpeg is missing or misconfigured.
  *
  * @since BuddyBoss 3.0.0
- * @since BuddyBoss [BBVERSION] Asks to update BuddyBoss Add-ons when the active build does not bundle the FFmpeg library.
+ * @since BuddyBoss 3.8.3 Asks to update BuddyBoss Add-ons when the active build does not bundle the FFmpeg library.
  */
 function bb_media_ajax_check_ffmpeg_status() {
 	// Capability check first (cheaper than nonce verification).

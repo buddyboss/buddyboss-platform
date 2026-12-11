@@ -2265,7 +2265,7 @@ function bp_check_member_type_field_have_options() {
  * Get the display_name for member based on user_id
  *
  * @since BuddyBoss 1.0.0
- * @since BuddyBoss [BBVERSION] The cached name is refreshed when the member's profile data changes.
+ * @since BuddyBoss 3.8.3 The cached name is refreshed when the member's profile data changes.
  *
  * @param string $display_name
  * @param int    $user_id
@@ -3188,7 +3188,7 @@ add_action( 'xprofile_field_after_save', 'bb_xprofile_clear_bio_field_id_cache' 
  * Sync the standard built in xprofile data to WordPress data.
  *
  * @since BuddyBoss 1.4.7
- * @since BuddyBoss [BBVERSION] When some fields failed, still syncs the name fields that were saved.
+ * @since BuddyBoss 3.8.3 When some fields failed, still syncs the name fields that were saved.
  *
  * @param int   $user_id          ID for the user whose profile is being saved.
  * @param array $posted_field_ids Array of field IDs that were edited.
@@ -3247,7 +3247,7 @@ add_action( 'xprofile_updated_profile', 'bp_xprofile_sync_wp_profile', 999, 5 );
  * `first_name` meta - would otherwise overwrite that field. An empty profile value is copied only
  * for a posted field, so it cannot wipe the WordPress copy of a field the save did not include.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int   $user_id    ID for the user whose profile was saved.
  * @param array $old_values Array of original values before update, keyed by field ID.

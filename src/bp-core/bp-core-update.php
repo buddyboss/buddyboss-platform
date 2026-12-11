@@ -164,7 +164,7 @@ function bp_version_bump() {
  * Set up the BuddyPress updater.
  *
  * @since BuddyPress 1.6.0
- * @since BuddyBoss [BBVERSION] A DB version change is no longer run inside the request of a user who
+ * @since BuddyBoss 3.8.3 A DB version change is no longer run inside the request of a user who
  *                              can't manage the site (for example a member's `admin-ajax.php` call).
  *                              That request starts a separate background request that runs it, and
  *                              returns without waiting. The DB version is not bumped there, so the
@@ -191,7 +191,7 @@ function bp_setup_updater() {
  *
  * Unlike `bp_is_update()`, this does not bump the stored version.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -206,7 +206,7 @@ function bb_is_db_update_pending() {
  * `bb_dispatch_db_update_request()`. A DB update can take a long time on a large site, so it is not
  * run inside the request of any other user.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -220,7 +220,7 @@ function bb_can_run_db_update_in_request() {
 	/**
 	 * Filters whether the current request may run a pending DB update.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $can_run Whether the current request may run a pending DB update.
 	 */
@@ -233,7 +233,7 @@ function bb_can_run_db_update_in_request() {
  * The request carries a one-time key stored by `bb_dispatch_db_update_request()`. The key is removed
  * when it is matched, so it can be used once.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool
  */
@@ -271,7 +271,7 @@ function bb_is_db_update_request() {
  * (some hosts block requests to the site itself), the update runs on the next request of a user who
  * can manage the site.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return bool Whether a request was started.
  */
@@ -314,7 +314,7 @@ function bb_dispatch_db_update_request() {
  *
  * The update itself runs earlier in the request, on `admin_init`.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */
@@ -996,7 +996,7 @@ function bp_update_to_1_9() {
  * but legacy installations using the theme will continue to see it.
  *
  * @since BuddyPress 1.9.2
- * @since BuddyBoss [BBVERSION] No longer stores the `_bp_retain_bp_default` flag. BuddyBoss does not
+ * @since BuddyBoss 3.8.3 No longer stores the `_bp_retain_bp_default` flag. BuddyBoss does not
  *                              ship bp-default or register a theme directory, so nothing reads it.
  */
 function bp_update_to_1_9_2() {
@@ -1588,7 +1588,7 @@ function bp_core_maybe_install_signups() {
  * Runs on BuddyPress activation.
  *
  * @since BuddyPress 1.6.0
- * @since BuddyBoss [BBVERSION] No longer clears the `theme_roots` transient, as the plugin registers no theme
+ * @since BuddyBoss 3.8.3 No longer clears the `theme_roots` transient, as the plugin registers no theme
  *                              directory. Deletes the unused `_bp_retain_bp_default` option.
  */
 function bp_activation() {
@@ -1619,8 +1619,8 @@ function bp_activation() {
  * Runs on BuddyPress deactivation.
  *
  * @since BuddyPress 1.6.0
- * @since BuddyBoss [BBVERSION] No longer switches the active theme. A plugin must not change the theme without the admin's action.
- * @since BuddyBoss [BBVERSION] No longer clears the `theme_roots` transient, as the plugin registers no theme directory.
+ * @since BuddyBoss 3.8.3 No longer switches the active theme. A plugin must not change the theme without the admin's action.
+ * @since BuddyBoss 3.8.3 No longer clears the `theme_roots` transient, as the plugin registers no theme directory.
  */
 function bp_deactivation() {
 
@@ -2062,7 +2062,7 @@ function bb_update_to_1_8_6() {
  * Upload default cover image to temp directory.
  *
  * @since BuddyBoss 1.8.6
- * @since BuddyBoss [BBVERSION] The temp folder gets the WordPress directory permissions instead of 0777.
+ * @since BuddyBoss 3.8.3 The temp folder gets the WordPress directory permissions instead of 0777.
  *
  * @param string $cover_type The option name of cover. 'buddyboss_profile_cover_default' or 'buddyboss_group_cover_default'.
  * @return array Array containing the path, URL, and file name.
@@ -4849,7 +4849,7 @@ function bb_is_addons_plugin_active() {
  * row that something stored with autoload off (a database optimiser, manual tuning) is
  * stored again, autoloaded.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $option Flag option name.
  *
@@ -4887,7 +4887,7 @@ function bb_addons_bundle_raise_notice_flag( $option ) {
  * makes it, and only the notice is gated. Writes no feature settings.
  *
  * @since BuddyBoss 3.4.2
- * @since BuddyBoss [BBVERSION] Raises the admin notice instead of installing and activating Add-ons, and stores its flag autoloaded.
+ * @since BuddyBoss 3.8.3 Raises the admin notice instead of installing and activating Add-ons, and stores its flag autoloaded.
  *
  * @return void
  */
@@ -5060,7 +5060,7 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
  * members who don't log in again. The background job replaces each value with the keyed hash
  * that switching stores now.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */
@@ -5078,7 +5078,7 @@ function bb_update_to_member_switching_session_hash() {
 /**
  * Register the background job that replaces plain member switching session tokens.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
  *
@@ -5140,7 +5140,7 @@ function bb_background_member_switching_session_hash( $last_meta_id = 0 ) {
  * value written back after this batch passed is replaced then. While the standalone User Switching
  * plugin is active nothing is scanned or changed: it stores the same keys in its own sessions.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $last_meta_id Optional. Highest user meta ID already handled. Default 0.
  * @param int $limit        Optional. Number of rows per batch. Default 100.
@@ -5251,7 +5251,7 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
  * bb_get_addons_update_target_version().
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Reads bb_platform_3_addons_components_required_version().
+ * @since BuddyBoss 3.8.3 Reads bb_platform_3_addons_components_required_version().
  *
  * @return string Minimum Add-ons version.
  */
@@ -5268,11 +5268,11 @@ function bb_get_addons_required_version() {
  *
  * Can be higher than the components floor in bb_get_addons_required_version(): an
  * Add-ons build between the two keeps Video and Documents on, but still needs the
- * update (from Platform [BBVERSION] on, Add-ons ships the zipstream-php and php-ffmpeg
+ * update (from Platform 3.8.3 on, Add-ons ships the zipstream-php and php-ffmpeg
  * libraries Platform no longer bundles). Reads the version the "requires updates"
  * notice asks for; that file is admin-only, hence the fallback.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string Add-ons version to update to.
  */
@@ -5324,7 +5324,7 @@ function bb_is_addons_below_required_version( $version = null ) {
 /**
  * Whether a BuddyBoss Add-ons version is below the version the post-update Add-ons update moves to.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string|null $version Optional. Version to check. Default: the installed version.
  *
@@ -5346,7 +5346,7 @@ function bb_is_addons_below_update_target_version( $version = null ) {
  * in its previous scope afterwards, as WordPress does after a manual update.
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Compares against bb_get_addons_update_target_version(), not the
+ * @since BuddyBoss 3.8.3 Compares against bb_get_addons_update_target_version(), not the
  *                              components floor, so a build that keeps Video and Documents on
  *                              but lacks the bundled libraries is updated too.
  *
@@ -5492,7 +5492,7 @@ function bb_update_addons_bundle_to_required_version() {
  * replaces a plugin on its own.
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Raises the admin notice instead of queuing an update that ran on the next admin page load, and stores its flag autoloaded.
+ * @since BuddyBoss 3.8.3 Raises the admin notice instead of queuing an update that ran on the next admin page load, and stores its flag autoloaded.
  *
  * @return void
  */

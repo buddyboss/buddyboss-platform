@@ -310,7 +310,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Reference: https://wpml.org/errata/buddyboss-alphabetical-sorting-issue-for-translated-taxonomy-fields-in-frontend/
 		 *
 		 * @since 2.7.40
-		 * @since BuddyBoss [BBVERSION] Sort on English pages when English is not the default language.
+		 * @since BuddyBoss 3.8.3 Sort on English pages when English is not the default language.
 		 *
 		 * @param string $html      The HTML output of the field.
 		 * @param object $field_obj The field object.
@@ -447,7 +447,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Retrieves the original name of a group whose translated name matches the search term.
 		 *
 		 * @since BuddyBoss 2.8.10
-		 * @deprecated BuddyBoss [BBVERSION] Use bb_get_wpml_translated_group_ids(), which returns every match.
+		 * @deprecated BuddyBoss 3.8.3 Use bb_get_wpml_translated_group_ids(), which returns every match.
 		 *
 		 * @param string $search_term The original search term.
 		 *
@@ -471,7 +471,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Only the group name strings are read ("Group #<id> name"), so other translated
 		 * strings containing the term cannot hide a group.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param string $search_term The search term.
 		 *
@@ -537,7 +537,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Adds the groups whose translated name matches the search term to the
 		 * network (global) search.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param array  $where_conditions The WHERE conditions of the group search query.
 		 * @param string $search_term      The search term.
@@ -568,7 +568,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		/**
 		 * Modifies the SQL query for searching BuddyPress groups.
 		 *
-		 * @deprecated BuddyBoss [BBVERSION] Replaced by bb_wpml_groups_search_global_where_conditions().
+		 * @deprecated BuddyBoss 3.8.3 Replaced by bb_wpml_groups_search_global_where_conditions().
 		 *
 		 * @param string $sql_query The original SQL query.
 		 * @param array  $args      The search query arguments.

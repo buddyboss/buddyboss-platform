@@ -7341,7 +7341,7 @@ function bb_get_activity_comment_loading( $default = 10 ) {
  * filter, so the "View more comments" paging moves the same way as the query. This is the
  * default of the `bb_activity_recurse_comments_order_by` filter, which can still override it.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string 'ASC' or 'DESC'.
  */
@@ -7727,7 +7727,7 @@ if ( ! function_exists( 'bb_activity_user_can_view' ) ) {
 	 * @since BuddyBoss 3.6.2
 	 * @since BuddyBoss 3.7.1 Walks a comment to its root before the sub-activity hop and skips the privacy check on comment rows.
 	 * @since BuddyBoss 3.7.1 The moderator bypass checks the given user, not the current one.
-	 * @since BuddyBoss [BBVERSION] Forum access is checked for forum topic and reply activity.
+	 * @since BuddyBoss 3.8.3 Forum access is checked for forum topic and reply activity.
 	 *
 	 * @param int|object $activity Activity ID, BP_Activity_Activity, or an activity row object with an `id`.
 	 * @param int        $user_id  User ID. Default the logged-in user.

@@ -26,7 +26,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	/**
 	 * Whether each viewer blocked a member, read in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var bool[] User ID => bool.
 	 */
 	protected static $bb_viewer_blocks = array();
@@ -34,7 +34,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	/**
 	 * Whether each viewer sees every comment of a thread, read in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array User ID => array( root activity ID => bool ).
 	 */
 	protected static $bb_viewer_sees_all = array();
@@ -371,7 +371,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * If this activity is hidden then will store that activity comment id in array and return as $blocked_item_ids.
 	 *
 	 * @since BuddyBoss 2.3.50
-	 * @since BuddyBoss [BBVERSION] The result is kept per viewer within a request.
+	 * @since BuddyBoss 3.8.3 The result is kept per viewer within a request.
 	 *
 	 * @param array  $where_conditions Where condition for activity comment search.
 	 * @param string $search_term      Search term.
@@ -498,7 +498,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * Fetch main parent comment id based on specific comment id.
 	 *
 	 * @since BuddyBoss 2.3.50
-	 * @since BuddyBoss [BBVERSION] Stops on a parent chain that loops back to itself.
+	 * @since BuddyBoss 3.8.3 Stops on a parent chain that loops back to itself.
 	 *
 	 * @param int $comment_id Current comment id.
 	 *
@@ -580,7 +580,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * Update where query Remove hidden/blocked user's Activities comment from count.
 	 *
 	 * @since BuddyBoss 2.5.80
-	 * @since BuddyBoss [BBVERSION] Leaves the viewer's blocked comments out of the query of a
+	 * @since BuddyBoss 3.8.3 Leaves the viewer's blocked comments out of the query of a
 	 *                              comment tree cached for every viewer.
 	 *
 	 * @param string $where            Activity Where sql.
@@ -629,7 +629,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	/**
 	 * Whether the comment query being filtered builds a comment tree cached for every viewer.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return bool
 	 */
@@ -656,7 +656,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * query over the thread plus checks per comment, then only runs when the activity's
 	 * author is suspended.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[]  $hidden_ids          IDs of the comments to take out.
 	 * @param string $where_sql           WHERE clause of the tree query, before it is filtered.
@@ -693,7 +693,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * are false for every member: the first needs a block report by the viewer, the second
 	 * reads the same blocked-by list.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return bool
 	 */
@@ -732,7 +732,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * author is not suspended: every other check on a comment, its parent or its top-level
 	 * comment is a block check (see bb_is_blocked_activity_comment_ids()).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $root_id ID of the root activity.
 	 *
@@ -765,7 +765,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	 * filters (an administrator bypassing moderation) the counts also hold suspended content,
 	 * so they are not shared either.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $shared  Whether the counts are the same for every viewer.
 	 * @param int  $root_id ID of the root activity.
@@ -790,7 +790,7 @@ class BP_Moderation_Activity_Comment extends BP_Moderation_Abstract {
 	/**
 	 * Forget the block relations and suspensions read for viewers in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	public static function bb_reset_viewer_states() {
 		self::$bb_viewer_blocks   = array();

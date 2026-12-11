@@ -491,7 +491,7 @@ function bb_media_get_addons_panel_state( $panel_id ) {
  * release reads as "no update".
  *
  * @since BuddyBoss 3.7.0
- * @since BuddyBoss [BBVERSION] Compares against bb_get_addons_update_target_version().
+ * @since BuddyBoss 3.8.3 Compares against bb_get_addons_update_target_version().
  *
  * @return bool
  */

@@ -1228,7 +1228,7 @@ add_action( 'groups_membership_rejected', 'bp_groups_accept_request_mark_notific
  * Mark notifications read when a member views their group memberships.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token.
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the `?n=` link carries its read token.
  */
 function bp_groups_screen_my_groups_mark_notifications() {
 
@@ -1260,7 +1260,7 @@ add_action( 'groups_screen_group_request_membership', 'bp_groups_screen_my_group
  * Mark group invitation notifications read when a member views their invitations.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  */
 function bp_groups_screen_invites_mark_notifications() {
 	if ( bp_is_active( 'notifications' ) ) {
@@ -1273,7 +1273,7 @@ add_action( 'groups_screen_group_invites', 'bp_groups_screen_invites_mark_notifi
  * Mark group join requests read when an admin or moderator visits the group administration area.
  *
  * @since BuddyPress 1.9.0
- * @since BuddyBoss [BBVERSION] Marks them read from the page once it is shown, through a nonce-protected request.
+ * @since BuddyBoss 3.8.3 Marks them read from the page once it is shown, through a nonce-protected request.
  *
  * @param int $group_id Group ID.
  */
@@ -1287,7 +1287,7 @@ add_action( 'groups_screen_group_admin_requests', 'bp_groups_screen_group_admin_
 /**
  * Notification actions marked read by the group screens that mark notifications read on view.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $context 'groups_invites' or 'groups_requests'.
  *
@@ -1304,7 +1304,7 @@ function bb_groups_view_mark_actions( $context ) {
 /**
  * Register the group screens that mark the viewer's notifications read once shown.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array $contexts View mark contexts.
  *
@@ -1332,7 +1332,7 @@ add_filter( 'bb_notification_view_mark_contexts', 'bb_groups_register_view_mark_
 /**
  * Mark the member's group invitation notifications read (the invites screen was shown).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $item_id Unused.
  * @param int $user_id Member viewing the screen.
@@ -1353,7 +1353,7 @@ function bb_groups_mark_viewed_invites( $item_id, $user_id ) {
  * Only for a group organizer or moderator, or a site moderator: the members who can open
  * that screen.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $group_id Group ID.
  * @param int $user_id  Member viewing the screen.
@@ -1656,9 +1656,9 @@ function bb_groups_notification_groups_updated( $group_id = 0 ) {
  * never sees the `?n=` link.
  *
  * @since BuddyBoss 1.9.3
- * @since BuddyBoss [BBVERSION] Marks notifications read only when the `?n=` link carries its read token, and also
+ * @since BuddyBoss 3.8.3 Marks notifications read only when the `?n=` link carries its read token, and also
  *                              marks the accepted/rejected request and promotion notifications for the group.
- * @since BuddyBoss [BBVERSION] Runs before the group screens, so a default tab that redirects cannot skip it.
+ * @since BuddyBoss 3.8.3 Runs before the group screens, so a default tab that redirects cannot skip it.
  */
 function bb_groups_group_details_update_mark_notifications() {
 	if ( isset( $_GET['n'] ) && bp_is_active( 'notifications' ) && bp_is_group_single() && bb_notification_verify_read_token( 'groups_n' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified in the same condition.

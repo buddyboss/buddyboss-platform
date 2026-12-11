@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
  * Fire to add support for third party plugin
  *
  * @since BuddyBoss 1.1.9
- * @since BuddyBoss [BBVERSION] LearnDash & bbPress Integration is no longer deactivated, and the
+ * @since BuddyBoss 3.8.3 LearnDash & bbPress Integration is no longer deactivated, and the
  *                              ID of the period its requirements are missing is kept up to date.
  */
 function bp_helper_plugins_loaded_callback() {
@@ -625,7 +625,7 @@ add_action( 'mepr-signup', 'bb_core_add_support_mepr_signup_map_user_fields', 10
  *
  * Support LearnDash & bbPress Integration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return array List of missing requirements. Can contain 'forums' and 'learndash'.
  */
@@ -652,7 +652,7 @@ function bb_core_learndash_bbpress_missing_requirements() {
  *
  * Support LearnDash & bbPress Integration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */
@@ -683,7 +683,7 @@ function bb_core_learndash_bbpress_unhook() {
  *
  * Support LearnDash & bbPress Integration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array $missing Missing requirements, from bb_core_learndash_bbpress_missing_requirements().
  *
@@ -713,7 +713,7 @@ function bb_core_learndash_bbpress_update_missing_id( $missing ) {
  *
  * Support LearnDash & bbPress Integration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return string 'manage_network_plugins' when the integration is network-activated, else 'activate_plugins'.
  */
@@ -736,7 +736,7 @@ function bb_core_learndash_bbpress_notice_capability() {
  * Support LearnDash & bbPress Integration
  *
  * @since BuddyBoss 1.1.9
- * @since BuddyBoss [BBVERSION] The plugin is no longer deactivated. The notice names what is
+ * @since BuddyBoss 3.8.3 The plugin is no longer deactivated. The notice names what is
  *                              missing, links to the Plugins screen and can be dismissed.
  */
 function bp_core_learndash_bbpress_notices() {
@@ -824,7 +824,7 @@ function bp_core_learndash_bbpress_notices() {
  *
  * Support LearnDash & bbPress Integration
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */

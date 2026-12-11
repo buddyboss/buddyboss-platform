@@ -39,7 +39,7 @@ function bp_nouveau_messages_enqueue_styles( $styles = array() ) {
  * Register Scripts for the Messages component
  *
  * @since BuddyPress 3.0.0
- * @since BuddyBoss [BBVERSION] The messages script depends on bb-popup.
+ * @since BuddyBoss 3.8.3 The messages script depends on bb-popup.
  *
  * @param array $scripts The array of scripts to register
  *

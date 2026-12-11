@@ -160,7 +160,7 @@ class BP_Moderation {
 	/**
 	 * Reported state of items read from the database in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 * @var array Item type => array( item ID => moderation ID, or null when not reported ).
 	 */
 	protected static $bb_request_reported = array();
@@ -255,7 +255,7 @@ class BP_Moderation {
 	 * the same answer, while `self::$no_cache` is set. They are kept for this request only and
 	 * forgotten when a suspend record is added, changed or deleted, or a report is deleted.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int[]  $item_ids  Item IDs.
 	 * @param string $item_type Item type.
@@ -297,7 +297,7 @@ class BP_Moderation {
 	/**
 	 * Read the reported state of the activity comments loaded with a comment, in one query.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -330,7 +330,7 @@ class BP_Moderation {
 	/**
 	 * Whether the reported state of an item was read in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -347,7 +347,7 @@ class BP_Moderation {
 	 * The same answer as check_moderation_exist( $item_id, $item_type, true ), which also
 	 * stores what it read in the object cache: that is done here too.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int    $item_id   Item ID.
 	 * @param string $item_type Item type.
@@ -365,7 +365,7 @@ class BP_Moderation {
 	/**
 	 * Forget the reported states read in this request.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 */
 	public static function bb_reset_reported_in_request() {
 		self::$bb_request_reported = array();

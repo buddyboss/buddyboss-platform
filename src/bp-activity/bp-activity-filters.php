@@ -2322,7 +2322,7 @@ function bp_activity_edit_update_media( $media_ids ) {
  * Generate permalink for comment mention notification.
  *
  * @since BuddyBoss 1.2.5
- * @since BuddyBoss [BBVERSION] Looks up the notification of the member it is rendered for, and the read token is signed for that member.
+ * @since BuddyBoss 3.8.3 Looks up the notification of the member it is rendered for, and the read token is signed for that member.
  *
  * @param $link
  * @param $item_id
