@@ -316,15 +316,27 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Names of the indexes on $table whose first column is parent.
+	 *
+	 * @param string $table Table name; the folder table by default.
+	 * @return string[]
+	 */
+	protected function parent_indexes( $table = '' ) {
+		global $wpdb;
+
+		$table = $table ? $table : $this->table;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return wp_list_pluck( $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" ), 'Key_name' );
+	}
+
+	/**
 	 * Whether the folder table has an index that starts with parent.
 	 *
 	 * @return bool
 	 */
 	protected function has_parent_index() {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (bool) $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
+		return (bool) $this->parent_indexes();
 	}
 
 	/**
@@ -333,24 +345,98 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	protected function drop_parent_index() {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
-		foreach ( $rows as $row ) {
+		foreach ( $this->parent_indexes() as $name ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "ALTER TABLE `{$this->table}` DROP INDEX `{$row->Key_name}`" );
+			$wpdb->query( "ALTER TABLE `{$this->table}` DROP INDEX `{$name}`" );
 		}
 	}
 
 	/**
-	 * A new install creates the index with the table (dbDelta adds it to an existing table).
+	 * Queries run by $callback.
+	 *
+	 * @param callable $callback Code to run.
+	 * @return string[]
 	 */
-	public function test_install_declares_parent_index() {
+	protected function queries_of( $callback ) {
+		$queries = array();
+		$record  = function ( $query ) use ( &$queries ) {
+			$queries[] = $query;
+			return $query;
+		};
+
+		add_filter( 'query', $record );
+		call_user_func( $callback );
+		remove_filter( 'query', $record );
+
+		return $queries;
+	}
+
+	/**
+	 * Queries that change the folder table's indexes.
+	 *
+	 * @param string[] $queries Queries.
+	 * @return string[]
+	 */
+	protected function folder_alters( $queries ) {
+		return array_values( preg_grep( '/^\s*ALTER\s+TABLE\s+`?' . preg_quote( $this->table, '/' ) . '`?\s/i', $queries ) );
+	}
+
+	/**
+	 * A new install creates the index with the table.
+	 */
+	public function test_install_declares_parent_index_on_new_table() {
+		global $wpdb;
+
+		$prefix = function () {
+			return 'bbt10930new_';
+		};
+		add_filter( 'bp_core_get_table_prefix', $prefix );
+		bp_core_install_document();
+		remove_filter( 'bp_core_get_table_prefix', $prefix );
+
+		$indexes = $this->parent_indexes( 'bbt10930new_bp_document_folder' );
+
+		foreach ( array( 'bp_document_folder', 'bp_document_folder_meta', 'bp_document', 'bp_document_meta' ) as $name ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "DROP TABLE IF EXISTS `bbt10930new_{$name}`" );
+		}
+
+		$this->assertSame( array( 'parent' ), $indexes );
+	}
+
+	/**
+	 * On an existing table the schema install does not alter the index: the upgrade step owns it.
+	 */
+	public function test_install_does_not_alter_existing_table_index() {
 		$this->drop_parent_index();
+
+		$alters = $this->folder_alters(
+			$this->queries_of(
+				function () {
+					bp_core_install_document();
+				}
+			)
+		);
+
+		$this->assertSame( array(), $alters, 'no ALTER of the existing folder table' );
 		$this->assertFalse( $this->has_parent_index() );
+	}
+
+	/**
+	 * An existing index on parent under another name is not doubled by the schema install.
+	 */
+	public function test_install_keeps_existing_index_under_other_name() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "ALTER TABLE `{$this->table}` ADD INDEX folder_parent_custom (parent, id)" );
 
 		bp_core_install_document();
 
-		$this->assertTrue( $this->has_parent_index() );
+		$this->assertSame( array( 'folder_parent_custom' ), $this->parent_indexes() );
+
+		$this->drop_parent_index();
 	}
 
 	/**
@@ -370,6 +456,7 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$this->assertCount( 1, $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent'" ) );
+		$this->assertFalse( (bool) bp_get_option( 'bb_document_folder_parent_index_pending' ) );
 	}
 
 	/**
@@ -384,15 +471,13 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 		bb_update_to_document_folder_parent_index();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$names = wp_list_pluck( $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent'" ), 'Key_name' );
-		$this->assertSame( array( 'folder_parent_custom' ), $names );
+		$this->assertSame( array( 'folder_parent_custom' ), $this->parent_indexes() );
 
 		$this->drop_parent_index();
 	}
 
 	/**
-	 * No folder table (Documents never turned on): nothing runs and nothing fails.
+	 * No folder table (Documents never turned on): no index query runs and nothing fails.
 	 */
 	public function test_upgrade_step_without_table() {
 		global $wpdb;
@@ -403,33 +488,150 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		add_filter( 'bp_core_get_table_prefix', $prefix );
 
 		$wpdb->last_error = '';
-		$before           = $wpdb->num_queries;
-		bb_update_to_document_folder_parent_index();
+		$queries          = $this->queries_of( 'bb_update_to_document_folder_parent_index' );
 
 		remove_filter( 'bp_core_get_table_prefix', $prefix );
 
 		$this->assertSame( '', $wpdb->last_error );
-		$this->assertSame( 1, $wpdb->num_queries - $before, 'only the table check runs' );
+		$this->assertSame( array(), preg_grep( '/^\s*(SHOW INDEX|ALTER TABLE|SET SESSION)/i', $queries ), 'only the table check runs' );
 	}
 
 	/**
-	 * bp_version_updater() runs the step for sites below db version 23681 only.
-	 *
-	 * The updater also re-runs the schema install, which adds the index through dbDelta while
-	 * the Media component is active. Documents can run from Add-ons without it, so the step
-	 * is checked with Media off, where only the step adds the index.
+	 * The ALTER runs with a 10-second lock wait, and the connection's own value is put back.
+	 */
+	public function test_upgrade_step_limits_lock_wait_and_restores_it() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		$wpdb->query( 'SET SESSION lock_wait_timeout = 77' );
+
+		$during = null;
+		$table  = $this->table;
+		$probe  = function ( $query ) use ( &$during, $table, $wpdb ) {
+			if ( null === $during && 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
+				$during = 'probing';
+				$during = $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' );
+			}
+			return $query;
+		};
+		add_filter( 'query', $probe );
+		bb_update_to_document_folder_parent_index();
+		remove_filter( 'query', $probe );
+
+		$this->assertSame( '10', (string) $during, 'lock wait during the ALTER' );
+		$this->assertSame( '77', (string) $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' ), 'lock wait put back' );
+		$this->assertTrue( $this->has_parent_index() );
+	}
+
+	/**
+	 * While another connection holds the table, the ALTER gives up after the lock wait instead of
+	 * queueing every folder read behind it, and the site is flagged for a later try.
+	 */
+	public function test_upgrade_step_gives_up_on_busy_table_and_flags_retry() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		$wpdb->query( 'COMMIT' );
+
+		// A second connection with an open transaction that read the table: it holds a
+		// metadata lock the ALTER has to wait for, as a long folder query would.
+		$host   = explode( ':', DB_HOST );
+		$other  = mysqli_init();
+		$socket = ini_get( 'mysqli.default_socket' );
+		$this->assertTrue( @mysqli_real_connect( $other, $host[0], DB_USER, DB_PASSWORD, DB_NAME, isset( $host[1] ) && is_numeric( $host[1] ) ? (int) $host[1] : null, $socket ? $socket : null ), 'second connection' ); // phpcs:ignore
+		mysqli_query( $other, 'START TRANSACTION' );
+		mysqli_query( $other, "SELECT * FROM `{$this->table}` LIMIT 1" );
+
+		// Under the step's 10 s; without it the ALTER would wait 30 s.
+		$wpdb->query( 'SET SESSION lock_wait_timeout = 30' );
+
+		$started  = microtime( true );
+		$suppress = $wpdb->suppress_errors( true );
+		bb_update_to_document_folder_parent_index();
+		$wpdb->suppress_errors( $suppress );
+		$elapsed = microtime( true ) - $started;
+
+		mysqli_query( $other, 'COMMIT' );
+		mysqli_close( $other );
+
+		$this->assertLessThan( 20, $elapsed, 'gave up after the 10 s lock wait' );
+		$this->assertFalse( $this->has_parent_index() );
+		$this->assertSame( '30', (string) $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' ), 'lock wait put back' );
+		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
+	}
+
+	/**
+	 * A failed ALTER is tried again later, once an hour, by a user who can manage the site.
+	 */
+	public function test_failed_step_is_retried_later() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
+
+		$table = $this->table;
+		$break = function ( $query ) use ( $table ) {
+			if ( 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
+				return str_replace( 'ADD INDEX parent (parent)', 'ADD INDEX parent (bbt_no_such_column)', $query );
+			}
+			return $query;
+		};
+		add_filter( 'query', $break );
+		$suppress = $wpdb->suppress_errors( true );
+		bb_update_to_document_folder_parent_index();
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break );
+
+		$this->assertFalse( $this->has_parent_index() );
+		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
+
+		// A member's request does not retry.
+		self::set_current_user( self::factory()->user->create() );
+		bb_maybe_retry_document_folder_parent_index();
+		$this->assertFalse( $this->has_parent_index(), 'no retry for a member' );
+
+		// An administrator's request does.
+		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+		bb_maybe_retry_document_folder_parent_index();
+		$this->assertTrue( $this->has_parent_index(), 'retried for an administrator' );
+		$this->assertFalse( (bool) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'flag cleared' );
+
+		// Within the hour, a new failure is not retried again.
+		$this->drop_parent_index();
+		bp_update_option( 'bb_document_folder_parent_index_pending', 1 );
+		bb_maybe_retry_document_folder_parent_index();
+		$this->assertFalse( $this->has_parent_index(), 'at most one retry an hour' );
+
+		if ( is_multisite() ) {
+			revoke_super_admin( get_current_user_id() );
+		}
+	}
+
+	/**
+	 * bp_version_updater() runs the step for sites below db version 23681 only, and its schema
+	 * install does not add the index to the existing table on its own.
 	 */
 	public function test_version_updater_runs_step_below_23681() {
-		$components = bp_get_option( 'bp-active-components', array() );
-		unset( $components['media'] );
+		$components          = bp_get_option( 'bp-active-components', array() );
+		$components['media'] = 1;
 		bp_update_option( 'bp-active-components', $components );
 
 		$this->drop_parent_index();
-		$this->run_updater_from( 23681 );
+		$alters = $this->folder_alters(
+			$this->queries_of(
+				function () {
+					$this->run_updater_from( 23681 );
+				}
+			)
+		);
+		$this->assertSame( array(), $alters, 'a site already on 23681 does not alter the folder table' );
 		$this->assertFalse( $this->has_parent_index(), 'a site already on 23681 does not run the step' );
 
 		$this->run_updater_from( 23671 );
-		$this->assertTrue( $this->has_parent_index(), 'a site on 23671 gets the index' );
+		$this->assertSame( array( 'parent' ), $this->parent_indexes(), 'a site on 23671 gets one index' );
 	}
 
 	/**

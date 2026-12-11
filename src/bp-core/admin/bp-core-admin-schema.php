@@ -813,14 +813,34 @@ function bp_core_install_media() {
 /**
  * Install database tables for the Documents component.
  *
- * @since BuddyBoss [BBVERSION] The folder table has an index on parent, so sub-folder lookups do not read the whole table.
+ * @since BuddyBoss 1.4.0
+ * @since BuddyBoss [BBVERSION] A new folder table gets an index on parent, so sub-folder lookups do not read
+ *                              the whole table. An existing folder table gets it from
+ *                              bb_update_to_document_folder_parent_index().
+ *
+ * @return void
  */
 function bp_core_install_document() {
+	global $wpdb;
+
 	$sql             = array();
-	$charset_collate = $GLOBALS['wpdb']->get_charset_collate();
+	$charset_collate = $wpdb->get_charset_collate();
 	$bp_prefix       = bp_core_get_table_prefix();
 
-	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_folder (
+	/*
+	 * The index on parent is declared only when the folder table is created. On an existing
+	 * table, dbDelta() would add it with an ALTER that waits for the table without a time
+	 * limit, and would add a second index when parent is already indexed under another name.
+	 * bb_update_to_document_folder_parent_index() adds it there instead.
+	 */
+	$folder_table      = "{$bp_prefix}bp_document_folder";
+	$folder_parent_key = '';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( $folder_table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $folder_table ) ) ) ) {
+		$folder_parent_key = ",\n\t   KEY parent (parent)";
+	}
+
+	$sql[] = "CREATE TABLE {$folder_table} (
 	   id bigint(20) NOT NULL AUTO_INCREMENT,
 	   blog_id bigint(20) NULL DEFAULT NULL,
 	   user_id bigint(20) NOT NULL,
@@ -830,8 +850,7 @@ function bp_core_install_document() {
 	   privacy varchar(50) NULL DEFAULT 'public',
 	   date_created datetime NULL DEFAULT '0000-00-00 00:00:00',
 	   date_modified datetime NULL DEFAULT '0000-00-00 00:00:00',
-	   PRIMARY KEY  (id),
-	   KEY parent (parent)
+	   PRIMARY KEY  (id){$folder_parent_key}
    ) {$charset_collate};";
 
 	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_folder_meta (
