@@ -365,7 +365,7 @@ class BP_Messages_Message {
 	 * Delete all the message send by user
 	 *
 	 * @since BuddyBoss 1.0.0
-	 * @since BuddyBoss [BBVERSION] Fires `bb_messages_after_delete_user_message` so the
+	 * @since BuddyBoss 3.8.3 Fires `bb_messages_after_delete_user_message` so the
 	 *              message caches of every affected thread are invalidated.
 	 *
 	 * @param int $user_id user id whom message should get deleted.
@@ -447,7 +447,7 @@ class BP_Messages_Message {
 		 * The messages are rewritten with direct queries above, so listeners use this
 		 * to invalidate the caches of every affected thread.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param int   $user_id           ID of the user whose messages were deleted.
 		 * @param array $thread_ids        IDs of the threads that contained the user's messages.

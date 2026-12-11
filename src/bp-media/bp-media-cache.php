@@ -66,7 +66,7 @@ add_action( 'bp_media_deleted_medias', 'bp_media_clear_cache_for_deleted_media' 
  * function effectively invalidates all cached results of media queries.
  *
  * @since BuddyBoss 1.1.5
- * @since BuddyBoss [BBVERSION] Also resets the `bp_video` incrementor,
+ * @since BuddyBoss 3.8.3 Also resets the `bp_video` incrementor,
  *              because photos and videos share the same table so media-level
  *              changes can affect video queries. Now also hooked to
  *              `bp_media_after_save` so updates (e.g. moving media between
@@ -195,7 +195,7 @@ add_action( 'bp_media_add', 'bp_media_clear_media_group_object_cache', 10 );
  * Clear a group's cached media count when delete.
  *
  * @since BuddyBoss 1.2.0
- * @since BuddyBoss [BBVERSION] Fixed iteration over the deleted media rows
+ * @since BuddyBoss 3.8.3 Fixed iteration over the deleted media rows
  *              so the group media count cache is actually cleared for every
  *              affected group.
  *
@@ -221,7 +221,7 @@ add_action( 'bp_media_before_delete', 'bp_media_clear_media_group_object_cache_o
  * also removes video rows from the shared table. Only bp_media_before_delete
  * fires for them, so the video user and group counts are cleared here.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array $medias DB results of media items.
  */
@@ -251,7 +251,7 @@ add_action( 'bp_media_before_delete', 'bb_media_clear_video_object_cache_on_dele
  * Clear a cached album item when that item is updated.
  *
  * @since BuddyBoss 1.1.5
- * @since BuddyBoss [BBVERSION] Also clears the video album copy of the row.
+ * @since BuddyBoss 3.8.3 Also clears the video album copy of the row.
  *
  * @param BP_Media_Album $album Album object.
  */
@@ -267,7 +267,7 @@ add_action( 'bp_media_album_after_save', 'bp_media_clear_cache_for_album' );
  * Clear cached data for deleted album items.
  *
  * @since BuddyBoss 1.1.5
- * @since BuddyBoss [BBVERSION] Also clears the video album copy of each row.
+ * @since BuddyBoss 3.8.3 Also clears the video album copy of each row.
  *
  * @param array $deleted_ids IDs of deleted album items.
  */
@@ -286,7 +286,7 @@ add_action( 'bp_albums_deleted_albums', 'bp_media_clear_cache_for_deleted_album'
  * function effectively invalidates all cached results of album queries.
  *
  * @since BuddyBoss 1.1.5
- * @since BuddyBoss [BBVERSION] Also resets the `bp_video_album` incrementor, because
+ * @since BuddyBoss 3.8.3 Also resets the `bp_video_album` incrementor, because
  *              photo and video albums share the same table, so saving a photo
  *              album (for example when media is moved into it) can change video
  *              album query results.
@@ -325,7 +325,7 @@ add_action( 'bp_album_add', 'bp_media_clear_album_group_object_cache', 10 );
  * Clear a group's cached album count when delete.
  *
  * @since BuddyBoss 1.2.0
- * @since BuddyBoss [BBVERSION] Fixed iteration over the deleted album rows
+ * @since BuddyBoss 3.8.3 Fixed iteration over the deleted album rows
  *              so the group album count cache is actually cleared for every
  *              affected group.
  *

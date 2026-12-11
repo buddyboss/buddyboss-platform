@@ -257,7 +257,7 @@ add_action( 'xprofile_data_after_delete', 'xprofile_clear_profiledata_object_cac
  * profile data changes makes the rest of the request resolve the new name instead of the one
  * cached before the save.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int  $user_id ID of the member whose name is resolved.
  * @param bool $advance Optional. True to invalidate the member's cached name. Default false.
@@ -282,7 +282,7 @@ function bb_xprofile_member_display_name_cache_version( $user_id, $advance = fal
  * Any field, not only the name fields: `bp_xprofile_get_member_display_name` is filterable, and a
  * site may build the name from other profile fields.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param BP_XProfile_ProfileData $data_obj Field data object that was saved or deleted.
  */

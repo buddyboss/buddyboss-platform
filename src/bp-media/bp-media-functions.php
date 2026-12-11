@@ -2398,8 +2398,27 @@ function bp_media_import_reset_options() {
  * AJAX function for media import status
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss 3.8.3 Requires the `manage_options` capability and a valid nonce.
  */
 function bp_media_import_status_request() {
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_send_json_error(
+			array(
+				'error_msg' => __( 'You do not have permission to run the media import.', 'buddyboss' ),
+			),
+			403
+		);
+	}
+
+	if ( ! check_ajax_referer( 'bp_media_import_status_request', '_wpnonce', false ) ) {
+		wp_send_json_error(
+			array(
+				'error_msg' => __( 'Your session has expired. Please reload the page and try again.', 'buddyboss' ),
+			),
+			403
+		);
+	}
 
 	$import_status = get_option( 'bp_media_import_status' );
 
@@ -3944,7 +3963,7 @@ function bp_media_regenerate_attachment_thumbnails( $attachment_id ) {
  *
  * Matches the exact ID in any post status, so a held, spam or trashed post is found too.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int    $id   Media, video or document ID.
  * @param string $type Item type: photo, video or document.
@@ -4021,7 +4040,7 @@ function bb_media_get_forum_post_id( $id, $type ) {
  * Uses the post the item is attached to in any status (see bb_media_get_forum_post_id()), so the forum of a held,
  * spam or trashed reply or discussion is found too. Check the post status before showing the item.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int    $id   Media, video or document ID.
  * @param string $type Item type: photo, video or document.
@@ -4051,7 +4070,7 @@ function bb_media_get_item_forum_id( $id, $type ) {
 /**
  * Check whether the forum post holding an attachment is published for regular members.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $post_id Forum, discussion or reply ID.
  *
@@ -4094,7 +4113,7 @@ function bb_media_is_forum_post_public( $post_id ) {
  * @since BuddyBoss 1.7.0
  * @since BuddyBoss X.X.X
  * @since BuddyBoss [BBVERSION] A forum file follows the status of its post and who can read its forum.
- * @since BuddyBoss [BBVERSION] A file on an activity comment follows who can read that comment.
+ * @since BuddyBoss 3.8.3 A file on an activity comment follows who can read that comment.
  */
 function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 
@@ -4188,13 +4207,13 @@ function bb_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$attach_id      = $document->attachment_id;
 	}
 
+	// Remember the comment before its privacy is swapped for the root post's below.
+	$comment_activity_id = ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) ? (int) $activity_id : 0;
+
 	// Resolve the forum from the post that holds the attachment.
 	if ( ! empty( $forum_post_id ) ) {
 		$forum_id = bb_media_get_item_forum_id( $id, $type );
 	}
-
-	// Remember the comment before its privacy is swapped for the root post's below.
-	$comment_activity_id = ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) ? (int) $activity_id : 0;
 
 	if ( 'comment' === $media_privacy && bp_is_active( 'activity' ) && ! empty( $activity_id ) ) {
 		$hierarchy = bb_get_activity_hierarchy( $activity_id );

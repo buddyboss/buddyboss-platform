@@ -2039,7 +2039,7 @@ function bp_activity_recurse_comments( $comment, $args = array() ) {
 	 * Filters the direction of the activity comment paging ("View more comments").
 	 *
 	 * @since BuddyBoss 2.5.80
-	 * @since BuddyBoss [BBVERSION] Defaults to the direction of the comment query
+	 * @since BuddyBoss 3.8.3 Defaults to the direction of the comment query
 	 *                              (`bp_activity_comments_get_misc_sql`) instead of 'ASC'.
 	 *
 	 * @param string $order 'ASC' or 'DESC'.

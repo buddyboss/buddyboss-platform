@@ -156,7 +156,7 @@ add_action( 'friends_friendship_after_save', 'bp_friends_delete_cached_friendshi
  * notifications with direct queries, so the other members involved must be
  * captured before the rows are gone and their caches cleared afterwards.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int        $user_id ID of the user whose connection data is being removed.
  * @param array|null $related Optional. Related member data to store. Omit to pull
@@ -191,7 +191,7 @@ function bb_friends_remove_data_related_users( $user_id, $related = null ) {
 /**
  * Capture the members related to a user before their connection data is removed.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id ID of the user whose connection data is being removed.
  */
@@ -239,7 +239,7 @@ add_action( 'friends_before_remove_data', 'bb_friends_capture_related_users_befo
  * and the recipients of friend notifications about the user. The removed user's
  * own keys are cleared as well, because a member marked as spam stays on the site.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int $user_id ID of the user whose connection data was removed.
  */

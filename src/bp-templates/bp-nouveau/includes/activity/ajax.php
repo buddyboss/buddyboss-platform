@@ -518,7 +518,7 @@ function bp_nouveau_ajax_delete_activity() {
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.7.1 Only returns content the user can read, in its group and thread.
- * @since BuddyBoss [BBVERSION] Returns scheduled activity only to its author or a site moderator.
+ * @since BuddyBoss 3.8.3 Returns scheduled activity only to its author or a site moderator.
  *
  * @return string JSON reply.
  */
