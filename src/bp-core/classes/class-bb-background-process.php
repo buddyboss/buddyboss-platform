@@ -106,6 +106,16 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $db_lock_checked_at = 0;
 
 		/**
+		 * Whether this worker runs without the named lock because its holder timed out.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 * @access protected
+		 */
+		protected $db_lock_timed_out = false;
+
+		/**
 		 * Cron_hook_identifier.
 		 *
 		 * @since BuddyBoss 2.5.20
@@ -480,12 +490,17 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              when another live worker holds it, refresh the lock timestamp between
 		 *                              tasks, and stop when the queue is already empty. Stop without touching
 		 *                              the queue when the worker lost its named lock to another worker during a task.
+		 *                              Run without the named lock when its holder timed out.
 		 */
 		protected function handle() {
-			// Atomic take-over: only one live worker may hold the named lock at a time.
-			if ( false === $this->acquire_db_lock() ) {
+			// Atomic take-over: only one live worker may hold the named lock at a time,
+			// unless its holder stopped refreshing the lock timestamp for too long.
+			$db_lock = $this->acquire_db_lock();
+			if ( false === $db_lock && ! $this->is_db_lock_holder_timed_out() ) {
 				return $this->maybe_wp_die();
 			}
+
+			$this->db_lock_timed_out = ( false === $db_lock );
 
 			$this->lock_process();
 
@@ -568,7 +583,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @since BuddyBoss 2.5.20
 		 * @since BuddyBoss [BBVERSION] A lock older than the queue lock time is kept while the worker that
 		 *                              wrote it still holds the queue's MySQL named lock, so a task that runs
-		 *                              longer than the lock time no longer lets a second worker start.
+		 *                              longer than the lock time no longer lets a second worker start,
+		 *                              until the named-lock timeout passes.
 		 *
 		 * @return bool
 		 */
@@ -577,10 +593,12 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
 			if ( $lock_timestamp ) {
 
-				if ( microtime( true ) - $lock_timestamp > $this->get_lock_duration() ) {
+				$lock_age = microtime( true ) - $lock_timestamp;
+				if ( $lock_age > $this->get_lock_duration() ) {
 					if ( $this->is_db_lock_in_use() ) {
 						// The worker is still alive (its database connection holds the lock), only its task is slow.
-						$running = true;
+						// Past the timeout stop waiting for it; the timestamp stays so handle() can tell.
+						$running = ( $lock_age <= $this->get_db_lock_timeout() );
 					} else {
 						// The worker died or ran on a server without named locks: release the stale lock.
 						$this->unlock_process();
@@ -604,6 +622,54 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			$lock_duration = ( property_exists( $this, 'queue_lock_time' ) ) ? $this->queue_lock_time : 60; // 1 minute
 
 			return apply_filters( $this->identifier . '_queue_lock_time', $lock_duration );
+		}
+
+		/**
+		 * Get how long a worker holding the named lock may go without refreshing the lock timestamp.
+		 *
+		 * A live worker refreshes the timestamp between tasks. A connection can keep the named lock
+		 * for hours after its worker stopped making progress (a web server that died without closing
+		 * the connection, a worker hung inside one call), so past this time the queue stops waiting
+		 * for the holder and runs with the timestamp lock alone, as it did before the named lock.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int|float Seconds.
+		 */
+		protected function get_db_lock_timeout() {
+			$lock_duration = $this->get_lock_duration();
+
+			/**
+			 * Filters how long a worker that holds the queue's named lock may go without refreshing
+			 * the lock timestamp before another worker may run the queue.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param int|float $timeout       Seconds. Default 10 times the queue lock time, at least 600.
+			 * @param int|float $lock_duration Queue lock time in seconds.
+			 */
+			return apply_filters( $this->identifier . '_db_lock_timeout', max( 600, 10 * $lock_duration ), $lock_duration );
+		}
+
+		/**
+		 * Has the worker holding the named lock gone without refreshing the lock timestamp past the timeout?
+		 *
+		 * A named lock held while no timestamp is stored starts the clock here, so a holder that
+		 * never writes one times out like any other.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		protected function is_db_lock_holder_timed_out() {
+			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
+			if ( ! $lock_timestamp ) {
+				update_site_option( $this->identifier . '_process_lock', microtime( true ) );
+
+				return false;
+			}
+
+			return microtime( true ) - $lock_timestamp > $this->get_db_lock_timeout();
 		}
 
 		/**
@@ -1216,12 +1282,20 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *
 		 * @since BuddyBoss 2.5.20
 		 * @since BuddyBoss [BBVERSION] Also release this worker's MySQL named lock.
+		 *                              Keep the timestamp past the timeout while a timed-out holder still has the named lock.
 		 *
 		 * @return object $this
 		 */
 		protected function unlock_process() {
-			delete_site_option( $this->identifier . '_process_lock' );
+			if ( $this->db_lock_timed_out && $this->is_db_lock_in_use() ) {
+				// The timed-out holder still has the named lock: keep the timestamp past the timeout,
+				// so the next worker does not wait for that holder again.
+				update_site_option( $this->identifier . '_process_lock', microtime( true ) - $this->get_db_lock_timeout() - 1 );
+			} else {
+				delete_site_option( $this->identifier . '_process_lock' );
+			}
 
+			$this->db_lock_timed_out = false;
 			$this->lock_refreshed_at = 0;
 			$this->release_db_lock();
 

@@ -56,6 +56,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->queue->public_unlock_process();
 		remove_all_filters( $this->queue->get_identifier() . '_wp_die' );
 		remove_all_filters( $this->queue->get_identifier() . '_use_db_lock' );
+		remove_all_filters( $this->queue->get_identifier() . '_db_lock_timeout' );
 
 		parent::tear_down();
 	}
@@ -431,6 +432,89 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs );
 		$this->assertFalse( $this->queue->is_queued() );
 		$this->assertTrue( $this->is_named_lock_free() );
+	}
+
+	/**
+	 * A connection can keep the named lock for hours after its worker stopped making progress
+	 * (a web node that died without closing TCP, a worker hung in one call). After the default
+	 * timeout of 10 minutes without a refreshed timestamp, the queue runs again as it did
+	 * before the named lock.
+	 */
+	public function test_lock_holder_past_the_timeout_no_longer_blocks_the_queue() {
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+
+		$this->assertFalse( $this->queue->is_processing() );
+
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( $this->queue->is_queued() );
+	}
+
+	public function test_lock_holder_within_the_filtered_timeout_still_blocks_the_queue() {
+		add_filter(
+			$this->queue->get_identifier() . '_db_lock_timeout',
+			function () {
+				return 3600;
+			}
+		);
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+
+		$this->assertTrue( $this->queue->is_processing() );
+
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs );
+	}
+
+	/**
+	 * While the timed-out holder keeps its named lock, later batches do not wait for it again.
+	 * Once it lets go, the leftover timestamp is cleared.
+	 */
+	public function test_queue_keeps_running_while_a_timed_out_holder_keeps_the_lock() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+		$this->queue->handle_cron_healthcheck();
+
+		$this->queue_one_batch();
+		$this->assertFalse( $this->queue->is_processing() );
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'The next batch waited for the timed-out holder again.' );
+
+		$this->other_worker->close();
+		$this->other_worker = null;
+
+		$this->assertFalse( $this->queue->is_processing() );
+		$this->assertFalse( get_site_option( $key ), 'The timestamp left for the timed-out holder was not cleared.' );
+	}
+
+	/**
+	 * A named lock held with no lock timestamp (removed, or never written) starts the clock,
+	 * so it can time out like any other holder instead of blocking the queue for good.
+	 */
+	public function test_named_lock_held_without_a_timestamp_starts_the_timeout() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->start_other_worker();
+
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs );
+		$this->assertLessThan( 2, microtime( true ) - (float) get_site_option( $key ), 'No timestamp was written.' );
+
+		$this->set_lock_age( 700 );
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
 	}
 }
 
