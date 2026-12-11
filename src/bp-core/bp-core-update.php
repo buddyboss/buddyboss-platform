@@ -5523,7 +5523,7 @@ function bb_queue_addons_bundle_update() {
  * would hold Documents up for the whole wait, so the ALTER waits at most 10 seconds
  * (`lock_wait_timeout` for this connection only, put back afterwards). When it does not
  * complete, the site is flagged and bb_maybe_retry_document_folder_parent_index() tries again
- * later. Once the lock is held, InnoDB builds the index online, so the table stays readable and
+ * an hour later, so one request never waits for the lock twice. Once the lock is held, InnoDB builds the index online, so the table stays readable and
  * writable while the index is built.
  *
  * @since BuddyBoss [BBVERSION]
@@ -5565,6 +5565,9 @@ function bb_update_to_document_folder_parent_index() {
 
 	if ( false === $added ) {
 		bp_update_option( 'bb_document_folder_parent_index_pending', 1 );
+
+		// The next try comes an hour later, not from the retry hooked later in this same request.
+		set_transient( 'bb_document_folder_parent_index_retry_wait', 1, HOUR_IN_SECONDS );
 	} else {
 		bp_delete_option( 'bb_document_folder_parent_index_pending' );
 	}

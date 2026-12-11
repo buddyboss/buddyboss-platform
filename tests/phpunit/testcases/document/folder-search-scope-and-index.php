@@ -584,6 +584,10 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 		$this->assertFalse( $this->has_parent_index() );
 		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
+		$this->assertNotFalse( get_transient( 'bb_document_folder_parent_index_retry_wait' ), 'the failed step waits an hour before the retry' );
+
+		// Let the hour pass.
+		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
 
 		// A member's request does not retry.
 		self::set_current_user( self::factory()->user->create() );
@@ -608,6 +612,63 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		if ( is_multisite() ) {
 			revoke_super_admin( get_current_user_id() );
 		}
+	}
+
+	/**
+	 * An administrator's admin request runs the updater (bp_admin_init 1000) and then the retry
+	 * (1001). When the updater's ALTER fails, the retry in that same request does not ALTER again,
+	 * so the request waits for the table's lock once, not twice.
+	 */
+	public function test_failed_updater_step_is_not_retried_in_the_same_request() {
+		global $wpdb;
+
+		$components          = bp_get_option( 'bp-active-components', array() );
+		$components['media'] = 1;
+		bp_update_option( 'bp-active-components', $components );
+
+		$this->drop_parent_index();
+		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
+
+		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+
+		$table = $this->table;
+		$break = function ( $query ) use ( $table ) {
+			if ( 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
+				return str_replace( 'ADD INDEX parent (parent)', 'ADD INDEX parent (bbt_no_such_column)', $query );
+			}
+			return $query;
+		};
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+		bp_update_option( '_bp_db_version', 23671 );
+		$bp->db_version_raw = 23671;
+
+		add_filter( 'query', $break );
+		$suppress = $wpdb->suppress_errors( true );
+		$alters   = $this->folder_alters(
+			$this->queries_of(
+				function () {
+					bp_setup_updater();
+					bb_maybe_retry_document_folder_parent_index();
+				}
+			)
+		);
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break );
+
+		$bp->db_version_raw = $raw;
+
+		if ( is_multisite() ) {
+			revoke_super_admin( get_current_user_id() );
+		}
+
+		$this->assertCount( 1, $alters, 'one ALTER in the request' );
+		$this->assertFalse( $this->has_parent_index() );
+		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged for later' );
 	}
 
 	/**
