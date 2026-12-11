@@ -76,6 +76,26 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $start_time = 0;
 
 		/**
+		 * When this worker last wrote its queue lock timestamp (microtime), 0 when it holds no lock.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var float
+		 * @access protected
+		 */
+		protected $lock_refreshed_at = 0;
+
+		/**
+		 * Whether this worker holds the MySQL named lock of the queue.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool
+		 * @access protected
+		 */
+		protected $db_lock_held = false;
+
+		/**
 		 * Cron_hook_identifier.
 		 *
 		 * @since BuddyBoss 2.5.20
@@ -446,11 +466,29 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * within server memory and time limit constraints.
 		 *
 		 * @since BuddyBoss 2.5.20
+		 * @since BuddyBoss [BBVERSION] Take the queue's MySQL named lock first and return without processing
+		 *                              when another live worker holds it, refresh the lock timestamp between
+		 *                              tasks, and stop when the queue is already empty.
 		 */
 		protected function handle() {
+			// Atomic take-over: only one live worker may hold the named lock at a time.
+			if ( false === $this->acquire_db_lock() ) {
+				return $this->maybe_wp_die();
+			}
+
 			$this->lock_process();
 
+			// Another worker may have finished the queue between the caller's check and the lock.
+			if ( $this->is_queue_empty() ) {
+				$this->unlock_process();
+
+				return $this->maybe_wp_die();
+			}
+
 			do {
+				// Keep the lock fresh while this worker is alive, e.g. when the time limit is filtered above the lock time.
+				$this->refresh_lock();
+
 				$batch = $this->get_batch();
 
 				/**
@@ -511,6 +549,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * Is the background process currently running?
 		 *
 		 * @since BuddyBoss 2.5.20
+		 * @since BuddyBoss [BBVERSION] A lock older than the queue lock time is kept while the worker that
+		 *                              wrote it still holds the queue's MySQL named lock, so a task that runs
+		 *                              longer than the lock time no longer lets a second worker start.
 		 *
 		 * @return bool
 		 */
@@ -519,17 +560,170 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
 			if ( $lock_timestamp ) {
 
-				$lock_duration = ( property_exists( $this, 'queue_lock_time' ) ) ? $this->queue_lock_time : 60; // 1 minute
-				$lock_duration = apply_filters( $this->identifier . '_queue_lock_time', $lock_duration );
-
-				if ( microtime( true ) - $lock_timestamp > $lock_duration ) {
-					$this->unlock_process();
+				if ( microtime( true ) - $lock_timestamp > $this->get_lock_duration() ) {
+					if ( $this->is_db_lock_in_use() ) {
+						// The worker is still alive (its database connection holds the lock), only its task is slow.
+						$running = true;
+					} else {
+						// The worker died or ran on a server without named locks: release the stale lock.
+						$this->unlock_process();
+					}
 				} else {
 					$running = true;
 				}
 			}
 
 			return $running;
+		}
+
+		/**
+		 * Get the number of seconds after which a queue lock that has not been refreshed counts as stale.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int|float
+		 */
+		protected function get_lock_duration() {
+			$lock_duration = ( property_exists( $this, 'queue_lock_time' ) ) ? $this->queue_lock_time : 60; // 1 minute
+
+			return apply_filters( $this->identifier . '_queue_lock_time', $lock_duration );
+		}
+
+		/**
+		 * Get the MySQL named lock that marks a live worker of this queue.
+		 *
+		 * Named locks are server-wide, so the name includes the database, table prefix and network
+		 * besides the queue identifier. It is hashed to stay within MySQL's 64-character limit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string
+		 */
+		protected function get_db_lock_name() {
+			global $wpdb;
+
+			return 'bb_bg_' . md5( $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->identifier );
+		}
+
+		/**
+		 * Should the queue use a MySQL named lock to detect a live worker?
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		protected function use_db_lock() {
+			/**
+			 * Filters whether the background queue uses a MySQL named lock (GET_LOCK) next to its
+			 * timestamp lock. Without it, a task longer than the queue lock time can run twice.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param bool $use_db_lock Whether to use the named lock. Default true.
+			 */
+			return (bool) apply_filters( $this->identifier . '_use_db_lock', true );
+		}
+
+		/**
+		 * Take the queue's MySQL named lock for this worker.
+		 *
+		 * The lock belongs to this request's database connection: MySQL frees it when the request
+		 * ends or dies, so it marks a live worker without depending on how long a task runs.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool|null True when taken, false when another live worker holds it,
+		 *                   null when named locks are disabled or not supported (timestamp lock only).
+		 */
+		protected function acquire_db_lock() {
+			global $wpdb;
+
+			if ( $this->db_lock_held ) {
+				return true;
+			}
+
+			if ( ! $this->use_db_lock() ) {
+				return null;
+			}
+
+			$suppress = $wpdb->suppress_errors();
+			$result   = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->suppress_errors( $suppress );
+
+			if ( null === $result ) {
+				return null;
+			}
+
+			$this->db_lock_held = ( 1 === (int) $result );
+
+			return $this->db_lock_held;
+		}
+
+		/**
+		 * Release the queue's MySQL named lock if this worker holds it.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		protected function release_db_lock() {
+			global $wpdb;
+
+			if ( ! $this->db_lock_held ) {
+				return;
+			}
+
+			$suppress = $wpdb->suppress_errors();
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->suppress_errors( $suppress );
+
+			$this->db_lock_held = false;
+		}
+
+		/**
+		 * Is the queue's MySQL named lock held by a live worker?
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool False when the lock is free, named locks are disabled or not supported.
+		 */
+		protected function is_db_lock_in_use() {
+			global $wpdb;
+
+			if ( ! $this->use_db_lock() ) {
+				return false;
+			}
+
+			$suppress = $wpdb->suppress_errors();
+			$owner    = $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK( %s )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->suppress_errors( $suppress );
+
+			return ! empty( $owner );
+		}
+
+		/**
+		 * Refresh the queue lock timestamp of the running worker without resetting its start time.
+		 *
+		 * Writes at most once per third of the lock time, so a worker that runs within the default
+		 * time limit adds no write.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool True when the timestamp was written.
+		 */
+		protected function refresh_lock() {
+			if ( empty( $this->lock_refreshed_at ) ) {
+				// This instance does not hold the lock.
+				return false;
+			}
+
+			$now = microtime( true );
+			if ( $now - $this->lock_refreshed_at < max( 1, $this->get_lock_duration() / 3 ) ) {
+				return false;
+			}
+
+			$this->lock_refreshed_at = $now;
+			update_site_option( $this->identifier . '_process_lock', $now );
+
+			return true;
 		}
 
 		/**
@@ -901,9 +1095,10 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @since BuddyBoss 2.5.20
 		 */
 		protected function lock_process() {
-			$this->start_time = time(); // Set start time of current process.
+			$this->start_time        = time(); // Set start time of current process.
+			$this->lock_refreshed_at = microtime( true );
 
-			update_site_option( $this->identifier . '_process_lock', microtime( true ) );
+			update_site_option( $this->identifier . '_process_lock', $this->lock_refreshed_at );
 		}
 
 		/**
@@ -912,11 +1107,15 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * Unlock the process so that other instances can spawn.
 		 *
 		 * @since BuddyBoss 2.5.20
+		 * @since BuddyBoss [BBVERSION] Also release this worker's MySQL named lock.
 		 *
 		 * @return object $this
 		 */
 		protected function unlock_process() {
 			delete_site_option( $this->identifier . '_process_lock' );
+
+			$this->lock_refreshed_at = 0;
+			$this->release_db_lock();
 
 			return $this;
 		}

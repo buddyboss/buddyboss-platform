@@ -1,0 +1,288 @@
+<?php
+/**
+ * Background queue lock (PROD-10931).
+ *
+ * A worker writes the `{identifier}_process_lock` timestamp once, and `is_processing()` treats a
+ * timestamp older than the queue lock time (60 s) as stale. A task that ran longer than that let
+ * the next WP-Cron healthcheck start a second worker on the same batch. The worker now also holds
+ * a MySQL named lock for as long as it runs, so a live worker keeps the queue, while a crashed
+ * worker (its connection gone) still releases it.
+ *
+ * "Another worker" is simulated with a second MySQL connection, since named locks belong to a
+ * connection and are re-entrant within one.
+ *
+ * @group core
+ * @group background_process
+ * @group prod_10931
+ */
+class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
+
+	/**
+	 * Second database connection standing in for another worker.
+	 *
+	 * @var mysqli|null
+	 */
+	protected $other_worker;
+
+	/**
+	 * Queue under test.
+	 *
+	 * @var BB_Tests_Lock_Queue
+	 */
+	protected $queue;
+
+	public function set_up() {
+		parent::set_up();
+
+		global $wpdb;
+
+		BB_Tests_Lock_Queue::$runs = array();
+		$this->queue               = new BB_Tests_Lock_Queue();
+
+		// Every queue shares one job table; start from an empty one (rolled back after the test).
+		$wpdb->query( 'DELETE FROM ' . BB_Background_Process::$table_name ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+		delete_site_option( $this->queue->get_identifier() . '_process_lock' );
+	}
+
+	public function tear_down() {
+		if ( $this->other_worker ) {
+			$this->other_worker->close();
+			$this->other_worker = null;
+		}
+
+		$this->queue->public_unlock_process();
+		remove_all_filters( $this->queue->get_identifier() . '_wp_die' );
+		remove_all_filters( $this->queue->get_identifier() . '_use_db_lock' );
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Named lock a live worker of the test queue holds. Computed here, not read from the class,
+	 * so the test also runs against code that does not have the lock.
+	 */
+	protected function lock_name() {
+		global $wpdb;
+
+		return 'bb_bg_' . md5( $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->queue->get_identifier() );
+	}
+
+	/**
+	 * Open a second connection and take the queue's named lock in it, like a running worker.
+	 */
+	protected function start_other_worker() {
+		$host = DB_HOST;
+		$port = null;
+		$sock = null;
+		if ( false !== strpos( $host, ':' ) ) {
+			list( $host, $rest ) = explode( ':', $host, 2 );
+			if ( is_numeric( $rest ) ) {
+				$port = (int) $rest;
+			} else {
+				$sock = $rest;
+			}
+		}
+
+		$this->other_worker = mysqli_connect( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $sock );
+		$this->assertNotFalse( $this->other_worker, 'Second connection could not connect.' );
+
+		$name   = $this->other_worker->real_escape_string( $this->lock_name() );
+		$result = $this->other_worker->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
+		$this->assertSame( '1', (string) $result[0], 'Second connection could not take the named lock.' );
+	}
+
+	protected function queue_one_batch() {
+		$this->queue->data(
+			array(
+				'type'     => 'prod_10931',
+				'group'    => 'prod_10931_lock',
+				'callback' => 'bb_tests_prod_10931_task',
+			)
+		);
+		$this->queue->save();
+	}
+
+	protected function set_lock_age( $seconds ) {
+		update_site_option( $this->queue->get_identifier() . '_process_lock', microtime( true ) - $seconds );
+	}
+
+	protected function is_named_lock_free() {
+		global $wpdb;
+
+		return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT IS_FREE_LOCK( %s )', $this->lock_name() ) );
+	}
+
+	/**
+	 * The ticket's scenario: worker 1 is still inside a task, its lock timestamp is 98 s old,
+	 * and the WP-Cron healthcheck fires. It must not start a second worker.
+	 */
+	public function test_healthcheck_skips_queue_while_a_live_worker_runs_a_long_task() {
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 98 );
+
+		$this->queue->handle_cron_healthcheck();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs, 'The batch ran in a second worker.' );
+		$this->assertTrue( $this->queue->is_processing() );
+		$this->assertNotEmpty( get_site_option( $this->queue->get_identifier() . '_process_lock' ), 'The live worker lost its lock.' );
+	}
+
+	/**
+	 * Two workers start at the same moment: both callers saw no lock, the one that loses the
+	 * named lock must not run the batch.
+	 */
+	public function test_worker_that_loses_the_named_lock_does_not_run_the_batch() {
+		$this->queue_one_batch();
+		$this->start_other_worker();
+
+		$this->queue->public_handle();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs );
+		$this->assertTrue( $this->queue->is_queued(), 'The batch was removed by the losing worker.' );
+	}
+
+	public function test_worker_runs_the_batch_once_and_releases_both_locks() {
+		$this->queue_one_batch();
+
+		$this->queue->public_handle();
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( $this->queue->is_queued() );
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+		$this->assertTrue( $this->is_named_lock_free(), 'The named lock was not released.' );
+	}
+
+	/**
+	 * A worker that crashed: its connection is gone, so the stale lock is released and the
+	 * next run processes the batch.
+	 */
+	public function test_stale_lock_of_a_dead_worker_is_released() {
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 98 );
+
+		// The other worker dies: MySQL frees its named lock with the connection.
+		$this->other_worker->close();
+		$this->other_worker = null;
+
+		$this->assertFalse( $this->queue->is_processing() );
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+
+		$this->queue->handle_cron_healthcheck();
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+	}
+
+	public function test_fresh_lock_still_counts_as_processing() {
+		$this->set_lock_age( 5 );
+
+		$this->assertTrue( $this->queue->is_processing() );
+	}
+
+	/**
+	 * With named locks filtered off, the timestamp lock works as before.
+	 */
+	public function test_without_named_locks_a_stale_lock_is_released_as_before() {
+		add_filter( $this->queue->get_identifier() . '_use_db_lock', '__return_false' );
+		$this->start_other_worker();
+		$this->set_lock_age( 98 );
+
+		$this->assertFalse( $this->queue->is_processing() );
+	}
+
+	public function test_queue_lock_time_filter_still_applies() {
+		$filter = function () {
+			return 300;
+		};
+		add_filter( $this->queue->get_identifier() . '_queue_lock_time', $filter );
+		$this->set_lock_age( 98 );
+
+		$this->assertTrue( $this->queue->is_processing() );
+		remove_filter( $this->queue->get_identifier() . '_queue_lock_time', $filter );
+	}
+
+	/**
+	 * The lock is refreshed between tasks once a third of the lock time has passed, without
+	 * resetting the worker's start time, and not written more often than that.
+	 */
+	public function test_lock_is_refreshed_between_tasks_without_resetting_start_time() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue->public_lock_process();
+		$start = $this->queue->get_start_time();
+
+		$this->assertFalse( $this->queue->public_refresh_lock(), 'Refreshed right after taking the lock.' );
+
+		// The worker took the lock 30 s ago (lock time 60 s).
+		$this->queue->set_lock_refreshed_at( microtime( true ) - 30 );
+		update_site_option( $key, microtime( true ) - 30 );
+
+		$this->assertTrue( $this->queue->public_refresh_lock() );
+		$this->assertLessThan( 2, microtime( true ) - (float) get_site_option( $key ) );
+		$this->assertSame( $start, $this->queue->get_start_time() );
+		$this->assertFalse( $this->queue->public_refresh_lock(), 'Refreshed twice within a third of the lock time.' );
+	}
+
+	public function test_refresh_does_nothing_without_holding_the_lock() {
+		$this->assertFalse( $this->queue->public_refresh_lock() );
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+	}
+}
+
+/**
+ * Task callback queued by the tests.
+ */
+function bb_tests_prod_10931_task() {
+	return false;
+}
+
+/**
+ * Background queue with a recording task and access to the protected lock methods.
+ */
+class BB_Tests_Lock_Queue extends BB_Background_Process {
+
+	/**
+	 * Callbacks the task ran, in order.
+	 *
+	 * @var array
+	 */
+	public static $runs = array();
+
+	protected $action = 'prod_10931_lock_test';
+
+	protected function task( $callback ) {
+		self::$runs[] = is_array( $callback ) && isset( $callback['callback'] ) ? $callback['callback'] : $callback;
+
+		return false;
+	}
+
+	public function get_identifier() {
+		return $this->identifier;
+	}
+
+	public function get_start_time() {
+		return $this->start_time;
+	}
+
+	public function public_handle() {
+		return $this->handle();
+	}
+
+	public function public_lock_process() {
+		$this->lock_process();
+	}
+
+	public function public_unlock_process() {
+		$this->unlock_process();
+	}
+
+	public function public_refresh_lock() {
+		return method_exists( $this, 'refresh_lock' ) ? $this->refresh_lock() : null;
+	}
+
+	public function set_lock_refreshed_at( $time ) {
+		$this->lock_refreshed_at = $time;
+	}
+}
