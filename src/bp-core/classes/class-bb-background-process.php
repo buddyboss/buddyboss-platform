@@ -659,6 +659,10 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			 * Filters how long a worker that holds the queue's named lock may go without refreshing
 			 * the lock timestamp before another worker may run the queue.
 			 *
+			 * A value at or below the queue lock time ({identifier}_queue_lock_time) defeats the named
+			 * lock: a worker inside a task longer than the lock time no longer keeps the queue. A single
+			 * task that runs longer than the timeout may be started again by another worker.
+			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
 			 * @param int|float $timeout       Seconds. Default 10 times the queue lock time, at least 600.
