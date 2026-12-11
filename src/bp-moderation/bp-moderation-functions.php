@@ -2223,6 +2223,47 @@ function bb_moderation_migration_on_update() {
 	if ( empty( $index_exists ) ) {
 		$wpdb->query( "CREATE INDEX suspend_conditions ON {$bp_prefix}bp_suspend(user_suspended, hide_parent, hide_sitewide)" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
+
+	/**
+	 * Backfill the "customised" flag on default reporting categories that
+	 * were already renamed before this flag existed, so their text is not
+	 * reverted to the shipped default on the next render (PROD-10947).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	$category_customized_backfilled = bp_get_option( 'bb_moderation_category_customized_backfill_run', false );
+	if ( true !== $category_customized_backfilled ) {
+		$default_categories = bp_moderation_get_default_report_categories();
+		$category_terms     = get_terms(
+			array(
+				'taxonomy'   => 'bpm_category',
+				'hide_empty' => false,
+			)
+		);
+
+		if ( ! is_wp_error( $category_terms ) && ! empty( $category_terms ) ) {
+			foreach ( $category_terms as $category_term ) {
+				$default_key = get_term_meta( (int) $category_term->term_id, '_bp_moderation_default_key', true );
+
+				if ( empty( $default_key ) && isset( $default_categories[ $category_term->slug ] ) ) {
+					$default_key = $category_term->slug;
+				}
+
+				if ( empty( $default_key ) || ! isset( $default_categories[ $default_key ] ) ) {
+					continue;
+				}
+
+				$shipped_name        = $default_categories[ $default_key ]['name'];
+				$shipped_description = $default_categories[ $default_key ]['description'];
+
+				if ( $category_term->name !== $shipped_name || $category_term->description !== $shipped_description ) {
+					update_term_meta( (int) $category_term->term_id, '_bp_moderation_category_customized', 1 );
+				}
+			}
+		}
+
+		bp_update_option( 'bb_moderation_category_customized_backfill_run', true );
+	}
 }
 
 /**
@@ -2339,11 +2380,16 @@ function bp_moderation_get_default_report_categories() {
  * @param WP_Term|object $term Term object.
  *
  * @since 3.5.1
- * 
+ *
  * @return WP_Term|object
  */
 function bp_moderation_maybe_translate_report_term( $term ) {
 	if ( empty( $term ) || empty( $term->term_id ) || 'bpm_category' !== $term->taxonomy ) {
+		return $term;
+	}
+
+	// Admin has customised this term's name/description — leave it untouched.
+	if ( get_term_meta( (int) $term->term_id, '_bp_moderation_category_customized', true ) ) {
 		return $term;
 	}
 
