@@ -36,7 +36,8 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		global $wpdb;
 
-		BB_Tests_Lock_Queue::$runs = array();
+		BB_Tests_Lock_Queue::$runs        = array();
+		BB_Tests_Lock_Queue::$during_task = null;
 		$this->queue               = new BB_Tests_Lock_Queue();
 
 		// Every queue shares one job table; start from an empty one (rolled back after the test).
@@ -348,6 +349,89 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		);
 		$this->assertSame( $before, $after, 'The earlier send_reads_to_primaries value is put back.' );
 	}
+
+	/**
+	 * Release this connection's named lock without the worker knowing, as MySQL does when the
+	 * connection idles past wait_timeout or a proxy drops it and wpdb reconnects, and make the
+	 * task look long so the worker checks its lock after it.
+	 */
+	protected function lose_named_lock_during_task( $other_worker_takes_it ) {
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $other_worker_takes_it ) {
+			global $wpdb;
+
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$queue->set_db_lock_checked_at( microtime( true ) - 30 );
+
+			if ( $other_worker_takes_it ) {
+				$this->start_other_worker();
+				update_site_option( $queue->get_identifier() . '_process_lock', 1234567890.5 );
+			}
+		};
+	}
+
+	/**
+	 * Worker 1 lost its named lock inside a long task and worker 2 took the queue. Worker 1
+	 * must not delete the batch, run the next one or delete worker 2's lock timestamp.
+	 */
+	public function test_worker_that_lost_its_named_lock_stops_without_touching_the_queue() {
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$this->lose_named_lock_during_task( true );
+
+		$this->queue->public_handle();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The worker went on after losing its lock.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The worker changed the queue after losing its lock.' );
+		$this->assertSame( 1234567890.5, (float) get_site_option( $this->queue->get_identifier() . '_process_lock' ), 'The other worker\'s timestamp was touched.' );
+		$this->assertFalse( $this->is_named_lock_free(), 'The other worker lost its named lock.' );
+	}
+
+	/**
+	 * Worker 1 lost its named lock but nobody took it: it takes it again and finishes.
+	 */
+	public function test_worker_that_lost_its_named_lock_takes_it_back_when_free() {
+		global $wpdb;
+
+		$this->queue_one_batch();
+		$this->lose_named_lock_during_task( false );
+
+		$get_lock = 0;
+		$count    = function ( $query ) use ( &$get_lock ) {
+			if ( false !== strpos( $query, 'GET_LOCK(' ) ) {
+				++$get_lock;
+			}
+			return $query;
+		};
+		add_filter( 'query', $count );
+		$this->queue->public_handle();
+		remove_filter( 'query', $count );
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+		$this->assertSame( 2, $get_lock, 'The worker did not take its named lock again.' );
+		$this->assertFalse( $this->queue->is_queued() );
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+		$this->assertTrue( $this->is_named_lock_free() );
+	}
+
+	/**
+	 * A worker that still holds its named lock after a long task carries on with the queue.
+	 */
+	public function test_worker_that_kept_its_named_lock_goes_on_after_a_long_task() {
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+			$queue->set_db_lock_checked_at( microtime( true ) - 30 );
+		};
+
+		$this->queue->public_handle();
+
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( $this->queue->is_queued() );
+		$this->assertTrue( $this->is_named_lock_free() );
+	}
 }
 
 /**
@@ -369,10 +453,21 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 	 */
 	public static $runs = array();
 
+	/**
+	 * Optional callable run inside the task, receives the queue.
+	 *
+	 * @var callable|null
+	 */
+	public static $during_task = null;
+
 	protected $action = 'prod_10931_lock_test';
 
 	protected function task( $callback ) {
 		self::$runs[] = is_array( $callback ) && isset( $callback['callback'] ) ? $callback['callback'] : $callback;
+
+		if ( self::$during_task ) {
+			call_user_func( self::$during_task, $this );
+		}
 
 		return false;
 	}
@@ -399,6 +494,10 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function public_refresh_lock() {
 		return method_exists( $this, 'refresh_lock' ) ? $this->refresh_lock() : null;
+	}
+
+	public function set_db_lock_checked_at( $time ) {
+		$this->db_lock_checked_at = $time;
 	}
 
 	public function set_lock_refreshed_at( $time ) {

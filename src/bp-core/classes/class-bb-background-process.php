@@ -96,6 +96,16 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $db_lock_held = false;
 
 		/**
+		 * When this worker last confirmed that it holds the MySQL named lock (microtime).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var float
+		 * @access protected
+		 */
+		protected $db_lock_checked_at = 0;
+
+		/**
 		 * Cron_hook_identifier.
 		 *
 		 * @since BuddyBoss 2.5.20
@@ -468,7 +478,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @since BuddyBoss 2.5.20
 		 * @since BuddyBoss [BBVERSION] Take the queue's MySQL named lock first and return without processing
 		 *                              when another live worker holds it, refresh the lock timestamp between
-		 *                              tasks, and stop when the queue is already empty.
+		 *                              tasks, and stop when the queue is already empty. Stop without touching
+		 *                              the queue when the worker lost its named lock to another worker during a task.
 		 */
 		protected function handle() {
 			// Atomic take-over: only one live worker may hold the named lock at a time.
@@ -505,6 +516,12 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				$key_id = $batch->key;
 
 				$task = $this->task( $batch->data );
+
+				// A long task can cost the worker its named lock. If another worker holds it now,
+				// leave the batch and the lock timestamp to that worker.
+				if ( ! $this->confirm_db_lock() ) {
+					return $this->maybe_wp_die();
+				}
 
 				if ( false !== $task ) {
 					$batch->data = $task;
@@ -700,6 +717,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			$this->db_lock_held = ( 1 === (int) $result );
+			if ( $this->db_lock_held ) {
+				$this->db_lock_checked_at = microtime( true );
+			}
 
 			return $this->db_lock_held;
 		}
@@ -718,7 +738,54 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 
 			$this->db_lock_query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->get_db_lock_name() ) );
 
-			$this->db_lock_held = false;
+			$this->db_lock_held       = false;
+			$this->db_lock_checked_at = 0;
+		}
+
+		/**
+		 * Does this worker still hold the queue's MySQL named lock?
+		 *
+		 * MySQL frees the lock when the connection idles past wait_timeout or a proxy or failover
+		 * drops it, and wpdb reconnects without telling. The lock is checked at most once per third
+		 * of the lock time, so only a worker that ran a long task pays a query. A lost lock that no
+		 * other worker took is taken again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool False when another worker holds the lock now, true otherwise.
+		 */
+		protected function confirm_db_lock() {
+			global $wpdb;
+
+			if ( ! $this->db_lock_held ) {
+				return true;
+			}
+
+			$now = microtime( true );
+			if ( $now - $this->db_lock_checked_at < max( 1, $this->get_lock_duration() / 3 ) ) {
+				return true;
+			}
+
+			$this->db_lock_checked_at = $now;
+
+			$name = $this->get_db_lock_name();
+			$held = $this->db_lock_query( $wpdb->prepare( 'SELECT COALESCE( IS_USED_LOCK( %s ) = CONNECTION_ID(), 0 )', $name ) );
+			if ( null === $held || 1 === (int) $held ) {
+				// Still held by this connection, or the server cannot tell.
+				return true;
+			}
+
+			$taken = $this->db_lock_query( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $name ) );
+			if ( null === $taken || 1 === (int) $taken ) {
+				return true;
+			}
+
+			// Another worker owns the queue now; forget this worker's locks without touching them.
+			$this->db_lock_held       = false;
+			$this->db_lock_checked_at = 0;
+			$this->lock_refreshed_at  = 0;
+
+			return false;
 		}
 
 		/**
