@@ -27,6 +27,9 @@ if ( ! class_exists( 'BP_Notifications_Background_Updater' ) ) {
 			$this->action = 'bb_notifications_updater';
 
 			parent::__construct();
+
+			// A queue left under the other edition's name is processed under this one.
+			$this->bb_adopt_queue_from_other_edition();
 		}
 
 		/**
