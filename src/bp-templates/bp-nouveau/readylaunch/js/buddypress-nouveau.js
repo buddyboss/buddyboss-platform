@@ -3226,6 +3226,18 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Whether bb-popup.js is loaded. It loads only on the screens that open popups, so the
+		 * popup bindings below are skipped elsewhere instead of stopping start().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {boolean}
+		 */
+		hasPopup: function () {
+			return 'function' === typeof $.fn.bbPopup;
+		},
+
 		registerPopUp: function () {
 			this.openPopUp( '.popup-modal-register' );
 		},
@@ -3240,7 +3252,7 @@ window.bp = window.bp || {};
 				$modalDismiss.click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
@@ -3262,14 +3274,14 @@ window.bp = window.bp || {};
 			}
 			var blockMember = $( '#bb-rl-message-threads .block-member' );
 			if ( blockMember.length > 0 ) {
-				blockMember.magnificPopup(
+				blockMember.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -3309,21 +3321,21 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				blockMember.magnificPopup(
+				blockMember.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
 		reportPopUp: function () {
 			var $reportContentAndBlockMember = $( '.report-content, .block-member' );
-			if ( $reportContentAndBlockMember.length > 0 ) {
-				$reportContentAndBlockMember.magnificPopup(
+			if ( $reportContentAndBlockMember.length > 0 && this.hasPopup() ) {
+				$reportContentAndBlockMember.bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -3525,8 +3537,8 @@ window.bp = window.bp || {};
 		},
 		reportedPopup: function () {
 			var $reportedContent = $( '.reported-content' );
-			if ( $reportedContent.length > 0 ) {
-				$reportedContent.magnificPopup(
+			if ( $reportedContent.length > 0 && this.hasPopup() ) {
+				$reportedContent.bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -5121,8 +5133,8 @@ window.bp = window.bp || {};
 		openPopUp: function ( popupSelector ) {
 			var $modal = $( popupSelector );
 
-			if ( $modal.length ) {
-				$modal.magnificPopup(
+			if ( $modal.length && this.hasPopup() ) {
+				$modal.bbPopup(
 					{
 						type            : 'inline',
 						preloader       : false,

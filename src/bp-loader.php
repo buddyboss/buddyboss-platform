@@ -5,7 +5,9 @@
  * Description: The BuddyBoss Platform adds community features to WordPress. Member Profiles, Activity Feeds, Direct Messaging, Notifications, and more!
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
- * Version:     3.8.2
+ * Version:     3.8.3
+ * Requires at least: 6.3
+ * Requires PHP: 7.4
  * Text Domain: buddyboss
  * Domain Path: /languages/
  * License:     GPLv2 or later (license.txt)
@@ -21,16 +23,66 @@ defined( 'ABSPATH' ) || exit;
 
 define('PLATFORM_EDITION', 'developer');
 
-if ( ! defined( 'BP_SOURCE_SUBDIRECTORY' ) && file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) ) {
-	require dirname( __FILE__ ) . '/vendor/autoload.php';
-}
-
 if ( ! defined( 'BP_PLATFORM_VERSION' ) ) {
-	define( 'BP_PLATFORM_VERSION', '3.8.2' );
+	define( 'BP_PLATFORM_VERSION', '3.8.3' );
 }
 
 if ( ! defined( 'BP_PLATFORM_API' ) ) {
 	define( 'BP_PLATFORM_API', plugin_dir_url( __FILE__ ) );
+}
+
+// Required PHP version.
+define( 'BP_REQUIRED_PHP_VERSION', '7.4.0' );
+
+/*
+ * Stop here on an unsupported PHP version, before anything else is loaded or hooked.
+ *
+ * WordPress refuses to activate the plugin below the `Requires PHP` header, but a site can
+ * still reach this file on an older PHP: the host downgrades PHP after activation, or the
+ * plugin is activated with WP-CLI --force or copied in by hand. The Composer autoloader
+ * below runs Composer's platform check and loads dependencies that need PHP 7.4, so it
+ * must not run first: on a release build that turned every request into a fatal error
+ * before this notice could be shown. Everything above this point, and this block, must
+ * keep parsing on old PHP versions.
+ */
+if ( version_compare( phpversion(), BP_REQUIRED_PHP_VERSION, '<' ) ) {
+
+	/**
+	 * Adds an admin notice to installations that don't meet minimum PHP requirement.
+	 *
+	 * @since BuddyPress 2.8.0
+	 * @since BuddyBoss 3.8.3 Declared before the Composer autoloader and the plugin hooks
+	 *                              load, and loads the bundled translations itself.
+	 */
+	function bp_php_requirements_notice() {
+		if ( ! current_user_can( 'update_core' ) ) {
+			return;
+		}
+
+		// The textdomain hooks below are not registered on this path.
+		load_plugin_textdomain( 'buddyboss', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+
+		?>
+
+		<div id="message" class="error notice">
+			<p><strong><?php esc_html_e( 'Your site does not support BuddyBoss Platform.', 'buddyboss' ); ?></strong>
+			</p>
+			<?php /* translators: 1: current PHP version, 2: required PHP version */ ?>
+			<p><?php printf( esc_html__( 'Your site is currently running PHP version %1$s, while BuddyBoss Platform requires version %2$s or greater.', 'buddyboss' ), esc_html( phpversion() ), esc_html( BP_REQUIRED_PHP_VERSION ) ); ?></p>
+			<p><?php esc_html_e( 'Please update your server or deactivate BuddyBoss Platform.', 'buddyboss' ); ?></p>
+		</div>
+
+		<?php
+	}
+
+	add_action( 'admin_notices', 'bp_php_requirements_notice' );
+	add_action( 'network_admin_notices', 'bp_php_requirements_notice' );
+
+	return;
+}
+
+if ( ! defined( 'BP_SOURCE_SUBDIRECTORY' ) && file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) ) {
+	require dirname( __FILE__ ) . '/vendor/autoload.php';
 }
 
 // Load translation files.
@@ -161,6 +213,8 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * @param $option
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss 3.8.3 bbPress is reported active from the saved Forum Discussions
+	 *                              setting on `plugins_loaded` before components are set up.
 	 * @return mixed
 	 */
 	function bp_core_set_bbpress_buddypress_active( $value = array() ) {
@@ -263,19 +317,53 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 
 		if ( $bp_is_multisite ) {
 			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+			if ( bb_core_spoof_is_forums_active() ) {
 				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
 			}
 			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
 		} else {
 			// Check if Forum Component is enabled if so then add.
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'forums' ) ) {
+			if ( bb_core_spoof_is_forums_active() ) {
 				array_push( $value, $bb_plugin_file );
 			}
 			array_push( $value, $bp_plugin_file );
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Whether the bbPress spoof should report "bbpress/bbpress.php" as active.
+	 *
+	 * That is the case while the Forum Discussions component is active. Components are set up on
+	 * `bp_loaded` (`plugins_loaded` priority 10). Plugins that check
+	 * `is_plugin_active( 'bbpress/bbpress.php' )` earlier on `plugins_loaded`, such as
+	 * LearnDash & bbPress Integration at priority 1, get the answer from the saved component
+	 * setting, the same setting that decides at the end of this file whether the bbPress class is
+	 * loaded.
+	 *
+	 * Before `plugins_loaded`, while plugin files are still being loaded, the answer stays "no"
+	 * as it was, so code that runs at that point sees no change.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @return bool
+	 */
+	function bb_core_spoof_is_forums_active() {
+		if ( ! function_exists( 'bp_is_active' ) ) {
+			return false;
+		}
+
+		// Components are set up.
+		if ( isset( buddypress()->core ) ) {
+			return bp_is_active( 'forums' );
+		}
+
+		if ( ! did_action( 'plugins_loaded' ) ) {
+			return false;
+		}
+
+		return array_key_exists( 'forums', (array) bp_get_option( 'bp-active-components', array() ) );
 	}
 
 	/**
@@ -332,86 +420,53 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	}
 
 
-	// Required PHP version.
-	define( 'BP_REQUIRED_PHP_VERSION', '5.3.0' );
+	require dirname( __FILE__ ) . '/class-buddypress.php';
 
 	/**
-	 * Adds an admin notice to installations that don't meet minimum PHP requirement.
+	 * The main function responsible for returning the one true BuddyBoss Instance to functions everywhere.
 	 *
-	 * @since BuddyPress 2.8.0
+	 * Use this function like you would a global variable, except without needing
+	 * to declare the global.
+	 *
+	 * Example: <?php $bp = buddypress(); ?>
+	 *
+	 * @return BuddyPress|null The one true BuddyPress Instance.
 	 */
-	function bp_php_requirements_notice() {
-		if ( ! current_user_can( 'update_core' ) ) {
-			return;
-		}
-
-		?>
-
-		<div id="message" class="error notice">
-			<p><strong><?php esc_html_e( 'Your site does not support BuddyBoss Platform.', 'buddyboss' ); ?></strong>
-			</p>
-			<?php /* translators: 1: current PHP version, 2: required PHP version */ ?>
-			<p><?php printf( esc_html__( 'Your site is currently running PHP version %1$s, while BuddyBoss Platform requires version %2$s or greater.', 'buddyboss' ), esc_html( phpversion() ), esc_html( BP_REQUIRED_PHP_VERSION ) ); ?></p>
-			<p><?php esc_html_e( 'Please update your server or deactivate BuddyBoss Platform.', 'buddyboss' ); ?></p>
-		</div>
-
-		<?php
+	function buddypress() {
+		return BuddyPress::instance();
 	}
 
-	if ( version_compare( phpversion(), BP_REQUIRED_PHP_VERSION, '<' ) ) {
-		add_action( 'admin_notices', 'bp_php_requirements_notice' );
-		add_action( 'network_admin_notices', 'bp_php_requirements_notice' );
+	// load the member switch class so all the hook prior to bp_init can be hook in.
+	require dirname( __FILE__ ) . '/bp-members/classes/class-bp-core-members-switching.php';
 
-		return;
-	} else {
-		require dirname( __FILE__ ) . '/class-buddypress.php';
+	/*
+	 * Hook BuddyPress early onto the 'plugins_loaded' action.
+	 *
+	 * This gives all other plugins the chance to load before BuddyBoss Platform,
+	 * to get their actions, filters, and overrides setup without
+	 * BuddyBoss Platform being in the way.
+	 */
+	if ( defined( 'BUDDYPRESS_LATE_LOAD' ) ) {
+		add_action( 'plugins_loaded', 'buddypress', (int) BUDDYPRESS_LATE_LOAD );
 
-		/**
-		 * The main function responsible for returning the one true BuddyBoss Instance to functions everywhere.
-		 *
-		 * Use this function like you would a global variable, except without needing
-		 * to declare the global.
-		 *
-		 * Example: <?php $bp = buddypress(); ?>
-		 *
-		 * @return BuddyPress|null The one true BuddyPress Instance.
-		 */
-		function buddypress() {
-			return BuddyPress::instance();
+		$bp_forum_active = array_key_exists( 'forums', bp_get_option( 'bp-active-components', array() ) );
+
+		// A lot of actions in bbpress require before component init,
+		// hence we grab the pure db value and load the class
+		// so all the hook prior to bp_init can be hook in.
+		if ( $bp_forum_active ) {
+			require dirname( __FILE__ ) . '/bp-forums/classes/class-bbpress.php';
+			add_action( 'plugins_loaded', 'bbpress', (int) BUDDYPRESS_LATE_LOAD );
 		}
 
-		// load the member switch class so all the hook prior to bp_init can be hook in.
-		require dirname( __FILE__ ) . '/bp-members/classes/class-bp-core-members-switching.php';
+		// "And now here's something we hope you'll really like!"
+	} else {
+		$GLOBALS['bp'] = buddypress();
 
-		/*
-		 * Hook BuddyPress early onto the 'plugins_loaded' action.
-		 *
-		 * This gives all other plugins the chance to load before BuddyBoss Platform,
-		 * to get their actions, filters, and overrides setup without
-		 * BuddyBoss Platform being in the way.
-		 */
-		if ( defined( 'BUDDYPRESS_LATE_LOAD' ) ) {
-			add_action( 'plugins_loaded', 'buddypress', (int) BUDDYPRESS_LATE_LOAD );
-
-			$bp_forum_active = array_key_exists( 'forums', bp_get_option( 'bp-active-components', array() ) );
-
-			// A lot of actions in bbpress require before component init,
-			// hence we grab the pure db value and load the class
-			// so all the hook prior to bp_init can be hook in.
-			if ( $bp_forum_active ) {
-				require dirname( __FILE__ ) . '/bp-forums/classes/class-bbpress.php';
-				add_action( 'plugins_loaded', 'bbpress', (int) BUDDYPRESS_LATE_LOAD );
-			}
-
-			// "And now here's something we hope you'll really like!"
-		} else {
-			$GLOBALS['bp'] = buddypress();
-
-			$bp_forum_active = array_key_exists( 'forums', bp_get_option( 'bp-active-components', array() ) );
-			if ( $bp_forum_active ) {
-				require dirname( __FILE__ ) . '/bp-forums/classes/class-bbpress.php';
-				$GLOBALS['bbp'] = bbpress();
-			}
+		$bp_forum_active = array_key_exists( 'forums', bp_get_option( 'bp-active-components', array() ) );
+		if ( $bp_forum_active ) {
+			require dirname( __FILE__ ) . '/bp-forums/classes/class-bbpress.php';
+			$GLOBALS['bbp'] = bbpress();
 		}
 	}
 } else {

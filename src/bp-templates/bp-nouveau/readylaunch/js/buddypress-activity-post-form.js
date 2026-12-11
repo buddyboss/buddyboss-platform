@@ -484,7 +484,18 @@ window.bp = window.bp || {};
 			self.postForm.$el.parent( '#bb-rl-activity-form' ).removeClass( 'bp-hide' );
 			// Delay content application to ensure emojioneArea should not override the content.
 			setTimeout( function() {
-				self.postForm.$el.find( '#bb-rl-whats-new' ).html( activity_data.content );
+				var $whatsNew = self.postForm.$el.find( '#bb-rl-whats-new' );
+				$whatsNew.html( activity_data.content );
+
+				// Place the caret at the end once the content is in, as the theme form does.
+				if ( 0 < parseInt( activity_data.id ) && 'undefined' !== typeof window.getSelection && 'undefined' !== typeof document.createRange ) {
+					var range = document.createRange();
+					range.selectNodeContents( $whatsNew.get( 0 ) );
+					range.collapse( false );
+					var selection = window.getSelection();
+					selection.removeAllRanges();
+					selection.addRange( range );
+				}
 			}, 0 );
 
 			self.postForm.$el.find( '#bb-rl-whats-new-title' ).val( activity_data.post_title );
@@ -495,16 +506,6 @@ window.bp = window.bp || {};
 			element.focus();
 
 			if ( 0 < parseInt( activity_data.id ) ) {
-
-				if ( 'undefined' !== typeof window.getSelection && 'undefined' !== typeof document.createRange ) {
-					var range = document.createRange();
-					range.selectNodeContents( element );
-					range.collapse( false );
-					var selection = window.getSelection();
-					selection.removeAllRanges();
-					selection.addRange( range );
-				}
-
 				self.postForm.$el.find( '#bb-rl-activity-id' ).val( activity_data.id );
 			} else {
 				activity_data.gif          = activity_data.gif_data;
