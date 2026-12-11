@@ -1330,14 +1330,14 @@ function bboss_groups_register_view_mark_contexts( $contexts ) {
 		'check' => function ( $item_id, $user_id ) {
 			return bboss_notification_user_has_unread( $user_id, bboss()->groups->id, bboss_groups_view_mark_actions( 'groups_invites' ) );
 		},
-		'mark'  => 'bb_groups_mark_viewed_invites',
+		'mark'  => 'bboss_groups_mark_viewed_invites',
 	);
 
 	$contexts['groups_requests'] = array(
 		'check' => function ( $item_id, $user_id ) {
 			return ! empty( $item_id ) && bboss_notification_user_has_unread( $user_id, bboss()->groups->id, bboss_groups_view_mark_actions( 'groups_requests' ), $item_id );
 		},
-		'mark'  => 'bb_groups_mark_viewed_requests',
+		'mark'  => 'bboss_groups_mark_viewed_requests',
 	);
 
 	return $contexts;

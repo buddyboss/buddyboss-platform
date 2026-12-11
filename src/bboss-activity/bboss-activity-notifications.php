@@ -461,14 +461,14 @@ function bboss_activity_register_view_mark_contexts( $contexts ) {
 		'check' => function ( $item_id, $user_id ) {
 			return ! empty( $item_id ) && bboss_notification_user_has_unread( $user_id, bboss()->activity->id, bboss_activity_view_mark_actions(), $item_id );
 		},
-		'mark'  => 'bb_activity_mark_viewed_single',
+		'mark'  => 'bboss_activity_mark_viewed_single',
 	);
 
 	$contexts['activity_mentions'] = array(
 		'check' => function ( $item_id, $user_id ) {
 			return (bool) bboss_get_user_meta( $user_id, 'bp_new_mention_count', true ) || bboss_notification_user_has_unread( $user_id, bboss()->activity->id, 'new_at_mention' );
 		},
-		'mark'  => 'bb_activity_mark_viewed_mentions',
+		'mark'  => 'bboss_activity_mark_viewed_mentions',
 	);
 
 	return $contexts;
