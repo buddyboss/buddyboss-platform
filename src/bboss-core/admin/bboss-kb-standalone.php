@@ -89,6 +89,11 @@ function bboss_kb_enqueue_standalone( $args = array() ) {
 			$common_version,
 			true
 		);
+
+		// Same translations the priority-1 registration attaches (bboss-admin-common-assets.php).
+		if ( function_exists( 'bboss_admin_set_script_translations' ) ) {
+			bboss_admin_set_script_translations( 'bb-admin-common' );
+		}
 	}
 
 	wp_enqueue_script( 'bb-kb-standalone', $asset['url'], $asset['deps'], $asset['version'], true );

@@ -834,10 +834,11 @@ function bboss_media_message_validated_content( $validated_content, $content, $p
  * Add Import Media admin menu in tools
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss 3.8.3 Checks a posted import form on the page's load action, before any output.
  */
 function bboss_media_import_admin_menu() {
 
-	add_submenu_page(
+	$hook = add_submenu_page(
 		'buddyboss-platform',
 		__( 'Import Media', 'buddyboss-community-social-network-groups-forums' ),
 		__( 'Import Media', 'buddyboss-community-social-network-groups-forums' ),
@@ -846,14 +847,39 @@ function bboss_media_import_admin_menu() {
 		'bboss_media_import_submenu_page'
 	);
 
+	if ( $hook ) {
+		add_action( 'load-' . $hook, 'bboss_media_import_verify_request' );
+	}
+
 }
 
 add_action( bboss_core_admin_hook(), 'bboss_media_import_admin_menu' );
 
 /**
+ * Refuse a forged Import Media form post before the admin page prints anything.
+ *
+ * Runs on the page's `load-{hook}` action, so a missing or invalid nonce ends with the
+ * standard 403 response and the import status is not touched.
+ *
+ * @since BuddyBoss 3.8.3
+ */
+function bboss_media_import_verify_request() {
+	if ( ! isset( $_POST['bp-media-import-submit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is checked below.
+		return;
+	}
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'buddyboss-community-social-network-groups-forums' ), 403 );
+	}
+
+	check_admin_referer( 'bp-media-import' );
+}
+
+/**
  * Import Media menu page
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss 3.8.3 The Run / Re-Run Migration form carries a nonce that is checked before the import is reset.
  */
 function bboss_media_import_submenu_page() {
 	global $wpdb;
@@ -869,7 +895,9 @@ function bboss_media_import_submenu_page() {
 	}
 
 	$is_updating = false;
-	if ( isset( $_POST['bp-media-import-submit'], $_POST['bp-media-import-nonce'] ) && ! $check && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['bp-media-import-nonce'] ) ), 'bp-media-import' ) ) {
+	if ( isset( $_POST['bp-media-import-submit'] ) && ! $check && current_user_can( 'manage_options' ) ) {
+		check_admin_referer( 'bp-media-import' );
+
 		if ( 'done' != $bp_media_import_status || isset( $_POST['bp-media-re-run-import'] ) ) {
 			update_option( 'bp_media_import_status', 'reset_albums' );
 			$is_updating = true;
@@ -897,7 +925,7 @@ function bboss_media_import_submenu_page() {
 		<div class="bp-admin-card section-bp-member-type-import">
 			<div class="boss-import-area">
 				<form id="bp-member-type-import-form" method="post" action="">
-					<?php wp_nonce_field( 'bp-media-import', 'bp-media-import-nonce' ); ?>
+					<?php wp_nonce_field( 'bp-media-import' ); ?>
 					<div class="import-panel-content">
 						<h2>
 							<?php
@@ -968,7 +996,7 @@ function bboss_media_import_submenu_page() {
 							<p>
 								<label id="bp-media-import-msg"></label>
 							</p>
-							<input type="hidden" value="bp-media-import-updating" id="bp-media-import-updating"/>
+							<input type="hidden" value="bp-media-import-updating" id="bp-media-import-updating" data-nonce="<?php echo esc_attr( wp_create_nonce( 'bp_media_import_status_request' ) ); ?>"/>
 							<?php if ( ! empty( $albums_ids ) || ! empty( $media_ids ) ) { ?>
 								<input type="hidden" value="1" name="bp-media-re-run-import"
 									   id="bp-media-re-run-import"/>

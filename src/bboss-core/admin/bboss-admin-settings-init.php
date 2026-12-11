@@ -133,6 +133,11 @@ function bboss_admin_settings_init() {
 			}
 		}
 
+		// Translations for the admin React apps (wp_set_script_translations, served from the loaded catalog).
+		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-script-translations.php' ) ) {
+			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-script-translations.php';
+		}
+
 		// Admin settings page (menu registration, render function).
 		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-settings-page.php' ) ) {
 			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-settings-page.php';
@@ -231,6 +236,12 @@ function bboss_admin_settings_init() {
 		// any admin page through extension hooks.
 		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php' ) ) {
 			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php';
+		}
+
+		// BuddyBoss Add-ons install / update notice. The database updater only raises a
+		// flag; Add-ons is installed, updated or activated when an admin clicks the button.
+		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-addons-bundle-notice.php' ) ) {
+			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-addons-bundle-notice.php';
 		}
 
 		// Moved media features notice. Videos, Documents and Animated GIFs moved

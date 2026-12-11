@@ -502,6 +502,7 @@ function bboss_the_notification_description() {
  * @param object $notification Notification object.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss 3.8.3 Records the notification's recipient while the component callback runs, so read tokens in legacy callbacks are signed for that member.
  *
  * @return string
  */
@@ -512,32 +513,40 @@ function bboss_get_the_notification_description( $notification = '' ) {
 		$notification = $bp->notifications->query_loop->notification;
 	}
 
-	// Callback function exists.
-	if ( isset( $bp->{ $notification->component_name }->notification_callback ) && is_callable( $bp->{ $notification->component_name }->notification_callback ) ) {
-		$description = call_user_func( $bp->{ $notification->component_name }->notification_callback, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->id, 'web' );
+	// Legacy callbacks do not receive the recipient; record it so their read tokens are signed for it.
+	$previous_render_user_id = bboss_notification_render_user_id( isset( $notification->user_id ) ? (int) $notification->user_id : 0 );
 
-		$description = apply_filters(
-			'bb_notifications_get_component_notification',
-			$description,
-			$notification->item_id,
-			$notification->secondary_item_id,
-			1,
-			'string',
-			$notification->component_action,
-			$notification->component_name,
-			$notification->id,
-			'web'
-		);
+	// Put the previous recipient back even when a component callback throws.
+	try {
+		// Callback function exists.
+		if ( isset( $bp->{ $notification->component_name }->notification_callback ) && is_callable( $bp->{ $notification->component_name }->notification_callback ) ) {
+			$description = call_user_func( $bp->{ $notification->component_name }->notification_callback, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->id, 'web' );
 
-		// @deprecated format_notification_function - 1.5
-	} elseif ( isset( $bp->{ $notification->component_name }->format_notification_function ) && function_exists( $bp->{ $notification->component_name }->format_notification_function ) ) {
-		$description = call_user_func( $bp->{ $notification->component_name }->format_notification_function, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1 );
+			$description = apply_filters(
+				'bb_notifications_get_component_notification',
+				$description,
+				$notification->item_id,
+				$notification->secondary_item_id,
+				1,
+				'string',
+				$notification->component_action,
+				$notification->component_name,
+				$notification->id,
+				'web'
+			);
 
-		// Allow non BuddyPress components to hook in.
-	} else {
+			// @deprecated format_notification_function - 1.5
+		} elseif ( isset( $bp->{ $notification->component_name }->format_notification_function ) && function_exists( $bp->{ $notification->component_name }->format_notification_function ) ) {
+			$description = call_user_func( $bp->{ $notification->component_name }->format_notification_function, $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1 );
 
-		/** This filter is documented in bboss-notifications/bboss-notifications-functions.php */
-		$description = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', array( $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->component_action, $notification->component_name, $notification->id, 'web' ) );
+			// Allow non BuddyPress components to hook in.
+		} else {
+
+			/** This filter is documented in bboss-notifications/bboss-notifications-functions.php */
+			$description = apply_filters_ref_array( 'bp_notifications_get_notifications_for_user', array( $notification->component_action, $notification->item_id, $notification->secondary_item_id, 1, 'string', $notification->component_action, $notification->component_name, $notification->id, 'web' ) );
+		}
+	} finally {
+		bboss_notification_render_user_id( $previous_render_user_id );
 	}
 
 	/**

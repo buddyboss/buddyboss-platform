@@ -238,10 +238,10 @@ class BBoss_Friends_Notification extends BBoss_Core_Notification_Abstract {
 
 			$amount = 'single';
 			if ( 'web_push' === $screen ) {
-				$notification_link = bboss_core_get_user_domain( $notification->user_id ) . bboss_get_friends_slug() . '/requests/?new';
+				$notification_link = bboss_notification_add_read_token( bboss_core_get_user_domain( $notification->user_id ) . bboss_get_friends_slug() . '/requests/?new', 'friends_new', $notification->user_id );
 				$text              = __( 'Sent you a connection request', 'buddyboss-community-social-network-groups-forums' );
 			} else {
-				$notification_link = bboss_loggedin_user_domain() . bboss_get_friends_slug() . '/requests/?new';
+				$notification_link = bboss_notification_add_read_token( bboss_loggedin_user_domain() . bboss_get_friends_slug() . '/requests/?new', 'friends_new', $notification->user_id );
 
 				// Set up the string and the filter.
 				if ( (int) $total_items > 1 ) {

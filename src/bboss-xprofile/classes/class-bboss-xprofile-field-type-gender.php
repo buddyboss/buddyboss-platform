@@ -217,6 +217,7 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 	 * Must be used inside the {@link bboss_profile_fields()} template loop.
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss 3.8.3 No longer saves the posted option order; the Settings 2.0 profile field save stores it.
 	 *
 	 * @param BBoss_XProfile_Field $current_field The current profile field on the add/edit screen.
 	 * @param string            $control_type  Optional. HTML input type used to render the current
@@ -248,11 +249,6 @@ class BBoss_XProfile_Field_Type_Gender extends BBoss_XProfile_Field_Type {
 
 				// Does option have children?
 				$options = $current_field->get_children( true );
-
-				// Set position of Gender fields option.
-				if ( isset( $_POST['gender-option-order'] ) && ! empty( $_POST['gender-option-order'] ) ) {
-					bboss_xprofile_update_field_meta( $current_field->id, 'gender-option-order', $_POST['gender-option-order'] );
-				}
 
 				if ( isset( $current_field->id ) && ! empty( $current_field->id ) ) {
 					$order = bboss_xprofile_get_meta( $current_field->id, 'field', 'gender-option-order' );

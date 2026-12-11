@@ -795,9 +795,10 @@ function bboss_forums_add_notification_metas( $notification ) {
  * Mark notifications as read when a user visits an particular discussion/reply.
  *
  * @since BuddyBoss 2.3.0
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bboss_forums_remove_screen_notifications() {
-	$reply_id = filter_input( INPUT_GET, 'rid', FILTER_VALIDATE_INT );
+	$reply_id = isset( $_GET['rid'] ) ? filter_var( wp_unslash( $_GET['rid'] ), FILTER_VALIDATE_INT ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
 
 	if ( empty( $reply_id ) ) {
 		return;
@@ -810,8 +811,8 @@ function bboss_forums_remove_screen_notifications() {
 
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bboss_notification_verify_read_token( $comment_id ) ) {
 		$success = BBoss_Notifications_Notification::update(
 			array(
 				'is_new' => false,

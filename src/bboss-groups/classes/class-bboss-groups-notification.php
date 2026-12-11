@@ -438,7 +438,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$group_link = bboss_get_group_permalink( $group );
 			$amount     = 'single';
 
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bboss_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -484,7 +484,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$group             = bboss_groups_get_group( $group_id );
 			$group_link        = bboss_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$promote_text      = bboss_notifications_get_meta( $notification_id, 'promoted_to', true );
 			$title             = bboss_get_group_name( $group );
 
@@ -551,10 +551,10 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$title      = bboss_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
-				$notification_link = bboss_core_get_user_domain( $notification->user_id ) . bboss_get_groups_slug() . '/invites/?n=1';
+				$notification_link = bboss_notification_add_read_token( bboss_core_get_user_domain( $notification->user_id ) . bboss_get_groups_slug() . '/invites/?n=1', 'groups_n', $notification->user_id );
 				$text              = __( 'You\'ve been invited to join this group.', 'buddyboss-community-social-network-groups-forums' );
 			} else {
-				$notification_link = bboss_loggedin_user_domain() . bboss_get_groups_slug() . '/invites/?n=1';
+				$notification_link = bboss_notification_add_read_token( bboss_loggedin_user_domain() . bboss_get_groups_slug() . '/invites/?n=1', 'groups_n', $notification->user_id );
 
 				if ( (int) $total_items > 1 ) {
 					$text = sprintf(
@@ -596,7 +596,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$group_link        = bboss_get_group_permalink( $group );
 			$amount            = 'single';
 			$title             = bboss_get_group_name( $group );
-			$notification_link = $group_link . 'admin/membership-requests/?n=1';
+			$notification_link = bboss_notification_add_read_token( $group_link . 'admin/membership-requests/?n=1', 'groups_n', $notification->user_id );
 
 			if ( 'web_push' === $screen ) {
 				$user_fullname = bboss_core_get_user_displayname( $notification->secondary_item_id );
@@ -648,7 +648,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$group             = bboss_groups_get_group( $group_id );
 			$group_link        = bboss_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bboss_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -663,7 +663,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 					);
 
 					$amount            = 'multiple';
-					$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+					$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n', $notification->user_id );
 				} else {
 					$text = sprintf(
 					/* translators: group name. */
@@ -696,7 +696,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 			$group             = bboss_groups_get_group( $group_id );
 			$group_link        = bboss_get_group_permalink( $group );
 			$amount            = 'single';
-			$notification_link = $group_link . '?n=1';
+			$notification_link = bboss_notification_add_read_token( $group_link . '?n=1', 'groups_n', $notification->user_id );
 			$title             = bboss_get_group_name( $group );
 
 			if ( 'web_push' === $screen ) {
@@ -711,7 +711,7 @@ class BBoss_Groups_Notification extends BBoss_Core_Notification_Abstract {
 					);
 
 					$amount            = 'multiple';
-					$notification_link = trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1';
+					$notification_link = bboss_notification_add_read_token( trailingslashit( bboss_loggedin_user_domain() . bboss_get_groups_slug() ) . '?n=1', 'groups_n', $notification->user_id );
 				} else {
 					$text = sprintf(
 					/* translators: group name. */

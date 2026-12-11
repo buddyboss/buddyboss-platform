@@ -216,16 +216,23 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 Returns 400 when `value` is missing or a required field would be left empty.
+	 * @since BuddyBoss 3.8.3 Validates the value with xprofile_validate_field() and returns 400 when it is refused.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/xprofile/:field_id/data/:user_id Update xProfile Field Data
 	 * @apiName        UpdateBBxProfileData
 	 * @apiGroup       Profile Fields
-	 * @apiDescription Update xProfile field data for the user.
+	 * @apiDescription Update xProfile field data for the user. Returns 400 `bp_rest_xprofile_data_missing_value`
+	 *                 when no value is sent, 400 `bp_rest_xprofile_data_required_field` when the value
+	 *                 would leave a required field empty, and 400 `bp_rest_xprofile_data_invalid_value`
+	 *                 when the field validation refuses the value (for example a nickname that is taken
+	 *                 or has invalid characters, or a name over the character limit), as the profile
+	 *                 form and /xprofile/update do.
 	 * @apiVersion     1.0.0
 	 * @apiPermission  LoggedInUser
 	 * @apiParam {Number} field_id The ID of the field the data is from.
 	 * @apiParam {Number} user_id The ID of user the field data is from.
-	 * @apiParam {Array} [value] The list of values for the field data.
+	 * @apiParam {Array} value The list of values for the field data.
 	 */
 	public function update_item( $request ) {
 		// Setting context.
@@ -245,6 +252,18 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 
 		$user  = bboss_rest_get_user( $request->get_param( 'user_id' ) );
 		$value = $request->get_param( 'value' );
+
+		// A request that carries no value - for example a PATCH whose form-data body PHP does not
+		// parse - must not be saved as an empty value: that silently deleted the field.
+		if ( ! $request->has_param( 'value' ) ) {
+			return new WP_Error(
+				'bp_rest_xprofile_data_missing_value',
+				__( 'The value parameter is required.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => 400,
+				)
+			);
+		}
 
 		/**
 		 * For field types not supporting multiple values, join values in case
@@ -281,6 +300,35 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 			$value = $this->bb_rest_format_social_network_value( $value );
 		}
 
+		// A required field can be changed, not emptied. Empty follows xprofile_set_field_data() (0 and
+		// '0' are values) and is checked on the decoded value, so an empty JSON list such as '[]' counts.
+		if ( ! empty( $field->is_required ) && $this->bb_rest_is_empty_field_value( $value ) ) {
+			return new WP_Error(
+				'bp_rest_xprofile_data_required_field',
+				__( 'This field is required and cannot be empty.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => 400,
+				)
+			);
+		}
+
+		// Run the same field validation as the profile form and /xprofile/update (nickname format and
+		// uniqueness, name length, URL, phone, social networks). The saved name fields are copied into
+		// the WordPress names below, so an unvalidated nickname could take over another member's
+		// @mention handle.
+		$validation = function_exists( 'xprofile_validate_field' ) ? xprofile_validate_field( $field->id, $value, $user->ID ) : '';
+
+		if ( ! empty( $validation ) ) {
+			return new WP_Error(
+				'bp_rest_xprofile_data_invalid_value',
+				is_array( $validation ) ? implode( ' ', array_map( 'wp_strip_all_tags', array_filter( $validation, 'is_string' ) ) ) : wp_strip_all_tags( (string) $validation ),
+				array(
+					'status' => 400,
+					'errors' => is_array( $validation ) ? $validation : array(),
+				)
+			);
+		}
+
 		if ( ! bboss_xprofile_set_field_data( $field->id, $user->ID, $value ) ) {
 			return new WP_Error(
 				'rest_user_cannot_save_xprofile_data',
@@ -290,6 +338,8 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 				)
 			);
 		}
+
+		$this->bb_rest_sync_wp_profile_name( $field->id, $user->ID );
 
 		// Get Field data.
 		$field_data = $this->get_xprofile_field_data_object( $field->id, $user->ID );
@@ -399,11 +449,13 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 Returns 400 when the field is required.
 	 *
 	 * @api {DELETE} /wp-json/buddyboss/v1/xprofile/:field_id/data/:user_id Delete xProfile Field Data
 	 * @apiName DeleteBBxProfileData
 	 * @apiGroup Profile Fields
-	 * @apiDescription Delete user's xProfile data.
+	 * @apiDescription Delete user's xProfile data. Returns 400 `bp_rest_xprofile_data_required_field` when
+	 *                 the field is required.
 	 * @apiVersion 1.0.0
 	 * @apiPermission LoggedInUser
 	 * @apiParam {Number} field_id The ID of the field the data is from.
@@ -427,6 +479,17 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 
 		$user = bboss_rest_get_user( $request->get_param( 'user_id' ) );
 
+		// A required field can be changed, not deleted.
+		if ( ! empty( $field->is_required ) ) {
+			return new WP_Error(
+				'bp_rest_xprofile_data_required_field',
+				__( 'This field is required and cannot be deleted.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => 400,
+				)
+			);
+		}
+
 		// Get the field data before it's deleted.
 		$field_data = $this->get_xprofile_field_data_object( $field->id, $user->ID );
 
@@ -443,6 +506,8 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 				)
 			);
 		}
+
+		$this->bb_rest_sync_wp_profile_name( $field->id, $user->ID );
 
 		// Build the response.
 		$response = new WP_REST_Response();
@@ -724,5 +789,84 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 		}
 
 		return empty( $value ) ? array() : $value;
+	}
+
+	/**
+	 * Copy a changed name field to the WordPress profile and refresh the member's display name.
+	 *
+	 * The profile form and the multi-field update endpoint do this through
+	 * `xprofile_updated_profile` (bboss_xprofile_sync_wp_profile()). This endpoint saves one field
+	 * without firing that action, so a name changed here left the `first_name` / `last_name` /
+	 * `nickname` user meta and `wp_users.display_name` - which @mention and member search match
+	 * on - holding the old name.
+	 *
+	 * The other name fields are copied too, not only the one that changed: refreshing the display
+	 * name runs wp_update_user(), whose `profile_update` hook (bboss_xprofile_sync_bp_profile())
+	 * copies the user meta back into the xprofile name fields, so a drifted copy - for example an
+	 * empty `first_name` meta - would otherwise overwrite that field. An empty xprofile value is
+	 * not copied for those other fields, so it cannot wipe a WordPress copy that still holds the
+	 * name either. The changed field is always copied, so clearing it through this endpoint sticks.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param int $field_id ID of the field that was saved or deleted.
+	 * @param int $user_id  ID of the member the field belongs to.
+	 */
+	protected function bb_rest_sync_wp_profile_name( $field_id, $user_id ) {
+		$name_meta_keys = array_filter(
+			array(
+				(int) bboss_xprofile_firstname_field_id() => 'first_name',
+				(int) bboss_xprofile_lastname_field_id()  => 'last_name',
+				(int) bboss_xprofile_nickname_field_id()  => 'nickname',
+			)
+		);
+		unset( $name_meta_keys[0] );
+
+		$field_id = (int) $field_id;
+
+		if ( ! isset( $name_meta_keys[ $field_id ] ) || bboss_disable_profile_sync() ) {
+			return;
+		}
+
+		foreach ( $name_meta_keys as $name_field_id => $meta_key ) {
+			if ( $name_field_id === $field_id ) {
+				continue;
+			}
+
+			$value = bboss_xprofile_get_field_data( $name_field_id, $user_id );
+
+			if ( '' !== $value ) {
+				bboss_update_user_meta( $user_id, $meta_key, $value );
+			}
+		}
+
+		// Copies the changed field (an empty value included) and refreshes the display name.
+		bboss_xprofile_sync_wp_profile_legacy( $user_id, $field_id );
+	}
+
+	/**
+	 * Whether a submitted field value is empty.
+	 *
+	 * Mirrors bboss_xprofile_set_field_data(), which treats integer 0 and the string '0' as values.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param mixed $value Submitted value.
+	 *
+	 * @return bool
+	 */
+	protected function bb_rest_is_empty_field_value( $value ) {
+		if ( is_array( $value ) ) {
+			return empty(
+				array_filter(
+					$value,
+					function ( $item ) {
+						return is_array( $item ) ? ! empty( $item ) : '' !== trim( (string) $item );
+					}
+				)
+			);
+		}
+
+		return ! is_int( $value ) && '0' !== $value && '' === trim( (string) $value );
 	}
 }

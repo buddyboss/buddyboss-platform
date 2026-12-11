@@ -464,10 +464,12 @@ function bboss_media_get_addons_panel_state( $panel_id ) {
 /**
  * Whether a newer BuddyBoss Add-ons build than the installed one is available to the license.
  *
- * Only a build at or above the required version counts. Reads the cached add-ons catalog. Fails closed: an unknown installed version or
+ * Only a build at or above the update target version counts, the same rule
+ * bboss_update_addons_bundle_to_required_version() applies. Reads the cached add-ons catalog. Fails closed: an unknown installed version or
  * release reads as "no update".
  *
  * @since BuddyBoss 3.7.0
+ * @since BuddyBoss 3.8.3 Compares against bboss_get_addons_update_target_version().
  *
  * @return bool
  */

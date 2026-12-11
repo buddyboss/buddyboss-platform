@@ -27,10 +27,7 @@
 		"wiki": "https://codex.buddypress.org/"
 	},
 	"require": {
-		"composer/installers": "~1.0",
-		"php": ">=5.3.0",
-		"php-ffmpeg/php-ffmpeg": "^0.16.0",
-		"maennchen/zipstream-php": "^2.1"
+		"php": ">=7.4"
 	},
 	"require-dev": {
 	  "symfony/var-dumper": "^4.2",
@@ -53,11 +50,9 @@
 			"rm -rf vendor",
 			"rm -rf scoped_vendor",
 			"composer install --no-dev",
-			"php-scoper add-prefix vendor includes/Library/Composer/Src --output-dir=scoped_vendor --prefix BuddyBossPlatform",
+			"php-scoper add-prefix vendor --output-dir=scoped_vendor --prefix BuddyBossPlatform",
 			"rm -rf vendor",
-			"mv scoped_vendor/vendor vendor/",
-			"cp -r scoped_vendor/includes/Library/Composer/Src/* includes/Library/Composer",
-			"rm -rf scoped_vendor",
+			"mv scoped_vendor vendor",
 			"composer dumpautoload --optimize",
 			"php bin/bb-scoper-prefixer.php"
 		]
@@ -68,13 +63,7 @@
 			"*": "dist"
 		},
 		"allow-plugins": {
-			"composer/installers": true,
 			"dealerdirect/phpcodesniffer-composer-installer": true
 		}
-	},
-	"autoload": {
-		"classmap": [
-			"includes/"
-		]
 	}
 }

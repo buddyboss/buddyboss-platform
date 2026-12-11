@@ -4357,6 +4357,11 @@ function bboss_activity_mark_as_spam( &$activity, $source = 'by_a_person' ) {
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
 
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
+
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {
 		remove_action( 'bp_activity_before_save', array( $bp->activity->akismet, 'check_activity' ), 4 );
@@ -4404,6 +4409,11 @@ function bboss_activity_mark_as_ham( &$activity, $source = 'by_a_person' ) {
 	// Clear the activity comment cache for this activity item.
 	wp_cache_delete( $activity->id, 'bp_activity_comments' );
 	wp_cache_delete( 'bp_get_child_comments_' . $activity->id, 'bp_activity_comments' );
+
+	// A comment is part of its root activity's comment tree, so clear that tree too.
+	if ( isset( $activity->type ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		wp_cache_delete( $activity->item_id, 'bp_activity_comments' );
+	}
 
 	// If Akismet is active, and this was a manual spam/ham request, stop Akismet checking the activity.
 	if ( 'by_a_person' == $source && ! empty( $bp->activity->akismet ) ) {
@@ -7361,6 +7371,33 @@ function bboss_get_activity_comment_loading( $default = 10 ) {
 }
 
 /**
+ * Get the sort direction of the activity comment query.
+ *
+ * Reads the direction of the first ORDER BY column after the `bp_activity_comments_get_misc_sql`
+ * filter, so the "View more comments" paging moves the same way as the query. This is the
+ * default of the `bb_activity_recurse_comments_order_by` filter, which can still override it.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return string 'ASC' or 'DESC'.
+ */
+function bboss_get_activity_comments_order() {
+
+	/** This filter is documented in bboss-activity/classes/class-bboss-activity-activity.php */
+	$misc_sql = apply_filters( 'bp_activity_comments_get_misc_sql', BBoss_Activity_Activity::COMMENTS_ORDER_SQL );
+
+	if (
+		is_string( $misc_sql ) &&
+		preg_match( '/ORDER\s+BY\s+([^,]+)/i', $misc_sql, $matches ) &&
+		preg_match( '/\bDESC\b/i', $matches[1] )
+	) {
+		return 'DESC';
+	}
+
+	return 'ASC';
+}
+
+/**
  * Get the ancestor chain info for an activity comment.
  *
  * Traverses up the comment tree in a single pass to build the full ancestor
@@ -7720,14 +7757,16 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 	 * A comment is checked against its root post (item_id), and the hidden
 	 * media/video/document sub-activity of a multi-item post against the post or comment it
 	 * belongs to (secondary_item_id). A comment on one of those sub-activities shares its
-	 * privacy value, so comments are walked first.
+	 * privacy value, so comments are walked first. Forum topic and reply activity also needs
+	 * access to its forum.
 	 *
 	 * @since BuddyBoss 3.6.2
 	 * @since BuddyBoss 3.7.1 Walks a comment to its root before the sub-activity hop and skips the privacy check on comment rows.
 	 * @since BuddyBoss 3.7.1 The moderator bypass checks the given user, not the current one.
+	 * @since BuddyBoss 3.8.3 Forum access is checked for forum topic and reply activity.
 	 *
-	 * @param int|BBoss_Activity_Activity $activity Activity ID or object.
-	 * @param int                      $user_id  User ID. Default the logged-in user.
+	 * @param int|object $activity Activity ID, BBoss_Activity_Activity, or an activity row object with an `id`.
+	 * @param int        $user_id  User ID. Default the logged-in user.
 	 *
 	 * @return bool
 	 */
@@ -7807,6 +7846,44 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 				if ( is_wp_error( $privacy ) ) {
 					$can_view = false;
 					break;
+				}
+			}
+		}
+
+		// Forum topics and replies outside groups are stored as public activity; only the forum knows
+		// they are private or hidden. The root of the chain is the topic or reply activity.
+		$root = end( $activities );
+
+		if (
+			$can_view &&
+			! $is_moderator &&
+			'bbpress' === $root->component &&
+			(int) $root->user_id !== (int) $user_id &&
+			function_exists( 'bboss_bbp_user_can_view_forum' )
+		) {
+			$forum_id = 0;
+			if ( 'bbp_reply_create' === $root->type ) {
+				$forum_id = bboss_bbp_get_reply_forum_id( (int) $root->item_id );
+			} elseif ( 'bbp_topic_create' === $root->type ) {
+				$forum_id = bboss_bbp_get_topic_forum_id( (int) $root->item_id );
+			}
+
+			if ( ! empty( $forum_id ) ) {
+				if ( bboss_is_active( 'groups' ) && bboss_bbp_forum_recursive_group_id( $forum_id ) ) {
+					// Group forums: membership decides.
+					$can_view = bboss_bbp_user_can_view_forum(
+						array(
+							'forum_id'        => $forum_id,
+							'user_id'         => $user_id,
+							'check_ancestors' => true,
+						)
+					);
+				} elseif (
+					// bbp_user_can_view_forum() allows every non-group forum, so read the visibility here (ancestors included).
+					( bboss_bbp_is_forum_hidden( $forum_id, true ) && ! user_can( $user_id, 'read_hidden_forums' ) ) ||
+					( bboss_bbp_is_forum_private( $forum_id, true ) && ! user_can( $user_id, 'read_private_forums' ) )
+				) {
+					$can_view = false;
 				}
 			}
 		}

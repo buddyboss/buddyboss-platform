@@ -869,6 +869,7 @@ class BBoss_Readylaunch_Memberpress_Courses_Helper {
 	 * Add rewrite rules for lesson comments pagination.
 	 *
 	 * @since BuddyBoss 2.9.00
+	 * @since BuddyBoss 3.8.3 Under WP-CLI the missing rule is stored by the next web request.
 	 */
 	public function bb_rl_mpcs_add_rewrite_rules() {
 		if ( class_exists( 'memberpress\courses\models\Lesson' ) ) {
@@ -897,7 +898,7 @@ class BBoss_Readylaunch_Memberpress_Courses_Helper {
 
 			// Maybe flush rewrite rules if it was not previously in the option.
 			if ( ! isset( $rules[ $regex ] ) ) {
-				flush_rewrite_rules();
+				bboss_flush_rewrite_rules_or_defer();
 			}
 		}
 	}

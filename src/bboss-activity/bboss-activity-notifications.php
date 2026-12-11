@@ -77,7 +77,7 @@ function bboss_activity_format_notifications( $action, $item_id, $secondary_item
 				$text   = sprintf( __( 'You have %1$d new replies', 'buddyboss-community-social-network-groups-forums' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
-				$link = add_query_arg( 'rid', (int) $id, bboss_activity_get_permalink( $activity_id ) );
+				$link = bboss_notification_add_read_token( add_query_arg( 'rid', (int) $id, bboss_activity_get_permalink( $activity_id ) ), (int) $id );
 				/* translators: %s: full name of the user who commented. */
 				$text = sprintf( __( '%1$s commented on one of your updates', 'buddyboss-community-social-network-groups-forums' ), $user_fullname );
 			}
@@ -94,7 +94,7 @@ function bboss_activity_format_notifications( $action, $item_id, $secondary_item
 				$text   = sprintf( __( 'You have %1$d new comment replies', 'buddyboss-community-social-network-groups-forums' ), (int) $total_items );
 				$amount = 'multiple';
 			} else {
-				$link = add_query_arg( 'crid', (int) $id, bboss_activity_get_permalink( $activity_id ) );
+				$link = bboss_notification_add_read_token( add_query_arg( 'crid', (int) $id, bboss_activity_get_permalink( $activity_id ) ), (int) $id );
 				/* translators: %s: full name of the user who replied. */
 				$text = sprintf( __( '%1$s replied to one of your activity comments', 'buddyboss-community-social-network-groups-forums' ), $user_fullname );
 			}
@@ -385,7 +385,7 @@ add_action( 'bp_activity_sent_reply_to_reply_notification', 'bboss_activity_comm
  */
 function bboss_activity_remove_screen_notifications( $user_id = 0 ) {
 	// Only mark read if the current user is looking at his own mentions.
-	if ( empty( $user_id ) || (int) $user_id !== (int) bboss_loggedin_user_id() ) {
+	if ( empty( $user_id ) || (int) bboss_loggedin_user_id() !== (int) $user_id ) {
 		return;
 	}
 
@@ -398,6 +398,8 @@ add_action( 'bp_activity_clear_new_mentions', 'bboss_activity_remove_screen_noti
  *
  * @since BuddyPress 2.0.0
  * @since BuddyPress 3.2.0 Marks replies to parent update and replies to an activity comment as read.
+ * @since BuddyBoss 3.8.3 Marks a reply notification from `?rid=` / `?crid=` read only when the link carries its read token,
+ *                              and marks the mention and following notifications from the page once it is shown.
  *
  * @param BBoss_Activity_Activity $activity Activity object.
  */
@@ -406,10 +408,8 @@ function bboss_activity_remove_screen_notifications_single_activity_permalink( $
 		return;
 	}
 
-	// Mark as read any notifications for the current user related to this activity item.
-	bboss_notifications_mark_notifications_by_item_id( bboss_loggedin_user_id(), $activity->id, bboss()->activity->id, 'new_at_mention' );
-	bboss_notifications_mark_notifications_by_item_id( bboss_loggedin_user_id(), $activity->id, bboss()->activity->id, 'bb_new_mention' );
-	bboss_notifications_mark_notifications_by_item_id( bboss_loggedin_user_id(), $activity->id, bboss()->activity->id, 'bb_activity_following_post' );
+	// Mark as read any notifications for the current user related to this activity item, once the page is shown.
+	bboss_notification_defer_view_mark( 'activity_single', (int) $activity->id );
 
 	$comment_id = 0;
 	// For replies to a parent update.
@@ -421,8 +421,8 @@ function bboss_activity_remove_screen_notifications_single_activity_permalink( $
 		$comment_id = (int) $_GET['crid'];
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bboss_notification_verify_read_token( $comment_id ) ) {
 		BBoss_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -437,15 +437,98 @@ function bboss_activity_remove_screen_notifications_single_activity_permalink( $
 add_action( 'bp_activity_screen_single_activity_permalink', 'bboss_activity_remove_screen_notifications_single_activity_permalink' );
 
 /**
+ * Notification actions marked read when a member views a single activity.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return array Component actions.
+ */
+function bboss_activity_view_mark_actions() {
+	return array( 'new_at_mention', 'bb_new_mention', 'bb_activity_following_post' );
+}
+
+/**
+ * Register the activity screens that mark the viewer's notifications read once shown.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param array $contexts View mark contexts.
+ *
+ * @return array
+ */
+function bboss_activity_register_view_mark_contexts( $contexts ) {
+	$contexts['activity_single'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return ! empty( $item_id ) && bboss_notification_user_has_unread( $user_id, bboss()->activity->id, bboss_activity_view_mark_actions(), $item_id );
+		},
+		'mark'  => 'bb_activity_mark_viewed_single',
+	);
+
+	$contexts['activity_mentions'] = array(
+		'check' => function ( $item_id, $user_id ) {
+			return (bool) bboss_get_user_meta( $user_id, 'bp_new_mention_count', true ) || bboss_notification_user_has_unread( $user_id, bboss()->activity->id, 'new_at_mention' );
+		},
+		'mark'  => 'bb_activity_mark_viewed_mentions',
+	);
+
+	return $contexts;
+}
+add_filter( 'bb_notification_view_mark_contexts', 'bboss_activity_register_view_mark_contexts' );
+
+/**
+ * Mark the member's mention and following notifications for an activity read (it was shown).
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $activity_id Activity ID.
+ * @param int $user_id     Member viewing the activity.
+ */
+function bboss_activity_mark_viewed_single( $activity_id, $user_id ) {
+	if ( empty( $activity_id ) || empty( $user_id ) || ! bboss_is_active( 'notifications' ) ) {
+		return;
+	}
+
+	$activity = new BBoss_Activity_Activity( (int) $activity_id );
+	if ( empty( $activity->id ) || ! bboss_activity_user_can_read( $activity, $user_id ) ) {
+		return;
+	}
+
+	foreach ( bboss_activity_view_mark_actions() as $action ) {
+		bboss_notifications_mark_notifications_by_item_id( $user_id, $activity->id, bboss()->activity->id, $action );
+	}
+}
+
+/**
+ * Reset the member's new mentions and mark their mention notifications read (their Mentions screen was shown).
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int $item_id Unused.
+ * @param int $user_id Member viewing their mentions.
+ */
+function bboss_activity_mark_viewed_mentions( $item_id, $user_id ) {
+	if ( empty( $user_id ) || (int) bboss_loggedin_user_id() !== (int) $user_id ) {
+		return;
+	}
+
+	bboss_activity_clear_new_mentions( $user_id );
+}
+
+/**
  * Mark non-mention notifications as read when user visits our read permalink.
  *
  * In particular, 'update_reply' and 'comment_reply' notifications are handled
  * here. See {@link bboss_activity_format_notifications()} for more info.
  *
  * @since BuddyPress 2.6.0
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bboss_activity_remove_screen_notifications_for_non_mentions() {
 	if ( false === is_singular() || false === is_user_logged_in() || empty( $_GET['nid'] ) ) {
+		return;
+	}
+
+	if ( ! bboss_notification_verify_read_token( (int) $_GET['nid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the read token is the check.
 		return;
 	}
 
@@ -566,11 +649,14 @@ add_action( 'bp_blogs_comment_sync_activity_comment', 'bboss_activity_add_notifi
  * Mark notifications as read when a user visits an single post.
  *
  * @since BuddyBoss 1.5.4
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bboss_activity_remove_screen_notifications_single_post() {
 
-	$reply_id         = filter_input( INPUT_GET, 'rid', FILTER_VALIDATE_INT );
-	$comment_reply_id = filter_input( INPUT_GET, 'crid', FILTER_VALIDATE_INT );
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
+	$reply_id         = isset( $_GET['rid'] ) ? filter_var( wp_unslash( $_GET['rid'] ), FILTER_VALIDATE_INT ) : 0;
+	$comment_reply_id = isset( $_GET['crid'] ) ? filter_var( wp_unslash( $_GET['crid'] ), FILTER_VALIDATE_INT ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The read token is verified before anything is written.
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 	if (
 		! is_single()
@@ -592,8 +678,8 @@ function bboss_activity_remove_screen_notifications_single_post() {
 		$comment_id = (int) $comment_reply_id;
 	}
 
-	// Mark individual activity reply notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual activity reply notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bboss_notification_verify_read_token( $comment_id ) ) {
 		$updated = BBoss_Notifications_Notification::update(
 			array(
 				'is_new' => false,

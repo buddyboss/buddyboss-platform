@@ -2072,6 +2072,9 @@ function bboss_moderation_to_hide_forum_activity( $activity_id ) {
  * Run Migration related to the Moderation.
  *
  * @since BuddyBoss 2.4.20
+ * @since BuddyBoss 3.8.3 The re-sync of suspended and hidden content runs once. The done flag
+ *                              is read back from the database as '1', so it was queued again on every
+ *                              DB version change.
  *
  * @return void
  */
@@ -2086,9 +2089,9 @@ function bboss_moderation_migration_on_update() {
 	$sql = "DELETE FROM {$wpdb->options} WHERE `option_name` LIKE 'wp_1_bp_updater_batch_%' AND `option_value` LIKE '%BP_Suspend_%'";
 	$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-	// Run migration only if not run previously.
+	// Run migration only if not run previously. The flag is stored as true and read back as '1'.
 	$moderation_repaired = bboss_get_option( 'bb_moderation_migration_run', false );
-	if ( true !== $moderation_repaired ) {
+	if ( empty( $moderation_repaired ) ) {
 		$suspend_request_args = array(
 			'in_types' => array( BBoss_Moderation_Members::$moderation_type ),
 			'reported' => false,

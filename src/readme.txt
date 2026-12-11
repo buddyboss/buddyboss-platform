@@ -3,8 +3,8 @@ Contributors: buddyboss
 Tags: community, social network, groups, forums, messaging
 Requires at least: 6.3
 Tested up to: 7.1
-Requires PHP: 7.4.0
-Stable tag: 3.8.2
+Requires PHP: 7.4
+Stable tag: 3.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,7 @@ The full source code, including the uncompressed JavaScript and SCSS sources and
 To run BuddyBoss Community, we recommend your host supports:
 
 * PHP version 7.4 or greater.
+* WordPress version 6.3 or greater.
 * MySQL version 5.6 or greater, or, MariaDB version 10.0 or greater.
 * HTTPS support.
 
@@ -123,6 +124,31 @@ BuddyBoss Community connects to the services below only in the situations descri
 
 == Changelog ==
 
+= 3.8.3 =
+* Enhancement: Compatibility - Added minimum PHP and WordPress version requirements so the plugin cannot be activated on unsupported versions
+* Enhancement: Core - Added extra security checks to several requests that change settings or data
+* Enhancement: Core - Improved how member switching ("View As") handles the original user's session
+* Enhancement: Core - Improved validation of webcam profile photo captures and folder permissions for avatars and covers
+* Enhancement: Core - Replaced an outdated popup library with an accessible, maintained one
+* Enhancement: Core - Stopped switching the active theme when the plugin is deactivated
+* Enhancement: Core - Updated outdated third-party libraries
+* Enhancement: LearnDash - Stopped deactivating the "LearnDash & bbPress Integration" plugin automatically and added an admin notice instead
+* Enhancement: Security - Improved permission checks for group invites and group avatars in the REST API
+* Bug: Activity - Fixed an issue where nested comment replies could appear as top-level comments
+* Bug: Activity - Fixed an issue where shared posts appeared empty and forum activities could not be shared on the web
+* Bug: Core - Fixed an issue where some pages could return a "page not found" error after plugin updates
+* Bug: Groups - Fixed an issue where searching groups in a second language (WPML) missed some groups
+* Bug: Members - Fixed an issue where @mention search still matched members by their old name after they changed it
+* Bug: Performance - Fixed an issue where media, video and document actions and deleting a user cleared the entire site cache and slowed down large sites
+* Bug: Profiles - Fixed an issue where profile field options were sorted incorrectly in English when English is not the site's default language (WPML)
+* Bug: ReadyLaunch - Fixed an issue where a topic stayed selected in the activity feed after switching back to All
+* Bug: ReadyLaunch - Fixed an issue where editing a News Feed post placed the cursor at the start of the text instead of the end
+* Bug: Security - Fixed a privacy issue with comment media in private groups for signed-out visitors
+* Bug: Security - Fixed a privacy issue with document actions on activity posts for logged-out visitors
+* Bug: Security - Fixed a privacy issue with files attached to forum replies awaiting moderation
+* Bug: Security - Fixed a privacy issue with the Read more link on activity posts for logged-out visitors
+* Bug: Translations - Fixed an issue where the Settings 2.0 admin screens were not translated
+
 = 3.8.2 =
 * Enhancement: Videos - Added support for uploading videos in parts, so the Next Gen app can upload videos over 100 MB on sites behind Cloudflare
 * Bug: Forums - Fixed an error that stopped forums from loading in the app on sites using WooCommerce
@@ -139,28 +165,6 @@ BuddyBoss Community connects to the services below only in the situations descri
 * Bug: Core - Strengthened permission checks for changing group member roles
 * Bug: Core - Strengthened permission checks for editing albums
 * Bug: Core - Strengthened privacy checks so private documents, photos and videos are only shown to members who can see them
-
-= 3.8.1 =
-* Bug: Activity - Fixed an issue where the close button on the discussion quick reply window did not work in the activity feed
-* Bug: Activity - Fixed an issue where the Edit option disappeared from the activity More Options menu when commenting was turned off
-* Bug: Activity - Fixed an issue where the emoji picker and topic dropdown were cut off on mobile and tablet screens in the post form
-* Bug: Blog - Fixed an issue where Member Blog pagination links broke and ignored the selected sort order
-* Bug: Core - Fixed a critical error that could make the website unavailable on the front end
-* Bug: Email - Fixed an issue where custom links could not be added in the email template editor
-* Bug: Email - Fixed an issue where WordPress system emails contained invalid markup around the user avatar
-* Bug: Groups - Fixed an issue where group members did not load when editing a group in the admin while BuddyPress Group Email Subscription was active
-* Bug: Groups - Fixed issues with the member search in group Manage > Members, including the reset button, the Enter key, and searches stopping after the first letter
-* Bug: Media - Fixed an issue where PHP symlink warnings flooded the error log on every media page load
-* Bug: Media - Fixed an issue where renaming a document or folder to an empty name appeared to succeed without showing an error
-* Bug: Members Account - Fixed an issue where saving an unchanged email address containing an apostrophe or ampersand created a false pending email change
-* Bug: Notifications - Fixed an issue where admins viewing another member's notification settings saw their own preferences instead
-* Bug: Notifications - Fixed an issue where notification counts could show incorrect numbers
-* Bug: Notifications - Fixed an issue where some notifications were incorrectly treated as read-only
-* Bug: Security - Fixed a security issue related to access to private activity content
-* Bug: Security - Fixed a security issue related to document privacy settings
-* Bug: Security - Fixed a security issue related to member invitations in the REST API
-* Bug: Security - Fixed a security issue related to renaming documents
-* Bug: Security - Fixed several security issues in the REST API related to access permissions
 
 = Earlier versions =
 

@@ -294,7 +294,7 @@ class BBoss_Activity_Readylaunch {
 
 		$activities_template = new stdClass();
 		$parent_commment     = new BBoss_Activity_Activity( $parent_comment_id );
-		if ( empty( $parent_commment ) ) {
+		if ( empty( $parent_commment->id ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid request.', 'buddyboss-community-social-network-groups-forums' ),
@@ -326,7 +326,8 @@ class BBoss_Activity_Readylaunch {
 				'offset'                 => $offset,
 				'last_comment_timestamp' => ! empty( $_POST['last_comment_timestamp'] ) ? sanitize_text_field( wp_unslash( $_POST['last_comment_timestamp'] ) ) : '',
 				'last_comment_id'        => $last_comment_id,
-				'comment_order_by'       => apply_filters( 'bb_activity_recurse_comments_order_by', 'ASC' ),
+				/** This filter is documented in bboss-activity/bboss-activity-template.php */
+				'comment_order_by'       => apply_filters( 'bb_activity_recurse_comments_order_by', bboss_get_activity_comments_order() ),
 			)
 		);
 

@@ -23,6 +23,8 @@ class BBoss_Core_Members_Switching {
 	 * Sets up all the filters and actions.
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss 3.8.3 Ends the sessions left behind by switching on login and logout, and
+	 *                              logs out a switched session whose original user can't switch back.
 	 */
 	public function init_hooks() {
 
@@ -35,6 +37,11 @@ class BBoss_Core_Members_Switching {
 		add_action( 'all_admin_notices', array( $this, 'action_admin_notices' ), 1 );
 		add_action( 'wp_logout', 'bboss_member_switching_clear_olduser_cookie' );
 		add_action( 'wp_login', 'bboss_member_switching_clear_olduser_cookie' );
+		add_action( 'wp_logout', 'bboss_member_switching_end_sessions_on_auth_change', 5 );
+		add_action( 'wp_login', 'bboss_member_switching_end_sessions_on_auth_change', 5 );
+		add_action( 'template_redirect', 'bboss_member_switching_maybe_end_orphaned_switch', 1 );
+		add_action( 'admin_init', 'bboss_member_switching_maybe_end_orphaned_switch', 1 );
+		add_action( 'login_init', 'bboss_member_switching_maybe_end_orphaned_switch', 1 );
 
 		// Nice-to-haves:
 		add_filter( 'ms_user_row_actions', array( $this, 'filter_user_row_actions' ), 10, 2 );
@@ -113,9 +120,45 @@ class BBoss_Core_Members_Switching {
 	}
 
 	/**
+	 * Returns whether the original user's session, the one held by the switching cookies, is remembered.
+	 *
+	 * A switched session expires no later than the switching cookies, so its own cookie no longer shows
+	 * whether the original user checked "Remember Me". The original session record does: a remembered
+	 * session lasts longer than the default cookie lifetime. Falls back to `remember()` when there is no
+	 * valid original user in the switching cookies or the session record can't be read.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @return bool Whether the original user is being 'remembered' or not.
+	 */
+	public static function remember_original() {
+		$old_user = self::get_old_user();
+
+		if ( $old_user instanceof WP_User && self::authenticate_old_user( $old_user ) ) {
+			$cookie  = bboss_member_switching_get_auth_cookie();
+			$parts   = wp_parse_auth_cookie( end( $cookie ), self::secure_auth_cookie() ? 'secure_auth' : 'auth' );
+			$session = ! empty( $parts['token'] ) ? WP_Session_Tokens::get_instance( $old_user->ID )->get( $parts['token'] ) : null;
+
+			if ( is_array( $session ) && isset( $session['expiration'], $session['login'] ) ) {
+				/** This filter is documented in wp-includes/pluggable.php */
+				$cookie_life = apply_filters( 'auth_cookie_expiration', 172800, $old_user->ID, false );
+
+				return ( (int) $session['expiration'] - (int) $session['login'] ) > $cookie_life;
+			}
+		}
+
+		return self::remember();
+	}
+
+	/**
 	 * Loads localisation files and routes actions depending on the 'action' query var.
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss 3.8.3 Switch back logs out a switched session whose original session has
+	 *                              ended, and refuses switch back (asking to log in again) when the
+	 *                              switched session does not match the original session.
+	 * @since BuddyBoss 3.8.3 "Remember me" for the switched and the restored session is taken from
+	 *                              the original user's session when the switching cookies hold one.
 	 */
 	public function action_init() {
 
@@ -145,7 +188,7 @@ class BBoss_Core_Members_Switching {
 				check_admin_referer( "switch_to_user_{$user_id}" );
 
 				// Switch user:
-				$user = bboss_member_switch_to( $user_id, self::remember() );
+				$user = bboss_member_switch_to( $user_id, self::remember_original() );
 				if ( $user ) {
 					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? wp_sanitize_redirect( wp_unslash( $_GET['redirect_to'] ) ) : self::get_redirect( $user, $current_user ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with wp_sanitize_redirect(), the function wp_safe_redirect() itself applies; esc_url_raw() would break relative targets.
 
@@ -172,6 +215,8 @@ class BBoss_Core_Members_Switching {
 				// Fetch the originating user data:
 				$old_user = self::get_old_user();
 				if ( ! $old_user ) {
+					// The original session has ended: log the switched session out and ask to log in.
+					bboss_member_switching_maybe_end_orphaned_switch();
 					wp_die( esc_html__( 'Could not switch users.', 'buddyboss-community-social-network-groups-forums' ) );
 				}
 
@@ -183,8 +228,15 @@ class BBoss_Core_Members_Switching {
 				// Check intent:
 				check_admin_referer( "switch_to_olduser_{$old_user->ID}" );
 
+				// Check that this switched session was created from the original user's session.
+				if ( ! self::verify_switched_session( $old_user ) ) {
+					bboss_member_switching_end_switch();
+					wp_safe_redirect( bboss_member_switching_ended_login_url() );
+					exit;
+				}
+
 				// Switch user:
-				if ( bboss_member_switch_to( $old_user->ID, self::remember(), false ) ) {
+				if ( bboss_member_switch_to( $old_user->ID, self::remember_original(), false ) ) {
 
 					if ( ! empty( $_REQUEST['interim-login'] ) ) {
 						$GLOBALS['interim_login'] = 'success'; // @codingStandardsIgnoreLine
@@ -376,6 +428,24 @@ class BBoss_Core_Members_Switching {
 	}
 
 	/**
+	 * Checks the current switched session against the original user's session in the switching auth cookie.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param WP_User $user The original user.
+	 *
+	 * @return bool Whether the switched session matches, or can't be checked.
+	 */
+	public static function verify_switched_session( WP_User $user ) {
+		$cookie = bboss_member_switching_get_auth_cookie();
+		$scheme = self::secure_auth_cookie() ? 'secure_auth' : 'auth';
+		$parts  = ! empty( $cookie ) && is_string( end( $cookie ) ) ? wp_parse_auth_cookie( end( $cookie ), $scheme ) : false;
+		$token  = ! empty( $parts['token'] ) ? $parts['token'] : '';
+
+		return bboss_member_switching_verify_switched_session( $user->ID, $token );
+	}
+
+	/**
 	 * Adds a 'Switch back to {user}' link in WordPress' admin bar.
 	 *
 	 * @since BuddyBoss 1.0.0
@@ -474,12 +544,18 @@ class BBoss_Core_Members_Switching {
 	 * Adds a 'Switch back to {user}' link to the WordPress login screen.
 	 *
 	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss 3.8.3 Asks to log in again after a switched session was ended because the
+	 *                              original user's session has ended.
 	 *
 	 * @param  string $message The login screen message.
 	 *
 	 * @return string The login screen message.
 	 */
 	public function filter_login_message( $message ) {
+		if ( ! empty( $_GET['bb_switch_ended'] ) && ! is_user_logged_in() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$message .= '<p class="message" id="bp_member_switching_session_ended">' . esc_html__( 'Your original session has ended. Please log in again.', 'buddyboss-community-social-network-groups-forums' ) . '</p>';
+		}
+
 		$old_user = self::get_old_user();
 
 		if ( $old_user instanceof WP_User ) {

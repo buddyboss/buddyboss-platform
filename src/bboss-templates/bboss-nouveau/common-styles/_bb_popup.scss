@@ -1,0 +1,138 @@
+// Overlay for the popups opened by bboss-core/js/bboss-popup.js.
+//
+// The script builds .mfp-bg (the backdrop) and
+// .mfp-wrap > .mfp-container > .mfp-content > the element shown.
+// These class names are the ones the templates, the add-ons and site
+// stylesheets already use.
+
+.mfp-bg,
+.mfp-wrap {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.mfp-bg {
+	z-index: 1042;
+	background: #0b0b0b;
+	opacity: 0.8;
+}
+
+.mfp-wrap {
+	z-index: 1043;
+	outline: 0;
+}
+
+// Centres the content and lets a popup taller than the screen scroll
+// inside .mfp-wrap. The two-class selectors keep this layout when another
+// stylesheet on the page still positions .mfp-container and .mfp-content
+// the way the previous popup library did.
+.mfp-wrap .mfp-container {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: static;
+	box-sizing: border-box;
+	width: auto;
+	height: auto;
+	min-height: 100%;
+	padding: 0 8px;
+	text-align: left;
+}
+
+.mfp-wrap .mfp-container:before {
+	content: none;
+}
+
+.mfp-wrap .mfp-content {
+	display: block;
+	position: relative;
+	z-index: 1045;
+	width: 100%;
+	margin: 0;
+	text-align: left;
+	cursor: auto;
+}
+
+// Content waiting on the page for its popup.
+.mfp-hide {
+	display: none !important;
+}
+
+// Close button: the one the script adds, and the ones in the templates.
+.mfp-close {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 1046;
+	display: block;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	overflow: visible;
+	font-family: Arial, sans-serif;
+	font-size: 28px;
+	font-style: normal;
+	line-height: 44px;
+	text-align: center;
+	text-decoration: none;
+	color: #fff;
+	opacity: 0.65;
+	cursor: pointer;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	user-select: none;
+}
+
+button.mfp-close {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	outline: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	touch-action: manipulation;
+}
+
+.mfp-close:focus,
+.mfp-close:hover {
+	opacity: 1;
+}
+
+// A close button inside the content sits on a light background.
+.mfp-close-btn-in .mfp-close {
+	color: #333;
+}
+
+body.login .mfp-bg,
+.registration .mfp-bg {
+	background: rgba(250, 251, 253, 0.9);
+	opacity: 1;
+}
+
+.registration .mfp-content #terms-modal,
+body.login .mfp-content #terms-modal,
+.registration .mfp-content #privacy-modal,
+body.login .mfp-content #privacy-modal {
+	border-radius: 4px;
+	border: 1px solid #d2d4d6;
+	box-shadow: 0 6px 24px 0 rgba(18, 43, 70, 0.1);
+
+	h1 {
+		font-size: 1.75rem;
+	}
+
+	p {
+		line-height: 1.5;
+	}
+
+}
+
+@media all and (max-width: 900px) {
+
+	.mfp-wrap .mfp-container {
+		padding: 0 6px;
+	}
+}

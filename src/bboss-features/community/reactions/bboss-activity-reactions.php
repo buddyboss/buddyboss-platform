@@ -181,14 +181,28 @@ function bboss_get_activity_most_reactions( $item_id = 0, $item_type = 'activity
 		return array();
 	}
 
-	$reaction_data = bboss_load_reaction()->bb_get_reactions_data(
-		array(
-			'name'     => 'item_summary',
-			'rel1'     => $item_type,
-			'rel2'     => $item_id,
-			'per_page' => 1,
-		)
-	);
+	$reaction_data = null;
+
+	// Activity comments: read with the other comments loaded in this request.
+	if ( 'activity_comment' === $item_type && is_numeric( $item_id ) ) {
+		$summary = bboss_load_reaction()->bb_get_activity_comment_summary( $item_id );
+		if ( null !== $summary ) {
+			$reaction_data = array(
+				'reaction_data' => false === $summary ? array() : array( $summary ),
+			);
+		}
+	}
+
+	if ( null === $reaction_data ) {
+		$reaction_data = bboss_load_reaction()->bb_get_reactions_data(
+			array(
+				'name'     => 'item_summary',
+				'rel1'     => $item_type,
+				'rel2'     => $item_id,
+				'per_page' => 1,
+			)
+		);
+	}
 
 	if ( empty( $reaction_data['reaction_data'] ) ) {
 		return array();
@@ -667,6 +681,14 @@ function bboss_activity_reaction_names_and_count( $activity_id, $activity_type =
 		return '';
 	}
 
+	// Activity comments only show the count: read it with the other comments loaded in this request.
+	if ( 'activity_comment' === $activity_type && is_numeric( $activity_id ) ) {
+		$comment_reactions = bboss_load_reaction()->bb_get_activity_comment_user_reaction( $activity_id, 0 );
+		if ( null !== $comment_reactions ) {
+			return bboss_format_reaction_count( $comment_reactions['count'] );
+		}
+	}
+
 	$reaction_data = bboss_load_reaction()->bb_get_user_reactions(
 		array(
 			'item_id'     => $activity_id,
@@ -880,21 +902,38 @@ function bboss_activity_get_user_reaction_by_item( $item_id, $item_type = 'activ
 		$user_id = bboss_loggedin_user_id();
 	}
 
-	$user_reaction = bboss_load_reaction()->bb_get_user_reactions(
-		array(
-			'item_type'   => $item_type,
-			'item_id'     => $item_id,
-			'user_id'     => $user_id,
-			'fields'      => 'reaction_id',
-			'reaction_id' => bboss_is_reaction_emotions_enabled() ? 0 : bboss_load_reaction()->bb_reactions_get_like_reaction_id(),
-		)
-	);
+	$reaction_id = null;
 
-	if ( empty( $user_reaction['reactions'] ) ) {
-		return false;
+	// Activity comments: read with the other comments loaded in this request.
+	if ( 'activity_comment' === $item_type && is_numeric( $item_id ) ) {
+		$comment_reaction = bboss_load_reaction()->bb_get_activity_comment_user_reaction( $item_id, $user_id );
+		if ( null !== $comment_reaction ) {
+			if ( empty( $comment_reaction['count'] ) ) {
+				return false;
+			}
+
+			$reaction_id = (string) $comment_reaction['reaction_id'];
+		}
 	}
 
-	$reaction_id  = current( $user_reaction['reactions'] );
+	if ( null === $reaction_id ) {
+		$user_reaction = bboss_load_reaction()->bb_get_user_reactions(
+			array(
+				'item_type'   => $item_type,
+				'item_id'     => $item_id,
+				'user_id'     => $user_id,
+				'fields'      => 'reaction_id',
+				'reaction_id' => bboss_is_reaction_emotions_enabled() ? 0 : bboss_load_reaction()->bb_reactions_get_like_reaction_id(),
+			)
+		);
+
+		if ( empty( $user_reaction['reactions'] ) ) {
+			return false;
+		}
+
+		$reaction_id = current( $user_reaction['reactions'] );
+	}
+
 	$all_emotions = bboss_active_reactions();
 
 	if ( ! empty( $all_emotions ) && isset( $all_emotions[ $reaction_id ] ) ) {

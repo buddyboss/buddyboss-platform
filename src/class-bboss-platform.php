@@ -330,7 +330,7 @@ class BBoss_Platform {
 
 		/** Versions */
 		$this->version    = defined( 'BBOSS_PLATFORM_VERSION' ) ? BBOSS_PLATFORM_VERSION : ( defined( 'BBOSS_VERSION' ) ? BBOSS_VERSION : '1.0.0' );
-		$this->db_version = 23651;
+		$this->db_version = 23671;
 
 		/** Loading */
 
@@ -618,6 +618,13 @@ class BBoss_Platform {
 	 * @param string $class
 	 */
 	public function autoload( $class ) {
+		// BuddyBoss Add-ons older than 1.3.7 can still ask for the removed library wrapper.
+		// @todo: Remove after 3 release.
+		if ( 'BuddyBoss\Library\Composer' === $class ) {
+			require_once $this->plugin_dir . 'bboss-core/compatibility/class-bb-library-composer-compat.php';
+			return;
+		}
+
 		$class_parts = explode( '_', strtolower( $class ) );
 
 		// bbwt-rename:autoload-prefix — renamed classes load from files named by the same convention.
