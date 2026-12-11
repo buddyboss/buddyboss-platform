@@ -62,9 +62,14 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Named lock a live worker of the test queue holds.
+	 * Named lock a live worker of the test queue holds. Falls back to a fixed name on code
+	 * without the named lock, so the tests also run (and fail) there.
 	 */
 	protected function lock_name() {
+		if ( ! method_exists( $this->queue, 'get_db_lock_name' ) ) {
+			return 'bb_bg_prod_10931_no_named_lock';
+		}
+
 		return $this->queue->public_get_db_lock_name();
 	}
 
@@ -210,7 +215,9 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$key = $this->queue->get_identifier() . '_process_lock';
 
 		$this->queue->public_lock_process();
-		$start = $this->queue->get_start_time();
+		// A start time in the past, so a refresh that reset it would be seen.
+		$start = time() - 100;
+		$this->queue->set_start_time( $start );
 
 		$this->assertFalse( $this->queue->public_refresh_lock(), 'Refreshed right after taking the lock.' );
 
@@ -331,10 +338,13 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$double->send_reads_to_primaries = $before;
 
 		$wpdb = $double; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		$this->queue->public_acquire_db_lock();
-		$this->queue->public_is_db_lock_in_use();
-		$this->queue->public_release_db_lock();
-		$wpdb = $real; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		try {
+			$this->queue->public_acquire_db_lock();
+			$this->queue->public_is_db_lock_in_use();
+			$this->queue->public_release_db_lock();
+		} finally {
+			$wpdb = $real; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
 
 		$seen  = $double->lock_queries;
 		$after = $double->send_reads_to_primaries;
@@ -516,6 +526,106 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
 	}
+
+	/**
+	 * Break every named-lock query, as on a server or proxy without GET_LOCK support.
+	 */
+	public function break_lock_queries( $query ) {
+		return preg_replace( '/\b(GET_LOCK|IS_USED_LOCK|RELEASE_LOCK)\(/', 'BB_NO_SUCH_FUNCTION_$1(', $query );
+	}
+
+	/**
+	 * Without named-lock support the queries fail. The queue must still run on the timestamp
+	 * lock alone, and a stale timestamp must still be released.
+	 */
+	public function test_queue_runs_on_the_timestamp_lock_when_named_locks_fail() {
+		add_filter( 'query', array( $this, 'break_lock_queries' ) );
+
+		$this->queue_one_batch();
+		$this->queue->public_handle();
+		$ran = BB_Tests_Lock_Queue::$runs;
+
+		$this->set_lock_age( 98 );
+		$stale_released = ! $this->queue->is_processing();
+
+		$this->set_lock_age( 5 );
+		$fresh_kept = $this->queue->is_processing();
+
+		remove_filter( 'query', array( $this, 'break_lock_queries' ) );
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), $ran );
+		$this->assertTrue( $stale_released, 'A stale timestamp was kept without named locks.' );
+		$this->assertTrue( $fresh_kept );
+	}
+
+	/**
+	 * The worker refreshes its lock timestamp between tasks once a third of the lock time has
+	 * passed: lock_process() writes once, the refresh before the second task writes once more.
+	 */
+	public function test_worker_refreshes_the_lock_timestamp_between_tasks() {
+		$key    = $this->queue->get_identifier() . '_process_lock';
+		$writes = 0;
+		$count  = function () use ( &$writes ) {
+			++$writes;
+		};
+		add_action( 'update_site_option_' . $key, $count );
+		add_action( 'add_site_option_' . $key, $count );
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+			$queue->set_lock_refreshed_at( microtime( true ) - 30 );
+		};
+
+		$this->queue->public_handle();
+
+		remove_action( 'update_site_option_' . $key, $count );
+		remove_action( 'add_site_option_' . $key, $count );
+
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs );
+		$this->assertSame( 2, $writes );
+	}
+
+	/**
+	 * Another worker emptied the queue between the caller's check and this worker's lock:
+	 * nothing runs and both locks are let go.
+	 */
+	public function test_worker_with_an_empty_queue_runs_nothing_and_lets_go_of_the_locks() {
+		$this->queue->public_handle();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse( $this->queue->public_refresh_lock(), 'The worker still thinks it holds the lock.' );
+	}
+
+	/**
+	 * unlock_process() forgets the named lock, so the same instance takes it again next time.
+	 */
+	public function test_unlock_resets_the_worker_lock_state() {
+		global $wpdb;
+
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_lock_process();
+		$this->queue->public_unlock_process();
+
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse( $this->queue->public_refresh_lock() );
+
+		$get_lock = 0;
+		$count    = function ( $query ) use ( &$get_lock ) {
+			if ( false !== strpos( $query, 'GET_LOCK(' ) ) {
+				++$get_lock;
+			}
+			return $query;
+		};
+		add_filter( 'query', $count );
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		remove_filter( 'query', $count );
+
+		$this->assertSame( 1, $get_lock, 'The instance did not take the named lock again.' );
+	}
 }
 
 /**
@@ -578,6 +688,10 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function public_refresh_lock() {
 		return method_exists( $this, 'refresh_lock' ) ? $this->refresh_lock() : null;
+	}
+
+	public function set_start_time( $time ) {
+		$this->start_time = $time;
 	}
 
 	public function set_db_lock_checked_at( $time ) {
