@@ -737,8 +737,10 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		/**
 		 * Get the queue lock timestamp.
 		 *
-		 * The cached read is what get_site_option() returns: on a single site the autoloaded option,
-		 * on multisite the network option, both kept in the object cache for the rest of the request.
+		 * The cached read is what get_site_option() returns: on a single site the option (not
+		 * autoloaded, but cached under its own name after the first read, for example by
+		 * is_processing()), on multisite the network option. Both stay in the object cache for the
+		 * rest of the request.
 		 * A fresh read skips that cache (and the pre_site_option filters) and asks the primary
 		 * database, for decisions that must see a timestamp another worker wrote after this request
 		 * loaded its options.
