@@ -77,6 +77,19 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	 * Open a second connection and take the queue's named lock in it, like a running worker.
 	 */
 	protected function start_other_worker() {
+		$this->other_worker = $this->open_connection();
+
+		$name   = $this->other_worker->real_escape_string( $this->lock_name() );
+		$result = $this->other_worker->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
+		$this->assertSame( '1', (string) $result[0], 'Second connection could not take the named lock.' );
+	}
+
+	/**
+	 * Open a second database connection.
+	 *
+	 * @return mysqli
+	 */
+	protected function open_connection() {
 		$host = DB_HOST;
 		$port = null;
 		$sock = null;
@@ -89,12 +102,10 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 			}
 		}
 
-		$this->other_worker = mysqli_connect( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $sock );
-		$this->assertNotFalse( $this->other_worker, 'Second connection could not connect.' );
+		$connection = mysqli_connect( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $sock );
+		$this->assertNotFalse( $connection, 'Second connection could not connect.' );
 
-		$name   = $this->other_worker->real_escape_string( $this->lock_name() );
-		$result = $this->other_worker->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
-		$this->assertSame( '1', (string) $result[0], 'Second connection could not take the named lock.' );
+		return $connection;
 	}
 
 	protected function queue_one_batch() {
@@ -524,6 +535,65 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A worker that ends its run with batches left lets go of the queue. Another worker (e.g. the
+	 * cron healthcheck) that starts the moment the timestamp is gone must find the named lock free
+	 * too. Otherwise it loses the named lock, writes a fresh timestamp, and that timestamp blocks
+	 * the finishing worker's own dispatch, so the rest of the queue waits for the next cron run.
+	 */
+	public function test_worker_that_starts_while_the_last_one_unlocks_is_not_left_blocking_the_queue() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+
+		// End the run after the first batch, as time_exceeded() does after 20 s.
+		$time_limit = function () {
+			return 0;
+		};
+		add_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		$connection = $this->open_connection();
+		$started    = false;
+		$next       = function () use ( &$started, $connection, $time_limit ) {
+			if ( $started ) {
+				return;
+			}
+			$started = true;
+
+			// The next worker runs on its own database connection.
+			remove_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+			$other = new BB_Tests_Lock_Queue_Other_Connection( $connection );
+			$other->handle_cron_healthcheck();
+
+			// The healthcheck removes the shared __return_false wp_die filter on its way out.
+			add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+		};
+		add_action( 'delete_site_option_' . $key, $next );
+
+		$this->queue->public_handle();
+
+		remove_action( 'delete_site_option_' . $key, $next );
+		remove_filter( 'pre_http_request', $block );
+		remove_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+		$connection->close();
+
+		$this->assertTrue( $started );
+		$this->assertTrue(
+			! $this->queue->is_queued() || 1 === $loopbacks,
+			'The rest of the queue was neither run nor dispatched.'
+		);
+		$this->assertFalse( $this->queue->is_queued() && $this->queue->is_processing(), 'A timestamp no worker refreshes blocks the rest of the queue.' );
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'Each batch runs once.' );
+	}
+
+	/**
 	 * A connection can keep the named lock for hours after its worker stopped making progress
 	 * (a web node that died without closing TCP, a worker hung in one call). After the default
 	 * timeout of 10 minutes without a refreshed timestamp, the queue runs again as it did
@@ -795,6 +865,35 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function public_release_db_lock() {
 		$this->release_db_lock();
+	}
+}
+
+/**
+ * The test queue run by another worker: its named-lock queries go through its own connection.
+ */
+class BB_Tests_Lock_Queue_Other_Connection extends BB_Tests_Lock_Queue {
+
+	/**
+	 * Database connection of this worker.
+	 *
+	 * @var mysqli
+	 */
+	protected $connection;
+
+	public function __construct( $connection ) {
+		parent::__construct();
+		$this->connection = $connection;
+	}
+
+	protected function db_lock_query( $sql ) {
+		$result = $this->connection->query( $sql );
+		if ( ! $result instanceof mysqli_result ) {
+			return null;
+		}
+
+		$row = $result->fetch_row();
+
+		return $row ? $row[0] : null;
 	}
 }
 

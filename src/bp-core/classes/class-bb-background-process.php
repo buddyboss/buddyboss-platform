@@ -1292,10 +1292,15 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @since BuddyBoss 2.5.20
 		 * @since BuddyBoss [BBVERSION] Also release this worker's MySQL named lock.
 		 *                              Keep the timestamp past the timeout while a timed-out holder still has the named lock.
+		 *                              Release the named lock before the timestamp, so a worker that starts in between
+		 *                              finds both free instead of leaving a timestamp that blocks the next dispatch.
 		 *
 		 * @return object $this
 		 */
 		protected function unlock_process() {
+			// Named lock first: a worker that starts once the timestamp is gone must be able to take it.
+			$this->release_db_lock();
+
 			if ( $this->db_lock_timed_out && $this->is_db_lock_in_use() ) {
 				// The timed-out holder still has the named lock: keep the timestamp past the timeout,
 				// so the next worker does not wait for that holder again.
@@ -1306,7 +1311,6 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 
 			$this->db_lock_timed_out = false;
 			$this->lock_refreshed_at = 0;
-			$this->release_db_lock();
 
 			return $this;
 		}
