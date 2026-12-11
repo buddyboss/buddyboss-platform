@@ -5,6 +5,11 @@
 window.wp = window.wp || {};
 window.bp = window.bp || {};
 
+// The member and group hover cards render with bp.template. The scripts that copy it from
+// wp.template load only on some screens, so a page with only this script (a theme page with
+// BuddyBoss widgets) had none.
+bp.template = bp.template || wp.template;
+
 ( function ( exports, $ ) {
 
 	var hoverAvatar = false;
