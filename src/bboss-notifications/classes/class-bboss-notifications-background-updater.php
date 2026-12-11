@@ -23,7 +23,7 @@ if ( ! class_exists( 'BBoss_Notifications_Background_Updater' ) ) {
 		 */
 		public function __construct() {
 			// Uses unique prefix per blog so each blog has separate queue.
-			$this->prefix = 'wp_' . get_current_blog_id();
+			$this->prefix = 'bboss_' . get_current_blog_id();
 			$this->action = 'bb_notifications_updater';
 
 			parent::__construct();
