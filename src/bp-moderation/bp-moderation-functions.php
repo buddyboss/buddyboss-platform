@@ -2459,12 +2459,17 @@ function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
 			'bp_moderation',
 			'bp_activity',
 			'bp_activity_with_last_activity',
+			'bp_activity_follow',
 			'bp_groups',
 			'bp_invitations',
 			'bp_media',
 			'bp_media_album',
 			'bp_messages',
 			'bb_subscriptions',
+			// BuddyBoss Addons caches these queries, and Platform's moderation filters them.
+			'bp_document',
+			'bp_document_folder',
+			'bp_video',
 		)
 	);
 
@@ -2504,6 +2509,7 @@ function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
 	}
 
 	bb_moderation_clear_friendship_cache( $user_ids );
+	bb_moderation_clear_follow_cache( $user_ids );
 
 	foreach ( $user_ids as $user_id ) {
 		if ( function_exists( 'bp_notifications_clear_all_for_user_cache' ) ) {
@@ -2538,6 +2544,113 @@ function bb_moderation_clear_friendship_cache( $user_ids ) {
 }
 
 /**
+ * Delete the cached follower and following counts of members.
+ *
+ * Follow lists and counts leave out blocked and suspended members. The lists are cached
+ * with incremented keys, reset in bb_moderation_clear_visibility_cache(), but the counts
+ * are cached per member.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|array $user_ids        Member IDs.
+ * @param bool      $include_related Optional. Whether to also clear the counts of the members
+ *                                   who follow these members or are followed by them.
+ *                                   Default false.
+ */
+function bb_moderation_clear_follow_cache( $user_ids, $include_related = false ) {
+	global $wpdb;
+
+	$user_ids = array_filter( wp_parse_id_list( $user_ids ) );
+	if ( empty( $user_ids ) || ! bp_is_active( 'activity' ) ) {
+		return;
+	}
+
+	if ( $include_related ) {
+		$bp          = buddypress();
+		$related_ids = array();
+
+		foreach ( $user_ids as $user_id ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose counts include this member.
+			$leader_ids = $wpdb->get_col( $wpdb->prepare( "SELECT leader_id FROM {$bp->activity->table_name_follow} WHERE follower_id = %d", $user_id ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose counts include this member.
+			$follower_ids = $wpdb->get_col( $wpdb->prepare( "SELECT follower_id FROM {$bp->activity->table_name_follow} WHERE leader_id = %d", $user_id ) );
+
+			$related_ids = array_merge( $related_ids, (array) $leader_ids, (array) $follower_ids );
+		}
+
+		$user_ids = array_unique( array_merge( $user_ids, wp_parse_id_list( $related_ids ) ) );
+	}
+
+	$keys = array();
+	foreach ( $user_ids as $user_id ) {
+		$keys[] = 'bp_total_follower_for_user_' . $user_id;  // Used in BP_Activity_Follow::get_counts().
+		$keys[] = 'bp_total_following_for_user_' . $user_id; // Used in BP_Activity_Follow::get_counts().
+	}
+
+	// A suspended member can have thousands of followers, so the keys are deleted in batches.
+	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp' );
+	}
+}
+
+/**
+ * Delete the cached counts that moderated items are counted in.
+ *
+ * Group photo counts and the group counts of members leave out hidden and suspended
+ * items, but they are cached per group and per member, not with incremented keys.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string    $item_type Moderation item type.
+ * @param int|array $item_ids  Item IDs.
+ */
+function bb_moderation_clear_item_count_cache( $item_type, $item_ids ) {
+	global $wpdb;
+
+	$item_ids = array_filter( wp_parse_id_list( $item_ids ) );
+	if ( empty( $item_type ) || empty( $item_ids ) ) {
+		return;
+	}
+
+	if ( bp_is_active( 'media' ) && BP_Suspend_Media::$type === $item_type ) {
+		$group_ids = array();
+		foreach ( $item_ids as $media_id ) {
+			$media = new BP_Media( $media_id );
+			if ( ! empty( $media->group_id ) ) {
+				$group_ids[] = (int) $media->group_id;
+			}
+		}
+
+		foreach ( array_unique( $group_ids ) as $group_id ) {
+			wp_cache_delete( 'bp_total_media_for_group_' . $group_id, 'bp' );      // Used in bp_media_get_total_group_media_count().
+			wp_cache_delete( 'total_group_media_count_' . $group_id, 'bp_media' ); // Used in BP_Media::total_group_media_count().
+		}
+
+		return;
+	}
+
+	if ( bp_is_active( 'groups' ) && BP_Suspend_Group::$type === $item_type ) {
+		$bp         = buddypress();
+		$member_ids = array();
+
+		foreach ( $item_ids as $group_id ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose group counts include this group.
+			$member_ids = array_merge( $member_ids, (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$bp->groups->table_name_members} WHERE group_id = %d", $group_id ) ) );
+		}
+
+		$keys = array();
+		foreach ( wp_parse_id_list( $member_ids ) as $member_id ) {
+			$keys[] = 'bp_total_groups_for_user_' . $member_id; // Used in groups_total_groups_for_user().
+		}
+
+		// A group can have thousands of members, so the keys are deleted in batches.
+		foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+			bb_core_cache_delete_multiple( $chunk, 'bp' );
+		}
+	}
+}
+
+/**
  * Clear the cached lists and counts that hiding or unhiding a batch of related content changes.
  *
  * @since BuddyBoss [BBVERSION]
@@ -2550,6 +2663,10 @@ function bb_moderation_clear_related_content_cache( $related_contents ) {
 	}
 
 	bb_moderation_clear_visibility_cache();
+
+	foreach ( $related_contents as $content_type => $content_ids ) {
+		bb_moderation_clear_item_count_cache( $content_type, $content_ids );
+	}
 
 	if ( ! bp_is_active( 'activity' ) || empty( $related_contents[ BP_Suspend_Activity_Comment::$type ] ) ) {
 		return;

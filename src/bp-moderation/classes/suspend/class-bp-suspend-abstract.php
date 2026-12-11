@@ -508,6 +508,7 @@ abstract class BP_Suspend_Abstract {
 	 * Loops through and hides related content for a moderated item.
 	 *
 	 * @since BuddyBoss 2.7.30
+	 * @since BuddyBoss [BBVERSION] Clears the cached lists and counts of each batch.
 	 *
 	 * @param array $related_contents List of related content types and their respective content IDs.
 	 * @param int   $item_id          The ID of the main item being moderated.
@@ -610,6 +611,7 @@ abstract class BP_Suspend_Abstract {
 	 * Loops through and unhides related content for a moderated item.
 	 *
 	 * @since BuddyBoss 2.7.30
+	 * @since BuddyBoss [BBVERSION] Clears the cached lists and counts of each batch.
 	 *
 	 * @param array $related_contents List of related content types and their respective content IDs.
 	 * @param int   $item_id          The ID of the main item being moderated.

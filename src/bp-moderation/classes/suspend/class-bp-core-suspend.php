@@ -97,6 +97,7 @@ class BP_Core_Suspend {
 	 * @param array $args suspend arguments.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the write.
 	 *
 	 * @return bool|int
 	 */
@@ -289,6 +290,7 @@ class BP_Core_Suspend {
 	 * Remove Suspend user/content entry.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the write.
 	 *
 	 * @param array $args suspend arguments.
 	 *
@@ -756,6 +758,7 @@ class BP_Core_Suspend {
 	 * Delete Suspend user/content entry.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the delete.
 	 *
 	 * @param int    $item_id   item id.
 	 * @param string $item_type item type.

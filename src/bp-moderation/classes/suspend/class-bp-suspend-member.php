@@ -703,6 +703,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Get Activity's comment ids
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the cached friendship lists of the member and their friends.
 	 *
 	 * @param int   $member_id member id.
 	 * @param array $args      parent args.

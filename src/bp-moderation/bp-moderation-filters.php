@@ -656,6 +656,9 @@ function bb_moderation_clear_cache_on_moderation_change( $moderation ) {
 	}
 
 	bb_moderation_clear_visibility_cache( $user_ids );
+
+	// Counts cached per group or per member that the item is counted in.
+	bb_moderation_clear_item_count_cache( $moderation->item_type, $moderation->item_id );
 }
 
 add_action( 'bp_moderation_after_save', 'bb_moderation_clear_cache_on_moderation_change' );
@@ -675,6 +678,9 @@ add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_cache_on_moderati
  */
 function bb_moderation_clear_cache_on_member_status_change( $user_id ) {
 	bb_moderation_clear_visibility_cache( $user_id );
+
+	// The member also leaves, or returns to, the follow counts of every member they follow or who follows them.
+	bb_moderation_clear_follow_cache( $user_id, true );
 }
 
 add_action( 'bp_suspend_user_suspended', 'bb_moderation_clear_cache_on_member_status_change' );
