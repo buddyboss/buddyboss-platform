@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 1.0.0
  * @since BuddyBoss 3.8.3 Under WP-CLI the rewrite rules are rebuilt on the next web request.
+ * @since BuddyBoss [BBVERSION] A new install with Activity creates the reaction tables and the default Like.
  *
  * @param array|bool $active_components Components to install.
  */
@@ -41,6 +42,18 @@ function bboss_core_install( $active_components = false ) {
 	if ( function_exists( 'bboss_is_email_queue' ) && bboss_is_email_queue() ) {
 		// Install email queue table.
 		bboss_email_queue()::create_db_table();
+	}
+
+	// A new install turns Activity on during this request, after the reactions feature
+	// decided not to load, so load its class here to create the tables and the default Like.
+	// Existing sites are not affected: this runs only while the database version is unset.
+	if (
+		bboss_is_install() &&
+		! empty( $active_components['activity'] ) &&
+		! class_exists( 'BBoss_Reaction' ) &&
+		file_exists( bboss()->plugin_dir . 'bboss-features/community/reactions/classes/class-bboss-reaction.php' )
+	) {
+		require_once bboss()->plugin_dir . 'bboss-features/community/reactions/classes/class-bboss-reaction.php';
 	}
 
 	if ( function_exists( 'bboss_load_reaction' ) ) {
