@@ -461,6 +461,9 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Regression guard: the restore matches the user ID exactly. The LIKE lookup also returns groups that list
+	 * an ID containing the user's ID; such a group must stay as it is.
+	 *
 	 * @group groups
 	 */
 	public function test_unsuspend_does_not_touch_a_group_that_only_lists_a_similar_user_id() {
@@ -523,6 +526,11 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 		bb_group_add_unsuspended_user( $organizer, null );
 
 		$this->assertFalse( (bool) groups_is_user_admin( $organizer, $group ), 'A suspended organizer got the role back.' );
+
+		// A call without the second argument reads the stored suspension too.
+		bb_group_add_unsuspended_user( $organizer );
+
+		$this->assertFalse( (bool) groups_is_user_admin( $organizer, $group ), 'A one-argument call gave a suspended organizer the role back.' );
 	}
 
 	/**
@@ -671,6 +679,7 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 			}
 			BP_Suspend_Member::suspend_user( $target );
 			$after_suspend = $this->get_activity_suspended( $activity_id );
+			$this->assertSame( 1, $after_suspend, 'The suspension did not mark the member\'s activity as suspended.' );
 
 			$this->block( $blocker_two, $target );
 
@@ -770,6 +779,216 @@ class BP_Tests_Moderation_Block_Suspended_Member extends BP_UnitTestCase {
 		$this->assertSame( array( 1 ), array_map( 'intval', $recorder['calls'] ), 'The block did not auto-suspend the member.' );
 		$this->assertStillSuspended( $target );
 		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ), 'The auto-suspend did not remove the sole organizer.' );
+	}
+
+	/**
+	 * An admin Unhide of a suspended member lifts the suspension and gives a sole organizer the role back,
+	 * the same as an admin Unsuspend. The hook runs before the suspension flags are lowered.
+	 *
+	 * @group groups
+	 */
+	public function test_admin_unhide_of_suspended_sole_organizer_restores_the_role() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$admin   = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$blocker = self::factory()->user->create();
+		$target  = self::factory()->user->create();
+		$group   = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		$this->block( $blocker, $target );
+		BP_Suspend_Member::suspend_user( $target );
+		$this->assertStillSuspended( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ) );
+
+		self::set_current_user( $admin );
+		bp_moderation_unhide(
+			array(
+				'content_id'   => $target,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+
+		$row = $this->get_member_row( $target );
+		$this->assertSame( 0, (int) $row->user_suspended );
+		$this->assertSame( 0, (int) $row->hide_sitewide );
+		$this->assertFalse( $this->is_suspended( $target ) );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ), 'The admin Unhide did not give the organizer role back.' );
+		$this->assertSame( '', groups_get_groupmeta( $group, 'bb_suspended_users' ), 'The organizer is still listed as suspended.' );
+	}
+
+	/**
+	 * An admin Hide of a member, then an admin Unhide, removes and restores a sole organizer.
+	 *
+	 * @group groups
+	 */
+	public function test_admin_hide_then_unhide_of_sole_organizer_restores_the_role() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$target = self::factory()->user->create();
+		$group  = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		self::set_current_user( $admin );
+		bp_moderation_hide(
+			array(
+				'content_id'   => $target,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+		$this->assertStillSuspended( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ) );
+
+		bp_moderation_unhide(
+			array(
+				'content_id'   => $target,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+
+		$this->assertFalse( $this->is_suspended( $target ) );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ), 'The admin Unhide did not give the organizer role back.' );
+	}
+
+	/**
+	 * The member who blocked a never-blocked suspended member unblocks them: the block goes, the suspension stays.
+	 */
+	public function test_unblock_of_never_blocked_suspended_member_keeps_suspension() {
+		$blocker = self::factory()->user->create();
+		$target  = self::factory()->user->create();
+
+		BP_Suspend_Member::suspend_user( $target );
+		$this->assertStillSuspended( $target );
+
+		$this->block( $blocker, $target );
+		$this->assertStillSuspended( $target );
+
+		$this->unblock( $blocker, $target );
+
+		$this->assertStillSuspended( $target );
+		self::set_current_user( $blocker );
+		$this->assertFalse( bp_moderation_report_exist( $target, BP_Moderation_Members::$moderation_type ), 'The block record was not removed.' );
+	}
+
+	/**
+	 * @group groups
+	 */
+	public function test_report_at_threshold_one_does_not_suspend_a_suspended_member_again() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$reporter = self::factory()->user->create();
+		$target   = self::factory()->user->create();
+		$group    = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		BP_Suspend_Member::suspend_user( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ) );
+
+		// An admin makes the suspended member an organizer again.
+		groups_join_group( $group, $target );
+		$member = new BP_Groups_Member( $target, $group );
+		$member->promote( 'admin' );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ) );
+
+		$filters  = $this->enable_report_auto_suspend( 1 );
+		$recorder = $this->record_user_hides( $target );
+
+		$report = $this->report( $reporter, $target );
+
+		remove_action( 'bp_suspend_hide_user', $recorder['callback'], 1 );
+		$this->disable_report_auto_suspend( $filters );
+
+		$this->assertNotWPError( $report );
+		$this->assertNotEmpty( $report->report_id, 'The report was not stored.' );
+		$this->assertSame( array(), $recorder['calls'], 'The report ran the suspension again.' );
+		$this->assertStillSuspended( $target );
+		$this->assertTrue( (bool) groups_is_user_admin( $target, $group ), 'A member report removed the organizer role again.' );
+	}
+
+	/**
+	 * Positive control for the test above: the same report suspends a member who is not suspended.
+	 *
+	 * @group groups
+	 */
+	public function test_report_at_threshold_one_suspends_a_member_who_is_not_suspended() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups component is not active.' );
+		}
+
+		$reporter = self::factory()->user->create();
+		$target   = self::factory()->user->create();
+		$group    = self::factory()->group->create( array( 'creator_id' => $target ) );
+
+		$filters  = $this->enable_report_auto_suspend( 1 );
+		$recorder = $this->record_user_hides( $target );
+
+		$report = $this->report( $reporter, $target );
+
+		remove_action( 'bp_suspend_hide_user', $recorder['callback'], 1 );
+		$this->disable_report_auto_suspend( $filters );
+
+		$this->assertNotEmpty( $report->report_id );
+		$this->assertSame( array( 1 ), array_map( 'intval', $recorder['calls'] ), 'The report did not auto-suspend the member.' );
+		$this->assertStillSuspended( $target );
+		$this->assertFalse( (bool) groups_is_user_admin( $target, $group ), 'The auto-suspend did not remove the sole organizer.' );
+	}
+
+	/**
+	 * Report $target as $reporter, the way the member report form does.
+	 *
+	 * @param int $reporter Reporting user ID.
+	 * @param int $target   Reported user ID.
+	 *
+	 * @return BP_Moderation|WP_Error
+	 */
+	protected function report( $reporter, $target ) {
+		self::set_current_user( $reporter );
+
+		return bp_moderation_add(
+			array(
+				'content_id'   => $target,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'user_report'  => 1,
+				'category_id'  => 'other',
+				'note'         => 'Report',
+			)
+		);
+	}
+
+	/**
+	 * Turn on auto-suspend at the given member report threshold, without the admin email.
+	 *
+	 * @param int $threshold Number of reports that suspends a member.
+	 *
+	 * @return array The filters, for disable_report_auto_suspend().
+	 */
+	protected function enable_report_auto_suspend( $threshold ) {
+		$filters = array(
+			'enable'    => '__return_true',
+			'threshold' => function () use ( $threshold ) {
+				return $threshold;
+			},
+		);
+		add_filter( 'bb_is_moderation_auto_suspend_report_enable', $filters['enable'], 20 );
+		add_filter( 'bp_is_moderation_blocking_email_notification_enable', '__return_false', 20 );
+		add_filter( 'bb_moderation_auto_suspend_report_threshold', $filters['threshold'] );
+
+		return $filters;
+	}
+
+	/**
+	 * Undo enable_report_auto_suspend().
+	 *
+	 * @param array $filters The filters.
+	 */
+	protected function disable_report_auto_suspend( $filters ) {
+		remove_filter( 'bb_is_moderation_auto_suspend_report_enable', $filters['enable'], 20 );
+		remove_filter( 'bp_is_moderation_blocking_email_notification_enable', '__return_false', 20 );
+		remove_filter( 'bb_moderation_auto_suspend_report_threshold', $filters['threshold'] );
 	}
 
 	/**

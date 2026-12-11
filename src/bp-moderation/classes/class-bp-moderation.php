@@ -1170,10 +1170,12 @@ class BP_Moderation {
 			}
 
 			/*
-			 * A member an admin already suspended is not auto-suspended again. The object only carries
-			 * hide_sitewide = 1 once the member has an earlier block or report row, so without this check
-			 * the first block of a suspended member at a low threshold would re-run the suspension
-			 * (removing an organizer role the admin gave back, resending the suspension email).
+			 * A member an admin already suspended is not auto-suspended again. The object only carries the
+			 * stored hide_sitewide = 1 when the constructor found the member's moderation row: for a block,
+			 * a row with reported = 1 (an earlier block); for a member report, a row with user_report = 1
+			 * (an earlier report). Without this check the first block or report of a suspended member at a
+			 * low threshold would re-run the suspension (removing an organizer role the admin gave back,
+			 * resending the suspension email).
 			 */
 			if (
 				! empty( $threshold ) &&

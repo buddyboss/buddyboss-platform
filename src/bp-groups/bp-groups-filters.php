@@ -1301,13 +1301,15 @@ function bb_group_remove_suspended_user( $user_id, $hide_sitewide = 1 ) {
  *
  * @since BuddyBoss 2.6.10
  * @since BuddyBoss [BBVERSION] Added the `$hide_sitewide` parameter. The user is not re-assigned while they stay hidden sitewide.
+ *                              An explicit 0 (admin Unsuspend or Unhide) re-assigns the user; only a missing (null) value
+ *                              falls back to the stored suspension.
  *
  * @param int      $user_id       User id.
  * @param int|null $hide_sitewide Whether the user stays hidden sitewide after this un-hide.
  *
  * @return void
  */
-function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
+function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = null ) {
 	global $wpdb, $bp;
 
 	if ( empty( $user_id ) ) {
@@ -1315,9 +1317,19 @@ function bb_group_add_unsuspended_user( $user_id, $hide_sitewide = 0 ) {
 	}
 
 	// A member unblocking a suspended user un-hides with hide_sitewide = 1: the suspension stays, so does the removal.
+	if ( ! empty( $hide_sitewide ) ) {
+		return;
+	}
+
+	/*
+	 * An explicit 0 lifts the suspension. An admin Unhide (BP_Moderation::unhide()) fires this hook before
+	 * BP_Suspend_Member::manage_unhidden_member() writes user_suspended = 0 at priority 10, so the stored row
+	 * still reads suspended here. Only a call without the value has to read the stored suspension.
+	 */
 	if (
-		! empty( $hide_sitewide ) ||
-		( function_exists( 'bp_moderation_is_user_suspended' ) && bp_moderation_is_user_suspended( $user_id ) )
+		is_null( $hide_sitewide ) &&
+		function_exists( 'bp_moderation_is_user_suspended' ) &&
+		bp_moderation_is_user_suspended( $user_id )
 	) {
 		return;
 	}
