@@ -1373,6 +1373,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *                              does, and uses the secret of the app's activation only.
 		 * @since BuddyBoss [BBVERSION] Marks a token that is valid except for its issuer, so the early
 		 *                              presence endpoint leaves it to the app on the full REST API.
+		 * @since BuddyBoss [BBVERSION] Trusts a token only while BuddyBoss App is active, as the full REST API does.
 		 *
 		 * @param int $user_id User ID.
 		 *
@@ -1381,6 +1382,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public function bb_jwt_auth_support( $user_id ) {
 
 			$jwt_token = $this->bb_get_access_token();
+
+			// Without the app no request is signed in with its token: the full REST API answers 401 too.
+			if ( $jwt_token && ! self::bb_is_app_active() ) {
+				return $user_id;
+			}
 
 			if ( $jwt_token ) {
 
@@ -1546,6 +1552,20 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
 
 			return is_array( $network_plugins ) && isset( $network_plugins['buddyboss-app/buddyboss-app.php'] );
+		}
+
+		/**
+		 * Whether BuddyBoss App is active on this site, on this blog of a network, or network wide.
+		 *
+		 * Reads the active plugin lists directly, for the early presence endpoints, so call it
+		 * before the presence API mu-plugin route turns the plugins off for the request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		private static function bb_is_app_active() {
+			return self::bb_is_plugin_file_active( '/buddyboss-app.php' );
 		}
 
 		/**

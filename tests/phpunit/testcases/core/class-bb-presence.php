@@ -55,6 +55,9 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		BB_Presence::$is_switched_user = false;
 		update_option( 'bbapp_jwt_secret', $this->secret );
 
+		// App tokens are only trusted while BuddyBoss App is active.
+		add_filter( 'option_active_plugins', array( $this, 'with_app_active' ) );
+
 		// Each test is a new presence request: nothing has loaded pluggable.php for a cookie check yet.
 		if ( property_exists( 'BB_Presence', 'auth_dependencies_loaded' ) ) {
 			$loaded = new ReflectionProperty( 'BB_Presence', 'auth_dependencies_loaded' );
@@ -76,6 +79,20 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		delete_option( 'bbapp_jwt_secret' );
 
 		parent::tear_down();
+	}
+
+	/**
+	 * Add BuddyBoss App to the active plugins.
+	 *
+	 * @param array $plugins Active plugins.
+	 *
+	 * @return array
+	 */
+	public function with_app_active( $plugins ) {
+		$plugins   = (array) $plugins;
+		$plugins[] = 'buddyboss-app/buddyboss-app.php';
+
+		return $plugins;
 	}
 
 	/**
@@ -867,5 +884,45 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertNotEmpty( $loads, 'The error message is built with the translations loaded.' );
+	}
+
+	/**
+	 * A valid app token is not trusted on the early endpoints once BuddyBoss App is deactivated,
+	 * as the full REST API refuses it then too. It gets the shared 401, not the full route.
+	 */
+	public function test_app_token_is_refused_while_the_app_is_inactive() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		$jti      = 'jti-app-inactive';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		$_COOKIE = array();
+
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret );
+		$this->assertSame( $u, $presence->bb_get_presence_user_id( true ), 'App active: answered.' );
+
+		remove_filter( 'option_active_plugins', array( $this, 'with_app_active' ) );
+		$this->assertSame( 0, (int) $presence->bb_jwt_auth_support( 0 ), 'App inactive: not trusted.' );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ), 'App inactive: 401.' );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api(), 'App inactive: not left to the REST API.' );
+
+		// An issuer-only mismatch is not left to the REST API either while the app is off.
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => 'https://other-domain.test:rest-api' ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id( true ) );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+
+		// Network activation counts on a multisite network.
+		if ( is_multisite() ) {
+			$network = function ( $plugins ) {
+				$plugins['buddyboss-app/buddyboss-app.php'] = time();
+
+				return $plugins;
+			};
+			add_filter( 'site_option_active_sitewide_plugins', $network );
+			$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => network_home_url() . ':rest-api' ) );
+			update_network_option( 1, 'bbapp_jwt_secret', $this->secret );
+			$this->assertSame( $u, $presence->bb_get_presence_user_id( true ), 'Network active: answered.' );
+			remove_filter( 'site_option_active_sitewide_plugins', $network );
+		}
 	}
 }
