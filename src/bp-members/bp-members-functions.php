@@ -5724,14 +5724,14 @@ function bb_members_notifications_mark_read() {
 	}
 
 	// Mark individual notification as read for member following.
-	if ( ! empty( $_GET['rid'] ) ) {
+	if ( ! empty( $_GET['rid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 		BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,
 			),
 			array(
 				'user_id'          => bp_loggedin_user_id(),
-				'id'               => (int) $_GET['rid'],
+				'id'               => (int) $_GET['rid'], // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 				'component_action' => 'bb_following_new',
 			)
 		);
@@ -5744,8 +5744,8 @@ function bb_members_notifications_mark_read() {
 	if ( 'general' === bp_current_action() ) {
 		$n_id = 0;
 		// For replies to a parent update.
-		if ( ! empty( $_GET['rid'] ) ) {
-			$n_id = (int) $_GET['rid'];
+		if ( ! empty( $_GET['rid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
+			$n_id = (int) $_GET['rid']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 		}
 
 		// Mark individual notification as read.

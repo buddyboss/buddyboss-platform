@@ -2202,7 +2202,7 @@ if ( ! class_exists( 'BP_Members_Admin' ) ) :
 
 				<p><?php echo wp_kses_post( $notice['message'] ); ?></p>
 
-					<?php if ( ! empty( $_REQUEST['notactivated'] ) || ! empty( $_REQUEST['notdeleted'] ) || ! empty( $_REQUEST['notsent'] ) ) : ?>
+					<?php if ( ! empty( $_REQUEST['notactivated'] ) || ! empty( $_REQUEST['notdeleted'] ) || ! empty( $_REQUEST['notsent'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether the one-time error list (a transient written by the nonce-checked signup action) is printed. ?>
 
 					<ul><?php $this->signups_display_errors(); ?></ul>
 
