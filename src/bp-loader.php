@@ -34,8 +34,12 @@ if ( ! defined( 'BBOSS_PLATFORM_API' ) ) {
 	define( 'BBOSS_PLATFORM_API', plugin_dir_url( __FILE__ ) );
 }
 
-// Required PHP version.
-define( 'BBOSS_REQUIRED_PHP_VERSION', '7.4.0' );
+// Required PHP version. BuddyPress defines the same constant and may load first (network
+// activated, or a site moving over from it), so only define it when it is not set yet. The
+// check and the notice below use Platform's own minimum, never another plugin's value.
+if ( ! defined( 'BBOSS_REQUIRED_PHP_VERSION' ) ) {
+	define( 'BBOSS_REQUIRED_PHP_VERSION', '7.4.0' );
+}
 
 /*
  * Stop here on an unsupported PHP version, before anything else is loaded or hooked.
@@ -48,7 +52,7 @@ define( 'BBOSS_REQUIRED_PHP_VERSION', '7.4.0' );
  * before this notice could be shown. Everything above this point, and this block, must
  * keep parsing on old PHP versions.
  */
-if ( version_compare( phpversion(), BBOSS_REQUIRED_PHP_VERSION, '<' ) ) {
+if ( version_compare( phpversion(), '7.4.0', '<' ) ) {
 
 	/**
 	 * Adds an admin notice to installations that don't meet minimum PHP requirement.
@@ -56,6 +60,7 @@ if ( version_compare( phpversion(), BBOSS_REQUIRED_PHP_VERSION, '<' ) ) {
 	 * @since BuddyPress 2.8.0
 	 * @since BuddyBoss 3.8.3 Declared before the Composer autoloader and the plugin hooks
 	 *                              load, and loads the bundled translations itself.
+	 * @since BuddyBoss [BBVERSION] Shows Platform's own minimum, not a BP_REQUIRED_PHP_VERSION set by BuddyPress.
 	 */
 	function bboss_php_requirements_notice() {
 		if ( ! current_user_can( 'update_core' ) ) {
@@ -71,7 +76,7 @@ if ( version_compare( phpversion(), BBOSS_REQUIRED_PHP_VERSION, '<' ) ) {
 			<p><strong><?php esc_html_e( 'Your site does not support BuddyBoss Community.', 'buddyboss-community-social-network-groups-forums' ); ?></strong>
 			</p>
 			<?php /* translators: 1: current PHP version, 2: required PHP version */ ?>
-			<p><?php printf( esc_html__( 'Your site is currently running PHP version %1$s, while BuddyBoss Community requires version %2$s or greater.', 'buddyboss-community-social-network-groups-forums' ), esc_html( phpversion() ), esc_html( BBOSS_REQUIRED_PHP_VERSION ) ); ?></p>
+			<p><?php printf( esc_html__( 'Your site is currently running PHP version %1$s, while BuddyBoss Community requires version %2$s or greater.', 'buddyboss-community-social-network-groups-forums' ), esc_html( phpversion() ), esc_html( '7.4.0' ) ); ?></p>
 			<p><?php esc_html_e( 'Please update your server or deactivate BuddyBoss Community.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 		</div>
 

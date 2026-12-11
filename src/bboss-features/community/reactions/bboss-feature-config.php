@@ -21,7 +21,7 @@ bboss_register_feature(
 	'reactions',
 	array(
 		'label'              => __( 'Like & Reactions', 'buddyboss-community-social-network-groups-forums' ),
-		'description'        => __( 'Allow community members to interact by liking or selecting from a variety of emotions.', 'buddyboss-community-social-network-groups-forums' ),
+		'description'        => __( 'Allow community members to like posts and comments.', 'buddyboss-community-social-network-groups-forums' ),
 		'icon'               => array(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-thumbs-up',
