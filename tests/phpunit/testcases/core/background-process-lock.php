@@ -722,6 +722,100 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A worker loses GET_LOCK to a running worker, and that worker finishes (lets go of the named
+	 * lock, then deletes its timestamp) before the loser reads the timestamp. The loser must not
+	 * leave a fresh timestamp with no worker behind it: that would make the finishing worker's
+	 * dispatch() skip the loopback, and the rest of the queue would wait for the next cron run.
+	 */
+	public function test_worker_that_loses_the_named_lock_to_a_finishing_worker_does_not_block_the_queue() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 5 );
+
+		// The running worker finishes exactly when the loser reads the timestamp.
+		$finished = false;
+		$finish   = function ( $pre ) use ( &$finished, $key ) {
+			if ( ! $finished ) {
+				$finished = true;
+				$this->other_worker->close();
+				$this->other_worker = null;
+				delete_site_option( $key );
+			}
+
+			return $pre;
+		};
+		add_filter( 'pre_site_option_' . $key, $finish );
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_site_option_' . $key, $finish );
+
+		$this->assertTrue( $finished );
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse(
+			$this->queue->is_queued() && $this->queue->is_processing(),
+			'A timestamp no worker refreshes blocks the rest of the queue.'
+		);
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs, 'The batch did not run once.' );
+		$this->assertFalse( $this->queue->is_queued() );
+		$this->assertFalse( get_site_option( $key ), 'The worker left its timestamp behind.' );
+	}
+
+	/**
+	 * A worker that took the named lock on its second try is its holder, not a worker running past
+	 * a timed-out holder. When it unlocks and a new worker takes the lock straight away, it must not
+	 * leave a timestamp aged past the timeout, which would let a further worker join the new one.
+	 */
+	public function test_worker_that_took_the_named_lock_on_its_second_try_unlocks_as_its_holder() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->start_other_worker();
+		$this->set_lock_age( 5 );
+
+		$finish = function ( $pre ) use ( $key ) {
+			if ( $this->other_worker ) {
+				$this->other_worker->close();
+				$this->other_worker = null;
+				delete_site_option( $key );
+			}
+
+			return $pre;
+		};
+		add_filter( 'pre_site_option_' . $key, $finish );
+
+		// A new worker takes the named lock right after this one lets go of it (before its next query).
+		$next     = null;
+		$released = false;
+		$take     = function ( $query ) use ( &$next, &$released ) {
+			if ( ! $released ) {
+				$released = ( false !== strpos( $query, 'RELEASE_LOCK(' ) );
+			} elseif ( ! $next ) {
+				$next   = $this->open_connection();
+				$name   = $next->real_escape_string( $this->lock_name() );
+				$result = $next->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
+				$this->assertSame( '1', (string) $result[0], 'The new worker could not take the named lock.' );
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $take );
+
+		// The queue is empty, so the worker unlocks right after it took the lock.
+		$this->queue->public_handle();
+
+		remove_filter( 'query', $take );
+		remove_filter( 'pre_site_option_' . $key, $finish );
+
+		$this->assertNotNull( $next, 'The worker did not let go of the named lock.' );
+		$timestamp = get_site_option( $key );
+		$next->close();
+
+		$this->assertFalse( $timestamp, 'The worker left a timestamp past the timeout next to a live holder.' );
+	}
+
+	/**
 	 * Break every named-lock query, as on a server or proxy without GET_LOCK support.
 	 */
 	public function break_lock_queries( $query ) {

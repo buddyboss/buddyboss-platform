@@ -501,7 +501,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				return $this->maybe_wp_die();
 			}
 
-			$this->db_lock_timed_out = ( false === $db_lock );
+			// The holder may have let go between the two GET_LOCK attempts; then this worker holds it.
+			$this->db_lock_timed_out = ( false === $db_lock && ! $this->db_lock_held );
 
 			$this->lock_process();
 
@@ -675,18 +676,25 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * Has the worker holding the named lock gone without refreshing the lock timestamp past the timeout?
 		 *
 		 * A named lock held while no timestamp is stored starts the clock here, so a holder that
-		 * never writes one times out like any other.
+		 * never writes one times out like any other. After starting the clock the named lock is tried
+		 * once more: a worker that lost GET_LOCK to a worker that has finished since then runs the
+		 * queue, instead of leaving a timestamp that no worker refreshes.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @return bool
+		 * @return bool True when the holder timed out, or when this worker took the named lock after the
+		 *              holder let go of it (check $this->db_lock_held). False when the holder is still live.
 		 */
 		protected function is_db_lock_holder_timed_out() {
 			$lock_timestamp = get_site_option( $this->identifier . '_process_lock' );
 			if ( ! $lock_timestamp ) {
 				update_site_option( $this->identifier . '_process_lock', microtime( true ) );
 
-				return false;
+				// The holder may have finished after this worker's GET_LOCK failed: it lets go of the
+				// named lock, then deletes its timestamp. The timestamp written above would then block
+				// that worker's own dispatch, so take the lock now if it is free and run as its holder.
+				// A holder that still has the lock deletes the timestamp written above when it unlocks.
+				return true === $this->acquire_db_lock();
 			}
 
 			return microtime( true ) - $lock_timestamp > $this->get_db_lock_timeout();
