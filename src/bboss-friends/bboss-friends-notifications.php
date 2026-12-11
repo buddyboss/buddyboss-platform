@@ -259,7 +259,7 @@ function bboss_friends_register_view_mark_contexts( $contexts ) {
 		'check' => function ( $item_id, $user_id ) {
 			return bboss_notification_user_has_unread( $user_id, bboss()->friends->id, array( 'friendship_accepted', 'bb_connections_request_accepted' ) );
 		},
-		'mark'  => 'bb_friends_mark_viewed_accepted',
+		'mark'  => 'bboss_friends_mark_viewed_accepted',
 	);
 
 	return $contexts;
