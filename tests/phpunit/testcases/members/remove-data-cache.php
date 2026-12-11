@@ -177,7 +177,7 @@ class BP_Tests_Members_Remove_Data_Cache extends BP_UnitTestCase {
 	 * member commented on, and leave the trees of other activities alone.
 	 *
 	 * @group activity
-	 * @group bb_activity_clear_comment_tree_cache_on_delete
+	 * @group bb_activity_clear_comment_trees_of_thread
 	 */
 	public function test_comment_trees_are_cleared_when_commenter_is_deleted() {
 		if ( ! bp_is_active( 'activity' ) ) {
@@ -264,7 +264,7 @@ class BP_Tests_Members_Remove_Data_Cache extends BP_UnitTestCase {
 	 * Deleting a single comment keeps clearing its own root tree only.
 	 *
 	 * @group activity
-	 * @group bb_activity_clear_comment_tree_cache_on_delete
+	 * @group bb_activity_clear_comment_trees_of_thread
 	 */
 	public function test_single_comment_delete_clears_only_its_root_tree() {
 		if ( ! bp_is_active( 'activity' ) ) {
@@ -278,6 +278,58 @@ class BP_Tests_Members_Remove_Data_Cache extends BP_UnitTestCase {
 		$this->assertFalse( wp_cache_get( $fixture['commented'], 'bp_activity_comments' ) );
 		$this->assertSame( 'tree', wp_cache_get( $fixture['untouched'], 'bp_activity_comments' ) );
 		$this->assertSame( 'children', wp_cache_get( 'bp_get_child_comments_' . $fixture['untouched'], 'bp_activity_comments' ) );
+	}
+
+	/**
+	 * Deleting a member whose comment is a nested reply must clear the root activity's tree
+	 * and the reply list of the comment it replied to, so neither keeps the deleted reply.
+	 *
+	 * @group activity
+	 * @group bb_activity_clear_comment_trees_of_thread
+	 */
+	public function test_nested_reply_caches_are_cleared_when_replier_is_deleted() {
+		if ( ! bp_is_active( 'activity' ) ) {
+			$this->markTestSkipped( 'The Activity component is not active.' );
+		}
+
+		$author  = self::factory()->user->create();
+		$replier = self::factory()->user->create();
+
+		$root      = self::factory()->activity->create( array( 'user_id' => $author ) );
+		$untouched = self::factory()->activity->create( array( 'user_id' => $author ) );
+
+		$parent = bp_activity_new_comment(
+			array(
+				'user_id'     => $author,
+				'activity_id' => $root,
+				'content'     => 'Top-level comment.',
+			)
+		);
+		$reply  = bp_activity_new_comment(
+			array(
+				'user_id'     => $replier,
+				'activity_id' => $root,
+				'parent_id'   => $parent,
+				'content'     => 'Nested reply by the member under test.',
+			)
+		);
+		$this->assertNotEmpty( $parent );
+		$this->assertNotEmpty( $reply );
+
+		// Prime the real child list of the parent comment, then the cached trees.
+		$this->assertSame( array( (int) $reply ), array_map( 'intval', wp_list_pluck( BP_Activity_Activity::get_child_comments( $parent ), 'id' ) ) );
+		foreach ( array( $root, $untouched ) as $root_id ) {
+			wp_cache_set( $root_id, 'tree', 'bp_activity_comments' );
+			wp_cache_set( 'bp_get_child_comments_' . $root_id, 'children', 'bp_activity_comments' );
+		}
+
+		$this->delete_member( $replier );
+
+		$this->assertFalse( wp_cache_get( $root, 'bp_activity_comments' ) );
+		$this->assertFalse( wp_cache_get( 'bp_get_child_comments_' . $parent, 'bp_activity_comments' ) );
+		$this->assertSame( array(), BP_Activity_Activity::get_child_comments( $parent ) );
+		$this->assertSame( 'tree', wp_cache_get( $untouched, 'bp_activity_comments' ) );
+		$this->assertSame( 'children', wp_cache_get( 'bp_get_child_comments_' . $untouched, 'bp_activity_comments' ) );
 	}
 
 	/**

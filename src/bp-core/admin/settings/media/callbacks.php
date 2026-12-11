@@ -558,6 +558,7 @@ add_action( 'wp_ajax_bb_media_check_symlink_status', 'bb_media_ajax_check_symlin
  * notice if FFmpeg is missing or misconfigured.
  *
  * @since BuddyBoss 3.0.0
+ * @since BuddyBoss [BBVERSION] Asks to update BuddyBoss Add-ons when the active build does not bundle the FFmpeg library.
  */
 function bb_media_ajax_check_ffmpeg_status() {
 	// Capability check first (cheaper than nonce verification).
@@ -576,7 +577,26 @@ function bb_media_ajax_check_ffmpeg_status() {
 		);
 	}
 
-	$has_ffmpeg_class = class_exists( 'BuddyBossPlatform\FFMpeg\FFMpeg' ) || class_exists( 'FFMpeg\FFMpeg' );
+	// The FFmpeg PHP library ships with BuddyBoss Add-ons (Video), not with Platform. An
+	// active Add-ons build without bb_addons_library_class() is older than the first one
+	// that bundles it: the fix is an Add-ons update, not the web host.
+	if ( defined( 'BB_ADDONS_PLUGIN_VERSION' ) && ! function_exists( 'bb_addons_library_class' ) ) {
+		wp_send_json_success(
+			array(
+				'status'  => 'info',
+				'message' => esc_html(
+					sprintf(
+						/* translators: %s: BuddyBoss Add-ons version, e.g. 1.3.7. */
+						__( 'Update BuddyBoss Add-ons to version %s or later to generate thumbnails from video files with FFmpeg.', 'buddyboss' ),
+						bb_get_addons_update_target_version()
+					)
+				),
+			)
+		);
+		return;
+	}
+
+	$has_ffmpeg_class = function_exists( 'bb_addons_library_class' ) && '' !== bb_addons_library_class( 'FFMpeg\FFMpeg' );
 
 	if ( ! $has_ffmpeg_class ) {
 		// FFmpeg library not installed at all.
