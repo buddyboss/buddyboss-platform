@@ -508,6 +508,7 @@ abstract class BP_Suspend_Abstract {
 	 * Loops through and hides related content for a moderated item.
 	 *
 	 * @since BuddyBoss 2.7.30
+	 * @since BuddyBoss [BBVERSION] Clears the cached lists and counts of each batch.
 	 *
 	 * @param array $related_contents List of related content types and their respective content IDs.
 	 * @param int   $item_id          The ID of the main item being moderated.
@@ -564,6 +565,9 @@ abstract class BP_Suspend_Abstract {
 				}
 			}
 
+			// Clear the cached lists of this batch once, after every item in it is hidden.
+			bb_moderation_clear_related_content_cache( $related_contents );
+
 			unset( $related_contents );
 
 			if ( empty( $args['disable_background'] ) || ! empty( $args['next_page'] ) ) {
@@ -607,6 +611,7 @@ abstract class BP_Suspend_Abstract {
 	 * Loops through and unhides related content for a moderated item.
 	 *
 	 * @since BuddyBoss 2.7.30
+	 * @since BuddyBoss [BBVERSION] Clears the cached lists and counts of each batch.
 	 *
 	 * @param array $related_contents List of related content types and their respective content IDs.
 	 * @param int   $item_id          The ID of the main item being moderated.
@@ -663,6 +668,9 @@ abstract class BP_Suspend_Abstract {
 					}
 				}
 			}
+
+			// Clear the cached lists of this batch once, after every item in it is unhidden.
+			bb_moderation_clear_related_content_cache( $related_contents );
 
 			unset( $related_contents );
 

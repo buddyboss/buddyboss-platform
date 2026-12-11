@@ -97,6 +97,7 @@ class BP_Core_Suspend {
 	 * @param array $args suspend arguments.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the write.
 	 *
 	 * @return bool|int
 	 */
@@ -158,6 +159,8 @@ class BP_Core_Suspend {
 			$wpdb->insert( $table_name, $args ); // phpcs:ignore
 		}
 
+		$suspend_id = ! empty( $recode ) ? (int) $recode->id : (int) $wpdb->insert_id;
+
 		if ( ! empty( $members ) && empty( $action_suspend ) ) {
 			$members = (array) $members;
 			foreach ( $members as $member ) {
@@ -171,6 +174,9 @@ class BP_Core_Suspend {
 		}
 
 		self::bb_reset_request_suspended_content();
+
+		// The item's cached suspend data was read before the write above.
+		bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $members, $suspend_id );
 
 		/**
 		 * Hook fire when item suspended
@@ -284,6 +290,7 @@ class BP_Core_Suspend {
 	 * Remove Suspend user/content entry.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the write.
 	 *
 	 * @param array $args suspend arguments.
 	 *
@@ -347,6 +354,9 @@ class BP_Core_Suspend {
 
 			// Remove suspend record if item is not hidden.
 			// self::maybe_delete( $where['item_id'], $where['item_type'] );
+
+			// The item's cached suspend data was read before the write above.
+			bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $member, $recode->id );
 
 			/**
 			 * Hook fire when item unsuspended
@@ -497,8 +507,8 @@ class BP_Core_Suspend {
 	 * cache, or from the database when it is not cached, and caches it. This does the same for many
 	 * items at once: the items not in the object cache are read in one query and stored in
 	 * the same cache entries, with the same values, so the check_hidden_content() calls that
-	 * follow read them from the cache. Every moderation change flushes the object cache (see
-	 * bb_moderation_clear_status_change_cache()), as for the per-item entries.
+	 * follow read them from the cache. When an item's suspend record is added, changed or
+	 * deleted, bb_moderation_clear_item_cache() deletes its entry, as for the per-item entries.
 	 *
 	 * @since BuddyBoss 3.8.3
 	 *
@@ -748,6 +758,7 @@ class BP_Core_Suspend {
 	 * Delete Suspend user/content entry.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the delete.
 	 *
 	 * @param int    $item_id   item id.
 	 * @param string $item_type item type.
@@ -778,6 +789,8 @@ class BP_Core_Suspend {
 			);
 
 			self::bb_reset_request_suspended_content();
+
+			bb_moderation_clear_item_cache( $item_type, $item_id, array(), $recode->id );
 
 			/**
 			 * Hook to fire after the suspend record delete.
