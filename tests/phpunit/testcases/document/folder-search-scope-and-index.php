@@ -1,6 +1,7 @@
 <?php
 /**
- * Tests for the document folder search scope filters (PROD-10930).
+ * Tests for the document folder search scope filters and the index on the folder table's
+ * parent column (PROD-10930).
  *
  * The scope filters live in Platform, but bp_document_get_folder_children() lives in
  * BuddyBoss Add-ons, which this suite does not load. A stand-in below answers from a fixture
@@ -211,5 +212,181 @@ class BB_Tests_Document_Folder_Search_Scope extends BP_UnitTestCase {
 			call_user_func( $callback, array(), array( 'scope' => 'groups', 'search_terms' => 'report' ) );
 			$this->assertSame( array(), self::$calls, "{$callback}: no lookup" );
 		}
+	}
+}
+
+/**
+ * @group document
+ * @group document_folder_index
+ */
+class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
+
+	/**
+	 * Folder table name.
+	 *
+	 * @var string
+	 */
+	protected $table;
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->table = bp_core_get_table_prefix() . 'bp_document_folder';
+
+		// The table exists only once Documents has been installed.
+		if ( ! function_exists( 'bp_core_install_document' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-schema.php';
+		}
+		bp_core_install_document();
+	}
+
+	public function tearDown(): void {
+		// Leave the index in place for the rest of the suite.
+		if ( ! $this->has_parent_index() ) {
+			bb_update_to_document_folder_parent_index();
+		}
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Whether the folder table has an index that starts with parent.
+	 *
+	 * @return bool
+	 */
+	protected function has_parent_index() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (bool) $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
+	}
+
+	/**
+	 * Remove every index that starts with parent.
+	 */
+	protected function drop_parent_index() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
+		foreach ( $rows as $row ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "ALTER TABLE `{$this->table}` DROP INDEX `{$row->Key_name}`" );
+		}
+	}
+
+	/**
+	 * A new install creates the index with the table (dbDelta adds it to an existing table).
+	 */
+	public function test_install_declares_parent_index() {
+		$this->drop_parent_index();
+		$this->assertFalse( $this->has_parent_index() );
+
+		bp_core_install_document();
+
+		$this->assertTrue( $this->has_parent_index() );
+	}
+
+	/**
+	 * The upgrade step adds the index once, and running it again changes nothing.
+	 */
+	public function test_upgrade_step_adds_index_once() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+
+		bb_update_to_document_folder_parent_index();
+		$this->assertTrue( $this->has_parent_index() );
+
+		$wpdb->last_error = '';
+		bb_update_to_document_folder_parent_index();
+		$this->assertSame( '', $wpdb->last_error );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertCount( 1, $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent'" ) );
+	}
+
+	/**
+	 * An existing index that starts with parent, under another name, is kept and not doubled.
+	 */
+	public function test_upgrade_step_keeps_existing_index() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "ALTER TABLE `{$this->table}` ADD INDEX folder_parent_custom (parent, id)" );
+
+		bb_update_to_document_folder_parent_index();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$names = wp_list_pluck( $wpdb->get_results( "SHOW INDEX FROM `{$this->table}` WHERE Column_name = 'parent'" ), 'Key_name' );
+		$this->assertSame( array( 'folder_parent_custom' ), $names );
+
+		$this->drop_parent_index();
+	}
+
+	/**
+	 * No folder table (Documents never turned on): nothing runs and nothing fails.
+	 */
+	public function test_upgrade_step_without_table() {
+		global $wpdb;
+
+		$prefix = function () {
+			return 'bbtest_missing_';
+		};
+		add_filter( 'bp_core_get_table_prefix', $prefix );
+
+		$wpdb->last_error = '';
+		$before           = $wpdb->num_queries;
+		bb_update_to_document_folder_parent_index();
+
+		remove_filter( 'bp_core_get_table_prefix', $prefix );
+
+		$this->assertSame( '', $wpdb->last_error );
+		$this->assertSame( 1, $wpdb->num_queries - $before, 'only the table check runs' );
+	}
+
+	/**
+	 * bp_version_updater() runs the step for sites below db version 23681 only.
+	 *
+	 * The updater also re-runs the schema install, which adds the index through dbDelta while
+	 * the Media component is active. Documents can run from Add-ons without it, so the step
+	 * is checked with Media off, where only the step adds the index.
+	 */
+	public function test_version_updater_runs_step_below_23681() {
+		$components = bp_get_option( 'bp-active-components', array() );
+		unset( $components['media'] );
+		bp_update_option( 'bp-active-components', $components );
+
+		$this->drop_parent_index();
+		$this->run_updater_from( 23681 );
+		$this->assertFalse( $this->has_parent_index(), 'a site already on 23681 does not run the step' );
+
+		$this->run_updater_from( 23671 );
+		$this->assertTrue( $this->has_parent_index(), 'a site on 23671 gets the index' );
+	}
+
+	/**
+	 * The db version is at least the step's version, so the updater runs on update.
+	 */
+	public function test_db_version_reaches_step() {
+		$this->assertGreaterThanOrEqual( 23681, (int) buddypress()->db_version );
+	}
+
+	/**
+	 * Run bp_version_updater() as if the stored db version were $from.
+	 *
+	 * @param int $from Stored db version.
+	 */
+	protected function run_updater_from( $from ) {
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		bp_update_option( '_bp_db_version', $from );
+		$bp->db_version_raw = $from;
+
+		bp_version_updater();
+
+		$bp->db_version_raw = $raw;
 	}
 }

@@ -773,6 +773,12 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23681 — sub-folder lookups read bp_document_folder one level at a time by
+		// parent; without an index on parent every level reads the whole table (PROD-10930).
+		if ( $raw_db_version < 23681 ) {
+			bb_update_to_document_folder_parent_index();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5502,4 +5508,37 @@ function bb_queue_addons_bundle_update() {
 	// Left by the update runner of earlier versions.
 	bp_delete_option( 'bb_addons_bundle_update_attempts' );
 	delete_transient( 'bb_addons_bundle_update_retry_wait' );
+}
+
+/**
+ * Add the index on `parent` to the document folder table.
+ *
+ * Sub-folder lookups (search inside a folder, move, delete) query the table by parent, one
+ * level at a time. New installs create the index with the table; existing sites get it here.
+ * Does nothing when the table does not exist (Documents never turned on) or already has an
+ * index that starts with parent. Adding a secondary index runs online in InnoDB, so the table
+ * stays readable and writable while it is built.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_document_folder_parent_index() {
+	global $wpdb;
+
+	$table = bp_core_get_table_prefix() . 'bp_document_folder';
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		return;
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name from the BuddyBoss table prefix.
+	$indexes = $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
+	if ( ! empty( $indexes ) ) {
+		return;
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table name from the BuddyBoss table prefix.
+	$wpdb->query( "ALTER TABLE `{$table}` ADD INDEX parent (parent)" );
 }

@@ -810,6 +810,11 @@ function bp_core_install_media() {
 	dbDelta( $sql );
 }
 
+/**
+ * Install database tables for the Documents component.
+ *
+ * @since BuddyBoss [BBVERSION] The folder table has an index on parent, so sub-folder lookups do not read the whole table.
+ */
 function bp_core_install_document() {
 	$sql             = array();
 	$charset_collate = $GLOBALS['wpdb']->get_charset_collate();
@@ -825,7 +830,8 @@ function bp_core_install_document() {
 	   privacy varchar(50) NULL DEFAULT 'public',
 	   date_created datetime NULL DEFAULT '0000-00-00 00:00:00',
 	   date_modified datetime NULL DEFAULT '0000-00-00 00:00:00',
-	   PRIMARY KEY  (id)
+	   PRIMARY KEY  (id),
+	   KEY parent (parent)
    ) {$charset_collate};";
 
 	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_folder_meta (
