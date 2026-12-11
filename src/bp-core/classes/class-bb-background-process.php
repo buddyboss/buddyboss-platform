@@ -116,6 +116,17 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $db_lock_timed_out = false;
 
 		/**
+		 * Connection ID that held the named lock when this worker started running past a timed-out
+		 * holder, null when the lock was free then or this worker does not run in that mode.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var string|null
+		 * @access protected
+		 */
+		protected $db_lock_timed_out_owner = null;
+
+		/**
 		 * Cron_hook_identifier.
 		 *
 		 * @since BuddyBoss 2.5.20
@@ -492,17 +503,25 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              the queue when the worker lost its named lock to another worker during a task.
 		 *                              Run without the named lock when its holder timed out, and take it before
 		 *                              each batch once that holder lets go.
+		 * @since BuddyBoss [BBVERSION] Stop without touching the queue when, while running past a timed-out holder,
+		 *                              another worker takes the named lock after that holder lets go.
 		 */
 		protected function handle() {
 			// Atomic take-over: only one live worker may hold the named lock at a time,
 			// unless its holder stopped refreshing the lock timestamp for too long.
 			$db_lock = $this->acquire_db_lock();
+
+			// Note the holder before reading its timestamp, so a worker that takes the named lock
+			// after that is not mistaken for the timed-out holder.
+			$db_lock_owner = ( false === $db_lock ) ? $this->get_db_lock_owner() : null;
+
 			if ( false === $db_lock && ! $this->is_db_lock_holder_timed_out() ) {
 				return $this->maybe_wp_die();
 			}
 
 			// The holder may have let go between the two GET_LOCK attempts; then this worker holds it.
-			$this->db_lock_timed_out = ( false === $db_lock && ! $this->db_lock_held );
+			$this->db_lock_timed_out       = ( false === $db_lock && ! $this->db_lock_held );
+			$this->db_lock_timed_out_owner = $this->db_lock_timed_out ? $db_lock_owner : null;
 
 			$this->lock_process();
 
@@ -514,14 +533,25 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			do {
-				// Keep the lock fresh while this worker is alive, e.g. when the time limit is filtered above the lock time.
-				$this->refresh_lock();
-
 				// Running past a timed-out holder: take the named lock once that holder lets go,
 				// so a worker that starts later cannot join this one.
-				if ( $this->db_lock_timed_out && true === $this->acquire_db_lock() ) {
-					$this->db_lock_timed_out = false;
+				if ( $this->db_lock_timed_out ) {
+					if ( true === $this->acquire_db_lock() ) {
+						$this->db_lock_timed_out       = false;
+						$this->db_lock_timed_out_owner = null;
+					} elseif ( ! in_array( $this->get_db_lock_owner(), array( null, $this->db_lock_timed_out_owner ), true ) ) {
+						// Another worker took the named lock after the timed-out holder let go. The queue,
+						// its next batch and the lock timestamp are that worker's now: leave them to it.
+						$this->db_lock_timed_out       = false;
+						$this->db_lock_timed_out_owner = null;
+						$this->lock_refreshed_at       = 0;
+
+						return $this->maybe_wp_die();
+					}
 				}
+
+				// Keep the lock fresh while this worker is alive, e.g. when the time limit is filtered above the lock time.
+				$this->refresh_lock();
 
 				$batch = $this->get_batch();
 
@@ -890,15 +920,26 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @return bool False when the lock is free, named locks are disabled or not supported.
 		 */
 		protected function is_db_lock_in_use() {
+			return null !== $this->get_db_lock_owner();
+		}
+
+		/**
+		 * Get the MySQL connection ID that holds the queue's named lock.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string|null Connection ID, or null when the lock is free, named locks are disabled or not supported.
+		 */
+		protected function get_db_lock_owner() {
 			global $wpdb;
 
 			if ( ! $this->use_db_lock() ) {
-				return false;
+				return null;
 			}
 
 			$owner = $this->db_lock_query( $wpdb->prepare( 'SELECT IS_USED_LOCK( %s )', $this->get_db_lock_name() ) );
 
-			return ! empty( $owner );
+			return empty( $owner ) ? null : (string) $owner;
 		}
 
 		/**
@@ -1314,6 +1355,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              Keep the timestamp past the timeout while a timed-out holder still has the named lock.
 		 *                              Release the named lock before the timestamp, so a worker that starts in between
 		 *                              finds both free instead of leaving a timestamp that blocks the next dispatch.
+		 * @since BuddyBoss [BBVERSION] A worker that ran past a timed-out holder leaves the timestamp alone when
+		 *                              another worker took the named lock after that holder let go.
 		 *
 		 * @return object $this
 		 */
@@ -1321,16 +1364,21 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			// Named lock first: a worker that starts once the timestamp is gone must be able to take it.
 			$this->release_db_lock();
 
-			if ( $this->db_lock_timed_out && $this->is_db_lock_in_use() ) {
+			$db_lock_owner = $this->db_lock_timed_out ? $this->get_db_lock_owner() : null;
+
+			if ( null === $db_lock_owner ) {
+				delete_site_option( $this->identifier . '_process_lock' );
+			} elseif ( $db_lock_owner === $this->db_lock_timed_out_owner ) {
 				// The timed-out holder still has the named lock: keep the timestamp past the timeout,
 				// so the next worker does not wait for that holder again.
 				update_site_option( $this->identifier . '_process_lock', microtime( true ) - $this->get_db_lock_timeout() - 1 );
-			} else {
-				delete_site_option( $this->identifier . '_process_lock' );
 			}
+			// Otherwise another worker took the named lock after the timed-out holder let go:
+			// the timestamp is that worker's.
 
-			$this->db_lock_timed_out = false;
-			$this->lock_refreshed_at = 0;
+			$this->db_lock_timed_out       = false;
+			$this->db_lock_timed_out_owner = null;
+			$this->lock_refreshed_at       = 0;
 
 			return $this;
 		}

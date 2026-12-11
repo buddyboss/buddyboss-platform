@@ -701,6 +701,163 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The timed-out holder finishes (lets go of the named lock, then deletes its timestamp) and a
+	 * new worker starts: it takes the named lock and writes a fresh timestamp, as lock_process() does.
+	 *
+	 * @return array The new worker's connection and the timestamp it wrote.
+	 */
+	protected function hand_over_to_a_new_worker() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->other_worker->close();
+		$this->other_worker = null;
+		delete_site_option( $key );
+
+		$connection = $this->open_connection();
+		$name       = $connection->real_escape_string( $this->lock_name() );
+		$result     = $connection->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
+		$this->assertSame( '1', (string) $result[0], 'The new worker could not take the named lock.' );
+
+		$timestamp = microtime( true );
+		update_site_option( $key, $timestamp );
+
+		return array( $connection, $timestamp );
+	}
+
+	/**
+	 * A worker runs past a timed-out holder, and during its task that holder finishes and a new
+	 * worker takes the queue. When the first worker ends its run, it must leave the new worker's
+	 * timestamp as it is. Aging it past the timeout would let its own dispatch, and any later
+	 * worker, run the new worker's batch next to it.
+	 */
+	public function test_worker_that_ran_past_a_timed_out_holder_leaves_a_new_holder_its_timestamp() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+
+		// End the run after the first batch, as time_exceeded() does after 20 s.
+		$time_limit = function () {
+			return 0;
+		};
+		add_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		$new_worker = null;
+		BB_Tests_Lock_Queue::$during_task = function () use ( &$new_worker ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+			$new_worker = $this->hand_over_to_a_new_worker();
+		};
+
+		$this->queue->public_handle();
+
+		remove_filter( $this->queue->get_identifier() . '_default_time_limit', $time_limit );
+
+		$this->assertNotNull( $new_worker );
+		list( $connection, $timestamp ) = $new_worker;
+
+		$this->assertEqualsWithDelta( $timestamp, (float) get_site_option( $key ), 0.01, 'The new worker\'s timestamp was changed.' );
+		$this->assertSame( 0, $loopbacks, 'The worker dispatched a run next to the new worker.' );
+
+		// A later worker (cron healthcheck) on its own connection must not join the new worker.
+		$later = new BB_Tests_Lock_Queue_Other_Connection( $this->open_connection() );
+		$later->handle_cron_healthcheck();
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+
+		remove_filter( 'pre_http_request', $block );
+		$connection->close();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'A third worker ran a batch next to the new worker.' );
+		$this->assertCount( 1, $this->queue->get_batches(), 'The new worker\'s batch was taken from it.' );
+	}
+
+	/**
+	 * A worker runs past a timed-out holder, and during its task that holder finishes and a new
+	 * worker takes the queue. On its next pass the first worker must stop without running the new
+	 * worker's batch or touching its timestamp.
+	 */
+	public function test_worker_that_ran_past_a_timed_out_holder_stops_when_a_new_worker_holds_the_queue() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+
+		$new_worker = null;
+		BB_Tests_Lock_Queue::$during_task = function () use ( &$new_worker ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+			$new_worker = $this->hand_over_to_a_new_worker();
+		};
+
+		$this->queue->public_handle();
+
+		$this->assertNotNull( $new_worker );
+		list( $connection, $timestamp ) = $new_worker;
+		$timestamp_after = (float) get_site_option( $key );
+		$lock_free       = $this->is_named_lock_free();
+		$connection->close();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The worker ran a batch while a new worker held the named lock.' );
+		$this->assertCount( 1, $this->queue->get_batches(), 'The new worker\'s batch was taken from it.' );
+		$this->assertEqualsWithDelta( $timestamp, $timestamp_after, 0.01, 'The new worker\'s timestamp was changed.' );
+		$this->assertFalse( $lock_free, 'The new worker lost its named lock.' );
+
+		// Once the new worker is done, this instance must not still count as the running worker.
+		delete_site_option( $key );
+		$this->assertFalse( $this->queue->is_processing(), 'The worker kept its lock state after stopping.' );
+	}
+
+	/**
+	 * A worker loses GET_LOCK to a holder, and while it reads the holder's old timestamp that holder
+	 * finishes and a new worker takes the named lock. The worker must not run as if the new worker
+	 * were the timed-out holder.
+	 */
+	public function test_worker_does_not_take_a_new_holder_for_the_timed_out_one() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+		$stale = (float) get_site_option( $key );
+
+		// The handover happens at the worker's first read of the timestamp, which still returns the
+		// old value (read before the handover, or from the request's option cache).
+		$new_worker = null;
+		$handover   = function ( $pre ) use ( &$new_worker, $stale ) {
+			if ( null !== $new_worker ) {
+				return $pre;
+			}
+			$new_worker = false;
+			$new_worker = $this->hand_over_to_a_new_worker();
+
+			return $stale;
+		};
+		add_filter( 'pre_site_option_' . $key, $handover );
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_site_option_' . $key, $handover );
+
+		$this->assertNotEmpty( $new_worker );
+		list( $connection ) = $new_worker;
+		$lock_free          = $this->is_named_lock_free();
+		$connection->close();
+
+		$this->assertSame( array(), BB_Tests_Lock_Queue::$runs, 'The worker ran the batch next to the new worker.' );
+		$this->assertTrue( $this->queue->is_queued(), 'The new worker\'s batch was taken from it.' );
+		$this->assertFalse( $lock_free, 'The new worker lost its named lock.' );
+	}
+
+	/**
 	 * A named lock held with no lock timestamp (removed, or never written) starts the clock,
 	 * so it can time out like any other holder instead of blocking the queue for good.
 	 */
