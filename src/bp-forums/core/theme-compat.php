@@ -419,6 +419,7 @@ function bbp_theme_compat_reset_post( $args = array() ) {
  * template part as needed.
  *
  * @since bbPress (r3032)
+ * @since BuddyBoss [BBVERSION] The forum archive works without a page at the forums root slug.
  * @param string $template
  * @uses bbp_is_single_user() To check if page is single user
  * @uses bbp_get_single_user_template() To get user template
@@ -501,7 +502,8 @@ function bbp_template_include_theme_compat( $template = '' ) {
 		// Page exists where this archive should be
 		$page = bbp_get_page_by_path( bbp_get_root_slug() );
 
-		$new_content = apply_filters( 'the_content', $page->post_content );
+		// The page is optional: without one, the content filters run on an empty string.
+		$new_content = apply_filters( 'the_content', ! empty( $page->post_content ) ? $page->post_content : '' );
 
 		// Use the topics archive
 		if ( 'topics' === bbp_show_on_root() ) {

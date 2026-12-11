@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 1.6.0
  * @since BuddyBoss 3.8.3 Removed the unused `_bp_retain_bp_default` option.
+ * @since BuddyBoss [BBVERSION] The widget options default to an empty multi-widget array instead of false.
  *
  * @return array Filtered option names and values.
  */
@@ -157,12 +158,15 @@ function bp_get_default_options() {
 		'bp-disable-invite-member-type'              => false,
 
 		/* Widgets **************************************************/
-		'widget_bp_core_login_widget'                => false,
-		'widget_bp_core_members_widget'              => false,
-		'widget_bp_core_whos_online_widget'          => false,
-		'widget_bp_core_recently_active_widget'      => false,
-		'widget_bp_groups_widget'                    => false,
-		'widget_bp_messages_sitewide_notices_widget' => false,
+
+		// Stored in the shape WordPress saves for a multi-widget, so tools that read the option
+		// as an array (WP-CLI's `wp widget add`) work before the first widget is placed.
+		'widget_bp_core_login_widget'                => array( '_multiwidget' => 1 ),
+		'widget_bp_core_members_widget'              => array( '_multiwidget' => 1 ),
+		'widget_bp_core_whos_online_widget'          => array( '_multiwidget' => 1 ),
+		'widget_bp_core_recently_active_widget'      => array( '_multiwidget' => 1 ),
+		'widget_bp_groups_widget'                    => array( '_multiwidget' => 1 ),
+		'widget_bp_messages_sitewide_notices_widget' => array( '_multiwidget' => 1 ),
 
 		// Enabled activity pinned posts.
 		'_bb_enable_activity_pinned_posts'           => true,
