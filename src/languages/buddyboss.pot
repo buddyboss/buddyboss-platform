@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.3\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-10 13:54:35+00:00\n"
+"POT-Creation-Date: 2026-12-11 06:07:35+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -151,7 +151,7 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/pages-panel.php:319
 #: bb-features/community/appearance/admin/pages-panel.php:438
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2747
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2750
 msgid "— Select a page —"
 msgstr ""
 
@@ -215,8 +215,8 @@ msgstr ""
 
 #. translators: %d: WordPress page ID, used as a fallback when a page has no title.
 #: bb-features/community/appearance/admin/pages-panel.php:812
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2760
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2821
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2763
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2824
 #, php-format
 msgid "(no title) #%d"
 msgstr ""
@@ -228,7 +228,7 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/settings.php:127
 #: bb-features/community/appearance/admin/settings.php:1038
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:584
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:587
 #: bp-core/admin/settings/activity/settings-sharing.php:143
 #: bp-core/admin/settings/activity/settings-sharing.php:311
 #: bp-core/admin/settings/notifications/settings-web-push.php:205
@@ -379,7 +379,7 @@ msgstr ""
 
 #: bb-features/community/appearance/admin/settings.php:545
 #: bb-features/community/appearance/admin/settings.php:887
-#: bp-activity/bp-activity-filters.php:3617
+#: bp-activity/bp-activity-filters.php:3614
 #: bp-core/admin/bb-settings/rl-onboarding/class-bb-readylaunch-onboarding.php:281
 #: bp-core/admin/bb-settings/rl-onboarding/class-bb-readylaunch-onboarding.php:1163
 #: bp-core/admin/settings/activity/settings-activity.php:239
@@ -587,7 +587,7 @@ msgstr ""
 #: bp-core/admin/settings/search/settings-network-search.php:53
 #: bp-core/bp-core-functions.php:795
 #: bp-core/bp-core-template.php:561
-#: bp-core/bp-core-update.php:1394
+#: bp-core/bp-core-update.php:1398
 #: bp-core/classes/class-bb-readylaunch.php:720
 #: bp-core/classes/class-bp-email-tokens.php:477
 #: bp-groups/bp-groups-functions.php:4392
@@ -626,7 +626,7 @@ msgstr ""
 #: bp-core/admin/settings/search/settings-network-search.php:175
 #: bp-core/bp-core-functions.php:793
 #: bp-core/bp-core-template.php:565
-#: bp-core/bp-core-update.php:1393
+#: bp-core/bp-core-update.php:1397
 #: bp-core/classes/class-bb-readylaunch.php:724
 #: bp-core/compatibility/bp-rankmath-plugin-helpers.php:41
 #: bp-core/deprecated/buddyboss/3.0.0.php:889
@@ -852,7 +852,7 @@ msgstr ""
 #: bp-core/bp-core-template.php:572
 #: bp-core/classes/class-bb-post-notification.php:64
 #: bp-core/classes/class-bb-post-notification.php:65
-#: bp-core/classes/class-bb-readylaunch.php:4007
+#: bp-core/classes/class-bb-readylaunch.php:3973
 #: bp-forums/templates/default/bbpress/loop-forums.php:20
 #: bp-forums/templates/default/bbpress/loop-replies.php:23
 #: bp-forums/templates/default/bbpress/loop-replies.php:68
@@ -881,7 +881,7 @@ msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:147
 #: bb-features/community/blogging/admin/member-blogs-addon.php:299
-#: bb-features/community/blogging/admin/settings.php:334
+#: bb-features/community/blogging/admin/settings.php:337
 msgid "Member Blogging"
 msgstr ""
 
@@ -952,12 +952,12 @@ msgid "We could not reach BuddyBoss to check which add-ons are in your plan. Che
 msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:390
-#: bb-features/community/blogging/admin/settings.php:335
+#: bb-features/community/blogging/admin/settings.php:338
 msgid "Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan."
 msgstr ""
 
 #: bb-features/community/blogging/admin/member-blogs-addon.php:391
-#: bb-features/community/blogging/admin/settings.php:336
+#: bb-features/community/blogging/admin/settings.php:339
 msgid "Upgrade to Scale"
 msgstr ""
 
@@ -1012,23 +1012,23 @@ msgstr ""
 msgid "Blog Bookmarking and Subscriptions require BuddyBoss Platform Pro %s or later. Please update BuddyBoss Platform Pro to use these features."
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:90
+#: bb-features/community/blogging/admin/settings.php:91
 msgid "Blog Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:112
+#: bb-features/community/blogging/admin/settings.php:113
 msgid "Post Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:140
+#: bb-features/community/blogging/admin/settings.php:141
 msgid "Bookmarking"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:142
+#: bb-features/community/blogging/admin/settings.php:143
 msgid "Allow users to bookmark blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:157
+#: bb-features/community/blogging/admin/settings.php:158
 #: bp-core/admin/settings/forums/settings-forum-features.php:77
 #: bp-core/admin/settings/forums/settings-forum-permalinks.php:180
 #: bp-core/admin/settings/groups/settings-group-settings.php:70
@@ -1037,53 +1037,53 @@ msgstr ""
 msgid "Subscriptions"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:159
+#: bb-features/community/blogging/admin/settings.php:160
 msgid "Allow users to subscribe to blog post categories"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:173
+#: bb-features/community/blogging/admin/settings.php:174
 msgid "Page Settings"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:193
+#: bb-features/community/blogging/admin/settings.php:194
 msgid "The Blog Page Settings are only available when the BuddyBoss Theme or ReadyLaunch is selected."
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:219
-#: bb-features/community/blogging/bb-blogging-functions.php:97
+#: bb-features/community/blogging/admin/settings.php:221
+#: bb-features/community/blogging/bb-blogging-functions.php:234
 #: bp-core/admin/settings/activity/settings-sharing.php:426
 #: bp-core/admin/settings/registration/settings-registration.php:322
 #: bp-xprofile/bp-xprofile-functions.php:1980
 msgid "Facebook"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:220
-#: bb-features/community/blogging/bb-blogging-functions.php:102
+#: bb-features/community/blogging/admin/settings.php:222
+#: bb-features/community/blogging/bb-blogging-functions.php:239
 #: bp-core/admin/settings/activity/settings-sharing.php:436
 #: bp-core/admin/settings/registration/settings-registration.php:332
 msgid "Linkedin"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:221
-#: bb-features/community/blogging/bb-blogging-functions.php:107
+#: bb-features/community/blogging/admin/settings.php:223
+#: bb-features/community/blogging/bb-blogging-functions.php:244
 #: bp-core/admin/settings/activity/settings-sharing.php:431
 #: bp-core/admin/settings/registration/settings-registration.php:327
 #: bp-xprofile/bp-xprofile-functions.php:2100
 msgid "X"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:222
-#: bb-features/community/blogging/bb-blogging-functions.php:112
+#: bb-features/community/blogging/admin/settings.php:224
+#: bb-features/community/blogging/bb-blogging-functions.php:249
 #: bp-core/admin/settings/activity/settings-sharing.php:441
 msgid "Whatsapp"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:223
-#: bb-features/community/blogging/bb-blogging-functions.php:117
+#: bb-features/community/blogging/admin/settings.php:225
+#: bb-features/community/blogging/bb-blogging-functions.php:254
 #: bp-core/bp-core-functions.php:3457
 #: bp-core/bp-core-functions.php:3553
 #: bp-core/bp-core-functions.php:8073
-#: bp-core/classes/class-bb-readylaunch.php:4394
+#: bp-core/classes/class-bb-readylaunch.php:4360
 #: bp-members/classes/class-bp-members-admin.php:2476
 #: bp-members/classes/class-bp-members-list-table.php:157
 #: bp-members/classes/class-bp-members-list-table.php:173
@@ -1105,34 +1105,43 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:240
+#: bb-features/community/blogging/admin/settings.php:226
+#: bb-features/community/blogging/bb-blogging-functions.php:260
+msgid "Copy Link"
+msgstr ""
+
+#: bb-features/community/blogging/admin/settings.php:243
 msgid "Social Links"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:258
-#: bb-features/community/blogging/bb-blogging-functions.php:342
+#: bb-features/community/blogging/admin/settings.php:261
+#: bb-features/community/blogging/bb-blogging-functions.php:512
 msgid "Related Posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:260
+#: bb-features/community/blogging/admin/settings.php:263
 msgid "Enable related posts at the bottom of blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:274
+#: bb-features/community/blogging/admin/settings.php:277
 msgid "Author Bio"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:276
+#: bb-features/community/blogging/admin/settings.php:279
 msgid "Enable the Author Bio box at the bottom of blog posts"
 msgstr ""
 
-#: bb-features/community/blogging/admin/settings.php:294
-#: bb-features/community/blogging/admin/settings.php:308
+#: bb-features/community/blogging/admin/settings.php:297
+#: bb-features/community/blogging/admin/settings.php:311
 msgid "Member Blogs"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:225
+#: bb-features/community/blogging/bb-blogging-functions.php:376
 msgid "Share"
+msgstr ""
+
+#: bb-features/community/blogging/bb-blogging-functions.php:387
+msgid "Link Copied"
 msgstr ""
 
 #. translators: 1: sub-tab label, 2: item count.
@@ -1140,7 +1149,7 @@ msgstr ""
 #. translators: 1: reaction label, 2: formatted count.
 #. translators: 1: "Emotions" or "All emotions", 2: formatted total.
 #. translators: 1: emotion label, 2: formatted count.
-#: bb-features/community/blogging/bb-blogging-functions.php:492
+#: bb-features/community/blogging/bb-blogging-functions.php:662
 #: bp-core/admin/classes/class-bb-admin-groups-ajax.php:1888
 #: js/admin/settings/components/reaction/MigrationWizardModal.js:436
 #: js/admin/settings/components/reaction/MigrationWizardModal.js:453
@@ -1149,13 +1158,13 @@ msgstr ""
 msgid "%1$s (%2$s)"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:556
-#: bb-features/community/blogging/bb-blogging-functions.php:621
+#: bb-features/community/blogging/bb-blogging-functions.php:726
+#: bb-features/community/blogging/bb-blogging-functions.php:791
 msgid "Sort posts"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:557
-#: bb-features/community/blogging/bb-blogging-functions.php:599
+#: bb-features/community/blogging/bb-blogging-functions.php:727
+#: bb-features/community/blogging/bb-blogging-functions.php:769
 #: bp-core/deprecated/buddypress/1.6.php:159
 #: bp-core/deprecated/buddypress/1.6.php:187
 #: bp-friends/classes/class-bp-core-friends-widget.php:149
@@ -1177,8 +1186,8 @@ msgstr ""
 msgid "Newest"
 msgstr ""
 
-#: bb-features/community/blogging/bb-blogging-functions.php:558
-#: bb-features/community/blogging/bb-blogging-functions.php:600
+#: bb-features/community/blogging/bb-blogging-functions.php:728
+#: bb-features/community/blogging/bb-blogging-functions.php:770
 #: bp-groups/bp-groups-template.php:5645
 #: bp-templates/bp-nouveau/includes/members/functions.php:121
 #: bp-templates/bp-nouveau/readylaunch/blog/archive-header.php:92
@@ -1212,6 +1221,7 @@ msgstr ""
 
 #: bb-features/community/blogging/loader.php:90
 #: bp-core/classes/class-bb-readylaunch.php:2303
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:97
 #: bp-templates/bp-nouveau/buddypress/media/theatre.php:25
 #: bp-templates/bp-nouveau/buddypress/members/single/blog.php:66
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/theatre.php:26
@@ -1296,8 +1306,8 @@ msgstr ""
 #: bb-features/community/reactions/bb-activity-reactions.php:959
 #: bb-features/community/reactions/bb-activity-reactions.php:1057
 #: bp-activity/classes/class-bb-activity-readylaunch.php:179
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:995
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1005
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:996
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1006
 #: js/admin/settings/components/reaction/ReactionButtonField.js:31
 #: js/admin/settings/components/reaction/ReactionButtonField.js:79
 msgid "Like"
@@ -1317,13 +1327,13 @@ msgid "Nonce verification failed."
 msgstr ""
 
 #: bb-features/community/reactions/bb-activity-reactions.php:500
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:254
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:416
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:554
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:739
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1032
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1219
-#: bp-core/classes/class-bb-topics-manager.php:2044
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:248
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:409
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:547
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:731
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1015
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1197
+#: bp-core/classes/class-bb-topics-manager.php:1877
 msgid "Item ID is required."
 msgstr ""
 
@@ -1340,7 +1350,7 @@ msgid "No reactions found!"
 msgstr ""
 
 #: bb-features/community/reactions/bb-activity-reactions.php:618
-#: bp-activity/classes/class-bb-activity-topics-manager.php:1021
+#: bp-activity/classes/class-bb-activity-topics-manager.php:982
 #: bp-core/admin/classes/class-bb-activity-admin-ajax.php:512
 #: bp-core/admin/classes/class-bb-admin-forums-ajax.php:338
 #: bp-core/admin/classes/class-bb-admin-groups-ajax.php:807
@@ -1366,7 +1376,7 @@ msgstr ""
 #: js/admin/integrations/App.js:282
 #: js/admin/settings/components/access-control/AccessControlField.js:592
 #: js/admin/settings/components/groups/GroupMembersTab.js:1216
-#: js/admin/settings/screens/ActivityListScreen.js:469
+#: js/admin/settings/screens/ActivityListScreen.js:449
 #: js/admin/settings/screens/FlaggedMembersScreen.js:329
 #: js/admin/settings/screens/ForumsListScreen.js:538
 #: js/admin/settings/screens/GroupsListScreen.js:614
@@ -1489,12 +1499,12 @@ msgstr ""
 #: bp-activity/classes/class-bb-activity-readylaunch.php:254
 #: bp-activity/classes/class-bb-activity-readylaunch.php:300
 #: bp-core/bp-core-actions.php:1291
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2261
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2270
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2316
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2400
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2409
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2428
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2254
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2263
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2309
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2393
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2402
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2421
 msgid "Invalid request."
 msgstr ""
 
@@ -1602,7 +1612,7 @@ msgid "Item type"
 msgstr ""
 
 #: bb-features/community/reactions/classes/class-bb-rest-reactions-endpoint.php:669
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1628
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1338
 msgid "Item ID."
 msgstr ""
 
@@ -1748,8 +1758,8 @@ msgstr ""
 #: bb-features/integrations/recaptcha/admin/callbacks.php:420
 #: bb-features/integrations/recaptcha/admin/callbacks.php:424
 #: bb-features/integrations/recaptcha/admin/settings.php:55
-#: bp-friends/bp-friends-template.php:450
-#: bp-friends/bp-friends-template.php:459
+#: bp-friends/bp-friends-template.php:455
+#: bp-friends/bp-friends-template.php:464
 msgid "Connected"
 msgstr ""
 
@@ -1938,8 +1948,8 @@ msgid "Protect your community from spam and bot registrations with Google's invi
 msgstr ""
 
 #: bb-features/integrations/recaptcha/bb-recaptcha-actions.php:34
-#: bp-core/admin/bp-core-admin-tools.php:1043
-#: bp-core/classes/class-bb-readylaunch.php:4657
+#: bp-core/admin/bp-core-admin-tools.php:987
+#: bp-core/classes/class-bb-readylaunch.php:4623
 #: bp-forums/admin/tools.php:2134
 #: bp-forums/functions.php:975
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:148
@@ -2336,7 +2346,7 @@ msgid "Your security settings have been saved."
 msgstr ""
 
 #: bb-features/integrations/two-factor/bb-two-factor-filters.php:69
-#: bp-core/classes/class-bb-readylaunch.php:4625
+#: bp-core/classes/class-bb-readylaunch.php:4591
 #: bp-groups/classes/class-bp-group-extension.php:524
 #: bp-templates/bp-nouveau/buddypress/groups/single/cover-image-header.php:66
 #: bp-templates/bp-nouveau/buddypress/members/single/cover-image-header.php:103
@@ -2372,7 +2382,7 @@ msgstr ""
 
 #: bp-activity/actions/delete.php:60
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:445
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2601
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2594
 msgid "Activity deleted successfully"
 msgstr ""
 
@@ -2461,7 +2471,7 @@ msgid "Activity feed of %s's saved posts."
 msgstr ""
 
 #: bp-activity/actions/post.php:60
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:991
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:984
 msgid "Please enter some content to post."
 msgstr ""
 
@@ -2509,14 +2519,14 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-activity.php:120
 #: bp-search/bp-search-functions.php:376
 #: bp-templates/bp-nouveau/readylaunch/blog/archive-header.php:89
-#: js/admin/settings/screens/ActivityListScreen.js:554
+#: js/admin/settings/screens/ActivityListScreen.js:534
 msgid "Activity"
 msgstr ""
 
 #: bp-activity/bp-activity-adminbar.php:46
 #: bp-core/admin/settings/activity/settings-activity.php:44
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1809
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1813
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1810
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1814
 #: js/admin/settings/components/activity/ActivityEditModal.js:248
 #: js/admin/settings/Router.js:292
 msgid "Edit Activity"
@@ -2541,20 +2551,20 @@ msgstr ""
 msgid "Your browser does not support HTML5 audio"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:724
-#: bp-activity/bp-activity-filters.php:2865
-#: bp-activity/bp-activity-filters.php:2902
+#: bp-activity/bp-activity-filters.php:721
+#: bp-activity/bp-activity-filters.php:2862
+#: bp-activity/bp-activity-filters.php:2899
 msgid " Read more"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:728
-#: bp-activity/bp-activity-filters.php:2839
-#: bp-activity/bp-activity-filters.php:2863
-#: bp-activity/bp-activity-filters.php:2900
+#: bp-activity/bp-activity-filters.php:725
+#: bp-activity/bp-activity-filters.php:2836
+#: bp-activity/bp-activity-filters.php:2860
+#: bp-activity/bp-activity-filters.php:2897
 #: bp-activity/classes/class-bp-activity-notification.php:227
 #: bp-activity/classes/class-bp-activity-notification.php:242
 #: bp-activity/classes/class-bp-activity-notification.php:648
-#: bp-core/classes/class-bb-post-notification.php:146
+#: bp-core/classes/class-bb-post-notification.php:145
 #: bp-forums/classes/class-bp-forums-notification.php:428
 #: bp-messages/classes/class-bp-messages-notification.php:218
 #: bp-notifications/bp-notifications-functions.php:1390
@@ -2564,16 +2574,16 @@ msgstr ""
 msgid "&hellip;"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:790
+#: bp-activity/bp-activity-filters.php:787
 #: bp-forums/core/filters.php:557
 msgid "Continue reading"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:1064
+#: bp-activity/bp-activity-filters.php:1061
 msgid "Load Newest"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:3618
+#: bp-activity/bp-activity-filters.php:3615
 #: bp-blogs/bp-blogs-template.php:1172
 #: bp-core/gdpr/class-bp-friendship-export.php:93
 #: bp-core/gdpr/class-bp-notification-export.php:128
@@ -2608,7 +2618,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:3619
+#: bp-activity/bp-activity-filters.php:3616
 #: bp-blogs/bp-blogs-template.php:1180
 #: bp-core/gdpr/class-bp-friendship-export.php:93
 #: bp-core/gdpr/class-bp-notification-export.php:126
@@ -2644,14 +2654,14 @@ msgid "No"
 msgstr ""
 
 #. translators: %s: users mention name.
-#: bp-activity/bp-activity-filters.php:3629
+#: bp-activity/bp-activity-filters.php:3626
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:817
 #, php-format
 msgid "A member mentions you in an update using \"@%s\""
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:3634
-#: bp-activity/bp-activity-filters.php:3654
+#: bp-activity/bp-activity-filters.php:3631
+#: bp-activity/bp-activity-filters.php:3651
 #: bp-forums/core/actions.php:374
 #: bp-forums/core/actions.php:390
 #: bp-friends/bp-friends-filters.php:417
@@ -2666,8 +2676,8 @@ msgstr ""
 msgid "Yes, send email"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:3641
-#: bp-activity/bp-activity-filters.php:3661
+#: bp-activity/bp-activity-filters.php:3638
+#: bp-activity/bp-activity-filters.php:3658
 #: bp-forums/core/actions.php:380
 #: bp-forums/core/actions.php:396
 #: bp-friends/bp-friends-filters.php:423
@@ -2682,7 +2692,7 @@ msgstr ""
 msgid "No, do not send email"
 msgstr ""
 
-#: bp-activity/bp-activity-filters.php:3649
+#: bp-activity/bp-activity-filters.php:3646
 #: bp-core/gdpr/class-bp-settings-export.php:157
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:832
 msgid "A member replies to an update or comment you've posted"
@@ -2716,7 +2726,7 @@ msgstr ""
 #: bp-activity/bp-activity-functions.php:1204
 #: bp-core/admin/bb-admin-settings-tools.php:45
 #: bp-core/admin/bp-core-admin-functions.php:731
-#: bp-core/admin/bp-core-admin-tools.php:654
+#: bp-core/admin/bp-core-admin-tools.php:598
 #: js/admin/settings/screens/SettingsScreen.js:517
 msgid "Tools"
 msgstr ""
@@ -2943,7 +2953,7 @@ msgstr ""
 
 #: bp-activity/bp-activity-functions.php:7193
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2165
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2225
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2218
 msgid "You turned off commenting for this post"
 msgstr ""
 
@@ -3185,21 +3195,21 @@ msgstr ""
 #: bp-messages/bp-messages-template.php:1058
 #: bp-notifications/bp-notifications-template.php:814
 #: bp-notifications/bp-notifications-template.php:1065
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:61
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:62
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:63
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:64
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:65
 #: bp-templates/bp-nouveau/buddypress/media/actions.php:41
 #: bp-templates/bp-nouveau/buddypress/media/activity-entry.php:87
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:131
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:291
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1913
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1914
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2332
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1915
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2333
 #: bp-templates/bp-nouveau/includes/notifications/functions.php:253
 #: bp-templates/bp-nouveau/includes/notifications/template-tags.php:114
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:61
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:62
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:63
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:64
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:65
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic-tag.php:98
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic-tag.php:113
 #: bp-templates/bp-nouveau/readylaunch/media/actions.php:47
@@ -3217,14 +3227,14 @@ msgstr ""
 #: bp-xprofile/classes/class-bp-xprofile-field-type.php:417
 #: js/admin/components/LinkItem.js:43
 #: js/admin/rl-onboarding/components/DynamicStepRenderer.js:633
-#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:84
+#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:80
 #: js/admin/settings/components/common/DeleteConfirmModal.js:56
 #: js/admin/settings/components/emails/EmailTemplateBulkDeleteModal.js:168
 #: js/admin/settings/components/fields/DocumentExtensionsField.js:731
-#: js/admin/settings/components/groups/GroupTopicsTab.js:537
+#: js/admin/settings/components/groups/GroupTopicsTab.js:524
 #: js/admin/settings/components/reaction/ReactionModeField.js:268
-#: js/admin/settings/screens/ActivityListScreen.js:723
-#: js/admin/settings/screens/ActivityListScreen.js:797
+#: js/admin/settings/screens/ActivityListScreen.js:703
+#: js/admin/settings/screens/ActivityListScreen.js:777
 #: js/admin/settings/screens/DiscussionsListScreen.js:776
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:447
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:603
@@ -3324,27 +3334,27 @@ msgid "reactions"
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:262
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2278
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2417
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2271
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2410
 msgid "Activity id cannot be empty."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:270
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2286
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2279
 msgid "Parent comment id cannot be empty."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:290
 #: bp-activity/classes/class-bb-activity-readylaunch.php:313
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2306
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2329
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2299
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2322
 msgid "Sorry, You are not allowed to view more comments."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:337
 #: bp-activity/classes/class-bb-activity-readylaunch.php:361
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2350
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2376
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2343
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2369
 msgid "No more items to load."
 msgstr ""
 
@@ -3381,7 +3391,7 @@ msgstr ""
 #: bp-core/admin/settings/forums/settings-forum-permalinks.php:105
 #: bp-core/bp-core-wp-emails.php:243
 #: bp-core/bp-core-wp-emails.php:550
-#: bp-core/classes/class-bb-readylaunch.php:4003
+#: bp-core/classes/class-bb-readylaunch.php:3969
 #: bp-core/classes/class-bp-email-tokens.php:634
 #: bp-core/classes/class-bp-email-tokens.php:665
 #: bp-core/classes/class-bp-email-tokens.php:997
@@ -3394,8 +3404,8 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-activity.php:529
 #: bp-moderation/classes/class-bp-moderation-forum-replies.php:275
 #: bp-templates/bp-nouveau/buddypress/assets/emails/single-bp-email.php:408
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1062
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1170
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1063
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1171
 #: bp-templates/bp-nouveau/readylaunch/single-bp-email.php:407
 #: js/admin/settings/screens/RepliesListScreen.js:900
 msgid "Reply"
@@ -3412,7 +3422,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/readylaunch/activity/activity-modal.php:93
 #: bp-templates/bp-nouveau/readylaunch/activity/comment-form.php:32
 #: js/admin/settings/components/activity/ActivityCommentModal.js:142
-#: js/admin/settings/screens/ActivityListScreen.js:712
+#: js/admin/settings/screens/ActivityListScreen.js:692
 msgid "Comment"
 msgstr ""
 
@@ -3468,12 +3478,12 @@ msgid "%1$s & %2$s are now connected"
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:796
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1530
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1542
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1590
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1595
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1643
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1648
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1531
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1543
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1591
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1596
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1644
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1649
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1652
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1658
 msgid "Add a description"
@@ -3486,9 +3496,9 @@ msgid "Type %s description"
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:815
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1546
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1599
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1652
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1547
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1600
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1653
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1662
 msgid "Done Editing"
 msgstr ""
@@ -3517,12 +3527,12 @@ msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:922
 #: bp-messages/bp-messages-functions.php:2957
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2020
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2021
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2054
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2022
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2055
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2088
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2056
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2089
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2090
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1625
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1626
 #: bp-templates/bp-nouveau/includes/messages/ajax.php:2848
@@ -3550,11 +3560,12 @@ msgid "Topic ID and Activity ID are required."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-topics-manager.php:184
-#: bp-core/classes/class-bb-topics-manager.php:988
-#: bp-core/classes/class-bb-topics-manager.php:1655
-#: bp-core/classes/class-bb-topics-manager.php:1737
-#: bp-core/classes/class-bb-topics-manager.php:1898
-#: bp-core/classes/class-bb-topics-manager.php:2020
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1645
+#: bp-core/classes/class-bb-topics-manager.php:830
+#: bp-core/classes/class-bb-topics-manager.php:1490
+#: bp-core/classes/class-bb-topics-manager.php:1569
+#: bp-core/classes/class-bb-topics-manager.php:1725
+#: bp-core/classes/class-bb-topics-manager.php:1853
 msgid "Topic ID is required."
 msgstr ""
 
@@ -3566,25 +3577,25 @@ msgstr ""
 msgid "Failed to add activity-topic relationship."
 msgstr ""
 
-#: bp-activity/classes/class-bb-activity-topics-manager.php:634
+#: bp-activity/classes/class-bb-activity-topics-manager.php:598
 msgid "You are not allowed to add a topic."
 msgstr ""
 
-#: bp-activity/classes/class-bb-activity-topics-manager.php:748
+#: bp-activity/classes/class-bb-activity-topics-manager.php:712
 msgid "Please select a topic"
 msgstr ""
 
-#: bp-activity/classes/class-bb-activity-topics-manager.php:1074
+#: bp-activity/classes/class-bb-activity-topics-manager.php:1035
 #: bp-core/admin/settings/activity/settings-topics.php:83
 #: js/admin/settings/components/groups/GroupEditModal.js:39
 msgid "Topics"
 msgstr ""
 
-#: bp-activity/classes/class-bb-activity-topics-manager.php:1121
+#: bp-activity/classes/class-bb-activity-topics-manager.php:1082
 msgid "Topic"
 msgstr ""
 
-#: bp-activity/classes/class-bb-activity-topics-manager.php:1135
+#: bp-activity/classes/class-bb-activity-topics-manager.php:1096
 msgid "--- Select a topic ---"
 msgstr ""
 
@@ -4047,13 +4058,13 @@ msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:592
-#: bp-core/bp-core-update.php:2590
+#: bp-core/bp-core-update.php:2594
 msgid "[{{{site.name}}}] {{poster.name}} posted {{activity.type}}."
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:594
-#: bp-core/bp-core-update.php:2592
+#: bp-core/bp-core-update.php:2596
 msgid ""
 "<a href=\"{{{poster.url}}}\">{{poster.name}}</a> posted {{activity.type}}:\n"
 "\n"
@@ -4062,7 +4073,7 @@ msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:596
-#: bp-core/bp-core-update.php:2594
+#: bp-core/bp-core-update.php:2598
 msgid ""
 "{{poster.name}} posted {{activity.type}}:\n"
 "\n"
@@ -4071,7 +4082,7 @@ msgid ""
 msgstr ""
 
 #: bp-activity/classes/class-bp-activity-notification.php:597
-#: bp-core/bp-core-update.php:2625
+#: bp-core/bp-core-update.php:2629
 msgid "New activity post by someone a member is following"
 msgstr ""
 
@@ -4196,13 +4207,13 @@ msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:868
-#: bp-core/bp-core-update.php:2668
+#: bp-core/bp-core-update.php:2672
 msgid "[{{{site.name}}}] {{follower.name}} started following you"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:870
-#: bp-core/bp-core-update.php:2670
+#: bp-core/bp-core-update.php:2674
 msgid ""
 "<a href=\"{{{follower.url}}}\">{{follower.name}}</a> started following you.\n"
 "\n"
@@ -4211,7 +4222,7 @@ msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: bp-activity/classes/class-bp-activity-notification.php:872
-#: bp-core/bp-core-update.php:2672
+#: bp-core/bp-core-update.php:2676
 msgid ""
 "{{follower.name}} started following you.\n"
 "\n"
@@ -4219,7 +4230,7 @@ msgid ""
 msgstr ""
 
 #: bp-activity/classes/class-bp-activity-notification.php:873
-#: bp-core/bp-core-update.php:2703
+#: bp-core/bp-core-update.php:2707
 msgid "A member receives a new follower"
 msgstr ""
 
@@ -4283,8 +4294,8 @@ msgstr ""
 #: bp-forums/classes/class-bbpress.php:574
 #: bp-forums/replies/template.php:2383
 #: bp-forums/topics/template.php:3275
-#: js/admin/settings/screens/ActivityListScreen.js:610
-#: js/admin/settings/screens/ActivityListScreen.js:701
+#: js/admin/settings/screens/ActivityListScreen.js:590
+#: js/admin/settings/screens/ActivityListScreen.js:681
 #: js/admin/settings/screens/DiscussionsListScreen.js:765
 #: js/admin/settings/screens/RepliesListScreen.js:1020
 msgid "Spam"
@@ -4494,7 +4505,7 @@ msgstr ""
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1143
 #: bp-templates/bp-nouveau/includes/groups/classes.php:455
 #: bp-templates/bp-nouveau/includes/groups/functions.php:664
-#: bp-templates/bp-nouveau/includes/media/functions.php:269
+#: bp-templates/bp-nouveau/includes/media/functions.php:270
 msgid "My Groups"
 msgstr ""
 
@@ -4528,7 +4539,7 @@ msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:732
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1134
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:931
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:924
 msgid "You do not have permission to upload feature image."
 msgstr ""
 
@@ -4548,7 +4559,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:952
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1516
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1546
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1145
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1138
 msgid "Schedule activity settings disabled."
 msgstr ""
 
@@ -4558,8 +4569,8 @@ msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:973
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1538
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1114
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1134
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1107
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1127
 msgid "Please set a minimum schedule time for at least 1 hour later."
 msgstr ""
 
@@ -4636,8 +4647,8 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2005
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2172
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4211
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2184
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2470
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2177
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2463
 #: bp-templates/bp-nouveau/includes/activity/functions.php:266
 #: bp-templates/bp-nouveau/includes/activity/functions.php:267
 #: bp-templates/bp-nouveau/includes/activity/functions.php:270
@@ -4648,7 +4659,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2219
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2255
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4258
-#: bp-core/classes/class-bb-presence.php:941
+#: bp-core/classes/class-bb-presence.php:1064
 #: bp-groups/classes/class-bp-rest-group-membership-endpoint.php:592
 #: bp-groups/classes/class-bp-rest-group-membership-endpoint.php:806
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:272
@@ -4660,12 +4671,12 @@ msgid "Sorry, you are not allowed to perform this action."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2163
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2223
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2216
 msgid "You turned on commenting for this post"
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2167
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2227
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2220
 msgid "You are not permitted with the requested operation"
 msgstr ""
 
@@ -4955,17 +4966,17 @@ msgid "The action is required."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4202
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2503
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2496
 msgid "Notifications for this activity have been unmuted."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4204
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2505
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2498
 msgid "Notifications for this activity have been muted."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4206
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2507
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2500
 msgid "Notifications for this activity already been muted."
 msgstr ""
 
@@ -5268,7 +5279,7 @@ msgstr ""
 #: bp-blogs/classes/class-bp-blogs-theme-compat.php:119
 #: bp-blogs/classes/class-bp-blogs-theme-compat.php:187
 #: bp-core/bp-core-functions.php:794
-#: bp-core/bp-core-update.php:1392
+#: bp-core/bp-core-update.php:1396
 msgid "Sites"
 msgstr ""
 
@@ -5324,13 +5335,13 @@ msgid "Sorry, there was a problem fetching the blog avatar."
 msgstr ""
 
 #: bp-blogs/classes/class-bp-rest-attachments-blog-avatar-endpoint.php:162
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:256
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:428
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:556
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:745
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1036
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1225
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1507
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:250
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:421
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:549
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:737
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1019
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1203
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1668
 #: bp-groups/classes/class-bp-rest-attachments-group-avatar-endpoint.php:199
 #: bp-groups/classes/class-bp-rest-group-invites-endpoint.php:267
 #: bp-groups/classes/class-bp-rest-group-invites-endpoint.php:529
@@ -5612,7 +5623,7 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-video.php:119
 #: bp-performance/bp-performance-includes.php:138
 #: bp-templates/bp-nouveau/includes/groups/classes.php:497
-#: bp-templates/bp-nouveau/includes/media/functions.php:215
+#: bp-templates/bp-nouveau/includes/media/functions.php:216
 msgid "Videos"
 msgstr ""
 
@@ -5666,7 +5677,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bp-core/admin/bb-admin-moved-media-features-notice.php:330
-#: bp-core/classes/class-bb-readylaunch.php:4339
+#: bp-core/classes/class-bb-readylaunch.php:4305
 msgid "Group Subscriptions"
 msgstr ""
 
@@ -5739,7 +5750,7 @@ msgstr ""
 
 #: bp-core/admin/bb-admin-register-banner.php:194
 #: bp-core/classes/class-bb-readylaunch.php:1397
-#: bp-members/bp-members-functions.php:1895
+#: bp-members/bp-members-functions.php:1912
 msgid "Please enter a valid email address."
 msgstr ""
 
@@ -5949,7 +5960,7 @@ msgstr ""
 #: bp-core/admin/settings/forums/settings-forum-settings.php:168
 #: bp-core/admin/settings/forums/settings-forum-settings.php:219
 #: bp-core/admin/settings/search/settings-network-search.php:155
-#: bp-core/classes/class-bb-readylaunch.php:4003
+#: bp-core/classes/class-bb-readylaunch.php:3969
 #: bp-forums/activity.php:227
 #: bp-forums/admin.php:249
 #: bp-forums/admin.php:312
@@ -6106,7 +6117,7 @@ msgstr ""
 #: bp-performance/bp-performance-includes.php:124
 #: bp-templates/bp-nouveau/buddypress/groups/single/photos.php:70
 #: bp-templates/bp-nouveau/includes/groups/classes.php:483
-#: bp-templates/bp-nouveau/includes/media/functions.php:223
+#: bp-templates/bp-nouveau/includes/media/functions.php:224
 #: bp-templates/bp-nouveau/readylaunch/media/add-media.php:57
 #: bp-templates/bp-nouveau/readylaunch/media/index.php:22
 #: bp-templates/bp-nouveau/readylaunch/media/media-header.php:43
@@ -6323,8 +6334,8 @@ msgstr ""
 
 #: bp-core/admin/bb-admin-settings-members.php:203
 #: bp-core/admin/settings/members/settings-profile-types.php:45
-#: bp-members/bp-members-functions.php:3343
-#: bp-members/bp-members-functions.php:3346
+#: bp-members/bp-members-functions.php:3360
+#: bp-members/bp-members-functions.php:3363
 #: bp-xprofile/classes/class-bp-xprofile-field.php:1659
 #: js/admin/settings/components/modals/ProfileFieldModal.js:1177
 #: js/admin/settings/screens/ProfileTypeScreen.js:454
@@ -6473,9 +6484,9 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/members/single/cover-image-header.php:290
 #: bp-templates/bp-nouveau/buddypress/members/single/member-header.php:239
 #: bp-templates/bp-nouveau/includes/activity/functions.php:257
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1547
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1600
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1653
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1548
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1601
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1654
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1663
 #: bp-templates/bp-nouveau/readylaunch/activity/comment-form.php:158
 #: bp-templates/bp-nouveau/readylaunch/assets/_attachments/avatars/crop.php:35
@@ -6523,8 +6534,8 @@ msgstr ""
 #: js/admin/settings/components/forums/TagCreateModal.js:209
 #: js/admin/settings/components/groups/GroupCreateModal.js:216
 #: js/admin/settings/components/groups/GroupEditModal.js:420
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1014
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1142
+#: js/admin/settings/components/groups/GroupTopicsTab.js:996
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1124
 #: js/admin/settings/components/modals/AddTicketModal.js:82
 #: js/admin/settings/components/modals/ConfirmToggleModal.js:108
 #: js/admin/settings/components/modals/DeleteFieldSetModal.js:109
@@ -6538,7 +6549,7 @@ msgstr ""
 #: js/admin/settings/components/reaction/MigrationWizardModal.js:519
 #: js/admin/settings/components/reaction/ReactionNotice.js:380
 #: js/admin/settings/components/tools/RepairPlatformModal.js:117
-#: js/admin/settings/screens/ActivityListScreen.js:805
+#: js/admin/settings/screens/ActivityListScreen.js:785
 #: js/admin/settings/screens/DiscussionsListScreen.js:1133
 #: js/admin/settings/screens/FlaggedMembersScreen.js:568
 #: js/admin/settings/screens/ForumsListScreen.js:1384
@@ -6899,14 +6910,14 @@ msgid "<strong>Error</strong>: Nickname already has been taken. Please try again
 msgstr ""
 
 #: bp-core/admin/bp-core-admin-actions.php:795
-#: bp-members/bp-members-functions.php:1911
+#: bp-members/bp-members-functions.php:1928
 #: bp-settings/actions/general.php:211
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1402
 msgid "This email address or domain has been blacklisted. If you think you are seeing this in error, please contact the site administrator."
 msgstr ""
 
 #: bp-core/admin/bp-core-admin-actions.php:858
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1857
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1860
 msgid "Settings saved successfully."
 msgstr ""
 
@@ -7025,7 +7036,7 @@ msgstr ""
 #: bp-core/admin/bp-core-admin-functions.php:1316
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/private-message.php:74
 #: bp-templates/bp-nouveau/buddypress/media/actions.php:42
-#: bp-templates/bp-nouveau/includes/media/functions.php:194
+#: bp-templates/bp-nouveau/includes/media/functions.php:195
 #: bp-templates/bp-nouveau/readylaunch/media/actions.php:46
 #: js/admin/settings/components/tools/RepairPlatform.js:273
 msgid "Select All"
@@ -7066,7 +7077,7 @@ msgstr ""
 #: bp-core/admin/bp-core-admin-functions.php:1571
 #: bp-core/admin/classes/class-bb-activity-admin-ajax.php:327
 #: bp-core/admin/classes/class-bb-activity-admin-ajax.php:484
-#: js/admin/settings/screens/ActivityListScreen.js:691
+#: js/admin/settings/screens/ActivityListScreen.js:671
 #: js/admin/settings/screens/DiscussionsListScreen.js:764
 #: js/admin/settings/screens/RepliesListScreen.js:1019
 msgid "Not Spam"
@@ -7358,18 +7369,14 @@ msgstr ""
 msgid "Re-Sync Profile Completion widget profile photo status"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:159
-msgid "Remove activity topic relationships whose activity no longer exists"
-msgstr ""
-
-#: bp-core/admin/bp-core-admin-tools.php:190
+#: bp-core/admin/bp-core-admin-tools.php:181
 #, php-format
 msgid "Repairing total connections count for each member &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:191
-#: bp-core/admin/bp-core-admin-tools.php:252
-#: bp-core/admin/bp-core-admin-tools.php:300
+#: bp-core/admin/bp-core-admin-tools.php:182
+#: bp-core/admin/bp-core-admin-tools.php:243
+#: bp-core/admin/bp-core-admin-tools.php:291
 #: bp-forums/admin/tools.php:399
 #: bp-forums/admin/tools.php:465
 #: bp-forums/admin/tools.php:524
@@ -7393,23 +7400,23 @@ msgstr ""
 msgid "Failed!"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:233
-#: bp-core/admin/bp-core-admin-tools.php:283
-#: bp-core/admin/bp-core-admin-tools.php:312
-#: bp-core/admin/bp-core-admin-tools.php:334
-#: bp-core/admin/bp-core-admin-tools.php:351
-#: bp-core/admin/bp-core-admin-tools.php:412
-#: bp-core/admin/bp-core-admin-tools.php:496
-#: bp-core/admin/bp-core-admin-tools.php:547
-#: bp-core/admin/bp-core-admin-tools.php:592
-#: bp-core/admin/bp-core-admin-tools.php:980
-#: bp-core/admin/bp-core-admin-tools.php:1023
-#: bp-core/admin/bp-core-admin-tools.php:1275
-#: bp-core/admin/bp-core-admin-tools.php:1283
-#: bp-core/admin/bp-core-admin-tools.php:1377
-#: bp-core/admin/bp-core-admin-tools.php:1393
-#: bp-core/admin/bp-core-admin-tools.php:1492
-#: bp-core/admin/bp-core-admin-tools.php:1591
+#: bp-core/admin/bp-core-admin-tools.php:224
+#: bp-core/admin/bp-core-admin-tools.php:274
+#: bp-core/admin/bp-core-admin-tools.php:303
+#: bp-core/admin/bp-core-admin-tools.php:325
+#: bp-core/admin/bp-core-admin-tools.php:342
+#: bp-core/admin/bp-core-admin-tools.php:403
+#: bp-core/admin/bp-core-admin-tools.php:440
+#: bp-core/admin/bp-core-admin-tools.php:491
+#: bp-core/admin/bp-core-admin-tools.php:536
+#: bp-core/admin/bp-core-admin-tools.php:924
+#: bp-core/admin/bp-core-admin-tools.php:967
+#: bp-core/admin/bp-core-admin-tools.php:1219
+#: bp-core/admin/bp-core-admin-tools.php:1227
+#: bp-core/admin/bp-core-admin-tools.php:1321
+#: bp-core/admin/bp-core-admin-tools.php:1337
+#: bp-core/admin/bp-core-admin-tools.php:1436
+#: bp-core/admin/bp-core-admin-tools.php:1535
 #: bp-core/bb-core-subscriptions.php:93
 #: bp-core/bb-core-subscriptions.php:390
 #: bp-forums/admin/tools.php:445
@@ -7450,186 +7457,164 @@ msgstr ""
 msgid "Complete!"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:251
+#: bp-core/admin/bp-core-admin-tools.php:242
 #, php-format
 msgid "Repairing total groups count for each member &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:297
+#: bp-core/admin/bp-core-admin-tools.php:288
 #, php-format
 msgid "Repopulating Blogs records&hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:328
+#: bp-core/admin/bp-core-admin-tools.php:319
 #, php-format
 msgid "Repairing total members count &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:346
+#: bp-core/admin/bp-core-admin-tools.php:337
 #, php-format
 msgid "Repairing member \"last activity\" data &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:408
+#: bp-core/admin/bp-core-admin-tools.php:399
 #, php-format
 msgid "Repairing default profile set and fields &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:432
-msgid "Activity topics are not available."
-msgstr ""
-
-#. translators: %s: number of rows removed so far.
-#: bp-core/admin/bp-core-admin-tools.php:445
-#, php-format
-msgid "%s orphaned activity topic relationships removed."
-msgstr ""
-
-#. translators: %s: number of rows removed.
-#: bp-core/admin/bp-core-admin-tools.php:453
-#, php-format
-msgid "Removing orphaned activity topic relationships &hellip; %s"
-msgstr ""
-
-#. translators: %s: number of rows removed.
-#: bp-core/admin/bp-core-admin-tools.php:456
-#, php-format
-msgid "Complete! %s removed."
-msgstr ""
-
-#: bp-core/admin/bp-core-admin-tools.php:486
-#: bp-core/admin/bp-core-admin-tools.php:537
-#: bp-core/admin/bp-core-admin-tools.php:582
-#: bp-core/admin/bp-core-admin-tools.php:971
-#: bp-core/admin/bp-core-admin-tools.php:1014
+#: bp-core/admin/bp-core-admin-tools.php:430
+#: bp-core/admin/bp-core-admin-tools.php:481
+#: bp-core/admin/bp-core-admin-tools.php:526
+#: bp-core/admin/bp-core-admin-tools.php:915
+#: bp-core/admin/bp-core-admin-tools.php:958
 #, php-format
 msgid "%s members updated successfully."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:493
+#: bp-core/admin/bp-core-admin-tools.php:437
 #, php-format
 msgid "Re-syncing BuddyBoss profile fields to WordPress profile fields &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:544
+#: bp-core/admin/bp-core-admin-tools.php:488
 #, php-format
 msgid "Re-syncing WordPress profile fields to BuddyBoss profile fields &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:589
+#: bp-core/admin/bp-core-admin-tools.php:533
 #, php-format
 msgid "Updating display name to selected format in profile settings &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:684
-#: bp-core/admin/bp-core-admin-tools.php:687
+#: bp-core/admin/bp-core-admin-tools.php:628
+#: bp-core/admin/bp-core-admin-tools.php:631
 msgid "BuddyBoss Tools"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:686
+#: bp-core/admin/bp-core-admin-tools.php:630
 msgid "BuddyBoss keeps track of various relationships between users, groups, and activity items. Occasionally these relationships become out of sync, most often after an import, update, or migration."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:687
+#: bp-core/admin/bp-core-admin-tools.php:631
 #, php-format
 msgid "Use the %s to repair these relationships."
 msgstr ""
 
 #. translators: %1$s for counts missing emails.
-#: bp-core/admin/bp-core-admin-tools.php:773
+#: bp-core/admin/bp-core-admin-tools.php:717
 #, php-format
 msgid "%1$s missing emails have been installed."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:791
-#: bp-core/admin/bp-core-admin-tools.php:888
+#: bp-core/admin/bp-core-admin-tools.php:735
+#: bp-core/admin/bp-core-admin-tools.php:832
 msgid "View Emails."
 msgstr ""
 
 #. translators: %1$s for view emails url.
-#: bp-core/admin/bp-core-admin-tools.php:805
+#: bp-core/admin/bp-core-admin-tools.php:749
 #, php-format
 msgid "Installing missing emails &hellip; Complete! %1$s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:808
+#: bp-core/admin/bp-core-admin-tools.php:752
 msgid "Installing missing emails &hellip; Complete!"
 msgstr ""
 
 #. translators: %s: number of emails reset to defaults.
-#: bp-core/admin/bp-core-admin-tools.php:875
+#: bp-core/admin/bp-core-admin-tools.php:819
 #, php-format
 msgid "%s emails reset to defaults."
 msgstr ""
 
 #. translators: %1$s for view emails url.
-#: bp-core/admin/bp-core-admin-tools.php:903
+#: bp-core/admin/bp-core-admin-tools.php:847
 #, php-format
 msgid "Reseting emails &hellip; Complete! %1$s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:926
+#: bp-core/admin/bp-core-admin-tools.php:870
 msgid "It looks like you have more sites to record. Resume recording by checking the \"Repopulate site tracking records\" option."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:979
+#: bp-core/admin/bp-core-admin-tools.php:923
 #, php-format
 msgid "Assign users without a profile type to the default profile type records&hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1022
+#: bp-core/admin/bp-core-admin-tools.php:966
 #, php-format
 msgid "Repair Nickname&hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1262
+#: bp-core/admin/bp-core-admin-tools.php:1206
 #, php-format
 msgid "%s activity favorites updated successfully."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1271
-#: bp-core/admin/bp-core-admin-tools.php:1279
+#: bp-core/admin/bp-core-admin-tools.php:1215
+#: bp-core/admin/bp-core-admin-tools.php:1223
 #, php-format
 msgid "Updating activity favorites data &hellip; %s"
 msgstr ""
 
 #. translators: %s: the result of the action performed by the repair tool
-#: bp-core/admin/bp-core-admin-tools.php:1363
+#: bp-core/admin/bp-core-admin-tools.php:1307
 #, php-format
 msgid "Creating the database table for Invitations if it does not exist &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1364
+#: bp-core/admin/bp-core-admin-tools.php:1308
 msgid "Failed to create table!"
 msgstr ""
 
 #. translators: %s: the result of the action performed by the repair tool
-#: bp-core/admin/bp-core-admin-tools.php:1385
+#: bp-core/admin/bp-core-admin-tools.php:1329
 #, php-format
 msgid "Migrating existing group invitations &hellip; %s"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1386
+#: bp-core/admin/bp-core-admin-tools.php:1330
 msgid "Failed to migrate invitations!"
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1482
+#: bp-core/admin/bp-core-admin-tools.php:1426
 #, php-format
 msgid "Profile completion widget, profile photo status updated successfully for %s members."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1489
+#: bp-core/admin/bp-core-admin-tools.php:1433
 #, php-format
 msgid "Profile Completion widget, profile photo status re-sync %s"
 msgstr ""
 
 #. translators: %s: number of groups
-#: bp-core/admin/bp-core-admin-tools.php:1581
+#: bp-core/admin/bp-core-admin-tools.php:1525
 #, php-format
 msgid "%s groups member count updated successfully."
 msgstr ""
 
-#: bp-core/admin/bp-core-admin-tools.php:1587
+#: bp-core/admin/bp-core-admin-tools.php:1531
 #, php-format
 msgid "Recalculating the total group members count for each group &hellip; %s"
 msgstr ""
@@ -7650,7 +7635,7 @@ msgstr ""
 #: bp-forums/templates/default/bbpress/loop-replies.php:62
 #: bp-forums/templates/default/bbpress/loop-search.php:17
 #: bp-forums/templates/default/bbpress/loop-search.php:42
-#: js/admin/settings/screens/ActivityListScreen.js:551
+#: js/admin/settings/screens/ActivityListScreen.js:531
 #: js/admin/settings/screens/ForumsListScreen.js:650
 msgid "Author"
 msgstr ""
@@ -7679,19 +7664,19 @@ msgstr ""
 #: bp-forums/topics/template.php:55
 #: bp-forums/topics/template.php:2787
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:929
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:57
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:58
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:59
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:60
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:61
 #: bp-templates/bp-nouveau/buddypress/media/single-album.php:49
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1531
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1591
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1644
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1814
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2301
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1532
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1592
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1645
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1815
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2302
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1653
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:57
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:58
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:59
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:60
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:61
 #: bp-templates/bp-nouveau/readylaunch/members/single/profile/profile-loop.php:35
 #: bp-xprofile/bp-xprofile-repeaters.php:885
 #: bp-xprofile/bp-xprofile-repeaters.php:887
@@ -7703,13 +7688,13 @@ msgstr ""
 #: bp-xprofile/classes/class-bp-xprofile-component.php:393
 #: js/admin/components/LinkItem.js:36
 #: js/admin/rl-onboarding/components/DynamicStepRenderer.js:626
-#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:73
+#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:69
 #: js/admin/settings/components/fields/DocumentExtensionsField.js:721
 #: js/admin/settings/components/fields/SsoProvidersField.js:457
-#: js/admin/settings/components/groups/GroupTopicsTab.js:526
+#: js/admin/settings/components/groups/GroupTopicsTab.js:513
 #: js/admin/settings/components/reaction/ReactionButtonField.js:100
 #: js/admin/settings/components/reaction/ReactionModeField.js:258
-#: js/admin/settings/screens/ActivityListScreen.js:681
+#: js/admin/settings/screens/ActivityListScreen.js:661
 #: js/admin/settings/screens/DiscussionsListScreen.js:754
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:593
 #: js/admin/settings/screens/EmailTemplatesListScreen.js:422
@@ -7738,7 +7723,7 @@ msgid "Activity ID is required."
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-activity-admin-ajax.php:801
-#: js/admin/settings/screens/ActivityListScreen.js:399
+#: js/admin/settings/screens/ActivityListScreen.js:380
 msgid "Failed to save activity."
 msgstr ""
 
@@ -7803,12 +7788,12 @@ msgstr ""
 #: bp-core/admin/classes/class-bb-admin-flagged-members-ajax.php:70
 #: bp-core/admin/classes/class-bb-admin-moderation-ajax.php:87
 #: bp-core/admin/classes/class-bb-admin-reported-content-ajax.php:72
-#: bp-core/classes/class-bb-telemetry.php:1530
-#: bp-core/classes/class-bb-topics-manager.php:358
-#: bp-core/classes/class-bb-topics-manager.php:1644
-#: bp-core/classes/class-bb-topics-manager.php:1726
-#: bp-core/classes/class-bb-topics-manager.php:1887
-#: bp-core/classes/class-bb-topics-manager.php:2297
+#: bp-core/classes/class-bb-telemetry.php:1531
+#: bp-core/classes/class-bb-topics-manager.php:301
+#: bp-core/classes/class-bb-topics-manager.php:1479
+#: bp-core/classes/class-bb-topics-manager.php:1558
+#: bp-core/classes/class-bb-topics-manager.php:1714
+#: bp-core/classes/class-bb-topics-manager.php:2034
 msgid "You do not have permission to perform this action."
 msgstr ""
 
@@ -7844,8 +7829,8 @@ msgstr ""
 #: bp-core/admin/settings/media/callbacks.php:687
 #: bp-core/bp-core-functions.php:11254
 #: bp-core/classes/class-bp-core-notification-abstract.php:184
-#: bp-core/profile-search/bps-xprofile.php:363
-#: bp-core/profile-search/bps-xprofile.php:648
+#: bp-core/profile-search/bps-xprofile.php:390
+#: bp-core/profile-search/bps-xprofile.php:675
 #: bp-moderation/bp-moderation-functions.php:2327
 #: bp-moderation/classes/class-bp-moderation-report-list-table.php:274
 #: bp-moderation/classes/class-bp-rest-moderation-report-endpoint.php:109
@@ -8745,6 +8730,7 @@ msgstr ""
 #: bp-core/admin/settings/emails/meta-fields.php:323
 #: bp-core/admin/settings/forums/meta-fields-replies.php:301
 #: bp-core/admin/settings/forums/meta-fields-topics.php:333
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:58
 #: bp-templates/bp-nouveau/readylaunch/memberpress/gradebook/course-grades.php:27
 #: bp-templates/bp-nouveau/readylaunch/memberpress/gradebook/course-grades.php:83
 #: bp-xprofile/classes/class-bp-xprofile-field-type-datebox.php:28
@@ -8752,7 +8738,7 @@ msgid "Date"
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-profile-fields-ajax.php:1013
-#: bp-members/bp-members-functions.php:5833
+#: bp-members/bp-members-functions.php:5850
 #: bp-xprofile/classes/class-bp-xprofile-field-type-number.php:28
 msgid "Number"
 msgstr ""
@@ -8774,9 +8760,9 @@ msgid "Website"
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-profile-fields-ajax.php:1016
-#: bp-core/profile-search/bps-xprofile.php:428
-#: bp-core/profile-search/bps-xprofile.php:431
-#: bp-core/profile-search/bps-xprofile.php:432
+#: bp-core/profile-search/bps-xprofile.php:455
+#: bp-core/profile-search/bps-xprofile.php:458
+#: bp-core/profile-search/bps-xprofile.php:459
 #: bp-xprofile/classes/class-bp-xprofile-field-type-gender.php:28
 msgid "Gender"
 msgstr ""
@@ -8793,7 +8779,7 @@ msgstr ""
 #: bp-core/admin/settings/members/settings-profile-headers.php:96
 #: bp-members/bp-members-admin.php:32
 #: bp-members/bp-members-admin.php:98
-#: bp-members/bp-members-functions.php:3351
+#: bp-members/bp-members-functions.php:3368
 #: bp-members/classes/class-bp-members-admin.php:999
 #: bp-members/classes/class-bp-members-admin.php:2830
 #: bp-templates/bp-nouveau/buddypress/members/single/invites/send-invites.php:35
@@ -9135,8 +9121,8 @@ msgid "Setting saved successfully."
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:350
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:453
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1567
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:454
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1570
 msgid "Feature ID is required."
 msgstr ""
 
@@ -9145,8 +9131,8 @@ msgid "Invalid status. Must be \"active\" or \"inactive\"."
 msgstr ""
 
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:358
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:457
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1571
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:458
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1574
 msgid "Feature registry not available."
 msgstr ""
 
@@ -9168,29 +9154,29 @@ msgstr ""
 msgid "deactivated"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:465
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:466
 msgid "Feature not found."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1342
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1345
 #: bp-core/admin/settings/emails/email-digest-placeholder.php:862
 msgid "START"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1563
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1566
 msgid "Invalid settings format."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1580
 #: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1583
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1586
 msgid "Invalid settings data."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1620
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:1623
 msgid "No fields registered for this feature."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2633
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2636
 #: bp-core/admin/settings/groups/settings-group-images.php:219
 #: bp-core/admin/settings/members/settings-profile-image.php:233
 #: bp-core/admin/settings/registration/settings-login-redirects.php:55
@@ -9207,7 +9193,7 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2637
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2640
 #: bp-core/admin/settings/registration/settings-registration.php:96
 #: js/admin/settings/components/fields/ProfileTypeRedirectsField.js:31
 #: js/admin/settings/components/fields/ProfileTypeRedirectsField.js:248
@@ -9219,16 +9205,16 @@ msgstr ""
 msgid "Custom URL"
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2742
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2906
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2745
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2909
 msgid "Insufficient permissions on the target site."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2865
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2868
 msgid "Missing page slug."
 msgstr ""
 
-#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2883
+#: bp-core/admin/classes/class-bb-admin-settings-ajax.php:2886
 msgid "Unknown directory slug."
 msgstr ""
 
@@ -10205,8 +10191,8 @@ msgstr ""
 
 #: bp-core/admin/mothership/class-bb-license-manager.php:1183
 #: bp-core/admin/templates/register-banner.php:89
-#: bp-core/profile-search/bps-xprofile.php:685
-#: bp-core/profile-search/bps-xprofile.php:686
+#: bp-core/profile-search/bps-xprofile.php:712
+#: bp-core/profile-search/bps-xprofile.php:713
 #: bp-members/bp-members-filters.php:155
 #: bp-members/bp-members-filters.php:169
 msgid "Email Address"
@@ -10833,6 +10819,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/media/uploader.php:111
 #: bp-templates/bp-nouveau/buddypress/members/members-loop.php:273
 #: bp-templates/bp-nouveau/buddypress/moderation/blocked-members-loop.php:50
+#: bp-templates/bp-nouveau/buddypress/schedule-activity/schedule-activity-loop.php:44
 #: bp-templates/bp-nouveau/includes/media/ajax.php:164
 #: bp-templates/bp-nouveau/includes/media/ajax.php:618
 #: bp-templates/bp-nouveau/includes/media/ajax.php:654
@@ -11088,13 +11075,13 @@ msgid "Choose which member types are enrolled into this group on save."
 msgstr ""
 
 #: bp-core/admin/settings/compat/wp-fusion.php:100
-#: bp-core/admin/settings/compat/wp-fusion.php:668
+#: bp-core/admin/settings/compat/wp-fusion.php:664
 msgid "Select tags"
 msgstr ""
 
 #. translators: %s: the tag name the admin typed.
 #: bp-core/admin/settings/compat/wp-fusion.php:136
-#: bp-core/admin/settings/compat/wp-fusion.php:683
+#: bp-core/admin/settings/compat/wp-fusion.php:679
 #, php-format
 msgid "Create \"%s\""
 msgstr ""
@@ -11114,47 +11101,47 @@ msgstr ""
 msgid "This CRM does not support creating tags."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:330
+#: bp-core/admin/settings/compat/wp-fusion.php:326
 msgid "Tag name is empty."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:349
+#: bp-core/admin/settings/compat/wp-fusion.php:345
 msgid "Failed to create tag."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:668
+#: bp-core/admin/settings/compat/wp-fusion.php:664
 msgid "Select tag"
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:720
+#: bp-core/admin/settings/compat/wp-fusion.php:716
 msgid "WP Fusion - Group Settings"
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:731
+#: bp-core/admin/settings/compat/wp-fusion.php:727
 msgid "Apply Tags"
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:732
+#: bp-core/admin/settings/compat/wp-fusion.php:728
 msgid "Select tags to apply when a user joins this group."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:759
+#: bp-core/admin/settings/compat/wp-fusion.php:755
 msgid "Link with Tag"
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:760
+#: bp-core/admin/settings/compat/wp-fusion.php:756
 msgid "Select a tag to link with this group. When the tag is applied, the user will automatically be enrolled. When the tag is removed the user will be unenrolled."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:761
+#: bp-core/admin/settings/compat/wp-fusion.php:757
 msgid "Warning: users can choose to leave a social group. If a user leaves this group, the linked tag will be removed. For this reason it's recommended not to link this tag to anything else (for example a course)."
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:790
+#: bp-core/admin/settings/compat/wp-fusion.php:786
 msgid "Link with Tag - Group Organizer"
 msgstr ""
 
-#: bp-core/admin/settings/compat/wp-fusion.php:791
+#: bp-core/admin/settings/compat/wp-fusion.php:787
 msgid "When the linked tag is applied, the user will automatically be added to the group and promoted to organizer. When the tag is removed, the user will be demoted from organizer to regular group member."
 msgstr ""
 
@@ -11432,6 +11419,7 @@ msgstr ""
 #: bp-core/admin/settings/emails/meta-fields.php:351
 #: bp-core/admin/settings/forums/meta-fields-replies.php:328
 #: bp-core/admin/settings/forums/meta-fields-topics.php:360
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:64
 msgid "Time"
 msgstr ""
 
@@ -11445,7 +11433,7 @@ msgid "Select Discussion"
 msgstr ""
 
 #: bp-core/admin/settings/forums/meta-fields-replies.php:123
-#: bp-core/classes/class-bb-readylaunch.php:3811
+#: bp-core/classes/class-bb-readylaunch.php:3777
 #: bp-forums/activity.php:436
 msgid "Reply to"
 msgstr ""
@@ -12102,7 +12090,7 @@ msgstr ""
 #: bp-media/classes/class-bp-media-component.php:291
 #: bp-templates/bp-nouveau/buddypress/media/location-move.php:25
 #: bp-templates/bp-nouveau/includes/groups/classes.php:506
-#: bp-templates/bp-nouveau/includes/media/functions.php:219
+#: bp-templates/bp-nouveau/includes/media/functions.php:220
 #: bp-templates/bp-nouveau/readylaunch/media/albums.php:70
 #: bp-templates/bp-nouveau/readylaunch/media/location-move.php:29
 msgid "Albums"
@@ -12439,7 +12427,7 @@ msgstr ""
 #: bp-messages/bp-messages-template.php:1021
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:201
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:342
-#: bp-templates/bp-nouveau/includes/media/functions.php:192
+#: bp-templates/bp-nouveau/includes/media/functions.php:193
 #: bp-templates/bp-nouveau/readylaunch/media/entry.php:206
 #: bp-templates/bp-nouveau/readylaunch/media/entry.php:347
 #: bp-xprofile/classes/class-bp-xprofile-field-type-gender.php:204
@@ -12556,7 +12544,7 @@ msgstr ""
 #: bp-core/admin/settings/members/settings-member-directory.php:156
 #: bp-core/admin/settings/members/settings-member-directory.php:193
 #: bp-core/admin/settings/notifications/settings-web-push.php:268
-#: bp-friends/bp-friends-template.php:477
+#: bp-friends/bp-friends-template.php:482
 #: bp-members/bp-members-admin.php:146
 #: bp-templates/bp-nouveau/includes/customizer.php:239
 #: js/admin/settings/components/fields/InputButtonField.js:40
@@ -13685,7 +13673,7 @@ msgstr ""
 #: bp-core/classes/class-bp-core-login-widget.php:84
 #: bp-core/deprecated/buddypress/1.5.php:325
 #: bp-core/deprecated/buddypress/2.1.php:257
-#: bp-forums/common/template.php:2895
+#: bp-forums/common/template.php:2897
 #: bp-members/bp-members-template.php:1360
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1339
 msgid "Log Out"
@@ -13807,7 +13795,7 @@ msgstr ""
 
 #: bp-core/bp-core-attachments.php:929
 #: bp-templates/bp-nouveau/buddypress/media/uploader.php:20
-#: bp-templates/bp-nouveau/includes/media/functions.php:197
+#: bp-templates/bp-nouveau/includes/media/functions.php:198
 #: bp-templates/bp-nouveau/readylaunch/media/uploader.php:25
 #: js/admin/settings/components/fields/ImageUploadField.js:400
 #: js/admin/settings/components/fields/ImageUploadField.js:420
@@ -13966,7 +13954,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/private-message.php:334
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/public-message.php:250
 #: bp-templates/bp-nouveau/buddypress/search/results-page.php:19
-#: bp-templates/bp-nouveau/includes/media/functions.php:188
+#: bp-templates/bp-nouveau/includes/media/functions.php:189
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-gif-media-search-dropdown.php:21
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-gif-media-search-dropdown.php:21
 #: bp-templates/bp-nouveau/readylaunch/forums/form-attachments.php:184
@@ -14096,7 +14084,7 @@ msgstr ""
 #: bp-core/bp-core-cssjs.php:952
 #: bp-core/bp-core-cssjs.php:1000
 #: bp-core/bp-core-functions.php:1259
-#: bp-core/classes/class-bb-readylaunch.php:4269
+#: bp-core/classes/class-bb-readylaunch.php:4235
 #: bp-forums/common/functions.php:115
 #, php-format
 msgid "%s ago"
@@ -14636,7 +14624,7 @@ msgstr ""
 #: bp-media/classes/class-bp-media-component.php:334
 #: bp-media/classes/class-bp-media-component.php:365
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1271
-#: bp-templates/bp-nouveau/includes/media/functions.php:257
+#: bp-templates/bp-nouveau/includes/media/functions.php:258
 msgid "My Photos"
 msgstr ""
 
@@ -14961,7 +14949,7 @@ msgid "Activate a new account and site"
 msgstr ""
 
 #: bp-core/bp-core-functions.php:4180
-#: bp-core/bp-core-update.php:2293
+#: bp-core/bp-core-update.php:2297
 msgid "A member is mentioned in an activity post"
 msgstr ""
 
@@ -14971,7 +14959,7 @@ msgid "You will no longer receive emails when someone mentions you in an update.
 msgstr ""
 
 #: bp-core/bp-core-functions.php:4189
-#: bp-core/bp-core-update.php:2294
+#: bp-core/bp-core-update.php:2298
 msgid "A member is mentioned in a group activity post"
 msgstr ""
 
@@ -15425,41 +15413,41 @@ msgstr ""
 msgid "Create a Group"
 msgstr ""
 
-#: bp-core/bp-core-update.php:1391
+#: bp-core/bp-core-update.php:1395
 msgid "Site-Wide Activity"
 msgstr ""
 
-#: bp-core/bp-core-update.php:1752
+#: bp-core/bp-core-update.php:1756
 msgid "MP4"
 msgstr ""
 
-#: bp-core/bp-core-update.php:1760
+#: bp-core/bp-core-update.php:1764
 msgid "WebM"
 msgstr ""
 
-#: bp-core/bp-core-update.php:1768
+#: bp-core/bp-core-update.php:1772
 msgid "Ogg"
 msgstr ""
 
-#: bp-core/bp-core-update.php:1776
+#: bp-core/bp-core-update.php:1780
 msgid "Quicktime"
 msgstr ""
 
-#: bp-core/bp-core-update.php:2295
+#: bp-core/bp-core-update.php:2299
 msgid "A Zoom meeting is scheduled in a group"
 msgstr ""
 
-#: bp-core/bp-core-update.php:2296
+#: bp-core/bp-core-update.php:2300
 msgid "A Zoom webinar is scheduled in a group"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2834
+#: bp-core/bp-core-update.php:2838
 msgid "[{{{site.name}}}] {{poster.name}} posted {{activity.type}} in {{group.name}}"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2836
+#: bp-core/bp-core-update.php:2840
 msgid ""
 "<a href=\"{{{poster.url}}}\">{{poster.name}}</a> posted {{activity.type}} in <a href=\"{{{group.url}}}\">{{group.name}}</a>:\n"
 "\n"
@@ -15467,7 +15455,7 @@ msgid ""
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2838
+#: bp-core/bp-core-update.php:2842
 msgid ""
 "{{poster.name}} posted {{activity.type}} in {{group.name}}:\n"
 "\n"
@@ -15476,17 +15464,17 @@ msgid ""
 "View the post: {{{activity.url}}}"
 msgstr ""
 
-#: bp-core/bp-core-update.php:2842
+#: bp-core/bp-core-update.php:2846
 msgid "New activity post in a group a member is subscribed to"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2846
+#: bp-core/bp-core-update.php:2850
 msgid "[{{{site.name}}}] New discussion in {{group.name}}"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2848
+#: bp-core/bp-core-update.php:2852
 msgid ""
 "<a href=\"{{{poster.url}}}\">{{poster.name}}</a> created a discussion in <a href=\"{{{group.url}}}\">{{group.name}}</a>:\n"
 "\n"
@@ -15494,7 +15482,7 @@ msgid ""
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:2850
+#: bp-core/bp-core-update.php:2854
 msgid ""
 "{{poster.name}} created a discussion {{discussion.title}} in {{group.name}}:\n"
 "\n"
@@ -15503,18 +15491,18 @@ msgid ""
 "Discussion Link: {{discussion.url}}"
 msgstr ""
 
-#: bp-core/bp-core-update.php:2854
+#: bp-core/bp-core-update.php:2858
 msgid "New forum discussion in a group a member is subscribed to"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:3180
+#: bp-core/bp-core-update.php:3184
 #: bp-core/classes/class-bb-post-notification.php:91
 msgid "[{{{site.name}}}] {{commenter.name}} replied to your comment"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:3182
+#: bp-core/bp-core-update.php:3186
 #: bp-core/classes/class-bb-post-notification.php:93
 msgid ""
 "<a href=\"{{{commenter.url}}}\">{{commenter.name}}</a> replied to your comment:\n"
@@ -15523,7 +15511,7 @@ msgid ""
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
-#: bp-core/bp-core-update.php:3184
+#: bp-core/bp-core-update.php:3188
 #: bp-core/classes/class-bb-post-notification.php:95
 msgid ""
 "{{commenter.name}} replied to your comment:\n"
@@ -15533,7 +15521,7 @@ msgid ""
 "View the comment: {{{comment.url}}}"
 msgstr ""
 
-#: bp-core/bp-core-update.php:3215
+#: bp-core/bp-core-update.php:3219
 #: bp-core/classes/class-bb-post-notification.php:83
 #: bp-core/classes/class-bb-post-notification.php:96
 msgid "A member receives a reply to their WordPress post comment"
@@ -16015,7 +16003,7 @@ msgstr ""
 
 #: bp-core/classes/class-bb-core-connections-widget.php:69
 #: bp-core/classes/class-bb-core-follow-my-network-widget.php:148
-#: bp-core/classes/class-bb-group-members-widget.php:213
+#: bp-core/classes/class-bb-group-members-widget.php:64
 #: bp-core/classes/class-bb-recent-blog-posts-widget.php:64
 #: bp-core/classes/class-bp-core-follow-follower-widget.php:130
 #: bp-core/classes/class-bp-core-follow-following-widget.php:130
@@ -16221,11 +16209,12 @@ msgstr ""
 msgid "Displays group members with tabs."
 msgstr ""
 
-#: bp-core/classes/class-bb-group-members-widget.php:161
-msgid "There are no members to display."
+#: bp-core/classes/class-bb-group-members-widget.php:62
+#: bp-templates/bp-nouveau/readylaunch/groups/single/messages/private-message.php:76
+msgid "Group members"
 msgstr ""
 
-#: bp-core/classes/class-bb-group-members-widget.php:198
+#: bp-core/classes/class-bb-group-members-widget.php:89
 #: bp-friends/classes/class-bp-core-friends-widget.php:150
 #: bp-friends/classes/class-bp-core-friends-widget.php:256
 #: bp-groups/classes/class-bp-groups-widget.php:138
@@ -16238,12 +16227,12 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: bp-core/classes/class-bb-group-members-widget.php:202
+#: bp-core/classes/class-bb-group-members-widget.php:112
 #: bp-templates/bp-nouveau/readylaunch/header/unread-messages.php:652
 msgid "New"
 msgstr ""
 
-#: bp-core/classes/class-bb-group-members-widget.php:206
+#: bp-core/classes/class-bb-group-members-widget.php:135
 #: bp-friends/classes/class-bp-core-friends-widget.php:151
 #: bp-friends/classes/class-bp-core-friends-widget.php:257
 #: bp-groups/classes/class-bp-groups-widget.php:144
@@ -16253,9 +16242,8 @@ msgstr ""
 msgid "Popular"
 msgstr ""
 
-#: bp-core/classes/class-bb-group-members-widget.php:211
-#: bp-templates/bp-nouveau/readylaunch/groups/single/messages/private-message.php:76
-msgid "Group members"
+#: bp-core/classes/class-bb-group-members-widget.php:166
+msgid "There are no members to display."
 msgstr ""
 
 #. translators: %s: icon ID
@@ -16321,74 +16309,74 @@ msgid "You will no longer receive emails when someone replies to your comments."
 msgstr ""
 
 #. translators: Excerpt.
-#: bp-core/classes/class-bb-post-notification.php:160
+#: bp-core/classes/class-bb-post-notification.php:159
 #, php-format
 msgid "Replied to your comment: %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-post-notification.php:164
+#: bp-core/classes/class-bb-post-notification.php:163
 msgid "Replied to your comment"
 msgstr ""
 
 #. translators: %s: Total new comment reply count.
-#: bp-core/classes/class-bb-post-notification.php:170
+#: bp-core/classes/class-bb-post-notification.php:169
 #, php-format
 msgid "You have %1$d new comment reply"
 msgstr ""
 
 #. translators: 1: Commenter name, 2: Excerpt.
-#: bp-core/classes/class-bb-post-notification.php:178
+#: bp-core/classes/class-bb-post-notification.php:177
 #, php-format
 msgid "%1$s replied to your comment: %2$s"
 msgstr ""
 
 #. translators: %s: Commenter name.
-#: bp-core/classes/class-bb-post-notification.php:185
+#: bp-core/classes/class-bb-post-notification.php:184
 #, php-format
 msgid "%1$s replied to your comment"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:333
+#: bp-core/classes/class-bb-presence.php:347
 #: bp-performance/classes/class-performance.php:338
 msgid "Download the plugin"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:340
+#: bp-core/classes/class-bb-presence.php:354
 msgid "Download v1.0.0"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:357
+#: bp-core/classes/class-bb-presence.php:371
 msgid "BuddyBoss Performance API cannot be automatically installed on your server. To improve performance, you need to manually install the \"BuddyBoss Performance API\" plugin in your"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:359
+#: bp-core/classes/class-bb-presence.php:373
 #: bp-performance/classes/class-performance.php:336
 #: bp-performance/classes/class-performance.php:362
 msgid "must-use plugins"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:362
+#: bp-core/classes/class-bb-presence.php:376
 #: bp-performance/classes/class-performance.php:339
 msgid "and then upload it into the \"/wp-content/mu-plugins/\" directory on your server."
 msgstr ""
 
 #. translators: %s: List of required parameters.
-#: bp-core/classes/class-bb-presence.php:956
+#: bp-core/classes/class-bb-presence.php:1079
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:974
+#: bp-core/classes/class-bb-presence.php:1097
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:75
 msgid "A unique users IDs of the member."
 msgstr ""
 
-#: bp-core/classes/class-bb-presence.php:992
+#: bp-core/classes/class-bb-presence.php:1115
 msgid "Invalid parameter."
 msgstr ""
 
 #. translators: %s: List of invalid parameters.
-#: bp-core/classes/class-bb-presence.php:1004
+#: bp-core/classes/class-bb-presence.php:1127
 #, php-format
 msgid "Invalid parameter(s): %s"
 msgstr ""
@@ -16589,43 +16577,44 @@ msgstr ""
 msgid "Forgot Password?"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3775
+#: bp-core/classes/class-bb-readylaunch.php:3741
+#: bp-templates/bp-nouveau/readylaunch/media/uploader.php:51
 msgid "Write a description"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3776
-#: bp-core/classes/class-bb-readylaunch.php:3812
+#: bp-core/classes/class-bb-readylaunch.php:3742
+#: bp-core/classes/class-bb-readylaunch.php:3778
 #: bp-forums/templates/default/bbpress-functions.php:278
 msgid "Type your reply here"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3777
+#: bp-core/classes/class-bb-readylaunch.php:3743
 #: bp-forums/templates/default/bbpress-functions.php:279
 msgid "Type your discussion content here"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3787
+#: bp-core/classes/class-bb-readylaunch.php:3753
 #: bp-forums/templates/default/bbpress-functions.php:240
 msgid "Loading"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3791
+#: bp-core/classes/class-bb-readylaunch.php:3757
 #: bp-forums/templates/default/bbpress-functions.php:244
 msgid "Add Tags:"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3804
+#: bp-core/classes/class-bb-readylaunch.php:3770
 #: bp-forums/templates/default/bbpress-functions.php:735
 #: bp-forums/templates/default/bbpress-functions.php:748
 msgid "Something went wrong. Refresh your browser and try again."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:3863
-#: bp-core/classes/class-bb-readylaunch.php:3864
+#: bp-core/classes/class-bb-readylaunch.php:3829
+#: bp-core/classes/class-bb-readylaunch.php:3830
 msgid "Quick Reply"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4007
+#: bp-core/classes/class-bb-readylaunch.php:3973
 #: bp-forums/templates/default/bbpress/form-reply.php:188
 #: bp-forums/templates/default/bbpress/form-topic.php:244
 #: bp-moderation/bp-moderation-functions.php:1316
@@ -16642,61 +16631,61 @@ msgid "Post"
 msgstr ""
 
 #. translators: %s: forum freshness link
-#: bp-core/classes/class-bb-readylaunch.php:4299
+#: bp-core/classes/class-bb-readylaunch.php:4265
 #, php-format
 msgid "<span>Active</span> %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4321
+#: bp-core/classes/class-bb-readylaunch.php:4287
 #: bp-forums/topics/functions.php:2203
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:66
 msgid "Super Sticky"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4363
+#: bp-core/classes/class-bb-readylaunch.php:4329
 #: js/admin/settings/components/groups/GroupMembersTab.js:1197
 #: js/admin/settings/components/groups/GroupMembersTab.js:1198
 msgid "Search member"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4412
+#: bp-core/classes/class-bb-readylaunch.php:4378
 msgid "You are logged out"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4449
-#: bp-core/classes/class-bb-readylaunch.php:4641
+#: bp-core/classes/class-bb-readylaunch.php:4415
+#: bp-core/classes/class-bb-readylaunch.php:4607
 msgid "All members"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4451
-#: bp-core/classes/class-bb-readylaunch.php:4643
+#: bp-core/classes/class-bb-readylaunch.php:4417
+#: bp-core/classes/class-bb-readylaunch.php:4609
 msgid "My connections"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4453
-#: bp-core/classes/class-bb-readylaunch.php:4645
+#: bp-core/classes/class-bb-readylaunch.php:4419
+#: bp-core/classes/class-bb-readylaunch.php:4611
 msgid "Only me"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4474
+#: bp-core/classes/class-bb-readylaunch.php:4440
 msgid "Remove connection"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4481
+#: bp-core/classes/class-bb-readylaunch.php:4447
 msgid "Cancel request"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4488
+#: bp-core/classes/class-bb-readylaunch.php:4454
 msgid "Review request"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4518
+#: bp-core/classes/class-bb-readylaunch.php:4484
 #: bp-templates/bp-nouveau/includes/functions.php:586
 #: bp-templates/bp-nouveau/includes/notifications/template-tags.php:53
 msgid "- View All -"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4519
+#: bp-core/classes/class-bb-readylaunch.php:4485
 #: bp-templates/bp-nouveau/readylaunch/header/messages-dropdown.php:33
 msgid "View All"
 msgstr ""
@@ -16705,7 +16694,7 @@ msgstr ""
 #. translators: %s: Last joined date of member in the group.
 #. translators: %s: Member joined date.
 #. translators: 1: User registered date.
-#: bp-core/classes/class-bb-readylaunch.php:4551
+#: bp-core/classes/class-bb-readylaunch.php:4517
 #: bp-groups/bp-groups-template.php:5330
 #: bp-groups/classes/class-bb-group-readylaunch.php:696
 #: bp-templates/bp-nouveau/includes/members/template-tags.php:864
@@ -16714,7 +16703,7 @@ msgstr ""
 msgid "Joined %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4572
+#: bp-core/classes/class-bb-readylaunch.php:4538
 #: bp-moderation/bp-moderation-filters.php:527
 #: bp-moderation/bp-moderation-functions.php:254
 #: bp-moderation/bp-moderation-functions.php:255
@@ -16724,7 +16713,7 @@ msgstr ""
 msgid "Report Member"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4572
+#: bp-core/classes/class-bb-readylaunch.php:4538
 #: bp-moderation/bp-moderation-functions.php:1342
 #: bp-moderation/screens/content-report-form.php:79
 #: bp-moderation/screens/single/admin/report-single.php:107
@@ -16732,34 +16721,34 @@ msgstr ""
 msgid "Report"
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4671
+#: bp-core/classes/class-bb-readylaunch.php:4637
 msgid "Please login to perform this action."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4695
-#: bp-templates/bp-nouveau/includes/media/functions.php:207
+#: bp-core/classes/class-bb-readylaunch.php:4661
+#: bp-templates/bp-nouveau/includes/media/functions.php:208
 msgid "Please enter a title."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4708
+#: bp-core/classes/class-bb-readylaunch.php:4674
 msgid "You don't have permission to edit this document."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4719
+#: bp-core/classes/class-bb-readylaunch.php:4685
 msgid "Failed to rename document."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4728
-#: bp-core/classes/class-bb-readylaunch.php:4798
+#: bp-core/classes/class-bb-readylaunch.php:4694
+#: bp-core/classes/class-bb-readylaunch.php:4764
 #: bp-templates/bp-nouveau/includes/media/ajax.php:930
 msgid "Invalid privacy status."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4778
+#: bp-core/classes/class-bb-readylaunch.php:4744
 msgid "You don't have permission to edit this folder."
 msgstr ""
 
-#: bp-core/classes/class-bb-readylaunch.php:4789
+#: bp-core/classes/class-bb-readylaunch.php:4755
 msgid "Failed to rename folder."
 msgstr ""
 
@@ -16899,96 +16888,95 @@ msgstr ""
 msgid "Count of the subscription items."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:103
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:97
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1219
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2149
 msgid "Unique identifier for the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:252
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:552
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:246
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:545
 msgid "You cannot view topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:263
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:564
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:257
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:557
 msgid "You cannot view topics for this group."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:327
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:321
 msgid "Failed to create the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:366
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:689
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1183
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:359
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:681
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1161
 msgid "Sorry, you are not allowed to create topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:383
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:719
-#: bp-core/classes/class-bb-topics-manager.php:369
-#: bp-core/classes/class-bb-topics-manager.php:540
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:376
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:711
+#: bp-core/classes/class-bb-topics-manager.php:312
+#: bp-core/classes/class-bb-topics-manager.php:437
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:71
-#: js/admin/settings/components/groups/GroupTopicsTab.js:762
+#: js/admin/settings/components/groups/GroupTopicsTab.js:747
 msgid "Topic name is required."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:389
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:382
 msgid "Permission type is required."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:397
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:725
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1000
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1199
-#: bp-core/classes/class-bb-topics-manager.php:995
-#: bp-core/classes/class-bb-topics-manager.php:2036
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:390
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:717
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:983
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1177
+#: bp-core/classes/class-bb-topics-manager.php:837
+#: bp-core/classes/class-bb-topics-manager.php:1869
 msgid "Item type is required."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:410
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:403
 msgid "You cannot create a topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:422
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:415
 msgid "Invalid permission type for group topics. Must be one of: admins, mods, members"
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:435
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:752
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:428
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:744
 msgid "You cannot create a topic for this group."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:440
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:767
-#: bp-core/classes/class-bb-topics-manager.php:434
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:432
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:748
 msgid "Topic name not found in activity topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:445
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:794
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1045
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1238
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:438
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:785
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1028
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1216
 msgid "Item ID is not required for activity topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:447
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:796
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:440
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:787
 msgid "You are not allowed to create a topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:451
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:444
 msgid "Invalid permission type for global topics. Must be one of: mods_admins, anyone"
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:490
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:540
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:607
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:629
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:756
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:800
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:994
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:483
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:533
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:600
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:622
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:753
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:791
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:977
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:254
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1187
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:436
@@ -16997,165 +16985,159 @@ msgstr ""
 msgid "Invalid topic ID."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:500
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:542
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1006
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1415
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1951
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:493
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:535
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:989
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1661
 msgid "Topic not found."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:735
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1519
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1540
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:727
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1676
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1703
 msgid "You cannot update a topic."
 msgstr ""
 
 #. translators: %s: Valid permission types for group topics.
 #. translators: %s: Valid permission types for global topics.
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:776
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:813
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:766
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:804
 #, php-format
 msgid "Invalid permission type for group topics. Must be one of: %s"
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:787
-#: bp-core/classes/class-bb-topics-manager.php:768
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:778
+#: bp-core/classes/class-bb-topics-manager.php:658
 msgid "You cannot assign or update a global topic under a group."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:864
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:988
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:855
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:971
 msgid "Invalid migrate type. Value must be \"migrate\"."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:895
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:886
 msgid "There was an error while migrating the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:904
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:895
 msgid "There was an error while deleting the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:946
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1047
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:936
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1030
 msgid "Sorry, you are not allowed to delete topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1012
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:995
 msgid "Invalid new topic ID."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1018
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1001
 msgid "Invalid new topic data."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1028
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1011
 msgid "You cannot delete a topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1041
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1024
 msgid "You cannot delete a topic for this group."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1166
-#: bp-core/classes/class-bb-topics-manager.php:2319
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1144
+#: bp-core/classes/class-bb-topics-manager.php:2076
 msgid "Failed to update topic order."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1205
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1183
 msgid "Invalid topic order data."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1215
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1193
 msgid "You cannot update topics order."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1232
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1210
 msgid "You cannot allow to order topics for this group."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1236
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1214
 msgid "You are not allowed to update order of topics."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1259
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1237
 msgid "One or more topics not found."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1436
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:861
-msgid "Please select a topic before posting."
-msgstr ""
-
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1524
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1530
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1537
-msgid "You cannot update a topic for this group."
-msgstr ""
-
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1561
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1271
 msgid "Type of item."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1585
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1295
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1225
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2310
 msgid "The title of the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1598
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1308
 msgid "Number of items to return per page."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1605
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1315
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:194
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:88
 msgid "Current page of the collection."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1612
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1322
 msgid "Order by attribute."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1620
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1330
 msgid "Order direction."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1635
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1345
 msgid "Whether to filter the query."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1653
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1363
 msgid "The permission type of the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1673
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1383
 msgid "Array of topics with their IDs."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1694
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1404
 msgid "The ID of the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1833
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1542
 msgid "The name of the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1839
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1548
 msgid "The slug of the topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1844
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1553
 msgid "The topic ID."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1849
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1558
 msgid "Whether this is a global topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-rest-topics-endpoint.php:1854
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1563
 msgid "The item ID (e.g., Group ID)."
+msgstr ""
+
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1686
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1692
+#: bp-core/classes/class-bb-rest-topics-endpoint.php:1699
+msgid "You cannot update a topic for this group."
 msgstr ""
 
 #: bp-core/classes/class-bb-setup-wizard-manager.php:892
@@ -17182,21 +17164,21 @@ msgstr ""
 msgid "The item ID is required to create a subscription."
 msgstr ""
 
-#: bp-core/classes/class-bb-telemetry.php:1489
+#: bp-core/classes/class-bb-telemetry.php:1490
 msgid "Help us improve BuddyBoss"
 msgstr ""
 
 #. translators: %1$s and %2$s are links.
-#: bp-core/classes/class-bb-telemetry.php:1497
+#: bp-core/classes/class-bb-telemetry.php:1498
 #, php-format
 msgid "We gather statistics about how our users use the product. We aggregate this information to help us improve the product and provide you with a better service. If you're happy with that you can dismiss this message, otherwise you can <a href=\"%1$s\">adjust your telemetry settings</a>. To read more about what statistics we collect and why, click below."
 msgstr ""
 
-#: bp-core/classes/class-bb-telemetry.php:1510
+#: bp-core/classes/class-bb-telemetry.php:1511
 msgid "About Telemetry"
 msgstr ""
 
-#: bp-core/classes/class-bb-telemetry.php:1537
+#: bp-core/classes/class-bb-telemetry.php:1538
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:399
 #: bp-moderation/classes/class-bp-rest-moderation-report-endpoint.php:306
 msgid "Sorry, something goes wrong please try again."
@@ -17213,114 +17195,106 @@ msgid "An error occurred while updating topic order."
 msgstr ""
 
 #: bp-core/classes/class-bb-topics-manager.php:166
-msgid "The topic could not be loaded. Please close this window and try again."
-msgstr ""
-
-#: bp-core/classes/class-bb-topics-manager.php:167
 msgid "Create Topic"
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:168
+#: bp-core/classes/class-bb-topics-manager.php:167
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:84
-#: js/admin/settings/components/groups/GroupTopicsTab.js:981
+#: js/admin/settings/components/groups/GroupTopicsTab.js:963
 msgid "Edit Topic"
 msgstr ""
 
 #. translators: %s: Topic name
 #. translators: %s: topic name
-#: bp-core/classes/class-bb-topics-manager.php:170
-#: bp-core/classes/class-bb-topics-manager.php:1756
+#: bp-core/classes/class-bb-topics-manager.php:169
+#: bp-core/classes/class-bb-topics-manager.php:1592
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:80
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1096
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1078
 #, php-format,js-format
 msgid "Deleting \"%s\"?"
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:391
-msgid "Please choose who can post in this topic."
-msgstr ""
-
-#: bp-core/classes/class-bb-topics-manager.php:407
+#: bp-core/classes/class-bb-topics-manager.php:333
 msgid "Please enter a valid topic name."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:573
-#: bp-core/classes/class-bb-topics-manager.php:815
+#: bp-core/classes/class-bb-topics-manager.php:470
+#: bp-core/classes/class-bb-topics-manager.php:700
 msgid "This topic name is already in use. Please enter a unique topic name."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:587
+#: bp-core/classes/class-bb-topics-manager.php:484
 msgid "Maximum number of topics (20) has been reached."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:678
-#: bp-core/classes/class-bb-topics-manager.php:887
+#: bp-core/classes/class-bb-topics-manager.php:571
+#: bp-core/classes/class-bb-topics-manager.php:768
 msgid "Topic relationship not found."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1007
+#: bp-core/classes/class-bb-topics-manager.php:849
 msgid "Invalid item type."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1014
+#: bp-core/classes/class-bb-topics-manager.php:856
 msgid "Invalid permission type."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1048
+#: bp-core/classes/class-bb-topics-manager.php:890
 msgid "Failed to add topic relationship."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1199
+#: bp-core/classes/class-bb-topics-manager.php:1041
 msgid "Failed to update topic relationship."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1752
+#: bp-core/classes/class-bb-topics-manager.php:1588
 msgid "Deleting"
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1907
+#: bp-core/classes/class-bb-topics-manager.php:1735
 msgid "Migrate topic ID is required."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1980
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:250
-#: js/admin/settings/components/groups/GroupTopicsTab.js:373
+#: bp-core/classes/class-bb-topics-manager.php:1813
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:247
+#: js/admin/settings/components/groups/GroupTopicsTab.js:367
 msgid "Failed to delete topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:1985
+#: bp-core/classes/class-bb-topics-manager.php:1818
 msgid "Topic migrated successfully."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2028
+#: bp-core/classes/class-bb-topics-manager.php:1861
 msgid "New topic ID is required."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2057
+#: bp-core/classes/class-bb-topics-manager.php:1890
 msgid "Item type is invalid."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2066
+#: bp-core/classes/class-bb-topics-manager.php:1899
 msgid "Old topic ID does not exist."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2075
+#: bp-core/classes/class-bb-topics-manager.php:1908
 msgid "New topic ID does not exist."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2107
+#: bp-core/classes/class-bb-topics-manager.php:1940
 msgid "Failed to migrate topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2121
+#: bp-core/classes/class-bb-topics-manager.php:1954
 msgid "Failed to get new topic."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2308
+#: bp-core/classes/class-bb-topics-manager.php:2045
 msgid "No topic order provided."
 msgstr ""
 
-#: bp-core/classes/class-bb-topics-manager.php:2317
+#: bp-core/classes/class-bb-topics-manager.php:2074
 msgid "Topic order updated successfully."
 msgstr ""
 
@@ -18821,7 +18795,7 @@ msgid "Blog Authors"
 msgstr ""
 
 #: bp-core/deprecated/buddypress/2.1.php:506
-#: bp-forums/common/template.php:3033
+#: bp-forums/common/template.php:3035
 #, php-format
 msgid "Edit %s's Profile"
 msgstr ""
@@ -18884,7 +18858,7 @@ msgid "There was an error deleting %s from the system. Please try again."
 msgstr ""
 
 #: bp-core/gdpr/class-bp-activity-export.php:32
-#: js/admin/settings/screens/ActivityListScreen.js:481
+#: js/admin/settings/screens/ActivityListScreen.js:461
 msgid "Activities"
 msgstr ""
 
@@ -19287,7 +19261,7 @@ msgstr ""
 
 #: bp-core/profile-search/bps-start.php:60
 #: bp-groups/bp-groups-functions.php:3834
-#: bp-members/bp-members-functions.php:3341
+#: bp-members/bp-members-functions.php:3358
 #: bp-members/classes/class-bp-members-admin.php:1124
 #: bp-members/classes/class-bp-members-admin.php:1144
 #: bp-members/classes/class-bp-members-admin.php:2281
@@ -19420,23 +19394,23 @@ msgstr ""
 msgid "is within: %1$s miles of %2$s"
 msgstr ""
 
-#: bp-core/profile-search/bps-xprofile.php:365
+#: bp-core/profile-search/bps-xprofile.php:392
 msgid "Search all fields"
 msgstr ""
 
-#: bp-core/profile-search/bps-xprofile.php:366
+#: bp-core/profile-search/bps-xprofile.php:393
 msgid "Search every profile field"
 msgstr ""
 
-#: bp-core/profile-search/bps-xprofile.php:650
+#: bp-core/profile-search/bps-xprofile.php:677
 msgid "Heading"
 msgstr ""
 
-#: bp-core/profile-search/bps-xprofile.php:651
+#: bp-core/profile-search/bps-xprofile.php:678
 msgid "Used to segregate form into sections"
 msgstr ""
 
-#: bp-core/profile-search/bps-xprofile.php:682
+#: bp-core/profile-search/bps-xprofile.php:709
 #: bp-templates/bp-nouveau/readylaunch/members/single/parts/edit-subnav.php:70
 msgid "General Information"
 msgstr ""
@@ -21769,7 +21743,7 @@ msgstr ""
 
 #: bp-forums/common/template.php:2593
 #: bp-forums/common/template.php:2712
-#: bp-forums/common/template.php:2985
+#: bp-forums/common/template.php:2987
 #: bp-forums/core/theme-compat.php:771
 #: bp-forums/templates/default/extras/taxonomy-topic-tag-edit.php:16
 #: bp-forums/templates/default/extras/taxonomy-topic-tag.php:16
@@ -21785,78 +21759,78 @@ msgstr ""
 msgid "&rsaquo;"
 msgstr ""
 
-#: bp-forums/common/template.php:2949
+#: bp-forums/common/template.php:2951
 #, php-format
 msgid "Forum Edit: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2954
+#: bp-forums/common/template.php:2956
 #, php-format
 msgid "Discussion Edit: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2959
+#: bp-forums/common/template.php:2961
 #, php-format
 msgid "Reply Edit: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2964
+#: bp-forums/common/template.php:2966
 #, php-format
 msgid "Discussion Tag Edit: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2971
+#: bp-forums/common/template.php:2973
 #, php-format
 msgid "Forum: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2976
+#: bp-forums/common/template.php:2978
 #, php-format
 msgid "Discussion: %s"
 msgstr ""
 
-#: bp-forums/common/template.php:2994
+#: bp-forums/common/template.php:2996
 msgctxt "User viewing his/her own profile"
 msgid "Your"
 msgstr ""
 
 #. translators: %s: User display name.
-#: bp-forums/common/template.php:2999
+#: bp-forums/common/template.php:3001
 #, php-format
 msgctxt "User viewing another users profile"
 msgid "%s's"
 msgstr ""
 
-#: bp-forums/common/template.php:3004
+#: bp-forums/common/template.php:3006
 #, php-format
 msgid "%s Discussions"
 msgstr ""
 
-#: bp-forums/common/template.php:3008
+#: bp-forums/common/template.php:3010
 #, php-format
 msgid "%s Replies"
 msgstr ""
 
-#: bp-forums/common/template.php:3012
+#: bp-forums/common/template.php:3014
 #, php-format
 msgid "%s Saved"
 msgstr ""
 
-#: bp-forums/common/template.php:3016
+#: bp-forums/common/template.php:3018
 #, php-format
 msgid "%s Subscriptions"
 msgstr ""
 
-#: bp-forums/common/template.php:3020
+#: bp-forums/common/template.php:3022
 #, php-format
 msgid "%s Profile"
 msgstr ""
 
-#: bp-forums/common/template.php:3028
+#: bp-forums/common/template.php:3030
 msgid "Edit Your Profile"
 msgstr ""
 
-#: bp-forums/common/template.php:3041
+#: bp-forums/common/template.php:3043
 #, php-format
 msgid "View: %s"
 msgstr ""
@@ -22010,29 +21984,29 @@ msgstr ""
 #: bp-forums/core/actions.php:715
 #: bp-forums/core/actions.php:736
 #: bp-forums/core/actions.php:1018
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1717
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1785
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1710
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1778
 msgid "Your draft is too large to save. Please remove some content and try again."
 msgstr ""
 
 #: bp-forums/core/actions.php:855
 #: bp-forums/core/actions.php:912
 #: bp-forums/core/actions.php:969
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1508
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1501
 msgid "Your draft has too many attachments to save. Please remove some and try again."
 msgstr ""
 
 #: bp-forums/core/actions.php:1394
 #: bp-forums/core/actions.php:1432
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1807
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1800
 msgid "Your draft could not be saved because you have too many saved drafts. Please discard some drafts and try again."
 msgstr ""
 
 #: bp-forums/core/actions.php:1431
 #: bp-forums/functions.php:1212
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1394
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1422
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1806
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1387
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1415
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1799
 #: bp-templates/bp-nouveau/includes/activity/functions.php:345
 msgid "Your draft could not be saved. Please copy your text before leaving this page."
 msgstr ""
@@ -22704,7 +22678,7 @@ msgstr ""
 #: bp-groups/bp-groups-functions.php:4417
 #: bp-groups/bp-groups-functions.php:4434
 #: bp-groups/bp-groups-functions.php:5555
-#: bp-members/bp-members-functions.php:3960
+#: bp-members/bp-members-functions.php:3977
 #: bp-members/classes/class-bp-members-admin.php:981
 #: bp-moderation/bp-moderation-filters.php:909
 #: bp-moderation/classes/class-bp-moderation-list-table.php:331
@@ -22944,7 +22918,7 @@ msgstr ""
 #: bp-messages/bp-messages-filters.php:1027
 #: bp-messages/bp-messages-filters.php:1029
 #: bp-templates/bp-nouveau/buddypress/blog/loop-post.php:62
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:54
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:52
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-header.php:152
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-thread.php:75
 #: bp-templates/bp-nouveau/buddypress/groups/single/members-loop.php:194
@@ -22953,19 +22927,19 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/members/members-loop.php:234
 #: bp-templates/bp-nouveau/buddypress/members/members-loop.php:245
 #: bp-templates/bp-nouveau/readylaunch/blog/loop-post.php:103
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:54
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:52
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-thread.php:73
 #: bp-templates/bp-nouveau/readylaunch/groups/single/members-loop.php:264
 #: bp-templates/bp-nouveau/readylaunch/groups/single/members-loop.php:275
 #: bp-templates/bp-nouveau/readylaunch/header/unread-notifications.php:39
 #: bp-templates/bp-nouveau/readylaunch/members/members-loop.php:285
 #: bp-templates/bp-nouveau/readylaunch/members/members-loop.php:296
-#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:59
+#: js/admin/settings/components/activity/topics/topic-list/TopicItem.js:55
 #: js/admin/settings/components/fields/DocumentExtensionsField.js:708
-#: js/admin/settings/components/groups/GroupTopicsTab.js:510
+#: js/admin/settings/components/groups/GroupTopicsTab.js:497
 #: js/admin/settings/components/reaction/ReactionButtonField.js:87
 #: js/admin/settings/components/reaction/ReactionModeField.js:245
-#: js/admin/settings/screens/ActivityListScreen.js:649
+#: js/admin/settings/screens/ActivityListScreen.js:629
 #: js/admin/settings/screens/DiscussionsListScreen.js:726
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:564
 #: js/admin/settings/screens/EmailTemplatesListScreen.js:647
@@ -23234,7 +23208,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-gif-media-search-dropdown.php:15
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/private-message.php:326
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/public-message.php:242
-#: bp-templates/bp-nouveau/includes/media/functions.php:187
+#: bp-templates/bp-nouveau/includes/media/functions.php:188
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-gif-media-search-dropdown.php:13
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-gif-media-search-dropdown.php:13
 #: bp-templates/bp-nouveau/readylaunch/forums/form-attachments.php:176
@@ -23248,7 +23222,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-gif-media-search-dropdown.php:28
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/private-message.php:339
 #: bp-templates/bp-nouveau/buddypress/groups/single/messages/public-message.php:255
-#: bp-templates/bp-nouveau/includes/media/functions.php:189
+#: bp-templates/bp-nouveau/includes/media/functions.php:190
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-gif-media-search-dropdown.php:26
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-gif-media-search-dropdown.php:26
 #: bp-templates/bp-nouveau/readylaunch/forums/form-attachments.php:189
@@ -24413,28 +24387,28 @@ msgstr ""
 msgid "%d connections"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:400
-#: bp-friends/bp-friends-template.php:407
+#: bp-friends/bp-friends-template.php:405
+#: bp-friends/bp-friends-template.php:412
 #: bp-groups/bp-groups-template.php:4412
 #: bp-groups/classes/class-bb-group-readylaunch.php:743
 msgid "Request Sent"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:406
+#: bp-friends/bp-friends-template.php:411
 #: bp-groups/classes/class-bb-group-readylaunch.php:742
 msgid "Cancel Request"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:425
-#: bp-friends/bp-friends-template.php:432
+#: bp-friends/bp-friends-template.php:430
+#: bp-friends/bp-friends-template.php:437
 msgid "Pending Request"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:431
+#: bp-friends/bp-friends-template.php:436
 msgid "Review Request"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:458
+#: bp-friends/bp-friends-template.php:463
 #: bp-templates/bp-nouveau/buddypress/groups/single/members-loop.php:260
 #: bp-templates/bp-nouveau/buddypress/members/members-loop.php:305
 #: bp-templates/bp-nouveau/buddypress/members/single/cover-image-header.php:273
@@ -24445,7 +24419,7 @@ msgstr ""
 msgid "Remove Connection"
 msgstr ""
 
-#: bp-friends/bp-friends-template.php:871
+#: bp-friends/bp-friends-template.php:876
 #, php-format
 msgid "%s connection"
 msgid_plural "%s connections"
@@ -24923,7 +24897,7 @@ msgid "You may not register a group type with this name."
 msgstr ""
 
 #: bp-groups/bp-groups-functions.php:3845
-#: bp-members/bp-members-functions.php:3352
+#: bp-members/bp-members-functions.php:3369
 msgid "Dropdown Order"
 msgstr ""
 
@@ -25379,7 +25353,7 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-activity.php:545
 #: bp-moderation/classes/class-bp-moderation-activity.php:552
 #: bp-moderation/classes/class-bp-moderation-media.php:225
-#: bp-templates/bp-nouveau/includes/media/functions.php:222
+#: bp-templates/bp-nouveau/includes/media/functions.php:223
 msgid "Photo"
 msgstr ""
 
@@ -28109,141 +28083,141 @@ msgstr[1] ""
 msgid "Profile unique identifier generated for all users; %s"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1369
+#: bp-members/bp-members-functions.php:1386
 msgid "User last_activity data is no longer stored in usermeta. Use bp_get_user_last_activity() instead."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1404
+#: bp-members/bp-members-functions.php:1421
 msgid "User last_activity data is no longer stored in usermeta. Use bp_update_user_last_activity() instead."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1644
-#: bp-members/bp-members-functions.php:2822
+#: bp-members/bp-members-functions.php:1661
+#: bp-members/bp-members-functions.php:2839
 msgid "<strong>ERROR</strong>: Your account has been marked as a spammer."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1899
-#: bp-members/bp-members-functions.php:1903
+#: bp-members/bp-members-functions.php:1916
+#: bp-members/bp-members-functions.php:1920
 msgid "Sorry, that email address is not allowed!"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1907
+#: bp-members/bp-members-functions.php:1924
 msgid "Sorry, that email address is already used!"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1951
+#: bp-members/bp-members-functions.php:1968
 msgid "Please enter a username"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1957
+#: bp-members/bp-members-functions.php:1974
 msgid "That username is not allowed"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1963
+#: bp-members/bp-members-functions.php:1980
 #: bp-xprofile/bp-xprofile-filters.php:964
 #, php-format
 msgid "Invalid %s. Only \"a-z\", \"0-9\", \"-\", \"_\" and \".\" are allowed."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1968
+#: bp-members/bp-members-functions.php:1985
 msgid "Username must be at least 3 characters"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:1982
+#: bp-members/bp-members-functions.php:1999
 msgid "Sorry, that username already exists!"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2211
-#: bp-members/bp-members-functions.php:2238
+#: bp-members/bp-members-functions.php:2228
+#: bp-members/bp-members-functions.php:2255
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:1176
 msgid "Invalid activation key."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2218
+#: bp-members/bp-members-functions.php:2235
 msgid "The user is already active."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2220
+#: bp-members/bp-members-functions.php:2237
 msgid "The site is already active."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2250
+#: bp-members/bp-members-functions.php:2267
 msgid "Could not create user"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2266
+#: bp-members/bp-members-functions.php:2283
 msgid "That username is already activated."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2667
+#: bp-members/bp-members-functions.php:2684
 #, php-format
 msgid "If you have not received an email yet, <a href=\"%s\">click here to resend it</a>."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2669
+#: bp-members/bp-members-functions.php:2686
 msgid "<strong>ERROR</strong>: Your account has not been activated. Check your email for the activation link."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2700
+#: bp-members/bp-members-functions.php:2717
 msgid "<strong>ERROR</strong>: Your account has already been activated."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2702
+#: bp-members/bp-members-functions.php:2719
 msgid "Activation email resent! Please check your inbox or spam folder."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2909
+#: bp-members/bp-members-functions.php:2926
 msgid "Profile type already exists."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:2936
+#: bp-members/bp-members-functions.php:2953
 msgid "You may not register a profile type with this name."
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3256
+#: bp-members/bp-members-functions.php:3273
 msgid "BuddyBoss profile type"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3342
-#: bp-members/bp-members-functions.php:3347
+#: bp-members/bp-members-functions.php:3359
+#: bp-members/bp-members-functions.php:3364
 msgid "New Profile Type"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3344
+#: bp-members/bp-members-functions.php:3361
 #: js/admin/settings/components/modals/ProfileTypeModal.js:390
 msgid "Edit Profile Type"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3345
+#: bp-members/bp-members-functions.php:3362
 #: bp-members/classes/class-bp-members-admin.php:2277
 #: bp-members/classes/class-bp-members-admin.php:2299
 msgid "Users"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3348
+#: bp-members/bp-members-functions.php:3365
 msgid "No Profile Types found"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3349
+#: bp-members/bp-members-functions.php:3366
 msgid "No Profile Types found in trash"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3350
+#: bp-members/bp-members-functions.php:3367
 msgid "Search Profile Types"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:3998
-#: bp-members/bp-members-functions.php:4012
-#: bp-members/bp-members-functions.php:4020
-#: bp-members/bp-members-functions.php:4024
+#: bp-members/bp-members-functions.php:4015
+#: bp-members/bp-members-functions.php:4029
+#: bp-members/bp-members-functions.php:4037
+#: bp-members/bp-members-functions.php:4041
 msgid "their"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:4016
+#: bp-members/bp-members-functions.php:4033
 msgid "his"
 msgstr ""
 
-#: bp-members/bp-members-functions.php:4018
+#: bp-members/bp-members-functions.php:4035
 msgid "her"
 msgstr ""
 
@@ -28440,7 +28414,7 @@ msgid "Your changes have not been saved. Please fill in all required fields, and
 msgstr ""
 
 #: bp-members/classes/class-bp-members-admin.php:537
-#: bp-xprofile/screens/edit.php:270
+#: bp-xprofile/screens/edit.php:271
 msgid "There was a problem updating some of your profile information. Please try again."
 msgstr ""
 
@@ -31226,7 +31200,7 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-activity.php:573
 #: bp-moderation/classes/class-bp-moderation-activity.php:580
 #: bp-moderation/classes/class-bp-moderation-video.php:220
-#: bp-templates/bp-nouveau/includes/media/functions.php:214
+#: bp-templates/bp-nouveau/includes/media/functions.php:215
 msgid "Video"
 msgstr ""
 
@@ -31236,8 +31210,8 @@ msgstr ""
 
 #: bp-moderation/classes/class-bp-moderation-comment.php:422
 #: bp-templates/bp-nouveau/buddypress/members/members-loop.php:243
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1741
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2222
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1742
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2223
 #: bp-templates/bp-nouveau/includes/groups/template-tags.php:559
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1618
 #: bp-templates/bp-nouveau/includes/members/template-tags.php:224
@@ -32665,7 +32639,7 @@ msgstr ""
 #: js/admin/settings/components/forums/TagCreateModal.js:217
 #: js/admin/settings/components/groups/GroupCreateModal.js:224
 #: js/admin/settings/components/groups/GroupEditModal.js:428
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1022
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1004
 #: js/admin/settings/components/modals/AddTicketModal.js:85
 #: js/admin/settings/components/modals/FieldSetModal.js:159
 #: js/admin/settings/components/modals/GroupTypeModal.js:749
@@ -32827,6 +32801,71 @@ msgstr ""
 msgid "Select Topic"
 msgstr ""
 
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-details.php:16
+msgid "Posting:"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-details.php:16
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:54
+msgid "at"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:25
+msgid "Schedule Post"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:29
+msgid "View Schedule Posts"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:43
+msgid "Schedule post"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:73
+msgid "AM"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:77
+msgid "PM"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:83
+msgid "View all scheduled posts"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:92
+msgid "Clear Schedule"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:96
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:14
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:15
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-archived-nav.php:16
+#: bp-templates/bp-nouveau/buddypress/media/uploader.php:149
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:12
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:13
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-archived-nav.php:14
+#: bp-templates/bp-nouveau/readylaunch/groups/single/home.php:35
+#: bp-templates/bp-nouveau/readylaunch/media/uploader.php:146
+#: js/admin/rl-onboarding/components/BaseStepLayout.js:112
+#: js/admin/settings/components/reaction/MigrationWizardModal.js:566
+#: js/admin/settings/screens/SupportAccessScreen.js:267
+msgid "Back"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:115
+msgid "Scheduled posts"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:127
+msgid "No Scheduled Posts Found"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bb-activity-schedule-post.php:128
+msgid "You do not have any posts scheduled at the moment."
+msgstr ""
+
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-edit-postin.php:16
 #: bp-templates/bp-nouveau/includes/activity/functions.php:208
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-edit-postin.php:19
@@ -32938,29 +32977,14 @@ msgstr ""
 msgid "Visible to members of a group"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:14
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:15
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-archived-nav.php:16
-#: bp-templates/bp-nouveau/buddypress/media/uploader.php:149
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:12
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-post-privacy-stage-footer.php:13
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-archived-nav.php:14
-#: bp-templates/bp-nouveau/readylaunch/groups/single/home.php:35
-#: bp-templates/bp-nouveau/readylaunch/media/uploader.php:146
-#: js/admin/rl-onboarding/components/BaseStepLayout.js:112
-#: js/admin/settings/components/reaction/MigrationWizardModal.js:566
-#: js/admin/settings/screens/SupportAccessScreen.js:267
-msgid "Back"
-msgstr ""
-
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-editor-toolbar.php:18
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-editor-toolbar.php:12
 msgid "Mention someone"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:45
-#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:45
-#: js/admin/settings/components/groups/GroupTopicsTab.js:500
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:43
+#: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:43
+#: js/admin/settings/components/groups/GroupTopicsTab.js:487
 msgid "Global"
 msgstr ""
 
@@ -33314,7 +33338,7 @@ msgstr ""
 msgid "Delete conversation"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-list.php:228
+#: bp-templates/bp-nouveau/buddypress/common/js-templates/messages/parts/bp-messages-single-list.php:227
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/messages/parts/bp-messages-single-list.php:225
 msgid "Play GIF"
 msgstr ""
@@ -33947,8 +33971,8 @@ msgid "Enter Album Title"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/media/entry.php:89
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1851
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1852
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1853
 #: bp-templates/bp-nouveau/readylaunch/media/entry.php:94
 msgid "Change Thumbnail"
 msgstr ""
@@ -34019,12 +34043,10 @@ msgid "Select Photos"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/media/uploader.php:46
-#: bp-templates/bp-nouveau/readylaunch/media/uploader.php:51
 msgid "Write something about your photos, to be shown on the group feed"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/media/uploader.php:46
-#: bp-templates/bp-nouveau/readylaunch/media/uploader.php:51
 msgid "Write something about your photos, to be shown on your timeline"
 msgstr ""
 
@@ -34434,18 +34456,22 @@ msgstr ""
 msgid "moderated"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment-ajax.php:28
+#: bp-templates/bp-nouveau/buddypress/schedule-activity/entry.php:81
+msgid "Schedule for:"
+msgstr ""
+
+#: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment-ajax.php:29
 #: bp-templates/bp-nouveau/buddypress/search/loop/activity-comment.php:26
 #: bp-templates/bp-nouveau/readylaunch/search/loop/activity-comment-ajax.php:34
 #: bp-templates/bp-nouveau/readylaunch/search/loop/activity-comment.php:31
 msgid "replied to a post"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:40
+#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:38
 #: bp-templates/bp-nouveau/buddypress/search/loop/albums.php:42
-#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:51
+#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:50
 #: bp-templates/bp-nouveau/buddypress/search/loop/photos.php:56
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:42
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:46
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:45
 #: bp-templates/bp-nouveau/readylaunch/memberpress/courses/single-mpcs-course.php:63
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums-ajax.php:49
@@ -34457,9 +34483,9 @@ msgstr ""
 msgid "By "
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:56
+#: bp-templates/bp-nouveau/buddypress/search/loop/albums-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/albums.php:85
-#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:67
+#: bp-templates/bp-nouveau/buddypress/search/loop/photos-ajax.php:66
 #: bp-templates/bp-nouveau/buddypress/search/loop/photos.php:74
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums-ajax.php:65
 #: bp-templates/bp-nouveau/readylaunch/search/loop/albums.php:94
@@ -34469,7 +34495,7 @@ msgid "Based on group privacy"
 msgstr ""
 
 #. translators: total topics
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:42
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:44
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:47
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:49
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:51
@@ -34480,9 +34506,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: total replies
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:52
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:57
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:45
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:49
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:48
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:59
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:61
@@ -34494,9 +34520,9 @@ msgid_plural "%d replies"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:64
+#: bp-templates/bp-nouveau/buddypress/search/loop/forum-ajax.php:66
 #: bp-templates/bp-nouveau/buddypress/search/loop/forum.php:70
-#: bp-templates/bp-nouveau/buddypress/search/loop/group-ajax.php:38
+#: bp-templates/bp-nouveau/buddypress/search/loop/group-ajax.php:39
 #: bp-templates/bp-nouveau/buddypress/search/loop/group.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum-ajax.php:71
 #: bp-templates/bp-nouveau/readylaunch/search/loop/forum.php:74
@@ -34505,7 +34531,7 @@ msgstr[1] ""
 msgid "Last active "
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/member-ajax.php:26
+#: bp-templates/bp-nouveau/buddypress/search/loop/member-ajax.php:29
 #: bp-templates/bp-nouveau/buddypress/search/loop/member.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/member-ajax.php:31
 #: bp-templates/bp-nouveau/readylaunch/search/loop/member.php:38
@@ -34530,7 +34556,7 @@ msgstr ""
 #. translators: %s author name
 #. translators: %s: linked author display name.
 #. translators: %s is the author name.
-#: bp-templates/bp-nouveau/buddypress/search/loop/post-ajax.php:43
+#: bp-templates/bp-nouveau/buddypress/search/loop/post-ajax.php:45
 #: bp-templates/bp-nouveau/buddypress/search/loop/post.php:72
 #: bp-templates/bp-nouveau/readylaunch/blog/loop-post.php:166
 #: bp-templates/bp-nouveau/readylaunch/memberpress/courses/archive-mpcs-courses.php:90
@@ -34540,14 +34566,14 @@ msgstr ""
 msgid "By %s"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/reply-ajax.php:36
+#: bp-templates/bp-nouveau/buddypress/search/loop/reply-ajax.php:38
 #: bp-templates/bp-nouveau/buddypress/search/loop/reply.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/reply-ajax.php:40
 #: bp-templates/bp-nouveau/readylaunch/search/loop/reply.php:57
 msgid "replied to a discussion"
 msgstr ""
 
-#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:50
+#: bp-templates/bp-nouveau/buddypress/search/loop/topic-ajax.php:54
 #: bp-templates/bp-nouveau/buddypress/search/loop/topic.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/topic-ajax.php:53
 #: bp-templates/bp-nouveau/readylaunch/search/loop/topic.php:57
@@ -34594,7 +34620,7 @@ msgid "Sorry, there was no activity found."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:305
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2528
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2521
 msgid "There was a problem when deleting. Please try again."
 msgstr ""
 
@@ -34609,80 +34635,84 @@ msgstr ""
 msgid "No activities were found."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:888
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:860
+msgid "Please select a topic before posting."
+msgstr ""
+
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:881
 msgid "The topic does not exist."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:894
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:902
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:887
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:895
 msgid "You do not have permission to post in this topic."
 msgstr ""
 
 #. translators: 1: string or media and medias. 2: group text.
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1037
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1060
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1030
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1053
 #, php-format
 msgid "You don't have access to upload %1$s%2$s."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1038
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1031
 msgid "media"
 msgid_plural "medias"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1039
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1062
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1032
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1055
 msgid " inside group"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1061
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1054
 msgid "document"
 msgid_plural "documents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1123
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1116
 msgid "Please set a schedule date between next three months."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1155
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1148
 msgid "You don't have access to do a activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1168
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1161
 msgid "You don't have access to schedule the activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1219
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1212
 msgid "You don't have permission to schedule activity in particular group."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1265
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1258
 msgid "There was a problem posting your update. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1316
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1309
 msgid "Update posted."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1316
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1309
 msgid "View activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2058
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2051
 msgid "There was a problem marking this activity as spam. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2108
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2101
 msgid "This activity has been marked as spam and is no longer visible."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2190
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2183
 msgid "There was a problem marking this operation. Close comments setting is disabled."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2574
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2567
 msgid "You don't have permission to delete scheduled activity."
 msgstr ""
 
@@ -34765,12 +34795,12 @@ msgid "Unpin from Group"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/functions.php:268
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1951
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1952
 msgid "Turn off commenting"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/functions.php:269
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1967
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1968
 msgid "Turn on commenting"
 msgstr ""
 
@@ -34779,12 +34809,12 @@ msgid "There was a problem posting your comment."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/functions.php:272
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2101
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2102
 msgid "Turn off notifications"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/functions.php:273
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2105
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2106
 msgid "Turn on notifications"
 msgstr ""
 
@@ -34811,12 +34841,12 @@ msgid "New update comment replies"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:604
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1033
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1034
 msgid "This feature is temporarily unavailable. Please try again later."
 msgstr ""
 
 #. translators: total replies
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:799
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:800
 #, php-format
 msgid "View %d reply"
 msgid_plural "View %d replies"
@@ -34824,36 +34854,36 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: User profile link, 2: Username, 3: Edited text
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:873
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:874
 #, php-format
 msgid "<a class=\"author-name\" href=\"%1$s\" %4$s>%2$s</a>%3$s"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1398
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1399
 msgid "Edit Album Privacy"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1402
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1424
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1403
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1425
 msgid "Edit Post Privacy"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1420
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1421
 msgid "Edit Folder Privacy"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1483
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2472
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:1484
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2473
 msgid "(edited)"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2296
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2300
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2297
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2301
 msgid "Edit Comment"
 msgstr ""
 
 #. translators: 1: activity permalink, 2: activity recorded date, 3: activity timestamp, 4: activity timestamp, 5: activity human time since
-#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2526
+#: bp-templates/bp-nouveau/includes/activity/template-tags.php:2527
 #, php-format
 msgid "<a href=\"%1$s\" class=\"activity-time-since\"><span class=\"time-since\" datetime=\"%2$s\" data-bp-timestamp=\"%3$d\" data-livestamp=\"%4$s\">%5$s</span></a>"
 msgstr ""
@@ -35682,7 +35712,7 @@ msgid "Empty media file will not be uploaded."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:136
-msgid "Unable to upload the file"
+msgid "Unable to upload the file."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:137
@@ -35707,79 +35737,87 @@ msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:148
 #, php-format
-msgid "You are allowed to upload only %s photos at a time."
+msgid "You can upload a maximum of %s photos to a post."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:152
-msgid "Connection lost with the server."
+msgid "There was a problem uploading some of your files."
+msgstr ""
+
+#: bp-templates/bp-nouveau/includes/media/functions.php:152
+msgid "Click on a file to see the error."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:153
-msgid "Upload failed. The server rejected the request (HTTP {{statusCode}}). Please try again later."
+msgid "Connection lost with the server."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/media/functions.php:154
+msgid "Upload failed. The server rejected the request (HTTP {{statusCode}}). Please try again later."
+msgstr ""
+
+#: bp-templates/bp-nouveau/includes/media/functions.php:155
 msgid "Upload failed. The file is too large for the server to accept (HTTP 413)."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:193
+#: bp-templates/bp-nouveau/includes/media/functions.php:194
 msgid "Unselect"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:195
+#: bp-templates/bp-nouveau/includes/media/functions.php:196
 msgid "Unselect All"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:196
+#: bp-templates/bp-nouveau/includes/media/functions.php:197
 msgid "Sorry, no photos & videos were found"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:196
+#: bp-templates/bp-nouveau/includes/media/functions.php:197
 msgid "Sorry, no photos were found"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:198
+#: bp-templates/bp-nouveau/includes/media/functions.php:199
 msgid "Uploading"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:199
+#: bp-templates/bp-nouveau/includes/media/functions.php:200
 #, php-format
 msgid "%1$d out of %2$d uploaded"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:200
+#: bp-templates/bp-nouveau/includes/media/functions.php:201
 msgid "Are you sure you want to delete this album? Photos in this album will also be deleted."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:201
+#: bp-templates/bp-nouveau/includes/media/functions.php:202
 msgid "There was a problem deleting the album."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:202
+#: bp-templates/bp-nouveau/includes/media/functions.php:203
 msgid "Are you sure you want to delete this media?"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:203
+#: bp-templates/bp-nouveau/includes/media/functions.php:204
 msgid "photo"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:204
+#: bp-templates/bp-nouveau/includes/media/functions.php:205
 msgid "photos"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:205
+#: bp-templates/bp-nouveau/includes/media/functions.php:206
 msgid "video"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:206
+#: bp-templates/bp-nouveau/includes/media/functions.php:207
 msgid "videos"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:218
+#: bp-templates/bp-nouveau/includes/media/functions.php:219
 msgid "Album"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/functions.php:246
+#: bp-templates/bp-nouveau/includes/media/functions.php:247
 msgid "All Photos"
 msgstr ""
 
@@ -36806,8 +36844,8 @@ msgstr ""
 #: bp-xprofile/bp-xprofile-filters.php:1201
 #: bp-xprofile/bp-xprofile-filters.php:1239
 #: bp-xprofile/classes/class-bp-rest-xprofile-update-endpoint.php:651
-#: bp-xprofile/screens/edit.php:77
-#: bp-xprofile/screens/edit.php:254
+#: bp-xprofile/screens/edit.php:78
+#: bp-xprofile/screens/edit.php:255
 #, php-format
 msgid "%s is required and not allowed to be empty."
 msgstr ""
@@ -37503,17 +37541,17 @@ msgid "Fields array with field_id, group_id, type, value and visibility_level to
 msgstr ""
 
 #: bp-xprofile/classes/class-bp-rest-xprofile-update-endpoint.php:566
-#: bp-xprofile/screens/edit.php:137
+#: bp-xprofile/screens/edit.php:138
 msgid "Changing this profile type would remove your Administrator role and lock you out of the WordPress admin."
 msgstr ""
 
 #: bp-xprofile/classes/class-bp-rest-xprofile-update-endpoint.php:580
-#: bp-xprofile/screens/edit.php:155
+#: bp-xprofile/screens/edit.php:156
 msgid "Changing this profile type would remove your Editor role and lock you out of the WordPress admin."
 msgstr ""
 
 #: bp-xprofile/classes/class-bp-rest-xprofile-update-endpoint.php:626
-#: bp-xprofile/screens/edit.php:112
+#: bp-xprofile/screens/edit.php:113
 msgid "Invalid option selected. Please try again"
 msgstr ""
 
@@ -37936,11 +37974,11 @@ msgstr ""
 msgid "Member \"%s\" marked suspended. All BuddyBoss data associated with the member has been disabled."
 msgstr ""
 
-#: bp-xprofile/screens/edit.php:252
+#: bp-xprofile/screens/edit.php:253
 msgid "Please fill in all required fields, and save your changes again."
 msgstr ""
 
-#: bp-xprofile/screens/edit.php:272
+#: bp-xprofile/screens/edit.php:273
 msgid "Changes saved."
 msgstr ""
 
@@ -38426,103 +38464,103 @@ msgstr ""
 
 #: js/admin/settings/components/activity/ActivityCommentModal.js:164
 #: js/admin/settings/components/activity/ActivityEditModal.js:271
-#: js/admin/settings/screens/ActivityListScreen.js:670
+#: js/admin/settings/screens/ActivityListScreen.js:650
 msgid "View Activity"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:60
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1076
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1058
 msgid "Select topic"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:90
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1106
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1088
 msgid "Deleting this topic will remove it from all posts it is assigned to and cannot be undone. Those posts will have no topic unless you assign a new one using the options below."
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:97
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1113
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1095
 msgid "Move posts to another topic"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:101
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1117
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1099
 msgid "Delete the topic"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicDeleteModal.js:135
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1151
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1133
 msgid "Confirm & Delete"
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:151
-#: js/admin/settings/components/groups/GroupTopicsTab.js:259
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:149
+#: js/admin/settings/components/groups/GroupTopicsTab.js:255
 msgid "Failed to add topic."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:155
-#: js/admin/settings/components/groups/GroupTopicsTab.js:263
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:153
+#: js/admin/settings/components/groups/GroupTopicsTab.js:259
 msgid "An error occurred while adding the topic."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:191
-#: js/admin/settings/components/groups/GroupTopicsTab.js:305
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:188
+#: js/admin/settings/components/groups/GroupTopicsTab.js:299
 msgid "Failed to update topic."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:195
-#: js/admin/settings/components/groups/GroupTopicsTab.js:309
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:192
+#: js/admin/settings/components/groups/GroupTopicsTab.js:303
 msgid "An error occurred while updating the topic."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:218
-#: js/admin/settings/components/groups/GroupTopicsTab.js:335
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:215
+#: js/admin/settings/components/groups/GroupTopicsTab.js:329
 msgid "Failed to initiate topic deletion."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:222
-#: js/admin/settings/components/groups/GroupTopicsTab.js:339
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:219
+#: js/admin/settings/components/groups/GroupTopicsTab.js:333
 msgid "An error occurred while initiating topic deletion."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:254
-#: js/admin/settings/components/groups/GroupTopicsTab.js:377
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:251
+#: js/admin/settings/components/groups/GroupTopicsTab.js:371
 msgid "An error occurred while deleting the topic."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:298
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:303
-#: js/admin/settings/components/groups/GroupTopicsTab.js:421
-#: js/admin/settings/components/groups/GroupTopicsTab.js:425
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:294
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:299
+#: js/admin/settings/components/groups/GroupTopicsTab.js:413
+#: js/admin/settings/components/groups/GroupTopicsTab.js:417
 msgid "Failed to save topic order."
 msgstr ""
 
-#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:371
+#: js/admin/settings/components/activity/topics/topic-list/TopicListField.js:367
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:84
-#: js/admin/settings/components/groups/GroupTopicsTab.js:558
-#: js/admin/settings/components/groups/GroupTopicsTab.js:981
+#: js/admin/settings/components/groups/GroupTopicsTab.js:545
+#: js/admin/settings/components/groups/GroupTopicsTab.js:963
 msgid "Add New Topic"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:92
-#: js/admin/settings/components/groups/GroupTopicsTab.js:822
-#: js/admin/settings/components/groups/GroupTopicsTab.js:895
-#: js/admin/settings/components/groups/GroupTopicsTab.js:964
+#: js/admin/settings/components/groups/GroupTopicsTab.js:807
+#: js/admin/settings/components/groups/GroupTopicsTab.js:879
+#: js/admin/settings/components/groups/GroupTopicsTab.js:947
 msgid "Topic Name"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:100
-#: js/admin/settings/components/groups/GroupTopicsTab.js:973
+#: js/admin/settings/components/groups/GroupTopicsTab.js:955
 msgid "Enter topic name"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:110
-#: js/admin/settings/components/groups/GroupTopicsTab.js:995
+#: js/admin/settings/components/groups/GroupTopicsTab.js:977
 msgid "Posting Permissions"
 msgstr ""
 
 #: js/admin/settings/components/activity/topics/topic-list/TopicModal.js:137
-#: js/admin/settings/components/groups/GroupTopicsTab.js:1022
+#: js/admin/settings/components/groups/GroupTopicsTab.js:1004
 msgid "Add Topic"
 msgstr ""
 
@@ -38645,9 +38683,9 @@ msgstr ""
 #: js/admin/settings/components/emails/EmailMissingModal.js:134
 #: js/admin/settings/components/emails/EmailMissingModal.js:177
 #: js/admin/settings/components/emails/EmailTemplateBulkDeleteModal.js:99
-#: js/admin/settings/screens/ActivityListScreen.js:310
-#: js/admin/settings/screens/ActivityListScreen.js:403
-#: js/admin/settings/screens/ActivityListScreen.js:426
+#: js/admin/settings/screens/ActivityListScreen.js:292
+#: js/admin/settings/screens/ActivityListScreen.js:384
+#: js/admin/settings/screens/ActivityListScreen.js:406
 #: js/admin/settings/screens/DiscussionsListScreen.js:340
 #: js/admin/settings/screens/ForumsListScreen.js:357
 #: js/admin/settings/screens/GroupsListScreen.js:387
@@ -39352,39 +39390,39 @@ msgstr ""
 msgid "This group has no members yet."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:256
+#: js/admin/settings/components/groups/GroupTopicsTab.js:252
 msgid "Topic created successfully."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:302
+#: js/admin/settings/components/groups/GroupTopicsTab.js:296
 msgid "Topic updated successfully."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:370
+#: js/admin/settings/components/groups/GroupTopicsTab.js:364
 msgid "Topic deleted successfully."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:566
+#: js/admin/settings/components/groups/GroupTopicsTab.js:553
 #, js-format
 msgid "Maximum of %d topics can be added."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:687
-#: js/admin/settings/components/groups/GroupTopicsTab.js:830
-#: js/admin/settings/components/groups/GroupTopicsTab.js:903
+#: js/admin/settings/components/groups/GroupTopicsTab.js:672
+#: js/admin/settings/components/groups/GroupTopicsTab.js:814
+#: js/admin/settings/components/groups/GroupTopicsTab.js:886
 msgid "Select a topic"
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:749
+#: js/admin/settings/components/groups/GroupTopicsTab.js:734
 msgid "Please select a topic."
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:868
-#: js/admin/settings/components/groups/GroupTopicsTab.js:952
+#: js/admin/settings/components/groups/GroupTopicsTab.js:852
+#: js/admin/settings/components/groups/GroupTopicsTab.js:935
 msgid "No topics found"
 msgstr ""
 
-#: js/admin/settings/components/groups/GroupTopicsTab.js:945
+#: js/admin/settings/components/groups/GroupTopicsTab.js:928
 #, js-format
 msgid "Create \"%s\" New Topic"
 msgstr ""
@@ -40322,60 +40360,60 @@ msgstr ""
 msgid "The requested page could not be found."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:218
+#: js/admin/settings/screens/ActivityListScreen.js:214
 msgid "Failed to load activities. Please try again."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:307
+#: js/admin/settings/screens/ActivityListScreen.js:289
 #: js/admin/settings/screens/DiscussionsListScreen.js:336
 #: js/admin/settings/screens/ForumsListScreen.js:353
 #: js/admin/settings/screens/GroupsListScreen.js:383
 msgid "Action failed."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:327
+#: js/admin/settings/screens/ActivityListScreen.js:309
 msgid "Are you sure you want to delete the selected activities?"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:348
+#: js/admin/settings/screens/ActivityListScreen.js:330
 msgid "Are you sure you want to delete this activity?"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:376
+#: js/admin/settings/screens/ActivityListScreen.js:358
 msgid "Failed to load activity."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:380
+#: js/admin/settings/screens/ActivityListScreen.js:362
 msgid "An error occurred while loading the activity."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:422
+#: js/admin/settings/screens/ActivityListScreen.js:402
 msgid "Failed to post comment."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:451
-#: js/admin/settings/screens/ActivityListScreen.js:511
+#: js/admin/settings/screens/ActivityListScreen.js:431
+#: js/admin/settings/screens/ActivityListScreen.js:491
 msgid "All Actions"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:495
+#: js/admin/settings/screens/ActivityListScreen.js:475
 msgid "Search activities"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:537
+#: js/admin/settings/screens/ActivityListScreen.js:517
 msgid "No activities found."
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:567
+#: js/admin/settings/screens/ActivityListScreen.js:547
 msgid "Submitted"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:605
+#: js/admin/settings/screens/ActivityListScreen.js:585
 #: js/admin/settings/screens/ReportedContentScreen.js:553
 msgid "Unknown"
 msgstr ""
 
-#: js/admin/settings/screens/ActivityListScreen.js:782
+#: js/admin/settings/screens/ActivityListScreen.js:762
 msgid "Confirm Delete"
 msgstr ""
 
