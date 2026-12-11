@@ -207,6 +207,7 @@ add_filter( 'bp_video_set_friends_scope_args', 'bp_friends_filter_video_scope', 
  * For details on the syntax, see {@link BP_Media_Query}.
  *
  * @since BuddyBoss 1.1.9
+ * @since BuddyBoss [BBVERSION] A search inside a folder filters documents on folder_id; documents have no parent column.
  *
  * @param array $retval Empty array by default.
  * @param array $filter Current activity arguments.
@@ -245,7 +246,7 @@ function bp_friends_filter_document_scope( $retval = array(), $filter = array() 
 			$folder_ids   = bp_document_get_folder_children( (int) $folder_id );
 			$folder_ids[] = $folder_id;
 			$folders      = array(
-				'column'  => 'parent',
+				'column'  => 'folder_id',
 				'compare' => 'IN',
 				'value'   => $folder_ids,
 			);

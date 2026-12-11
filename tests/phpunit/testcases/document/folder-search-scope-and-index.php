@@ -65,7 +65,7 @@ class BB_Tests_Document_Folder_Search_Scope extends BP_UnitTestCase {
 	 */
 	public function filters() {
 		return array(
-			'bp_friends_filter_document_scope'          => 'parent',
+			'bp_friends_filter_document_scope'          => 'folder_id',
 			'bp_friends_filter_folder_scope'            => 'parent',
 			'bp_groups_filter_document_scope'           => 'folder_id',
 			'bp_groups_filter_folder_scope'             => 'parent',
