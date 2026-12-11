@@ -952,8 +952,8 @@ function bboss_core_read_blog_comment_notification() {
 
 	$comment_id = 0;
 	// For replies to a parent update.
-	if ( ! empty( $_GET['cid'] ) ) {
-		$comment_id = (int) $_GET['cid'];
+	if ( ! empty( $_GET['cid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
+		$comment_id = (int) $_GET['cid']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- identifies the logged-in member's own notification from a stored notification link; it is marked read only after bb_notification_verify_read_token() accepts the link's read token.
 	}
 
 	// Mark individual notification as read, only from a link that carries its read token.

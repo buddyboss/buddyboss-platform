@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.0.0
  */
-function groups_screen_group_members_leaders() {
+function bboss_groups_screen_group_members_leaders() {
 
 	if ( 'leaders' != bboss_get_group_current_members_tab() ) {
 		return false;
@@ -40,4 +40,4 @@ function groups_screen_group_members_leaders() {
 	 */
 	bboss_core_load_template( apply_filters( 'groups_template_group_members', 'groups/single/home' ) );
 }
-add_action( 'bp_screens', 'groups_screen_group_members_leaders' );
+add_action( 'bp_screens', 'bboss_groups_screen_group_members_leaders' );

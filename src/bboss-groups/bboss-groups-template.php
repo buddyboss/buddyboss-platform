@@ -3978,7 +3978,7 @@ function bboss_group_is_member_allowed_posting( $group = false ) {
 		$group =& $groups_template->group;
 	}
 
-	return groups_is_user_allowed_posting( bboss_loggedin_user_id(), $group->id );
+	return bboss_groups_is_user_allowed_posting( bboss_loggedin_user_id(), $group->id );
 }
 
 /**

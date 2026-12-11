@@ -295,7 +295,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	 *
 	 * That is the deliberate trade of rebuilding rather than subtracting, and it costs less than it
 	 * looks: BuddyBoss already ignores this column for EVERY logged-in viewer
-	 * (xprofile_filter_get_user_display_name() replaces it with the field-built name), so the only
+	 * (bboss_xprofile_filter_get_user_display_name() replaces it with the field-built name), so the only
 	 * behaviour that changes is a guest's, and only for a member with something hidden. Keeping the
 	 * custom string would mean proving the hidden part is absent from it, which is the undecidable
 	 * subtraction this fix exists to remove - and it fails open on an orphaned surname the member
@@ -450,7 +450,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	/**
 	 * A LOGGED-IN, non-privileged viewer (not a guest, not a friend, not an admin) who is denied both
 	 * name fields must still get the nickname - not the first name. This exercises the priority-15
-	 * xprofile_filter_get_user_display_name() filter, which for authenticated viewers overwrites the
+	 * bboss_xprofile_filter_get_user_display_name() filter, which for authenticated viewers overwrites the
 	 * function body's redacted result with a field-data rebuild and strips only the last name; prior
 	 * rounds only tested guests (viewer 0) and so never reached this path.
 	 *
@@ -952,7 +952,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	 * guest from whom the last name is hidden must not receive the drifted surname. There is no
 	 * stored surname string to strip, so the visible name is resolved from the format's own fields
 	 * - matching what a logged-in viewer already sees (proven by
-	 * xprofile_filter_get_user_display_name() rebuilding from bboss_xprofile_get_member_display_name())
+	 * bboss_xprofile_filter_get_user_display_name() rebuilding from bboss_xprofile_get_member_display_name())
 	 * - rather than falling through to the raw column. Covers all three Display Name Format options.
 	 *
 	 * Regression: the round-15/16 "empty last-name field" case, previously deferred as
@@ -1464,7 +1464,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	/**
 	 * A stored last name padded with whitespace must still be stripped for a LOGGED-IN viewer.
 	 *
-	 * xprofile_filter_get_user_display_name() overwrites the resolved name for every authenticated
+	 * bboss_xprofile_filter_get_user_display_name() overwrites the resolved name for every authenticated
 	 * viewer, so it is a second, independent implementation of the redaction. It used to build its
 	 * replacement straight from the raw field value: a value padded by an import or a paste from a
 	 * word processor ("Zebrastripe ", or a U+00A0 that PHP's trim() leaves alone) produced a pattern

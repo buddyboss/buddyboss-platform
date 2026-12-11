@@ -653,12 +653,12 @@ class BBoss_REST_XProfile_Update_Endpoint extends WP_REST_Controller {
 
 		if (
 			isset( $value )
-			&& function_exists( 'xprofile_validate_field' )
-			&& xprofile_validate_field( $field_id, $value, $user_id )
+			&& function_exists( 'bboss_xprofile_validate_field' )
+			&& bboss_xprofile_validate_field( $field_id, $value, $user_id )
 		) {
 			$errors                  = true;
 			$validations['field_id'] = $field_id;
-			$validations['message']  = xprofile_validate_field( $field_id, $value, $user_id );
+			$validations['message']  = bboss_xprofile_validate_field( $field_id, $value, $user_id );
 		}
 
 		if ( ! empty( $errors ) && $validations ) {

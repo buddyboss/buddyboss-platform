@@ -217,7 +217,7 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
 	 * @since BuddyBoss 3.8.3 Returns 400 when `value` is missing or a required field would be left empty.
-	 * @since BuddyBoss 3.8.3 Validates the value with xprofile_validate_field() and returns 400 when it is refused.
+	 * @since BuddyBoss 3.8.3 Validates the value with bboss_xprofile_validate_field() and returns 400 when it is refused.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/xprofile/:field_id/data/:user_id Update xProfile Field Data
 	 * @apiName        UpdateBBxProfileData
@@ -316,7 +316,7 @@ class BBoss_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 		// uniqueness, name length, URL, phone, social networks). The saved name fields are copied into
 		// the WordPress names below, so an unvalidated nickname could take over another member's
 		// @mention handle.
-		$validation = function_exists( 'xprofile_validate_field' ) ? xprofile_validate_field( $field->id, $value, $user->ID ) : '';
+		$validation = function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field->id, $value, $user->ID ) : '';
 
 		if ( ! empty( $validation ) ) {
 			return new WP_Error(

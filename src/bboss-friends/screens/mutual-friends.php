@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.0.0
  */
-function friends_screen_mutual_friends() {
+function bboss_friends_screen_mutual_friends() {
 
 	/**
 	 * Fires before the loading of template for the Mutual Connections page.

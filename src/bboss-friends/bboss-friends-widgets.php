@@ -117,5 +117,6 @@ function bboss_core_ajax_widget_friends() {
 		<?php
 	endif;
 }
-add_action( 'wp_ajax_widget_friends', 'bboss_core_ajax_widget_friends' );
-add_action( 'wp_ajax_nopriv_widget_friends', 'bboss_core_ajax_widget_friends' );
+// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+add_action( 'wp_ajax_bboss_widget_friends', 'bboss_core_ajax_widget_friends' );
+add_action( 'wp_ajax_nopriv_bboss_widget_friends', 'bboss_core_ajax_widget_friends' );

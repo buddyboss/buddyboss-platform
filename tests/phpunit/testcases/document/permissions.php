@@ -12,7 +12,7 @@
 class BP_Tests_Document_Permissions extends BP_UnitTestCase {
 
 	/**
-	 * Set up group document support, which groups_can_user_manage_document() requires.
+	 * Set up group document support, which bboss_groups_can_user_manage_document() requires.
 	 */
 	public function setUp(): void {
 		parent::setUp();
@@ -410,7 +410,7 @@ class BP_Tests_Document_Permissions extends BP_UnitTestCase {
 
 	/**
 	 * With the groups component inactive the group allowance must not run at all.
-	 * groups_can_user_manage_document() is not even loaded then, so the
+	 * bboss_groups_can_user_manage_document() is not even loaded then, so the
 	 * bp_is_active( 'groups' ) conjunct is what stands between a legacy group-folder
 	 * row and a fatal. The owner still gets in through bp_folder_user_can_edit().
 	 *

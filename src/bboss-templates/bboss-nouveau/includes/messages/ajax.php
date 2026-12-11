@@ -208,7 +208,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 		$current_thread = current( $previous_threads );
 
 		if ( ! empty( $current_thread ) ) {
-			$is_thread_archived = messages_is_valid_archived_thread( $current_thread->thread_id, bboss_loggedin_user_id() );
+			$is_thread_archived = bboss_messages_is_valid_archived_thread( $current_thread->thread_id, bboss_loggedin_user_id() );
 
 			if ( $is_thread_archived ) {
 				$response['feedback'] = __( 'You can’t send new messages in conversations you’ve archived.', 'buddyboss-community-social-network-groups-forums' );
@@ -221,7 +221,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 	$send = bboss_messages_new_message(
 		array(
 			'recipients'   => $recipients,
-			'subject'      => wp_trim_words( isset( $_POST['subject'] ) ? $_POST['subject'] : '', messages_get_default_subject_length() ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
+			'subject'      => wp_trim_words( isset( $_POST['subject'] ) ? $_POST['subject'] : '', bboss_messages_get_default_subject_length() ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
 			'content'      => isset( $_POST['message_content'] ) ? $_POST['message_content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 			'error_type'   => 'wp_error',
 			'mark_visible' => true,
@@ -1895,7 +1895,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	}
 
 	// Check the thread is hide/archived or not.
-	$is_thread_archived = messages_is_valid_archived_thread( $thread_id, $login_user_id );
+	$is_thread_archived = bboss_messages_is_valid_archived_thread( $thread_id, $login_user_id );
 
 	if ( 0 < $is_thread_archived ) {
 		$thread->feedback_error = array(
@@ -1999,9 +1999,9 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 				$current_group_member = new BBoss_Groups_Member( $login_user_id, $group_id );
 
 				if ( ! empty( $current_group_member->id ) ) {
-					$joined_date = groups_get_membermeta( $current_group_member->id, 'joined_date' );
+					$joined_date = bboss_groups_get_membermeta( $current_group_member->id, 'joined_date' );
 					if ( empty( $joined_date ) ) {
-						$joined_date = groups_get_membermeta( $current_group_member->id, 'membership_accept_date' );
+						$joined_date = bboss_groups_get_membermeta( $current_group_member->id, 'membership_accept_date' );
 					}
 
 					if ( ! empty( $joined_date ) ) {
@@ -2299,7 +2299,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		(
 			(
 				bboss_is_active( 'groups' ) &&
-				! groups_can_user_manage_messages( bboss_loggedin_user_id(), $group_id )
+				! bboss_groups_can_user_manage_messages( bboss_loggedin_user_id(), $group_id )
 			) ||
 			! bboss_is_active( 'groups' )
 		)

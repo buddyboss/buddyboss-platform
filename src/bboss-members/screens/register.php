@@ -165,7 +165,7 @@ function bboss_core_screen_signup() {
 						);
 					} else {
 						// Validate xprofile.
-						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
+						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = bboss_xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
 							if ( is_array( $message ) ) {
 								$message = implode( '<br>', $message ) . '</br>';
 							}
@@ -436,4 +436,5 @@ function bboss_signup_check_email_username() {
 	wp_send_json( $return, true );
 }
 
-add_action( 'wp_ajax_nopriv_check_email', 'bboss_signup_check_email_username' );
+// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+add_action( 'wp_ajax_nopriv_bboss_check_email', 'bboss_signup_check_email_username' );

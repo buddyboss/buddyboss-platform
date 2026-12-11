@@ -258,7 +258,7 @@ add_action( 'xprofile_data_after_delete', 'bboss_xprofile_clear_profiledata_obje
 /**
  * Get, or advance, the per-request version of a member's resolved display name.
  *
- * The resolvers xprofile_filter_get_user_display_name() and bboss_xprofile_get_member_display_name()
+ * The resolvers bboss_xprofile_filter_get_user_display_name() and bboss_xprofile_get_member_display_name()
  * keep the name they resolve in a per-request static cache, and every request resolves the
  * logged-in member's name at `bp_setup_globals` - before a profile form or REST update is
  * processed. Both include this version in their cache key, so advancing it when the member's

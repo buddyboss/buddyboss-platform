@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 2.4.0
  */
-function groups_screen_group_albums() {
+function bboss_groups_screen_group_albums() {
 
 	if ( ! bboss_is_single_item() ) {
 		return false;

@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.0.0
  */
-function groups_screen_group_subgroups() {
+function bboss_groups_screen_group_subgroups() {
 
 	if ( ! bboss_is_single_item() ) {
 		return false;

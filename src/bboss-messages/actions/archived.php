@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Process a request to view a single message archived thread.
  */
-function messages_action_archived() {
+function bboss_messages_action_archived() {
 
 	// Bail if not viewing a single conversation.
 	if ( ! bboss_is_messages_component() || ! bboss_is_current_action( 'archived' ) ) {
@@ -55,4 +55,4 @@ function messages_action_archived() {
 	 */
 	bboss_core_load_template( apply_filters( 'messages_template_archived', 'members/single/home' ) );
 }
-add_action( 'bp_actions', 'messages_action_archived' );
+add_action( 'bp_actions', 'bboss_messages_action_archived' );

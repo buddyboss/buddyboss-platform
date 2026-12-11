@@ -189,7 +189,7 @@ function bboss_groups_create_group( $args = '' ) {
 		$member->save();
 
 		// add the Organizer to group joined date.
-		groups_update_membermeta( $member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $member->id, 'joined_date', bboss_core_current_time() );
 
 		/**
 		 * Fires after the creation of a new group and a group creator needs to be made.
@@ -400,7 +400,7 @@ function bboss_groups_edit_group_settings( $group_id, $enable_forum, $status, $i
 	 * from public and there are existing activity feed, change feed status private. ( hide_sitewide = 1 )
 	 */
 	if ( 'public' === $group->status && ( 'private' === $status || 'hidden' === $status ) ) {
-		groups_change_all_activity_feed_status( $group->id, 1 );
+		bboss_groups_change_all_activity_feed_status( $group->id, 1 );
 	}
 
 	/**
@@ -408,7 +408,7 @@ function bboss_groups_edit_group_settings( $group_id, $enable_forum, $status, $i
 	 * from private and there are existing activity feed, change feed status public. ( hide_sitewide = 0 )
 	 */
 	if ( ( 'private' === $group->status || 'hidden' === $group->status ) && 'public' === $status ) {
-		groups_change_all_activity_feed_status( $group->id, 0 );
+		bboss_groups_change_all_activity_feed_status( $group->id, 0 );
 	}
 
 	// Now update the status.
@@ -723,14 +723,14 @@ function bboss_groups_join_group( $group_id, $user_id = 0 ) {
 
 	// Tracking join a public group.
 	if ( 'public' === $group->status ) {
-		groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
 	} elseif ( ! empty( $_POST['bp-groups-new-members'] ) && in_array( $group->status, array( 'private', 'hidden' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads a flag; groups_join_group() is an API function and the nonce is checked by the caller that handles the request (BB_Admin_Groups_Ajax sets this flag after its own nonce check).
-		groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_date', bboss_core_current_time() );
 	}
 
 	// Add meta when user added from the backend.
 	if ( ! empty( $_POST['bp-groups-new-members'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads a flag; groups_join_group() is an API function and the nonce is checked by the caller that handles the request (BB_Admin_Groups_Ajax sets this flag after its own nonce check).
-		groups_update_membermeta( $new_member->id, 'joined_from', 'admin' );
+		bboss_groups_update_membermeta( $new_member->id, 'joined_from', 'admin' );
 	}
 
 	/**
@@ -1541,7 +1541,7 @@ function bboss_groups_is_user_member( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_is_user_allowed_posting( $user_id, $group_id ) {
+function bboss_groups_is_user_allowed_posting( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -1581,7 +1581,7 @@ function groups_is_user_allowed_posting( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_media( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_media( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -1625,7 +1625,7 @@ function groups_can_user_manage_media( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_albums( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_albums( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -1805,7 +1805,7 @@ function bboss_groups_post_update( $args = '' ) {
 	$bp->groups->current_group = bboss_groups_get_group( $group_id );
 
 	// Be sure the user is a member of the group before posting.
-	if ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_is_user_member( $user_id, $group_id ) && ! groups_is_user_allowed_posting( $user_id, $group_id ) ) {
+	if ( ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_groups_is_user_member( $user_id, $group_id ) && ! bboss_groups_is_user_allowed_posting( $user_id, $group_id ) ) {
 		return false;
 	}
 
@@ -2406,7 +2406,7 @@ function bboss_groups_promote_member( $user_id, $group_id, $status ) {
 
 	if ( $status_updated ) {
 		// Track promoted time.
-		groups_add_membermeta( $member_id, 'promoted_' . $status . '_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'promoted_' . $status . '_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -2444,7 +2444,7 @@ function bboss_groups_demote_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track demoted time.
-		groups_add_membermeta( $member_id, 'demoted_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'demoted_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -2482,7 +2482,7 @@ function bboss_groups_ban_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track banned time.
-		groups_add_membermeta( $member_id, 'banned_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'banned_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -2520,7 +2520,7 @@ function bboss_groups_unban_member( $user_id, $group_id ) {
 
 	if ( $status_updated ) {
 		// Track unbanned time.
-		groups_add_membermeta( $member_id, 'unbanned_date', bboss_core_current_time() );
+		bboss_groups_add_membermeta( $member_id, 'unbanned_date', bboss_core_current_time() );
 	}
 
 	return $status_updated;
@@ -2871,7 +2871,7 @@ function bboss_groups_get_membership_requested_user_ids( $group_id = 0 ) {
  *
  * @return bool True on success, false on failure.
  */
-function groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
+function bboss_groups_change_all_activity_feed_status( $group_id = 0, $status = 0 ) {
 	global $wpdb, $bp;
 
 	// bail if no group_id
@@ -3059,7 +3059,7 @@ function bboss_groups_add_groupmeta( $group_id, $meta_key, $meta_value, $unique 
  *
  * @return bool True on success, false on failure.
  */
-function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
+function bboss_groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
 	global $wpdb;
 
 	// Legacy - if no meta_key is passed, delete all for the item.
@@ -3100,7 +3100,7 @@ function groups_delete_membermeta( $member_id, $meta_key = false, $meta_value = 
  *
  * @return mixed Metadata value.
  */
-function groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
+function bboss_groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
 	add_filter( 'query', 'bboss_filter_metaid_column_name' );
 	$retval = get_metadata( 'member', $member_id, $meta_key, $single );
 	remove_filter( 'query', 'bboss_filter_metaid_column_name' );
@@ -3124,7 +3124,7 @@ function groups_get_membermeta( $member_id, $meta_key = '', $single = true ) {
  *                          metadata, returns true. On successful creation of new metadata,
  *                          returns the integer ID of the new metadata row.
  */
-function groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value = '' ) {
+function bboss_groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_value = '' ) {
 	add_filter( 'query', 'bboss_filter_metaid_column_name' );
 	$retval = update_metadata( 'member', $member_id, $meta_key, $meta_value, $prev_value );
 	remove_filter( 'query', 'bboss_filter_metaid_column_name' );
@@ -3147,7 +3147,7 @@ function groups_update_membermeta( $member_id, $meta_key, $meta_value, $prev_val
  *
  * @return int|bool The meta ID on successful update, false on failure.
  */
-function groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique = false ) {
+function bboss_groups_add_membermeta( $member_id, $meta_key, $meta_value, $unique = false ) {
 	add_filter( 'query', 'bboss_filter_metaid_column_name' );
 	$retval = add_metadata( 'member', $member_id, $meta_key, $meta_value, $unique );
 	remove_filter( 'query', 'bboss_filter_metaid_column_name' );
@@ -4472,7 +4472,7 @@ add_action( 'bp_before_directory_groups_page', 'bboss_group_directory_page_conte
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_folders( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_folders( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -4512,7 +4512,7 @@ function groups_can_user_manage_folders( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_document( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_document( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -4556,7 +4556,7 @@ function groups_can_user_manage_document( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_messages( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_messages( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {
@@ -4727,7 +4727,7 @@ add_action( 'groups_cover_image_deleted', 'bboss_groups_reset_cover_image_positi
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_video( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_video( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( empty( $user_id ) ) {
@@ -4771,7 +4771,7 @@ function groups_can_user_manage_video( $user_id, $group_id ) {
  * @param int $group_id ID of the group.
  * @return bool true if the user is allowed, otherwise false.
  */
-function groups_can_user_manage_video_albums( $user_id, $group_id ) {
+function bboss_groups_can_user_manage_video_albums( $user_id, $group_id ) {
 	$is_allowed = false;
 
 	if ( ! is_user_logged_in() ) {

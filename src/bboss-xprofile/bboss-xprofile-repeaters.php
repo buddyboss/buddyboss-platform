@@ -495,14 +495,14 @@ function bboss_clone_field_for_repeater_sets( $field_id, $field_group_id, $curre
 	return false;
 }
 
-add_action( 'xprofile_fields_saved_field', 'xprofile_update_clones_on_template_update' );
+add_action( 'xprofile_fields_saved_field', 'bboss_xprofile_update_clones_on_template_update' );
 
 /**
  * Update repeater/clone fields when the main/template field is updated.
  *
  * @param \BBoss_XProfile_Field $field Description
  */
-function xprofile_update_clones_on_template_update( $field ) {
+function bboss_xprofile_update_clones_on_template_update( $field ) {
 	global $wpdb;
 	$bp = bboss();
 
@@ -572,14 +572,14 @@ function xprofile_update_clones_on_template_update( $field ) {
 	}
 }
 
-add_action( 'xprofile_fields_deleted_field', 'xprofile_delete_clones_on_template_delete' );
+add_action( 'xprofile_fields_deleted_field', 'bboss_xprofile_delete_clones_on_template_delete' );
 
 /**
  * Delete repeater/clone fields when the main/template field is deleted.
  *
  * @param \BBoss_XProfile_Field $field Description
  */
-function xprofile_delete_clones_on_template_delete( $field ) {
+function bboss_xprofile_delete_clones_on_template_delete( $field ) {
 	global $wpdb;
 	$bp = bboss();
 
@@ -602,7 +602,7 @@ function xprofile_delete_clones_on_template_delete( $field ) {
 	}
 }
 
-add_action( 'xprofile_updated_field_position', 'xprofile_update_clone_positions_on_template_position_update', 10, 3 );
+add_action( 'xprofile_updated_field_position', 'bboss_xprofile_update_clone_positions_on_template_position_update', 10, 3 );
 
 /**
  * Update position and group_id for all clone fields when a template/main field's order is changed.
@@ -615,7 +615,7 @@ add_action( 'xprofile_updated_field_position', 'xprofile_update_clone_positions_
  * @param int $template_field_group_id
  * @return type
  */
-function xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id ) {
+function bboss_xprofile_update_clone_positions_on_template_position_update( $template_field_id, $new_position, $template_field_group_id ) {
 
 	//
 	// Check if template field is now moved to another field set

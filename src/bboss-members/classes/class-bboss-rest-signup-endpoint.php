@@ -821,7 +821,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 						$bp->signup->errors[ 'field_' . $field_id ] = __( 'This is a required field.', 'buddyboss-community-social-network-groups-forums' );
 					} else {
 						// Validate xprofile.
-						$message = ( function_exists( 'xprofile_validate_field' ) ? xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], '' ) : '' ); // phpcs:ignore
+						$message = ( function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], '' ) : '' ); // phpcs:ignore
 						if ( isset( $_POST[ 'field_' . $field_id ] ) && ! empty( $message ) ) {
 							$bp->signup->errors[ 'field_' . $field_id ] = $message;
 						}

@@ -191,7 +191,7 @@ class BP_Tests_XProfile_NameVisibilityRegressions extends BP_UnitTestCase {
 	/**
 	 * NOTE on the logged-in path.
 	 *
-	 * xprofile_filter_get_user_display_name() (priority 15) carried the identical over-broad gate and
+	 * bboss_xprofile_filter_get_user_display_name() (priority 15) carried the identical over-broad gate and
 	 * it is fixed alongside the guest path, but it is deliberately NOT asserted here. That filter has
 	 * always returned the FORMAT-assembled name rather than the stored column, and under
 	 * "First Name & Last Name" with both fields populated the rebuild produces the same string - so a

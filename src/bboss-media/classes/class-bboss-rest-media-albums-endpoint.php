@@ -575,7 +575,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				! empty( $request['group_id'] ) &&
 				(
 					! bboss_is_active( 'groups' )
-					|| ! groups_can_user_manage_albums( bboss_loggedin_user_id(), (int) $request['group_id'] )
+					|| ! bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), (int) $request['group_id'] )
 					|| ! bboss_is_group_albums_support_enabled()
 				)
 			) {

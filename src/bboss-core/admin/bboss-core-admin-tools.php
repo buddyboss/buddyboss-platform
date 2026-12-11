@@ -56,7 +56,7 @@ function bboss_admin_repair_list() {
 	$repair_list[38] = array(
 		'bp-wordpress-update-display-name',
 		esc_html__( 'Update display name to selected format in profile settings', 'buddyboss-community-social-network-groups-forums' ),
-		'xprofile_update_display_names',
+		'bboss_xprofile_update_display_names',
 	);
 
 	// Connections:
@@ -568,7 +568,7 @@ function bboss_resync_wordpress_xprofile_fields() {
  *
  * @since BuddyBoss 1.0.0
  */
-function xprofile_update_display_names() {
+function bboss_xprofile_update_display_names() {
 
 	$offset = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bp_admin_repair_tools_wrapper_function().
 

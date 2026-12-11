@@ -83,7 +83,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 							</a>
 							<?php
 						} elseif ( $bp_is_group_active && $bp_is_group ) {
-							$manage = groups_can_user_manage_media( $bp_loggedin_user_id, $bp_get_current_group_id );
+							$manage = bboss_groups_can_user_manage_media( $bp_loggedin_user_id, $bp_get_current_group_id );
 							if ( $manage ) {
 								?>
 								<a class="bb-add-photos button small outline" id="bp-add-media" href="#" >
@@ -98,7 +98,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 							<a href="#" id="bp-add-video" class="bb-add-video button small outline"><?php esc_html_e( 'Add Videos', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 							<?php
 						} elseif ( $bp_is_group_active && $bp_is_group && $bp_is_group_video_support_enabled ) {
-							$manage = groups_can_user_manage_video( $bp_loggedin_user_id, $bp_get_current_group_id );
+							$manage = bboss_groups_can_user_manage_video( $bp_loggedin_user_id, $bp_get_current_group_id );
 							if ( $manage ) {
 								?>
 								<a href="#" id="bp-add-video" class="bb-add-video button small outline"><?php esc_html_e( 'Add Videos', 'buddyboss-community-social-network-groups-forums' ); ?></a>

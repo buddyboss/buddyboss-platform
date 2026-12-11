@@ -248,7 +248,7 @@ if ( ! class_exists( 'BBoss_XProfile_User_Admin' ) ) :
 					}
 
 					// Validate xprofile
-					if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], $user_id ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the xprofile_validate_field callbacks; the saved value is sanitised by xprofile_sanitize_data_value_before_save().
+					if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = bboss_xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], $user_id ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the xprofile_validate_field callbacks; the saved value is sanitised by xprofile_sanitize_data_value_before_save().
 						$message     = is_array( $message ) ? reset( $message ) : $message;
 						$redirect_to = add_query_arg(
 							array(

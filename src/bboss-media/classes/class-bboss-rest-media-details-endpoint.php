@@ -262,7 +262,7 @@ class BBoss_REST_Media_Details_Endpoint extends WP_REST_Controller {
 				! empty( $request['group_id'] ) &&
 				(
 					! bboss_is_active( 'groups' )
-					|| ! groups_can_user_manage_media( bboss_loggedin_user_id(), (int) $request['group_id'] )
+					|| ! bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), (int) $request['group_id'] )
 					|| ! function_exists( 'bboss_is_group_media_support_enabled' )
 					|| ( function_exists( 'bboss_is_group_media_support_enabled' ) && false === bboss_is_group_media_support_enabled() )
 				)

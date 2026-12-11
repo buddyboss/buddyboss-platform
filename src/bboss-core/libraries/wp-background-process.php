@@ -1,22 +1,22 @@
 <?php // @codingStandardsIgnoreLine.
 /**
- * Abstract WP_Background_Process class.
+ * Abstract BBoss_WP_Background_Process class.
  *
  * @package WP-Background-Processing
- * @extends WP_Async_Request
+ * @extends BBoss_WP_Async_Request
  */
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! class_exists( 'WP_Background_Process' ) ) {
+if ( ! class_exists( 'BBoss_WP_Background_Process' ) ) {
 
 	/**
-	 * Abstract WP_Background_Process class.
+	 * Abstract BBoss_WP_Background_Process class.
 	 *
 	 * @abstract
-	 * @extends WP_Async_Request
+	 * @extends BBoss_WP_Async_Request
 	 */
-	abstract class WP_Background_Process extends WP_Async_Request {
+	abstract class BBoss_WP_Background_Process extends BBoss_WP_Async_Request {
 
 		/**
 		 * Action

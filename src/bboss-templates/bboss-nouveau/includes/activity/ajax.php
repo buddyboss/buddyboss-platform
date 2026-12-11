@@ -794,7 +794,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 
 		if ( ! empty( $exclude_groups_query['groups'] ) ) {
 			foreach ( $exclude_groups_query['groups'] as $exclude_group ) {
-				if ( false === groups_is_user_allowed_posting( bboss_loggedin_user_id(), $exclude_group ) ) {
+				if ( false === bboss_groups_is_user_allowed_posting( bboss_loggedin_user_id(), $exclude_group ) ) {
 					$exclude_groups[] = $exclude_group;
 				}
 			}

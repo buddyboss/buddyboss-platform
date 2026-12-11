@@ -28,8 +28,9 @@ class BBoss_Group_Members_Widget extends WP_Widget {
 			array( 'description' => esc_html__( 'Displays group members with tabs.', 'buddyboss-community-social-network-groups-forums' ) )
 		);
 
-		add_action( 'wp_ajax_widget_groups_members_list', array( $this, 'groups_ajax_widget_groups_members_list' ) );
-		add_action( 'wp_ajax_nopriv_widget_groups_members_list', array( $this, 'groups_ajax_widget_groups_members_list' ) );
+		// The prefixed action is the one the scripts post. The old name stays for pages and scripts cached before the change.
+		add_action( 'wp_ajax_bboss_widget_groups_members_list', array( $this, 'groups_ajax_widget_groups_members_list' ) );
+		add_action( 'wp_ajax_nopriv_bboss_widget_groups_members_list', array( $this, 'groups_ajax_widget_groups_members_list' ) );
 	}
 
 	/**

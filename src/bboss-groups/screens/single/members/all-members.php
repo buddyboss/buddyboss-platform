@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.0.0
  */
-function groups_screen_group_members_all_members() {
+function bboss_groups_screen_group_members_all_members() {
 
 	// should also not accessible if members slug is removed
 	$members_menu_removed = true;
@@ -48,4 +48,4 @@ function groups_screen_group_members_all_members() {
 	 */
 	bboss_core_load_template( apply_filters( 'groups_template_group_members', 'groups/single/home' ) );
 }
-add_action( 'bp_screens', 'groups_screen_group_members_all_members' );
+add_action( 'bp_screens', 'bboss_groups_screen_group_members_all_members' );

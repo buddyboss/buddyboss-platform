@@ -112,13 +112,13 @@ class BBoss_Groups_Invitation_Manager extends BBoss_Invitation_Manager {
 		}
 
 		// Tracking group invitation accept.
-		groups_update_membermeta( $member->id, 'membership_accept_date', bboss_core_current_time() );
+		bboss_groups_update_membermeta( $member->id, 'membership_accept_date', bboss_core_current_time() );
 
 		if ( 'request' === $type ) {
 
 			// Migrate the requested date from invite meta to group member meta.
 			$requested_date = bboss_invitation_get_invitemeta( $current_invite->id, 'requested_date' );
-			groups_update_membermeta( $member->id, 'membership_requested_date', $requested_date );
+			bboss_groups_update_membermeta( $member->id, 'membership_requested_date', $requested_date );
 
 			/**
 			 * Fires after a group membership request has been accepted.
@@ -134,7 +134,7 @@ class BBoss_Groups_Invitation_Manager extends BBoss_Invitation_Manager {
 
 			// Migrate the invited date from invite meta to group member meta.
 			$invited_date = bboss_invitation_get_invitemeta( $current_invite->id, 'invited_date' );
-			groups_update_membermeta( $member->id, 'membership_invited_date', $invited_date );
+			bboss_groups_update_membermeta( $member->id, 'membership_invited_date', $invited_date );
 
 			/**
 			 * Fires after a user has accepted a group invite.

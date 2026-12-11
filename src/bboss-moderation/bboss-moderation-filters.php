@@ -730,7 +730,7 @@ function bboss_moderation_admin_repair_old_moderation_data() {
 /**
  * Added the popup script as dependencies.
  *
- * @since BuddyBoss 3.8.3 Adds bb-popup instead of bp-nouveau-magnific-popup.
+ * @since BuddyBoss 3.8.3 Adds bb-popup, the popup script that replaced the old popup handle.
  *
  * @param array $js_handles Array of handles.
  *

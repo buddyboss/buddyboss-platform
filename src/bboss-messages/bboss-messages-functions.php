@@ -359,7 +359,7 @@ function bboss_messages_new_message( $args = '' ) {
 
 			// Set a default reply subject if none was sent.
 			if ( empty( $message->subject ) ) {
-				$message->subject = wp_trim_words( $thread->messages[0]->subject, messages_get_default_subject_length() );
+				$message->subject = wp_trim_words( $thread->messages[0]->subject, bboss_messages_get_default_subject_length() );
 			}
 		}
 	}
@@ -783,7 +783,7 @@ function bboss_messages_get_message_thread_id( $message_id = 0 ) {
  *
  * @since BuddyBoss 1.0.0
  */
-function messages_get_default_subject_length() {
+function bboss_messages_get_default_subject_length() {
 	return apply_filters( 'bp_messages_get_default_subject_length', 30 );
 }
 
@@ -1790,7 +1790,7 @@ function bboss_messages_is_disabled_group_thread( $thread_id ) {
  * Returns the page the member finally lands on, so the "Group messages have been disabled" notice is
  * shown there: the next screen would otherwise redirect again and the notice cookie would be used up
  * on the way. The inbox sends members without listed threads on to compose (bboss_messages_screen_inbox()),
- * and the archived list sends them on to the latest archived thread (messages_action_archived()).
+ * and the archived list sends them on to the latest archived thread (bboss_messages_action_archived()).
  *
  * @since BuddyBoss 3.6.1
  *
@@ -1987,7 +1987,7 @@ function bboss_send_group_message_background( $post_data, $members = array(), $c
 			$message_args = array(
 				'sender_id'           => $current_user_id,
 				'recipients'          => $member,
-				'subject'             => wp_trim_words( $content, messages_get_default_subject_length() ),
+				'subject'             => wp_trim_words( $content, bboss_messages_get_default_subject_length() ),
 				'content'             => $content,
 				'append_thread'       => false,
 				'message_thread_type' => 'new',
@@ -2243,7 +2243,7 @@ function bboss_messages_update_unread_count( $sub_query, $r ) {
  *
  * @return boolean
  */
-function messages_is_valid_archived_thread( $thread_id, $user_id = 0 ) {
+function bboss_messages_is_valid_archived_thread( $thread_id, $user_id = 0 ) {
 	return BBoss_Messages_Thread::is_valid_archived( $thread_id, $user_id );
 }
 

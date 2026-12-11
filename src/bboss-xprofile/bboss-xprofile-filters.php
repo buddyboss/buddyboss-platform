@@ -80,8 +80,8 @@ add_filter( 'xprofile_field_description_before_save', 'wp_unslash', 99 );
 add_filter( 'xprofile_field_options_before_save', 'bboss_xprofile_sanitize_field_options' );
 add_filter( 'xprofile_field_default_before_save', 'bboss_xprofile_sanitize_field_default' );
 
-add_filter( 'bp_get_the_profile_field_name', 'xprofile_filter_field_edit_name' );
-add_filter( 'bp_core_get_user_displayname', 'xprofile_filter_get_user_display_name', 15, 3 );
+add_filter( 'bp_get_the_profile_field_name', 'bboss_xprofile_filter_field_edit_name' );
+add_filter( 'bp_core_get_user_displayname', 'bboss_xprofile_filter_get_user_display_name', 15, 3 );
 
 // Saving field value.
 add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_character_limit_value', 10, 3 );
@@ -757,7 +757,7 @@ function bboss_xprofile_filter_meta_query( $q ) {
  * @param string $field_name
  * @return string
  */
-function xprofile_filter_field_edit_name( $field_name ) {
+function bboss_xprofile_filter_field_edit_name( $field_name ) {
 	$is_field_edit_mode = false;
 
 	$current_field = false;
@@ -808,7 +808,7 @@ function xprofile_filter_field_edit_name( $field_name ) {
  * @param  int    $current_user_id
  * @return string
  */
-function xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id ) {
+function bboss_xprofile_filter_get_user_display_name( $full_name, $user_id, $current_user_id ) {
 	static $cache;
 	if ( empty( $user_id ) || empty( $current_user_id ) ) {
 		return $full_name;

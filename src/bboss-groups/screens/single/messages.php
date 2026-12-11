@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyBoss 1.2.9
  */
-function groups_screen_group_messages() {
+function bboss_groups_screen_group_messages() {
 
 	if ( ! bboss_is_single_item() || ! bboss_disable_group_messages() || ! bboss_is_current_action( 'messages' ) ) {
 		return false;

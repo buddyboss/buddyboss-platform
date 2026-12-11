@@ -85,7 +85,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 													(
 														$bp_is_group_active &&
 														$bp_is_group &&
-														groups_can_user_manage_media( $bp_loggedin_user_id, $bp_get_current_group_id )
+														bboss_groups_can_user_manage_media( $bp_loggedin_user_id, $bp_get_current_group_id )
 													)
 												) {
 												?>
@@ -108,7 +108,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 														$bp_is_group_active &&
 														$bp_is_group &&
 														$bp_is_group_video_support_enabled &&
-														groups_can_user_manage_video( $bp_loggedin_user_id, $bp_get_current_group_id )
+														bboss_groups_can_user_manage_video( $bp_loggedin_user_id, $bp_get_current_group_id )
 													)
 												) {
 												?>

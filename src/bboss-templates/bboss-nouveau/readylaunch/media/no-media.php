@@ -81,10 +81,10 @@ $single_album_videos = $single_album && bboss_is_active( 'video' ) && (
 		?>
 		<div class="bb-media-actions-wrap">
 			<div class="bb-media-actions bb-rl-media-none-actions">
-				<?php if ( ( bboss_is_my_profile() && bboss_user_can_create_media() ) || ( bboss_is_group() && is_user_logged_in() && groups_can_user_manage_media( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) : ?>
+				<?php if ( ( bboss_is_my_profile() && bboss_user_can_create_media() ) || ( bboss_is_group() && is_user_logged_in() && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) : ?>
 					<a href="#" id="bp-add-media" class="bb-album-add-photos button bb-rl-button bb-rl-button--brandFill bb-rl-button--small"><i class="bb-icons-rl-images"></i> <?php esc_html_e( 'Add Photos', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 				<?php endif; ?>
-				<?php if ( bboss_is_active( 'video' ) && ( ( bboss_is_profile_video_support_enabled() && bboss_is_user() ) || ( bboss_is_group_video_support_enabled() && bboss_is_group() ) ) && ( ( bboss_is_my_profile() && bboss_user_can_create_video() ) || ( bboss_is_group() && is_user_logged_in() && groups_can_user_manage_video( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) ) : ?>
+				<?php if ( bboss_is_active( 'video' ) && ( ( bboss_is_profile_video_support_enabled() && bboss_is_user() ) || ( bboss_is_group_video_support_enabled() && bboss_is_group() ) ) && ( ( bboss_is_my_profile() && bboss_user_can_create_video() ) || ( bboss_is_group() && is_user_logged_in() && bboss_groups_can_user_manage_video( bboss_loggedin_user_id(), bboss_get_current_group_id() ) ) ) ) : ?>
 					<a href="#" id="bp-add-video" class="bb-album-add-videos button bb-rl-button bb-rl-button--brandFill bb-rl-button--small"><i class="bb-icons-rl-video"></i> <?php esc_html_e( 'Add Videos', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 				<?php endif; ?>
 			</div>

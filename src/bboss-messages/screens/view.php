@@ -39,7 +39,7 @@ function bboss_messages_screen_conversation() {
 		bboss_core_redirect( $redirect );
 	}
 
-	if ( ! empty( $thread_id ) && messages_is_valid_archived_thread( $thread_id ) ) {
+	if ( ! empty( $thread_id ) && bboss_messages_is_valid_archived_thread( $thread_id ) ) {
 		if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) ) ) {
 			$thread_id = 0;
 			while ( bboss_message_threads() ) :

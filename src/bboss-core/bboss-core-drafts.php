@@ -3198,7 +3198,7 @@ function bboss_draft_validate_activity_data_key( $data_key, $draft_object, $item
 		}
 
 		// Follow the group's "who can post" setting, as publishing does.
-		return ! function_exists( 'groups_is_user_allowed_posting' ) || groups_is_user_allowed_posting( $user_id, $item_id );
+		return ! function_exists( 'bboss_groups_is_user_allowed_posting' ) || bboss_groups_is_user_allowed_posting( $user_id, $item_id );
 	}
 
 	if ( 'user' === $draft_object ) {

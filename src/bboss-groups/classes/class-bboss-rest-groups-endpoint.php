@@ -762,10 +762,10 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 			'plural_role'        => '',
 			'can_join'           => $this->bp_rest_user_can_join( $item ),
 			'can_post'           => $this->bp_rest_user_can_post( $item ),
-			'create_media'       => ( bboss_is_active( 'media' ) && groups_can_user_manage_media( bboss_loggedin_user_id(), $item->id ) ),
-			'create_album'       => ( bboss_is_active( 'media' ) && groups_can_user_manage_albums( bboss_loggedin_user_id(), $item->id ) ),
-			'create_video'       => ( bboss_is_active( 'video' ) && groups_can_user_manage_video( bboss_loggedin_user_id(), $item->id ) ),
-			'create_document'    => ( bboss_is_active( 'document' ) && groups_can_user_manage_document( bboss_loggedin_user_id(), $item->id ) ),
+			'create_media'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $item->id ) ),
+			'create_album'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), $item->id ) ),
+			'create_video'       => ( bboss_is_active( 'video' ) && bboss_groups_can_user_manage_video( bboss_loggedin_user_id(), $item->id ) ),
+			'create_document'    => ( bboss_is_active( 'document' ) && bboss_groups_can_user_manage_document( bboss_loggedin_user_id(), $item->id ) ),
 			'can_schedule'       => function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
 									bboss_is_enabled_activity_schedule_posts() &&
 									function_exists( 'bb_can_user_schedule_activity' ) &&

@@ -2120,7 +2120,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			'next_messages_timestamp'   => $next_messages_timestamp,
 			'messages'                  => array(),
 			'loggedin_user_permissions' => $this->get_current_user_permissions( $permission_args, $request ),
-			'is_hidden'                 => messages_is_valid_archived_thread( $thread->thread_id, bboss_loggedin_user_id() ),
+			'is_hidden'                 => bboss_messages_is_valid_archived_thread( $thread->thread_id, bboss_loggedin_user_id() ),
 		);
 
 		if ( $thread->messages ) {
@@ -3230,7 +3230,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 				(
 					(
 						bboss_is_active( 'groups' ) &&
-						! groups_can_user_manage_messages( $user_id, $group_id )
+						! bboss_groups_can_user_manage_messages( $user_id, $group_id )
 					) ||
 					! bboss_is_active( 'groups' )
 				)

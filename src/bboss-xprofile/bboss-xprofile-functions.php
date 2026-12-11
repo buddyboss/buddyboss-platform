@@ -635,7 +635,7 @@ function bboss_xprofile_check_is_required_field( $field_id ) {
  *
  * @since BuddyBoss 1.0.0
  */
-function xprofile_validate_field( $field_id, $value, $UserId ) {
+function bboss_xprofile_validate_field( $field_id, $value, $UserId ) {
 	return apply_filters( 'xprofile_validate_field', '', $field_id, $value, $UserId );
 }
 

@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 
-	if ( ! class_exists( 'WP_Async_Request' ) ) {
+	if ( ! class_exists( 'BBoss_WP_Async_Request' ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/libraries/wp-async-request.php';
 	}
 
@@ -21,9 +21,9 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 	 * @since BuddyBoss 2.5.20
 	 *
 	 * @abstract
-	 * @extends WP_Async_Request
+	 * @extends BBoss_WP_Async_Request
 	 */
-	abstract class BBoss_BB_Background_Process extends WP_Async_Request {
+	abstract class BBoss_BB_Background_Process extends BBoss_WP_Async_Request {
 
 		/**
 		 * Prefix.
