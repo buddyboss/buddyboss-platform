@@ -60,13 +60,10 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Named lock a live worker of the test queue holds. Computed here, not read from the class,
-	 * so the test also runs against code that does not have the lock.
+	 * Named lock a live worker of the test queue holds.
 	 */
 	protected function lock_name() {
-		global $wpdb;
-
-		return 'bb_bg_' . md5( $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->queue->get_identifier() );
+		return $this->queue->public_get_db_lock_name();
 	}
 
 	/**
@@ -268,6 +265,53 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->assertSame( $before, $after, 'The earlier srtm value is put back.' );
 		$this->assertTrue( $this->is_named_lock_free() );
 	}
+
+	/**
+	 * Read/write splitting drop-ins (HyperDB, LudicrousDB) never run wpdb::__construct(), so
+	 * $wpdb->dbname stays empty there. The lock name must still carry the database, or two
+	 * installs with the same table prefix on one MySQL server share a lock.
+	 */
+	public function test_lock_name_keeps_the_database_when_wpdb_has_no_dbname() {
+		global $wpdb;
+
+		$name = $this->lock_name();
+
+		$dbname       = $wpdb->dbname;
+		$wpdb->dbname = '';
+		$empty        = $this->lock_name();
+		$wpdb->dbname = 'another_install_db';
+		$other        = $this->lock_name();
+		$wpdb->dbname = $dbname;
+
+		$this->assertSame( $name, $empty, 'An empty $wpdb->dbname changed the lock name.' );
+		$this->assertNotSame( $name, $other, 'Another database got the same lock name.' );
+		$this->assertLessThanOrEqual( 64, strlen( $name ) );
+	}
+
+	/**
+	 * Named locks are server-wide and need no privilege, so the name must not be something
+	 * another account on the same MySQL server can work out from public parts.
+	 */
+	public function test_lock_name_depends_on_a_secret_of_this_install() {
+		global $wpdb;
+
+		$name = $this->lock_name();
+
+		$this->assertNotSame(
+			'bb_bg_' . md5( $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->queue->get_identifier() ),
+			$name,
+			'The lock name is built from public parts only.'
+		);
+
+		$salt = function () {
+			return 'a-different-install-secret';
+		};
+		add_filter( 'salt', $salt );
+		$other = $this->lock_name();
+		remove_filter( 'salt', $salt );
+
+		$this->assertNotSame( $name, $other );
+	}
 }
 
 /**
@@ -323,6 +367,10 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function set_lock_refreshed_at( $time ) {
 		$this->lock_refreshed_at = $time;
+	}
+
+	public function public_get_db_lock_name() {
+		return $this->get_db_lock_name();
 	}
 
 	public function public_acquire_db_lock() {

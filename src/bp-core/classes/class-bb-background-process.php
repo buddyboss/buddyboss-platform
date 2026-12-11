@@ -592,8 +592,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		/**
 		 * Get the MySQL named lock that marks a live worker of this queue.
 		 *
-		 * Named locks are server-wide, so the name includes the database, table prefix and network
-		 * besides the queue identifier. It is hashed to stay within MySQL's 64-character limit.
+		 * Named locks are server-wide and anyone connected to the server can take one, so the name
+		 * includes the database, table prefix and network besides the queue identifier, plus a
+		 * secret of this install. It is hashed to stay within MySQL's 64-character limit.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -602,7 +603,11 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected function get_db_lock_name() {
 			global $wpdb;
 
-			return 'bb_bg_' . md5( $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->identifier );
+			// Database drop-ins such as HyperDB and LudicrousDB leave $wpdb->dbname empty.
+			$dbname = ! empty( $wpdb->dbname ) ? $wpdb->dbname : ( defined( 'DB_NAME' ) ? DB_NAME : '' );
+			$secret = function_exists( 'wp_salt' ) ? wp_salt( 'nonce' ) : '';
+
+			return 'bb_bg_' . md5( $dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $this->identifier . '|' . $secret );
 		}
 
 		/**
