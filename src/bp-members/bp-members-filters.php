@@ -46,6 +46,13 @@ foreach ( array( 'bb-pro-member-directory-elements', 'bb-pro-profile-headers-lay
 }
 unset( $bb_presence_option );
 add_action( 'update_site_option_active_sitewide_plugins', 'bb_reset_presence_online_status_hidden' );
+
+// Keep the values the early presence endpoints cannot work out themselves, from WP-Cron only.
+add_action( 'bb_presence_refresh_early_settings', 'bb_refresh_presence_early_settings' );
+add_action( 'bb_presence_refresh_early_settings_once', 'bb_refresh_presence_early_settings' );
+add_action( 'admin_init', 'bb_schedule_presence_early_settings_refresh' );
+add_action( 'switch_theme', 'bb_queue_presence_early_settings_refresh' );
+add_action( 'upgrader_process_complete', 'bb_queue_presence_early_settings_refresh' );
 add_filter( 'bb_show_online_users', 'bb_members_whos_online_hide_when_status_hidden' );
 
 /**

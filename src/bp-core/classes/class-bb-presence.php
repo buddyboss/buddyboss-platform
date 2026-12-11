@@ -339,22 +339,64 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Maximum number of members one presence request returns.
 		 *
+		 * The early presence endpoints answer before normal plugins and the theme load, so a
+		 * `bb_presence_max_user_ids` filter added there would not run. They use the value
+		 * bb_refresh_early_presence_settings() kept from a request with every plugin loaded, which
+		 * already includes the filter, and fall back on the filter when nothing was kept yet.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return int
 		 */
 		public static function bb_get_presence_max_user_ids() {
+			if ( ! did_action( 'plugins_loaded' ) ) {
+				$kept = self::bb_get_kept_presence_max_user_ids();
+				if ( $kept ) {
+					return $kept;
+				}
+			}
+
 			/**
 			 * Filters the maximum number of members one presence request returns.
 			 *
 			 * Extra IDs are dropped, not rejected: the members directory and the app send every
 			 * member shown on the page, and an error would stop all presence dots from updating.
+			 * The early presence endpoints see the value with this filter applied once it was kept
+			 * by bb_refresh_early_presence_settings(), which runs on WP-Cron.
 			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
 			 * @param int $max Maximum number of member IDs. Default 100.
 			 */
 			return max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
+		}
+
+		/**
+		 * Maximum number of members kept for the early presence endpoints.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int The kept value, or 0 when none was kept yet.
+		 */
+		private static function bb_get_kept_presence_max_user_ids() {
+			return max( 0, (int) get_option( 'bb_presence_max_user_ids_mu', 0 ) );
+		}
+
+		/**
+		 * Number of members the browser may send in one presence poll.
+		 *
+		 * Never more than the early presence endpoints answer, so each batch the browser sends is
+		 * answered in full and the batches rotate over every member on the page. The early
+		 * endpoints answer the default 100 until a value was kept for them.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		public static function bb_get_presence_batch_size() {
+			$kept = self::bb_get_kept_presence_max_user_ids();
+
+			return min( self::bb_get_presence_max_user_ids(), $kept ? $kept : 100 );
 		}
 
 		/**
@@ -544,9 +586,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * When Pro is loaded (the full REST API, Heartbeat, pages), each place is asked through
 		 * Pro's own helpers, so Pro's filters `bb_pro_member_directory_element_online-status_enable`
-		 * and `bb_pro_profile_headers_element_online-status_enable` apply, and the answer is saved
-		 * for the early presence endpoints, which run before Pro loads. Those endpoints use
-		 * bb_load_early_online_status_hidden() instead, so every transport gives the same answer.
+		 * and `bb_pro_profile_headers_element_online-status_enable` apply. The early presence
+		 * endpoints run before Pro loads and use bb_load_early_online_status_hidden() instead,
+		 * which reads the answer bb_refresh_early_presence_settings() kept for them. That answer
+		 * is worked out without a signed-in member, so it is the same for the whole site; a Pro
+		 * filter that answers differently per viewer is followed only on full requests.
+		 *
+		 * This method never writes to the database, so a page load does not either.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -558,11 +604,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 
 				if ( self::bb_is_platform_pro_active() ) {
 					$hidden = self::bb_is_online_status_off_in_pro();
-
-					// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
-					if ( function_exists( 'bb_platform_pro_enable_member_directory_element' ) && function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
-						self::bb_save_online_status_hidden( $hidden );
-					}
 				}
 
 				self::$online_status_hidden = self::bb_filter_online_status_hidden( $hidden );
@@ -613,8 +654,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Keep Pro's answer for the early presence endpoints when it changed.
 		 *
 		 * Stored in `bb_presence_online_status_hidden_mu` of the current blog, like the other
-		 * `_mu` presence settings. Written only when the answer changes, so a page load does not
-		 * write to the database. bb_reset_presence_online_status_hidden() removes it when the
+		 * `_mu` presence settings. Written only by bb_refresh_early_presence_settings() and only
+		 * when the answer changes. bb_reset_presence_online_status_hidden() removes it when the
 		 * Pro settings or the active plugins change.
 		 *
 		 * @since BuddyBoss [BBVERSION]
@@ -622,10 +663,62 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @param bool $hidden Pro's answer.
 		 */
 		private static function bb_save_online_status_hidden( $hidden ) {
-			$value = $hidden ? '1' : '0';
+			self::bb_update_kept_option( 'bb_presence_online_status_hidden_mu', $hidden ? '1' : '0' );
+		}
 
-			if ( (string) get_option( 'bb_presence_online_status_hidden_mu', '' ) !== $value ) {
-				update_option( 'bb_presence_online_status_hidden_mu', $value );
+		/**
+		 * Save a value kept for the early presence endpoints, only when it changed.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string       $option Option name.
+		 * @param string|array $value  Value: a string, or a list of strings.
+		 */
+		private static function bb_update_kept_option( $option, $value ) {
+			if ( get_option( $option, null ) !== $value ) {
+				update_option( $option, $value );
+			}
+		}
+
+		/**
+		 * Work out and keep what the early presence endpoints cannot work out themselves.
+		 *
+		 * The presence API mu-plugin route and the native presence file answer before normal
+		 * plugins and the theme load, so they cannot run those plugins' filters. This keeps, from
+		 * a request with every plugin loaded, each value that depends on such filters:
+		 *
+		 * - `bb_presence_online_status_hidden_mu`: whether the online status is off in Pro, with
+		 *   Pro's element filters (see bb_is_online_status_hidden()).
+		 * - `bb_presence_max_user_ids_mu`: the `bb_presence_max_user_ids` limit.
+		 * - `bb_presence_app_token_issuers_mu`: the issuers BuddyBoss App tokens of this site carry,
+		 *   with `bbapp_jwt_rest_issuer` and plugins that filter the home URL.
+		 *
+		 * Runs on WP-Cron (`bb_presence_refresh_early_settings`), which has no signed-in member, so
+		 * the values are the same for every visitor. It does nothing for a signed-in user, and a
+		 * value is written only when it changed. Page loads never call it.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_refresh_early_presence_settings() {
+			if ( 0 !== get_current_user_id() ) {
+				return;
+			}
+
+			// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
+			if (
+				self::bb_is_platform_pro_active() &&
+				function_exists( 'bb_platform_pro_enable_member_directory_element' ) &&
+				function_exists( 'bb_platform_pro_profile_header_element_enable' )
+			) {
+				self::bb_save_online_status_hidden( self::bb_is_online_status_off_in_pro() );
+			}
+
+			/** This filter is documented in bp-core/classes/class-bb-presence.php */
+			$max_user_ids = max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
+			self::bb_update_kept_option( 'bb_presence_max_user_ids_mu', (string) $max_user_ids );
+
+			if ( self::bb_is_app_active() ) {
+				self::bb_update_kept_option( 'bb_presence_app_token_issuers_mu', self::instance()->bb_build_app_token_issuers() );
 			}
 		}
 
@@ -1571,18 +1664,46 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Issuers an app access token of this site can carry in its `iss` claim.
 		 *
-		 * Built like Jwt::plugins_loaded() in the BuddyBoss App: the network home URL when the app
-		 * is network activated, otherwise the home URL, plus `:rest-api`. With WPML using a
-		 * directory for the default language, the app's issuer carries that directory, so the
-		 * home URL with the default language is accepted too. The app's `bbapp_jwt_rest_issuer`
-		 * filter applies; like in the app it has to be added from a must-use plugin. No other
-		 * plugin filters home_url() here, because the early presence endpoints answer first.
+		 * The issuers built on this request (see bb_build_app_token_issuers()), plus the ones
+		 * bb_refresh_early_presence_settings() kept from a request with every plugin loaded. The
+		 * early presence endpoints answer before normal plugins and, on the native presence file,
+		 * before must-use plugins load, so a plugin that filters the home URL or
+		 * `bbapp_jwt_rest_issuer` only shows in the kept list. The token signature still has to
+		 * match this site's app secret.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return string[]
 		 */
 		private function bb_get_app_token_issuers() {
+			$issuers = $this->bb_build_app_token_issuers();
+			$kept    = get_option( 'bb_presence_app_token_issuers_mu', array() );
+
+			if ( is_array( $kept ) ) {
+				foreach ( $kept as $issuer ) {
+					if ( is_string( $issuer ) && '' !== $issuer ) {
+						$issuers[] = $issuer;
+					}
+				}
+			}
+
+			return array_values( array_unique( $issuers ) );
+		}
+
+		/**
+		 * Issuers an app access token of this site can carry, built on this request.
+		 *
+		 * Built like Jwt::plugins_loaded() in the BuddyBoss App: the network home URL when the app
+		 * is network activated, otherwise the home URL, plus `:rest-api`. With WPML using a
+		 * directory for the default language, the app's issuer carries that directory, so the
+		 * home URL with the default language is accepted too. The app's `bbapp_jwt_rest_issuer`
+		 * filter applies when it is loaded.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string[]
+		 */
+		private function bb_build_app_token_issuers() {
 			if ( ! function_exists( 'home_url' ) ) {
 				// The native presence file loads WordPress with SHORTINIT, which leaves link-template.php out.
 				require_once ABSPATH . WPINC . '/link-template.php';
@@ -1614,7 +1735,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				$issuers[] = (string) apply_filters( 'bbapp_jwt_rest_issuer', $url . ':rest-api' );
 			}
 
-			return array_unique( $issuers );
+			return array_values( array_unique( $issuers ) );
 		}
 
 		/**

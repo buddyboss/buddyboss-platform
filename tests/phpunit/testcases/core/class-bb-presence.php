@@ -77,6 +77,8 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 		BB_Presence::$is_switched_user = false;
 		delete_option( 'bbapp_jwt_secret' );
+		delete_option( 'bb_presence_max_user_ids_mu' );
+		delete_option( 'bb_presence_app_token_issuers_mu' );
 
 		parent::tear_down();
 	}
@@ -93,6 +95,28 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$plugins[] = 'buddyboss-app/buddyboss-app.php';
 
 		return $plugins;
+	}
+
+	/**
+	 * Run a callback as if normal plugins had not loaded yet, as on the early presence endpoints.
+	 *
+	 * @param callable $callback Code to run.
+	 *
+	 * @return mixed What the callback returns.
+	 */
+	protected function before_plugins_loaded( $callback ) {
+		global $wp_actions;
+
+		$fired = isset( $wp_actions['plugins_loaded'] ) ? $wp_actions['plugins_loaded'] : null;
+		unset( $wp_actions['plugins_loaded'] );
+
+		try {
+			return call_user_func( $callback );
+		} finally {
+			if ( null !== $fired ) {
+				$wp_actions['plugins_loaded'] = $fired;
+			}
+		}
 	}
 
 	/**
@@ -715,6 +739,20 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertSame( BB_Presence::bb_get_presence_max_user_ids(), $params['presence_max_ids'] );
 		$this->assertSame( admin_url( 'admin-ajax.php?action=rest-nonce' ), $params['rest_nonce_url'] );
 		$this->assertSame( BB_Presence::bb_get_presence_rest_url(), $params['presence_rest_url'] );
+		$this->assertArrayHasKey( 'online_status_hidden', $params );
+
+		// A limit raised by the theme is sent to the browser only up to what the early endpoints answer.
+		$raise = function () {
+			return 150;
+		};
+		add_filter( 'bb_presence_max_user_ids', $raise );
+		add_filter( 'presence_localize_scripts', $capture );
+		wp_set_current_user( self::factory()->user->create() );
+		bp_nouveau()->presence_localize_scripts();
+		remove_filter( 'presence_localize_scripts', $capture );
+		remove_filter( 'bb_presence_max_user_ids', $raise );
+
+		$this->assertSame( 100, $params['presence_max_ids'] );
 	}
 
 	/**
@@ -924,5 +962,144 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 			$this->assertSame( $u, $presence->bb_get_presence_user_id( true ), 'Network active: answered.' );
 			remove_filter( 'site_option_active_sitewide_plugins', $network );
 		}
+	}
+
+	/**
+	 * A token whose issuer comes from a filter that the early endpoints do not load (the app's
+	 * mu-plugin `bbapp_jwt_rest_issuer` filter on the native file, or a normal plugin that changes
+	 * the home URL) is accepted once WP-Cron kept the issuer list from a full request.
+	 */
+	public function test_kept_issuers_let_the_early_endpoints_accept_a_filtered_issuer() {
+		$presence = BB_Presence::instance();
+		$u        = self::factory()->user->create();
+		$jti      = 'jti-kept-issuer';
+		update_user_meta( $u, '_bbapp_jwt_jti', array( $jti => array() ) );
+		unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		$_COOKIE = array();
+
+		$issuer = function () {
+			return 'https://community.example.test:rest-api';
+		};
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => 'https://community.example.test:rest-api' ) );
+
+		// The native file: the filter is not loaded and nothing was kept yet.
+		delete_option( 'bb_presence_app_token_issuers_mu' );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$this->assertTrue( $presence->bb_should_defer_to_rest_api() );
+
+		// WP-Cron runs with every plugin loaded, the filter included.
+		add_filter( 'bbapp_jwt_rest_issuer', $issuer );
+		wp_set_current_user( 0 );
+		BB_Presence::bb_refresh_early_presence_settings();
+		remove_filter( 'bbapp_jwt_rest_issuer', $issuer );
+		$this->assertContains( 'https://community.example.test:rest-api', get_option( 'bb_presence_app_token_issuers_mu' ) );
+
+		// The native file, still without the filter, now accepts the genuine token.
+		$this->assertSame( $u, $presence->bb_get_presence_user_id() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+
+		// A token from another site is still refused, and only the issuer is relaxed: the signature is not.
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, $this->secret, array( 'iss' => 'https://staging.example.test:rest-api' ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $u, $jti, 'another-secret', array( 'iss' => 'https://community.example.test:rest-api' ) );
+		$this->assertSame( 0, $presence->bb_get_presence_user_id() );
+		$this->assertFalse( $presence->bb_should_defer_to_rest_api() );
+
+		// When the filter changes, the next cron run replaces the kept list.
+		$changed = function () {
+			return 'https://new.example.test:rest-api';
+		};
+		add_filter( 'bbapp_jwt_rest_issuer', $changed );
+		BB_Presence::bb_refresh_early_presence_settings();
+		remove_filter( 'bbapp_jwt_rest_issuer', $changed );
+		$kept = get_option( 'bb_presence_app_token_issuers_mu' );
+		$this->assertContains( 'https://new.example.test:rest-api', $kept );
+		$this->assertNotContains( 'https://community.example.test:rest-api', $kept );
+	}
+
+	/**
+	 * The issuer list is written only when it changes, never for a signed-in user, and not while
+	 * the app is inactive.
+	 */
+	public function test_kept_issuers_are_written_only_when_they_change() {
+		global $wpdb;
+
+		delete_option( 'bb_presence_app_token_issuers_mu' );
+		$writes = 0;
+		$count  = function ( $query ) use ( &$writes ) {
+			if ( false !== strpos( $query, 'bb_presence_app_token_issuers_mu' ) && preg_match( '/^\s*(INSERT|UPDATE)/i', $query ) ) {
+				++$writes;
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $count );
+
+		wp_set_current_user( self::factory()->user->create() );
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( 0, $writes, 'Nothing is kept for a signed-in user.' );
+
+		wp_set_current_user( 0 );
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( 1, $writes );
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( 1, $writes, 'Unchanged: no write.' );
+
+		remove_filter( 'option_active_plugins', array( $this, 'with_app_active' ) );
+		delete_option( 'bb_presence_app_token_issuers_mu' );
+		$writes = 0;
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( 0, $writes, 'App inactive: nothing kept.' );
+
+		remove_filter( 'query', $count );
+	}
+
+	/**
+	 * A limit raised by a normal plugin or the theme reaches the early endpoints through the value
+	 * WP-Cron kept, and the browser never sends more members than the early endpoints answer.
+	 */
+	public function test_early_endpoints_use_the_kept_member_limit() {
+		$raise = function () {
+			return 150;
+		};
+		$ids   = range( 1, 200 );
+		delete_option( 'bb_presence_max_user_ids_mu' );
+
+		// A theme raises the limit. Full requests see it; the early endpoints do not load it.
+		add_filter( 'bb_presence_max_user_ids', $raise );
+		$this->assertSame( 150, BB_Presence::bb_get_presence_max_user_ids() );
+		$this->assertSame( 100, BB_Presence::bb_get_presence_batch_size(), 'Nothing kept: the browser sends what the early endpoints answer.' );
+		remove_filter( 'bb_presence_max_user_ids', $raise );
+		$this->assertCount(
+			100,
+			$this->before_plugins_loaded(
+				function () use ( $ids ) {
+					return BB_Presence::bb_prepare_presence_user_ids( $ids );
+				}
+			),
+			'Nothing kept: the early endpoints answer the default.'
+		);
+
+		// WP-Cron keeps the filtered value.
+		add_filter( 'bb_presence_max_user_ids', $raise );
+		wp_set_current_user( 0 );
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( '150', get_option( 'bb_presence_max_user_ids_mu' ) );
+		$this->assertSame( 150, BB_Presence::bb_get_presence_batch_size() );
+		remove_filter( 'bb_presence_max_user_ids', $raise );
+
+		// The early endpoints, still without the filter, answer 150.
+		$this->assertCount(
+			150,
+			$this->before_plugins_loaded(
+				function () use ( $ids ) {
+					return BB_Presence::bb_prepare_presence_user_ids( $ids );
+				}
+			)
+		);
+
+		// Full requests keep applying the filter as before.
+		$this->assertSame( 100, BB_Presence::bb_get_presence_max_user_ids() );
+		$this->assertSame( 100, BB_Presence::bb_get_presence_batch_size(), 'The browser never sends more than the full site answers either.' );
 	}
 }

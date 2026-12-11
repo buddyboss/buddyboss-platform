@@ -816,6 +816,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * @since BuddyBoss [BBVERSION] Adds `presence_max_ids`, the number of members one presence request
 	 *              answers, and `rest_nonce_url`, to renew an expired REST nonce. Builds
 	 *              `presence_rest_url` without a language directory.
+	 * @since BuddyBoss [BBVERSION] `presence_max_ids` is never more than the early presence endpoints
+	 *              answer.
 	 */
 	public function presence_localize_scripts() {
 
@@ -830,7 +832,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 			'native_presence_url'       => buddypress()->plugin_url . 'bp-core/bb-core-native-presence.php',
 			'presence_rest_url'         => BB_Presence::bb_get_presence_rest_url(),
 			'online_status_hidden'      => BB_Presence::bb_is_online_status_hidden(),
-			'presence_max_ids'          => BB_Presence::bb_get_presence_max_user_ids(),
+			'presence_max_ids'          => BB_Presence::bb_get_presence_batch_size(),
 			'rest_nonce_url'            => admin_url( 'admin-ajax.php?action=rest-nonce' ),
 		);
 

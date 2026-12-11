@@ -6103,13 +6103,56 @@ function bb_rest_members_hide_online_status( $response ) {
  * Read the online status setting again after it or the active plugins change.
  *
  * Also removes the answer kept for the early presence endpoints, so they read the saved
- * settings until the next full request works the rule out again.
+ * settings until WP-Cron works the rule out again, and asks WP-Cron to do that soon.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_reset_presence_online_status_hidden() {
 	BB_Presence::bb_reset_online_status_hidden();
 	delete_option( 'bb_presence_online_status_hidden_mu' );
+	bb_queue_presence_early_settings_refresh();
+}
+
+/**
+ * Ask WP-Cron to work out the values kept for the early presence endpoints again soon.
+ *
+ * Used when something they depend on may have changed: the online status settings, the active
+ * plugins, the theme or a plugin update. The work runs in the cron request, with every plugin
+ * loaded and no signed-in member (see BB_Presence::bb_refresh_early_presence_settings()).
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_queue_presence_early_settings_refresh() {
+	if ( ! wp_next_scheduled( 'bb_presence_refresh_early_settings_once' ) ) {
+		wp_schedule_single_event( time(), 'bb_presence_refresh_early_settings_once' );
+	}
+}
+
+/**
+ * Keep a daily WP-Cron event that works out the values kept for the early presence endpoints.
+ *
+ * Catches filters that change without any setting or plugin change, such as code in the theme.
+ * Scheduled from an admin page, so a front-end page load never writes it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_schedule_presence_early_settings_refresh() {
+	if ( wp_doing_ajax() ) {
+		return;
+	}
+
+	if ( ! wp_next_scheduled( 'bb_presence_refresh_early_settings' ) ) {
+		wp_schedule_event( time(), 'daily', 'bb_presence_refresh_early_settings' );
+	}
+}
+
+/**
+ * Work out the values kept for the early presence endpoints, on WP-Cron.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_refresh_presence_early_settings() {
+	BB_Presence::bb_refresh_early_presence_settings();
 }
 
 /**

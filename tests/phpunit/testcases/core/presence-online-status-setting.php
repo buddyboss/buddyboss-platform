@@ -315,8 +315,13 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_true' );
 		$this->reset();
 
-		// A full request, with Pro and its filters loaded.
+		// A full request with Pro and its filters loaded follows the filter, but keeps nothing.
 		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
+		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ), 'A page load keeps nothing.' );
+
+		// WP-Cron keeps the answer, with Pro's filters, for the early endpoints.
+		$this->set_current_user( 0 );
+		BB_Presence::bb_refresh_early_presence_settings();
 		$this->assertSame( '0', (string) get_option( 'bb_presence_online_status_hidden_mu' ) );
 
 		$this->assertFalse( $this->early_answer(), 'The early endpoints follow Pro\'s filter.' );
@@ -330,6 +335,7 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 		$this->reset();
 
 		$this->assertTrue( BB_Presence::bb_is_online_status_hidden() );
+		BB_Presence::bb_refresh_early_presence_settings();
 		$this->assertTrue( $this->early_answer() );
 	}
 
@@ -364,18 +370,100 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Working the rule out on every page does not write to the database when nothing changed.
+	 * Count the writes to the kept answer while a callback runs.
+	 *
+	 * @param callable $callback Code to run.
+	 *
+	 * @return int Number of INSERT or UPDATE queries on the kept option.
 	 */
-	public function test_kept_answer_is_written_only_when_it_changes() {
-		global $wpdb;
+	protected function count_kept_answer_writes( $callback ) {
+		$writes = 0;
+		$count  = function ( $query ) use ( &$writes ) {
+			if ( false !== strpos( $query, 'bb_presence_online_status_hidden_mu' ) && preg_match( '/^\s*(INSERT|UPDATE)/i', $query ) ) {
+				++$writes;
+			}
 
+			return $query;
+		};
+		add_filter( 'query', $count );
+		call_user_func( $callback );
+		remove_filter( 'query', $count );
+
+		return $writes;
+	}
+
+	/**
+	 * Page loads never write the kept answer, even when a Pro filter answers differently per viewer
+	 * and guests and members take turns.
+	 */
+	public function test_page_loads_never_write_the_kept_answer() {
+		$this->load_pro_element_helpers();
+		$this->set_pro_elements( true, false );
+		delete_option( 'bb_presence_online_status_hidden_mu' );
+
+		// Online status shown to members only.
+		add_filter(
+			'bb_pro_member_directory_element_online-status_enable',
+			function ( $enabled ) {
+				return $enabled && is_user_logged_in();
+			}
+		);
+
+		$answers = array();
+		$writes  = $this->count_kept_answer_writes(
+			function () use ( &$answers ) {
+				for ( $i = 0; $i < 10; $i++ ) {
+					$this->set_current_user( 0 === $i % 2 ? 0 : self::$members[0] );
+					$this->reset();
+					$answers[] = BB_Presence::bb_is_online_status_hidden();
+				}
+			}
+		);
+
+		$this->assertSame( 0, $writes, 'Alternating viewers write nothing.' );
+		$this->assertSame( array( true, false ), array_values( array_unique( $answers ) ), 'Full requests still follow the filter per viewer.' );
+		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ) );
+	}
+
+	/**
+	 * WP-Cron keeps the answer without a signed-in member, writes it only when it changes, and does
+	 * nothing for a signed-in user.
+	 */
+	public function test_kept_answer_is_written_by_cron_only_when_it_changes() {
 		$this->load_pro_element_helpers();
 		$this->set_pro_elements( true, true );
-		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
-		$this->reset();
+		delete_option( 'bb_presence_online_status_hidden_mu' );
 
-		$before = $wpdb->num_queries;
-		$this->assertFalse( BB_Presence::bb_is_online_status_hidden() );
-		$this->assertSame( 0, $wpdb->num_queries - $before );
+		$this->set_current_user( self::$members[0] );
+		$this->assertSame(
+			0,
+			$this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ),
+			'Nothing is kept for a signed-in user.'
+		);
+
+		$this->set_current_user( 0 );
+		$this->assertSame( 1, $this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ) );
+		$this->assertSame( '0', get_option( 'bb_presence_online_status_hidden_mu' ) );
+
+		$this->assertSame( 0, $this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ), 'Unchanged: no write.' );
+
+		update_option( 'bb_presence_online_status_hidden_mu', '1' );
+		$this->assertSame( 1, $this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ), 'Changed: written.' );
+		$this->assertSame( '0', get_option( 'bb_presence_online_status_hidden_mu' ) );
+	}
+
+	/**
+	 * A settings or plugin change asks WP-Cron to work the kept values out again.
+	 */
+	public function test_changing_the_settings_queues_the_cron_refresh() {
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+
+		bp_update_option( 'bb-pro-member-directory-elements', array( 'profile-type', 'followers' ) );
+
+		$this->assertNotFalse( wp_next_scheduled( 'bb_presence_refresh_early_settings_once' ) );
+		$this->assertSame( 10, has_action( 'bb_presence_refresh_early_settings_once', 'bb_refresh_presence_early_settings' ) );
+		$this->assertSame( 10, has_action( 'bb_presence_refresh_early_settings', 'bb_refresh_presence_early_settings' ) );
+
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
 	}
 }
