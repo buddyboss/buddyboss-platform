@@ -773,6 +773,12 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23681 — sub-folder lookups read bp_document_folder one level at a time by
+		// parent; without an index on parent every level reads the whole table (PROD-10930).
+		if ( $raw_db_version < 23681 ) {
+			bb_update_to_document_folder_parent_index();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5502,4 +5508,92 @@ function bb_queue_addons_bundle_update() {
 	// Left by the update runner of earlier versions.
 	bp_delete_option( 'bb_addons_bundle_update_attempts' );
 	delete_transient( 'bb_addons_bundle_update_retry_wait' );
+}
+
+/**
+ * Add the index on `parent` to the document folder table.
+ *
+ * Sub-folder lookups (search inside a folder, move, delete) query the table by parent, one
+ * level at a time. New installs create the index with the table; existing sites get it here.
+ * Does nothing when the table does not exist (Documents never turned on) or already has an
+ * index that starts with parent.
+ *
+ * Adding the index waits for a metadata lock on the table, and while it waits every new read
+ * and write of the folder table queues behind it. A slow folder query that is still running
+ * would hold Documents up for the whole wait, so the ALTER waits at most 10 seconds
+ * (`lock_wait_timeout` for this connection only, put back afterwards). When it does not
+ * complete, the site is flagged and bb_maybe_retry_document_folder_parent_index() tries again
+ * an hour later, so one request never waits for the lock twice. Once the lock is held, InnoDB builds the index online, so the table stays readable and
+ * writable while the index is built.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_document_folder_parent_index() {
+	global $wpdb;
+
+	$table = bp_core_get_table_prefix() . 'bp_document_folder';
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+		return;
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name from the BuddyBoss table prefix.
+	$indexes = $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Column_name = 'parent' AND Seq_in_index = 1" );
+	if ( ! empty( $indexes ) ) {
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+		return;
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$lock_wait_timeout = $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' );
+	if ( is_numeric( $lock_wait_timeout ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( 'SET SESSION lock_wait_timeout = 10' );
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table name from the BuddyBoss table prefix.
+	$added = $wpdb->query( "ALTER TABLE `{$table}` ADD INDEX parent (parent)" );
+
+	if ( is_numeric( $lock_wait_timeout ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( 'SET SESSION lock_wait_timeout = %d', (int) $lock_wait_timeout ) );
+	}
+
+	if ( false === $added ) {
+		bp_update_option( 'bb_document_folder_parent_index_pending', 1 );
+
+		// The next try comes an hour later, not from the retry hooked later in this same request.
+		set_transient( 'bb_document_folder_parent_index_retry_wait', 1, HOUR_IN_SECONDS );
+	} else {
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+	}
+}
+
+/**
+ * Try again to add the index on the document folder table's parent column.
+ *
+ * Runs when bb_update_to_document_folder_parent_index() could not add the index (for example,
+ * the table was busy for longer than its lock wait), at most once an hour, and only in a
+ * request that may run DB updates (a user who can manage the site, or WP-CLI).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_maybe_retry_document_folder_parent_index() {
+	if ( ! bp_get_option( 'bb_document_folder_parent_index_pending' ) || ! bb_can_run_db_update_in_request() ) {
+		return;
+	}
+
+	if ( get_transient( 'bb_document_folder_parent_index_retry_wait' ) ) {
+		return;
+	}
+
+	set_transient( 'bb_document_folder_parent_index_retry_wait', 1, HOUR_IN_SECONDS );
+
+	bb_update_to_document_folder_parent_index();
 }
