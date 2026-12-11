@@ -228,10 +228,21 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 */
 	protected $table;
 
+	/**
+	 * Option values to put back after each test.
+	 *
+	 * @var array
+	 */
+	protected $saved_options = array();
+
 	public function setUp(): void {
 		parent::setUp();
 
 		$this->table = bp_core_get_table_prefix() . 'bp_document_folder';
+
+		foreach ( array( 'bp-active-components', '_bp_db_version' ) as $option ) {
+			$this->saved_options[ $option ] = bp_get_option( $option );
+		}
 
 		// The table exists only once Documents has been installed.
 		if ( ! function_exists( 'bp_core_install_document' ) ) {
@@ -241,12 +252,26 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	}
 
 	public function tearDown(): void {
+		global $wpdb;
+
+		parent::tearDown();
+
+		/*
+		 * ALTER TABLE commits the open transaction, so option changes made before it are not
+		 * rolled back. Put the saved values back and commit them, so later tests see the
+		 * components and db version they started with.
+		 */
+		wp_cache_flush();
+		foreach ( $this->saved_options as $option => $value ) {
+			bp_update_option( $option, $value );
+		}
+
 		// Leave the index in place for the rest of the suite.
 		if ( ! $this->has_parent_index() ) {
 			bb_update_to_document_folder_parent_index();
 		}
 
-		parent::tearDown();
+		$wpdb->query( 'COMMIT' );
 	}
 
 	/**
