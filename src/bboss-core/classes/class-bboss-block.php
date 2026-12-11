@@ -48,6 +48,7 @@ class BBoss_Block {
 	 * Construct the BuddyBoss Block.
 	 *
 	 * @since BuddyBoss 2.9.00 Add support for WP Block API v2 { apiVersion: 2 }.
+	 * @since BuddyBoss [BBVERSION] The minified stylesheet is looked up only for files inside this plugin.
 	 *
 	 * @param array $args {
 	 *     The registration arguments for the BB Block. Part of the arguments are the ones
@@ -207,11 +208,16 @@ class BBoss_Block {
 						continue;
 					}
 
+					// Use the minified stylesheet when it exists. Only files inside this plugin
+					// are checked, from the plugin's own URL and directory; others keep their URL.
 					if ( $min ) {
-						$minified_css  = str_replace( '.css', $min . '.css', $bb_args[ $style_handle_key . '_url' ] );
-						$css_file_path = str_replace( content_url(), WP_CONTENT_DIR, $minified_css );
+						$minified_css = str_replace( '.css', $min . '.css', $bb_args[ $style_handle_key . '_url' ] );
+						$plugin_url   = bboss()->plugin_url;
 
-						if ( file_exists( $css_file_path ) ) {
+						if (
+							0 === strpos( $minified_css, $plugin_url ) &&
+							file_exists( bboss()->plugin_dir . substr( $minified_css, strlen( $plugin_url ) ) )
+						) {
 							$bb_args[ $style_handle_key . '_url' ] = $minified_css;
 						}
 					}

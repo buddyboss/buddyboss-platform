@@ -807,12 +807,7 @@ function bboss_core_learndash_bbpress_notices() {
 			} );
 		} )();';
 
-	// wp_print_inline_script_tag() exists since WordPress 5.7.
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $script );
-	} else {
-		echo '<script>' . $script . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static script, the only value in it is passed through wp_json_encode().
-	}
+	wp_print_inline_script_tag( $script );
 }
 
 /**
