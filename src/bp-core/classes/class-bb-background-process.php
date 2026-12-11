@@ -1295,6 +1295,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * defined in the time_exceeded() method.
 		 *
 		 * @since BuddyBoss 2.5.20
+		 * @since BuddyBoss [BBVERSION] Also mark this instance as the running worker for refresh_lock() and is_processing().
 		 */
 		protected function lock_process() {
 			$this->start_time        = time(); // Set start time of current process.
