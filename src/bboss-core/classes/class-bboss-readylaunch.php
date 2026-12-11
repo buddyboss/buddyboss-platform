@@ -2314,7 +2314,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		 * Register Scripts for the Member component
 		 *
 		 * @since BuddyBoss 2.9.00
-		 * @since BuddyBoss 3.8.3 No longer registers Magnific Popup. The popup scripts come from BBoss_Nouveau::register_scripts().
+		 * @since BuddyBoss 3.8.3 No longer registers the old popup library. The popup scripts come from BBoss_Nouveau::register_scripts().
 		 *
 		 * @param array $scripts The array of scripts to register.
 		 *
