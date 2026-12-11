@@ -1055,6 +1055,7 @@ add_action( 'messages_message_sent', 'messages_notification_new_message', 10 );
  * Email message recipients to alert them of a new unread group message.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Checks the recipient's blocks against the sender, not the current user.
  *
  * @param array $raw_args
  */
@@ -1164,7 +1165,8 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 				continue;
 			}
 
-			// Check the sender is blocked by recipient or not.
+			// Check the sender is blocked by recipient or not. bb_send_group_message_background()
+			// also sends from a background job, so pass the sender instead of the current user.
 			if (
 				function_exists( 'bb_moderation_allowed_specific_notification' ) &&
 				bb_moderation_allowed_specific_notification(
@@ -1172,6 +1174,7 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 						'type'              => buddypress()->messages->id,
 						'group_id'          => $group,
 						'recipient_user_id' => $recipient->user_id,
+						'actor_id'          => $sender_id,
 					)
 				)
 			) {
@@ -2024,6 +2027,7 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
  * Send Group email into background.
  *
  * @since BuddyBoss 1.9.0
+ * @since BuddyBoss [BBVERSION] Checks the recipient's blocks against `$sender_id`, not the current user.
  *
  * @param array  $recipients   Message Recipients.
  * @param string $email_type   Email type.
@@ -2055,7 +2059,8 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 		}
 
 		$group = bp_messages_get_meta( $tokens['message_id'], 'group_id', true );
-		// Check the sender is blocked by recipient or not.
+		// Check the sender is blocked by recipient or not. This runs from the email queue,
+		// where the current user is 0 or an unrelated member, so pass the sender.
 		if (
 			function_exists( 'bb_moderation_allowed_specific_notification' ) &&
 			bb_moderation_allowed_specific_notification(
@@ -2063,6 +2068,7 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 					'type'              => buddypress()->messages->id,
 					'group_id'          => $group,
 					'recipient_user_id' => $recipient->user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {
