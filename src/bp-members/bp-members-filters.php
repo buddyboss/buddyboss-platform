@@ -36,6 +36,10 @@ add_filter( 'bp_notifications_get_where_conditions', 'bb_members_hide_account_se
 
 // Hook into the signup process to send activation email.
 add_action( 'bp_core_signup_user', 'bb_core_signup_send_activation_email', 11, 5 );
+
+// Replace plain member switching tokens left in session data whenever a user's sessions are written.
+add_filter( 'sanitize_user_meta_session_tokens', 'bb_member_switching_hash_legacy_sessions' );
+
 /**
  * Load additional sign-up sanitization filters on bp_loaded.
  *

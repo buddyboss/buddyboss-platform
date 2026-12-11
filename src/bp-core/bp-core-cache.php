@@ -925,7 +925,7 @@ add_action( 'bb_after_migrate_topic', 'bb_clear_activity_results_cache', 10, 6 )
  * Falls back to deleting the keys one by one on WordPress versions
  * before 6.0, which do not have wp_cache_delete_multiple().
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param array  $keys  Cache keys to delete.
  * @param string $group Cache group.

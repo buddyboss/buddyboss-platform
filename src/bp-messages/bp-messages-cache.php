@@ -103,7 +103,7 @@ add_action( 'messages_delete_thread', 'bp_messages_clear_cache_on_message_delete
  * Unread count caches are cleared only for the recipients whose unread count was
  * actually reset, so a large group thread does not cost one cache delete per member.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param int   $user_id           ID of the user whose messages were deleted.
  * @param array $thread_ids        IDs of the threads that contained the user's messages.

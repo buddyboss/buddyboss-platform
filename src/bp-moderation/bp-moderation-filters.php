@@ -706,7 +706,9 @@ function bb_moderation_admin_repair_old_moderation_data() {
 }
 
 /**
- * Added magnific popup as dependencies.
+ * Added the popup script as dependencies.
+ *
+ * @since BuddyBoss 3.8.3 Adds bb-popup instead of bp-nouveau-magnific-popup.
  *
  * @param array $js_handles Array of handles.
  *
@@ -714,7 +716,7 @@ function bb_moderation_admin_repair_old_moderation_data() {
  */
 function bp_moderation_get_js_dependencies( $js_handles = array() ) {
 	if ( bp_is_active( 'forums' ) && ( bbp_is_single_topic() || bbp_is_single_forum() ) ) { // Topic or forum detail page.
-		$js_handles[] = 'bp-nouveau-magnific-popup';
+		$js_handles[] = 'bb-popup';
 	}
 
 	return $js_handles;

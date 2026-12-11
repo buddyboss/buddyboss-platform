@@ -634,7 +634,7 @@ add_filter( 'rest_request_before_callbacks', 'bb_restricate_rest_api_callback', 
  * Function will run after plugin successfully update.
  *
  * @since BuddyBoss 1.9.1
- * @since BuddyBoss [BBVERSION] Leaves the rewrite flush to the next web request instead of
+ * @since BuddyBoss 3.8.3 Leaves the rewrite flush to the next web request instead of
  *                              flushing in the upgrader process, and handles the single-plugin
  *                              upgrader shape (`plugin`) as well as the bulk one (`plugins`).
  *
@@ -933,6 +933,7 @@ function bb_post_new_comment_reply_notification_helper( $comment_ID, $comment ) 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bb_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {
@@ -955,8 +956,8 @@ function bb_core_read_blog_comment_notification() {
 		$comment_id = (int) $_GET['cid'];
 	}
 
-	// Mark individual notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$updated = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -1461,3 +1462,6 @@ function bb_core_schedule_delete_directory_symlinks() {
 
 add_action( 'bp_init', 'bb_core_schedule_delete_directory_symlinks' );
 add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symlinks' );
+
+// Mark the notifications of the screen being viewed read, once the page is shown.
+add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );

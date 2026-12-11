@@ -798,8 +798,8 @@ function xprofile_filter_field_edit_name( $field_name ) {
  *
  * @since BuddyBoss 1.2.3
  * @since BuddyBoss 2.5.90 Added the `$current_user_id` parameter
- * @since BuddyBoss [BBVERSION] The cached name is refreshed when the member's profile data changes.
- * @since BuddyBoss [BBVERSION] The name is not cached while the display-name self-heal is suspended.
+ * @since BuddyBoss 3.8.3 The cached name is refreshed when the member's profile data changes.
+ * @since BuddyBoss 3.8.3 The name is not cached while the display-name self-heal is suspended.
  *
  * @global \BP_XProfile_Field_Type $field
  *
