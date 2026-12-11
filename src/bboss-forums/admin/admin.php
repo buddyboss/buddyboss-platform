@@ -665,6 +665,8 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 *
 		 * @since bbPress (r3689)
 		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
+		 * @since BuddyBoss [BBVERSION] Its links open the screen at network/admin.php?page=bbpress-update, where it is served,
+		 *                              instead of update-core.php, which answers 404 for it.
 		 *
 		 * @uses get_blog_option()
 		 * @uses wp_remote_get()
@@ -706,7 +708,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 							?>
 
 					<p><?php esc_html_e( 'All done!', 'buddyboss' ); ?></p>
-					<a class="button" href="update-core.php?page=bbpress-update"><?php esc_html_e( 'Go Back', 'buddyboss' ); ?></a>
+					<a class="button" href="<?php echo esc_url( network_admin_url( 'admin.php?page=bbpress-update' ) ); ?>"><?php esc_html_e( 'Go Back', 'buddyboss' ); ?></a>
 
 							<?php
 
@@ -764,7 +766,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 					</ul>
 
 						<?php
-						$next_url = wp_nonce_url( 'update-core.php?page=bbpress-update&action=bbpress-update&n=' . ( $n + 5 ), 'bbpress-update' );
+						$next_url = wp_nonce_url( network_admin_url( 'admin.php?page=bbpress-update&action=bbpress-update&n=' . ( $n + 5 ) ), 'bbpress-update' );
 						?>
 					<p>
 						<?php esc_html_e( 'If your browser doesn\'t start loading the next page automatically, click this link:', 'buddyboss' ); ?>
@@ -790,7 +792,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 						?>
 
 					<p><?php esc_html_e( 'You can update all the forums on your network through this page. It works by calling the update script of each site automatically. Hit the link below to update.', 'buddyboss' ); ?></p>
-					<p><a class="button" href="<?php echo esc_url( wp_nonce_url( 'update-core.php?page=bbpress-update&action=bbpress-update', 'bbpress-update' ) ); ?>"><?php esc_html_e( 'Update Forums', 'buddyboss' ); ?></a></p>
+					<p><a class="button" href="<?php echo esc_url( wp_nonce_url( network_admin_url( 'admin.php?page=bbpress-update&action=bbpress-update' ), 'bbpress-update' ) ); ?>"><?php esc_html_e( 'Update Forums', 'buddyboss' ); ?></a></p>
 
 						<?php
 						break;

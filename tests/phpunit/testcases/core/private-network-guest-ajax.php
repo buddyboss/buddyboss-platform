@@ -409,6 +409,7 @@ class BB_Tests_Core_Private_Network_Guest_Ajax extends BP_UnitTestCase {
 			'bboss_check_email',               // Registration form (the prefixed name the script posts).
 			'xprofile_get_field',              // Registration form.
 			'buddyboss_directory_save_layout', // Stores the grid/list choice; returns no content.
+			'bb_run_db_update',                // Ends the one-time-key request that runs a pending DB update; returns nothing.
 		);
 
 		$registered = array();
