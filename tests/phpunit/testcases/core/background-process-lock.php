@@ -229,6 +229,45 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->assertFalse( $this->queue->public_refresh_lock() );
 		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
 	}
+
+	/**
+	 * Read/write splitting drop-ins (HyperDB, LudicrousDB) send SELECT queries to a replica
+	 * unless $wpdb->srtm is true. The lock queries must run with it set, and the earlier
+	 * value must come back afterwards.
+	 */
+	public function test_lock_queries_are_sent_to_the_primary_database() {
+		global $wpdb;
+
+		$before     = array( 'some_table' => true );
+		$wpdb->srtm = $before;
+		$seen       = array();
+		$record     = function ( $query ) use ( &$seen, $wpdb ) {
+			if ( preg_match( '/\b(GET_LOCK|IS_USED_LOCK|RELEASE_LOCK)\b/', $query, $match ) ) {
+				$seen[ $match[1] ] = $wpdb->srtm;
+			}
+			return $query;
+		};
+		add_filter( 'query', $record );
+
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_is_db_lock_in_use();
+		$this->queue->public_release_db_lock();
+
+		remove_filter( 'query', $record );
+		$after = $wpdb->srtm;
+		unset( $wpdb->srtm );
+
+		$this->assertSame(
+			array(
+				'GET_LOCK'     => true,
+				'IS_USED_LOCK' => true,
+				'RELEASE_LOCK' => true,
+			),
+			$seen
+		);
+		$this->assertSame( $before, $after, 'The earlier srtm value is put back.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+	}
 }
 
 /**
@@ -284,5 +323,17 @@ class BB_Tests_Lock_Queue extends BB_Background_Process {
 
 	public function set_lock_refreshed_at( $time ) {
 		$this->lock_refreshed_at = $time;
+	}
+
+	public function public_acquire_db_lock() {
+		return $this->acquire_db_lock();
+	}
+
+	public function public_is_db_lock_in_use() {
+		return $this->is_db_lock_in_use();
+	}
+
+	public function public_release_db_lock() {
+		$this->release_db_lock();
 	}
 }

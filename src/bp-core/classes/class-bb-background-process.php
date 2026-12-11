@@ -625,6 +625,40 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		}
 
 		/**
+		 * Run a named-lock query on the primary database and return its single value.
+		 *
+		 * Named locks only work when every lock query uses the same connection. Database drop-ins
+		 * that split reads and writes (HyperDB, LudicrousDB) send SELECT queries to a replica, so
+		 * reads are sent to the primary for this one query and the earlier setting is put back.
+		 * Errors are suppressed: a server without named locks returns null.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $sql Prepared GET_LOCK, RELEASE_LOCK or IS_USED_LOCK query.
+		 *
+		 * @return string|null The query result, or null on error.
+		 */
+		protected function db_lock_query( $sql ) {
+			global $wpdb;
+
+			$has_srtm = isset( $wpdb->srtm );
+			if ( $has_srtm ) {
+				$srtm       = $wpdb->srtm;
+				$wpdb->srtm = true;
+			}
+
+			$suppress = $wpdb->suppress_errors();
+			$result   = $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->suppress_errors( $suppress );
+
+			if ( $has_srtm ) {
+				$wpdb->srtm = $srtm;
+			}
+
+			return $result;
+		}
+
+		/**
 		 * Take the queue's MySQL named lock for this worker.
 		 *
 		 * The lock belongs to this request's database connection: MySQL frees it when the request
@@ -646,9 +680,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				return null;
 			}
 
-			$suppress = $wpdb->suppress_errors();
-			$result   = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->suppress_errors( $suppress );
+			$result = $this->db_lock_query( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $this->get_db_lock_name() ) );
 
 			if ( null === $result ) {
 				return null;
@@ -671,9 +703,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				return;
 			}
 
-			$suppress = $wpdb->suppress_errors();
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->suppress_errors( $suppress );
+			$this->db_lock_query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $this->get_db_lock_name() ) );
 
 			$this->db_lock_held = false;
 		}
@@ -692,9 +722,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				return false;
 			}
 
-			$suppress = $wpdb->suppress_errors();
-			$owner    = $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK( %s )', $this->get_db_lock_name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->suppress_errors( $suppress );
+			$owner = $this->db_lock_query( $wpdb->prepare( 'SELECT IS_USED_LOCK( %s )', $this->get_db_lock_name() ) );
 
 			return ! empty( $owner );
 		}
