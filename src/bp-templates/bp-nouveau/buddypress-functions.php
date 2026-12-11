@@ -326,7 +326,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 	/**
 	 * Bind the register, terms and privacy popups on wp-login.php.
 	 *
-	 * @since BuddyBoss 3.8.3 Opens them with bb-popup.js instead of Magnific Popup.
+	 * @since BuddyBoss 3.8.3 Opens them with bb-popup.js instead of the old popup library.
 	 */
 	public function platform_login_scripts() {
 		// Login/register popups on the login screen, printed through the script API (was a raw <script>).
@@ -498,7 +498,7 @@ JS;
 	 *
 	 * @since BuddyPress 3.0.0
 	 * @since BuddyBoss 3.8.3 Registers the popup scripts from bb_core_get_popup_scripts() in place of
-	 *                              Magnific Popup. bp-nouveau depends on bb-popup on the screens that open popups.
+	 *                              the old popup library. bp-nouveau depends on bb-popup on the screens that open popups.
 	 */
 	public function register_scripts() {
 		$min          = bp_core_get_minified_asset_suffix();
@@ -637,7 +637,7 @@ JS;
 	 * Enqueue the required JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
-	 * @since BuddyBoss 3.8.3 Enqueues bb-popup.js where popups open, instead of Magnific Popup.
+	 * @since BuddyBoss 3.8.3 Enqueues bb-popup.js where popups open, instead of the old popup library.
 	 */
 	public function enqueue_scripts() {
 
