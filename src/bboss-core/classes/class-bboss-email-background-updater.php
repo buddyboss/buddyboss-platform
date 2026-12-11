@@ -27,6 +27,9 @@ if ( ! class_exists( 'BBoss_Email_Background_Updater' ) ) {
 			$this->action = 'bb_email_updater';
 
 			parent::__construct();
+
+			// A queue left under the other edition's name is processed under this one.
+			$this->bb_adopt_queue_from_other_edition();
 		}
 
 		/**
