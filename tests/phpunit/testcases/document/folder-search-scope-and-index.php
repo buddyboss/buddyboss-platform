@@ -229,20 +229,36 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	protected $table;
 
 	/**
-	 * Option values to put back after each test.
+	 * Every row of the options table when the test started: name => [ value, autoload ].
 	 *
 	 * @var array
 	 */
 	protected $saved_options = array();
 
+	/**
+	 * Session lock_wait_timeout when the test started.
+	 *
+	 * @var string
+	 */
+	protected $saved_lock_wait_timeout;
+
 	public function setUp(): void {
+		global $wpdb;
+
 		parent::setUp();
 
 		$this->table = bp_core_get_table_prefix() . 'bp_document_folder';
 
-		foreach ( array( 'bp-active-components', '_bp_db_version' ) as $option ) {
-			$this->saved_options[ $option ] = bp_get_option( $option );
+		/*
+		 * ALTER TABLE commits the open transaction, so option rows written before it (by the
+		 * updater, the schema install or the step) are not rolled back. Keep every row as it was,
+		 * including the ones that did not exist, and put them back in tearDown().
+		 */
+		foreach ( $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options}" ) as $row ) {
+			$this->saved_options[ $row->option_name ] = array( $row->option_value, $row->autoload );
 		}
+
+		$this->saved_lock_wait_timeout = $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' );
 
 		// The table exists only once Documents has been installed.
 		if ( ! function_exists( 'bp_core_install_document' ) ) {
@@ -256,22 +272,47 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 		parent::tearDown();
 
-		/*
-		 * ALTER TABLE commits the open transaction, so option changes made before it are not
-		 * rolled back. Put the saved values back and commit them, so later tests see the
-		 * components and db version they started with.
-		 */
-		wp_cache_flush();
-		foreach ( $this->saved_options as $option => $value ) {
-			bp_update_option( $option, $value );
-		}
-
 		// Leave the index in place for the rest of the suite.
 		if ( ! $this->has_parent_index() ) {
-			bb_update_to_document_folder_parent_index();
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "ALTER TABLE `{$this->table}` ADD INDEX parent (parent)" );
+		}
+
+		$wpdb->query( $wpdb->prepare( 'SET SESSION lock_wait_timeout = %d', (int) $this->saved_lock_wait_timeout ) );
+
+		$now = array();
+		foreach ( $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options}" ) as $row ) {
+			$now[ $row->option_name ] = array( $row->option_value, $row->autoload );
+		}
+		foreach ( $now as $name => $row ) {
+			if ( ! isset( $this->saved_options[ $name ] ) ) {
+				$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+			} elseif ( $this->saved_options[ $name ] !== $row ) {
+				$wpdb->update(
+					$wpdb->options,
+					array(
+						'option_value' => $this->saved_options[ $name ][0],
+						'autoload'     => $this->saved_options[ $name ][1],
+					),
+					array( 'option_name' => $name )
+				);
+			}
+		}
+		foreach ( $this->saved_options as $name => $row ) {
+			if ( ! isset( $now[ $name ] ) ) {
+				$wpdb->insert(
+					$wpdb->options,
+					array(
+						'option_name'  => $name,
+						'option_value' => $row[0],
+						'autoload'     => $row[1],
+					)
+				);
+			}
 		}
 
 		$wpdb->query( 'COMMIT' );
+		wp_cache_flush();
 	}
 
 	/**
