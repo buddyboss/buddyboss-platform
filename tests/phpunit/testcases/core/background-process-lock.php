@@ -656,6 +656,51 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A worker that runs because the named-lock holder timed out takes the named lock once the
+	 * holder lets go, so a worker that starts after that cannot join it on the same queue.
+	 */
+	public function test_worker_that_ran_past_a_timed_out_holder_takes_the_named_lock_once_free() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 700 );
+
+		$connection = $this->open_connection();
+		$tasks      = 0;
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( &$tasks, $connection, $key ) {
+			++$tasks;
+
+			if ( 1 === $tasks ) {
+				// The timed-out holder finishes: its connection lets go and its unlock deletes the timestamp.
+				$this->other_worker->close();
+				$this->other_worker = null;
+				delete_site_option( $key );
+
+				return;
+			}
+
+			// During the next task, another worker starts on its own connection.
+			BB_Tests_Lock_Queue::$during_task = null;
+			$other = new BB_Tests_Lock_Queue_Other_Connection( $connection );
+			$other->handle_cron_healthcheck();
+
+			// The healthcheck removes the shared __return_false wp_die filter on its way out.
+			add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+		};
+
+		$this->queue->handle_cron_healthcheck();
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+		$connection->close();
+
+		$this->assertSame( 2, $tasks );
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'A third worker ran a batch next to the worker that took over.' );
+		$this->assertFalse( $this->queue->is_queued() );
+		$this->assertTrue( $this->is_named_lock_free(), 'The worker did not let go of the named lock it took.' );
+	}
+
+	/**
 	 * A named lock held with no lock timestamp (removed, or never written) starts the clock,
 	 * so it can time out like any other holder instead of blocking the queue for good.
 	 */

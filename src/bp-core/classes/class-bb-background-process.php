@@ -490,7 +490,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              when another live worker holds it, refresh the lock timestamp between
 		 *                              tasks, and stop when the queue is already empty. Stop without touching
 		 *                              the queue when the worker lost its named lock to another worker during a task.
-		 *                              Run without the named lock when its holder timed out.
+		 *                              Run without the named lock when its holder timed out, and take it before
+		 *                              each batch once that holder lets go.
 		 */
 		protected function handle() {
 			// Atomic take-over: only one live worker may hold the named lock at a time,
@@ -514,6 +515,12 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			do {
 				// Keep the lock fresh while this worker is alive, e.g. when the time limit is filtered above the lock time.
 				$this->refresh_lock();
+
+				// Running past a timed-out holder: take the named lock once that holder lets go,
+				// so a worker that starts later cannot join this one.
+				if ( $this->db_lock_timed_out && true === $this->acquire_db_lock() ) {
+					$this->db_lock_timed_out = false;
+				}
 
 				$batch = $this->get_batch();
 
