@@ -214,7 +214,7 @@ function bp_has_notifications( $args = '' ) {
 	$search_terms = '';
 
 	if ( isset( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$search_terms = stripslashes( bb_sanitize_posted_content( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Notifications_Notification.
+		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; unslashed and sanitised with sanitize_text_field() here, and escaped with bp_esc_like() and $wpdb->prepare() in BP_Notifications_Notification.
 	}
 
 	// Parse the args.

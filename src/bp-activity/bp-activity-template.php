@@ -252,7 +252,7 @@ function bp_has_activities( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bp_core_get_component_search_query_arg( 'activity' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms_default = stripslashes( bb_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	/*
@@ -326,7 +326,7 @@ function bp_has_activities( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = bb_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	// Do not exceed the maximum per page.

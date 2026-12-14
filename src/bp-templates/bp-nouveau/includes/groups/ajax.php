@@ -901,7 +901,7 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 		$args = array(
 			'per_page'            => $search_per_page,
 			'group_id'            => isset( $_POST['group'] ) ? (int) $_POST['group'] : 0,
-			'search_terms'        => bb_sanitize_posted_content( $_POST['term'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_User_Query (bp_esc_like()), which BP_Group_Member_Query extends.
+			'search_terms'        => sanitize_text_field( wp_unslash( $_POST['term'] ) ),
 			'exclude'             => array( bp_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
 		);

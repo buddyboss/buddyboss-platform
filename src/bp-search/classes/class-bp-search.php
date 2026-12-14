@@ -241,7 +241,7 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 
 			if ( isset( $_POST['view'] ) && $_POST['view'] == 'content' ) {
 
-				$_GET['s'] = isset( $_POST['s'] ) ? bb_sanitize_posted_content( $_POST['s'] ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- copied for prepare_search_page(); search term; sanitised with sanitize_text_field() in BP_Search::sanitize_args() (called by do_search()).
+				$_GET['s'] = isset( $_POST['s'] ) ? wp_slash( sanitize_text_field( wp_unslash( $_POST['s'] ) ) ) : null;
 				if ( ! empty( $_POST['subset'] ) ) {
 					$_GET['subset'] = sanitize_text_field( wp_unslash( $_POST['subset'] ) );
 				}

@@ -53,7 +53,7 @@ class BP_Members_List_Table extends WP_Users_List_Table {
 	public function prepare_items() {
 		global $usersearch;
 
-		$usersearch       = isset( $_REQUEST['s'] ) ? bb_sanitize_posted_content( $_REQUEST['s'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_Signup::get().
+		$usersearch       = isset( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_Signup::get().
 		$signups_per_page = $this->get_items_per_page( str_replace( '-', '_', "{$this->screen->id}_per_page" ) );
 		$paged            = $this->get_pagenum();
 

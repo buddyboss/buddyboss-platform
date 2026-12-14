@@ -666,7 +666,7 @@ function bp_get_search_placeholder( $component = '' ) {
 	$query_arg = bp_core_get_component_search_query_arg( $component );
 
 	if ( $query_arg && ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box.
-		$placeholder = bb_sanitize_posted_content( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
+		$placeholder = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
 	} else {
 		$placeholder = bp_get_search_default_text( $component );
 	}

@@ -61,7 +61,7 @@ function bp_has_message_threads( $args = array() ) {
 	$user_id = bp_displayed_user_id() ?: bp_loggedin_user_id();
 
 	// Search Terms.
-	$search_terms = isset( $_REQUEST['s'] ) ? stripslashes( bb_sanitize_posted_content( $_REQUEST['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Messages_Thread.
+	$search_terms = isset( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; unslashed and sanitised with sanitize_text_field() here, and escaped with bp_esc_like() and $wpdb->prepare() in BP_Messages_Thread.
 
 	// Parse the arguments.
 	$r = bp_parse_args(

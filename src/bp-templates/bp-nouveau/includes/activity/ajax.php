@@ -796,7 +796,7 @@ function bp_nouveau_ajax_get_activity_objects() {
 		$exclude_groups_args['fields']      = 'ids';
 		$exclude_groups_args['per_page']    = - 1;
 		if ( isset( $_POST['search'] ) ) {
-			$exclude_groups_args['search_terms'] = bb_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$exclude_groups_args['search_terms'] = sanitize_text_field( wp_unslash( $_POST['search'] ) );
 		}
 
 		$exclude_groups_query = groups_get_groups( $exclude_groups_args );
@@ -818,7 +818,7 @@ function bp_nouveau_ajax_get_activity_objects() {
 			$args['page'] = absint( $_POST['page'] );
 		}
 		if ( isset( $_POST['search'] ) ) {
-			$args['search_terms'] = bb_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$args['search_terms'] = sanitize_text_field( wp_unslash( $_POST['search'] ) );
 		}
 		if ( ! empty( $exclude_groups ) ) {
 			$args['exclude'] = $exclude_groups;

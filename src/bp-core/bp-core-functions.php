@@ -2419,7 +2419,7 @@ function bp_core_action_search_site( $slug = '' ) {
 		return;
 	}
 
-	$search_terms = stripslashes( bb_sanitize_posted_content( $_POST['search-terms'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; redirects to the search results URL; the term is unslashed with stripslashes() and urlencode()d.
+	$search_terms = sanitize_text_field( wp_unslash( $_POST['search-terms'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request; redirects to the search results URL; the term is unslashed, sanitised with sanitize_text_field() and urlencode()d.
 	$search_which = ! empty( $_POST['search-which'] ) ? sanitize_text_field( wp_unslash( $_POST['search-which'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request; redirects to the search results URL.
 	$query_string = '/?s=';
 
