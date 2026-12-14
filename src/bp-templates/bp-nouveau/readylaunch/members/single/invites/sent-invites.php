@@ -117,7 +117,10 @@ if ( isset( $restricted ) && '' !== $restricted ) {
 
 	<?php
 	$paged                         = ( get_query_var( 'paged' ) ) ? get_query_var( 'paged' ) : 1;
-	$sent_invites_pagination_count = apply_filters( 'sent_invites_pagination_count', 25 );
+	$sent_invites_pagination_count = apply_filters( 'bboss_sent_invites_pagination_count', 25 );
+	// @bbwt-com-start legacy-hook-names
+	$sent_invites_pagination_count = apply_filters( 'sent_invites_pagination_count', $sent_invites_pagination_count );
+	// @bbwt-com-end legacy-hook-names
 	$args                          = array(
 		'posts_per_page' => $sent_invites_pagination_count,
 		'post_type'      => bp_get_invite_post_type(),

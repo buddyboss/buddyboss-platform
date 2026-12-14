@@ -602,7 +602,11 @@ function xprofile_delete_clones_on_template_delete( $field ) {
 	}
 }
 
+add_action( 'bboss_xprofile_updated_field_position', 'xprofile_update_clone_positions_on_template_position_update', 10, 3 );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_xprofile_updated_field_position', 'xprofile_update_clone_positions_on_template_position_update', 10 );
 add_action( 'xprofile_updated_field_position', 'xprofile_update_clone_positions_on_template_position_update', 10, 3 );
+// @bbwt-com-end legacy-hook-names
 
 /**
  * Update position and group_id for all clone fields when a template/main field's order is changed.

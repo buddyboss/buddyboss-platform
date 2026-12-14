@@ -26,7 +26,10 @@ function media_screen() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
+	do_action( 'bboss_media_screen' );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'media_screen' );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template to load for the Media screen.
@@ -35,5 +38,9 @@ function media_screen() {
 	 *
 	 * @param string $template Path to the media template to load.
 	 */
-	bp_core_load_template( apply_filters( 'media_template', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_media_template', 'members/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'media_template', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bp_core_load_template( $bb_filtered_value );
 }

@@ -37,7 +37,10 @@ function groups_screen_group_members_all_members() {
 	 *
 	 * @param int $id ID of the group that is being displayed.
 	 */
+	do_action( 'bboss_groups_screen_group_members_all_members', $bp->groups->current_group->id );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'groups_screen_group_members_all_members', $bp->groups->current_group->id );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template to load for a group's members/all-members page.

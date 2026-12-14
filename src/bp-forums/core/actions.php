@@ -407,7 +407,10 @@ function forums_notification_settings() {
 		 *
 		 * @since BuddyBoss 1.5.9
 		 */
+		do_action( 'bboss_forums_screen_notification_settings' );
+		// @bbwt-com-start legacy-hook-names
 		do_action( 'forums_screen_notification_settings' );
+		// @bbwt-com-end legacy-hook-names
 		?>
 		</tbody>
 	</table>

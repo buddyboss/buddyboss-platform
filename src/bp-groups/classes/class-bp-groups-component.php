@@ -690,8 +690,13 @@ class BP_Groups_Component extends BP_Component {
 
 			$group_link = bp_get_group_permalink( $this->current_group );
 
+			$bb_filtered_value = apply_filters( 'bboss_group_single_members_label', __( 'Members', 'buddyboss' ) );
+			// @bbwt-com-start legacy-hook-names
+			$bb_filtered_value = apply_filters( 'group_single_members_label', $bb_filtered_value );
+			// @bbwt-com-end legacy-hook-names
+
 			$sub_nav[] = array(
-				'name'            => apply_filters( 'group_single_members_label', __( 'Members', 'buddyboss' ) ),
+				'name'            => $bb_filtered_value,
 				'slug'            => 'members',
 				'parent_url'      => $group_link,
 				'parent_slug'     => $this->current_group->slug,

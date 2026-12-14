@@ -84,11 +84,31 @@ add_filter( 'bp_get_the_profile_field_name', 'xprofile_filter_field_edit_name' )
 add_filter( 'bp_core_get_user_displayname', 'xprofile_filter_get_user_display_name', 15, 3 );
 
 // Saving field value.
+add_filter( 'bboss_xprofile_validate_field', 'bb_xprofile_validate_character_limit_value', 10, 3 );
+// @bbwt-com-start legacy-hook-names
+remove_filter( 'bboss_xprofile_validate_field', 'bb_xprofile_validate_character_limit_value', 10 );
 add_filter( 'xprofile_validate_field', 'bb_xprofile_validate_character_limit_value', 10, 3 );
+// @bbwt-com-end legacy-hook-names
+add_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_nickname_value', 10, 4 );
+// @bbwt-com-start legacy-hook-names
+remove_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_nickname_value', 10 );
 add_filter( 'xprofile_validate_field', 'bp_xprofile_validate_nickname_value', 10, 4 );
+// @bbwt-com-end legacy-hook-names
+add_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_phone_value', 10, 4 );
+// @bbwt-com-start legacy-hook-names
+remove_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_phone_value', 10 );
 add_filter( 'xprofile_validate_field', 'bp_xprofile_validate_phone_value', 10, 4 );
+// @bbwt-com-end legacy-hook-names
+add_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_social_networks_value', 10, 4 );
+// @bbwt-com-start legacy-hook-names
+remove_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_social_networks_value', 10 );
 add_filter( 'xprofile_validate_field', 'bp_xprofile_validate_social_networks_value', 10, 4 );
+// @bbwt-com-end legacy-hook-names
+add_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_website_url_value', 10, 3 );
+// @bbwt-com-start legacy-hook-names
+remove_filter( 'bboss_xprofile_validate_field', 'bp_xprofile_validate_website_url_value', 10 );
 add_filter( 'xprofile_validate_field', 'bp_xprofile_validate_website_url_value', 10, 3 );
+// @bbwt-com-end legacy-hook-names
 
 // Display name adjustment.
 add_filter( 'bp_set_current_user', 'bp_xprofile_adjust_current_user_display_name' );
@@ -150,7 +170,11 @@ add_action( 'update_xprofile_field_metadata', 'bb_xprofile_remove_default_png_av
 // When visibility settings changed by the user, then delete the user default PNG avatar.
 add_filter( 'update_user_metadata', 'bb_xprofile_remove_default_png_avatar_on_user_update_visibility', 10, 5 );
 
+add_action( 'bboss_xprofile_visibility_before_save', 'bb_xprofile_remove_default_png_avatar_on_update_xprofile_visibility', 10 );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_xprofile_visibility_before_save', 'bb_xprofile_remove_default_png_avatar_on_update_xprofile_visibility', 10 );
 add_action( 'xprofile_visibility_before_save', 'bb_xprofile_remove_default_png_avatar_on_update_xprofile_visibility', 10 );
+// @bbwt-com-end legacy-hook-names
 
 /**
  * Sanitize each field option name for saving to the database.
@@ -981,7 +1005,10 @@ function bp_xprofile_validate_nickname_value( $retval, $field_id, $value, $user_
 	}
 
 	// must be shorter then 32 characters
-	$nickname_length = apply_filters( 'xprofile_nickname_max_length', 32 );
+	$nickname_length = apply_filters( 'bboss_xprofile_nickname_max_length', 32 );
+	// @bbwt-com-start legacy-hook-names
+	$nickname_length = apply_filters( 'xprofile_nickname_max_length', $nickname_length );
+	// @bbwt-com-end legacy-hook-names
 
 	if (
 		function_exists( 'normalizer_is_normalized' )

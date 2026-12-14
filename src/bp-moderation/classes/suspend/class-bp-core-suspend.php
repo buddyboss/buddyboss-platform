@@ -787,7 +787,10 @@ class BP_Core_Suspend {
 			 *
 			 * @param object $recode Suspended record object.
 			 */
+			do_action( 'bboss_suspend_after_delete', $recode );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'suspend_after_delete', $recode );
+			// @bbwt-com-end legacy-hook-names
 		}
 	}
 

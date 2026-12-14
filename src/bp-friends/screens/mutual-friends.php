@@ -21,7 +21,10 @@ function friends_screen_mutual_friends() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
+	do_action( 'bboss_friends_screen_mutual_friends' );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'friends_screen_mutual_friends' );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template used to display the Mutual Connections page.
@@ -30,5 +33,9 @@ function friends_screen_mutual_friends() {
 	 *
 	 * @param string $template Path to the mutual connections template to load.
 	 */
-	bp_core_load_template( apply_filters( 'friends_template_mutual_friends', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_friends_template_mutual_friends', 'members/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'friends_template_mutual_friends', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bp_core_load_template( $bb_filtered_value );
 }

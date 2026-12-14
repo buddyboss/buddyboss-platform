@@ -722,7 +722,10 @@ class BP_Messages_Thread {
 
 		$message_ids = ( isset( $messages['messages'] ) ) ? $messages['messages'] : array();
 
-		$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', '' );
+		$subject_deleted_text = apply_filters( 'bboss_delete_user_message_subject_text', '' );
+		// @bbwt-com-start legacy-hook-names
+		$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', $subject_deleted_text );
+		// @bbwt-com-end legacy-hook-names
 		$message_deleted_text = '';
 
 		// Update the message subject & content of particular user messages.

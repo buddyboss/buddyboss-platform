@@ -44,7 +44,10 @@ function media_screen_single_album() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
+	do_action( 'bboss_media_screen_single_album' );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'media_screen_single_album' );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template to load for the Single Album view screen.
@@ -53,6 +56,10 @@ function media_screen_single_album() {
 	 *
 	 * @param string $template Path to the album template to load.
 	 */
-	bp_core_load_template( apply_filters( 'media_template_single_album', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_media_template_single_album', 'members/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'media_template_single_album', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bp_core_load_template( $bb_filtered_value );
 }
 add_action( 'bp_screens', 'media_screen_single_album' );

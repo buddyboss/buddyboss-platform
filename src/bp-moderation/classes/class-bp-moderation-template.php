@@ -262,7 +262,10 @@ class BP_Moderation_Template {
 			 *
 			 * @since BuddyBoss 1.5.6
 			 */
+			do_action( 'bboss_moderation_loop_end' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'moderation_loop_end' );
+			// @bbwt-com-end legacy-hook-names
 
 			// Do some cleaning up after the loop.
 			$this->rewind_moderations();
@@ -311,7 +314,10 @@ class BP_Moderation_Template {
 			 *
 			 * @since BuddyBoss 1.5.6
 			 */
+			do_action( 'bboss_moderation_loop_start' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'moderation_loop_start' );
+			// @bbwt-com-end legacy-hook-names
 		}
 	}
 

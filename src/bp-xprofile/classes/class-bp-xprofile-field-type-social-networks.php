@@ -204,7 +204,10 @@ class BP_XProfile_Field_Type_Social_Networks extends BP_XProfile_Field_Type {
 				$fresh_setup = false;
 
 				if ( empty( $options ) ) {
-					$default_options = apply_filters( 'social_network_default_options', array( 'facebook', 'twitter', 'linkedIn' ) );
+					$default_options = apply_filters( 'bboss_social_network_default_options', array( 'facebook', 'twitter', 'linkedIn' ) );
+					// @bbwt-com-start legacy-hook-names
+					$default_options = apply_filters( 'social_network_default_options', $default_options );
+					// @bbwt-com-end legacy-hook-names
 					$all_options     = bp_xprofile_social_network_provider();
 					$options         = array();
 					if ( empty( $default_options ) ) {

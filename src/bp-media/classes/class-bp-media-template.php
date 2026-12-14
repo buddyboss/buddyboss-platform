@@ -318,7 +318,10 @@ class BP_Media_Template {
 			 *
 			 * @since BuddyBoss 1.1.0
 			 */
+			do_action( 'bboss_media_loop_end' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'media_loop_end' );
+			// @bbwt-com-end legacy-hook-names
 
 			// Do some cleaning up after the loop.
 			$this->rewind_medias();
@@ -357,7 +360,10 @@ class BP_Media_Template {
 			 *
 			 * @since BuddyBoss 1.1.0
 			 */
+			do_action( 'bboss_media_loop_start' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'media_loop_start' );
+			// @bbwt-com-end legacy-hook-names
 		}
 	}
 }

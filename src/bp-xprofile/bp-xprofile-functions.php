@@ -636,7 +636,11 @@ function xprofile_check_is_required_field( $field_id ) {
  * @since BuddyBoss 1.0.0
  */
 function xprofile_validate_field( $field_id, $value, $UserId ) {
-	return apply_filters( 'xprofile_validate_field', '', $field_id, $value, $UserId );
+	$bb_filtered_value = apply_filters( 'bboss_xprofile_validate_field', '', $field_id, $value, $UserId );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'xprofile_validate_field', $bb_filtered_value, $field_id, $value, $UserId );
+	// @bbwt-com-end legacy-hook-names
+	return $bb_filtered_value;
 }
 
 /**
@@ -3533,7 +3537,11 @@ function bp_xprofile_get_user_progress( $group_ids, $photo_types ) {
 	 *
 	 * @since BuddyBoss 1.2.5
 	 */
-	return apply_filters( 'xprofile_pc_user_progress', $progress_details );
+	$bb_filtered_value = apply_filters( 'bboss_xprofile_pc_user_progress', $progress_details );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'xprofile_pc_user_progress', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	return $bb_filtered_value;
 }
 
 /**
@@ -3633,7 +3641,11 @@ function bp_xprofile_get_user_progress_formatted( $user_progress_arr ) {
 	 *
 	 * @since BuddyBoss 1.2.5
 	 */
-	return apply_filters( 'xprofile_pc_user_progress_formatted', $user_prgress_formatted );
+	$bb_filtered_value = apply_filters( 'bboss_xprofile_pc_user_progress_formatted', $user_prgress_formatted );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'xprofile_pc_user_progress_formatted', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	return $bb_filtered_value;
 }
 
 /**

@@ -1427,7 +1427,11 @@ function bp_dd_delete_group_cover_images_url( $group_id ) {
 	}
 }
 
+add_action( 'bboss_groups_cover_image_deleted', 'bp_dd_delete_group_cover_images_url', 10, 1 );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_groups_cover_image_deleted', 'bp_dd_delete_group_cover_images_url', 10 );
 add_action( 'groups_cover_image_deleted', 'bp_dd_delete_group_cover_images_url', 10, 1 );
+// @bbwt-com-end legacy-hook-names
 add_action( 'groups_cover_image_uploaded', 'bp_dd_delete_group_cover_images_url', 10, 1 );
 
 /**
@@ -2166,7 +2170,11 @@ function bb_delete_profile_group_cover_images_url( $item_id ) {
 	}
 }
 add_action( 'xprofile_cover_image_deleted', 'bb_delete_profile_group_cover_images_url', 10, 1 );
+add_action( 'bboss_groups_cover_image_deleted', 'bb_delete_profile_group_cover_images_url', 10, 1 );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_groups_cover_image_deleted', 'bb_delete_profile_group_cover_images_url', 10 );
 add_action( 'groups_cover_image_deleted', 'bb_delete_profile_group_cover_images_url', 10, 1 );
+// @bbwt-com-end legacy-hook-names
 
 /**
  * Set gravatars when Gravatars is enabled from the Profile Images and Profile Avatars is BuddyBoss.

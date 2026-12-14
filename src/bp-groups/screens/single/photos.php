@@ -25,7 +25,10 @@ function groups_screen_group_media() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
+	do_action( 'bboss_groups_screen_group_media' );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'groups_screen_group_media' );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template to load for a single group's photos page.
@@ -34,5 +37,9 @@ function groups_screen_group_media() {
 	 *
 	 * @param string $value Path to a single group's template to load.
 	 */
-	bp_core_load_template( apply_filters( 'groups_screen_group_media', 'groups/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_groups_screen_group_media', 'groups/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'groups_screen_group_media', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bp_core_load_template( $bb_filtered_value );
 }

@@ -79,7 +79,10 @@ function messages_screen_archived() {
 	 *
 	 * @since BuddyBoss 2.1.4
 	 */
+	do_action( 'bboss_messages_screen_archived' );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'messages_screen_archived' );
+	// @bbwt-com-end legacy-hook-names
 
 	/**
 	 * Filters the template to load for the Messages view screen.
@@ -88,6 +91,10 @@ function messages_screen_archived() {
 	 *
 	 * @param string $template Path to the messages template to load.
 	 */
-	bp_core_load_template( apply_filters( 'messages_template_archived', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_messages_template_archived', 'members/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'messages_template_archived', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bp_core_load_template( $bb_filtered_value );
 }
 add_action( 'bp_screens', 'messages_screen_archived' );

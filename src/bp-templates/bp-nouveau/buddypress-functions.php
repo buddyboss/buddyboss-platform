@@ -905,7 +905,11 @@ JS;
 		 *
 		 * @param array $params Array of key/value pairs for AJAX usage.
 		 */
-		wp_localize_script( 'bp-nouveau', 'BB_Nouveau_Presence', apply_filters( 'presence_localize_scripts', $params ) );
+		$bb_filtered_value = apply_filters( 'bboss_presence_localize_scripts', $params );
+		// @bbwt-com-start legacy-hook-names
+		$bb_filtered_value = apply_filters( 'presence_localize_scripts', $bb_filtered_value );
+		// @bbwt-com-end legacy-hook-names
+		wp_localize_script( 'bp-nouveau', 'BB_Nouveau_Presence', $bb_filtered_value );
 	}
 
 	/**

@@ -138,9 +138,18 @@ class BP_Messages_Message {
 		$this->subject      = apply_filters( 'messages_message_subject_before_save', $this->subject, $this->id );
 		$this->message      = apply_filters( 'messages_message_content_before_save', $this->message, $this->id );
 		$this->date_sent    = apply_filters( 'messages_message_date_sent_before_save', $this->date_sent, $this->id );
-		$this->is_hidden    = apply_filters( 'messages_message_is_hidden_before_save', $this->is_hidden, $this->id );
+		$this->is_hidden    = apply_filters( 'bboss_messages_message_is_hidden_before_save', $this->is_hidden, $this->id );
+		// @bbwt-com-start legacy-hook-names
+		$this->is_hidden = apply_filters( 'messages_message_is_hidden_before_save', $this->is_hidden, $this->id );
+		// @bbwt-com-end legacy-hook-names
+		$this->mark_visible = apply_filters( 'bboss_messages_message_mark_visible_before_save', $this->mark_visible, $this->id );
+		// @bbwt-com-start legacy-hook-names
 		$this->mark_visible = apply_filters( 'messages_message_mark_visible_before_save', $this->mark_visible, $this->id );
-		$this->mark_read    = apply_filters( 'messages_message_mark_read_before_save', $this->mark_read, $this->id );
+		// @bbwt-com-end legacy-hook-names
+		$this->mark_read    = apply_filters( 'bboss_messages_message_mark_read_before_save', $this->mark_read, $this->id );
+		// @bbwt-com-start legacy-hook-names
+		$this->mark_read = apply_filters( 'messages_message_mark_read_before_save', $this->mark_read, $this->id );
+		// @bbwt-com-end legacy-hook-names
 
 		/**
 		 * Fires before the current message item gets saved.
@@ -199,7 +208,10 @@ class BP_Messages_Message {
 			 *
 			 * @param BP_Messages_Message $this Current instance of the message item being saved. Passed by reference.
 			 */
+			do_action_ref_array( 'bboss_messages_message_new_thread_save', array( &$this ) );
+			// @bbwt-com-start legacy-hook-names
 			do_action_ref_array( 'messages_message_new_thread_save', array( &$this ) );
+			// @bbwt-com-end legacy-hook-names
 
 		} else {
 			if ( false === $this->mark_read ) {
@@ -400,7 +412,10 @@ class BP_Messages_Message {
 
 		$thread_ids = isset( $threads['messages'] ) ? $threads['messages'] : array();
 
-		$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', '' );
+		$subject_deleted_text = apply_filters( 'bboss_delete_user_message_subject_text', '' );
+		// @bbwt-com-start legacy-hook-names
+		$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', $subject_deleted_text );
+		// @bbwt-com-end legacy-hook-names
 		$message_deleted_text = '';
 
 		// Delete message meta.
