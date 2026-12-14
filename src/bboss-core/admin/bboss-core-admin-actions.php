@@ -187,8 +187,8 @@ function bboss_apply_legacy_tab_mapping_to_url( $target, $mapping ) {
  *  - `bp-settings`     → `bb-settings`, with tab normalization via
  *    `bboss_get_legacy_settings_tabs_mapping()` (e.g. `bp-activity` → `activity`).
  *  - `bp-integrations` → `bb-settings` with best-effort tab mapping via
- *    the `bb_legacy_integration_tabs_mapping` filter (Pro populates it
- *    with Zoom/OneSignal/etc. tab redirects).
+ *    the `bb_legacy_integration_tabs_mapping` filter (integrations add
+ *    their own tab redirects through it).
  *
  * Extra query args (`download_mu_file`, plugin-specific flags, etc.) are
  * preserved on the target URL so deep-link flows — like BB App's MU-installer
@@ -211,7 +211,7 @@ function bboss_redirect_bp_settings_before_permission_check() {
 	 * with WP, so a direct visit would 403 at `user_can_access_admin_page()`
 	 * without this early forward. Sidebar link clicks land on the new URL
 	 * directly — this map only matters for direct old-URL hits
-	 * (LearnDash, bookmarks, third-party links).
+	 * (LearnDash, saved links, third-party links).
 	 *
 	 * Extend this map when retiring further standalone admin screens whose
 	 * `add_submenu_page` registration has been switched to a URL slug.
@@ -253,7 +253,7 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		$bp_pages_target = bboss_get_admin_url( 'admin.php?page=bb-settings&tab=appearance&panel=pages' );
 
 		// Preserve any non-routing query args (e.g. `download_mu_file`,
-		// Pro / third-party deep-link flags). Same treatment as the
+		// third-party deep-link flags). Same treatment as the
 		// bp-settings / bp-integrations branches below — this one just
 		// exits early because the page/tab/panel shape is fixed.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
@@ -378,7 +378,7 @@ function bboss_redirect_bp_settings_before_permission_check() {
 	 * `?page=bbp-converter` retired in BuddyBoss 3.1.0
 	 * — the Forum Converter (bbPress importer) was extracted to the
 	 * buddyboss-tools plugin and now renders as a card inside the Settings 2.0
-	 * Migration Tools panel. Redirect old bookmarks and browser-history links
+	 * Migration Tools panel. Redirect old saved and browser-history links
 	 * (Phase 4 forum-import migration). Preserves extra query args so
 	 * `?page=bbp-converter&foo=bar` lands at `…panel=migration_tools&foo=bar`.
 	 *
@@ -452,7 +452,7 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		/**
 		 * Filter the legacy integration tabs mapping.
 		 *
-		 * Pro hooks this to add Zoom, OneSignal, and other integration tab redirects.
+		 * Integrations hook this to add their own tab redirects.
 		 * Values can be a string (feature ID only) or array with 'tab' and 'panel'.
 		 *
 		 * @since BuddyBoss 3.0.0
@@ -477,7 +477,7 @@ function bboss_redirect_bp_settings_before_permission_check() {
 			$target = bboss_apply_legacy_tab_mapping_to_url( $target, $legacy_tabs_mapping[ $tab ] );
 		} else {
 			/*
-			 * Unknown tab — preserve as-is so Pro / third-party add-ons that
+			 * Unknown tab — preserve as-is so third-party plugins that
 			 * registered custom tabs via the `bb_legacy_settings_tabs_mapping`
 			 * filter (but weren't loaded this request) aren't silently dropped.
 			 */
@@ -880,9 +880,9 @@ add_action( 'bp_admin_notices', 'bboss_core_settings_saved_notice', 1010 );
 /**
  * The BuddyBoss Theme's standalone admin-header callback, if it is hooked.
  *
- * The theme boots its standalone licensing module (licence page, admin header
- * with the notification bell) only when Platform's licence manager is absent,
- * for example on a build without the buddyboss.com hub. That module hooks
+ * The theme boots its own standalone admin module (its own page and an admin
+ * header with the notification bell) when this plugin does not provide the
+ * shared one. That module hooks
  * `in_admin_header` for every screen whose base contains `buddyboss`, `bp_` or
  * `bb_` (plus the Custom Fonts post type): the same screens this file's legacy
  * header covers, and the Settings screen, which draws its own React header.
@@ -1054,7 +1054,7 @@ function bboss_redirect_legacy_settings_to_settings_2() {
 	 * Always forward bp-settings → bb-settings (even before Settings 2.0 loads).
 	 * This runs unconditionally because the bp-settings submenu is no longer
 	 * registered; without this forward the user hits "you are not allowed"
-	 * when clicking an old bookmark. The tab-mapping logic further down
+	 * when clicking an old saved link. The tab-mapping logic further down
 	 * handles ?page=bp-settings&tab=... cases; here we only handle the bare
 	 * ?page=bp-settings hit with no tab.
 	 */
@@ -1247,7 +1247,7 @@ function bboss_redirect_legacy_settings_to_settings_2() {
 		/**
 		 * Filter the legacy integration tabs mapping.
 		 *
-		 * Pro hooks this to add Zoom, OneSignal, and other integration tab redirects.
+		 * Integrations hook this to add their own tab redirects.
 		 * Values can be a string (feature ID only) or array with 'tab' and 'panel'.
 		 *
 		 * @since BuddyBoss 3.0.0

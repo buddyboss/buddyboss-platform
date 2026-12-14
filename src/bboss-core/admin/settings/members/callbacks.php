@@ -211,49 +211,6 @@ function bboss_members_sanitize_header_style( $value ) {
 	return $value;
 }
 
-/**
- * Sanitize profile cover image width setting.
- *
- * Accepts only 'default' or 'full'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized cover width value.
- */
-function bboss_members_sanitize_cover_width( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'default', 'full' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'default';
-	}
-
-	return $value;
-}
-
-/**
- * Sanitize profile cover image height setting.
- *
- * Accepts only 'small' or 'large'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized cover height value.
- */
-function bboss_members_sanitize_cover_height( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'small', 'large' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'small';
-	}
-
-	return $value;
-}
 
 // =========================================================================
 // POST-SAVE HOOKS (bb_admin_save_feature_settings_after)
@@ -270,9 +227,6 @@ function bboss_members_sanitize_cover_height( $value ) {
 //
 // RESPONSE FILTER (bb_admin_save_feature_settings_response):
 // 10 - bb_members_sync_reverted_image_values         (sync reverted avatar/cover/gravatar values to AJAX response)
-//
-// PRO HOOKS (registered in buddyboss-platform-pro):
-// 5  - bb_reset_primary_action_on_connection_toggle   (reset directory primary action when connections disabled)
 // =========================================================================
 
 /**
@@ -659,56 +613,13 @@ add_action( 'bb_admin_save_feature_settings_after', 'bboss_members_handle_slug_f
 // These filters hook into bb_admin_settings_format_field_data and run
 // during bb_admin_get_feature_settings AJAX requests — NOT at page load.
 //
-// Two reasons a field may need enrichment:
+// Why a field may need enrichment:
 //
 // 1. TIMING — The data source (e.g., xprofile fields, component state) is
 // not available at registration time (bp_loaded priority 4). Options are
 // registered as empty [] and populated here when everything is loaded.
-//
-// 2. PRO KEY MISMATCH — Several fields (header elements, directory elements,
-// directory actions) are Pro-only features. Pro stores its enabled/disabled
-// state under its own DB keys. Settings 2.0 registers new distinct DB keys.
-// On first open, get_option() on the new key returns empty, so React would
-// show all toggles as OFF even on a live site with a saved Pro config.
-// The back-fill reads from Pro's getter functions (which read the Pro keys)
-// and injects the correct { slug: 0|1 } map. Once the admin saves through
-// Settings 2.0, the new key is written and the back-fill is skipped.
 // =========================================================================
 
-/**
- * Convert an element array to a Settings 2.0 option format.
- *
- * Public utility used by Pro and extensions to transform element arrays
- * (from bboss_get_profile_header_elements(), bboss_get_member_directory_elements(),
- * bboss_get_member_directory_profile_actions()) into the Settings 2.0 options format.
- * Platform itself no longer calls this directly — it is kept as a public
- * API for Pro and third-party plugins that need to transform element arrays
- * into Settings 2.0 option format.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param array $elements Array of elements with 'element_label', 'element_name', 'element_class' keys.
- *
- * @return array Options array with 'label', 'value', and optional 'disabled' keys.
- */
-function bboss_members_elements_to_options( $elements ) {
-	$options = array();
-
-	foreach ( $elements as $element ) {
-		$option = array(
-			'label' => $element['element_label'],
-			'value' => $element['element_name'],
-		);
-
-		if ( ! empty( $element['element_class'] ) && false !== strpos( $element['element_class'], 'bp-hide' ) ) {
-			$option['disabled'] = true;
-		}
-
-		$options[] = $option;
-	}
-
-	return $options;
-}
 
 /**
  * Inject dynamic cover image dimensions into the upload help text at AJAX time.

@@ -193,11 +193,7 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$args['count_total'] = true;
 
 		$args['fields'] = 'name,slug,topic_id,item_type,permission_type';
-		if ( 'groups' === $args['item_type'] && ! empty( $args['item_id'] ) ) {
-			$topics_data = function_exists( 'bb_get_group_activity_topics' ) ? bb_get_group_activity_topics( $args ) : array();
-		} else {
 			$topics_data = bboss_activity_topics_manager_instance()->bb_get_activity_topics( $args );
-		}
 		$topics_count = ! empty( $topics_data['total'] ) ? $topics_data['total'] : 0;
 		$topics       = ! empty( $topics_data['topics'] ) ? $topics_data['topics'] : array();
 
@@ -241,28 +237,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$retval    = false;
 		if ( 'activity' === $item_type ) {
 			$retval = true;
-		} elseif ( 'groups' === $item_type && bboss_is_active( 'groups' ) ) {
-			$retval  = true;
-			$item_id = $request->get_param( 'item_id' );
-			$group   = ! empty( $item_id ) ? bboss_groups_get_group( $item_id ) : false;
-			if (
-				! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-				! bb_is_enabled_group_activity_topics()
-			) {
-				$retval = new WP_Error( 'bp_rest_access_denied', __( 'You cannot view topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			} elseif ( empty( $item_id ) ) {
-				$retval = new WP_Error( 'bp_rest_topic_item_id_required', __( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
-			} elseif ( ! $group->id ) {
-				$retval = new WP_Error( 'bp_rest_group_invalid_id', __( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
-			} elseif ( ! bboss_current_user_can( 'administrator' ) && 'public' !== $group->status ) {
-				if (
-					! bboss_groups_is_user_member( bboss_loggedin_user_id(), $item_id ) &&
-					! bboss_groups_is_user_mod( bboss_loggedin_user_id(), $item_id ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot view topics for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				}
-			}
 		}
 
 		/**
@@ -397,48 +371,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Item type is required.', 'buddyboss-community-social-network-groups-forums' ),
 					array( 'status' => 400 )
 				);
-			} elseif ( bboss_is_active( 'groups' ) && 'groups' === $item_type ) {
-				$group                   = ! empty( $item_id ) ? bboss_groups_get_group( $item_id ) : false;
-				$valid_group_permissions = array( 'admins', 'mods', 'members' );
-				$group_topics_options    = function_exists( 'bb_get_group_activity_topic_options' ) ? bb_get_group_activity_topic_options() : '';
-				if (
-					! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-					! bb_is_enabled_group_activity_topics()
-				) {
-					$retval = new WP_Error(
-						'bp_rest_access_denied',
-						__( 'You cannot create a topic.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 403 )
-					);
-				} elseif ( empty( $item_id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_item_id_required',
-						__( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 400 )
-					);
-				} elseif ( ! in_array( $permission_type, $valid_group_permissions, true ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_invalid_permission_type',
-						__( 'Invalid permission type for group topics. Must be one of: admins, mods, members', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 400 )
-					);
-				} elseif ( ! $group->id ) {
-					$retval = new WP_Error(
-						'bp_rest_group_invalid_id',
-						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 404 )
-					);
-				} elseif (
-					! bboss_current_user_can( 'administrator' ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot create a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				} elseif (
-					'only_from_activity_topics' === $group_topics_options &&
-					! $this->is_activity_topic_name( $name )
-				) {
-					$retval = new WP_Error( 'bp_rest_topic_name_not_found', __( 'Topic name not found in activity topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
-				}
 			} elseif ( 'activity' === $item_type ) {
 				$valid_global_permissions = array( 'mods_admins', 'anyone' );
 				if ( ! empty( $item_id ) ) {
@@ -452,6 +384,9 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 						array( 'status' => 400 )
 					);
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -542,28 +477,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			$retval = new WP_Error( 'bp_rest_topic_empty', __( 'Topic not found.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
 		} elseif ( 'activity' === $item_type ) {
 			$retval = true;
-		} elseif ( 'groups' === $item_type && bboss_is_active( 'groups' ) ) {
-			$retval = true;
-			$group  = ! empty( $topic->item_id ) ? bboss_groups_get_group( $topic->item_id ) : false;
-			if (
-				! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-				! bb_is_enabled_group_activity_topics()
-			) {
-				$retval = new WP_Error( 'bp_rest_access_denied', __( 'You cannot view topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			} elseif ( empty( $topic->item_id ) ) {
-				$retval = new WP_Error( 'bp_rest_topic_item_id_required', __( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
-			} elseif ( empty( $group->id ) ) {
-				$retval = new WP_Error( 'bp_rest_group_invalid_id', __( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
-			} elseif ( ! bboss_current_user_can( 'administrator' ) && 'public' !== $group->status ) {
-				// Check if user has any level of access (member, mod, or admin).
-				if (
-					! bboss_groups_is_user_member( bboss_loggedin_user_id(), $topic->item_id ) &&
-					! bboss_groups_is_user_mod( bboss_loggedin_user_id(), $topic->item_id ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $topic->item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot view topics for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				}
-			}
 		}
 
 		/**
@@ -725,70 +638,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Item type is required.', 'buddyboss-community-social-network-groups-forums' ),
 					array( 'status' => 400 )
 				);
-			} elseif ( bboss_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
-				$group                = ! empty( $item_id ) ? bboss_groups_get_group( $item_id ) : false;
-				$group_topics_options = function_exists( 'bb_get_group_activity_topic_options' ) ? bb_get_group_activity_topic_options() : '';
-				if (
-					! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-					! bb_is_enabled_group_activity_topics()
-				) {
-					$retval = new WP_Error( 'bp_rest_access_denied', __( 'You cannot update a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				} elseif ( empty( $item_id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_item_id_required',
-						__( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 400 )
-					);
-				} elseif ( empty( $group->id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_group_invalid_id',
-						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 404 )
-					);
-				} elseif (
-					! bboss_current_user_can( 'administrator' ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot create a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				} elseif ( empty( $topic ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_invalid_id',
-						__( 'Invalid topic ID.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 404,
-						)
-					);
-				} elseif (
-					'only_from_activity_topics' === $group_topics_options &&
-					sanitize_title( $name ) !== $topic->slug &&
-					! $this->is_activity_topic_name( $name )
-				) {
-					// Keeping the same topic (for example to change its permission only) is still allowed.
-					$retval = new WP_Error( 'bp_rest_topic_name_not_found', __( 'Topic name not found in activity topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
-				} else {
-					$valid_permissions = array( 'admins', 'mods', 'members' );
-					$permission_type   = empty( $permission_type ) ? $topic->permission_type : $permission_type;
-					if ( ! empty( $valid_permissions ) && ! in_array( $permission_type, $valid_permissions, true ) ) {
-						$retval = new WP_Error(
-							'bp_rest_topic_invalid_permission_type',
-							sprintf(
-							/* translators: %s: Valid permission types for group topics. */
-								__( 'Invalid permission type for group topics. Must be one of: %s', 'buddyboss-community-social-network-groups-forums' ),
-								implode( ', ', $valid_permissions )
-							),
-							array( 'status' => 400 )
-						);
-					} elseif (
-						! empty( $topic->is_global_activity ) &&
-						sanitize_title( $name ) !== $topic->slug
-					) {
-						$retval = new WP_Error(
-							'bp_rest_topic_global_activity_update_error',
-							__( 'You cannot assign or update a global topic under a group.', 'buddyboss-community-social-network-groups-forums' ),
-							array( 'status' => 403 )
-						);
-					}
-				}
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
@@ -817,6 +666,9 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 						);
 					}
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -875,9 +727,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		);
 		if ( 'activity' === $item_type ) {
 			$args['item_type'] = 'activity';
-		} elseif ( 'groups' === $item_type ) {
-			$args['item_id']   = $item_id;
-			$args['item_type'] = $item_type;
 		}
 
 		$get_topic = bboss_topics_manager_instance()->bb_get_topics( $args );
@@ -962,10 +811,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id' => $topic_id,
 				'fields'   => 'id',
 			);
-			if ( 'groups' === $item_type ) {
-				$args['item_id']   = $item_id;
-				$args['item_type'] = $item_type;
-			}
 			$get_topic = bboss_topics_manager_instance()->bb_get_topics( $args );
 
 			// The posts can only move to a topic of the same group, or to another activity topic.
@@ -973,10 +818,7 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id' => $new_topic_id,
 				'fields'   => 'id',
 			);
-			if ( 'groups' === $item_type ) {
-				$new_topic_args['item_id']   = $item_id;
-				$new_topic_args['item_type'] = $item_type;
-			} elseif ( 'activity' === $item_type ) {
+			if ( 'activity' === $item_type ) {
 				$new_topic_args['item_type'] = 'activity';
 			}
 			$new_topic = ! empty( $new_topic_id ) ? bboss_topics_manager_instance()->bb_get_topics( $new_topic_args ) : array();
@@ -1018,34 +860,15 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Invalid new topic data.', 'buddyboss-community-social-network-groups-forums' ),
 					array( 'status' => 400 )
 				);
-			} elseif ( bboss_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
-				$item_id = ! empty( $item_id ) ? $item_id : 0;
-				$group   = ! empty( $item_id ) ? bboss_groups_get_group( $item_id ) : false;
-				if (
-					! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-					! bb_is_enabled_group_activity_topics()
-				) {
-					$retval = new WP_Error( 'bp_rest_access_denied', __( 'You cannot delete a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				} elseif ( empty( $item_id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_item_id_required',
-						__( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 400 )
-					);
-				} elseif ( empty( $group ) ) {
-					$retval = new WP_Error( 'bp_rest_group_invalid_id', __( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
-				} elseif (
-					! bboss_current_user_can( 'administrator' ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot delete a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				}
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
 				} elseif ( ! bboss_current_user_can( 'administrator' ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -1093,14 +916,7 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		// Update each topic with its new order in the relationships table.
 		foreach ( $topics as $topic ) {
 			$update_data = array( 'menu_order' => $topic['menu_order'] );
-			if ( 'groups' === $item_type ) {
-				$where_data = array(
-					'topic_id'  => $topic['topic_id'],
-					'item_id'   => $group,
-					'item_type' => $item_type,
-				);
-				$format     = array( '%d', '%d', '%s' );
-			} elseif ( 'activity' === $item_type ) {
+			if ( 'activity' === $item_type ) {
 				$where_data = array(
 					'topic_id'  => $topic['topic_id'],
 					'item_type' => $item_type,
@@ -1205,38 +1021,15 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Invalid topic order data.', 'buddyboss-community-social-network-groups-forums' ),
 					array( 'status' => 400 )
 				);
-			} elseif ( bboss_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
-				$group = ! empty( $item_id ) ? bboss_groups_get_group( $item_id ) : false;
-
-				if (
-					! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-					! bb_is_enabled_group_activity_topics()
-				) {
-					$retval = new WP_Error( 'bp_rest_access_denied', __( 'You cannot update topics order.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				} elseif ( empty( $item_id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_topic_item_id_required',
-						__( 'Item ID is required.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 400 )
-					);
-				} elseif ( empty( $group->id ) ) {
-					$retval = new WP_Error(
-						'bp_rest_group_invalid_id',
-						__( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ),
-						array( 'status' => 404 )
-					);
-				} elseif (
-					! bboss_current_user_can( 'administrator' ) &&
-					! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-				) {
-					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot allow to order topics for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-				}
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! bboss_current_user_can( 'administrator' ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'You are not allowed to update order of topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
 				} elseif ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 400 ) );
 				}
+			} elseif ( ! bboss_current_user_can( 'administrator' ) ) {
+				// No rule for any other item type: administrators only, like activity topics.
+				$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'You are not allowed to update order of topics.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
 			} else {
 				$topic_ids = array_map(
 					function ( $topic ) {
@@ -1303,34 +1096,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		return ! empty( $activity_topic['topics'] );
 	}
 
-	/**
-	 * Whether the current user may delete (or remove from the group) a group topic.
-	 *
-	 * Mirrors the group branch of delete_item_permissions_check(): a logged-in site administrator
-	 * or an organizer of that group, while group activity topics are enabled.
-	 *
-	 * @since BuddyBoss 3.7.0
-	 *
-	 * @param int $group_id Group ID.
-	 *
-	 * @return bool
-	 */
-	protected function bb_rest_can_delete_group_topic( $group_id ) {
-		$group_id = (int) $group_id;
-
-		if ( empty( $group_id ) || ! is_user_logged_in() ) {
-			return false;
-		}
-
-		if (
-			! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-			! bb_is_enabled_group_activity_topics()
-		) {
-			return false;
-		}
-
-		return bboss_current_user_can( 'administrator' ) || bboss_groups_is_user_admin( bboss_loggedin_user_id(), $group_id );
-	}
 
 	/**
 	 * Check the topic of an activity create/update before the activity is written.
@@ -1394,7 +1159,8 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			$item_id         = (int) $primary_item_id;
 		}
 
-		if ( ! in_array( $component, array( 'groups', 'activity' ), true ) ) {
+		$topic_components = array( 'activity' );
+		if ( ! in_array( $component, $topic_components, true ) ) {
 			return $retval;
 		}
 
@@ -1406,10 +1172,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id'  => $topic_id,
 				'item_type' => 'activity',
 			);
-			if ( 'groups' === $component ) {
-				$topic_args['item_id']   = $item_id;
-				$topic_args['item_type'] = 'groups';
-			}
 			$topic = bboss_topics_manager_instance()->bb_get_topic( $topic_args );
 			if ( empty( $topic ) ) {
 				return new WP_Error( 'bp_rest_topic_not_found', __( 'Topic not found.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
@@ -1451,31 +1213,12 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 	 * @return bool
 	 */
 	protected function bb_rest_feed_offers_topic( $component, $item_id ) {
-		if ( 'groups' === $component ) {
-			if (
-				! bboss_is_active( 'groups' ) ||
-				empty( $item_id ) ||
-				! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-				! bb_is_enabled_group_activity_topics() ||
-				! function_exists( 'bb_get_group_activity_topics' )
-			) {
-				return false;
-			}
-
-			$topics = bb_get_group_activity_topics(
-				array(
-					'item_id'  => (int) $item_id,
-					'can_post' => true,
-				)
-			);
-		} else {
 			$topics = bboss_activity_topics_manager_instance()->bb_get_activity_topics(
 				array(
 					'item_type' => 'activity',
 					'can_post'  => true,
 				)
 			);
-		}
 
 		return ! empty( $topics );
 	}
@@ -1501,42 +1244,8 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$existing_topic_id = ! empty( $activity_id ) ? bboss_activity_topics_manager_instance()->bb_get_activity_topic( $activity_id ) : 0;
 		$keeps_its_topic   = ! empty( $existing_topic_id ) && (int) $existing_topic_id === (int) $topic->topic_id;
 
-		if ( ! empty( $topic->item_id ) && 'groups' === $topic->item_type && bboss_is_active( 'groups' ) ) {
-			$group = bboss_groups_get_group( $topic->item_id );
-			if ( empty( $group ) ) {
-				return new WP_Error( 'bp_rest_group_invalid_id', __( 'Invalid group ID.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 404 ) );
-			}
 
-			if ( $keeps_its_topic ) {
-				// An edit that keeps the post's own topic changes nothing about the topic, even while group topics are off.
-				return true;
-			}
-
-			if (
-				! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-				! bb_is_enabled_group_activity_topics()
-			) {
-				return new WP_Error( 'bp_rest_access_denied', __( 'You cannot update a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			} elseif (
-				in_array( $permission_type, array( 'admins' ), true ) &&
-				! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $topic->item_id )
-			) {
-				return new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot update a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			} elseif (
-				in_array( $permission_type, array( 'mods' ), true ) &&
-				! bboss_groups_is_user_mod( bboss_loggedin_user_id(), $topic->item_id ) &&
-				! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $topic->item_id )
-			) {
-				return new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot update a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			} elseif (
-				in_array( $permission_type, array( 'members' ), true ) &&
-				! bboss_groups_is_user_member( bboss_loggedin_user_id(), $topic->item_id ) &&
-				! bboss_groups_is_user_mod( bboss_loggedin_user_id(), $topic->item_id ) &&
-				! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $topic->item_id )
-			) {
-				return new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot update a topic for this group.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
-			}
-		} elseif ( ! $keeps_its_topic && ! bboss_current_user_can( 'administrator' ) && 'mods_admins' === $permission_type ) {
+		if ( ! $keeps_its_topic && ! bboss_current_user_can( 'administrator' ) && 'mods_admins' === $permission_type ) {
 			return new WP_Error( 'bp_rest_access_denied', __( 'You cannot update a topic.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 403 ) );
 		}
 
@@ -1561,7 +1270,7 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			'description'       => __( 'Type of item.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => array( 'string', 'array' ),
 			'validate_callback' => function ( $param ) {
-				$allowed = array( 'activity', 'groups' );
+				$allowed = array( 'activity' );
 				if ( is_array( $param ) ) {
 					foreach ( $param as $value ) {
 						if ( ! in_array( $value, $allowed, true ) ) {
@@ -1739,27 +1448,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 
 		$item_id   = $request->get_param( 'item_id' );
 		$item_type = $request->get_param( 'item_type' );
-		if ( bboss_is_active( 'groups' ) && ! empty( $item_id ) && ! empty( $item_type ) && 'groups' === $item_type ) {
-			$data['is_delete'] = $this->bb_rest_can_delete_group_topic( $item_id );
-
-			$data['can_post'] = false;
-			if (
-				(
-					bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id ) &&
-					in_array( $data['permission_type'], array( 'admins', 'mods' ), true )
-				) ||
-				(
-					bboss_groups_is_user_mod( bboss_loggedin_user_id(), $item_id ) &&
-					in_array( $data['permission_type'], array( 'mods' ), true )
-				) ||
-				(
-					bboss_groups_is_user_member( bboss_loggedin_user_id(), $item_id ) &&
-					in_array( $data['permission_type'], array( 'members' ), true )
-				)
-			) {
-				$data['can_post'] = true;
-			}
-		}
 
 		if ( empty( $item_id ) && ! empty( $item_type ) && 'activity' === $item_type ) {
 			$data['can_post'] = false;
@@ -1879,13 +1567,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			return null;
 		}
 
-		if (
-			'groups' === $activity['component'] &&
-			function_exists( 'bb_is_enabled_group_activity_topics' ) &&
-			! bb_is_enabled_group_activity_topics()
-		) {
-			return null;
-		}
 
 		if (
 			'activity' === $activity['component'] &&
@@ -1923,7 +1604,8 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! in_array( $value->component, array( 'groups', 'activity' ), true ) ) {
+		$topic_components = array( 'activity' );
+		if ( ! in_array( $value->component, $topic_components, true ) ) {
 			return;
 		}
 
@@ -1941,10 +1623,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id'  => $topic_id,
 				'item_type' => 'activity',
 			);
-			if ( 'groups' === $value->component ) {
-				$args['item_id']   = $value->item_id;
-				$args['item_type'] = 'groups';
-			}
 
 			$get_topic = bboss_topics_manager_instance()->bb_get_topic( $args );
 			if ( empty( $get_topic ) ) {
@@ -1961,10 +1639,6 @@ class BBoss_BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			'activity_id' => $value->id,
 			'topic_id'    => $topic_id,
 		);
-		if ( 'groups' === $value->component ) {
-			$args['component'] = $value->component;
-			$args['item_id']   = $value->item_id;
-		}
 		bboss_activity_topics_manager_instance()->bb_add_activity_topic_relationship( $args );
 	}
 }

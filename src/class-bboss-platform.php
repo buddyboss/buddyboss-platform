@@ -561,7 +561,6 @@ class BBoss_Platform {
 		require $this->plugin_dir . 'bboss-core/bboss-core-notification.php';
 		require $this->plugin_dir . 'bboss-core/bboss-core-invitation.php';
 		require $this->plugin_dir . 'bboss-core/bboss-core-subscriptions.php';
-		require $this->plugin_dir . 'bboss-core/bboss-core-bookmarks.php';
 		require $this->plugin_dir . 'bboss-core/bboss-core-drafts.php';
 		require $this->plugin_dir . 'bboss-core/bboss-core-blocks.php';
 
@@ -619,7 +618,7 @@ class BBoss_Platform {
 	 * @param string $class
 	 */
 	public function autoload( $class ) {
-		// BuddyBoss Add-ons older than 1.3.7 can still ask for the removed library wrapper.
+		// Older extensions can still ask for the removed library wrapper.
 		// @todo: Remove after 3 release.
 		if ( 'BuddyBoss\Library\Composer' === $class ) {
 			require_once $this->plugin_dir . 'bboss-core/compatibility/class-bb-library-composer-compat.php';
@@ -734,8 +733,6 @@ class BBoss_Platform {
 			'BBoss_Suspend_Comment'                           => 'suspend',
 			'BBoss_Suspend_Message'                           => 'suspend',
 			'BBoss_Subscriptions'                             => 'core',
-			'BBoss_Bookmarks'                                 => 'core',
-			'BBoss_Bookmark_Type'                             => 'core',
 			'BBoss_BB_Background_Updater'                        => 'core',
 			'BBoss_BG_Process_Log'                            => 'core',
 			'BBoss_Telemetry'                                 => 'core',

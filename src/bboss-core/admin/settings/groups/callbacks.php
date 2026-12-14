@@ -169,49 +169,6 @@ function bboss_groups_sanitize_toggle_list( $value ) {
 	return $sanitized;
 }
 
-/**
- * Sanitize group cover image width setting.
- *
- * Accepts only 'default' or 'full'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized cover width value.
- */
-function bboss_groups_sanitize_cover_width( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'default', 'full' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'default';
-	}
-
-	return $value;
-}
-
-/**
- * Sanitize group cover image height setting.
- *
- * Accepts only 'small' or 'large'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized cover height value.
- */
-function bboss_groups_sanitize_cover_height( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'small', 'large' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'small';
-	}
-
-	return $value;
-}
 
 /**
  * Sanitize the group nav order checkbox_list value.

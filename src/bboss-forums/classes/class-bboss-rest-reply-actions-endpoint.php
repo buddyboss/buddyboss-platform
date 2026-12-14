@@ -548,6 +548,17 @@ class BBoss_REST_Reply_Actions_Endpoint extends BBoss_REST_Reply_Endpoint {
 	 */
 	protected function rest_update_reply_spam( $reply_id, $value ) {
 
+		// What is the user doing here?
+		if ( ! current_user_can( 'moderate', $reply_id ) ) {
+			return new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'You do not have permission to do this.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => 404,
+				)
+			);
+		}
+
 		$status   = true;
 		$is_spam  = bboss_bbp_is_reply_spam( $reply_id );
 		$topic_id = bboss_bbp_get_reply_topic_id( $reply_id );

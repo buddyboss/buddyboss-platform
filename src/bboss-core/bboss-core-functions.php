@@ -2525,7 +2525,7 @@ function bboss_core_get_minified_asset_suffix() {
  *
  * A build may carry the component under its original names (`bp-{id}/bp-{id}-loader.php`) or
  * under the prefixed names a generated edition uses (`bboss-{id}/bboss-{id}-loader.php`); a
- * provider plugin that keeps the original names (BuddyBoss Addons) is found either way.
+ * provider plugin that keeps the original names is found either way.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2548,12 +2548,9 @@ function bboss_core_component_loader_file( $component ) {
 /**
  * Check whether a component's directory is present in this build.
  *
- * Optional components can be stripped from a distribution (e.g. the video and
- * document components moved to the BuddyBoss Add-ons plugin). This checks for
+ * Optional components can be absent from a distribution. This checks for
  * the component's loader file on disk, and lets a provider plugin claim the
- * component through the `bb_component_directory_available` filter. Video and
- * Documents are not available from a BuddyBoss Add-ons build below the version
- * this Platform requires.
+ * component through the `bb_component_directory_available` filter.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -2574,7 +2571,7 @@ function bboss_is_component_directory_available( $component ) {
 	 *
 	 * By default this reflects whether the component's loader file exists
 	 * inside the Platform build. An external plugin that provides a
-	 * component (e.g. BuddyBoss Add-ons supplying video/document) returns
+	 * component returns
 	 * true for its component so the availability scrub keeps it active
 	 * and the admin UI keeps offering the toggle.
 	 *
@@ -2598,10 +2595,10 @@ function bboss_is_component_directory_available( $component ) {
 /**
  * Record that Videos or Documents are not available on this site.
  *
- * Their cleanup and moderation hooks ship in BuddyBoss Add-ons, so members,
+ * Their cleanup and moderation hooks load with the components, so members,
  * posts and messages deleted, and members suspended, while they are off leave
- * their files behind. BuddyBoss Add-ons reads this record when the components
- * are back and repairs the data.
+ * their files behind. The record is read when the components are back, so the
+ * data can be repaired.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -9036,16 +9033,6 @@ function bboss_get_users_presence( $users, $compare_time = false ) {
 	return $presence_data;
 }
 
-/**
- * Function to return the minimum pro version to show notice.
- *
- * @since BuddyBoss 2.1.4
- *
- * @return string
- */
-function bboss_pro_pusher_version() {
-	return '2.2';
-}
 
 /**
  * Function to check the Delay email notifications for new messages is enabled or not.
@@ -10363,16 +10350,6 @@ function bboss_mention_add_user_dynamic_link( $content ) {
 	return preg_replace_callback( '/{{mention_user_id_(\d+)}}/', $replace_callback, $content );
 }
 
-/**
- * Function to return the minimum pro version to show notice.
- *
- * @since BuddyBoss 2.6.10
- *
- * @return string
- */
-function bboss_pro_schedule_posts_version() {
-	return '2.5.20';
-}
 
 /**
  * Function for writing logs to debug.log
@@ -10478,16 +10455,6 @@ function bboss_remove_deleted_user_last_activities() {
 	}
 }
 
-/**
- * Function to return the minimum pro version to show notice for poll.
- *
- * @since BuddyBoss 2.6.10
- *
- * @return string
- */
-function bboss_pro_poll_version() {
-	return '2.6.00';
-}
 
 /**
  * Generates a JWT (JSON Web Token) that includes a URL, issued-at time, and expiration time.
@@ -10581,16 +10548,6 @@ function bboss_get_all_headers() {
 	return $headers;
 }
 
-/**
- * Function to return the minimum pro version to show notice for sso.
- *
- * @since BuddyBoss 2.7.40
- *
- * @return string
- */
-function bboss_pro_sso_version() {
-	return '2.6.30';
-}
 
 /**
  * Common function to filter activity filter options or labels based on related components and settings active.
@@ -10638,16 +10595,6 @@ function bboss_topics_manager_instance() {
 	return null;
 }
 
-/**
- * Function to return the minimum pro version to show notice for group activity topics.
- *
- * @since BuddyBoss 2.8.80
- *
- * @return string
- */
-function bboss_pro_group_activity_topics_version() {
-	return '2.7.40';
-}
 
 
 /**
@@ -10661,33 +10608,6 @@ function bboss_is_readylaunch_enabled() {
 	return bboss_get_option( 'bb_rl_enabled', false );
 }
 
-/**
- * Function to return the minimum pro version to show notice for post feature image.
- *
- * @since BuddyBoss 2.13.0
- *
- * @return string
- */
-function bboss_pro_post_feature_image_version() {
-	return '2.9.0';
-}
-
-/**
- * Function to return the minimum Pro version required for the blog Bookmarking
- * and Subscriptions features.
- *
- * These two features are provided by BuddyBoss Platform Pro's blog module, which
- * ships in Pro 3.1.0. When an older Pro is active the Post Settings toggles stay
- * locked; the blogging settings screen compares against this version to show an
- * "update Pro" notice.
- *
- * @since BuddyBoss 3.2.0
- *
- * @return string
- */
-function bboss_pro_blog_version() {
-	return '3.1.0';
-}
 
 /**
  * Get the Feature Loader instance.
@@ -11352,103 +11272,6 @@ function bboss_get_tool_usage() {
 	return $out;
 }
 
-/**
- * Admin URL of the BuddyBoss licence screen.
- *
- * Builds without the BuddyBoss licence screen (the WordPress.org edition) return an
- * empty string; callers then leave the link or button out.
- *
- * @since BuddyBoss [BBVERSION]
- *
- * @return string Admin URL, or '' when the screen does not exist.
- */
-function bboss_admin_license_screen_url() {
-	$url = '';
-
-	return $url;
-}
-
-/**
- * Admin URL of the BuddyBoss add-ons screen.
- *
- * Builds without the BuddyBoss add-ons screen (the WordPress.org edition) return an
- * empty string; callers then leave the link or button out.
- *
- * @since BuddyBoss [BBVERSION]
- *
- * @return string Admin URL, or '' when the screen does not exist.
- */
-function bboss_admin_addons_screen_url() {
-	$url = '';
-
-	return $url;
-}
-
-/**
- * Check whether this site has any paid BuddyBoss product.
- *
- * Deliberately broader than `function_exists( 'bb_platform_pro' )`: a Plus
- * customer, or a site running a licensed add-on without the Pro plugin, is
- * still a paid site. Used to decide whether the Telemetry settings panel is
- * shown and, in builds that offer "complete" reporting (not the WordPress.org
- * edition), whether telemetry is forced to "complete".
- *
- *
- * 1. The BuddyBoss Theme is active, or is the parent of the active child theme.
- *    The exception, because DRM cannot see it: the theme never calls
- *    `register_addon()`, and its licence key lives under its own connector
- *    (`buddyboss_theme_dynamic_id`) which `BB_DRM_Helper::has_key()` does not
- *    read. Without this check a theme-only Plus customer is invisible.
- * 2. A paid add-on registered with the DRM registry. Every paid BuddyBoss
- *    product registers at `plugins_loaded` priority 9, so the registry is
- *    populated before this runs — in every context, including WP-Cron.
- * 3. A Mothership licence key is stored for the Platform SKU.
- * 4. The pre-Mothership licence option is still present, for sites that never
- *    completed the licence migration.
- *
- * Intentionally does NOT call `BB_DRM_Addon::is_addon_licensed()`, which can
- * reach the Mothership API, or `BB_DRM_Helper::is_valid()`, which returns true
- * on development environments by design. This function runs on every request.
- *
- * @since BuddyBoss 3.4.3
- *
- * @return bool True if a paid BuddyBoss product was detected.
- */
-function bboss_has_paid_product() {
-	static $memo = null;
-
-	if ( null === $memo ) {
-		// The BuddyBoss Theme, including when it is the parent of a child theme.
-		$detected = ( 'buddyboss-theme' === get_template() );
-
-
-
-		/*
-		 * Only memoize once add-ons have had the chance to register (they do so
-		 * at `plugins_loaded` priority 9). did_action() alone is not enough: it
-		 * already returns 1 while `plugins_loaded` callbacks are still running,
-		 * so an early-priority callback could freeze a false negative for the
-		 * remainder of the request — hence the doing_action() exclusion.
-		 */
-		if ( did_action( 'plugins_loaded' ) && ! doing_action( 'plugins_loaded' ) ) {
-			$memo = $detected;
-		}
-	} else {
-		$detected = $memo;
-	}
-
-	/**
-	 * Filters whether the site has a paid BuddyBoss product.
-	 *
-	 * Applied on every call rather than memoized alongside the detection
-	 * result, so a callback added after the first call is still honoured.
-	 *
-	 * @since BuddyBoss 3.4.3
-	 *
-	 * @param bool $detected Whether a paid product was detected.
-	 */
-	return (bool) apply_filters( 'bb_has_paid_product', $detected );
-}
 
 /**
  * Resolve the ID of the user on whose behalf the current request is being rendered.
@@ -12007,13 +11830,8 @@ function bboss_core_get_name_fallback_label( $user_id ) {
  */
 function bboss_is_feature_provided( $feature ) {
 	switch ( $feature ) {
-		case 'polls':
-			return class_exists( 'BB_Polls' ) || function_exists( 'bb_register_poll' );
 		case 'sso':
 			return class_exists( 'BB_SSO' ) || function_exists( 'bb_register_sso' );
-		case 'pinned_posts':
-			return function_exists( 'bboss_activity_pin_unpin_post' )
-				&& ! function_exists( 'bboss_activity_pin_unpin_post_is_stub' );
 		default:
 			return false;
 	}

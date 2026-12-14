@@ -310,33 +310,8 @@ class BBoss_Topics_Manager {
 			return true;
 		}
 
-		if (
-			'groups' !== $item_type ||
-			empty( $item_id ) ||
-			! bboss_is_active( 'groups' ) ||
-			! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-			! bb_is_enabled_group_activity_topics() ||
-			! bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-		) {
-			return false;
-		}
 
-		foreach ( array_filter( wp_parse_id_list( $topic_ids ) ) as $topic_id ) {
-			$group_topic = $this->bb_get_topics(
-				array(
-					'topic_id'  => $topic_id,
-					'item_id'   => $item_id,
-					'item_type' => 'groups',
-					'fields'    => 'id',
-				)
-			);
-
-			if ( empty( $group_topic['topics'] ) ) {
-				return false;
-			}
-		}
-
-		return true;
+		return false;
 	}
 
 	/**
@@ -377,10 +352,9 @@ class BBoss_Topics_Manager {
 		$permission_type = isset( $_POST['permission_type'] ) ? sanitize_text_field( wp_unslash( $_POST['permission_type'] ) ) : '';
 
 		// Only store a known permission key. A label such as "All group members" would lock members out of the topic.
+		$permission_types = array();
 		if ( 'activity' === $item_type ) {
 			$permission_types = function_exists( 'bboss_activity_topics_manager_instance' ) ? bboss_activity_topics_manager_instance()->bb_activity_topic_permission_type() : array();
-		} else {
-			$permission_types = function_exists( 'bb_group_activity_topic_permission_type' ) ? bb_group_activity_topic_permission_type() : array();
 		}
 		if ( ! empty( $permission_types ) ) {
 			if ( '' === $permission_type ) {
@@ -410,33 +384,6 @@ class BBoss_Topics_Manager {
 			);
 		}
 
-		// Group organizers may only pick existing activity topics when the group topics option says so.
-		// Editing a group topic without changing it (for example its permission only) is still allowed.
-		$previous_topic = ! empty( $previous_topic_id ) ? $this->bb_get_topic_by( 'id', $previous_topic_id ) : null;
-		if (
-			'groups' === $item_type &&
-			! bboss_current_user_can( 'bp_moderate' ) &&
-			function_exists( 'bb_get_group_activity_topic_options' ) &&
-			'only_from_activity_topics' === bb_get_group_activity_topic_options() &&
-			! ( $previous_topic && $previous_topic->slug === $slug )
-		) {
-			$activity_topic = $this->bb_get_topics(
-				array(
-					'slug'      => $slug,
-					'item_type' => 'activity',
-					'fields'    => 'id',
-				)
-			);
-
-			if ( empty( $activity_topic['topics'] ) ) {
-				wp_send_json_error(
-					array(
-						'error' => __( 'Topic name not found in activity topics.', 'buddyboss-community-social-network-groups-forums' ),
-						'topic' => array(),
-					)
-				);
-			}
-		}
 
 		if ( empty( $previous_topic_id ) ) {
 			$topic_data = $this->bb_add_topic(
@@ -487,11 +434,7 @@ class BBoss_Topics_Manager {
 			}
 		}
 
-		if ( 'activity' === $item_type ) {
 			$permission_type = function_exists( 'bboss_activity_topics_manager_instance' ) ? bboss_activity_topics_manager_instance()->bb_activity_topic_permission_type( $permission_type ) : array();
-		} else {
-			$permission_type = function_exists( 'bb_group_activity_topic_permission_type' ) ? bb_group_activity_topic_permission_type( $permission_type ) : array();
-		}
 		if ( ! empty( $permission_type ) && is_object( $topic_data ) ) {
 			$permission_type_value       = current( $permission_type );
 			$topic_data->permission_type = $permission_type_value;
@@ -2207,18 +2150,6 @@ class BBoss_Topics_Manager {
 			return true;
 		}
 
-		$item_id = (int) $item_id;
-		if (
-			'groups' === $item_type &&
-			$item_id > 0 &&
-			is_user_logged_in() &&
-			bboss_is_active( 'groups' ) &&
-			function_exists( 'bb_is_enabled_group_activity_topics' ) &&
-			bb_is_enabled_group_activity_topics() &&
-			bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item_id )
-		) {
-			return true;
-		}
 
 		return false;
 	}

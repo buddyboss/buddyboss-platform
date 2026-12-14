@@ -661,13 +661,6 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 			$document_ids = bboss_activity_get_meta( $activity->id, 'bp_document_ids', true );
 			$video_ids    = bboss_activity_get_meta( $activity->id, 'bp_video_ids', true );
 			$gif_data     = bboss_activity_get_meta( $activity->id, '_gif_data', true );
-			$poll_id      = bboss_activity_get_meta( $activity->id, 'bb_poll_id' );
-			$poll         = '';
-			if ( ! empty( $poll_id ) && bboss_is_feature_provided( 'polls' ) && function_exists( 'bb_load_polls' ) ) {
-				$bb_polls = bb_load_polls();
-				$poll     = $bb_polls ? $bb_polls->bb_get_poll( $poll_id ) : '';
-			}
-			$question = ! empty( $poll->question ) ? $poll->question : '';
 			$amount   = 'single';
 
 			if ( 'web_push' === $screen ) {
@@ -701,12 +694,6 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 					}
 				} elseif ( ! empty( $gif_data ) ) {
 					$text = __( 'Posted an update', 'buddyboss-community-social-network-groups-forums' );
-				} elseif ( ! empty( $question ) ) {
-					$text = sprintf(
-					/* translators: %s: question. */
-						__( 'Posted a poll "%1$s"', 'buddyboss-community-social-network-groups-forums' ),
-						$question
-					);
 				} else {
 					$text = __( 'Posted an update', 'buddyboss-community-social-network-groups-forums' );
 				}
@@ -778,13 +765,6 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 						/* translators: User full name. */
 							__( '%1$s posted an update', 'buddyboss-community-social-network-groups-forums' ),
 							$user_fullname
-						);
-					} elseif ( ! empty( $question ) ) {
-						$text = sprintf(
-						/* translators: %1$s: User full name, %2$s: question. */
-							__( '%1$s posted a poll "%2$s"', 'buddyboss-community-social-network-groups-forums' ),
-							$user_fullname,
-							$question
 						);
 					} else {
 						$text = sprintf(

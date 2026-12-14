@@ -489,34 +489,6 @@ function bboss_nouveau_prepare_group_for_js( $item ) {
 		'group_video'    => ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() && bb_video_user_can_upload( bboss_loggedin_user_id(), $item->id ) ),
 	);
 
-	$allow_schedule = function_exists( 'bb_is_enabled_activity_schedule_posts_filter' ) ? bb_is_enabled_activity_schedule_posts_filter() : false;
-	$allow_polls    = function_exists( 'bb_is_enabled_activity_post_polls' ) ? bb_is_enabled_activity_post_polls( false ) : false;
-	if ( $allow_schedule || $allow_polls ) {
-		$is_admin = bboss_groups_is_user_admin( bboss_loggedin_user_id(), $item->id );
-		$is_mod   = bboss_groups_is_user_mod( bboss_loggedin_user_id(), $item->id );
-		if ( $is_admin || $is_mod ) {
-			if ( $allow_schedule ) {
-				$args['allow_schedule'] = 'enabled';
-			}
-			if ( $allow_polls ) {
-				$args['allow_polls'] = 'enabled';
-			}
-			if ( bboss_is_active( 'activity' ) && bboss_is_activity_directory() ) {
-				$args['group_url'] = trailingslashit( bboss_get_group_permalink( $item ) . bboss_get_activity_slug() );
-			}
-		}
-	}
-
-	if ( function_exists( 'bb_is_enabled_group_activity_topics' ) && bb_is_enabled_group_activity_topics() ) {
-		$topics = function_exists( 'bb_get_group_activity_topics' ) ? bb_get_group_activity_topics(
-			array(
-				'item_id'  => $item->id,
-				'can_post' => true,
-			)
-		) : array();
-
-		$args['topics']['topic_lists'] = ! empty( $topics ) ? $topics : array();
-	}
 
 	/**
 	 * Filters the group data for use with javascript.

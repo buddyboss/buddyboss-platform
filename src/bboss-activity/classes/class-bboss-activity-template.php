@@ -107,21 +107,6 @@ class BBoss_Activity_Template {
 	 */
 	public $full_name;
 
-	/**
-	 *  Pinned activity id.
-	 *
-	 * @since BuddyPress 2.4.60
-	 * @var int
-	 */
-	public $pinned_id;
-
-	/**
-	 *  Pinned activity scope.
-	 *
-	 * @since BuddyPress 2.4.60
-	 * @var string
-	 */
-	public $pinned_scope;
 
 	/**
 	 * Constructor method.
@@ -203,7 +188,6 @@ class BBoss_Activity_Template {
 			'show_hidden'       => false,
 			'spam'              => 'ham_only',
 			'update_meta_cache' => true,
-			'pin_type'          => '',
 			'status'            => bboss_get_activity_published_status(),
 			'order_by'          => 'date_recorded',
 			'topic_id'          => false,
@@ -266,7 +250,6 @@ class BBoss_Activity_Template {
 					'in'                => $in,
 					'spam'              => $spam,
 					'update_meta_cache' => $update_meta_cache,
-					'pin_type'          => $pin_type,
 					'status'            => $status,
 					'order_by'          => $order_by,
 					'topic_id'          => $topic_id,
@@ -275,24 +258,6 @@ class BBoss_Activity_Template {
 
 		}
 
-		/**
-		 * Filter documented in BBoss_Activity_Activity::get(). The Pinned Posts
-		 * add-on supplies the pinned id for this feed; without a provider the
-		 * default 0 means no pinned post (and no `.bb-pinned` entry class).
-		 */
-		$pinned_id = (int) apply_filters(
-			'bb_activity_get_pinned_id',
-			0,
-			array(
-				'pin_type' => $pin_type,
-				'filter'   => $filter,
-			)
-		);
-
-		if ( ! empty( $pinned_id ) ) {
-			$this->pinned_scope = ( 'group' === $pin_type ) ? 'group' : 'activity';
-		}
-		$this->pinned_id = $pinned_id;
 
 		// The total_activity_count property will be set only if a
 		// 'count_total' query has taken place.

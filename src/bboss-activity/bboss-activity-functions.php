@@ -1970,7 +1970,6 @@ function bboss_activity_get( $args = '' ) {
 			 * );
 			 */
 			'filter'            => array(),
-			'pin_type'          => '',
 			'status'            => bboss_get_activity_published_status(),
 			'topic_id'          => false,
 		),
@@ -1999,7 +1998,6 @@ function bboss_activity_get( $args = '' ) {
 			'update_meta_cache' => $r['update_meta_cache'],
 			'count_total'       => $r['count_total'],
 			'fields'            => $r['fields'],
-			'pin_type'          => $r['pin_type'],
 			'status'            => $r['status'],
 			'topic_id'          => $r['topic_id'],
 		)
@@ -6242,7 +6240,6 @@ function bboss_activity_following_post_notification( $args ) {
 	$media_ids        = $activity_metas['bp_media_ids'][0] ?? '';
 	$document_ids     = $activity_metas['bp_document_ids'][0] ?? '';
 	$video_ids        = $activity_metas['bp_video_ids'][0] ?? '';
-	$poll_id          = $activity_metas['bb_poll_id'][0] ?? 0;
 
 	if ( $media_ids ) {
 		$media_ids = array_filter( ! is_array( $media_ids ) ? explode( ',', $media_ids ) : $media_ids );
@@ -6265,8 +6262,6 @@ function bboss_activity_following_post_notification( $args ) {
 		} else {
 			$text = __( 'a video', 'buddyboss-community-social-network-groups-forums' );
 		}
-	} elseif ( ! empty( $poll_id ) ) {
-		$text = __( 'a new poll', 'buddyboss-community-social-network-groups-forums' );
 	} else {
 		$text = __( 'an update', 'buddyboss-community-social-network-groups-forums' );
 	}
@@ -6827,74 +6822,6 @@ function bboss_activity_is_enabled_cpt_global_comment( $post_type ) {
 	return apply_filters( 'bb_activity_is_enabled_cpt_global_comment', $supports_comments, $post_type );
 }
 
-/**
- * Fetch the pin type based on the screen its activity/group.
- *
- * @since BuddyBoss 2.4.60
- *
- * @param array $args Array of Arguments.
- *
- * @return mixed|string
- */
-function bboss_activity_pin_type( $args ) {
-	$r = bboss_parse_args(
-		$args,
-		array(
-			'pin_type' => '',
-			'scope'    => '',
-			'object'   => '',
-			'user_id'  => '',
-			'action'   => '',
-			'filter'   => array(),
-		)
-	);
-
-	$scope = is_array( $r['scope'] ) ? $r['scope'] : explode( ',', $r['scope'] );
-
-	// Check web and API if main activity feed or the group feed.
-	if (
-		empty( $r['action'] ) &&
-		! empty( $scope ) &&
-		(
-			in_array( 'public', $scope, true ) ||
-			(
-				true === bboss_is_relevant_feed_enabled() &&
-				count( $scope ) > 1 &&
-				! in_array( 'public', $scope, true )
-			)
-		) &&
-		empty( $r['user_id'] ) &&
-		empty( $r['object'] ) &&
-		empty( $r['filter']['object'] )
-	) {
-		$r['pin_type'] = 'activity';
-	} elseif (
-		bboss_is_active( 'groups' ) &&
-		! empty( $scope ) &&
-		(
-			in_array( 'activity', $scope, true ) ||
-			in_array( 'public', $scope, true )
-		) &&
-		empty( $r['user_id'] ) &&
-		empty( $r['action'] ) &&
-		(
-			(
-				! empty( $r['object'] ) &&
-				'groups' === $r['object']
-
-			) ||
-			(
-				! empty( $r['filter']['object'] ) &&
-				'groups' === $r['filter']['object']
-
-			)
-		)
-	) {
-		$r['pin_type'] = 'group';
-	}
-
-	return $r['pin_type'];
-}
 
 /**
  * Load the JS template for reacted users and reactions in modal.
@@ -7732,6 +7659,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 	 * @since BuddyBoss 3.7.1 Walks a comment to its root before the sub-activity hop and skips the privacy check on comment rows.
 	 * @since BuddyBoss 3.7.1 The moderator bypass checks the given user, not the current one.
 	 * @since BuddyBoss 3.8.3 Forum access is checked for forum topic and reply activity.
+	 * @since BuddyBoss [BBVERSION] A scheduled activity is viewable only by its author or a site moderator.
 	 *
 	 * @param int|object $activity Activity ID, BBoss_Activity_Activity, or an activity row object with an `id`.
 	 * @param int        $user_id  User ID. Default the logged-in user.
@@ -7793,6 +7721,12 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 
 		if ( $can_view && ! $is_moderator ) {
 			foreach ( $activities as $item ) {
+				// A scheduled (unpublished) activity is only readable by its author or a site moderator.
+				if ( bboss_get_activity_scheduled_status() === $item->status && (int) $item->user_id !== (int) $user_id ) {
+					$can_view = false;
+					break;
+				}
+
 				if ( ! bboss_activity_user_can_read( $item, $user_id ) ) {
 					$can_view = false;
 					break;
@@ -7869,24 +7803,6 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 	}
 }
 
-/**
- * Check whether activity schedule posts are enabled.
- *
- * @since BuddyBoss 2.6.10
- *
- * @return bool true if activity schedule posts are enabled, otherwise false.
- */
-function bboss_is_enabled_activity_schedule_posts() {
-
-	/**
-	 * Filters whether activity schedule posts are enabled.
-	 *
-	 * @since BuddyBoss 2.6.10
-	 *
-	 * @param bool $value Whether activity schedule posts are enabled.
-	 */
-	return (bool) apply_filters( 'bb_is_enabled_activity_schedule_posts', false );
-}
 
 /**
  * Return the activity published status.
@@ -7910,161 +7826,6 @@ function bboss_get_activity_scheduled_status() {
 	return bboss()->activity->scheduled_status;
 }
 
-/**
- * Update the activity media scheduled status to published on clearing schedule.
- *
- * @since BuddyBoss 2.6.10
- *
- * @param array $media_ids Array for media ids.
- */
-function bboss_activity_edit_update_media_status( $media_ids ) {
-	global $bp_activity_edit, $bp_activity_post_update_id;
-
-	if (
-		bboss_is_active( 'media' ) &&
-		(
-			true === $bp_activity_edit ||
-			! empty( $_POST['edit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		) &&
-		! empty( $media_ids ) &&
-		! empty( $bp_activity_post_update_id ) &&
-		function_exists( 'bboss_get_activity_scheduled_status' ) &&
-		function_exists( 'bboss_get_activity_published_status' ) &&
-		function_exists( 'bboss_media_get_scheduled_status' ) &&
-		function_exists( 'bboss_media_get_published_status' ) &&
-		empty( $_POST['activity_action_type'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		bboss_is_enabled_activity_schedule_posts()
-	) {
-		$main_activity = new BBoss_Activity_Activity( $bp_activity_post_update_id );
-		if (
-			'comment' !== $main_activity->privacy &&
-			'activity_comment' !== $main_activity->type &&
-			bboss_get_activity_scheduled_status() !== $main_activity->status
-		) {
-			foreach ( $media_ids as $media_id ) {
-				$media = new BBoss_Media( $media_id );
-				if (
-					bboss_media_get_scheduled_status() === $media->status &&
-					! empty( $media->id ) && ! empty( $media->activity_id )
-				) {
-					$media->status = bboss_media_get_published_status();
-					$media->save();
-
-					$media_activity = new BBoss_Activity_Activity( $media->activity_id );
-					if ( ! empty( $media_activity->id ) ) {
-						$media_activity->status         = bboss_get_activity_published_status();
-						$media_activity->title_required = false;
-						$media_activity->save();
-					}
-				}
-			}
-		}
-	}
-}
-
-/**
- * Update the activity video scheduled status to published on clearing schedule.
- *
- * @since BuddyBoss 2.6.10
- *
- * @param array $video_ids Array for video ids.
- */
-function bboss_activity_edit_update_video_status( $video_ids ) {
-	global $bp_activity_edit, $bp_activity_post_update_id;
-
-	if (
-		bboss_is_active( 'video' ) &&
-		(
-			true === $bp_activity_edit ||
-			! empty( $_POST['edit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		) &&
-		! empty( $video_ids ) &&
-		! empty( $bp_activity_post_update_id ) &&
-		function_exists( 'bboss_get_activity_scheduled_status' ) &&
-		function_exists( 'bboss_get_activity_published_status' ) &&
-		function_exists( 'bb_video_get_scheduled_status' ) &&
-		function_exists( 'bb_video_get_published_status' ) &&
-		empty( $_POST['activity_action_type'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		bboss_is_enabled_activity_schedule_posts()
-	) {
-		$main_activity = new BBoss_Activity_Activity( $bp_activity_post_update_id );
-		if (
-			'comment' !== $main_activity->privacy &&
-			'activity_comment' !== $main_activity->type &&
-			bboss_get_activity_scheduled_status() !== $main_activity->status
-		) {
-			foreach ( $video_ids as $video_id ) {
-				$video = new BP_Video( $video_id );
-				if (
-					bb_video_get_scheduled_status() === $video->status &&
-					! empty( $video->id ) && ! empty( $video->activity_id )
-				) {
-					$video->status = bb_video_get_published_status();
-					$video->save();
-
-					$video_activity = new BBoss_Activity_Activity( $video->activity_id );
-					if ( ! empty( $video_activity->id ) ) {
-						$video_activity->status         = bboss_get_activity_published_status();
-						$video_activity->title_required = false;
-						$video_activity->save();
-					}
-				}
-			}
-		}
-	}
-}
-
-/**
- * Update the activity document scheduled status to published on clearing schedule.
- *
- * @since BuddyBoss 2.6.10
- *
- * @param array $document_ids Array for document ids.
- */
-function bboss_activity_edit_update_document_status( $document_ids ) {
-	global $bp_activity_edit, $bp_activity_post_update_id;
-
-	if (
-		bboss_is_active( 'document' ) &&
-		(
-			true === $bp_activity_edit ||
-			! empty( $_POST['edit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		) &&
-		! empty( $document_ids ) &&
-		! empty( $bp_activity_post_update_id ) &&
-		function_exists( 'bboss_get_activity_scheduled_status' ) &&
-		function_exists( 'bboss_get_activity_published_status' ) &&
-		function_exists( 'bb_document_get_scheduled_status' ) &&
-		function_exists( 'bb_document_get_published_status' ) &&
-		empty( $_POST['activity_action_type'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		bboss_is_enabled_activity_schedule_posts()
-	) {
-		$main_activity = new BBoss_Activity_Activity( $bp_activity_post_update_id );
-		if (
-			'comment' !== $main_activity->privacy &&
-			'activity_comment' !== $main_activity->type &&
-			bboss_get_activity_scheduled_status() !== $main_activity->status
-		) {
-			foreach ( $document_ids as $document_id ) {
-				$document = new BP_Document( $document_id );
-				if (
-					bb_document_get_scheduled_status() === $document->status &&
-					! empty( $document->id ) && ! empty( $document->activity_id )
-				) {
-					$document->status = bb_document_get_published_status();
-					$document->save();
-
-					$document_activity = new BBoss_Activity_Activity( $document->activity_id );
-					if ( ! empty( $document_activity->id ) ) {
-						$document_activity->status         = bboss_get_activity_published_status();
-						$document_activity->title_required = false;
-						$document_activity->save();
-					}
-				}
-			}
-		}
-	}
-}
 
 /**
  * Update the date_updated of an activity item.

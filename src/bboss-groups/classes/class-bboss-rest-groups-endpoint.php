@@ -766,26 +766,6 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 			'create_album'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), $item->id ) ),
 			'create_video'       => ( bboss_is_active( 'video' ) && bboss_groups_can_user_manage_video( bboss_loggedin_user_id(), $item->id ) ),
 			'create_document'    => ( bboss_is_active( 'document' ) && bboss_groups_can_user_manage_document( bboss_loggedin_user_id(), $item->id ) ),
-			'can_schedule'       => function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
-									bboss_is_enabled_activity_schedule_posts() &&
-									function_exists( 'bb_can_user_schedule_activity' ) &&
-									bb_can_user_schedule_activity(
-										array(
-											'object'   => 'group',
-											'group_id' => $item->id,
-											'user_id'  => bboss_loggedin_user_id(),
-										)
-									),
-			'can_create_poll'    => function_exists( 'bb_is_enabled_activity_post_polls' ) &&
-									bb_is_enabled_activity_post_polls( false ) &&
-									function_exists( 'bb_can_user_create_poll_activity' ) &&
-									bb_can_user_create_poll_activity(
-										array(
-											'object'   => 'group',
-											'group_id' => $item->id,
-											'user_id'  => bboss_loggedin_user_id(),
-										)
-									),
 		);
 
 		// BuddyBoss Community support.
@@ -1615,12 +1595,6 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 							),
 						),
 					),
-				),
-				'can_schedule'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Check current user can schedule activities in perticular group.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
 				),
 			),
 		);

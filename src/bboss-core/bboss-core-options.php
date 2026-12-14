@@ -168,8 +168,6 @@ function bboss_get_default_options() {
 		'widget_bp_groups_widget'                    => array( '_multiwidget' => 1 ),
 		'widget_bp_messages_sitewide_notices_widget' => array( '_multiwidget' => 1 ),
 
-		// Enabled activity pinned posts.
-		'_bb_enable_activity_pinned_posts'           => true,
 
 		// Enabled reactions and their mode.
 		'bb_all_reactions'                           => array(
@@ -2646,38 +2644,6 @@ function bboss_feed_excluded_post_types() {
 	return apply_filters( 'bb_feed_excluded_post_types', array( 'forum', 'topic', 'reply', 'page', 'attachment', 'bp-group-type', 'bp-member-type' ) );
 }
 
-/**
- * Check whether activity pinned posts are enabled.
- *
- * @since BuddyBoss 2.4.60
- *
- * @param bool $default Optional. Fallback value if not found in the database.
- *                      Default: true.
- *
- * @return bool True    If activity pinned posts are enabled, otherwise false.
- */
-function bboss_is_active_activity_pinned_posts( $default = false ) {
-
-	$enabled = (bool) bboss_get_option( '_bb_enable_activity_pinned_posts', $default );
-
-	if ( $enabled ) {
-		// Builds without a pinned posts provider (the wordpress.org edition) always report the feature as off.
-		$provider_available = false;
-
-		if ( ! $provider_available ) {
-			$enabled = false;
-		}
-	}
-
-	/**
-	 * Filters whether activity pinned posts are enabled.
-	 *
-	 * @since BuddyBoss 2.4.60
-	 *
-	 * @param bool $value Whether activity pinned posts are enabled.
-	 */
-	return (bool) apply_filters( 'bb_is_active_activity_pinned_posts', $enabled );
-}
 
 /**
  * Get login redirection settings value from the database.

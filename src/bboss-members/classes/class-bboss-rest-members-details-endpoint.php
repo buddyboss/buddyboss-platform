@@ -1176,48 +1176,6 @@ class BBoss_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 		 */
 		$items = apply_filters( 'bb_integration_rest_profile_menu_items', $items );
 
-		// Memberpress courses.
-		if (
-			class_exists( 'memberpress\courses\helpers\Options' ) &&
-			function_exists( 'bb_meprlms_profile_courses_slug' ) &&
-			class_exists( 'BB_Platform_Pro' ) &&
-			function_exists( 'bb_meprlms_enable' ) &&
-			bb_meprlms_enable()
-		) {
-			$slug        = bb_meprlms_profile_courses_slug();
-			$course_link = trailingslashit( bboss_loggedin_user_domain() . $slug );
-			$name        = esc_html__( 'Courses', 'buddyboss-community-social-network-groups-forums' );
-
-			$item_courses = array(
-				'ID'       => $slug,
-				'title'    => $name,
-				'url'      => esc_url( $course_link ),
-				'count'    => '',
-				'children' => array(
-					array(
-						'ID'    => $slug,
-						'title' => sprintf(
-							/* translators: My Courses */
-							__( 'My %s', 'buddyboss-community-social-network-groups-forums' ),
-							$name
-						),
-						'url'   => esc_url( $course_link ),
-						'count' => '',
-					),
-				),
-			);
-
-			if ( user_can( bboss_loggedin_user_id(), 'administrator' ) ) {
-				$item_courses['children'][] = array(
-					'ID'    => bb_meprlms_profile_instructor_courses_slug(),
-					'title' => esc_html__( 'My Created Courses', 'buddyboss-community-social-network-groups-forums' ),
-					'url'   => esc_url( trailingslashit( $course_link . 'instructor-courses' ) ),
-					'count' => '',
-				);
-			}
-
-			$items[] = $item_courses;
-		}
 
 		if ( bboss_is_active( 'forums' ) ) {
 			$user_domain = bboss_loggedin_user_domain();

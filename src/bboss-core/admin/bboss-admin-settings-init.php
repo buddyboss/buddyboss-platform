@@ -354,7 +354,7 @@ function bboss_flush_feature_caches_on_plugin_change() {
 	/**
 	 * Fires after Settings 2.0 caches are flushed in response to a plugin
 	 * lifecycle event. Extensions that maintain their own Settings 2.0 caches
-	 * (e.g. Pro's per-feature memoizations) can hook here to invalidate.
+	 * can hook here to invalidate.
 	 *
 	 * @since BuddyBoss 3.0.0
 	 */
@@ -533,51 +533,3 @@ add_action(
 	2
 );
 
-/**
- * Fallback sanitize callback for access control fields when Pro is not active.
- *
- * Pro provides bb_sanitize_access_control_field() with full validation logic.
- * This fallback handles the case where Pro is not installed/active, ensuring
- * the value is safely sanitized as an array structure rather than being
- * passed through sanitize_text_field() which is inappropriate for arrays.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The raw input value (JSON string or array).
- *
- * @return array Sanitized array, or empty array if input is invalid.
- */
-function bboss_sanitize_access_control_fallback( $value ) {
-
-	// Handle JSON-encoded string from frontend.
-	if ( is_string( $value ) ) {
-		$value = json_decode( $value, true );
-	}
-
-	if ( ! is_array( $value ) ) {
-		return array();
-	}
-
-	// Whitelist only the keys expected by the Pro sanitizer so a malicious
-	// client cannot persist arbitrary nested data into the option — even
-	// though the option is inert without Pro, we avoid storing junk.
-	$allowed_keys = array( 'type', 'sub_type', 'allowed_roles', 'options' );
-
-	$sanitized = array();
-	foreach ( $allowed_keys as $key ) {
-		if ( ! array_key_exists( $key, $value ) ) {
-			continue;
-		}
-
-		$entry = $value[ $key ];
-
-		if ( is_array( $entry ) ) {
-			$sanitized[ $key ] = map_deep( $entry, 'sanitize_text_field' );
-		} elseif ( is_scalar( $entry ) ) {
-			$sanitized[ $key ] = sanitize_text_field( (string) $entry );
-		}
-		// Non-array, non-scalar entries are dropped.
-	}
-
-	return $sanitized;
-}

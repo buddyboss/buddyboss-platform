@@ -8025,9 +8025,6 @@ function bboss_group_get_video_album_status( $group_id = false ) {
  */
 function bboss_platform_group_headers_element_enable( $element ) {
 
-	if ( function_exists( 'bb_platform_pro_group_headers_element_enable' ) ) {
-		return bb_platform_pro_group_headers_element_enable( $element );
-	}
 
 	return true;
 }
@@ -8044,9 +8041,6 @@ function bboss_platform_group_headers_element_enable( $element ) {
  */
 function bboss_platform_group_header_style( $default = 'left' ) {
 
-	if ( function_exists( 'bb_platform_pro_group_header_style' ) ) {
-		return bb_platform_pro_group_header_style();
-	}
 
 	return $default;
 }
@@ -8061,9 +8055,6 @@ function bboss_platform_group_header_style( $default = 'left' ) {
  */
 function bboss_platform_group_element_enable( $element ) {
 
-	if ( function_exists( 'bb_platform_pro_group_element_enable' ) ) {
-		return bb_platform_pro_group_element_enable( $element );
-	}
 
 	return true;
 }
@@ -8080,9 +8071,6 @@ function bboss_platform_group_element_enable( $element ) {
  */
 function bboss_platform_group_grid_style( $default = 'left' ) {
 
-	if ( function_exists( 'bb_platform_pro_group_grid_style' ) ) {
-		return bb_platform_pro_group_grid_style();
-	}
 
 	return $default;
 }

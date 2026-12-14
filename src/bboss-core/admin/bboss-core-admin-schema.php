@@ -94,8 +94,6 @@ function bboss_core_install( $active_components = false ) {
 	// Install item subscriptions.
 	bboss_core_install_subscription();
 
-	// Install bookmarks.
-	bboss_core_install_bookmarks();
 
 	// Install background process logs.
 	if ( class_exists( 'BBoss_BG_Process_Log' ) ) {
@@ -1446,48 +1444,6 @@ function bboss_core_install_subscription() {
 	bboss_core_db_delta( $sql );
 }
 
-/**
- * Install database table for bookmarks.
- *
- * The schema deliberately mirrors the BuddyBoss App plugin's `bbapp_bookmarks`
- * table so rows can be mirrored between the two stores column-for-column, with
- * one addition: a UNIQUE key on (blog_id, user_id, type, item_id). That key is
- * load-bearing — it makes a bookmark write idempotent at the database level, so
- * concurrent writes cannot create duplicate rows and a merge from the App store
- * can safely be re-run.
- *
- * @since BuddyBoss 3.2.0
- *
- * @uses get_charset_collate()
- * @uses bboss_core_get_table_prefix()
- * @uses dbDelta()
- */
-function bboss_core_install_bookmarks() {
-	$sql             = array();
-	$charset_collate = $GLOBALS['wpdb']->get_charset_collate();
-	$bp_prefix       = bboss_core_get_table_prefix();
-
-	$sql[] = "CREATE TABLE {$bp_prefix}bb_bookmark (
-		id bigint(20) NOT NULL AUTO_INCREMENT,
-		blog_id bigint(20) NOT NULL,
-		user_id bigint(20) NOT NULL,
-		type varchar(20) NOT NULL,
-		item_id bigint(20) NOT NULL,
-		status tinyint(1) NOT NULL DEFAULT '1',
-		date_recorded datetime NULL DEFAULT '0000-00-00 00:00:00',
-		PRIMARY KEY  (id),
-		UNIQUE KEY bookmark_item (blog_id, user_id, type, item_id),
-		KEY user_id (user_id),
-		KEY type (type),
-		KEY item_id (item_id),
-		KEY status (status),
-		KEY date_recorded (date_recorded),
-		KEY user_status_date (user_id, status, date_recorded),
-		KEY type_item_status (type, item_id, status)
-	) {$charset_collate};";
-
-	bboss_core_db_delta( $sql );
-}
 
 /**
  * Install database tables for the xprofile visibility new structure.

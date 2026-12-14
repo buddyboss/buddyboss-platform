@@ -319,8 +319,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a group membership row has been saved.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which creates or updates the
-		 * member's subscription here.
+		 * Extensions that keep data per membership can create or update it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -329,8 +328,6 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_save', $this, $is_member_add );
 
-		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
-		bboss_groups_record_subscription_gap( $this->group_id, $this->user_id, 'save', $is_member_add, $this->is_confirmed, $this->is_banned );
 
 		/**
 		 * Fires after the current group membership item has been saved.
@@ -479,8 +476,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a member has been removed from a group.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which removes the member's
-		 * subscription here.
+		 * Extensions that keep data per membership can remove it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -488,8 +484,6 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_remove', $this );
 
-		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
-		bboss_groups_record_subscription_gap( $this->group_id, $this->user_id, 'remove' );
 
 		/**
 		 * Fires after a member is removed from a group.
@@ -567,8 +561,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a group membership row has been deleted.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which removes the member's
-		 * subscription here.
+		 * Extensions that keep data per membership can remove it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -577,8 +570,6 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_delete', $user_id, $group_id );
 
-		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
-		bboss_groups_record_subscription_gap( $group_id, $user_id, 'delete' );
 
 		/**
 		 * Fires after a member is removed from a group.
@@ -1594,106 +1585,4 @@ class BBoss_Groups_Member {
 		return true;
 	}
 
-	/**
-	 * Create group subscription when member join/accept to the group.
-	 *
-	 * @since BuddyBoss 2.2.8
-	 *
-	 * @param int  $user_id  ID of the user.
-	 * @param int  $group_id ID of the group.
-	 * @param bool $status   Status of the member in the group.
-	 *
-	 * @return bool|int True on success, false on failure.
-	 */
-	public static function bb_create_group_subscription( $user_id, $group_id, $status = null ) {
-		$retval = false;
-
-		// Forcefully create the group subscription.
-		BBoss_Core_Notification_Abstract::$no_validate = true;
-
-		// Get group parent.
-		$parent_group_id = bboss_get_parent_group_id( $group_id );
-
-		$record_args = array(
-			'blog_id'           => get_current_blog_id(),
-			'user_id'           => $user_id,
-			'item_id'           => $group_id,
-			'type'              => 'group',
-			'secondary_item_id' => $parent_group_id,
-		);
-
-		if ( null !== $status ) {
-			// Check if subscription is existed or not?.
-			$subscriptions = bboss_get_subscriptions(
-				array(
-					'type'    => 'group',
-					'user_id' => $user_id,
-					'item_id' => $group_id,
-					'count'   => false,
-					'cache'   => false,
-					'status'  => null,
-				),
-				true
-			);
-
-			if ( ! empty( $subscriptions['subscriptions'] ) && ! empty( current( $subscriptions['subscriptions'] ) ) ) {
-				$subscription = current( $subscriptions['subscriptions'] );
-
-				if ( $subscription->status !== $status ) {
-					return $retval;
-				}
-
-				$record_args['id']     = $subscription->id;
-				$record_args['status'] = ! $status;
-			} else {
-				return $retval;
-			}
-		}
-
-		$retval = bboss_create_subscription( $record_args );
-
-		BBoss_Core_Notification_Abstract::$no_validate = false;
-		return $retval;
-	}
-
-	/**
-	 * Delete group subscription when remove member from the group.
-	 *
-	 * @since BuddyBoss 2.2.8
-	 *
-	 * @param int $user_id  ID of the user.
-	 * @param int $group_id ID of the group.
-	 *
-	 * @return bool|int True on success, false on failure.
-	 */
-	public static function bb_remove_group_subscription( $user_id, $group_id ) {
-
-		// Forcefully create the group subscription.
-		BBoss_Core_Notification_Abstract::$no_validate = true;
-		// Check if subscription is existed or not?.
-		$subscriptions = bboss_get_subscriptions(
-			array(
-				'type'    => 'group',
-				'user_id' => $user_id,
-				'item_id' => $group_id,
-				'count'   => false,
-				'cache'   => false,
-				'status'  => null,
-			),
-			true
-		);
-		if ( empty( $subscriptions['subscriptions'] ) ) {
-			return false;
-		}
-
-		// Get current one.
-		$subscription = current( $subscriptions['subscriptions'] );
-
-		// Delete the subscription.
-		$is_deleted = bboss_delete_subscription( $subscription->id );
-
-		BBoss_Core_Notification_Abstract::$no_validate = false;
-
-		return $is_deleted;
-	}
 }

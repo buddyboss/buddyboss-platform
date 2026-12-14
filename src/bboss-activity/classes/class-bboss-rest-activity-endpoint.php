@@ -155,31 +155,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		// Register the activity pin route.
-		register_rest_route(
-			$this->namespace,
-			$activity_endpoint . '/pin',
-			array(
-				'args'   => array(
-					'id'         => array(
-						'description' => __( 'A unique numeric ID for the activity.', 'buddyboss-community-social-network-groups-forums' ),
-						'type'        => 'integer',
-						'required'    => true,
-					),
-					'remove_pin' => array(
-						'description' => __( 'If true then remove pin.', 'buddyboss-community-social-network-groups-forums' ),
-						'type'        => 'boolean',
-						'default'     => false,
-					),
-				),
-				array(
-					'methods'             => WP_REST_Server::EDITABLE,
-					'callback'            => array( $this, 'update_pin' ),
-					'permission_callback' => array( $this, 'update_pin_permissions_check' ),
-				),
-				'schema' => array( $this, 'get_item_schema' ),
-			)
-		);
 
 		// Register the activity close comments route.
 		register_rest_route(
@@ -287,7 +262,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'show_hidden'       => false,
 			'update_meta_cache' => true,
 			'filter'            => array(),
-			'pin_type'          => $request['pin_type'],
 			'status'            => ( ! empty( $request['activity_status'] ) ? $request['activity_status'] : bboss_get_activity_published_status() ),
 			'topic_id'          => $request['topic_id'],
 		);
@@ -377,24 +351,23 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			$request['primary_id']
 		);
 
+		// The friends and groups scopes get their query from their component. With that component off the
+		// scope would add no condition and match every privacy level, so drop it; when no scope is left the
+		// public-only rule below applies.
+		$scopes = array_filter( explode( ',', (string) $args['scope'] ) );
+
+		foreach ( array( 'friends', 'groups' ) as $component_scope ) {
+			if ( in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" ) ) {
+				$scopes = array_diff( $scopes, array( $component_scope ) );
+			}
+		}
+
+		$args['scope'] = implode( ',', $scopes );
+
 		if ( empty( $args['scope'] ) ) {
 			$args['privacy'] = 'public';
 		}
 
-		if ( empty( $args['pin_type'] ) ) {
-			$args['pin_type'] = bboss_activity_pin_type( $args );
-		}
-
-		if ( bboss_get_activity_scheduled_status() === $args['status'] ) {
-			if ( ! isset( $request['user_id'] ) ) {
-				$args['filter']['user_id'] = bboss_loggedin_user_id();
-			}
-			if ( ! empty( $args['group_id'] ) ) {
-				$args['filter']['object'] = 'groups';
-			} else {
-				$args['filter']['object'] = 'activity';
-			}
-		}
 		/**
 		 * Filter the query arguments for the request.
 		 *
@@ -405,10 +378,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		 */
 		$args = apply_filters( 'bp_rest_activity_get_items_query_args', $args, $request );
 
-		global $pin_type;
-		if ( isset( $args['pin_type'] ) ) {
-			$pin_type = $args['pin_type'];
-		}
 
 		// Actually, query it.
 		$activities = bboss_activity_get( $args );
@@ -712,47 +681,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		$bb_activity_post_feature_image = $request->get_param( 'bb_activity_post_feature_image_id' );
-		if (
-			! empty( $bb_activity_post_feature_image ) &&
-			function_exists( 'bb_pro_activity_post_feature_image_instance' )
-		) {
-			if ( method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_user_has_access_feature_image' ) ) {
-				$object                   = ! empty( $group_id ) ? 'group' : '';
-				$can_upload_feature_image = bb_pro_activity_post_feature_image_instance()->bb_user_has_access_feature_image(
-					array(
-						'user_id'  => bboss_loggedin_user_id(),
-						'group_id' => $group_id,
-						'object'   => $object,
-					)
-				);
-				if ( ! $can_upload_feature_image ) {
-					return new WP_Error(
-						'bb_rest_activity_feature_image_access',
-						__( 'You do not have permission to upload feature image.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if (
-				! empty( $bb_activity_post_feature_image ) &&
-				method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_validate_attachment_by_id' )
-			) {
-				$validate_attachment = bb_pro_activity_post_feature_image_instance()->bb_validate_attachment_by_id( $bb_activity_post_feature_image );
-				if ( ! empty( $validate_attachment ) && is_array( $validate_attachment ) ) {
-					return new WP_Error(
-						$validate_attachment['code'],
-						$validate_attachment['message'],
-						array(
-							'status' => $validate_attachment['status'],
-						)
-					);
-				}
-			}
-		}
 
 		if ( ! isset( $request['hidden'] ) && isset( $prepared_activity->hide_sitewide ) ) {
 			$request['hidden'] = $prepared_activity->hide_sitewide;
@@ -924,82 +852,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				$component = $request->get_param( 'component' );
 
 				// The current user can create an activity.
-				$retval          = true;
-				$activity_status = ! empty( $request->get_param( 'activity_status' ) ) ? $request->get_param( 'activity_status' ) : false;
-				$activity_date   = ! empty( $request->get_param( 'date' ) ) ? $request->get_param( 'date' ) : false;
+				$retval = true;
 
-				if (
-					bboss_get_activity_scheduled_status() === $activity_status &&
-					(
-						! function_exists( 'bb_platform_pro' ) ||
-						! function_exists( 'bb_can_user_schedule_activity' )
-					)
-				) {
-					// Builds that do not name a paid plugin (the wordpress.org edition) keep the neutral message.
-					$bb_schedule_unavailable_message = __( 'Scheduled activity posts are not available on this site.', 'buddyboss-community-social-network-groups-forums' );
+				if ( bboss_is_active( 'groups' ) && bboss()->groups->id === $component && ! is_null( $item_id ) ) {
 
-					return new WP_Error(
-						'bp_rest_user_cannot_create_activity',
-						$bb_schedule_unavailable_message,
-						array(
-							'status' => 403,
-						)
-					);
-				} elseif (
-					bboss_get_activity_scheduled_status() === $activity_status &&
-					function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
-					! bboss_is_enabled_activity_schedule_posts()
-				) {
-					return new WP_Error(
-						'bp_rest_user_cannot_create_activity',
-						__( 'Schedule activity settings disabled.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 403,
-						)
-					);
-				} elseif ( bboss_get_activity_scheduled_status() === $activity_status && empty( $activity_date ) ) {
-					return new WP_Error(
-						'bp_rest_user_cannot_create_activity',
-						__( 'Unable to schedule activity, date parameter required.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				} elseif (
-					bboss_get_activity_scheduled_status() === $activity_status &&
-					! empty( $activity_date ) &&
-					strtotime( $activity_date ) < ( gmdate( 'U' ) + 3600 )
-				) {
-					// Scheduled activity should be greater than the current time.
-					return new WP_Error(
-						'bp_rest_user_cannot_create_activity',
-						__( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				} elseif ( bboss_is_active( 'groups' ) && bboss()->groups->id === $component && ! is_null( $item_id ) ) {
-
-					// Check if allowed to schedule or not.
-					if (
-						bboss_get_activity_scheduled_status() === $activity_status &&
-						function_exists( 'bb_can_user_schedule_activity' ) &&
-						! bb_can_user_schedule_activity(
-							array(
-								'object'   => 'group',
-								'group_id' => $item_id,
-								'user_id'  => empty( $user_id ) ? bboss_loggedin_user_id() : (int) $user_id,
-							)
-						)
-					) {
-						return new WP_Error(
-							'bp_rest_user_cannot_create_activity',
-							__( 'You are not permitted to schedule activity in this group.', 'buddyboss-community-social-network-groups-forums' ),
-							array(
-								'status' => 403,
-							)
-						);
-					}
 
 					if ( ! $this->show_hidden( $component, $item_id ) ) {
 						$retval = $error;
@@ -1117,47 +973,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		$bb_activity_post_feature_image = $request->get_param( 'bb_activity_post_feature_image_id' );
-		if (
-			! empty( $bb_activity_post_feature_image ) &&
-			function_exists( 'bb_pro_activity_post_feature_image_instance' )
-		) {
-			if ( method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_user_has_access_feature_image' ) ) {
-				$object                   = ! empty( $activity_object->item_id ) ? 'group' : '';
-				$can_upload_feature_image = bb_pro_activity_post_feature_image_instance()->bb_user_has_access_feature_image(
-					array(
-						'user_id'  => bboss_loggedin_user_id(),
-						'group_id' => $activity_object->item_id,
-						'object'   => $object,
-					)
-				);
-				if ( ! $can_upload_feature_image ) {
-					return new WP_Error(
-						'bb_rest_activity_feature_image_access',
-						__( 'You do not have permission to upload feature image.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if (
-				! empty( $bb_activity_post_feature_image ) &&
-				method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_validate_attachment_by_id' )
-			) {
-				$validate_attachment = bb_pro_activity_post_feature_image_instance()->bb_validate_attachment_by_id( $bb_activity_post_feature_image );
-				if ( ! empty( $validate_attachment ) && is_array( $validate_attachment ) ) {
-					return new WP_Error(
-						$validate_attachment['code'],
-						$validate_attachment['message'],
-						array(
-							'status' => $validate_attachment['status'],
-						)
-					);
-				}
-			}
-		}
 
 		/**
 		 * Map data into POST to work with link preview.
@@ -1389,9 +1204,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * Registration is the endpoint's contract, but get_param() does not enforce it, so a value
 	 * read directly still reaches the update while array_intersect_key() against the registered
-	 * arguments would drop it. bb_activity_post_feature_image_id is the current case: Pro adds it
-	 * through bp_rest_activity_create_item_query_arguments only, with no update counterpart, yet
-	 * update_item() reads it. The link_* keys are copied into $_POST for the link preview, which
+	 * arguments would drop it. The link_* keys are copied into $_POST for the link preview, which
 	 * bboss_activity_save_link_data() then writes to the activity meta.
 	 *
 	 * Keep this in step with the direct get_param() reads in update_item(); anything listed here
@@ -1403,7 +1216,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	protected function bb_rest_update_read_params() {
 		return array(
-			'bb_activity_post_feature_image_id',
 			'link_url',
 			'link_embed',
 			'link_title',
@@ -1463,8 +1275,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			$item_id                 = ! empty( $request->get_param( 'primary_item_id' ) ) ? (int) $request->get_param( 'primary_item_id' ) : 0;
 			$component               = ! empty( $request->get_param( 'component' ) ) ? $request->get_param( 'component' ) : 'activity';
 			$activity_status         = ! empty( $request->get_param( 'activity_status' ) ) ? $request->get_param( 'activity_status' ) : false;
-			$activity_date           = ! empty( $request->get_param( 'date' ) ) ? $request->get_param( 'date' ) : false;
-			$activity_date_timestamp = ! empty( $activity_date ) ? strtotime( $activity_date ) : false;
 
 			if ( empty( $activity->id ) ) {
 				$retval = new WP_Error(
@@ -1496,95 +1306,15 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					)
 				);
 			} elseif (
-				bboss_get_activity_scheduled_status() === $activity_status &&
-				(
-					! function_exists( 'bb_platform_pro' ) ||
-					! function_exists( 'bb_can_user_schedule_activity' )
-				)
-			) {
-				// Builds that do not name a paid plugin (the wordpress.org edition) keep the neutral message.
-				$bb_schedule_unavailable_message = __( 'Scheduled activity posts are not available on this site.', 'buddyboss-community-social-network-groups-forums' );
-
-				return new WP_Error(
-					'bp_rest_user_cannot_create_activity',
-					$bb_schedule_unavailable_message,
-					array(
-						'status' => 403,
-					)
-				);
-			} elseif (
-				bboss_get_activity_scheduled_status() === $activity_status &&
-				function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
-				! bboss_is_enabled_activity_schedule_posts()
-			) {
-				return new WP_Error(
-					'bp_rest_user_cannot_create_activity',
-					__( 'Schedule activity settings disabled.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 403,
-					)
-				);
-			} elseif ( function_exists( 'bboss_get_activity_scheduled_status' ) && bboss_get_activity_scheduled_status() === $activity_status && empty( $activity_date ) ) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'Unable to update schedule activity, date parameter required.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			} elseif (
-				bboss_get_activity_scheduled_status() === $activity_status &&
-				! empty( $activity_date_timestamp ) &&
-				strtotime( $activity->date_recorded ) !== $activity_date_timestamp &&
-				$activity_date_timestamp < ( gmdate( 'U' ) + 3600 )
-			) {
-				// Scheduled activity should be greater than the current time.
-				return new WP_Error(
-					'bp_rest_user_cannot_create_activity',
-					__( 'Please set a minimum schedule time for at least 1 hour later.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			} elseif ( function_exists( 'bboss_get_activity_scheduled_status' ) && bboss_get_activity_scheduled_status() === $activity_status && function_exists( 'bboss_is_enabled_activity_schedule_posts' ) && ! bboss_is_enabled_activity_schedule_posts() ) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'Schedule activity settings disabled.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 403,
-					)
-				);
-			} elseif (
 				bboss_get_activity_published_status() === $activity->status &&
 				$activity->status !== $activity_status
 			) {
-				// Updating status from published to scheduled not allowed.
+				// A published activity keeps its status.
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to change this activity status.', 'buddyboss-community-social-network-groups-forums' ),
 					array(
 						'status' => rest_authorization_required_code(),
-					)
-				);
-			} elseif (
-				bboss_is_active( 'groups' ) &&
-				bboss()->groups->id === $component &&
-				! empty( $item_id ) &&
-				bboss_get_activity_scheduled_status() === $activity_status &&
-				function_exists( 'bb_can_user_schedule_activity' ) &&
-				! bb_can_user_schedule_activity(
-					array(
-						'object'   => 'group',
-						'group_id' => $item_id,
-						'user_id'  => $user_id,
-					)
-				)
-			) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'You are not permitted to schedule activity in this group.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 403,
 					)
 				);
 			} elseif ( bboss_activity_user_can_delete( $activity ) ) {
@@ -1939,193 +1669,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		return apply_filters( 'bp_rest_activity_update_favorite_permissions_check', $retval, $request );
 	}
 
-	/**
-	 * Update the activity pin.
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 *
-	 * @return WP_REST_Response | WP_Error
-	 *
-	 * @since 0.1.0
-	 *
-	 * @api            {PATCH} /wp-json/buddyboss/v1/activity/:id/favorite Activity favorite
-	 * @apiName        UpdateBBActivityPin
-	 * @apiGroup       Activity
-	 * @apiDescription Make activity pin/unpin
-	 * @apiVersion     1.0.0
-	 * @apiPermission  Administrator or the Group Admin/Moderator
-	 * @apiParam {Number} id A unique numeric ID for the activity
-	 * @apiParam {String=pin,unpin} [pin_action] Pin or unpin activity of feed type.
-	 */
-	public function update_pin( $request ) {
-		global $pin_type;
-		$activity   = $this->get_activity_object( $request->get_param( 'id' ) );
-		$result     = false;
-		$pin_action = '';
-
-		if ( true === (bool) $request->get_param( 'remove_pin' ) ) {
-			$pin_action = 'unpin';
-		} else {
-			$pin_action = 'pin';
-		}
-
-		$args = array(
-			'action'      => $pin_action,
-			'activity_id' => (int) $activity->id,
-			'retval'      => 'string',
-		);
-
-		$pin_type = ( 'groups' === $activity->component && ! empty( $activity->item_id ) ) ? 'group' : 'activity';
-
-		// The pin/unpin mutation is provided by the Pinned Posts add-on module.
-		// `function_exists()` alone is not enough: Platform installs a no-op
-		// deprecation shim of the same name at `bp_init:1` (so un-updated external
-		// callers degrade instead of fatalling), and REST runs later. The shim
-		// advertises itself via `bb_activity_pin_unpin_post_is_stub()`.
-		if (
-			! function_exists( 'bboss_activity_pin_unpin_post' )
-			|| function_exists( 'bboss_activity_pin_unpin_post_is_stub' )
-		) {
-			return new WP_Error(
-				'bp_rest_activity_pinned_posts_unavailable',
-				__( 'Pinned posts are not available on this site.', 'buddyboss-community-social-network-groups-forums' ),
-				array(
-					'status' => 501,
-				)
-			);
-		}
-
-		$result = bboss_activity_pin_unpin_post( $args );
-
-		if ( ! empty( $result ) ) {
-			if ( 'unpinned' === $result ) {
-				$feedback = esc_html__( 'Your post has been unpinned', 'buddyboss-community-social-network-groups-forums' );
-			} elseif ( 'pinned' === $result ) {
-				$feedback = esc_html__( 'Your post has been pinned', 'buddyboss-community-social-network-groups-forums' );
-			} elseif ( 'pin_updated' === $result ) {
-				$feedback = esc_html__( 'Your pinned post has been updated', 'buddyboss-community-social-network-groups-forums' );
-			}
-		} else {
-			return new WP_Error(
-				'bp_rest_activity_cannot_update_pin',
-				__( 'There was a problem marking this operation. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
-				array(
-					'status' => 500,
-				)
-			);
-		}
-
-		// Setting context.
-		$request->set_param( 'context', 'edit' );
-
-		// Prepare the response now the user favorites has been updated.
-		$res_activity = $this->prepare_response_for_collection(
-			$this->prepare_item_for_response( $activity, $request )
-		);
-
-		$retval = array(
-			'feedback' => $feedback,
-			'activity' => $res_activity,
-		);
-
-		$response = rest_ensure_response( $retval );
-
-		/**
-		 * Fires after user pin/unpin activity has been updated via the REST API.
-		 *
-		 * @param BBoss_Activity_Activity $activity       The updated activity.
-		 * @param WP_REST_Response     $response       The response data.
-		 * @param WP_REST_Request      $request        The request sent to the API.
-		 *
-		 * @since 0.1.0
-		 */
-		do_action( 'bp_rest_activity_update_pin', $activity, $response, $request );
-
-		return $response;
-	}
-
-	/**
-	 * Check if a given request has access to pin or unpin activity.
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 *
-	 * @return bool|WP_Error
-	 * @since 0.1.0
-	 */
-	public function update_pin_permissions_check( $request ) {
-		$retval = new WP_Error(
-			'bp_rest_authorization_required',
-			__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
-			array(
-				'status' => rest_authorization_required_code(),
-			)
-		);
-
-		$activity = $this->get_activity_object( $request->get_param( 'id' ) );
-		if ( empty( $activity->id ) ) {
-			$retval = new WP_Error(
-				'bp_rest_invalid_id',
-				__( 'Invalid activity ID.', 'buddyboss-community-social-network-groups-forums' ),
-				array(
-					'status' => 404,
-				)
-			);
-		}
-
-		global $pin_type;
-		if ( 'groups' === $activity->component && ! empty( $activity->item_id ) ) {
-			$pin_type = 'group';
-		} else {
-			$pin_type = 'activity';
-		}
-
-		if (
-			is_user_logged_in() &&
-			'activity_comment' !== $activity->type &&
-			! in_array( $activity->privacy, array( 'media', 'document', 'video' ), true ) &&
-			(
-				(
-					'group' === $pin_type &&
-					(
-						bboss_current_user_can( 'administrator' ) ||
-						(
-							bboss_is_active_activity_pinned_posts() &&
-							(
-								bboss_groups_is_user_mod( get_current_user_id(), $activity->item_id ) ||
-								bboss_groups_is_user_admin( get_current_user_id(), $activity->item_id )
-							)
-						)
-					)
-				) ||
-				(
-					'activity' === $pin_type &&
-					(
-						bboss_current_user_can( 'administrator' ) ||
-						(
-							'groups' === $activity->component &&
-							bboss_is_active_activity_pinned_posts() &&
-							(
-								bboss_groups_is_user_mod( get_current_user_id(), $activity->item_id ) ||
-								bboss_groups_is_user_admin( get_current_user_id(), $activity->item_id )
-							)
-						)
-					)
-				)
-			)
-		) {
-			$retval = true;
-		}
-
-		/**
-		 * Filter the activity `update_pin` permissions check.
-		 *
-		 * @param bool|WP_Error   $retval  Returned value.
-		 * @param WP_REST_Request $request The request sent to the API.
-		 *
-		 * @since 0.1.0
-		 */
-		return apply_filters( 'bp_rest_activity_update_pin_permissions_check', $retval, $request );
-	}
 
 	/**
 	 * Update the activity close comments.
@@ -2370,7 +1913,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function prepare_item_for_response( $activity, $request ) {
 		$top_level_parent_id = 'activity_comment' === $activity->type ? $activity->item_id : 0;
-		global $activities_template, $bp, $pin_type;
+		global $activities_template, $bp;
 		$activities_template                            = new \stdClass();
 		$activities_template->disable_blogforum_replies = (bool) bboss_core_get_root_option( 'bp-disable-blogforum-comments' );
 		$activities_template->activity                  = $activity;
@@ -2446,8 +1989,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'feature_media'     => '',
 			'preview_data'      => '',
 			'link_embed_url'    => '',
-			'is_pinned'         => false,
-			'can_pin'           => false,
 			'reacted_names'     => function_exists( 'bboss_activity_reaction_names_and_count' ) ? bboss_activity_reaction_names_and_count( $activity->id, 'activity_comment' === $activity->type ? $activity->type : 'activity', 1 ) : '',
 			'reacted_counts'    => function_exists( 'bboss_get_activity_most_reactions' ) ? bboss_get_activity_most_reactions( $activity->id, 'activity_comment' === $activity->type ? $activity->type : 'activity', 7 ) : array(),
 			'reacted_id'        => ( function_exists( 'bboss_load_reaction' ) && bboss_load_reaction() ) ? bboss_load_reaction()->bb_user_reacted_reaction_id(
@@ -2461,15 +2002,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'activity_status'   => $activity->status,
 		);
 
-		$data['bb_activity_post_feature_image'] = array();
-		if ( ! empty( $activity->id ) ) {
-			if ( function_exists( 'bb_pro_activity_post_feature_image_instance' ) ) {
-				$feature_image_data = bb_pro_activity_post_feature_image_instance()->bb_get_feature_image_data( $activity->id );
-				if ( ! empty( $feature_image_data ) ) {
-					$data['bb_activity_post_feature_image'] = $feature_image_data;
-				}
-			}
-		}
 
 		// Add feature image as separate object which added last in the content.
 		if ( ! empty( $blog_id ) && ! empty( get_post_thumbnail_id( $blog_id ) ) ) {
@@ -2554,55 +2086,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		$pinned_id = 0;
-
-		if ( 'groups' === $activity->component ) {
-			$pinned_id = bboss_groups_get_groupmeta( $activity->item_id, 'bb_pinned_post' );
-		} else {
-			$pinned_id = bboss_get_option( 'bb_pinned_post', 0 );
-		}
-
-		// Pinned post.
-		if ( ! empty( $pinned_id ) && (int) $pinned_id === (int) $activity->id ) {
-			$data['is_pinned'] = true;
-		}
-
-		// Show pin actions.
-		if (
-			'activity_comment' !== $activity->type &&
-			! in_array( $activity->privacy, array( 'media', 'document', 'video' ), true ) &&
-			(
-				(
-					'group' === $pin_type &&
-					(
-						bboss_current_user_can( 'administrator' ) ||
-						(
-							bboss_is_active_activity_pinned_posts() &&
-							(
-								bboss_groups_is_user_mod( get_current_user_id(), $activity->item_id ) ||
-								bboss_groups_is_user_admin( get_current_user_id(), $activity->item_id )
-							)
-						)
-					)
-				) ||
-				(
-					'group' !== $pin_type &&
-					(
-						bboss_current_user_can( 'administrator' ) ||
-						(
-							'groups' === $activity->component &&
-							bboss_is_active_activity_pinned_posts() &&
-							(
-								bboss_groups_is_user_mod( get_current_user_id(), $activity->item_id ) ||
-								bboss_groups_is_user_admin( get_current_user_id(), $activity->item_id )
-							)
-						)
-					)
-				)
-			)
-		) {
-			$data['can_pin'] = true;
-		}
 
 		$data['can_close_comment'] = false;
 		if ( function_exists( 'bboss_is_close_activity_comments_enabled' ) && bboss_is_close_activity_comments_enabled() ) {
@@ -2928,22 +2411,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$prepared_activity->status = bboss_get_activity_published_status();
 
-		// Scheduled activity data.
-		if (
-			'activity_update' === $request->get_param( 'type' ) &&
-			! empty( $schema['properties']['activity_status'] ) &&
-			isset( $request['activity_status'] ) &&
-			function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
-			bboss_is_enabled_activity_schedule_posts()
-		) {
-			$prepared_activity->status = $request['activity_status'];
-
-			if ( isset( $request['date'] ) ) {
-				$prepared_activity->recorded_time = $request['date'];
-			}
-
-			$_POST['activity_action_type'] = $prepared_activity->status;
-		}
 
 		/**
 		 * Filters an activity before it is inserted or updated via the REST API.
@@ -3258,7 +2725,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				'description'       => __( 'Status of the activity.', 'buddyboss-community-social-network-groups-forums' ),
 				'default'           => 'published',
 				'type'              => 'string',
-				'enum'              => array( 'published', 'scheduled' ),
+				'enum'              => array( 'published' ),
 				'sanitize_callback' => 'sanitize_key',
 				'validate_callback' => 'rest_validate_request_arg',
 			);
@@ -3588,18 +3055,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					'type'        => 'string',
 					'readonly'    => true,
 				),
-				'is_pinned'         => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Is perticular activity is pinned.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_pin'           => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Is user allowed to pin and unpin the respective activity.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
 				'reacted_names'     => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => esc_html__( 'Reacted user names and count for the activity reactions.', 'buddyboss-community-social-network-groups-forums' ),
@@ -3634,7 +3089,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Status of the activity.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'string',
-					'enum'        => array( 'published', 'scheduled' ),
+					'enum'        => array( 'published' ),
 				),
 			),
 		);
@@ -3835,7 +3290,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'description'       => __( 'Status of the activity.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'           => 'published',
 			'type'              => 'string',
-			'enum'              => array( 'published', 'scheduled' ),
+			'enum'              => array( 'published' ),
 			'sanitize_callback' => 'sanitize_key',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
@@ -3913,7 +3368,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				&& empty( $request['bp_documents'] )
 				&& empty( $request['bp_videos'] )
 			)
-			&& empty( $request['bb_poll_id'] )
 		);
 
 		return $toolbar_option;
@@ -4052,7 +3506,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		if ( ! empty( $edit_activity_data ) ) {
 			// Removed unwanted data.
-			$unset_keys = array( 'id', 'content', 'item_id', 'object', 'privacy', 'media', 'gif', 'document', 'video', 'poll' );
+			$unset_keys = array( 'id', 'content', 'item_id', 'object', 'privacy', 'media', 'gif', 'document', 'video' );
 			foreach ( $unset_keys as $key ) {
 				if ( array_key_exists( $key, $edit_activity_data ) ) {
 					unset( $edit_activity_data[ $key ] );

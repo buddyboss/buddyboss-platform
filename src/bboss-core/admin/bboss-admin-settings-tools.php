@@ -2,19 +2,13 @@
 /**
  * BuddyBoss Admin Settings — Tools Feature Registration.
  *
- * Registers the Tools feature card + 3 side-panel slots (Repair Platform,
- * Sample Data, Migration Tools) + the three Settings 2.0 custom field types
- * that drive the React panels:
+ * Registers the Tools feature card, its side-panel slots and the Settings 2.0
+ * custom field types that drive the React panels:
  *
- *   - `bb_tools_repair_platform` — rendered by Platform (this plugin) always.
- *   - `bb_tools_sample_data`     — rendered by buddyboss-tools when active;
- *                                  falls back to the Activation Required CTA.
- *   - `bb_tools_migration_tools` — rendered by buddyboss-tools when active;
- *                                  falls back to the Activation Required CTA.
+ *   - `bb_tools_repair_platform` — rendered by this plugin always.
  *
- * The legacy `?page=bp-tools` admin page (Repair Community + Repair Forums +
- * Default Data + Forum Import) is replaced by this feature. The legacy URL
- * 301-redirects via `bboss_redirect_bp_settings_before_permission_check()`.
+ * The legacy `?page=bp-tools` admin page is replaced by this feature. The
+ * legacy URL 301-redirects via `bboss_redirect_bp_settings_before_permission_check()`.
  *
  * @package BuddyBoss\Core\Administration
  * @since BuddyBoss 3.1.0
@@ -102,92 +96,11 @@ function bboss_admin_settings_register_tools_feature() {
 		)
 	);
 
-	// Side Panel 2: Sample Data (Tools-active → React panel; inactive → CTA).
-	bboss_register_side_panel(
-		'tools',
-		'sample_data',
-		array(
-			'title'      => __( 'Sample Data', 'buddyboss-community-social-network-groups-forums' ),
-			'icon'       => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-database',
-			),
-			'order'      => 20,
-			'is_default' => false,
-		)
-	);
-
-	bboss_register_feature_section(
-		'tools',
-		'sample_data',
-		'sample_data_section',
-		array(
-			'title'       => __( 'Sample Data', 'buddyboss-community-social-network-groups-forums' ),
-			'description' => __( 'Select the data you want to import. Some of these tools utilize substantial database resources. Avoid running more than 1 import at a time.', 'buddyboss-community-social-network-groups-forums' ),
-			'help_url'    => '644711',
-			'order'       => 10,
-		)
-	);
-
-	bboss_register_feature_field(
-		'tools',
-		'sample_data',
-		'sample_data_section',
-		array(
-			'name'       => 'bb_tools_sample_data',
-			'label'      => '',
-			'type'       => 'bb_tools_sample_data',
-			'full_width' => true,
-			'order'      => 10,
-		)
-	);
-
-	// Side Panel 3: Migration Tools (Tools-active → React panel; inactive → CTA).
-	bboss_register_side_panel(
-		'tools',
-		'migration_tools',
-		array(
-			'title'      => __( 'Migration Tools', 'buddyboss-community-social-network-groups-forums' ),
-			'icon'       => array(
-				'type'  => 'font',
-				'class' => 'bb-icons-rl bb-icons-rl-upload-simple',
-			),
-			'order'      => 30,
-			'is_default' => false,
-		)
-	);
-
-	bboss_register_feature_section(
-		'tools',
-		'migration_tools',
-		'migration_tools_section',
-		array(
-			'title'       => __( 'Migration Tools', 'buddyboss-community-social-network-groups-forums' ),
-			'description' => __( 'Migrate content from other community, course, or forum platforms into BuddyBoss.', 'buddyboss-community-social-network-groups-forums' ),
-			'order'       => 10,
-		)
-	);
-
-	bboss_register_feature_field(
-		'tools',
-		'migration_tools',
-		'migration_tools_section',
-		array(
-			'name'       => 'bb_tools_migration_tools',
-			'label'      => '',
-			'type'       => 'bb_tools_migration_tools',
-			'full_width' => true,
-			'order'      => 10,
-		)
-	);
-
-	// Load AJAX handlers for the Activation Required CTA install/activate buttons.
-	require_once __DIR__ . '/settings/tools/callbacks.php';
 
 	/**
 	 * Fires after the Tools feature side panels, sections, and fields are registered.
 	 *
-	 * Allows Pro and third-party plugins to register additional Tools side panels,
+	 * Allows other plugins to register additional Tools side panels,
 	 * sections, or fields.
 	 *
 	 * @since BuddyBoss 3.1.0
@@ -391,8 +304,8 @@ add_action( 'admin_print_footer_scripts', 'bboss_admin_settings_localize_tools_r
 function bboss_admin_repair_categorize_item( $item_id ) {
 	// 50 items total in the legacy lists (28 from bp_admin_repair_list,
 	// 22 from bbp_admin_repair_list) — every entry below should map to one
-	// of the nine Figma categories defined in $item_categories above. Pro
-	// plugin contributions land via the bp_repair_list filter and fall
+	// of the nine Figma categories defined in $item_categories above. Items
+	// other plugins add land via the bp_repair_list filter and fall
 	// through to `connections` by default; update the maps below when those
 	// move to a more specific bucket. See LEGACY-INVENTORY.md for the full
 	// id → label catalog.

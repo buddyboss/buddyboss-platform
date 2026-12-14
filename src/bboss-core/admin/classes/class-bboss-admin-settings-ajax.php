@@ -292,9 +292,9 @@ class BBoss_Admin_Settings_Ajax {
 					'required'       => ! empty( $feature['required'] ),
 					'settings_route' => $settings_route,
 					// Carry the registration-time order into the response so
-					// the placeholder merger (bb_admin_sort_features_response)
-					// can interleave real cards with catalog placeholders by
-					// a single comparable key. Default matches bb_register_feature().
+					// a `bb_admin_features_response` callback can order every
+					// card, including ones appended by a filter, by a single
+					// comparable key. Default matches bb_register_feature().
 					'order'          => isset( $feature['order'] ) ? (int) $feature['order'] : 100,
 				);
 
@@ -319,8 +319,8 @@ class BBoss_Admin_Settings_Ajax {
 		/**
 		 * Filters the features array before sending the AJAX response.
 		 *
-		 * Allows placeholder features and third-party extensions to append
-		 * feature objects to the Settings 2.0 feature list.
+		 * Allows extensions to append feature objects to the Settings 2.0
+		 * feature list.
 		 *
 		 * @since BuddyBoss 3.0.0
 		 *
@@ -554,78 +554,6 @@ class BBoss_Admin_Settings_Ajax {
 					);
 				}
 
-				// Include pro_notice if set (e.g. UPGRADE LAUNCH badge in section header).
-				// The badge opens the UpgradeModal in-page when a modal payload is
-				// available — resolved from the field-upgrades catalog first
-				// (feature/panel/section lookup), then from a payload supplied at
-				// registration time. With no modal payload the badge keeps its
-				// original behavior: open `link_url` in a new tab.
-				if ( ! empty( $section['pro_notice'] ) && is_array( $section['pro_notice'] ) ) {
-					$formatted_section['pro_notice'] = array(
-						'show'       => ! empty( $section['pro_notice']['show'] ),
-						'badge_text' => sanitize_text_field( $section['pro_notice']['badge_text'] ?? __( 'UPGRADE LAUNCH', 'buddyboss-community-social-network-groups-forums' ) ),
-						'badge_icon' => sanitize_text_field( $section['pro_notice']['badge_icon'] ?? 'bb-icons-rl-crown-simple' ),
-						'link_url'   => esc_url_raw( $section['pro_notice']['link_url'] ?? '' ),
-						// Optional plan tier (e.g. 'start') for the badge style variant.
-						'tier'       => sanitize_key( $section['pro_notice']['tier'] ?? '' ),
-					);
-
-					$section_modal = null;
-
-					if ( function_exists( 'bboss_get_field_upgrade_for' ) ) {
-						$catalog_entry = bboss_get_field_upgrade_for( $feature_id, $side_panel_id, $section_id );
-
-						if ( $catalog_entry ) {
-							// Optional catalog badge text (e.g. "UPGRADE START"). The registered
-							// `badge_text` stays the fallback when the entry has none.
-							if ( ! empty( $catalog_entry['upgrade_badge_text'] ) ) {
-								$formatted_section['pro_notice']['badge_text'] = sanitize_text_field( $catalog_entry['upgrade_badge_text'] );
-							}
-
-							$section_modal = bboss_field_upgrade_to_modal_payload( $catalog_entry, $section['title'] );
-						}
-					}
-
-					if ( empty( $section_modal ) && ! empty( $section['pro_notice']['modal'] ) && is_array( $section['pro_notice']['modal'] ) ) {
-						$registered_modal = $section['pro_notice']['modal'];
-
-						$registered_media = function_exists( 'bboss_admin_build_upgrade_media' )
-							? bboss_admin_build_upgrade_media( $registered_modal['video_url'] ?? '', $registered_modal['image_url'] ?? '' )
-							: array(
-								'type'   => ! empty( $registered_modal['image_url'] ) ? 'image' : '',
-								'url'    => esc_url_raw( $registered_modal['image_url'] ?? '' ),
-								'poster' => '',
-							);
-
-						// Builds without pricing links (the wordpress.org edition) have no
-						// fallback URL; UpgradeModal then renders no call-to-action link.
-						$registered_fallback_url = '';
-
-						$section_modal = array(
-							'tier'        => sanitize_key( $registered_modal['tier'] ?? 'pro' ),
-							'label'       => sanitize_text_field( $registered_modal['label'] ?? $section['title'] ),
-							'title'       => sanitize_text_field( $registered_modal['title'] ?? '' ),
-							'description' => wp_kses_post( $registered_modal['description'] ?? '' ),
-							'image_url'   => esc_url_raw( $registered_modal['image_url'] ?? '' ),
-							'media'       => $registered_media,
-							'url'         => esc_url_raw( $registered_modal['url'] ?? $registered_fallback_url ),
-						);
-					}
-
-					// A section that declares its plan tier keeps the modal on the same plan
-					// as its badge when the catalog entry carries no tier, or the default 'pro'.
-					if (
-						! empty( $section_modal ) &&
-						'' !== $formatted_section['pro_notice']['tier'] &&
-						( empty( $section_modal['tier'] ) || 'pro' === $section_modal['tier'] )
-					) {
-						$section_modal['tier'] = $formatted_section['pro_notice']['tier'];
-					}
-
-					if ( ! empty( $section_modal ) ) {
-						$formatted_section['pro_notice']['modal'] = $section_modal;
-					}
-				}
 
 				// Section-level help URL (renders a (?) icon in the section header).
 				// May be either a full URL or a bare KB article ID like "636101".
@@ -636,8 +564,8 @@ class BBoss_Admin_Settings_Ajax {
 				/**
 				 * Filters the section data before it is returned.
 				 *
-				 * Lets a panel adjust its header (e.g. drop an upgrade badge) from runtime
-				 * state that is too costly to resolve at feature registration.
+				 * Lets a panel adjust its header from runtime state that is too costly
+				 * to resolve at feature registration.
 				 *
 				 * @since BuddyBoss 3.7.0
 				 *
@@ -682,12 +610,6 @@ class BBoss_Admin_Settings_Ajax {
 		// Sort side panels by order.
 		usort( $formatted_side_panels, 'bboss_sort_by_order' );
 
-		// Builds without paid-plan upsells (the wordpress.org edition) leave out every
-		// section and field still locked behind a plan, instead of showing it badged.
-		$bb_drop_locked = true;
-		if ( $bb_drop_locked ) {
-			$formatted_side_panels = $this->bb_drop_locked_settings( $formatted_side_panels );
-		}
 
 		// Update settings with processed values from formatted fields.
 		foreach ( $formatted_side_panels as $panel ) {
@@ -805,72 +727,6 @@ class BBoss_Admin_Settings_Ajax {
 		}
 	}
 
-	/**
-	 * Drop sections and fields that are locked behind a paid plan.
-	 *
-	 * A section or field is locked when its `pro_notice.show` is still true after every
-	 * `bb_admin_settings_format_field_data` / `bb_admin_settings_format_section_data`
-	 * callback has run (an installed add-on unlocks its fields there). A field that
-	 * depends on a dropped field (`parent_field` or `conditional.field`) goes with it,
-	 * and a section or side panel left with nothing to show is dropped too.
-	 *
-	 * @since BuddyBoss [BBVERSION]
-	 *
-	 * @param array $side_panels Formatted side panels.
-	 *
-	 * @return array Side panels without locked sections and fields.
-	 */
-	private function bb_drop_locked_settings( $side_panels ) {
-		$kept_panels = array();
-		$dropped     = array(); // Field names left out, across the whole feature.
-
-		foreach ( $side_panels as $panel ) {
-			$had_sections  = ! empty( $panel['sections'] );
-			$kept_sections = array();
-
-			foreach ( $panel['sections'] ?? array() as $section ) {
-				$had_fields = ! empty( $section['fields'] );
-				$locked     = ! empty( $section['pro_notice']['show'] );
-				$kept       = array();
-
-				// Fields arrive in order, so a parent is normally seen before its children.
-				foreach ( $section['fields'] ?? array() as $field ) {
-					$name   = $field['name'] ?? '';
-					$parent = $field['parent_field'] ?? '';
-					$cond   = is_array( $field['conditional'] ?? null ) ? ( $field['conditional']['field'] ?? '' ) : '';
-
-					if (
-						$locked ||
-						! empty( $field['pro_notice']['show'] ) ||
-						( '' !== $parent && isset( $dropped[ $parent ] ) ) ||
-						( '' !== $cond && isset( $dropped[ $cond ] ) )
-					) {
-						$dropped[ $name ] = true;
-						continue;
-					}
-
-					$kept[] = $field;
-				}
-
-				if ( $locked || ( $had_fields && empty( $kept ) ) ) {
-					continue;
-				}
-
-				$section['fields'] = $kept;
-				unset( $section['pro_notice'] );
-				$kept_sections[] = $section;
-			}
-
-			if ( $had_sections && empty( $kept_sections ) ) {
-				continue;
-			}
-
-			$panel['sections'] = $kept_sections;
-			$kept_panels[]     = $panel;
-		}
-
-		return $kept_panels;
-	}
 
 	/**
 	 * Format fields for response.
@@ -879,7 +735,7 @@ class BBoss_Admin_Settings_Ajax {
 	 *
 	 * @param array  $fields     Fields data.
 	 * @param array  $values     Current field values.
-	 * @param string $feature_id Feature ID (used for pro_notice computation).
+	 * @param string $feature_id Feature ID.
 	 * @param string $panel_id   Side panel ID (used for field-upgrades catalog lookup).
 	 * @param string $section_id Section ID (used for field-upgrades catalog lookup).
 	 *
@@ -1071,7 +927,7 @@ class BBoss_Admin_Settings_Ajax {
 				'max'                       => $field['max'] ?? null,
 				// Invert value for "disable" toggles shown as "enable".
 				'invert_value'              => $field['invert_value'] ?? false,
-				// PRO notice badge data (for pro_only fields).
+				// Notice badge data set at registration.
 				'pro_notice'                => $field['pro_notice'] ?? null,
 				// Notice type for notice fields (info, warning, error, success).
 				'notice_type'               => $field['notice_type'] ?? null,
@@ -1115,34 +971,9 @@ class BBoss_Admin_Settings_Ajax {
 				'icon_label'                => ! empty( $field['icon_label'] ) ? sanitize_text_field( $field['icon_label'] ) : null,
 				'button_url'                => ! empty( $field['button_url'] ) ? esc_url_raw( $field['button_url'] ) : null,
 				'button_target'             => $field['button_target'] ?? null,
-				// Resolved below from the field-upgrades catalog when the field opts in
-				// with 'upgrade_from_catalog'. Exposed separately from `button_url` so a
-				// `bb_admin_settings_format_field_data` callback that swaps the button per
-				// runtime state can pick the marketing URL for its upsell states while
-				// keeping its own URLs (license screen, add-ons screen) for the others.
-				'upgrade_catalog_url'       => null,
-				// Resolved below alongside `upgrade_catalog_url`: the catalog entry in
-				// UpgradeModal's shape ({ tier, label, title, description, media, url }).
-				// When present, an empty-state upgrade button opens the modal in-page
-				// rather than navigating away.
-				'upgrade_modal'             => null,
 				// Empty state fields (centered card with icon + title + description + button).
 				'empty_state_title'         => $field['empty_state_title'] ?? null,
 				'empty_state_description'   => $field['empty_state_description'] ?? null,
-				// Optional add-on install/activate action for empty-state buttons. When
-				// set, the button triggers the Mothership AJAX flow (mosh_addon_install /
-				// mosh_addon_activate) in place of a plugins.php redirect. 'addon_slug' is
-				// the plugin folder slug (e.g. "buddyboss-member-blogging").
-				'addon_action'              => ! empty( $field['addon_action'] ) ? sanitize_key( $field['addon_action'] ) : null,
-				'addon_slug'                => ! empty( $field['addon_slug'] ) ? sanitize_key( $field['addon_slug'] ) : null,
-				// Which `window.bbAdminData` nonce the handler named above expects.
-				// Left null for the Mothership handlers (mosh_addon_*), whose nonce
-				// (`addonNonce`) is AddonActivateButton's default; Platform-owned
-				// handlers set it to 'ajaxNonce'.
-				'addon_nonce_key'           => ! empty( $field['addon_nonce_key'] ) ? sanitize_text_field( $field['addon_nonce_key'] ) : null,
-				// Label while the request is in flight. Without it the button reads
-				// "Activating…" during an install, which is the wrong verb.
-				'addon_busy_label'          => ! empty( $field['addon_busy_label'] ) ? sanitize_text_field( $field['addon_busy_label'] ) : null,
 				'related_fields'            => ! empty( $field['related_fields'] ) && is_array( $field['related_fields'] ) ? array_map( 'sanitize_key', $field['related_fields'] ) : null,
 				// Per-option descriptions for select fields (description swaps on value change).
 				// map_deep handles nested structures safely; each leaf string is kses-filtered.
@@ -1224,124 +1055,8 @@ class BBoss_Admin_Settings_Ajax {
 					: null,
 			);
 
-			// access_control: populate access-control data via filter so Pro can inject types/options.
-			if ( 'access_control' === ( $field['type'] ?? '' ) ) {
-				/**
-				 * Filters access-control field data for the Settings 2.0 React UI.
-				 *
-				 * Pro populates this with type dropdowns, saved selections, and
-				 * initial toggle options so the component renders immediately.
-				 *
-				 * @since BuddyBoss 3.0.0
-				 *
-				 * @param array  $ac_data    Default empty access-control data.
-				 * @param string $field_name The field option name (e.g. 'bb-access-control-upload-media').
-				 * @param string $feature_id Feature ID (e.g. 'media').
-				 */
-				$field_data['access_control_data'] = apply_filters( 'bb_access_control_field_data', array(), $field['name'], $feature_id );
-			}
 
 
-			/*
-			 * Empty-state upsells opt in to the same field-upgrades catalog the
-			 * pro_notice badges above use, so the campaign-tagged marketing URL lives
-			 * in one place (the catalog on S3) rather than hardcoded per panel.
-			 *
-			 * Opt-in rather than automatic: most `empty_state` fields point at
-			 * WordPress screens (`update-core.php`, the add-ons page) that must not be
-			 * replaced by a pricing link.
-			 *
-			 * Resolved at panel/section level — an empty state is the panel's only
-			 * field, so there is no per-field catalog entry to look up.
-			 *
-			 * `upgrade_catalog_url` is exposed alongside `button_url` so a
-			 * `bb_admin_settings_format_field_data` callback that swaps the button per
-			 * runtime state (Member Blogs does) can use the marketing URL for its
-			 * upsell states while keeping its own URLs for the others.
-			 *
-			 * `upgrade_modal` carries the same catalog entry in the shape UpgradeModal
-			 * consumes, so an empty-state button can open the modal in-page instead of
-			 * navigating straight to pricing — the behavior field-level pro badges have
-			 * had since 3.0. It is built whenever the catalog resolves an entry, even
-			 * one without an `upgrade_url`: the modal supplies its own pricing fallback,
-			 * so an entry that is only hero art plus copy still renders.
-			 */
-			if (
-				! empty( $field['upgrade_from_catalog'] ) &&
-				function_exists( 'bboss_get_field_upgrade_for' )
-			) {
-				$upsell_entry = bboss_get_field_upgrade_for( $feature_id, $panel_id, $section_id );
-
-				if ( ! empty( $upsell_entry['upgrade_url'] ) ) {
-					$field_data['upgrade_catalog_url'] = esc_url_raw( $upsell_entry['upgrade_url'] );
-
-					// The registered `button_url` is the fallback for when the catalog has
-					// no entry, so the catalog wins whenever it does.
-					$field_data['button_url'] = $field_data['upgrade_catalog_url'];
-				}
-
-				// Optional catalog button label (e.g. "Upgrade to Start"). The registered
-				// `button_label` stays the fallback when the entry has none.
-				if ( ! empty( $upsell_entry['upgrade_button_label'] ) ) {
-					$field_data['button_label'] = sanitize_text_field( $upsell_entry['upgrade_button_label'] );
-				}
-
-				if ( ! empty( $upsell_entry ) && function_exists( 'bboss_field_upgrade_to_modal_payload' ) ) {
-					// Prefer the empty state's own heading as the modal title fallback:
-					// on an upsell panel the empty-state title names the feature
-					// ("Email Digest") while `label` is typically blank.
-					$field_data['upgrade_modal'] = bboss_field_upgrade_to_modal_payload(
-						$upsell_entry,
-						$field_data['empty_state_title'] ?? $field_data['label'] ?? ''
-					);
-
-					// Provenance, read by SettingsForm.js to decide whether the modal may
-					// take over the empty-state button. A catalog payload is content the
-					// marketing feed imposed on this panel, so it may only ever replace
-					// the marketing link the catalog itself supplied — never a
-					// destination a `bb_admin_settings_format_field_data` consumer chose.
-					// Testing `upgrade_catalog_url` for that was not equivalent: the
-					// branch above sets it ONLY when the entry carries an `upgrade_url`,
-					// while the modal is built for an entry that is hero art plus copy
-					// alone, and such an entry left the flag unset and the modal
-					// indistinguishable from a registered one.
-					if ( ! empty( $field_data['upgrade_modal'] ) ) {
-						$field_data['upgrade_modal']['source'] = 'catalog';
-					}
-				}
-			}
-
-			/*
-			 * Registered fallback. A panel may ship its own modal content so its upsell
-			 * works before — or without — a catalog entry, which matters for a feature
-			 * that launches ahead of the marketing push: with neither, the button
-			 * silently degrades to a plain pricing link and the designed modal never
-			 * appears. The catalog still wins whenever it holds an entry, so marketing
-			 * keeps the ability to retarget copy, art and URL without a plugin release.
-			 *
-			 * Passed through the same builder as the catalog path so both shapes are
-			 * sanitized identically and React has one contract; registration therefore
-			 * uses the catalog's key names (`upgrade_title`, `upgrade_description`,
-			 * `upgrade_tier`, `upgrade_url`, `upgrade_image_url`/`upgrade_video_url`).
-			 */
-			if (
-				empty( $field_data['upgrade_modal'] ) &&
-				! empty( $field['upgrade_modal'] ) &&
-				is_array( $field['upgrade_modal'] ) &&
-				function_exists( 'bboss_field_upgrade_to_modal_payload' )
-			) {
-				$field_data['upgrade_modal'] = bboss_field_upgrade_to_modal_payload(
-					$field['upgrade_modal'],
-					$field_data['empty_state_title'] ?? $field_data['label'] ?? ''
-				);
-
-				// Provenance — see the catalog branch above. A payload the panel
-				// registered for itself is an explicit request for the modal, so it may
-				// take the button whatever the button currently points at.
-				if ( ! empty( $field_data['upgrade_modal'] ) ) {
-					$field_data['upgrade_modal']['source'] = 'registered';
-				}
-			}
 
 			// Inject upload_config and resolved upload_url for image_radio/image_upload fields with upload support.
 			// Only whitelisted keys are sent to the frontend — url_getter stays server-side.
@@ -2056,7 +1771,7 @@ class BBoss_Admin_Settings_Ajax {
 			return '';
 		}
 
-		// External settings route — add-on plugins with their own admin page.
+		// External settings route — plugins with their own admin page.
 		// These contain full URLs (http/https) or non-Settings-2.0 page params.
 		if (
 			! empty( $feature['settings_route'] ) &&

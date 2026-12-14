@@ -13,10 +13,6 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/callbacks.php';
 
-// Member Blogging add-on state resolution + install/activate AJAX handlers for
-// the "Member Blogs" upsell panel registered below. Loaded unconditionally so
-// the AJAX actions exist even on requests where the panel itself is not built.
-require_once __DIR__ . '/member-blogs-addon.php';
 
 
 /**
@@ -160,82 +156,12 @@ function bboss_blogging_register_admin_settings() {
 		)
 	);
 
-	// Member Blogs upsell panel — registered only when the Member Blogging
-	// add-on is NOT active. When the add-on is present it registers the real
-	// "Member Blogs" panel (or its own enable/locked gate) on the later
-	// `bb_after_register_features` hook, so this placeholder is skipped. This
-	// keeps the "Member Blogs" tab visible for discovery/upsell even on sites
-	// that have not installed the Scale add-on.
-	if ( ! defined( 'BB_MEMBER_BLOG_VERSION' ) ) {
-		bboss_register_side_panel(
-			'blogging',
-			'member_blogs',
-			array(
-				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums' ),
-				'icon'  => array(
-					'type'  => 'font',
-					'class' => 'bb-icons-rl bb-icons-rl-newspaper',
-				),
-				'order' => 20,
-			)
-		);
-
-		bboss_register_feature_section(
-			'blogging',
-			'member_blogs',
-			'member_blogs',
-			array(
-				'title' => __( 'Member Blogs', 'buddyboss-community-social-network-groups-forums' ),
-				'order' => 10,
-			)
-		);
-
-		// The add-on's constant is undefined here, so the plugin is either not
-		// installed, installed-but-inactive, or active on a build too old to
-		// register its own settings. Which of those it is — and whether the
-		// license even permits an install — is resolved lazily by
-		// bb_member_blogging_format_upsell_field_data() on the
-		// `bb_admin_settings_format_field_data` filter, so the license/plan
-		// lookup (a potentially blocking remote call) stays off this
-		// registration path, which runs on every admin request.
-		//
-		// The values below are the safe fallback for the case where that filter
-		// never runs: the Plus upsell, which is correct for any site that
-		// cannot install the add-on.
-		//
-		// Builds without pricing links (the wordpress.org edition) leave the
-		// fallback URL empty, so the card renders no button.
-		$member_blogs_upgrade_url = '';
-		bboss_register_feature_field(
-			'blogging',
-			'member_blogs',
-			'member_blogs',
-			array(
-				'name'                    => 'bb_member_blogging_upsell',
-				'label'                   => '',
-				'type'                    => 'empty_state',
-				'icon'                    => 'bb-icons-rl bb-icons-rl-newspaper',
-				'empty_state_title'       => __( 'Member Blogging', 'buddyboss-community-social-network-groups-forums' ),
-				'empty_state_description' => __( 'Allow your community members to contribute by creating blogs for your site via the frontend blog creator form. Available with the Member Blogging add-on on the Plus plan.', 'buddyboss-community-social-network-groups-forums' ),
-				'button_label'            => __( 'Upgrade to Scale', 'buddyboss-community-social-network-groups-forums' ),
-				// Fallback only. With `upgrade_from_catalog` on, the AJAX formatter
-				// replaces this with the campaign-tagged URL from the field-upgrades
-				// catalog when it holds an entry for this panel, so marketing can retarget
-				// the link from S3 without a plugin release.
-				'button_url'              => $member_blogs_upgrade_url,
-				'upgrade_from_catalog'    => true,
-				'button_target'           => '_blank',
-				'sanitize_callback'       => '__return_empty_string',
-				'order'                   => 10,
-			)
-		);
-	}
 
 	/**
 	 * Fires after the Blogs feature settings fields are registered.
 	 *
-	 * Platform Pro and the Member Blogging add-on hook here to attach
-	 * additional side panels, sections and fields to the Blogs feature.
+	 * Extensions hook here to attach additional side panels, sections and
+	 * fields to the Blogs feature.
 	 *
 	 * @since BuddyBoss 3.2.0
 	 */

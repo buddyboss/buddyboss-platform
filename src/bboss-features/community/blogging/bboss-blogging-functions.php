@@ -231,7 +231,7 @@ function bboss_blog_render_post_footer_sections() {
 			<?php
 			/**
 			 * Fires inside the share row, after the share links, for extensions
-			 * that add controls alongside sharing (e.g. Pro's bookmark button).
+			 * that add controls alongside sharing.
 			 *
 			 * @since BuddyBoss 3.2.0
 			 *
@@ -429,7 +429,6 @@ function bboss_blog_get_member_toolbar_data() {
 	$bb_blog_render_create = false;
 	if ( function_exists( 'bb_member_blog_render_add_new_button' ) ) {
 		$bb_blog_render_create = remove_action( 'bb_blog_member_posts_before', 'bb_member_blog_render_add_new_button' );
-		remove_action( 'bb_blog_bookmarks_before', 'bb_member_blog_render_add_new_button' );
 	}
 
 	$bb_blog_create_button = '';
@@ -450,8 +449,6 @@ function bboss_blog_get_member_toolbar_data() {
 	}
 	$bb_blog_nav_items = ! empty( $bb_blog_nav_items ) ? array_values( (array) $bb_blog_nav_items ) : array();
 
-	$bb_blog_is_bookmarks = function_exists( 'bboss_is_current_action' ) && bboss_is_current_action( 'bookmarks' );
-
 	$bb_blog_sort = isset( $_GET['bb-sort'] ) ? sanitize_key( wp_unslash( $_GET['bb-sort'] ) ) : 'newest'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only sort.
 	if ( ! in_array( $bb_blog_sort, array( 'newest', 'oldest' ), true ) ) {
 		$bb_blog_sort = 'newest';
@@ -461,7 +458,7 @@ function bboss_blog_get_member_toolbar_data() {
 	$bb_blog_is_owner     = bboss_is_my_profile() || current_user_can( 'edit_others_posts' );
 	$bb_blog_counts_on    = function_exists( 'bboss_enable_content_counts' ) && bboss_enable_content_counts();
 	$bb_blog_tab_base     = trailingslashit( bboss_displayed_user_domain() . 'blog' );
-	$bb_blog_sort_base    = $bb_blog_is_bookmarks ? $bb_blog_tab_base . 'bookmarks/' : $bb_blog_tab_base;
+	$bb_blog_sort_base    = $bb_blog_tab_base;
 
 	$bb_blog_tabs = array();
 	foreach ( $bb_blog_nav_items as $bb_blog_nav_item ) {
@@ -482,8 +479,6 @@ function bboss_blog_get_member_toolbar_data() {
 				);
 				$bb_blog_count       = (int) $bb_blog_count_query->found_posts;
 			}
-		} elseif ( $bb_blog_counts_on && 'bookmarks' === $bb_blog_nav_item->slug && function_exists( 'bb_blog_pro_get_user_bookmarks' ) ) {
-			$bb_blog_count = count( (array) bb_blog_pro_get_user_bookmarks( $bb_blog_displayed_id ) );
 		}
 
 		$bb_blog_label = wp_strip_all_tags( $bb_blog_nav_item->name );
@@ -501,8 +496,7 @@ function bboss_blog_get_member_toolbar_data() {
 
 	return array(
 		'create_button' => $bb_blog_create_button,
-		// A single tab still renders (visitors don't get the own-profile
-		// "Bookmarked" subnav but should still see the "My Blogs" pill).
+		// A single tab still renders, so visitors always see the "My Blogs" pill.
 		'show_tabs'     => count( $bb_blog_nav_items ) > 0,
 		'tabs'          => $bb_blog_tabs,
 		'sort'          => $bb_blog_sort,
@@ -513,11 +507,11 @@ function bboss_blog_get_member_toolbar_data() {
 /**
  * Render the ReadyLaunch toolbar on the member profile Blogs screens.
  *
- * One row per the design: sub-tab pills (My Blogs / Bookmarked, counts gated
- * by the Content Counts setting) on the left; the Newest/Oldest sort dropdown
- * and the Member Blogging add-on's Create button on the right. Hooked to both
- * the My Blogs and Bookmarked screens; the default profile sub-nav is hidden
- * on these screens via `blog.scss`.
+ * One row per the design: sub-tab pills (counts gated by the Content Counts
+ * setting) on the left; the Newest/Oldest sort dropdown and the Create button,
+ * when one is registered, on the right. Hooked to every member profile Blogs
+ * screen; the default profile sub-nav is hidden on these screens via
+ * `blog.scss`.
  *
  * @since BuddyBoss 3.2.0
  *
@@ -567,17 +561,16 @@ function bboss_blog_rl_member_blog_toolbar() {
 	<?php
 }
 add_action( 'bb_blog_member_posts_before', 'bboss_blog_rl_member_blog_toolbar', 5 );
-add_action( 'bb_blog_bookmarks_before', 'bboss_blog_rl_member_blog_toolbar', 5 );
 
 /**
  * Render the member profile Blogs toolbar for the standard (non-ReadyLaunch)
  * template pack.
  *
  * Standard-mode sibling of bboss_blog_rl_member_blog_toolbar(): outputs the
- * sub-tab pills (My Blogs / Bookmarked, with counts), the Newest/Oldest sort
- * dropdown and the add-on's Create Post button on a single row. Hooked to both
- * the My Blogs and Bookmarked screens; bails in ReadyLaunch mode so the RL
- * toolbar renders instead.
+ * sub-tab pills (with counts), the Newest/Oldest sort dropdown and the Create
+ * Post button, when one is registered, on a single row. Hooked to every member
+ * profile Blogs screen; bails in ReadyLaunch mode so the RL toolbar renders
+ * instead.
  *
  * @since BuddyBoss 3.2.0
  *
@@ -640,19 +633,17 @@ function bboss_blog_member_blog_toolbar() {
 	<?php
 }
 add_action( 'bb_blog_member_posts_before', 'bboss_blog_member_blog_toolbar', 5 );
-add_action( 'bb_blog_bookmarks_before', 'bboss_blog_member_blog_toolbar', 5 );
 
 /**
  * Force the "View Post" item into the standard-pack blog card menu.
  *
- * The Member Blogging add-on hides it (bb_member_blog_hide_card_view_post at
- * priority 10) on the assumption the card carries its own standalone view
- * button — true of the ReadyLaunch card (.bb-rl-blog-card__view), but NOT of
- * the standard .bb-member-blog__item card, which links the post only from its
- * title and thumbnail. Scoped via the `bb_blog_card_context` query var, which
- * is set only while the standard My Blogs / Bookmarked loops run (ReadyLaunch
- * loops don't set it), so the RL card keeps the add-on's suppression. Priority
- * 20 lands after the add-on's filter at 10.
+ * An extension may hide it at priority 10 on the assumption the card carries
+ * its own standalone view button — true of the ReadyLaunch card
+ * (.bb-rl-blog-card__view), but NOT of the standard .bb-member-blog__item
+ * card, which links the post only from its title and thumbnail. Scoped via the
+ * `bb_blog_card_context` query var, which is set only while the standard
+ * member profile blog loops run (ReadyLaunch loops don't set it), so the RL
+ * card keeps that suppression. Priority 20 lands after a filter at 10.
  *
  * @since BuddyBoss 3.2.0
  *
@@ -664,7 +655,9 @@ add_action( 'bb_blog_bookmarks_before', 'bboss_blog_member_blog_toolbar', 5 );
 function bboss_blog_force_card_view_post_menu_item( $show, $post_id ) {
 	$bb_blog_context = get_query_var( 'bb_blog_card_context' );
 
-	if ( ! in_array( $bb_blog_context, array( 'member-posts', 'bookmarks' ), true ) ) {
+	$bb_blog_card_contexts = array( 'member-posts' );
+
+	if ( ! in_array( $bb_blog_context, $bb_blog_card_contexts, true ) ) {
 		return $show;
 	}
 

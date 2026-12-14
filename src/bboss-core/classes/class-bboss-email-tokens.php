@@ -2183,25 +2183,6 @@ class BBoss_Email_Tokens {
 								<table cellspacing="0" cellpadding="0" border="0" width="100%" style="background: <?php echo esc_attr( $settings['quote_bg'] ); ?>; border: 1px solid <?php echo esc_attr( $settings['body_border_color'] ); ?>; border-radius: 4px; border-collapse: separate !important">
 									<tbody>
 									<?php
-									if (
-										function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
-										method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
-									) {
-										$image_url = bb_pro_activity_post_feature_image_instance()->bb_get_feature_image_data( $activity->id );
-										if ( ! empty( $image_url ) ) {
-											?>
-											<tr>
-												<td align="center" style="padding: 0;">
-													<img src="<?php echo esc_url( $image_url['url'] ); ?>"
-													     alt="<?php echo esc_attr( $image_url['title'] ); ?>"
-													     width="100%"
-													     height="200"
-													     style="width: 100%; height: 200px; object-fit: cover; object-position: <?php echo esc_attr( $image_url['position'] ); ?>; display: block; border: 0; margin: -1px -1px -1px 0; padding: 0;" />
-												</td>
-											</tr>
-											<?php
-										}
-									}
 									?>
 									<tr>
 										<td height="15px" style="font-size: 15px; line-height: 15px;">&nbsp;</td>
@@ -2275,10 +2256,6 @@ class BBoss_Email_Tokens {
 															?>
 														</div>
 														<?php
-														$poll_id = bboss_activity_get_meta( $activity->id, 'bb_poll_id' );
-														if ( ! empty( $poll_id ) && function_exists( 'get_email_poll' ) ) {
-															echo get_email_poll( $activity->id, $poll_id, $tokens ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- email poll markup with inline styles built from escaped values.
-														}
 														echo wp_kses_post( $this->get_email_media( $activity->id, $tokens ) );
 														?>
 													</td>
@@ -2516,25 +2493,6 @@ class BBoss_Email_Tokens {
 								<table cellspacing="0" cellpadding="0" border="0" width="100%" style="background: <?php echo esc_attr( $settings['quote_bg'] ); ?>; border: 1px solid <?php echo esc_attr( $settings['body_border_color'] ); ?>; border-radius: 4px; border-collapse: separate !important">
 									<tbody>
 									<?php
-									if (
-										function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
-										method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
-									) {
-										$image_url = bb_pro_activity_post_feature_image_instance()->bb_get_feature_image_data( $activity->id );
-										if ( ! empty( $image_url ) ) {
-											?>
-											<tr>
-												<td align="center" style="padding: 0;">
-													<img src="<?php echo esc_url( $image_url['url'] ); ?>"
-													     alt="<?php echo esc_attr( $image_url['title'] ); ?>"
-													     width="100%"
-													     height="200"
-													     style="width: 100%; height: 200px; object-fit: cover; object-position: <?php echo esc_attr( $image_url['position'] ); ?>; display: block; border: 0; margin: -1px -1px -1px 0; padding: 0;" />
-												</td>
-											</tr>
-											<?php
-										}
-									}
 									?>
 									<tr>
 										<td height="15px" style="font-size: 15px; line-height: 15px;">&nbsp;</td>

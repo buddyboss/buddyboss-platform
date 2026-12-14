@@ -214,7 +214,8 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 						'status' => 404,
 					)
 				);
-			} elseif ( ! $this->groups_endpoint->can_see( $group ) ) {
+			} elseif ( ! $this->groups_endpoint->can_see( $group ) || ! $this->groups_endpoint->can_user_delete_or_update( $group ) ) {
+				// The Manage screen values are for those who can change them, like update_item_permissions_check().
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to see the group settings.', 'buddyboss-community-social-network-groups-forums' ),

@@ -109,62 +109,6 @@ function bboss_admin_settings_register_messages_feature() {
 			)
 		);
 
-		// FIELD: Pusher Live Messages warning notice.
-		// Show when Pusher live-messaging is enabled but both hide/delay notifications
-		// are disabled — the legacy system displayed this via bb_admin_setting_callback_messaging_notification_warning().
-		// Pusher status is checked at registration time (server-side); toggle states are
-		// evaluated dynamically via `conditional` so the notice updates in real-time.
-		if (
-			function_exists( 'bb_pusher_is_enabled' ) &&
-			bb_pusher_is_enabled() &&
-			function_exists( 'bb_pusher_is_feature_enabled' ) &&
-			true === bb_pusher_is_feature_enabled( 'live-messaging' )
-		) {
-			// Build conditions: notice visible when BOTH toggles are OFF.
-			$notice_conditions = array(
-				array(
-					'field' => 'delay_email_notification',
-					'value' => false,
-				),
-			);
-
-			if ( bboss_is_active( 'notifications' ) ) {
-				$notice_conditions[] = array(
-					'field' => 'hide_message_notification',
-					'value' => false,
-				);
-			}
-
-			bboss_register_feature_field(
-				'messages',
-				'messaging_notifications',
-				'messaging_notifications',
-				array(
-					'name'        => 'bb-messages-live-messaging-notice',
-					'label'       => '',
-					'type'        => 'notice',
-					'description' => sprintf(
-						/* translators: %s: Live Messages link. */
-						__( 'When using %s, we recommend enabling these settings to ensure the optimal experience for your members.', 'buddyboss-community-social-network-groups-forums' ),
-						'<a href="' . esc_url(
-							add_query_arg(
-								array(
-									'page' => 'bp-integrations',
-									'tab'  => 'bb-pusher',
-								),
-								admin_url( 'admin.php' )
-							)
-						) . '">' . __( 'Live Messages', 'buddyboss-community-social-network-groups-forums' ) . '</a>'
-					),
-					'notice_type' => 'warning',
-					'conditional' => array(
-						'conditions' => $notice_conditions,
-						'operator'   => 'AND',
-					),
-					'order'       => 5,
-				)
-			);
-		}
 
 		// FIELD: Hide From Notifications (Toggle).
 		// Only register when notifications component is active — the toggle hides

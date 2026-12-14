@@ -197,9 +197,9 @@ class BBoss_Feature_Registry {
 	 *     @type string   $label                 Feature label (required).
 	 *     @type string   $description           Feature description.
 	 *     @type string   $icon                  Icon identifier (Dashicon slug, SVG URL, or registered icon ID).
-	 *     @type string   $category              Category: 'community', 'add-ons', 'integrations' (default: 'community').
-	 *     @type string   $license_tier          License tier: 'free', 'pro', 'plus' (default: 'free').
-	 *     @type callable $is_available_callback Callback to check if feature is available (license check).
+	 *     @type string   $category              Category the feature card is grouped under (default: 'community').
+	 *     @type string   $license_tier          Tier label passed through to the settings response (default: 'free').
+	 *     @type callable $is_available_callback Callback to check if feature is available.
 	 *     @type callable $is_active_callback    Callback to check if feature is active (returns bool).
 	 *     @type string   $settings_route        React route for settings page (e.g., '/settings/activity').
 	 *     @type callable $php_loader            Callback to load PHP code only if feature is active.
@@ -552,8 +552,8 @@ class BBoss_Feature_Registry {
 		// Detect duplicate registration.
 		$already_registered = isset( $this->sections[ $feature_id ][ $side_panel_id ][ $section_id ] );
 
-		// Merge mode: caller opts in by passing 'merge' => true. Used by Pro/add-on plugins
-		// that need to override specific keys (e.g. clear pro_notice when license is valid)
+		// Merge mode: caller opts in by passing 'merge' => true. Used by plugins
+		// that need to override specific keys of a registered section
 		// without re-declaring the full section. Existing args are kept; null values in $args
 		// remove the corresponding key from the stored args.
 		$merge_mode = $already_registered && ! empty( $args['merge'] );
@@ -644,7 +644,7 @@ class BBoss_Feature_Registry {
 	/**
 	 * Map a renamed section ID to its current ID.
 	 *
-	 * When a section is renamed, code that still uses the old ID (for example an add-on that
+	 * When a section is renamed, code that still uses the old ID (for example a plugin that
 	 * registers its own field into the section) keeps working: the old ID is resolved to the
 	 * current one and a deprecation notice names the new ID. Only used when the old ID is not
 	 * itself a registered section and the current one is.
@@ -714,8 +714,8 @@ class BBoss_Feature_Registry {
 	 *     @type callable $sanitize_callback Sanitization callback (default: based on type).
 	 *     @type callable $validate_callback Validation callback.
 	 *     @type array    $conditional       Conditional display logic: array( 'field' => 'field_name', 'operator' => '==', 'value' => 'value' ).
-	 *     @type bool     $pro_only          Whether this field requires Pro license.
-	 *     @type string   $license_tier      License tier: 'free', 'pro', 'plus'.
+	 *     @type bool     $pro_only          Flag passed through to the settings response (default: false).
+	 *     @type string   $license_tier      Tier label passed through to the settings response (default: 'free').
 	 *     @type int      $order             Display order (default: 100).
 	 * }
 	 * @return bool|WP_Error True on success, WP_Error on failure.
@@ -1209,7 +1209,7 @@ class BBoss_Feature_Registry {
 
 		$feature = $this->features[ $feature_id ];
 
-		// Use callback if provided (for special cases like add-ons with their own activation logic).
+		// Use callback if provided (for features with their own activation logic).
 		if ( ! is_null( $feature['is_active_callback'] ) ) {
 			return (bool) call_user_func( $feature['is_active_callback'] );
 		}
@@ -1237,9 +1237,9 @@ class BBoss_Feature_Registry {
 	}
 
 	/**
-	 * Check if a feature is available (license + dependency checks).
+	 * Check if a feature is available (availability callback + dependency checks).
 	 *
-	 * A feature is unavailable if its license callback returns false
+	 * A feature is unavailable if its availability callback returns false
 	 * OR if any of its `depends_on` features are inactive.
 	 *
 	 * @since BuddyBoss 3.0.0
@@ -1273,7 +1273,7 @@ class BBoss_Feature_Registry {
 
 		$feature = $this->features[ $feature_id ];
 
-		// Use callback if provided (e.g. license check).
+		// Use callback if provided.
 		if ( ! is_null( $feature['is_available_callback'] ) ) {
 			if ( ! (bool) call_user_func( $feature['is_available_callback'] ) ) {
 				$cache[ $feature_id ] = false;

@@ -295,8 +295,6 @@ function bboss_has_activities( $args = '' ) {
 			'date_query'        => false,        // Filter by date. See first parameter of WP_Date_Query for format.
 			'filter_query'      => false,        // Advanced filtering.  See BP_Activity_Query for format.
 
-			// Pinned post.
-			'pin_type'          => '',           // Show pinned post for type of feed - group, activity.
 
 			// Searching.
 			'search_terms'      => $search_terms_default,
@@ -385,10 +383,6 @@ function bboss_has_activities( $args = '' ) {
 		$r['spam'] = 'all';
 	}
 
-	// Pinned post.
-	if ( empty( $r['pin_type'] ) ) {
-		$r['pin_type'] = bboss_activity_pin_type( $r );
-	}
 
 	/*
 	 * Query
@@ -2955,25 +2949,11 @@ function bboss_get_activity_css_class() {
 		$class .= ' wp-link-embed';
 	}
 
-	if ( ! empty( $activities_template->pinned_id ) && bboss_get_activity_id() === (int) $activities_template->pinned_id ) {
-		$class .= ' bb-pinned';
-	}
 
 	if ( bboss_user_has_mute_notification( bboss_get_activity_id(), bboss_loggedin_user_id() ) ) {
 		$class .= ' bb-muted';
 	}
 
-	// Check if activity has featured image.
-	if (
-		function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
-		bb_pro_activity_post_feature_image_instance() &&
-		method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
-	) {
-		$feature_image_data = bb_pro_activity_post_feature_image_instance()->bb_get_feature_image_data( bboss_get_activity_id() );
-		if ( ! empty( $feature_image_data ) ) {
-			$class .= ' has-featured-image';
-		}
-	}
 
 	if ( 'groups' === $activities_template->activity->component ) {
 		$class .= ' group-' . $activities_template->activity->item_id;

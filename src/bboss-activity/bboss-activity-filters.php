@@ -2312,7 +2312,6 @@ function bboss_activity_edit_update_media( $media_ids ) {
 			}
 		}
 
-		bboss_activity_edit_update_media_status( $media_ids );
 	}
 
 	return $media_ids;
@@ -2755,7 +2754,6 @@ function bboss_activity_edit_update_document( $document_ids ) {
 			}
 		}
 
-		bboss_activity_edit_update_document_status( $document_ids );
 	}
 
 	return $document_ids;
@@ -3525,7 +3523,6 @@ function bboss_activity_edit_update_video( $video_ids ) {
 			}
 		}
 
-		bboss_activity_edit_update_video_status( $video_ids );
 	}
 
 	return $video_ids;
@@ -4316,18 +4313,10 @@ function bboss_activity_user_can_save_topic( $topic_id, $activity ) {
 	}
 
 	$is_group_post = 'groups' === $activity->component;
-	$group_id      = $is_group_post ? (int) $activity->item_id : 0;
 
-	if (
-		$is_group_post &&
-		(
-			! bboss_is_active( 'groups' ) ||
-			empty( $group_id ) ||
-			! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-			! bb_is_enabled_group_activity_topics() ||
-			! function_exists( 'bb_can_user_post_to_group_activity_topic' )
-		)
-	) {
+
+	// Topics belong to the site-wide feed.
+	if ( $is_group_post ) {
 		return false;
 	}
 
@@ -4336,18 +4325,10 @@ function bboss_activity_user_can_save_topic( $topic_id, $activity ) {
 		'item_type' => 'activity',
 		'fields'    => 'id',
 	);
-	if ( $is_group_post ) {
-		$args['item_type'] = 'groups';
-		$args['item_id']   = $group_id;
-	}
 
 	$topic_exists = bboss_topics_manager_instance()->bb_get_topics( $args );
 	if ( empty( $topic_exists ) || empty( $topic_exists['topics'] ) ) {
 		return false;
-	}
-
-	if ( $is_group_post ) {
-		return (bool) bb_can_user_post_to_group_activity_topic( bboss_loggedin_user_id(), $group_id, $topic_id );
 	}
 
 	return (bool) bboss_activity_topics_manager_instance()->bb_can_user_post_to_activity_topic( $topic_id );

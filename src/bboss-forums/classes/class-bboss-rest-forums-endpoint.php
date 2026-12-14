@@ -223,8 +223,23 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// Leave out forums the user may not read, like the single forum route. WP_Query ignores post__not_in when
+		// post__in is set, so for include and subscriptions the forums bbPress excludes are removed here as well.
+		$this->bb_rest_exclude_unreadable_forums( true );
+
+		if ( ! empty( $bbp_f['post__in'] ) ) {
+			$bbp_f['post__in'] = array_values( array_diff( array_map( 'intval', (array) $bbp_f['post__in'] ), array_map( 'intval', (array) bboss_bbp_exclude_forum_ids( 'array' ) ) ) );
+
+			// An empty post__in would return every forum.
+			if ( empty( $bbp_f['post__in'] ) ) {
+				$bbp_f['post__in'] = array( 0 );
+			}
+		}
+
 		// Run the query.
 		$forums_query = new WP_Query( $bbp_f );
+
+		$this->bb_rest_exclude_unreadable_forums( false );
 
 		$forums = ( ! empty( $forums_query->posts ) ? $forums_query->posts : array() );
 
@@ -512,6 +527,12 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 						'status' => rest_authorization_required_code(),
 					)
 				);
+			}
+
+			// The response is the forum itself, so subscribing needs the access of the single forum route.
+			// Unsubscribing stays possible for a member who lost access.
+			if ( true === $retval && ! bboss_bbp_is_user_subscribed( $user_id, $forum->ID ) ) {
+				$retval = $this->get_item_permissions_check( $request );
 			}
 		}
 
@@ -1297,6 +1318,161 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 		}
 
 		return $this->can_access_content( $forum_id );
+	}
+
+	/**
+	 * Whether the current user, member or guest, may read a forum's topics and replies.
+	 *
+	 * This is the forum part of the single forum, topic and reply permission checks, so that the
+	 * collections can apply the same rule.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $forum_id Forum ID.
+	 *
+	 * @return bool
+	 */
+	public function bb_rest_user_can_read_forum_content( $forum_id ) {
+		$forum_id = (int) $forum_id;
+
+		if ( empty( $forum_id ) ) {
+			return true;
+		}
+
+		if ( is_user_logged_in() ) {
+			return $this->bb_rest_member_can_read_forum( $forum_id );
+		}
+
+		// Guests are limited to published forums outside private/hidden groups.
+		return bboss_bbp_is_forum_public( $forum_id, false ) && $this->can_access_content( $forum_id );
+	}
+
+	/**
+	 * Get the forums whose topics and replies the current user may not read.
+	 *
+	 * Private and hidden forums and forums connected to a group are tested with the rule of the single
+	 * item routes. The list is added to the forums that bboss_bbp_exclude_forum_ids() already excludes, which
+	 * knows forum statuses and capabilities but not group access.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return array Forum IDs.
+	 */
+	public function bb_rest_get_unreadable_forum_ids() {
+		static $cache = array();
+
+		$user_id = get_current_user_id();
+
+		if ( isset( $cache[ $user_id ] ) ) {
+			return $cache[ $user_id ];
+		}
+
+		$cache[ $user_id ] = array();
+
+		if ( bboss_current_user_can( 'bp_moderate' ) ) {
+			return $cache[ $user_id ];
+		}
+
+		$candidates = array_merge( (array) bboss_bbp_get_private_forum_ids(), (array) bboss_bbp_get_hidden_forum_ids() );
+
+		// Forums connected to a group, whatever their own status is.
+		if ( bboss_is_active( 'groups' ) ) {
+			global $wpdb;
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed lookup, cached per request above.
+			$group_forums = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value NOT IN ( '', 'a:0:{}' )", '_bbp_group_ids' ) );
+			$candidates   = array_merge( $candidates, (array) $group_forums );
+		}
+
+		$candidates = array_filter( array_unique( array_map( 'intval', $candidates ) ) );
+
+		if ( empty( $candidates ) ) {
+			return $cache[ $user_id ];
+		}
+
+		// One query for the posts and their meta instead of one per forum.
+		_prime_post_caches( $candidates, false, true );
+
+		$blocked = array();
+		foreach ( $candidates as $forum_id ) {
+			if ( bboss_bbp_is_forum( $forum_id ) && ! $this->bb_rest_user_can_read_forum_content( $forum_id ) ) {
+				$blocked[] = $forum_id;
+			}
+		}
+
+		$cache[ $user_id ] = $blocked;
+
+		return $cache[ $user_id ];
+	}
+
+	/**
+	 * Start or stop excluding the forums the current user may not read from forum, topic and reply queries.
+	 *
+	 * Call with true before a collection query and with false after it. The forums are added to the
+	 * list bboss_bbp_pre_get_posts_normalize_forum_visibility() already excludes in the query, so totals and
+	 * paging stay right.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $enable True to start, false to stop.
+	 */
+	public function bb_rest_exclude_unreadable_forums( $enable ) {
+		if ( ! $enable ) {
+			remove_filter( 'bbp_exclude_forum_ids', array( $this, 'bb_rest_add_unreadable_forum_ids' ), 10 );
+
+			return;
+		}
+
+		// Build the list first; it is cached for the request.
+		if ( ! empty( $this->bb_rest_get_unreadable_forum_ids() ) ) {
+			add_filter( 'bbp_exclude_forum_ids', array( $this, 'bb_rest_add_unreadable_forum_ids' ), 10, 3 );
+		}
+	}
+
+	/**
+	 * Add the forums the current user may not read to the forums bbPress excludes from queries.
+	 *
+	 * Callback for the bbp_exclude_forum_ids filter; see bb_rest_exclude_unreadable_forums().
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string|array $retval    Excluded forums in the requested format.
+	 * @param array        $forum_ids Excluded forum IDs.
+	 * @param string       $type      Format: string, array or meta_query.
+	 *
+	 * @return string|array
+	 */
+	public function bb_rest_add_unreadable_forum_ids( $retval, $forum_ids = array(), $type = 'string' ) {
+		$unreadable = $this->bb_rest_get_unreadable_forum_ids();
+
+		if ( empty( $unreadable ) ) {
+			return $retval;
+		}
+
+		// Keep the existing IDs first, so a list that already holds them all stays the same.
+		$forum_ids = array_values( array_unique( array_merge( array_map( 'intval', (array) $forum_ids ), $unreadable ) ) );
+
+		switch ( $type ) {
+			case 'string':
+				$retval = implode( ',', $forum_ids );
+				break;
+
+			case 'array':
+				$retval = $forum_ids;
+				break;
+
+			case 'meta_query':
+				// The same clause bbp_exclude_forum_ids() builds.
+				$retval = array(
+					'key'     => '_bbp_forum_id',
+					'value'   => implode( ',', $forum_ids ),
+					'type'    => 'numeric',
+					'compare' => ( 1 < count( $forum_ids ) ) ? 'NOT IN' : '!=',
+				);
+				break;
+		}
+
+		return $retval;
 	}
 
 	/**

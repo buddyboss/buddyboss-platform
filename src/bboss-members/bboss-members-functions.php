@@ -5480,10 +5480,7 @@ function bboss_is_online_user( $user_id, $expiry = false ) {
  * @return string Return profile cover image width.
  */
 function bboss_get_profile_cover_image_width( $default = 'default' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default width.
-	$width = $default;
-
-	return $width;
+	return $default;
 }
 
 /**
@@ -5497,10 +5494,7 @@ function bboss_get_profile_cover_image_width( $default = 'default' ) {
  * @return string Return profile cover image height.
  */
 function bboss_get_profile_cover_image_height( $default = 'small' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default height.
-	$height = $default;
-
-	return $height;
+	return $default;
 }
 
 /**
@@ -5514,7 +5508,8 @@ function bboss_get_profile_cover_image_height( $default = 'small' ) {
  * @return string Return profile header layout style.
  */
 function bboss_get_profile_header_layout_style( $default = 'left' ) {
-	return function_exists( 'bb_platform_pro_profile_headers_style' ) ? bb_platform_pro_profile_headers_style( $default ) : $default;
+
+	return $default;
 }
 
 /**
@@ -5528,7 +5523,8 @@ function bboss_get_profile_header_layout_style( $default = 'left' ) {
  * @return bool True if profile element is enabled otherwise false.
  */
 function bboss_enabled_profile_header_layout_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_profile_header_element_enable' ) ? bb_platform_pro_profile_header_element_enable( $element ) : true;
+
+	return true;
 }
 
 /**
@@ -5542,7 +5538,8 @@ function bboss_enabled_profile_header_layout_element( $element = 'online-status'
  * @return bool True if member directory element is enabled otherwise false.
  */
 function bboss_enabled_member_directory_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_element' ) ? bb_platform_pro_enable_member_directory_element( $element ) : true;
+
+	return true;
 }
 
 /**
@@ -5553,7 +5550,8 @@ function bboss_enabled_member_directory_element( $element = 'online-status' ) {
  * @return array Return selected profile actions.
  */
 function bboss_get_enabled_member_directory_profile_actions() {
-	return function_exists( 'bb_platform_pro_get_member_directory_profile_actions' ) ? bb_platform_pro_get_member_directory_profile_actions() : ( function_exists( 'bboss_get_member_directory_profile_actions' ) ? array_column( bboss_get_member_directory_profile_actions(), 'element_name' ) : array() );
+
+	return function_exists( 'bboss_get_member_directory_profile_actions' ) ? array_column( bboss_get_member_directory_profile_actions(), 'element_name' ) : array();
 }
 
 /**
@@ -5572,7 +5570,8 @@ function bboss_enabled_member_directory_profile_action( $action = '' ) {
 		return false;
 	}
 
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_profile_action' ) ? bb_platform_pro_enable_member_directory_profile_action( $action ) : true;
+
+	return true;
 }
 
 /**
@@ -5583,7 +5582,8 @@ function bboss_enabled_member_directory_profile_action( $action = '' ) {
  * @return string Return the primary action for member directories.
  */
 function bboss_get_member_directory_primary_action() {
-	return function_exists( 'bb_platform_pro_get_member_directory_primary_action' ) ? bb_platform_pro_get_member_directory_primary_action() : bboss_get_option( 'bb-member-profile-primary-action' );
+
+	return bboss_get_option( 'bb-member-profile-primary-action' );
 }
 
 /**

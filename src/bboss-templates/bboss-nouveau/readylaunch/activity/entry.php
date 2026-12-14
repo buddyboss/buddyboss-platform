@@ -34,9 +34,6 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 		<?php bboss_nouveau_activity_entry_bubble_buttons(); ?>
 
 		<div class="bb-rl-pin-action">
-			<span class="bb-rl-pin-action_button" data-balloon-pos="up" data-balloon="<?php esc_attr_e( 'Pinned Post', 'buddyboss-community-social-network-groups-forums' ); ?>">
-				<i class="bb-icons-rl-push-pin"></i>
-			</span>
 			<?php
 			$notification_type = bboss_activity_enabled_notification( 'bb_activity_comment', bboss_loggedin_user_id() );
 			if ( ! empty( $notification_type ) && ! empty( array_filter( $notification_type ) ) ) {
@@ -49,26 +46,6 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 			?>
 		</div>
 
-		<?php
-		if (
-			function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
-			bb_pro_activity_post_feature_image_instance() &&
-			method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
-		) {
-			?>
-			<div class="bb-rl-activity-feature-image">
-				<?php
-				$feature_image_data = bb_pro_activity_post_feature_image_instance()->bb_get_feature_image_data( $activity_id );
-				if ( ! empty( $feature_image_data ) ) {
-					?>
-					<img class="activity-feature-image-media" src="<?php echo esc_url( $feature_image_data['url'] ); ?>" alt="<?php echo esc_attr( $feature_image_data['title'] ); ?>" />
-					<?php
-				}
-				?>
-			</div>
-			<?php
-		}
-		?>
 
 		<?php
 		global $activities_template;
@@ -158,30 +135,6 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 						if ( function_exists( 'bboss_nouveau_activity_privacy' ) ) {
 							bboss_nouveau_activity_privacy();
 						}
-						if (
-							function_exists( 'bb_is_enabled_group_activity_topics' ) &&
-							bb_is_enabled_group_activity_topics()
-						) {
-							?>
-							<p class="activity-topic">
-								<?php
-								if (
-									function_exists( 'bboss_activity_topics_manager_instance' ) &&
-									method_exists( bboss_activity_topics_manager_instance(), 'bb_get_activity_topic_url' )
-								) {
-									echo wp_kses_post(
-										bboss_activity_topics_manager_instance()->bb_get_activity_topic_url(
-											array(
-												'activity_id' => bboss_get_activity_id(),
-												'html'        => true,
-											)
-										)
-									);
-								}
-								?>
-							</p>
-							<?php
-						}
 						?>
 					</div>
 				</div>
@@ -245,18 +198,12 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					</p>
 					<?php
 					bboss_nouveau_activity_privacy();
-					if (
-						(
-							'groups' === $activities_template->activity->component &&
-							function_exists( 'bb_is_enabled_group_activity_topics' ) &&
-							bb_is_enabled_group_activity_topics()
-						) ||
-						(
-							'groups' !== $activities_template->activity->component &&
-							function_exists( 'bboss_is_enabled_activity_topics' ) &&
-							bboss_is_enabled_activity_topics()
-						)
-					) {
+					$bb_show_activity_topic = (
+						'groups' !== $activities_template->activity->component &&
+						function_exists( 'bboss_is_enabled_activity_topics' ) &&
+						bboss_is_enabled_activity_topics()
+					);
+					if ( $bb_show_activity_topic ) {
 						?>
 						<p class="activity-topic">
 							<?php

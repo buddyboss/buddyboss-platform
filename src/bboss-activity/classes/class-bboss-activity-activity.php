@@ -713,28 +713,6 @@ class BBoss_Activity_Activity {
 			$sort     = '';
 		}
 
-		/**
-		 * Filters the pinned activity id for this query.
-		 *
-		 * The returned id (0 = none) is floated to the top of the results via a
-		 * CASE-based ORDER BY and OR'd into the filter WHERE so it survives
-		 * filtering. The Pinned Posts add-on supplies this from the feed's
-		 * `pin_type`; with no provider the default 0 leaves ordering unchanged.
-		 *
-		 * @since BuddyBoss 3.4.0
-		 *
-		 * @param int   $pinned_id Pinned activity id. Default 0.
-		 * @param array $r         Parsed query arguments.
-		 */
-		$pinned_id = (int) apply_filters( 'bb_activity_get_pinned_id', 0, $r );
-
-		if ( ! empty( $pinned_id ) ) {
-			$order_by = $wpdb->prepare( 'CASE WHEN a.id = %d THEN 1 ELSE 0 END DESC, ', $pinned_id ) . $order_by;
-			if ( ! empty( $where_conditions['filter_sql'] ) ) {
-				$where_conditions['filter_sql'] = '(' . $where_conditions['filter_sql'] . ' OR ' . $wpdb->prepare( 'a.id = %d', $pinned_id ) . ')';
-			}
-		}
-		$r['pinned_id'] = $pinned_id;
 
 		// Hide Hidden Items?
 		if ( ! $r['show_hidden'] ) {
@@ -959,7 +937,7 @@ class BBoss_Activity_Activity {
 
 			$cached = bboss_core_get_incremented_cache( $activity_ids_sql, $cache_group );
 			if ( false === $cached ) {
-				$activity_ids = $wpdb->get_col( $activity_ids_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- documented filters bp_activity_paged_activities_sql / bp_activity_get_where_conditions / bp_activity_get_join_sql; as built in get(): table names from buddypress()->activity / $wpdb->users, scope/filter clauses from get_scope_query_sql()/get_filter_sql() (ids via wp_parse_id_list(), strings via prepare %s in get_in_operator_sql()), search LIKE %s-prepared via bp_esc_like(), exclude/in ids via wp_parse_id_list(), privacy/status %s lists prepared, excluded types esc_sql()'d, meta/date query from WP_Meta_Query/BP_Date_Query, ORDER BY column whitelisted (FIELD() ids via wp_parse_id_list(), pinned id %d-prepared), sort ASC/DESC only, LIMIT %d-prepared.
+				$activity_ids = $wpdb->get_col( $activity_ids_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- documented filters bp_activity_paged_activities_sql / bp_activity_get_where_conditions / bp_activity_get_join_sql; as built in get(): table names from buddypress()->activity / $wpdb->users, scope/filter clauses from get_scope_query_sql()/get_filter_sql() (ids via wp_parse_id_list(), strings via prepare %s in get_in_operator_sql()), search LIKE %s-prepared via bp_esc_like(), exclude/in ids via wp_parse_id_list(), privacy/status %s lists prepared, excluded types esc_sql()'d, meta/date query from WP_Meta_Query/BP_Date_Query, ORDER BY column whitelisted (FIELD() ids via wp_parse_id_list(), any single id %d-prepared), sort ASC/DESC only, LIMIT %d-prepared.
 				bboss_core_set_incremented_cache( $activity_ids_sql, $cache_group, $activity_ids );
 			} else {
 				$activity_ids = $cached;
