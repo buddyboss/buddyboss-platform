@@ -1349,6 +1349,45 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Where named locks are per database server (Galera, ProxySQL), a worker on another server does
+	 * not see the holder's named lock and runs once the holder's timestamp is older than the lock
+	 * time. A holder back from a task longer than that must leave the queue to it, although the
+	 * other worker's timestamp is newer by less than the named-lock timeout.
+	 */
+	public function test_holder_leaves_the_queue_to_a_worker_that_ran_past_it_after_the_lock_time() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$block = $this->block_loopbacks( $loopbacks );
+
+		$other = null;
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $key, &$other ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The holder has been inside this task for 90 s: past the lock time, within the timeout.
+			$then = microtime( true ) - 90;
+			$queue->set_lock_refreshed_at( $then );
+			$queue->set_db_lock_checked_at( $then );
+
+			// A worker on another database server took over and wrote its own timestamp.
+			$other = microtime( true );
+			update_site_option( $key, $other );
+		};
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_http_request', $block );
+		$this->forget_cached_lock_timestamp();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The holder ran the next batch next to the other worker.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The holder changed the queue the other worker runs.' );
+		$this->assertEqualsWithDelta( $other, (float) get_site_option( $key ), 0.01, 'The holder changed the other worker\'s timestamp.' );
+		$this->assertSame( 0, $loopbacks, 'The holder dispatched another worker.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+	}
+
+	/**
 	 * A worker ends its run when another worker has written the lock timestamp since (it ran past
 	 * this one after its timestamp went stale): the unlock must leave that timestamp in place.
 	 */

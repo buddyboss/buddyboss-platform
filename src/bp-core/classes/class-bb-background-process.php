@@ -1049,7 +1049,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * (is_db_lock_holder_timed_out()). That write can land just after this worker's own, when both
 		 * started at the same moment; it does not mean the other worker runs. While this worker holds
 		 * the named lock, another worker only runs past it after finding its timestamp older than the
-		 * timeout, so only a stored value at least that much newer than this worker's counts as taken.
+		 * lock time (past the named-lock timeout where both share the lock, past the lock time where
+		 * named locks are per database server, as on Galera or behind ProxySQL), so only a stored value
+		 * more than the lock time newer than this worker's counts as taken.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -1071,8 +1073,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			if ( $this->db_lock_held ) {
-				// Only a worker that found this worker's timestamp past the timeout runs next to the holder.
-				return (float) $stored - $this->lock_refreshed_at > $this->get_db_lock_timeout();
+				// Only a worker that found this worker's timestamp older than the lock time runs next to the holder.
+				return (float) $stored - $this->lock_refreshed_at > $this->get_lock_duration();
 			}
 
 			return true;
