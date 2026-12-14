@@ -135,7 +135,8 @@ function bp_is_search_post_type_enable( $post_type, $default = 1 ) {
 	/**
 	 * Filters whether search for a given post type is enabled.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 1.0.0
+	 * @since BuddyBoss [BBVERSION] Added the `$post_type` parameter.
 	 *
 	 * @param bool   $is_enabled Whether search for the post type is enabled.
 	 * @param string $post_type  Post type.
