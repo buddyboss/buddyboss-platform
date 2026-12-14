@@ -834,6 +834,14 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * These localizations require information that may not be loaded even by init.
 	 *
 	 * @since BuddyBoss 2.1.4
+	 * @since BuddyBoss [BBVERSION] Adds `online_status_hidden`, true when the admin turned the online
+	 *              status off, so dots that scripts set to online stay offline.
+	 * @since BuddyBoss [BBVERSION] Adds `presence_max_ids`, the number of members one presence request
+	 *              answers, and `rest_nonce_url`, to renew an expired REST nonce. Builds
+	 *              `presence_rest_url` without a language directory.
+	 * @since BuddyBoss [BBVERSION] `presence_max_ids` is never more than the early presence endpoints
+	 *              answer. Adds `logged_in`, so a page rendered for a member can retry a refused poll
+	 *              on the full REST API once.
 	 */
 	public function presence_localize_scripts() {
 
@@ -846,7 +854,11 @@ class BP_Nouveau extends BP_Theme_Compat {
 			'rest_nonce'                => wp_create_nonce( 'wp_rest' ),
 			'native_presence'           => (bool) bp_get_option( 'bb_use_core_native_presence', false ),
 			'native_presence_url'       => buddypress()->plugin_url . 'bp-core/bb-core-native-presence.php',
-			'presence_rest_url'         => home_url( 'wp-json/buddyboss/v1/members/presence' ),
+			'presence_rest_url'         => BB_Presence::bb_get_presence_rest_url(),
+			'online_status_hidden'      => BB_Presence::bb_is_online_status_hidden(),
+			'presence_max_ids'          => BB_Presence::bb_get_presence_batch_size(),
+			'rest_nonce_url'            => admin_url( 'admin-ajax.php?action=rest-nonce' ),
+			'logged_in'                 => is_user_logged_in(),
 		);
 
 		/**

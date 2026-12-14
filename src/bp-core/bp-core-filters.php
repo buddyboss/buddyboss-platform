@@ -2450,6 +2450,11 @@ add_action( 'bb_feature_deactivated', 'bb_messages_unschedule_digest_cron_on_fea
  * Get member presence information.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Returns nothing to a guest when Private Website hides the members
+ *                              directory, and limits the number of members like the REST route.
+ *
+ * @param array $response Heartbeat response.
+ * @param array $data     Data sent with the Heartbeat.
  *
  * @return array
  */
@@ -2458,10 +2463,13 @@ function bb_heartbeat_member_presence_info( $response = array(), $data = array()
 		return $response;
 	}
 
+	if ( bb_private_network_is_guest_heartbeat_key_restricted( 'users_presence' ) ) {
+		return $response;
+	}
+
 	bp_core_record_activity();
 
-	$presence_user_ids          = wp_parse_id_list( $data['presence_users'] );
-	$response['users_presence'] = bb_get_users_presence( $presence_user_ids );
+	$response['users_presence'] = bb_get_users_presence( $data['presence_users'] );
 
 	return $response;
 }
