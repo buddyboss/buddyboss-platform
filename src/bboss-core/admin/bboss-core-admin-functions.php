@@ -2306,7 +2306,6 @@ function bboss_sync_blogs_component_state( $is_feed_enabled_cb ) {
 
 		// Install only the blog tracking table — not the entire BP schema.
 		if ( $is_blogs_active ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			require_once $bp->plugin_dir . '/bboss-core/admin/bboss-core-admin-schema.php';
 			bboss_core_install_blog_tracking();
 		}

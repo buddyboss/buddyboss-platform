@@ -33,8 +33,6 @@ $template_parts = apply_filters(
 		'parts/bboss-activity-post-form-options',
 		'parts/bboss-activity-header',
 		'parts/bboss-activity-target-item',
-		'parts/bboss-gif-media-search-dropdown',
-		'parts/bboss-gif-result-item',
 		'parts/bboss-whats-new-toolbar',
 		'parts/bboss-editor-toolbar',
 		'parts/bboss-activity-post-form-privacy',

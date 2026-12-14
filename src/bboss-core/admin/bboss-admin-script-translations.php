@@ -5,10 +5,11 @@
  *
  * Each handle is registered with wp_set_script_translations(), the WordPress
  * standard. No JSON files are shipped: at runtime the React admin is served
- * from the `buddyboss` translations PHP actually loaded, read through
- * translate() / _n(), so it always matches the PHP admin: the bundled .mo, a
- * Loco Translate or WPML catalog layered over it, a `plugin_locale` override
- * and the gettext filters all apply the same way. A JSON file inside the
+ * from the `buddyboss` translations PHP actually loaded, read from the loaded
+ * translations object (the one translate() and _n() read), so it matches the
+ * PHP admin: the bundled .mo, a Loco Translate or WPML catalog layered over it
+ * and a `plugin_locale` override all apply the same way. The `gettext` and
+ * `ngettext` filters are not applied to these strings. A JSON file inside the
  * plugin's languages/ folder is skipped for these handles; a JSON file a site
  * places in wp-content/languages/ is still honoured.
  *
@@ -73,15 +74,11 @@ function bboss_admin_get_script_translation_strings() {
  */
 function bboss_admin_get_script_translation_plural_rule() {
 	$default      = 'nplurals=2; plural=n != 1;';
-	$translations = get_translations_for_domain( 'buddyboss' );
+	$translations = get_translations_for_domain( 'buddyboss-community-social-network-groups-forums' );
 	$headers      = is_array( $translations->headers ) ? $translations->headers : array();
 	$header       = ! empty( $headers['Plural-Forms'] ) ? $headers['Plural-Forms'] : '';
 	$nplurals     = 2;
 	$plural_forms = null;
-
-	if ( ! class_exists( 'Plural_Forms' ) ) {
-		require_once ABSPATH . WPINC . '/pomo/plural-forms.php';
-	}
 
 	if ( preg_match( '/^\s*nplurals\s*=\s*(\d+)\s*;\s+plural\s*=\s*(.+)$/', $header, $matches ) ) {
 		try {
@@ -151,19 +148,35 @@ function bboss_admin_get_script_translations_from_mo( $handle ) {
 		return $cache[ $handle ][ $locale ];
 	}
 
-	$data = array();
-	$rule = bboss_admin_get_script_translation_plural_rule();
+	$data         = array();
+	$rule         = bboss_admin_get_script_translation_plural_rule();
+	$domain       = 'buddyboss-community-social-network-groups-forums';
+	$translations = get_translations_for_domain( $domain );
 
 	foreach ( $strings[ $handle ] as $item ) {
 		list( $singular, $context, $plural ) = array_pad( (array) $item, 3, '' );
 
 		$key = '' !== $context ? $context . "\4" . $singular : $singular;
 
-		// Looked up exactly as PHP __() / _x() / _n() / _nx() would: first-match
-		// across layered catalogs, and through the gettext filters (WPML).
+		// Looked up in the loaded translations object, the one PHP __() / _x() /
+		// _n() / _nx() read: first-match across layered catalogs, then passed through
+		// the same gettext filters those functions apply.
 		if ( '' === $plural ) {
-			// phpcs:ignore WordPress.WP.I18n.LowLevelTranslationFunction, WordPress.WP.I18n.NonSingularStringLiteralText, WordPress.WP.I18n.NonSingularStringLiteralContext
-			$translated = '' !== $context ? translate_with_gettext_context( $singular, $context, 'buddyboss-community-social-network-groups-forums' ) : translate( $singular, 'buddyboss-community-social-network-groups-forums' );
+			$translated = $translations->translate( $singular, $context );
+
+			if ( '' === $context ) {
+				/** This filter is documented in wp-includes/l10n.php */
+				$translated = apply_filters( 'gettext', $translated, $singular, $domain );
+
+				/** This filter is documented in wp-includes/l10n.php */
+				$translated = apply_filters( "gettext_{$domain}", $translated, $singular, $domain );
+			} else {
+				/** This filter is documented in wp-includes/l10n.php */
+				$translated = apply_filters( 'gettext_with_context', $translated, $singular, $context, $domain );
+
+				/** This filter is documented in wp-includes/l10n.php */
+				$translated = apply_filters( "gettext_with_context_{$domain}", $translated, $singular, $context, $domain );
+			}
 
 			if ( $translated !== $singular ) {
 				$data[ $key ] = array( $translated );
@@ -185,9 +198,22 @@ function bboss_admin_get_script_translations_from_mo( $handle ) {
 				continue;
 			}
 
-			$count = $samples[ $index ];
-			// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralSingle, WordPress.WP.I18n.NonSingularStringLiteralPlural, WordPress.WP.I18n.NonSingularStringLiteralContext
-			$form            = '' !== $context ? _nx( $singular, $plural, $count, $context, 'buddyboss-community-social-network-groups-forums' ) : _n( $singular, $plural, $count, 'buddyboss-community-social-network-groups-forums' );
+			$count           = $samples[ $index ];
+			$form            = $translations->translate_plural( $singular, $plural, $count, $context );
+
+			if ( '' === $context ) {
+				/** This filter is documented in wp-includes/l10n.php */
+				$form = apply_filters( 'ngettext', $form, $singular, $plural, $count, $domain );
+
+				/** This filter is documented in wp-includes/l10n.php */
+				$form = apply_filters( "ngettext_{$domain}", $form, $singular, $plural, $count, $domain );
+			} else {
+				/** This filter is documented in wp-includes/l10n.php */
+				$form = apply_filters( 'ngettext_with_context', $form, $singular, $plural, $count, $context, $domain );
+
+				/** This filter is documented in wp-includes/l10n.php */
+				$form = apply_filters( "ngettext_with_context_{$domain}", $form, $singular, $plural, $count, $context, $domain );
+			}
 			$forms[ $index ] = $form;
 			$translated      = $translated || ( 1 === $count ? $singular : $plural ) !== $form;
 		}
@@ -250,7 +276,7 @@ function bboss_admin_get_script_translations_from_mo( $handle ) {
  * @return string|false|null
  */
 function bboss_admin_script_translations_fallback( $translations, $file, $handle, $domain ) {
-	if ( null !== $translations || 'buddyboss' !== $domain ) {
+	if ( null !== $translations || 'buddyboss-community-social-network-groups-forums' !== $domain ) {
 		return $translations;
 	}
 

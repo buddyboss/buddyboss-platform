@@ -176,13 +176,6 @@ function bboss_get_default_options() {
 			'activity'         => true,
 			'activity_comment' => true,
 		),
-		'bb_reaction_mode'                           => 'likes',
-		'bb_reaction_button'                         => array(
-			array(
-				'text' => '',
-				'icon' => 'thumbs-up',
-			),
-		),
 
 		// Performance Settings.
 		'bb_ajax_request_page_load'                  => 1,
@@ -2863,60 +2856,17 @@ function bboss_is_reaction_activity_comments_enabled( $default = true ) {
  *
  * @since BuddyBoss 2.5.20
  *
- * @param string $default Optional. Fallback value if not found in the database.
- *                        Default: 'likes'
+ * @param string $default Optional. Fallback value. Default: 'likes'
  *
- * @return string The reaction mode, either 'likes' or 'emotions'.
+ * @return string The reaction mode.
  */
 function bboss_get_reaction_mode( $default = 'likes' ) {
 
-	$mode = bboss_get_option( 'bb_reaction_mode', $default );
-
-	if ( 'emotions' === $mode ) {
-		// Builds without an emotion layer (the wordpress.org edition) always fall back to likes.
-		$emotion_layer_available = false;
-
-		if ( ! $emotion_layer_available ) {
-			$mode = 'likes';
-		}
-	}
+	$mode = 'likes';
 
 	return apply_filters( 'bb_get_reaction_mode', $mode );
 }
 
-/**
- * Check whether emotions is enabled.
- *
- * @since BuddyBoss 2.5.20
- *
- * @return bool
- */
-function bboss_is_reaction_emotions_enabled() {
-	// First check if reactions feature is enabled via Settings 2.0 toggle.
-	if ( ! bboss_is_reactions_feature_enabled() ) {
-		return false;
-	}
-
-	return (bool) apply_filters( 'bb_is_reaction_emotions_enabled', (bool) ( bboss_get_reaction_mode() === 'emotions' ) );
-}
-
-/**
- * Get data for reaction button options.
- *
- * @since BuddyBoss 2.5.20
- *
- * @param string $key Key name for the option.
- *
- * @return array|mixed
- */
-function bboss_reaction_button_options( $key = '' ) {
-	$button_settings = (array) bboss_get_option( 'bb_reactions_button', array() );
-	if ( empty( $key ) ) {
-		return $button_settings;
-	}
-
-	return $button_settings[ $key ];
-}
 
 /**
  * Fetch the enabled reactions based on mode.
@@ -2931,13 +2881,11 @@ function bboss_active_reactions() {
 		return array();
 	}
 
-	if ( bboss_is_reaction_emotions_enabled() ) {
-		$all_emotions = $reaction->bb_get_reactions( 'emotions' );
-	} else {
-		$all_emotions = $reaction->bb_get_reactions();
-	}
+	$mode = 'likes';
 
-	return ( ! empty( $all_emotions ) ? array_column( $all_emotions, null, 'id' ) : array() );
+	$active_reactions = $reaction->bb_get_reactions( $mode );
+
+	return ( ! empty( $active_reactions ) ? array_column( $active_reactions, null, 'id' ) : array() );
 }
 
 /**

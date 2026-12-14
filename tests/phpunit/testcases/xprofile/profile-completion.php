@@ -29,7 +29,7 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	public function translate_text( $translation, $text, $domain ) {
-		if ( 'buddyboss' === $domain && in_array( $text, array( 'Profile Photo', 'Cover Photo' ), true ) ) {
+		if ( 'buddyboss-community-social-network-groups-forums' === $domain && in_array( $text, array( 'Profile Photo', 'Cover Photo' ), true ) ) {
 			return $this->prefix . $text;
 		}
 

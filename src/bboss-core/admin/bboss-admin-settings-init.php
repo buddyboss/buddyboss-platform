@@ -229,27 +229,6 @@ function bboss_admin_settings_init() {
 		bboss_icon_registry();
 
 
-		// Platform 3.0 addon-compatibility admin notice. Loads
-		// unconditionally so the warning fires regardless of which
-		// admin screen the user is on — version mismatches break
-		// Settings 2.0 specifically but the symptom can manifest on
-		// any admin page through extension hooks.
-		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php' ) ) {
-			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php';
-		}
-
-		// BuddyBoss Add-ons install / update notice. The database updater only raises a
-		// flag; Add-ons is installed, updated or activated when an admin clicks the button.
-		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bb-admin-addons-bundle-notice.php' ) ) {
-			require_once bboss()->plugin_dir . 'bboss-core/admin/bb-admin-addons-bundle-notice.php';
-		}
-
-		// Moved media features notice. Videos, Documents and Animated GIFs moved
-		// to the BuddyBoss Add-ons plugin; sites that still hold that content
-		// are told how to bring it back.
-		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-moved-media-features-notice.php' ) ) {
-			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-moved-media-features-notice.php';
-		}
 
 	}
 }

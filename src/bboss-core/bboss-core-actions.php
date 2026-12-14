@@ -228,10 +228,6 @@ add_action(
 		}
 
 		if ( ! empty( $added ) ) {
-			// bp_core_add_page_mappings() uses post_exists(), which only loads in wp-admin.
-			if ( ! function_exists( 'post_exists' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/post.php';
-			}
 			bboss_core_add_page_mappings( $added, 'keep', false );
 			add_action( 'shutdown', 'bboss_flush_rewrite_rules_or_defer' );
 		}
@@ -656,7 +652,7 @@ add_filter( 'rest_request_before_callbacks', 'bboss_restricate_rest_api_callback
 function bboss_plugin_upgrade_function_callback( $upgrader_object, $options ) {
 	$show_display_popup = false;
 	// The path to our plugin's main file.
-	$our_plugin = 'buddyboss-community-social-network-groups-forums/bp-loader.php';
+	$our_plugin = plugin_basename( bboss()->file );
 
 	if (
 		empty( $options ) ||

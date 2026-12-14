@@ -461,10 +461,6 @@ function bboss_nouveau_activity_entry_buttons( $args = array() ) {
 
 	$has_content = trim( $output, ' ' );
 
-	// Added emotion list.
-	if ( function_exists( 'bboss_get_activity_post_emotions_popup' ) ) {
-		$output .= bboss_get_activity_post_emotions_popup();
-	}
 
 	if ( ! $has_content ) {
 		return;
@@ -562,9 +558,8 @@ function bboss_nouveau_get_activity_entry_buttons( $args ) {
 			$reaction_data = bboss_activity_get_user_reaction_by_item( $activity_id );
 			if ( ! empty( $reaction_data['id'] ) ) {
 				$reacted_id    = $reaction_data['id'];
-				$reaction_type = $reaction_data['type'];
 				$prepared_icon = bboss_activity_get_reaction_button( $reaction_data['id'], true );
-				$link_classes  = empty( $reaction_type ) ? ' has-like has-reaction' : ' has-emotion has-reaction';
+				$link_classes  = ' has-like has-reaction';
 
 				$fav_args['link_class']   = str_replace( 'fav', 'unfav', $fav_args['link_class'] ) . $link_classes;
 				$fav_args['data-pressed'] = true;
@@ -597,15 +592,6 @@ function bboss_nouveau_get_activity_entry_buttons( $args ) {
 			),
 		);
 
-		// If migration is in progress, add class and tooltip.
-		if (
-			function_exists( 'bb_pro_reaction_get_migration_status' ) &&
-			'inprogress' === bb_pro_reaction_get_migration_status()
-		) {
-			$buttons['activity_favorite']['button_attr'] ['class']               = $fav_args['link_class'] . ' bb-reaction-migration-inprogress';
-			$buttons['activity_favorite']['button_attr'] ['data-bp-tooltip']     = esc_html__( 'This feature is temporarily unavailable. Please try again later.', 'buddyboss-community-social-network-groups-forums' );
-			$buttons['activity_favorite']['button_attr'] ['data-bp-tooltip-pos'] = 'up';
-		}
 	}
 
 	/*
@@ -911,10 +897,6 @@ function bboss_nouveau_activity_comment_buttons( $args = array() ) {
 	$output     .= ob_get_clean();
 	$has_content = trim( $output, ' ' );
 
-	// Added emotion list.
-	if ( function_exists( 'bboss_get_activity_post_comment_emotions_popup' ) ) {
-		$output .= bboss_get_activity_post_comment_emotions_popup();
-	}
 
 	if ( ! $has_content ) {
 		return;
@@ -1010,7 +992,8 @@ function bboss_nouveau_get_activity_comment_buttons( $args ) {
 			// Get user reacted reaction data and prepare the link.
 			$reaction_data = bboss_activity_get_user_reaction_by_item( $activity_comment_id, 'activity_comment' );
 			if ( ! empty( $reaction_data ) && function_exists( 'bboss_activity_get_reaction_button' ) ) {
-				$link_classes  = empty( $reaction_data['type'] ) ? 'has-like has-reaction' : 'has-emotion has-reaction';
+				$link_classes = 'has-like has-reaction';
+
 				$prepared_icon = bboss_activity_get_reaction_button( $reaction_data['id'], true );
 
 				$fav_args['class']           = str_replace( 'fav', 'unfav', $fav_args['class'] ) . ' ' . $link_classes;
@@ -1026,15 +1009,6 @@ function bboss_nouveau_get_activity_comment_buttons( $args ) {
 			}
 		}
 
-		// If migration is in progress, add class and tooltip.
-		if (
-			function_exists( 'bb_pro_reaction_get_migration_status' ) &&
-			'inprogress' === bb_pro_reaction_get_migration_status()
-		) {
-			$fav_args['class']               = $fav_args['class'] . ' bb-reaction-migration-inprogress';
-			$fav_args['data-bp-tooltip']     = esc_html__( 'This feature is temporarily unavailable. Please try again later.', 'buddyboss-community-social-network-groups-forums' );
-			$fav_args['data-bp-tooltip-pos'] = 'up';
-		}
 
 		// Remove link text from button attributes.
 		$link_text = $fav_args['link_text'];

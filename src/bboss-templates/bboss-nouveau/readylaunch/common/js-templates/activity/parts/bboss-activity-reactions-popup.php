@@ -26,36 +26,6 @@ defined( 'ABSPATH' ) || exit;
 </script>
 
 <script type="text/html" id="tmpl-activity-reacted-popup-tab">
-	<#
-	if ( data.reaction_mode && 'emotions' === data.reaction_mode && 1 < data.reacted_tabs.length ) { #>
-		<ul>
-			<#
-			var isFirstItem = true;
-			jQuery.each( data.reacted_tabs, function( key, reaction ) {
-			#>
-			<li>
-				<a href="javascript:void(0);" class="{{ isFirstItem ? 'active' : '' }}" data-tab="activity-state_{{key}}" reaction-id="{{ reaction.id ? reaction.id : '0' }}">
-					<# if ( 'all' === reaction.type  ) { #>
-						{{ reaction.icon_text }}
-						<span class="bb-rl-all-reaction-count">({{ reaction.total_count }})</span>
-					<# } else if ( 'bb-icons' === reaction.type  ) { #>
-						<i class="bb-icon-{{ reaction.icon }}" style="font-weight:200;color:{{ reaction.icon_color }};"></i>
-						<span>{{ reaction.total_count }}</span>
-					<# } else if ( 0 < reaction.icon_path.length ) { #>
-						<img src="{{ reaction.icon_path }}" class="{{ reaction.type }}" alt="{{ reaction.icon_text }}" />
-						<span>{{ reaction.total_count }}</span>
-					<# } else { #>
-						<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
-						<span>{{ reaction.total_count }}</span>
-					<# } #>
-				</a>
-			</li>
-			<#
-				isFirstItem = false;
-			});
-			#>
-		</ul>
-	<# } #>
 </script>
 
 <script type="text/html" id="tmpl-activity-reacted-popup-tab-content">

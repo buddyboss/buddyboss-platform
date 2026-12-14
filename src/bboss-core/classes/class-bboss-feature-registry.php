@@ -1362,7 +1362,6 @@ class BBoss_Feature_Registry {
 		// and create directory pages. This mirrors the behavior of the legacy
 		// component-toggle screen, which always called these after activation.
 		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-core-admin-schema.php' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-core-admin-schema.php';
 			bboss_core_install( $active_components );
 		}
@@ -1587,8 +1586,6 @@ class BBoss_Feature_Registry {
 			'dimensions'        => 'sanitize_text_field',
 			'image_radio'       => 'sanitize_text_field',
 			'ajax_multiselect'  => array( $this, 'bb_sanitize_ajax_multiselect' ),
-			'reaction_mode'     => 'sanitize_text_field',
-			'reaction_button'   => array( $this, 'bb_sanitize_reaction_button' ),
 		);
 
 		return isset( $callbacks[ $type ] ) ? $callbacks[ $type ] : 'sanitize_text_field';
@@ -1649,32 +1646,6 @@ class BBoss_Feature_Registry {
 		return $sanitized;
 	}
 
-	/**
-	 * Sanitize reaction button field.
-	 *
-	 * @since BuddyBoss 3.0.0
-	 *
-	 * @param mixed $value The value to sanitize.
-	 * @return array Sanitized button settings.
-	 */
-	public function bb_sanitize_reaction_button( $value ) {
-		if ( ! is_array( $value ) ) {
-			return array();
-		}
-
-		$sanitized = array();
-
-		if ( isset( $value['icon'] ) ) {
-			$sanitized['icon'] = sanitize_text_field( $value['icon'] );
-		}
-
-		if ( isset( $value['text'] ) ) {
-			$text              = trim( sanitize_text_field( $value['text'] ) );
-			$sanitized['text'] = mb_substr( $text, 0, 12 );
-		}
-
-		return $sanitized;
-	}
 
 	/**
 	 * Clear feature caches.

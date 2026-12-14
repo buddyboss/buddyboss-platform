@@ -48,55 +48,6 @@ function bboss_reactions_sanitize_content_types( $value ) {
 	return $sanitized;
 }
 
-/**
- * Sanitize reactions button settings.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return array
- */
-function bboss_reactions_sanitize_button_settings( $value ) {
-	if ( ! is_array( $value ) ) {
-		return array();
-	}
-
-	$sanitized = array();
-
-	if ( isset( $value['icon'] ) ) {
-		$sanitized['icon'] = sanitize_text_field( $value['icon'] );
-	}
-
-	if ( isset( $value['text'] ) ) {
-		$text              = trim( stripslashes( sanitize_text_field( $value['text'] ) ) );
-		$sanitized['text'] = mb_strlen( $text ) > 12 ? mb_substr( $text, 0, 12 ) : $text;
-	}
-
-	return $sanitized;
-}
-
-/**
- * Sanitize reaction mode setting.
- *
- * Ensures value is one of the allowed modes ('likes' or 'emotions').
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized mode value.
- */
-function bboss_reactions_sanitize_mode( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'likes', 'emotions' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'likes';
-	}
-
-	return $value;
-}
 
 /**
  * Get all of the reactions settings fields.
@@ -113,17 +64,6 @@ function bboss_reactions_get_settings_fields() {
 	$fields['bp_reaction_settings_section'] = array(
 		'bb_all_reactions'     => array(
 			'title' => esc_html__( 'Enable Reactions', 'buddyboss-community-social-network-groups-forums' ),
-		),
-
-		'bb_reaction_mode'     => array(
-			'title'             => esc_html__( 'Reactions Mode', 'buddyboss-community-social-network-groups-forums' ),
-			'sanitize_callback' => 'bboss_reactions_sanitize_mode',
-		),
-
-		'bb_reaction_emotions' => array(),
-
-		'bb_reactions_button'  => array(
-			'title' => esc_html__( 'Reactions Button', 'buddyboss-community-social-network-groups-forums' ),
 		),
 	);
 

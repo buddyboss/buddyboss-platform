@@ -396,7 +396,7 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 		add_filter(
 			'gettext',
 			function ( $translation, $text, $domain ) {
-				return ( 'buddyboss' === $domain && 'Member' === $text ) ? 'Mitglied (WPML)' : $translation;
+				return ( 'buddyboss-community-social-network-groups-forums' === $domain && 'Member' === $text ) ? 'Mitglied (WPML)' : $translation;
 			},
 			10,
 			3
@@ -574,7 +574,7 @@ class BP_Tests_Core_AdminScriptTranslations extends BP_UnitTestCase {
 		add_filter(
 			'gettext',
 			function ( $translated, $text, $domain ) use ( $translation ) {
-				return ( 'buddyboss' === $domain && 'Member' === $text ) ? $translation : $translated;
+				return ( 'buddyboss-community-social-network-groups-forums' === $domain && 'Member' === $text ) ? $translation : $translated;
 			},
 			10,
 			3

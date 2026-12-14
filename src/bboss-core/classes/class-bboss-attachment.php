@@ -182,6 +182,7 @@ abstract class BBoss_Attachment {
 	 * @since BuddyPress 2.3.0
 	 */
 	public function includes() {
+		// Subclasses name extra wp-admin/includes files in 'required_wp_files'; they call the functions themselves, so the file has to be loaded here.
 		foreach ( array_unique( $this->required_wp_files ) as $wp_file ) {
 			if ( ! file_exists( ABSPATH . "wp-admin/includes/{$wp_file}.php" ) ) {
 				continue;
@@ -265,6 +266,9 @@ abstract class BBoss_Attachment {
 		add_filter( 'sanitize_file_name', array( $this, 'sanitize_utf8_filename' ) );
 
 		// Upload the attachment.
+		if ( ! function_exists( 'wp_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		$this->attachment = wp_handle_upload( $file[ $this->file_input ], $overrides, $time );
 
 		remove_filter( 'sanitize_file_name', array( $this, 'sanitize_utf8_filename' ) );
@@ -538,6 +542,9 @@ abstract class BBoss_Attachment {
 		$this->includes();
 
 		// Finally crop the image.
+		if ( ! function_exists( 'wp_crop_image' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
 		return wp_crop_image( $r['original_file'], (int) $r['crop_x'], (int) $r['crop_y'], (int) $r['crop_w'], (int) $r['crop_h'], (int) $r['dst_w'], (int) $r['dst_h'], $r['src_abs'], $r['dst_file'] );
 	}
 

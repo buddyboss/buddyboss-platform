@@ -1002,20 +1002,6 @@ function bboss_activity_add_user_favorite( $activity_id, $user_id = 0, $args = a
 		);
 	}
 
-	// Check if migration is in progress.
-	if (
-		function_exists( 'bb_pro_reaction_get_migration_status' ) &&
-		'inprogress' === bb_pro_reaction_get_migration_status()
-	) {
-		if ( 'bool' === $r['error_type'] ) {
-			return false;
-		} else {
-			return new WP_Error(
-				'bp_activity_add_user_favorite_disabled_temporarily',
-				esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums' )
-			);
-		}
-	}
 
 	// Check if the reaction ID is active based on the current active reaction mode.
 	if ( ! empty( $r['reaction_id'] ) ) {
@@ -1114,20 +1100,6 @@ function bboss_activity_remove_user_favorite( $activity_id, $user_id = 0, $args 
 		);
 	}
 
-	// Check if migration is in progress.
-	if (
-		function_exists( 'bb_pro_reaction_get_migration_status' ) &&
-		'inprogress' === bb_pro_reaction_get_migration_status()
-	) {
-		if ( 'bool' === $r['error_type'] ) {
-			return false;
-		} else {
-			return new WP_Error(
-				'bp_activity_add_user_favorite_disabled_temporarily',
-				esc_html__( 'Reactions are temporarily disabled by site admin, please try again later', 'buddyboss-community-social-network-groups-forums' )
-			);
-		}
-	}
 
 	// Check if user try to un-react but there is no reaction id as per current reaction mode.
 	$reacted_reaction_id = $reaction->bb_user_reacted_reaction_id(
@@ -6551,10 +6523,6 @@ function bboss_activity_migration( $raw_db_version, $current_db ) {
 
 			bboss_update_option( 'bb_all_reactions', $enabled_reactions );
 
-			$mode = bboss_get_option( 'bb_reaction_mode' );
-			if ( empty( $mode ) ) {
-				bboss_update_option( 'bb_reaction_mode', 'likes' );
-			}
 		}
 	}
 

@@ -1501,7 +1501,8 @@ function bboss_dd_fetch_dummy_avatar_url( $avatar_url, $params ) {
 		if ( 'group-avatars' == $params['avatar_dir'] && bboss_is_active( 'groups' ) ) {
 			$cover_image = trim( bboss_groups_get_groupmeta( $item_id, 'avatars' ) );
 			if ( ! empty( $cover_image ) ) {
-				$avatar_url = $cover_image;
+				// Stored meta: clean it as a URL before it is returned.
+				$avatar_url = esc_url_raw( $cover_image );
 			}
 		}
 
@@ -1509,7 +1510,8 @@ function bboss_dd_fetch_dummy_avatar_url( $avatar_url, $params ) {
 		if ( 'avatars' == $params['avatar_dir'] ) {
 			$cover_image = trim( bboss_get_user_meta( $item_id, 'avatars', true ) );
 			if ( ! empty( $cover_image ) ) {
-				$avatar_url = $cover_image;
+				// Stored meta: clean it as a URL before it is returned.
+				$avatar_url = esc_url_raw( $cover_image );
 			}
 		}
 	}

@@ -364,7 +364,6 @@ function bboss_version_updater() {
 		$default_components['forums'] = 1;
 	}
 
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	require_once bboss()->plugin_dir . '/bboss-core/admin/bboss-core-admin-schema.php';
 	$switched_to_root_blog = false;
 
@@ -739,11 +738,6 @@ function bboss_version_updater() {
 		// DB version 23661 — member switching stored the original user's plain session token
 		// in the switched-to member's session data. Replace the values already stored with a
 		// keyed hash, in background batches (PROD-11016).
-		// DB version 23671 — Platform no longer bundles zipstream-php and php-ffmpeg;
-		// BuddyBoss Add-ons ships its own copies from the version in
-		// bb_get_addons_update_target_version() on (PROD-11021). An older Add-ons build
-		// creates no video thumbnails with this Platform, and the 23631 step does not run
-		// again on sites already past it, so queue the update of an active Add-ons again.
 		if ( $raw_db_version < 23671 ) {
 			bboss_update_to_member_switching_session_hash();
 		}
@@ -2065,8 +2059,11 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 		$upload_base_url    = $upload_dir['baseurl'];
 		$default_cover_path = str_replace( array( set_url_scheme( $upload_base_url, 'https' ), set_url_scheme( $upload_base_url, 'http' ) ), $upload_dir['basedir'], $default_cover_url );
 		if ( $default_cover_path === $default_cover_url ) {
-			// Not an uploads URL (a theme or plugin image): map it from the site root as this routine always did.
-			$default_cover_path = str_replace( trailingslashit( get_site_url() ), ABSPATH, $default_cover_url );
+			// Not an uploads URL (a theme or plugin image): map it through the content directory. The second URL covers a multisite update that switched to the root site, whose URL is not the one content_url() is built from.
+			$content_urls = array( content_url(), trailingslashit( get_site_url() ) . basename( WP_CONTENT_DIR ) );
+			foreach ( $content_urls as $content_url ) {
+				$default_cover_path = str_replace( array( set_url_scheme( $content_url, 'https' ), set_url_scheme( $content_url, 'http' ) ), untrailingslashit( WP_CONTENT_DIR ), $default_cover_path );
+			}
 		}
 		$upload_dir         = $upload_dir['basedir'];
 
@@ -2089,6 +2086,7 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
 				}
 
+				// Same default WordPress gives FS_CHMOD_DIR in WP_Filesystem(); ABSPATH is read for its permissions only, no path is built from it.
 				$dir_perms          = defined( 'FS_CHMOD_DIR' ) ? FS_CHMOD_DIR : ( fileperms( ABSPATH ) & 0777 | 0755 );
 				$file_system_direct = new WP_Filesystem_Direct( false );
 				$file_system_direct->chmod( $upload_dir, $dir_perms );
@@ -4729,71 +4727,6 @@ function bboss_update_to_3_0_3() {
 	wp_cache_delete( 'field_member_types', 'bp_xprofile' );
 }
 
-/**
- * Whether the current site is entitled to the BuddyBoss Addons bundle.
- *
- * Entitlement = Mothership present AND active license AND the catalog carries
- * the buddyboss-addons product AND the products API did not error. The plan's
- * catalog is the single source of truth — plans not entitled to the bundle
- * simply do not carry the product. Never returns true on an errored catalog
- * read.
- *
- * @since BuddyBoss 3.4.2
- *
- * @return bool True when entitled.
- */
-function bboss_is_entitled_to_addons() {
-
-	/**
-	 * Short-circuit the BuddyBoss Addons entitlement decision.
-	 *
-	 * Return a non-null boolean to override the result before any Mothership
-	 * call. This is the seam the test suite and integrators use to force the
-	 * decision without a live license/catalog lookup (the checks below all
-	 * short-circuit to false when the Mothership layer is absent).
-	 *
-	 * @since BuddyBoss 3.4.2
-	 *
-	 * @param bool|null $override Non-null boolean to force the decision, or null to compute it.
-	 */
-	$override = apply_filters( 'bb_pre_is_entitled_to_addons', null );
-	if ( null !== $override ) {
-		return (bool) $override;
-	}
-
-	$entitled = false;
-	$product  = null;
-
-
-	/**
-	 * Filters the computed BuddyBoss Addons entitlement decision.
-	 *
-	 * Runs only when the decision was computed (not short-circuited by
-	 * `bb_pre_is_entitled_to_addons`); use this to adjust the final value with
-	 * the matched product in hand.
-	 *
-	 * @since BuddyBoss 3.4.2
-	 *
-	 * @param bool        $entitled Whether the site is entitled.
-	 * @param object|null $product  The matched product object, or null.
-	 */
-	return (bool) apply_filters( 'bb_is_entitled_to_addons', $entitled, $product );
-}
-
-/**
- * Whether the buddyboss-addons plugin is active.
- *
- * @since BuddyBoss 3.4.2
- *
- * @return bool True when active.
- */
-function bboss_is_addons_plugin_active() {
-	if ( ! function_exists( 'is_plugin_active' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
-	return is_plugin_active( 'buddyboss-addons/buddyboss-addons.php' );
-}
 
 
 /**
@@ -5134,97 +5067,4 @@ function bboss_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 
 	}
 }
 
-/**
- * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
- *
- * Reads the floor from the version-compatibility notice file; that file is
- * admin-only, hence the fallback. The version the update notice asks for, and
- * the post-update Add-ons update moves to, can be higher, see
- * bboss_get_addons_update_target_version().
- *
- * @since BuddyBoss 3.7.0
- * @since BuddyBoss 3.8.3 Reads bboss_platform_3_addons_components_required_version().
- *
- * @return string Minimum Add-ons version.
- */
-function bboss_get_addons_required_version() {
-	if ( ! function_exists( 'bboss_platform_3_addons_components_required_version' ) ) {
-		require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php';
-	}
-
-	return bboss_platform_3_addons_components_required_version();
-}
-
-/**
- * BuddyBoss Add-ons version the post-update Add-ons update moves an active Add-ons to.
- *
- * Can be higher than the components floor in bboss_get_addons_required_version(): an
- * Add-ons build between the two keeps Video and Documents on, but still needs the
- * update (from Platform 3.8.3 on, Add-ons ships the zipstream-php and php-ffmpeg
- * libraries Platform no longer bundles). Reads the version the "requires updates"
- * notice asks for; that file is admin-only, hence the fallback.
- *
- * @since BuddyBoss 3.8.3
- *
- * @return string Add-ons version to update to.
- */
-function bboss_get_addons_update_target_version() {
-	if ( ! function_exists( 'bboss_platform_3_addons_required_version' ) ) {
-		require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-admin-version-compatibility-notices.php';
-	}
-
-	return bboss_platform_3_addons_required_version();
-}
-
-/**
- * Get the installed BuddyBoss Add-ons version, read from the plugin header on disk.
- *
- * @since BuddyBoss 3.7.0
- *
- * @return string Version, or an empty string when it is not installed or unreadable.
- */
-function bboss_get_installed_addons_version() {
-	static $version = null;
-
-	if ( null === $version ) {
-		if ( ! function_exists( 'get_plugins' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-
-		$plugins = get_plugins();
-		$version = isset( $plugins['buddyboss-addons/buddyboss-addons.php']['Version'] ) ? (string) $plugins['buddyboss-addons/buddyboss-addons.php']['Version'] : '';
-	}
-
-	return $version;
-}
-
-/**
- * Whether a BuddyBoss Add-ons version is below the version this Platform requires.
- *
- * @since BuddyBoss 3.7.0
- *
- * @param string|null $version Optional. Version to check. Default: the installed version.
- *
- * @return bool False when the version is unknown (not installed or unreadable).
- */
-function bboss_is_addons_below_required_version( $version = null ) {
-	$version = null === $version ? bboss_get_installed_addons_version() : (string) $version;
-
-	return '' !== $version && version_compare( $version, bboss_get_addons_required_version(), '<' );
-}
-
-/**
- * Whether a BuddyBoss Add-ons version is below the version the post-update Add-ons update moves to.
- *
- * @since BuddyBoss 3.8.3
- *
- * @param string|null $version Optional. Version to check. Default: the installed version.
- *
- * @return bool False when the version is unknown (not installed or unreadable).
- */
-function bboss_is_addons_below_update_target_version( $version = null ) {
-	$version = null === $version ? bboss_get_installed_addons_version() : (string) $version;
-
-	return '' !== $version && version_compare( $version, bboss_get_addons_update_target_version(), '<' );
-}
 

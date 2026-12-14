@@ -1774,8 +1774,11 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 				return;
 			}
 
-			if ( ! empty( $required ) ) {
-				require_once ABSPATH . 'wp-admin/includes/class-wp-' . $required . '-list-table.php';
+			// The class named in $class extends one of these two WordPress list tables.
+			if ( 'ms-users' === $required && ! class_exists( 'WP_MS_Users_List_Table' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/class-wp-ms-users-list-table.php';
+			} elseif ( 'users' === $required && ! class_exists( 'WP_Users_List_Table' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/class-wp-users-list-table.php';
 			}
 
 			return new $class();

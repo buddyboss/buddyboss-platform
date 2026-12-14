@@ -269,10 +269,6 @@ class BBoss_Email_Queue {
 
 		$charset_collate = $wpdb->get_charset_collate();
 
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
-
 		$sql = "CREATE TABLE {$wpdb->base_prefix}bb_email_queue (
 			id bigint(20) NOT NULL AUTO_INCREMENT,
 			email_type varchar(200) NOT NULL,
@@ -283,6 +279,9 @@ class BBoss_Email_Queue {
 			PRIMARY KEY  (id)
 		) $charset_collate;";
 
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 		dbDelta( $sql );
 	}
 }

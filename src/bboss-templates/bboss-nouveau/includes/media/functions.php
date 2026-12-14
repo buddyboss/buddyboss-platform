@@ -183,7 +183,7 @@ function bboss_nouveau_media_localize_scripts( $params = array() ) {
 		'forums'   => bboss_is_forums_gif_support_enabled(),
 		'document' => bboss_is_forums_document_support_enabled(),
 	);
-	$params['media']['gif_api_key'] = bboss_media_get_gif_api_key();
+	$params['media']['gif_api_key'] = '';
 
 	$params['media']['gif_search_placeholder'] = __( 'Search GIPHY...', 'buddyboss-community-social-network-groups-forums' );
 	$params['media']['gif_no_results']         = __( 'No results found', 'buddyboss-community-social-network-groups-forums' );

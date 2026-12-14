@@ -994,15 +994,15 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 			$priority             = 'priority';
 			$db_blog_id           = 'blog_id';
 
+			$where  = 'blog_id = %d';
+			$args[] = $blog_id;
+
 			$sql = '
 			SELECT *
 			FROM ' . $table . '
-			WHERE blog_id = %d and `group` != %s
+			WHERE ' . $where . '
 			ORDER BY priority, id ASC
 			';
-
-			$args[] = $blog_id;
-			$args[] = 'bb_pro_migrate_reactions';
 
 			if ( ! empty( $limit ) ) {
 				$sql .= ' LIMIT %d';
@@ -1158,7 +1158,9 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 
 			$table = self::$table_name;
 
-			$wpdb->query( "DELETE FROM {$table} WHERE `group` != 'bb_pro_migrate_reactions'" ); // @codingStandardsIgnoreLine.
+			$sql = "DELETE FROM {$table}";
+
+			$wpdb->query( $sql ); // @codingStandardsIgnoreLine.
 
 			return $this;
 		}

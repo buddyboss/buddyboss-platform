@@ -122,7 +122,10 @@ function bboss_member_blogging_get_addon_state() {
 		return $state;
 	}
 
-	if ( file_exists( WP_PLUGIN_DIR . '/' . $plugin_file ) ) {
+	if ( ! function_exists( 'get_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	if ( array_key_exists( $plugin_file, get_plugins() ) ) {
 		// On disk but switched off. If DRM would lock it the moment it boots
 		// (unlicensed past the grace period), offering a bare "Activate Plugin"
 		// promises a feature the add-on will refuse to load — surface the
@@ -351,16 +354,18 @@ function bboss_member_blogging_ajax_activate_plugin() {
 	}
 	check_ajax_referer( 'bb_admin_settings', '_ajax_nonce' );
 
-	if ( ! function_exists( 'activate_plugin' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
 	$plugin_file = bboss_member_blogging_plugin_file();
 
-	if ( ! file_exists( WP_PLUGIN_DIR . '/' . $plugin_file ) ) {
+	if ( ! function_exists( 'get_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	if ( ! array_key_exists( $plugin_file, get_plugins() ) ) {
 		wp_send_json_error( array( 'message' => __( 'The Member Blogging add-on is not installed.', 'buddyboss-community-social-network-groups-forums' ) ) );
 	}
 
+	if ( ! function_exists( 'activate_plugin' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
 	$result = activate_plugin( $plugin_file );
 
 	if ( is_wp_error( $result ) ) {

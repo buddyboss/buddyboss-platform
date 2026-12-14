@@ -825,7 +825,9 @@ if ( ! function_exists( 'wp_new_user_notification' ) ) {
 
 		// Now insert the key, hashed, into the DB.
 		if ( empty( $wp_hasher ) ) {
-			require_once ABSPATH . WPINC . '/class-phpass.php';
+			if ( ! class_exists( 'PasswordHash' ) ) {
+				require_once ABSPATH . WPINC . '/class-phpass.php';
+			}
 			$wp_hasher = new PasswordHash( 8, true );
 		}
 		$hashed = time() . ':' . $wp_hasher->HashPassword( $key );
@@ -1336,6 +1338,7 @@ if ( ! function_exists( 'bboss_email_wpmu_signup_user_notification_email' ) ) {
 		add_filter(
 			'wp_mail',
 			function ( $args ) use ( $content, $key, $user_email ) {
+				// Same link WordPress puts in this email in wpmu_signup_user_notification(): wp-activate.php works on every site of a network, and the member stays on the site where the account was requested.
 				$args['message'] = sprintf(
 					$content,
 					site_url( "wp-activate.php?key=$key" )

@@ -186,23 +186,6 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 				$this->searchable_items[]       = 'albums';
 			}
 
-			if ( bboss_is_active( 'media' ) && bboss_is_active( 'document' ) && bboss_is_search_documents_enable() && ( bboss_is_group_document_support_enabled() || bboss_is_profile_document_support_enabled() ) ) {
-				require_once $bp->plugin_dir . 'bboss-search/classes/class-bboss-search-documents.php';
-				$this->search_helpers['documents'] = BBoss_Search_Documents::instance();
-				$this->searchable_items[]          = 'documents';
-			}
-
-			if ( bboss_is_active( 'media' ) && bboss_is_active( 'video' ) && bboss_is_search_videos_enable() && ( bboss_is_group_video_support_enabled() || bboss_is_profile_video_support_enabled() ) ) {
-				require_once $bp->plugin_dir . 'bboss-search/classes/class-bboss-search-video.php';
-				$this->search_helpers['videos'] = BBoss_Search_Video::instance();
-				$this->searchable_items[]       = 'videos';
-			}
-
-			if ( bboss_is_active( 'media' ) && bboss_is_active( 'document' ) && bboss_is_search_folders_enable() && ( bboss_is_group_document_support_enabled() || bboss_is_profile_document_support_enabled() ) ) {
-				require_once $bp->plugin_dir . 'bboss-search/classes/class-bboss-search-folders.php';
-				$this->search_helpers['folders'] = BBoss_Search_Folders::instance();
-				$this->searchable_items[]        = 'folders';
-			}
 
 			if ( bboss_is_active( 'activity' ) && bboss_is_search_activity_enable() ) {
 				require_once $bp->plugin_dir . 'bboss-search/classes/class-bboss-search-activities.php';

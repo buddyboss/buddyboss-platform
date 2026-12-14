@@ -194,12 +194,14 @@ function bboss_nouveau_ajax_mark_activity_favorite() {
 	$fav_count = (int) bboss_get_total_favorite_count_for_user( $user_id );
 
 	if ( 1 === $fav_count ) {
+		$favorites_tab_label = esc_html__( 'Likes', 'buddyboss-community-social-network-groups-forums' );
+
 		$response['directory_tab'] = sprintf(
 			'<li id="activity-favorites" data-bp-scope="favorites" data-bp-object="activity">
 				<a href="%1$s"><div class="bb-component-nav-item-point">%2$s</div> </a>
 			</li>',
 			esc_url( bboss_loggedin_user_domain() . bboss_get_activity_slug() . '/favorites/' ),
-			bboss_is_reaction_emotions_enabled() ? esc_html__( 'Reactions', 'buddyboss-community-social-network-groups-forums' ) : esc_html__( 'Likes', 'buddyboss-community-social-network-groups-forums' )
+			$favorites_tab_label
 		);
 	}
 

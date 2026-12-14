@@ -638,29 +638,6 @@ function bboss_reaction_clear_reactions_cache_on_update_settings( $old_value = '
 }
 
 add_action( 'update_option_bb_all_reactions', 'bboss_reaction_clear_reactions_cache_on_update_settings', 10, 3 );
-add_action( 'update_option_bb_reaction_mode', 'bboss_reaction_clear_reactions_cache_on_update_settings', 10, 3 );
-
-/**
- * Clear cache when emotion deleted.
- *
- * @since BuddyBoss 2.5.20
- *
- * @param int    $postid Post ID.
- * @param object $post   Post object.
- *
- * @return void
- */
-function bboss_reaction_clear_reactions_cache_on_delete_emotion( $postid, $post ) {
-	if (
-		! empty( $post ) &&
-		! empty( $post->post_type ) &&
-		'bb_reaction' === $post->post_type
-	) {
-		bboss_reaction_clear_reactions_cache_on_update_settings();
-	}
-}
-
-add_action( 'deleted_post', 'bboss_reaction_clear_reactions_cache_on_delete_emotion', 10, 2 );
 
 /**
  * Common function to clear topic related caches.

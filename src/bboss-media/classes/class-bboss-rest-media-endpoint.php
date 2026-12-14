@@ -1064,28 +1064,18 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				} else {
 					$status[ $media->id ] = bboss_media_delete( array( 'id' => $media->id ) );
 				}
-			} elseif ( bboss_is_active( 'video' ) ) {
-				if ( ! bp_video_user_can_delete( $media->id ) ) {
-					$status[ $media->id ] = new WP_Error(
-						'bp_rest_authorization_required',
-						__( 'Sorry, you are not allowed to delete this media.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => rest_authorization_required_code(),
-						)
-					);
-				} else {
-					$status[ $media->id ] = bp_video_delete( array( 'id' => $media->id ) );
-				}
-			} else {
-				// Video component is inactive, but video rows can remain in the shared bp_media table.
-				$status[ $media->id ] = new WP_Error(
-					'bp_rest_video_component_inactive',
-					__( 'Sorry, video support is not available on this site.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
+
+				continue;
 			}
+
+			// Not a photo: nothing on this site can delete it.
+			$status[ $media->id ] = new WP_Error(
+				'bp_rest_invalid_id',
+				__( 'Invalid media ID.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => 404,
+				)
+			);
 		}
 
 		// Build the response.

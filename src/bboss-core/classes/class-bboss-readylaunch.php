@@ -1546,20 +1546,22 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			// Platform's own URL, whatever its folder is called or wherever the plugins directory lives.
 			$own_url = defined( 'BBOSS_PLUGIN_URL' ) ? (string) constant( 'BBOSS_PLUGIN_URL' ) : '';
 
+			// The URL path of the plugins directory: 'wp-content/plugins/' unless the site moved it.
+			$plugins_path = ltrim( (string) wp_parse_url( plugins_url( '/' ), PHP_URL_PATH ), '/' );
+
 			// Dequeue and deregister scripts.
 			foreach ( $wp_scripts->queue as $handle ) {
 				$src = $wp_scripts->registered[ $handle ]->src ?? '';
 
 				if (
 					false === strpos( $src, '/wp-includes/' ) &&
-					false === strpos( $src, '/buddyboss-platform/' ) &&
 					( '' === $own_url || false === strpos( $src, $own_url ) ) &&
 					false === strpos( $src, '/buddyboss-platform-pro/' ) &&
 					false === strpos( $src, '/buddyboss-addons/' ) &&
 					false === strpos( $src, '/sfwd-lms/' ) &&
 					false === strpos( $src, '/learndash-course-reviews/' ) &&
 					false === strpos( $src, '/instructor-role/' ) &&
-					false === strpos( $src, 'wp-content/plugins/' ) &&
+					( '' === $plugins_path || false === strpos( $src, $plugins_path ) ) &&
 					! $this->bb_has_allowed_suffix( $handle, $allow_suffix )
 				) {
 					wp_dequeue_script( $handle );
@@ -1573,13 +1575,12 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				if (
 					(
 						false === strpos( $src, '/wp-includes/' ) &&
-						false === strpos( $src, '/buddyboss-platform/' ) &&
 						( '' === $own_url || false === strpos( $src, $own_url ) ) &&
 						false === strpos( $src, '/buddyboss-platform-pro/' ) &&
 						false === strpos( $src, '/buddyboss-addons/' ) &&
 						false === strpos( $src, '/sfwd-lms/' ) &&
 						false === strpos( $src, '/instructor-role/' ) &&
-						false === strpos( $src, 'wp-content/plugins/' ) &&
+						( '' === $plugins_path || false === strpos( $src, $plugins_path ) ) &&
 						! $this->bb_has_allowed_suffix( $handle, $allow_suffix )
 					) ||
 					'bp-nouveau-bb-icons' === $handle

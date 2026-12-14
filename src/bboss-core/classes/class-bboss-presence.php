@@ -118,10 +118,6 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 				return;
 			}
 
-			if ( ! function_exists( 'get_user_by ' ) ) {
-				// Require files used for cookie-based user authentication.
-				require_once ABSPATH . WPINC . '/pluggable.php';
-			}
 
 			// Update last activity in user meta also.
 			remove_filter( 'update_user_metadata', 'bboss__bp_update_user_meta_last_activity_warning', 10 );
@@ -347,25 +343,6 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 			}
 		}
 
-		/**
-		 * Load the hooks for the mu level.
-		 *
-		 * @since BuddyBoss 2.3.1
-		 *
-		 * @return void
-		 */
-		public function bb_presence_mu_loader() {
-			add_action( 'set_current_user', array( $this, 'bb_is_set_current_user' ), 1 );
-
-			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_cookie_support' ), 1 );
-			add_filter( 'bb_rest_cache_pre_current_user_id', array( $this, 'bb_jwt_auth_support' ), 2 );
-
-			$this->bb_load_translations();
-
-			if ( ! isset( $_GET['bypass'] ) ) { // phpcs:ignore
-				$this->bb_prepare_presence_mu();
-			}
-		}
 
 		/**
 		 * Identify the current user is set by WordPress.
@@ -662,9 +639,10 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 		 */
 		public function bb_get_current_endpoint() {
 			$current_path = $this->bb_get_current_path();
-			if ( false !== strpos( $current_path, 'wp-json/' ) ) {
+			$rest_prefix  = trim( (string) rest_get_url_prefix(), '/' ) . '/';
+			if ( '/' !== $rest_prefix && false !== strpos( $current_path, $rest_prefix ) ) {
 
-				$current_path = explode( 'wp-json/', $current_path );
+				$current_path = explode( $rest_prefix, $current_path );
 				$current_path = $current_path[1];
 
 				// remove query vars.
@@ -680,94 +658,6 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 			return false;
 		}
 
-		/**
-		 * Function to load response from mu plugin.
-		 *
-		 * @since BuddyBoss 2.3.1
-		 */
-		public function bb_prepare_presence_mu() {
-
-			// Check if we are in WP API.
-			if ( false !== strpos( $this->bb_get_current_path(), 'wp-json/buddyboss/v1/members/presence' ) ) {
-
-				/**
-				 * Remove WordPress Extra Headaches.
-				 */
-				// Tell WordPress to Don't Load Theme.
-				add_filter(
-					'wp_using_themes',
-					function ( $wp_use_themes ) {
-						$wp_use_themes = false;
-
-						return $wp_use_themes;
-					}
-				);
-				add_filter(
-					'option_stylesheet',
-					function ( $stylesheet ) {
-						return '';
-					}
-				);
-				add_filter(
-					'option_template',
-					function ( $template ) {
-						return '';
-					}
-				);
-
-				// Disable all plugins for this request as we will fire cache on init hook.
-				add_filter(
-					'option_active_plugins',
-					function ( $plugins ) {
-						if ( ! empty( $plugins ) ) {
-							foreach ( $plugins as $plugin_key => $plugin_val ) {
-								unset( $plugins[ $plugin_key ] );
-							}
-						}
-
-						return $plugins;
-					}
-				);
-
-				// Disable all plugins for this request as we will fire cache on init hook. Network Mode.
-				add_filter(
-					'option_active_sitewide_plugins',
-					function ( $plugins ) {
-						if ( ! empty( $plugins ) ) {
-							foreach ( $plugins as $plugin_key => $plugin_val ) {
-								unset( $plugins[ $plugin_key ] );
-							}
-						}
-
-						return $plugins;
-					}
-				);
-
-				// Disable all plugins for this request as we will fire cache on init hook. Network Mode.
-				add_filter(
-					'site_option_active_sitewide_plugins',
-					function ( $plugins ) {
-						if ( ! empty( $plugins ) ) {
-							foreach ( $plugins as $plugin_key => $plugin_val ) {
-								unset( $plugins[ $plugin_key ] );
-							}
-						}
-
-						return $plugins;
-					}
-				);
-
-				$user_id = $this->bb_get_loggedin_user_id() ?? 0;
-
-				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-				$ids = (array) ( isset( $_POST['ids'] ) ? $_POST['ids'] : array() );
-
-				$this->bb_endpoint_render( $user_id, $ids );
-
-				exit;
-			}
-
-		}
 
 		/**
 		 * Function to cache rendered response in cache.

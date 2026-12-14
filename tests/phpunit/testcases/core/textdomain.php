@@ -214,7 +214,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'override_load_textdomain',
 			function ( $override, $domain, $mofile ) use ( $claimed ) {
-				if ( 'buddyboss' === $domain && 0 === strpos( $mofile, $claimed ) ) {
+				if ( 'buddyboss-community-social-network-groups-forums' === $domain && 0 === strpos( $mofile, $claimed ) ) {
 					return true;
 				}
 
@@ -252,7 +252,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'override_load_textdomain',
 			function ( $override, $domain, $mofile ) use ( &$seen ) {
-				if ( 'buddyboss' === $domain ) {
+				if ( 'buddyboss-community-social-network-groups-forums' === $domain ) {
 					$seen[] = $mofile;
 				}
 
@@ -390,7 +390,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'load_textdomain_mofile',
 			function ( $file, $domain ) use ( &$loads ) {
-				if ( 'buddyboss' === $domain ) {
+				if ( 'buddyboss-community-social-network-groups-forums' === $domain ) {
 					$loads++;
 				}
 
@@ -428,7 +428,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'plugin_locale',
 			function ( $locale, $domain ) use ( $filtered ) {
-				return 'buddyboss' === $domain ? $filtered : $locale;
+				return 'buddyboss-community-social-network-groups-forums' === $domain ? $filtered : $locale;
 			},
 			10,
 			2
@@ -476,7 +476,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'plugin_locale',
 			function ( $locale, $domain ) use ( $filtered_locale ) {
-				return 'buddyboss' === $domain ? $filtered_locale : $locale;
+				return 'buddyboss-community-social-network-groups-forums' === $domain ? $filtered_locale : $locale;
 			},
 			10,
 			2
@@ -487,7 +487,7 @@ class BP_Tests_Core_Textdomain extends BP_UnitTestCase {
 		add_filter(
 			'pre_load_textdomain',
 			function ( $loaded, $domain, $mofile, $passed_locale ) use ( &$locales, &$mofiles ) {
-				if ( 'buddyboss' === $domain ) {
+				if ( 'buddyboss-community-social-network-groups-forums' === $domain ) {
 					$locales[] = $passed_locale;
 					$mofiles[] = basename( $mofile );
 				}

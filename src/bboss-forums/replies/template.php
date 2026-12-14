@@ -1365,7 +1365,7 @@ function bboss_bbp_get_reply_author_link( $args = '' ) {
 
 		// Get display name
 		if ( 'name' === $r['type'] || 'both' === $r['type'] ) {
-			$author_links['name'] = bboss_bbp_get_reply_author_display_name( $reply_id );
+			$author_links['name'] = esc_html( bboss_bbp_get_reply_author_display_name( $reply_id ) );
 		}
 
 		// Empty array

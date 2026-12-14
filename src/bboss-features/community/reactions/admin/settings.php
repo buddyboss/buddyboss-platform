@@ -21,18 +21,6 @@ require_once __DIR__ . '/callbacks.php';
  */
 function bboss_admin_settings_register_reactions_settings() {
 
-	// Static caches: these call bp_get_option() which is cheap with object cache, but avoids
-	// redundant DB hits on the rare case this function is invoked more than once per request.
-	static $cached_reaction_mode   = null;
-	static $cached_button_settings = null;
-
-	if ( null === $cached_reaction_mode ) {
-		$cached_reaction_mode = function_exists( 'bboss_get_reaction_mode' ) ? bboss_get_reaction_mode() : 'likes';
-	}
-
-	if ( null === $cached_button_settings ) {
-		$cached_button_settings = function_exists( 'bboss_reaction_button_options' ) ? bboss_reaction_button_options() : array();
-	}
 
 	// =========================================================================
 	// SIDE PANEL: DISPLAY SETTINGS

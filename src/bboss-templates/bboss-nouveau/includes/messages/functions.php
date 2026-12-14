@@ -112,8 +112,6 @@ function bboss_nouveau_messages_enqueue_scripts() {
 			'parts/bp-messages-document',
 			'parts/bp-messages-video',
 			'parts/bboss-messages-attached-gif',
-			'parts/bboss-messages-gif-media-search-dropdown',
-			'parts/bboss-messages-gif-result-item',
 			'parts/bboss-messages-no-threads',
 			'parts/bboss-messages-search-no-threads',
 			'parts/bboss-messages-filter-loader',

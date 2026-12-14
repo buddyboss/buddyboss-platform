@@ -44,7 +44,7 @@ class BBoss_Compatibility_Integration extends BBoss_Integration {
 
 		// Return normal links if not BuddyBoss Community plugin or it's does not have a setting links
 		if (
-			plugin_basename( 'buddyboss-community-social-network-groups-forums/bp-loader.php' ) == $file
+			plugin_basename( bboss()->file ) == $file
 			|| empty( $link['settings'] )
 		) {
 			return $link;
