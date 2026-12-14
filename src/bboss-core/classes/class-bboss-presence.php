@@ -790,7 +790,8 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 				);
 			}
 
-			echo wp_json_encode( apply_filters( 'rest_post_dispatch_cache', $presence_data, $current_endpoint ) );
+			$bb_filtered_value = apply_filters( 'bboss_rest_post_dispatch_cache', $presence_data, $current_endpoint );
+			echo wp_json_encode( $bb_filtered_value );
 			exit;
 		}
 

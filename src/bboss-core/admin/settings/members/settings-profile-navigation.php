@@ -168,7 +168,7 @@ function bboss_get_member_default_tab_options() {
 	 *
 	 * @param array $options Associative array of slug => label.
 	 */
-	$options = apply_filters( 'user_default_tab_options_list', $options );
+	$options = apply_filters( 'bboss_user_default_tab_options_list', $options );
 
 	// Convert to Settings 2.0 select format.
 	$formatted = array();

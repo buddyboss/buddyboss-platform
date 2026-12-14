@@ -842,22 +842,6 @@ function bboss_core_learndash_bbpress_dismiss_notice() {
 }
 add_action( 'wp_ajax_bb_dismiss_learndash_bbpress_notice', 'bboss_core_learndash_bbpress_dismiss_notice' );
 
-/**
- * Fix PHP notices in WooCommerce status Menu
- *
- * @since BuddyBoss 1.2.0
- *
- * @param $tabs
- *
- * @return mixed
- */
-function bboss_core_fix_notices_woocommerce_admin_status( $tabs ) {
-	if ( isset( $_GET['page'] ) && 'wc-status' == $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		bboss_core_unset_bbpress_buddypress_active();
-	}
-	return $tabs;
-}
-add_filter( 'woocommerce_admin_status_tabs', 'bboss_core_fix_notices_woocommerce_admin_status' );
 
 /**
  * Fix forums subscription tab in user's profile.

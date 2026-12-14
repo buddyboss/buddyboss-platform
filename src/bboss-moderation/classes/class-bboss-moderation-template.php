@@ -262,7 +262,7 @@ class BBoss_Moderation_Template {
 			 *
 			 * @since BuddyBoss 1.5.6
 			 */
-			do_action( 'moderation_loop_end' );
+			do_action( 'bboss_moderation_loop_end' );
 
 			// Do some cleaning up after the loop.
 			$this->rewind_moderations();
@@ -311,7 +311,7 @@ class BBoss_Moderation_Template {
 			 *
 			 * @since BuddyBoss 1.5.6
 			 */
-			do_action( 'moderation_loop_start' );
+			do_action( 'bboss_moderation_loop_start' );
 		}
 	}
 

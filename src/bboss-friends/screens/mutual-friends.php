@@ -21,7 +21,7 @@ function bboss_friends_screen_mutual_friends() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
-	do_action( 'friends_screen_mutual_friends' );
+	do_action( 'bboss_friends_screen_mutual_friends' );
 
 	/**
 	 * Filters the template used to display the Mutual Connections page.
@@ -30,5 +30,6 @@ function bboss_friends_screen_mutual_friends() {
 	 *
 	 * @param string $template Path to the mutual connections template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'friends_template_mutual_friends', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_friends_template_mutual_friends', 'members/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }

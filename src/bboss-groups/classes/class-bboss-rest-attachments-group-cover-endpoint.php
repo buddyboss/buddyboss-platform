@@ -332,7 +332,7 @@ class BBoss_REST_Attachments_Group_Cover_Endpoint extends WP_REST_Controller {
 		 *
 		 * @param int $item_id Inform about the item id the cover photo was deleted for.
 		 */
-		do_action( 'groups_cover_image_deleted', (int) $this->group->id );
+		do_action( 'bboss_groups_cover_image_deleted', (int) $this->group->id );
 
 		// Build the response.
 		$response = new WP_REST_Response();

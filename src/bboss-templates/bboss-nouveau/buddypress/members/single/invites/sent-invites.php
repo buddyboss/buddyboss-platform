@@ -118,7 +118,7 @@ wp_print_inline_script_tag( $inline_js );
 
 	<?php
 	$paged                         = ( get_query_var( 'paged' ) ) ? get_query_var( 'paged' ) : 1;
-	$sent_invites_pagination_count = apply_filters( 'sent_invites_pagination_count', 25 );
+	$sent_invites_pagination_count = apply_filters( 'bboss_sent_invites_pagination_count', 25 );
 	$args                          = array(
 		'posts_per_page' => $sent_invites_pagination_count,
 		'post_type'      => bboss_get_invite_post_type(),

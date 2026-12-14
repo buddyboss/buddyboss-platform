@@ -1427,7 +1427,7 @@ function bboss_dd_delete_group_cover_images_url( $group_id ) {
 	}
 }
 
-add_action( 'groups_cover_image_deleted', 'bboss_dd_delete_group_cover_images_url', 10, 1 );
+add_action( 'bboss_groups_cover_image_deleted', 'bboss_dd_delete_group_cover_images_url', 10, 1 );
 add_action( 'groups_cover_image_uploaded', 'bboss_dd_delete_group_cover_images_url', 10, 1 );
 
 /**
@@ -2166,7 +2166,7 @@ function bboss_delete_profile_group_cover_images_url( $item_id ) {
 	}
 }
 add_action( 'xprofile_cover_image_deleted', 'bboss_delete_profile_group_cover_images_url', 10, 1 );
-add_action( 'groups_cover_image_deleted', 'bboss_delete_profile_group_cover_images_url', 10, 1 );
+add_action( 'bboss_groups_cover_image_deleted', 'bboss_delete_profile_group_cover_images_url', 10, 1 );
 
 /**
  * Set gravatars when Gravatars is enabled from the Profile Images and Profile Avatars is BuddyBoss.

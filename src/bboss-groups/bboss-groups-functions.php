@@ -2891,7 +2891,7 @@ function bboss_groups_change_all_activity_feed_status( $group_id = 0, $status = 
 	 *
 	 * @param int $group_id ID of the group.
 	 */
-	do_action( 'groups_change_all_activity_feed_status', $status, $group_id );
+	do_action( 'bboss_groups_change_all_activity_feed_status', $status, $group_id );
 
 	return true;
 }
@@ -4716,7 +4716,7 @@ function bboss_groups_reset_cover_image_position( $group_id ) {
 }
 
 add_action( 'groups_cover_image_uploaded', 'bboss_groups_reset_cover_image_position', 10, 1 );
-add_action( 'groups_cover_image_deleted', 'bboss_groups_reset_cover_image_position', 10, 1 );
+add_action( 'bboss_groups_cover_image_deleted', 'bboss_groups_reset_cover_image_position', 10, 1 );
 
 /**
  * Check whether a user is allowed to manage video in a given group.

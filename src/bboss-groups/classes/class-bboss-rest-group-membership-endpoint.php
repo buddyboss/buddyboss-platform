@@ -1394,7 +1394,7 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 			$bp->groups->invites_scope = 'invited';
 		}
 
-		$args = apply_filters( 'groups_get_group_potential_invites_requests_args', $args );
+		$args = apply_filters( 'bboss_groups_get_group_potential_invites_requests_args', $args );
 
 		$potential_invites = bboss_nouveau_get_group_potential_invites( $args );
 

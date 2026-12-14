@@ -434,7 +434,7 @@ function bboss_nouveau_ajax_get_users_to_invite() {
 				}
 			}
 		}
-		$request = apply_filters( 'groups_get_group_potential_invites_requests_args', $request );
+		$request = apply_filters( 'bboss_groups_get_group_potential_invites_requests_args', $request );
 	}
 
 	$bp->groups->invites_scope = 'members';

@@ -787,7 +787,7 @@ class BBoss_Core_Suspend {
 			 *
 			 * @param object $recode Suspended record object.
 			 */
-			do_action( 'suspend_after_delete', $recode );
+			do_action( 'bboss_suspend_after_delete', $recode );
 		}
 	}
 

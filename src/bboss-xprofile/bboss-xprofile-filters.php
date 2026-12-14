@@ -84,11 +84,11 @@ add_filter( 'bp_get_the_profile_field_name', 'bboss_xprofile_filter_field_edit_n
 add_filter( 'bp_core_get_user_displayname', 'bboss_xprofile_filter_get_user_display_name', 15, 3 );
 
 // Saving field value.
-add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_character_limit_value', 10, 3 );
-add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_nickname_value', 10, 4 );
-add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_phone_value', 10, 4 );
-add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_social_networks_value', 10, 4 );
-add_filter( 'xprofile_validate_field', 'bboss_xprofile_validate_website_url_value', 10, 3 );
+add_filter( 'bboss_xprofile_validate_field', 'bboss_xprofile_validate_character_limit_value', 10, 3 );
+add_filter( 'bboss_xprofile_validate_field', 'bboss_xprofile_validate_nickname_value', 10, 4 );
+add_filter( 'bboss_xprofile_validate_field', 'bboss_xprofile_validate_phone_value', 10, 4 );
+add_filter( 'bboss_xprofile_validate_field', 'bboss_xprofile_validate_social_networks_value', 10, 4 );
+add_filter( 'bboss_xprofile_validate_field', 'bboss_xprofile_validate_website_url_value', 10, 3 );
 
 // Display name adjustment.
 add_filter( 'bp_set_current_user', 'bboss_xprofile_adjust_current_user_display_name' );
@@ -150,7 +150,7 @@ add_action( 'update_xprofile_field_metadata', 'bboss_xprofile_remove_default_png
 // When visibility settings changed by the user, then delete the user default PNG avatar.
 add_filter( 'update_user_metadata', 'bboss_xprofile_remove_default_png_avatar_on_user_update_visibility', 10, 5 );
 
-add_action( 'xprofile_visibility_before_save', 'bboss_xprofile_remove_default_png_avatar_on_update_xprofile_visibility', 10 );
+add_action( 'bboss_xprofile_visibility_before_save', 'bboss_xprofile_remove_default_png_avatar_on_update_xprofile_visibility', 10 );
 
 /**
  * Sanitize each field option name for saving to the database.
@@ -981,7 +981,7 @@ function bboss_xprofile_validate_nickname_value( $retval, $field_id, $value, $us
 	}
 
 	// must be shorter then 32 characters
-	$nickname_length = apply_filters( 'xprofile_nickname_max_length', 32 );
+	$nickname_length = apply_filters( 'bboss_xprofile_nickname_max_length', 32 );
 
 	if (
 		function_exists( 'normalizer_is_normalized' )

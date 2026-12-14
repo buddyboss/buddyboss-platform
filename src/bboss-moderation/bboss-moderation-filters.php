@@ -567,7 +567,7 @@ function bboss_moderation_suspend_after_delete( $recode ) {
 	BBoss_Moderation::delete_moderation_by_id( $recode->id );
 
 }
-add_action( 'suspend_after_delete', 'bboss_moderation_suspend_after_delete' );
+add_action( 'bboss_suspend_after_delete', 'bboss_moderation_suspend_after_delete' );
 
 /**
  * Function to clear the cache data on item suspend.
@@ -626,12 +626,12 @@ function bboss_moderation_clear_delete_cache( $suspend_record ) {
 }
 
 add_action( 'bp_moderation_after_save', 'bboss_moderation_clear_delete_cache' );
-add_action( 'suspend_after_delete', 'bboss_moderation_clear_delete_cache' );
+add_action( 'bboss_suspend_after_delete', 'bboss_moderation_clear_delete_cache' );
 add_action( 'bp_moderation_after_hide', 'bboss_moderation_clear_delete_cache' );
 add_action( 'bp_moderation_after_unhide', 'bboss_moderation_clear_delete_cache' );
 
 add_action( 'bp_moderation_after_save', 'bboss_core_clear_cache' );
-add_action( 'suspend_after_delete', 'bboss_core_clear_cache' );
+add_action( 'bboss_suspend_after_delete', 'bboss_core_clear_cache' );
 add_action( 'bp_moderation_after_hide', 'bboss_core_clear_cache' );
 add_action( 'bp_moderation_after_unhide', 'bboss_core_clear_cache' );
 

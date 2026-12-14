@@ -1222,7 +1222,7 @@ function bboss_group_messages_notification_new_message( $raw_args = array() ) {
 	 * @deprecated       2.5.0 Use the filters in BBoss_Email.
 	 *                   $email_subject and $email_content arguments unset and deprecated.
 	 */
-	do_action( 'group_messages_notification_new_message', $recipients, '', '', $args );
+	do_action( 'bboss_group_messages_notification_new_message', $recipients, '', '', $args );
 }
 
 
@@ -3000,7 +3000,7 @@ function bboss_get_message_response_object( $message ) {
 
 	// set a flag.
 	$reply['is_new']  = true;
-	$inbox_unread_cnt = apply_filters( 'thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
+	$inbox_unread_cnt = apply_filters( 'bboss_thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
 	$hash             = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- response builder, not a request handler; nonce checked in its caller bp_nouveau_ajax_messages_send_reply().
 
 	return array(

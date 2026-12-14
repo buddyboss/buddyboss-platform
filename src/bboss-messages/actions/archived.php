@@ -44,7 +44,7 @@ function bboss_messages_action_archived() {
 	 *
 	 * @since BuddyBoss 2.1.4
 	 */
-	do_action( 'messages_action_archived' );
+	do_action( 'bboss_messages_action_archived' );
 
 	/**
 	 * Filters the template to load for the Messages view screen.
@@ -53,6 +53,7 @@ function bboss_messages_action_archived() {
 	 *
 	 * @param string $template Path to the messages template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'messages_template_archived', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_messages_template_archived', 'members/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }
 add_action( 'bp_actions', 'bboss_messages_action_archived' );

@@ -183,7 +183,8 @@ class BBoss_XProfile_Visibility {
 		 * @param bool                   $retval Whether data already exists.
 		 * @param BBoss_XProfile_Visibility $this   Instance of the current BBoss_XProfile_Visibility class.
 		 */
-		return apply_filters_ref_array( 'xprofile_visibility_exists', array( (bool) $retval, $this ) );
+		$bb_filtered_value = apply_filters_ref_array( 'bboss_xprofile_visibility_exists', array( (bool) $retval, $this ) );
+		return $bb_filtered_value;
 	}
 
 	/**
@@ -208,7 +209,8 @@ class BBoss_XProfile_Visibility {
 			// restricting row, so answer false for THIS call without memoising it: the next read
 			// re-probes instead of inheriting a fabricated answer.
 			if ( is_null( $table_exists ) ) {
-				return apply_filters_ref_array( 'xprofile_visibility_user_data_exists', array( false, $user_id ) );
+				$bb_filtered_value = apply_filters_ref_array( 'bboss_xprofile_visibility_user_data_exists', array( false, $user_id ) );
+				return $bb_filtered_value;
 			}
 
 			if ( $table_exists ) {
@@ -237,7 +239,8 @@ class BBoss_XProfile_Visibility {
 		 * @param bool $retval  Whether data already exists.
 		 * @param int  $user_id User id.
 		 */
-		return apply_filters_ref_array( 'xprofile_visibility_user_data_exists', array( self::$user_data_exists_cache[ $user_id ], $user_id ) );
+		$bb_filtered_value = apply_filters_ref_array( 'bboss_xprofile_visibility_user_data_exists', array( self::$user_data_exists_cache[ $user_id ], $user_id ) );
+		return $bb_filtered_value;
 	}
 
 	/**
@@ -411,7 +414,8 @@ class BBoss_XProfile_Visibility {
 		 * @param bool                   $retval Whether data is valid.
 		 * @param BBoss_XProfile_Visibility $this   Instance of the current BBoss_XProfile_Visibility class.
 		 */
-		return apply_filters_ref_array( 'xprofile_visibility_is_valid_field', array( (bool) $retval, $this ) );
+		$bb_filtered_value = apply_filters_ref_array( 'bboss_xprofile_visibility_is_valid_field', array( (bool) $retval, $this ) );
+		return $bb_filtered_value;
 	}
 
 	/**
@@ -434,7 +438,7 @@ class BBoss_XProfile_Visibility {
 		 * @param int $user_id The user ID.
 		 * @param int $data_id The field data ID.
 		 */
-		$this->user_id = apply_filters( 'xprofile_visibility_user_id_before_save', $this->user_id, $this->id );
+		$this->user_id = apply_filters( 'bboss_xprofile_visibility_user_id_before_save', $this->user_id, $this->id );
 
 		/**
 		 * Filters the data's field ID before saving to the database.
@@ -444,7 +448,7 @@ class BBoss_XProfile_Visibility {
 		 * @param int $field_id The field ID.
 		 * @param int $data_id  The field data ID.
 		 */
-		$this->field_id = apply_filters( 'xprofile_visibility_field_id_before_save', $this->field_id, $this->id );
+		$this->field_id = apply_filters( 'bboss_xprofile_visibility_field_id_before_save', $this->field_id, $this->id );
 
 		/**
 		 * Filters the data's value before saving to the database.
@@ -456,7 +460,7 @@ class BBoss_XProfile_Visibility {
 		 * @param bool                   $reserialize Whether to reserialize arrays before returning. Defaults to true.
 		 * @param BBoss_XProfile_Visibility $this        Current instance of the profile data being saved.
 		 */
-		$this->value = apply_filters( 'xprofile_visibility_value_before_save', $this->value, $this->id, true, $this );
+		$this->value = apply_filters( 'bboss_xprofile_visibility_value_before_save', $this->value, $this->id, true, $this );
 
 		/**
 		 * Filters the data's last updated timestamp before saving to the database.
@@ -466,7 +470,7 @@ class BBoss_XProfile_Visibility {
 		 * @param int $last_updated The last updated timestamp.
 		 * @param int $data_id      The field data ID.
 		 */
-		$this->last_updated = apply_filters( 'xprofile_visibility_last_updated_before_save', bboss_core_current_time(), $this->id );
+		$this->last_updated = apply_filters( 'bboss_xprofile_visibility_last_updated_before_save', bboss_core_current_time(), $this->id );
 
 		/**
 		 * Fires before the current profile data instance gets saved.
@@ -477,7 +481,7 @@ class BBoss_XProfile_Visibility {
 		 *
 		 * @param BBoss_XProfile_Visibility $this Current instance of the profile data being saved.
 		 */
-		do_action_ref_array( 'xprofile_visibility_before_save', array( $this ) );
+		do_action_ref_array( 'bboss_xprofile_visibility_before_save', array( $this ) );
 
 		if ( $this->is_valid_field() ) {
 			// Data exists, update it.
@@ -517,7 +521,7 @@ class BBoss_XProfile_Visibility {
 			 *
 			 * @param BBoss_XProfile_Visibility $this Current instance of the profile data being saved.
 			 */
-			do_action_ref_array( 'xprofile_visibility_after_save', array( $this ) );
+			do_action_ref_array( 'bboss_xprofile_visibility_after_save', array( $this ) );
 
 			return true;
 		}
@@ -547,7 +551,7 @@ class BBoss_XProfile_Visibility {
 		 *
 		 * @param BBoss_XProfile_Visibility $this Current instance of the profile data being deleted.
 		 */
-		do_action_ref_array( 'xprofile_visibility_before_delete', array( $this ) );
+		do_action_ref_array( 'bboss_xprofile_visibility_before_delete', array( $this ) );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$deleted = $wpdb->query(
@@ -569,7 +573,7 @@ class BBoss_XProfile_Visibility {
 		 *
 		 * @param BBoss_XProfile_Visibility $this Current instance of the profile data being deleted.
 		 */
-		do_action_ref_array( 'xprofile_visibility_after_delete', array( $this ) );
+		do_action_ref_array( 'bboss_xprofile_visibility_after_delete', array( $this ) );
 
 		return true;
 	}

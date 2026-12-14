@@ -522,7 +522,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				add_filter( 'bbp_ajax_reply', array( $this, 'bb_rl_ajax_reply' ) );
 				add_action( 'bbp_new_reply_pre_extras', array( $this, 'bb_rl_new_reply_pre_extras' ), 99 );
 				add_action( 'bbp_new_reply_post_extras', array( $this, 'bb_rl_new_reply_post_extras' ), 99 );
-				add_action( 'wp_ajax_quick_reply_ajax', array( $this, 'bb_rl_activity_quick_reply' ) );
+				add_action( 'wp_ajax_bboss_quick_reply_ajax', array( $this, 'bb_rl_activity_quick_reply' ) );
 
 				if ( class_exists( 'BBPressHelper' ) ) {
 					remove_filter( 'bb_nouveau_get_activity_inner_buttons', array( 'BBPressHelper', 'theme_activity_entry_buttons' ), 20, 2 );
@@ -4006,7 +4006,7 @@ JS;
 			<div id="bbpress-forums" class="bbpress-forums-activity bb-quick-reply-form-wrap" data-component="activity" style="display: none;">
 				<?php
 				// phpcs:ignore
-				if ( isset( $_POST['action'] ) && 'quick_reply_ajax' === $_POST['action'] ) {
+				if ( isset( $_POST['action'] ) && 'bboss_quick_reply_ajax' === $_POST['action'] ) {
 					$_POST['action'] = 'reply';
 				}
 

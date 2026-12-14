@@ -1478,7 +1478,8 @@ function bboss_albums_get_album( $album_id ) {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
-	return apply_filters( 'albums_get_album', $album );
+	$bb_filtered_value = apply_filters( 'bboss_albums_get_album', $album );
+	return $bb_filtered_value;
 }
 
 /**

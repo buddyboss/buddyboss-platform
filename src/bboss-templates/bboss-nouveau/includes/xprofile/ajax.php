@@ -32,7 +32,6 @@ add_action( 'admin_init', function() {
 
 
 
-add_action( 'wp_ajax_nopriv_', 'bp_get_xprofile_field_ajax' );
 
 /**
  * Ajax callback for get the conditional field based on the selected member type.

@@ -33,7 +33,7 @@ function bboss_groups_screen_group_messages() {
 	 *
 	 * @param int $id ID of the group whose members are being displayed.
 	 */
-	do_action( 'groups_screen_group_messages' );
+	do_action( 'bboss_groups_screen_group_messages' );
 
 	/**
 	 * Filters the template to load for a single group's message page.
@@ -42,7 +42,8 @@ function bboss_groups_screen_group_messages() {
 	 *
 	 * @param string $value Path to a single group's template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'groups_template_group_messages', 'groups/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_groups_template_group_messages', 'groups/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }
 
 /**

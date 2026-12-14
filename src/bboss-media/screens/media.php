@@ -26,7 +26,7 @@ function bboss_media_screen() {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
-	do_action( 'media_screen' );
+	do_action( 'bboss_media_screen' );
 
 	/**
 	 * Filters the template to load for the Media screen.
@@ -35,5 +35,6 @@ function bboss_media_screen() {
 	 *
 	 * @param string $template Path to the media template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'media_template', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_media_template', 'members/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }

@@ -30,5 +30,6 @@ function bboss_moderation_screen() {
 	 *
 	 * @param string $value Path to the My Groups page template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'moderation_template_content', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_moderation_template_content', 'members/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }

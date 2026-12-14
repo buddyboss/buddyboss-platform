@@ -240,7 +240,7 @@ function bboss_invites_member_invite_register_screen_message() {
 	<?php if ( $bp->signup->step == 'request-details' && ! empty( $email ) ) : ?>
 
 		<?php
-		do_action( 'accept_email_invite_before' );
+		do_action( 'bboss_accept_email_invite_before' );
 
 		// Prefill the signup email through the script API (was a raw <script>).
 		$inline_js = 'jQuery( document ).ready( function () { jQuery( "input#signup_email" ).val( ' . wp_json_encode( str_replace( ' ', '+', $email ) ) . ' ); } );';

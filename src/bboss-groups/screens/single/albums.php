@@ -25,7 +25,7 @@ function bboss_groups_screen_group_albums() {
 	 *
 	 * @since BuddyPress 2.4.0
 	 */
-	do_action( 'groups_screen_group_albums' );
+	do_action( 'bboss_groups_screen_group_albums' );
 
 	/**
 	 * Filters the template to load for a single group's activity page.
@@ -34,5 +34,6 @@ function bboss_groups_screen_group_albums() {
 	 *
 	 * @param string $value Path to a single group's template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'groups_screen_group_albums', 'groups/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_groups_screen_group_albums', 'groups/single/home' );
+	bboss_core_load_template( $bb_filtered_value );
 }

@@ -93,7 +93,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		 *
 		 * @since BuddyBoss 1.2.5
 		 */
-		do_action( 'xprofile_profile_completion_widget' );
+		do_action( 'bboss_xprofile_profile_completion_widget' );
 
 		echo wp_kses_post( $args['after_widget'] );
 
@@ -114,7 +114,8 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		 *
 		 * @since BuddyBoss 1.2.5
 		 */
-		return apply_filters( 'xprofile_profile_completion_form_update', $instance );
+		$bb_filtered_value = apply_filters( 'bboss_xprofile_profile_completion_form_update', $instance );
+		return $bb_filtered_value;
 	}
 
 	/**
@@ -217,7 +218,7 @@ class BBoss_Xprofile_Profile_Completion_Widget extends WP_Widget {
 		 *
 		 * @since BuddyBoss 1.2.5
 		 */
-		do_action( 'xprofile_profile_completion_form' );
+		do_action( 'bboss_xprofile_profile_completion_form' );
 		?>
 
 		<p>

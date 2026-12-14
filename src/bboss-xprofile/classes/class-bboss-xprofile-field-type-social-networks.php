@@ -204,7 +204,7 @@ class BBoss_XProfile_Field_Type_Social_Networks extends BBoss_XProfile_Field_Typ
 				$fresh_setup = false;
 
 				if ( empty( $options ) ) {
-					$default_options = apply_filters( 'social_network_default_options', array( 'facebook', 'twitter', 'linkedIn' ) );
+					$default_options = apply_filters( 'bboss_social_network_default_options', array( 'facebook', 'twitter', 'linkedIn' ) );
 					$all_options     = bboss_xprofile_social_network_provider();
 					$options         = array();
 					if ( empty( $default_options ) ) {
