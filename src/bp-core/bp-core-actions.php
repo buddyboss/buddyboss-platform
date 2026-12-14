@@ -1465,3 +1465,7 @@ add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symli
 
 // Mark the notifications of the screen being viewed read, once the page is shown.
 add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );
+
+// Index the document folder table's parent column when an install creates the table after the upgrade step ran.
+add_action( 'bp_core_install', 'bb_maybe_add_document_folder_parent_index_after_install', 20 );
+add_action( 'activated_plugin', 'bb_maybe_add_document_folder_parent_index_after_install', 20 );
