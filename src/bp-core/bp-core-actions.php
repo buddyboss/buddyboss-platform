@@ -1329,7 +1329,7 @@ function buddyboss_directory_save_layout() {
 		$existing_layout[ $object ] = $option_value;
 		update_user_meta( get_current_user_id(), $option_name, $existing_layout );
 	} else {
-		$existing_layout = ! empty( $_COOKIE[ $option_name ] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE[ $option_name ] ), array() ) ) ), true ) : array();
+		$existing_layout = ! empty( $_COOKIE[ $option_name ] ) ? bb_sanitize_json_input( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE[ $option_name ] ), array() ) ) ) ) : array();
 		$existing_layout = is_array( $existing_layout ) ? map_deep( $existing_layout, 'sanitize_text_field' ) : array();
 		// Store layout option in the cookie.
 		$existing_layout[ $object ] = $option_value;

@@ -4159,7 +4159,7 @@ function bp_member_switching_get_auth_cookie() {
 	}
 
 	if ( isset( $_COOKIE[ $auth_cookie_name ] ) && is_string( $_COOKIE[ $auth_cookie_name ] ) ) {
-		$cookie = json_decode( sanitize_text_field( wp_unslash( $_COOKIE[ $auth_cookie_name ] ) ) );
+		$cookie = bb_sanitize_json_input( sanitize_text_field( wp_unslash( $_COOKIE[ $auth_cookie_name ] ) ), 'sanitize_text_field', false );
 	}
 	if ( ! isset( $cookie ) || ! is_array( $cookie ) ) {
 		$cookie = array();

@@ -10168,7 +10168,7 @@ function bb_get_directory_layout_preference( $action ) {
 	if ( is_user_logged_in() ) {
 		$existing_layouts = get_user_meta( get_current_user_id(), 'bb_layout_view', true );
 	} else {
-		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ), true ) : array();
+		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? bb_sanitize_json_input( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ) ) : array();
 		$existing_layouts = is_array( $existing_layouts ) ? map_deep( $existing_layouts, 'sanitize_text_field' ) : array();
 	}
 	$default_value = '';
