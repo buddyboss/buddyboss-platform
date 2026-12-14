@@ -232,8 +232,6 @@ function bboss_admin_cover_image_upload_temp_ajax() {
 	// our staged cover dir via a temporary `upload_dir` filter, and force the
 	// `tmp-<rand>` filename via `unique_filename_callback`, so the on-disk
 	// layout and phase-2 cleanup contract stay identical to before.
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-
 	$override_dir = $paths['dir'];
 	$override_url = $paths['url'];
 
@@ -251,6 +249,9 @@ function bboss_admin_cover_image_upload_temp_ajax() {
 	};
 
 	add_filter( 'upload_dir', $bb_cover_upload_dir_cb );
+	if ( ! function_exists( 'wp_handle_upload' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
 	$movefile = wp_handle_upload(
 		$file,
 		array(

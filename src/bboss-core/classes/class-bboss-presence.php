@@ -128,10 +128,13 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 				return;
 			}
 
+			// @bbwt-com-start presence-mu-plugin
+			// The must-use presence plugin calls this on 'muplugins_loaded', before WordPress loads its pluggable functions.
 			if ( ! function_exists( 'get_user_by ' ) ) {
 				// Require files used for cookie-based user authentication.
 				require_once ABSPATH . WPINC . '/pluggable.php';
 			}
+			// @bbwt-com-end presence-mu-plugin
 
 			// Update last activity in user meta also.
 			remove_filter( 'update_user_metadata', '_bp_update_user_meta_last_activity_warning', 10 );
@@ -494,6 +497,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 			}
 		}
 
+		// @bbwt-com-start presence-mu-plugin
 		/**
 		 * Load the hooks for the mu level.
 		 *
@@ -513,6 +517,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 				$this->bb_prepare_presence_mu();
 			}
 		}
+		// @bbwt-com-end presence-mu-plugin
 
 		/**
 		 * Identify the current user is set by WordPress.
@@ -809,9 +814,10 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 		 */
 		public function bb_get_current_endpoint() {
 			$current_path = $this->bb_get_current_path();
-			if ( false !== strpos( $current_path, 'wp-json/' ) ) {
+			$rest_prefix  = trim( (string) rest_get_url_prefix(), '/' ) . '/';
+			if ( '/' !== $rest_prefix && false !== strpos( $current_path, $rest_prefix ) ) {
 
-				$current_path = explode( 'wp-json/', $current_path );
+				$current_path = explode( $rest_prefix, $current_path );
 				$current_path = $current_path[1];
 
 				// remove query vars.
@@ -827,6 +833,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 			return false;
 		}
 
+		// @bbwt-com-start presence-mu-plugin
 		/**
 		 * Function to load response from mu plugin.
 		 *
@@ -915,6 +922,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 			}
 
 		}
+		// @bbwt-com-end presence-mu-plugin
 
 		/**
 		 * Function to cache rendered response in cache.

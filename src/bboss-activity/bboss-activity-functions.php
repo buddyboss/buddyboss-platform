@@ -1307,6 +1307,7 @@ function bboss_activity_add_user_favorite( $activity_id, $user_id = 0, $args = a
 		);
 	}
 
+	// @bbwt-com-start emotions
 	// Check if migration is in progress.
 	if (
 		function_exists( 'bb_pro_reaction_get_migration_status' ) &&
@@ -1321,6 +1322,7 @@ function bboss_activity_add_user_favorite( $activity_id, $user_id = 0, $args = a
 			);
 		}
 	}
+	// @bbwt-com-end emotions
 
 	// Check if the reaction ID is active based on the current active reaction mode.
 	if ( ! empty( $r['reaction_id'] ) ) {
@@ -1433,6 +1435,7 @@ function bboss_activity_remove_user_favorite( $activity_id, $user_id = 0, $args 
 		);
 	}
 
+	// @bbwt-com-start emotions
 	// Check if migration is in progress.
 	if (
 		function_exists( 'bb_pro_reaction_get_migration_status' ) &&
@@ -1447,6 +1450,7 @@ function bboss_activity_remove_user_favorite( $activity_id, $user_id = 0, $args 
 			);
 		}
 	}
+	// @bbwt-com-end emotions
 
 	// Check if user try to un-react but there is no reaction id as per current reaction mode.
 	$reacted_reaction_id = $reaction->bb_user_reacted_reaction_id(
@@ -8172,10 +8176,12 @@ function bboss_activity_migration( $raw_db_version, $current_db ) {
 
 			bboss_update_option( 'bb_all_reactions', $enabled_reactions );
 
+			// @bbwt-com-start emotions
 			$mode = bboss_get_option( 'bb_reaction_mode' );
 			if ( empty( $mode ) ) {
 				bboss_update_option( 'bb_reaction_mode', 'likes' );
 			}
+			// @bbwt-com-end emotions
 		}
 	}
 

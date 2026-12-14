@@ -732,6 +732,7 @@ if ( function_exists( 'bboss_media_ajax_check_symlink_status' ) && ! function_ex
 
 add_action( 'wp_ajax_bb_media_check_symlink_status', 'bb_media_ajax_check_symlink_status' );
 
+// @bbwt-com-start addons-media
 /**
  * AJAX handler for FFmpeg status check.
  *
@@ -847,6 +848,7 @@ if ( function_exists( 'bboss_media_ajax_check_ffmpeg_status' ) && ! function_exi
 // @bbwt-com-end compat-layer
 
 add_action( 'wp_ajax_bb_media_check_ffmpeg_status', 'bb_media_ajax_check_ffmpeg_status' );
+// @bbwt-com-end addons-media
 
 /**
  * AJAX handler for Direct Access status check.

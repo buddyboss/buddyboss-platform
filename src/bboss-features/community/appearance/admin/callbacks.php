@@ -295,7 +295,6 @@ function bboss_appearance_apply_configuration( $settings ) {
 	// component. Both helpers are idempotent — running them when nothing
 	// changed is safe but wasteful, so gate on `$newly_activated`.
 	if ( ! empty( $newly_activated ) ) {
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		if ( defined( 'BBOSS_PLUGIN_DIR' ) ) {
 			$schema_path = BBOSS_PLUGIN_DIR . '/bboss-core/admin/bboss-core-admin-schema.php';
 			if ( file_exists( $schema_path ) ) {

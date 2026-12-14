@@ -62,6 +62,7 @@ if ( function_exists( 'bboss_reactions_sanitize_content_types' ) && ! function_e
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start emotions
 /**
  * Sanitize reactions button settings.
  *
@@ -139,6 +140,7 @@ if ( function_exists( 'bboss_reactions_sanitize_mode' ) && ! function_exists( 'b
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end emotions
 
 /**
  * Get all of the reactions settings fields.
@@ -156,6 +158,7 @@ function bboss_reactions_get_settings_fields() {
 		'bb_all_reactions'     => array(
 			'title' => esc_html__( 'Enable Reactions', 'buddyboss' ),
 		),
+		// @bbwt-com-start emotions
 
 		'bb_reaction_mode'     => array(
 			'title'             => esc_html__( 'Reactions Mode', 'buddyboss' ),
@@ -167,6 +170,7 @@ function bboss_reactions_get_settings_fields() {
 		'bb_reactions_button'  => array(
 			'title' => esc_html__( 'Reactions Button', 'buddyboss' ),
 		),
+		// @bbwt-com-end emotions
 	);
 
 	/**

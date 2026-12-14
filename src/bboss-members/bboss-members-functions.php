@@ -631,7 +631,8 @@ if ( function_exists( 'bboss_core_get_user_email' ) && ! function_exists( 'bp_co
  *
  * Eg: <a href="http://andy.example.com/">Andy Peatling</a>
  *
- * Optional parameters will return just the name or just the URL.
+ * Optional parameters will return just the name or just the URL. Those two are
+ * returned as plain values, not escaped: the caller escapes them for its own context.
  *
  * @since BuddyPress 1.0.0
  *
@@ -660,6 +661,13 @@ function bboss_core_get_userlink( $user_id, $no_anchor = false, $just_link = fal
 		return $url;
 	}
 
+	/*
+	 * The URL and the name are escaped here, where the link is built. The name cannot be
+	 * trusted as HTML when it arrives: the 'bp_core_get_user_displayname' filters escape it
+	 * and then decode it again (wp_specialchars_decode at priority 16). esc_html() does not
+	 * encode an existing entity a second time.
+	 */
+
 	/**
 	 * Filters the link text for the passed in user.
 	 *
@@ -668,7 +676,7 @@ function bboss_core_get_userlink( $user_id, $no_anchor = false, $just_link = fal
 	 * @param string $value   Link text based on passed parameters.
 	 * @param int    $user_id ID of the user to check.
 	 */
-	return apply_filters( 'bp_core_get_userlink', '<a href="' . $url . '" data-bb-hp-profile="' . esc_attr( $user_id ) . '">' . $display_name . '</a>', $user_id );
+	return apply_filters( 'bp_core_get_userlink', '<a href="' . esc_url( $url ) . '" data-bb-hp-profile="' . esc_attr( $user_id ) . '">' . esc_html( $display_name ) . '</a>', $user_id );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1309,11 +1317,6 @@ function bboss_core_process_spammer_status( $user_id, $status, $do_wp_cleanup = 
 	// Bail if user ID is super admin.
 	if ( is_super_admin( $user_id ) ) {
 		return;
-	}
-
-	// Get the functions file.
-	if ( is_multisite() ) {
-		require_once ABSPATH . 'wp-admin/includes/ms.php';
 	}
 
 	$is_spam = ( 'spam' == $status );
@@ -2088,14 +2091,16 @@ function bboss_core_delete_account( $user_id = 0 ) {
 
 	// Specifically handle multi-site environment.
 	if ( is_multisite() ) {
-		require_once ABSPATH . 'wp-admin/includes/ms.php';
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-
+		if ( ! function_exists( 'wpmu_delete_user' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+		}
 		$retval = wpmu_delete_user( $user_id );
 
 		// Single site user deletion.
 	} else {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
+		if ( ! function_exists( 'wp_delete_user' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
 		$retval = wp_delete_user( $user_id );
 	}
 

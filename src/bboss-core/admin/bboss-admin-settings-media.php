@@ -5,11 +5,7 @@
  * Registers the Media feature in the Feature Registry and loads
  * all Media settings (side panels, sections, fields).
  *
- * The Media feature maps to the bp-media (photos) component only. The
- * bp-video (videos) and bp-document (documents) components are managed
- * independently — they are not activated or deactivated by the Media
- * toggle. Their settings panels ship with them in BuddyBoss Add-ons; this
- * file only shows an upsell panel in their place when they are not active.
+ * The Media feature maps to the bp-media (photos) component only.
  *
  * @package BuddyBoss\Core\Administration
  * @since BuddyBoss 3.0.0
@@ -32,18 +28,23 @@ function bboss_admin_settings_register_media_feature() {
 	// REGISTER FEATURE
 	// =========================================================================
 
+	$description = __( 'Allow members to upload photos and emojis, and organize them into albums.', 'buddyboss' );
+	// @bbwt-com-start addons-media
 	// Videos, Documents and GIFs come from BuddyBoss Add-ons; describe them only when it provides them.
 	$has_moved_media = bboss_is_component_directory_available( 'video' ) ||
 		bboss_is_component_directory_available( 'document' ) ||
 		( function_exists( 'bboss_giphy_provider_available' ) && bboss_giphy_provider_available() );
 
+	if ( $has_moved_media ) {
+		$description = __( 'Allow members to upload photos, videos, documents, emojis, and GIFs, and organize them into albums or folders.', 'buddyboss' );
+	}
+	// @bbwt-com-end addons-media
+
 	bboss_register_feature(
 		'media',
 		array(
 			'label'              => __( 'Media Uploading', 'buddyboss' ),
-			'description'        => $has_moved_media
-				? __( 'Allow members to upload photos, videos, documents, emojis, and GIFs, and organize them into albums or folders.', 'buddyboss' )
-				: __( 'Allow members to upload photos and emojis, and organize them into albums.', 'buddyboss' ),
+			'description'        => $description,
 			'icon'               => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-image',
@@ -103,6 +104,7 @@ function bboss_admin_settings_register_media_feature() {
 		)
 	);
 
+	// @bbwt-com-start addons-media
 	// Side Panel 2: Videos. BuddyBoss Add-ons registers the panel and its fields
 	// with the component (bb_media_register_videos_panel_fields()); without it,
 	// show the upsell in its place.
@@ -128,6 +130,7 @@ function bboss_admin_settings_register_media_feature() {
 			30
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	// Side Panel 4: Emoji.
 	bboss_register_side_panel(
@@ -152,6 +155,7 @@ function bboss_admin_settings_register_media_feature() {
 		)
 	);
 
+	// @bbwt-com-start addons-media
 	// Side Panel 5: Animated GIFs. The GIPHY feature ships in the BuddyBoss Add-ons
 	// plugin, which registers the real panel on `bb_after_register_features`. When no
 	// GIF provider is loaded, show an upsell instead so the feature stays discoverable.
@@ -164,6 +168,7 @@ function bboss_admin_settings_register_media_feature() {
 			50
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	// Side Panel 6: Security & Performance.
 	bboss_register_side_panel(
@@ -234,6 +239,7 @@ function bboss_admin_settings_register_media_feature() {
 	// Panel 1: Photos.
 	bboss_media_register_photos_panel_fields();
 
+	// @bbwt-com-start addons-media
 	// Panel 2: Videos (registered by BuddyBoss Add-ons with the component).
 	if ( bboss_is_active( 'video' ) && function_exists( 'bb_media_register_videos_panel_fields' ) ) {
 		bb_media_register_videos_panel_fields();
@@ -243,6 +249,7 @@ function bboss_admin_settings_register_media_feature() {
 	if ( bboss_is_active( 'document' ) && function_exists( 'bb_media_register_documents_panel_fields' ) ) {
 		bb_media_register_documents_panel_fields();
 	}
+	// @bbwt-com-end addons-media
 
 	// Panel 4: Emoji.
 	bboss_media_register_emoji_panel_fields();
@@ -279,6 +286,7 @@ if ( function_exists( 'bboss_admin_settings_register_media_feature' ) && ! funct
 
 
 add_action( 'bb_register_features', 'bb_admin_settings_register_media_feature', 20 );
+// @bbwt-com-start addons-media
 
 /**
  * Register a Media side panel that advertises a feature from the BuddyBoss Add-ons plugin.
@@ -951,3 +959,4 @@ if ( function_exists( 'bboss_media_ajax_update_addons' ) && ! function_exists( '
 
 add_action( 'wp_ajax_bb_media_update_addons', 'bb_media_ajax_update_addons' );
 // @bbwt-com-end installers
+// @bbwt-com-end addons-media

@@ -76,11 +76,6 @@ class Components extends BuddypressCommand {
 		// Save in the db.
 		bboss_update_option( 'bp-active-components', $active_components );
 
-		// Ensure that dbDelta() is defined.
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
-
 		// Run the setup, in case tables have to be created.
 		require_once \BBOSS_PLUGIN_DIR . 'bboss-core/admin/bboss-core-admin-schema.php';
 		bboss_core_install( $active_components );

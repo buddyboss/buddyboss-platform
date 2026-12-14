@@ -1095,12 +1095,16 @@ function bboss_core_settings_saved_notice() {
 	if ( isset( $_GET['updated'] ) || isset( $_GET['edited'] ) || isset( $_GET['added'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only picks the notice to show (and clears its one-time transient).
 		$setting_message       = __( 'Settings saved successfully.', 'buddyboss' );
 		$setting_updated       = isset( $_GET['updated'] ) ? sanitize_text_field( wp_unslash( $_GET['updated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only picks the notice to show (and clears its one-time transient).
+		// @bbwt-com-start emotions
 		$updated_transient_key = isset( $_GET['updated'] ) ? sanitize_key( wp_unslash( $_GET['updated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only picks the notice to show (and clears its one-time transient).
 
 		if ( 'emotion_deleted' === $setting_updated && ! empty( $updated_transient_key ) ) {
 			$setting_message = get_transient( $updated_transient_key );
 			delete_transient( $updated_transient_key );
-		} elseif ( 'no_message' === $setting_updated ) {
+		}
+		// @bbwt-com-end emotions
+
+		if ( 'no_message' === $setting_updated ) {
 			$setting_message = '';
 		}
 

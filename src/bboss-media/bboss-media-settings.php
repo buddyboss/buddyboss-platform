@@ -271,6 +271,7 @@ if ( function_exists( 'bboss_is_forums_emoji_support_enabled' ) && ! function_ex
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Whether a GIPHY integration provider is available to power the GIF feature.
  *
@@ -347,6 +348,7 @@ if ( function_exists( 'bboss_media_get_gif_api_key' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Checks if media gif support is enabled in profiles.
@@ -358,10 +360,13 @@ if ( function_exists( 'bboss_media_get_gif_api_key' ) && ! function_exists( 'bp_
  */
 function bboss_is_profiles_gif_support_enabled( $default = 0 ) {
 	$result = false;
+	// @bbwt-com-start addons-media
 	if ( function_exists( 'bb_check_valid_giphy_api_key' ) && bb_check_valid_giphy_api_key() ) {
 		$result = (bool) get_option( 'bp_media_profiles_gif_support', $default );
 	}
-	return (bool) apply_filters( 'bp_is_profiles_gif_support_enabled', $result );
+	$result = (bool) apply_filters( 'bp_is_profiles_gif_support_enabled', $result );
+	// @bbwt-com-end addons-media
+	return $result;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -388,10 +393,13 @@ if ( function_exists( 'bboss_is_profiles_gif_support_enabled' ) && ! function_ex
  */
 function bboss_is_groups_gif_support_enabled( $default = 0 ) {
 	$result = false;
+	// @bbwt-com-start addons-media
 	if ( function_exists( 'bb_check_valid_giphy_api_key' ) && bb_check_valid_giphy_api_key() ) {
 		$result = (bool) get_option( 'bp_media_groups_gif_support', $default );
 	}
-	return (bool) apply_filters( 'bp_is_groups_gif_support_enabled', $result );
+	$result = (bool) apply_filters( 'bp_is_groups_gif_support_enabled', $result );
+	// @bbwt-com-end addons-media
+	return $result;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -418,10 +426,13 @@ if ( function_exists( 'bboss_is_groups_gif_support_enabled' ) && ! function_exis
  */
 function bboss_is_messages_gif_support_enabled( $default = 0 ) {
 	$result = false;
+	// @bbwt-com-start addons-media
 	if ( function_exists( 'bb_check_valid_giphy_api_key' ) && bb_check_valid_giphy_api_key() ) {
 		$result = (bool) get_option( 'bp_media_messages_gif_support', $default );
 	}
-	return (bool) apply_filters( 'bp_is_messages_gif_support_enabled', $result );
+	$result = (bool) apply_filters( 'bp_is_messages_gif_support_enabled', $result );
+	// @bbwt-com-end addons-media
+	return $result;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -448,10 +459,13 @@ if ( function_exists( 'bboss_is_messages_gif_support_enabled' ) && ! function_ex
  */
 function bboss_is_forums_gif_support_enabled( $default = 0 ) {
 	$result = false;
+	// @bbwt-com-start addons-media
 	if ( function_exists( 'bb_check_valid_giphy_api_key' ) && bb_check_valid_giphy_api_key() ) {
 		$result = (bool) get_option( 'bp_media_forums_gif_support', $default );
 	}
-	return (bool) apply_filters( 'bp_is_forums_gif_support_enabled', $result );
+	$result = (bool) apply_filters( 'bp_is_forums_gif_support_enabled', $result );
+	// @bbwt-com-end addons-media
+	return $result;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -477,7 +491,11 @@ if ( function_exists( 'bboss_is_forums_gif_support_enabled' ) && ! function_exis
  * @since BuddyBoss 1.2.3
  */
 function bboss_is_messages_document_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_messages_document_support_enabled', (bool) get_option( 'bp_media_messages_document_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_messages_document_support_enabled', (bool) get_option( 'bp_media_messages_document_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -503,7 +521,11 @@ if ( function_exists( 'bboss_is_messages_document_support_enabled' ) && ! functi
  * @since BuddyBoss 1.2.3
  */
 function bboss_is_group_document_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_group_document_support_enabled', (bool) get_option( 'bp_media_group_document_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_group_document_support_enabled', (bool) get_option( 'bp_media_group_document_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -529,7 +551,11 @@ if ( function_exists( 'bboss_is_group_document_support_enabled' ) && ! function_
  * @since BuddyBoss 1.2.3
  */
 function bboss_is_forums_document_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_forums_document_support_enabled', (bool) get_option( 'bp_media_forums_document_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_forums_document_support_enabled', (bool) get_option( 'bp_media_forums_document_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -555,7 +581,11 @@ if ( function_exists( 'bboss_is_forums_document_support_enabled' ) && ! function
  * @since BuddyBoss 1.2.3
  */
 function bboss_is_profile_document_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_profile_document_support_enabled', (bool) get_option( 'bp_media_profile_document_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_profile_document_support_enabled', (bool) get_option( 'bp_media_profile_document_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -572,6 +602,7 @@ if ( function_exists( 'bboss_is_profile_document_support_enabled' ) && ! functio
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /*
  * Video support helpers.
  *
@@ -586,18 +617,23 @@ if ( function_exists( 'bboss_is_profile_document_support_enabled' ) && ! functio
  *
  * @since BuddyBoss 3.7.0
  */
+// @bbwt-com-end addons-media
 
 /**
  * Checks if profile video support is enabled.
  *
  * @since BuddyBoss 1.7.0
- * @since BuddyBoss 3.7.0 Moved from the video component, which ships in BuddyBoss Add-ons.
+ * @since BuddyBoss 3.7.0 Moved from the video component.
  *
  * @param int $default Default value.
  * @return bool Whether profile video support is enabled.
  */
 function bboss_is_profile_video_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_profile_video_support_enabled', (bool) get_option( 'bp_video_profile_video_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_profile_video_support_enabled', (bool) get_option( 'bp_video_profile_video_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -618,13 +654,17 @@ if ( function_exists( 'bboss_is_profile_video_support_enabled' ) && ! function_e
  * Checks if group video support is enabled.
  *
  * @since BuddyBoss 1.7.0
- * @since BuddyBoss 3.7.0 Moved from the video component, which ships in BuddyBoss Add-ons.
+ * @since BuddyBoss 3.7.0 Moved from the video component.
  *
  * @param int $default Default value.
  * @return bool Whether group video support is enabled.
  */
 function bboss_is_group_video_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_group_video_support_enabled', (bool) get_option( 'bp_video_group_video_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_group_video_support_enabled', (bool) get_option( 'bp_video_group_video_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -645,13 +685,17 @@ if ( function_exists( 'bboss_is_group_video_support_enabled' ) && ! function_exi
  * Checks if messages video support is enabled.
  *
  * @since BuddyBoss 1.7.0
- * @since BuddyBoss 3.7.0 Moved from the video component, which ships in BuddyBoss Add-ons.
+ * @since BuddyBoss 3.7.0 Moved from the video component.
  *
  * @param int $default Default value.
  * @return bool Whether messages video support is enabled.
  */
 function bboss_is_messages_video_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_messages_video_support_enabled', (bool) get_option( 'bp_video_messages_video_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_messages_video_support_enabled', (bool) get_option( 'bp_video_messages_video_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -672,13 +716,17 @@ if ( function_exists( 'bboss_is_messages_video_support_enabled' ) && ! function_
  * Checks if forums video support is enabled.
  *
  * @since BuddyBoss 1.7.0
- * @since BuddyBoss 3.7.0 Moved from the video component, which ships in BuddyBoss Add-ons.
+ * @since BuddyBoss 3.7.0 Moved from the video component.
  *
  * @param int $default Default value.
  * @return bool Whether forums video support is enabled.
  */
 function bboss_is_forums_video_support_enabled( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_forums_video_support_enabled', (bool) get_option( 'bp_video_forums_video_support', $default ) );
+	$enabled = false;
+	// @bbwt-com-start addons-media
+	$enabled = (bool) apply_filters( 'bp_is_forums_video_support_enabled', (bool) get_option( 'bp_video_forums_video_support', $default ) );
+	// @bbwt-com-end addons-media
+	return $enabled;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -703,7 +751,7 @@ if ( function_exists( 'bboss_is_forums_video_support_enabled' ) && ! function_ex
  */
 function bboss_document_extensions_list() {
 
-	// The default-type helper loads with the document component (BuddyBoss Add-ons), so fall back to the stored option.
+	// The default-type helper loads with the document component, so fall back to the stored option.
 	$default = function_exists( 'bp_media_allowed_document_type' ) ? bp_media_allowed_document_type() : array();
 	$saved   = bboss_get_option( 'bp_document_extensions_support', $default );
 	$merge   = array_merge( (array) $default, (array) $saved );
@@ -861,7 +909,7 @@ if ( function_exists( 'bboss_media_allowed_upload_document_per_batch' ) && ! fun
  * @since BuddyBoss 1.7.0
  */
 function bboss_video_extensions_list() {
-	// The default-type helper loads with the video component (BuddyBoss Add-ons), so fall back to the stored option.
+	// The default-type helper loads with the video component, so fall back to the stored option.
 	$default = function_exists( 'bp_video_allowed_video_type' ) ? bp_video_allowed_video_type() : array();
 
 	return apply_filters( 'bp_video_extensions_list', bboss_get_option( 'bp_video_extensions_support', $default ) );

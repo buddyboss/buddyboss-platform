@@ -408,11 +408,6 @@ class BBoss_REST_Components_Endpoint extends WP_REST_Controller {
 		// Save in the db.
 		bboss_update_option( 'bp-active-components', $active_components );
 
-		// Ensure that dbDelta() is defined.
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
-
 		// Run the setup, in case tables have to be created.
 		require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-core-admin-schema.php';
 

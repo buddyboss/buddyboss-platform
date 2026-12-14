@@ -138,11 +138,11 @@ function bboss_tools_ajax_check_plugin_state() {
 	}
 	check_ajax_referer( 'bb_admin_settings', '_ajax_nonce' );
 
+	$slug = 'buddyboss-tools/buddyboss-tools.php';
+
 	if ( ! function_exists( 'is_plugin_active' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
-
-	$slug = 'buddyboss-tools/buddyboss-tools.php';
 	if ( is_plugin_active( $slug ) ) {
 		wp_send_json_success( array( 'state' => 'active' ) );
 	}
@@ -222,7 +222,6 @@ function bboss_tools_ajax_activate_plugin() {
 	if ( ! function_exists( 'activate_plugin' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
-
 	$result = activate_plugin( 'buddyboss-tools/buddyboss-tools.php' );
 
 	if ( is_wp_error( $result ) ) {

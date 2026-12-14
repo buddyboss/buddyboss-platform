@@ -106,6 +106,7 @@ if ( function_exists( 'bboss_activity_remove_activity_post_reactions' ) && ! fun
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start emotions
 /**
  * Get reaction emoticons for activity post.
  *
@@ -233,6 +234,7 @@ if ( function_exists( 'bboss_activity_prepare_web_emotions' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end emotions
 
 /**
  * Get most reactions for activity.
@@ -290,10 +292,10 @@ function bboss_get_activity_most_reactions( $item_id = 0, $item_type = 'activity
 		return array();
 	}
 
-	$all_emotions = bboss_active_reactions();
-	$all_emotions = ( ! empty( $all_emotions ) ? array_flip( array_column( $all_emotions, 'id' ) ) : array() );
+	$active_reactions = bboss_active_reactions();
+	$active_reactions = ( ! empty( $active_reactions ) ? array_flip( array_column( $active_reactions, 'id' ) ) : array() );
 
-	$all_reactions = array_intersect_key( $all_reactions, $all_emotions );
+	$all_reactions = array_intersect_key( $all_reactions, $active_reactions );
 	arsort( $all_reactions );
 
 	if ( empty( $no_of_reactions ) ) {
@@ -532,7 +534,7 @@ function bboss_activity_get_reacted_users_data( $args ) {
 	$reaction_data  = bboss_load_reaction()->bb_get_user_reactions( $args );
 	$user_reactions = array();
 
-	// Fetch all likes and emotions.
+	// Fetch all active reactions.
 	$all_reactions = bboss_active_reactions();
 
 	if ( ! empty( $reaction_data['reactions'] ) ) {
@@ -680,16 +682,17 @@ function bboss_get_activity_reaction_ajax_callback() {
 
 		$tabs = array();
 
+		$popup_heading = __( 'Likes', 'buddyboss' );
+		// @bbwt-com-start emotions
 		if ( bboss_is_reaction_emotions_enabled() ) {
 			$popup_heading = __( 'Reactions', 'buddyboss' );
-		} else {
-			$popup_heading = __( 'Likes', 'buddyboss' );
 		}
+		// @bbwt-com-end emotions
 
-		$all_emotions = bboss_active_reactions();
+		$active_reactions = bboss_active_reactions();
 
 		foreach ( $most_reacted as $reaction ) {
-			$tab                     = ! empty( $all_emotions[ $reaction['id'] ] ) ? $all_emotions[ $reaction['id'] ] : array();
+			$tab                     = ! empty( $active_reactions[ $reaction['id'] ] ) ? $active_reactions[ $reaction['id'] ] : array();
 			$tab['paged']            = 1;
 			$tab['total_pages']      = ceil( $reaction['count'] / $per_page );
 			$tab['total_count']      = bboss_format_reaction_count( $reaction['count'] );
@@ -716,8 +719,13 @@ function bboss_get_activity_reaction_ajax_callback() {
 				)
 			);
 
-			$tab_content         = $current_reacted['reactions'];
-			$popup_heading       = 'likes' === strtolower( $current_tabs['name'] ) && ! bboss_is_reaction_emotions_enabled() ? $popup_heading : esc_html( $current_tabs['icon_text'] );
+			$tab_content = $current_reacted['reactions'];
+			$is_like_tab = 'likes' === strtolower( $current_tabs['name'] );
+			// @bbwt-com-start emotions
+			$is_like_tab = $is_like_tab && ! bboss_is_reaction_emotions_enabled();
+			// @bbwt-com-end emotions
+
+			$popup_heading       = $is_like_tab ? $popup_heading : esc_html( $current_tabs['icon_text'] );
 			$popup_heading_count = $current_tabs['total_count'];
 			$total_pages         = $current_tabs['total_pages'];
 
@@ -1099,13 +1107,20 @@ function bboss_activity_get_user_reaction_by_item( $item_id, $item_type = 'activ
 	}
 
 	if ( null === $reaction_id ) {
+		$query_reaction_id = bboss_load_reaction()->bb_reactions_get_like_reaction_id();
+		// @bbwt-com-start emotions
+		if ( bboss_is_reaction_emotions_enabled() ) {
+			$query_reaction_id = 0;
+		}
+		// @bbwt-com-end emotions
+
 		$user_reaction = bboss_load_reaction()->bb_get_user_reactions(
 			array(
 				'item_type'   => $item_type,
 				'item_id'     => $item_id,
 				'user_id'     => $user_id,
 				'fields'      => 'reaction_id',
-				'reaction_id' => bboss_is_reaction_emotions_enabled() ? 0 : bboss_load_reaction()->bb_reactions_get_like_reaction_id(),
+				'reaction_id' => $query_reaction_id,
 			)
 		);
 
@@ -1116,10 +1131,10 @@ function bboss_activity_get_user_reaction_by_item( $item_id, $item_type = 'activ
 		$reaction_id = current( $user_reaction['reactions'] );
 	}
 
-	$all_emotions = bboss_active_reactions();
+	$active_reactions = bboss_active_reactions();
 
-	if ( ! empty( $all_emotions ) && isset( $all_emotions[ $reaction_id ] ) ) {
-		return $all_emotions[ $reaction_id ];
+	if ( ! empty( $active_reactions ) && isset( $active_reactions[ $reaction_id ] ) ) {
+		return $active_reactions[ $reaction_id ];
 	}
 
 	return array();
@@ -1140,7 +1155,7 @@ if ( function_exists( 'bboss_activity_get_user_reaction_by_item' ) && ! function
 
 
 /**
- * Prepare emotion icon with text.
+ * Prepare the reaction button icon with text.
  *
  * @since BuddyBoss 2.5.20
  *
@@ -1161,25 +1176,27 @@ function bboss_activity_get_reaction_button( $reaction_id, $has_reacted = false 
 		'icon_html' => $icon_html,
 	);
 
-	$all_emotions = bboss_active_reactions();
+	$active_reactions = bboss_active_reactions();
 
 	if (
-		empty( $all_emotions ) ||
+		empty( $active_reactions ) ||
 		empty( $reaction_id ) ||
-		! isset( $all_emotions[ $reaction_id ] )
+		! isset( $active_reactions[ $reaction_id ] )
 	) {
 		return $retval;
 	}
 
-	$reaction  = $all_emotions[ $reaction_id ];
+	$reaction  = $active_reactions[ $reaction_id ];
 	$icon_html = bboss_activity_prepare_emotion_icon( $reaction_id );
 
+	// @bbwt-com-start emotions
 	if (
 		! empty( $reaction['type'] ) ||
 		! empty( $reaction['icon_path'] )
 	) {
 		$icon_text = sanitize_text_field( $reaction['icon_text'] );
 	}
+	// @bbwt-com-end emotions
 
 	$retval['icon_text'] = $icon_text;
 	$retval['icon_html'] = $icon_html;
@@ -1202,43 +1219,49 @@ if ( function_exists( 'bboss_activity_get_reaction_button' ) && ! function_exist
 
 
 /**
- * Prepare emotion icon.
+ * Prepare the reaction icon.
  *
  * @since BuddyBoss 2.5.20
  *
- * @param int|array|WP_Post $reaction_id Accepts a post ID, Emotion array, WP_Post object.
+ * @param int|array|WP_Post $reaction_id Accepts a post ID, reaction array, WP_Post object.
  *
  * @return string
  */
 function bboss_activity_prepare_emotion_icon( $reaction_id ) {
 	$icon_html = '';
 
-	$all_emotions = bboss_active_reactions();
+	$active_reactions = bboss_active_reactions();
 
 	if (
-		empty( $all_emotions ) ||
+		empty( $active_reactions ) ||
 		empty( $reaction_id ) ||
-		! isset( $all_emotions[ $reaction_id ] )
+		! isset( $active_reactions[ $reaction_id ] )
 	) {
 		return $icon_html;
 	}
 
-	$reaction = $all_emotions[ $reaction_id ];
+	$reaction = $active_reactions[ $reaction_id ];
 
+	// @bbwt-com-start emotions
 	if ( ! empty( $reaction['type'] ) && 'bb-icons' === $reaction['type'] ) {
-		$icon_html = sprintf(
+		return sprintf(
 			'<i class="bb-icon-%s" style="color:%s;"></i>',
 			esc_attr( $reaction['icon'] ),
 			esc_attr( $reaction['icon_color'] ),
 		);
-	} elseif ( ! empty( $reaction['icon_path'] ) ) {
-		$icon_html = sprintf(
+	}
+
+	if ( ! empty( $reaction['icon_path'] ) ) {
+		return sprintf(
 			'<img src="%s" class="%s" alt="%s"/>',
 			esc_url( $reaction['icon_path'] ),
 			esc_attr( $reaction['type'] ),
 			esc_attr( $reaction['icon_text'] )
 		);
-	} elseif ( empty( $reaction['type'] ) && ! empty( $reaction['name'] ) ) {
+	}
+	// @bbwt-com-end emotions
+
+	if ( empty( $reaction['type'] ) && ! empty( $reaction['name'] ) ) {
 		$icon_html = '<i class="bb-icon-thumbs-up bb-icon-rf default-like"></i>';
 	} else {
 		$settings  = bboss_get_reaction_button_settings();
@@ -1281,6 +1304,7 @@ function bboss_get_reaction_button_settings() {
 		'text' => esc_html__( 'Like', 'buddyboss' ),
 	);
 
+	// @bbwt-com-start emotions
 	if (
 		! class_exists( 'BB_Reactions' ) ||
 		! bboss_is_reaction_emotions_enabled()
@@ -1296,6 +1320,7 @@ function bboss_get_reaction_button_settings() {
 	if ( ! empty( $settings['text'] ) ) {
 		$args['text'] = $settings['text'];
 	}
+	// @bbwt-com-end emotions
 
 	return $args;
 }

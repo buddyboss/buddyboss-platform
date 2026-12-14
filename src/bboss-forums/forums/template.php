@@ -2000,7 +2000,8 @@ if ( function_exists( 'bboss_bbp_get_forum_last_topic_author_id' ) && ! function
  *                                               author link
  */
 function bboss_bbp_forum_last_topic_author_link( $forum_id = 0 ) {
-	echo bboss_bbp_get_forum_last_topic_author_link( $forum_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pre-escaped bbPress markup incl. get_avatar() output; wp_kses_post() strips the avatar srcset.
+	// A profile link without an avatar, built and escaped in bp_core_get_userlink(): the same markup bbp_user_profile_link() prints.
+	echo wp_kses_post( bboss_bbp_get_forum_last_topic_author_link( $forum_id ) );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -2394,7 +2395,8 @@ if ( function_exists( 'bboss_bbp_get_forum_last_reply_author_id' ) && ! function
  *                                               author link
  */
 function bboss_bbp_forum_last_reply_author_link( $forum_id = 0 ) {
-	echo bboss_bbp_get_forum_last_reply_author_link( $forum_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pre-escaped bbPress markup incl. get_avatar() output; wp_kses_post() strips the avatar srcset.
+	// A profile link without an avatar, built and escaped in bp_core_get_userlink(): the same markup bbp_user_profile_link() prints.
+	echo wp_kses_post( bboss_bbp_get_forum_last_reply_author_link( $forum_id ) );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

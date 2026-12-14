@@ -1323,7 +1323,7 @@ if ( function_exists( 'bboss_get_group_status_description' ) && ! function_exist
  * }
  */
 function bboss_group_avatar( $args = '' ) {
-	echo bboss_get_group_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1435,7 +1435,7 @@ if ( function_exists( 'bboss_get_group_avatar' ) && ! function_exists( 'bp_get_g
  *                           Default: current group in loop.
  */
 function bboss_group_avatar_thumb( $group = false ) {
-	echo bboss_get_group_avatar_thumb( $group ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_avatar_thumb( $group ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1492,7 +1492,7 @@ if ( function_exists( 'bboss_get_group_avatar_thumb' ) && ! function_exists( 'bp
  *                           Default: current group in loop.
  */
 function bboss_group_avatar_mini( $group = false ) {
-	echo bboss_get_group_avatar_mini( $group ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_avatar_mini( $group ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -2815,7 +2815,7 @@ if ( function_exists( 'bboss_is_group_creator' ) && ! function_exists( 'bp_is_gr
  * }
  */
 function bboss_group_creator_avatar( $group = false, $args = array() ) {
-	echo bboss_get_group_creator_avatar( $group, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_creator_avatar( $group, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -2994,7 +2994,7 @@ function bboss_group_list_admins( $group = false ) {
 				<li>
 					<a href="<?php echo esc_url( bboss_core_get_user_domain( $admin->user_id, $admin->user_nicename, $admin->user_login ) ); ?>" class="bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo esc_attr( bboss_core_get_user_displayname( $admin->user_id ) ); ?>">
 					<?php
-					echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+					echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 						array(
 							'item_id' => $admin->user_id,
 							'email'   => $admin->user_email,
@@ -3080,7 +3080,7 @@ function bboss_group_list_parents( $group = false ) {
 					<li>
 						<a href="<?php bboss_group_permalink( $parent_group ); ?>" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo esc_attr( bboss_get_group_name( $parent_group ) ); ?>">
 						<?php
-						echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+						echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 							array(
 								'item_id' => $parent_group->id,
 								'object'  => 'group',
@@ -3138,7 +3138,7 @@ function bboss_group_list_mods( $group = false ) {
 				<li>
 					<a href="<?php echo esc_url( bboss_core_get_user_domain( $mod->user_id, $mod->user_nicename, $mod->user_login ) ); ?>" class="bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo esc_attr( bboss_core_get_user_displayname( $mod->user_id ) ); ?>">
 						<?php
-						echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+						echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 							array(
 								'item_id' => $mod->user_id,
 								'email'   => $mod->user_email,
@@ -4839,7 +4839,7 @@ function bboss_group_admin_memberlist( $admin_list = false, $group = false ) {
 			<li>
 
 				<?php
-				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 					array(
 						'item_id' => $admin->user_id,
 						'type'    => 'thumb',
@@ -4872,7 +4872,7 @@ function bboss_group_admin_memberlist( $admin_list = false, $group = false ) {
 			<li>
 
 				<?php
-				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 					array(
 						'item_id' => $admin->user_id,
 						'type'    => 'thumb',
@@ -4969,7 +4969,7 @@ function bboss_group_mod_memberlist( $admin_list = false, $group = false ) {
 			<li>
 
 				<?php
-				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 					array(
 						'item_id' => $mod->user_id,
 						'type'    => 'thumb',
@@ -5002,7 +5002,7 @@ function bboss_group_mod_memberlist( $admin_list = false, $group = false ) {
 			<li>
 
 				<?php
-				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+				echo bboss_core_fetch_avatar( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 					array(
 						'item_id' => $mod->user_id,
 						'type'    => 'thumb',
@@ -7340,7 +7340,7 @@ if ( function_exists( 'bboss_get_group_member_section_title' ) && ! function_exi
  * @param array|string $args {@see bboss_core_fetch_avatar()}.
  */
 function bboss_group_member_avatar( $args = '' ) {
-	echo bboss_get_group_member_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_member_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7411,7 +7411,7 @@ if ( function_exists( 'bboss_get_group_member_avatar' ) && ! function_exists( 'b
  * @param array|string $args {@see bboss_core_fetch_avatar()}.
  */
 function bboss_group_member_avatar_thumb( $args = '' ) {
-	echo bboss_get_group_member_avatar_thumb( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_member_avatar_thumb( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7483,7 +7483,7 @@ if ( function_exists( 'bboss_get_group_member_avatar_thumb' ) && ! function_exis
  * @param int $height Height of avatar to fetch.
  */
 function bboss_group_member_avatar_mini( $width = 30, $height = 30 ) {
-	echo bboss_get_group_member_avatar_mini( $width, $height ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_member_avatar_mini( $width, $height ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -9267,7 +9267,7 @@ if ( function_exists( 'bboss_get_new_group_status' ) && ! function_exists( 'bp_g
  * @param array|string $args See bboss_core_fetch_avatar().
  */
 function bboss_new_group_avatar( $args = '' ) {
-	echo bboss_get_new_group_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_new_group_avatar( $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -10089,7 +10089,7 @@ if ( function_exists( 'bboss_get_group_current_members_tab' ) && ! function_exis
  * @param string $type Thumb or full.
  */
 function bboss_group_current_avatar( $type = 'thumb' ) {
-	echo bboss_get_group_current_avatar( $type ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_current_avatar( $type ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -10482,7 +10482,7 @@ function bboss_group_request_user_avatar_thumb() {
 	 *
 	 * @param string $value HTML markup for the user's avatar thumbnail.
 	 */
-	echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built.
+	echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 		'bp_group_request_user_avatar_thumb',
 		bboss_core_fetch_avatar(
 			array(
@@ -11076,7 +11076,7 @@ if ( function_exists( 'bboss_get_group_invite_item_id' ) && ! function_exists( '
  * @since BuddyPress 1.1.0
  */
 function bboss_group_invite_user_avatar() {
-	echo bboss_get_group_invite_user_avatar(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() markup, attributes escaped when built; wp_kses_post() would only re-normalise its entities.
+	echo bboss_get_group_invite_user_avatar(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

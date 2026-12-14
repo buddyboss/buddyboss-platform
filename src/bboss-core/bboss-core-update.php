@@ -518,7 +518,6 @@ function bboss_version_updater() {
 		$default_components['forums'] = 1;
 	}
 
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	require_once bboss()->plugin_dir . '/bboss-core/admin/bboss-core-admin-schema.php';
 	$switched_to_root_blog = false;
 
@@ -923,11 +922,13 @@ function bboss_version_updater() {
 		// DB version 23661 — member switching stored the original user's plain session token
 		// in the switched-to member's session data. Replace the values already stored with a
 		// keyed hash, in background batches (PROD-11016).
+		// @bbwt-com-start addons-media
 		// DB version 23671 — Platform no longer bundles zipstream-php and php-ffmpeg;
 		// BuddyBoss Add-ons ships its own copies from the version in
 		// bb_get_addons_update_target_version() on (PROD-11021). An older Add-ons build
 		// creates no video thumbnails with this Platform, and the 23631 step does not run
 		// again on sites already past it, so queue the update of an active Add-ons again.
+		// @bbwt-com-end addons-media
 		if ( $raw_db_version < 23671 ) {
 			bboss_update_to_member_switching_session_hash();
 			// @bbwt-com-start installers
@@ -2854,8 +2855,11 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 		$upload_base_url    = $upload_dir['baseurl'];
 		$default_cover_path = str_replace( array( set_url_scheme( $upload_base_url, 'https' ), set_url_scheme( $upload_base_url, 'http' ) ), $upload_dir['basedir'], $default_cover_url );
 		if ( $default_cover_path === $default_cover_url ) {
-			// Not an uploads URL (a theme or plugin image): map it from the site root as this routine always did.
-			$default_cover_path = str_replace( trailingslashit( get_site_url() ), ABSPATH, $default_cover_url );
+			// Not an uploads URL (a theme or plugin image): map it through the content directory. The second URL covers a multisite update that switched to the root site, whose URL is not the one content_url() is built from.
+			$content_urls = array( content_url(), trailingslashit( get_site_url() ) . basename( WP_CONTENT_DIR ) );
+			foreach ( $content_urls as $content_url ) {
+				$default_cover_path = str_replace( array( set_url_scheme( $content_url, 'https' ), set_url_scheme( $content_url, 'http' ) ), untrailingslashit( WP_CONTENT_DIR ), $default_cover_path );
+			}
 		}
 		$upload_dir         = $upload_dir['basedir'];
 
@@ -2878,6 +2882,7 @@ function bboss_to_1_8_6_upload_temp_cover_file( $cover_type ) {
 					require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
 				}
 
+				// Same default WordPress gives FS_CHMOD_DIR in WP_Filesystem(); ABSPATH is read for its permissions only, no path is built from it.
 				$dir_perms          = defined( 'FS_CHMOD_DIR' ) ? FS_CHMOD_DIR : ( fileperms( ABSPATH ) & 0777 | 0755 );
 				$file_system_direct = new WP_Filesystem_Direct( false );
 				$file_system_direct->chmod( $upload_dir, $dir_perms );
@@ -6485,6 +6490,7 @@ if ( function_exists( 'bboss_update_to_3_0_3' ) && ! function_exists( 'bb_update
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Whether the current site is entitled to the BuddyBoss Addons bundle.
  *
@@ -6602,6 +6608,7 @@ if ( function_exists( 'bboss_is_addons_plugin_active' ) && ! function_exists( 'b
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start installers
 /**
@@ -7133,6 +7140,7 @@ if ( function_exists( 'bboss_member_switching_session_hash_batch' ) && ! functio
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Minimum BuddyBoss Add-ons version that can run Video and Documents with this Platform.
  *
@@ -7296,6 +7304,7 @@ if ( function_exists( 'bboss_is_addons_below_update_target_version' ) && ! funct
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start installers
 /**

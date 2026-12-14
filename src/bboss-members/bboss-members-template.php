@@ -3343,6 +3343,11 @@ function bboss_get_signup_page() {
 		$page = bboss_custom_register_page_url();
 	} else {
 		$page = bboss_get_root_domain() . '/wp-signup.php';
+
+		// wp-signup.php is a WordPress file: when WordPress is installed in its own directory it is under the site URL, not the home URL.
+		if ( untrailingslashit( get_home_url( bboss_get_root_blog_id() ) ) !== untrailingslashit( get_site_url( bboss_get_root_blog_id() ) ) ) {
+			$page = get_site_url( bboss_get_root_blog_id(), 'wp-signup.php', 'login' );
+		}
 	}
 
 	/**
@@ -3434,6 +3439,11 @@ function bboss_get_activation_page() {
 		$page = trailingslashit( bboss_get_root_domain() . '/' . bboss_get_activate_slug() );
 	} else {
 		$page = trailingslashit( bboss_get_root_domain() ) . 'wp-activate.php';
+
+		// wp-activate.php is a WordPress file: when WordPress is installed in its own directory it is under the site URL, not the home URL.
+		if ( untrailingslashit( get_home_url( bboss_get_root_blog_id() ) ) !== untrailingslashit( get_site_url( bboss_get_root_blog_id() ) ) ) {
+			$page = get_site_url( bboss_get_root_blog_id(), 'wp-activate.php', 'login' );
+		}
 	}
 
 	/**

@@ -10,6 +10,40 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Run dbDelta() on the given queries.
+ *
+ * WordPress declares dbDelta() in wp-admin/includes/upgrade.php, which it loads only while
+ * installing or updating itself, so the file is loaded here, directly before the call.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string|string[] $queries One or more CREATE TABLE or other queries, as dbDelta() accepts them.
+ *
+ * @return array Strings describing what dbDelta() did.
+ */
+function bboss_core_db_delta( $queries ) {
+	if ( ! function_exists( 'dbDelta' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
+
+	return dbDelta( $queries );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_core_db_delta' ) && ! function_exists( 'bb_core_db_delta' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_core_db_delta()}.
+	 *
+	 * @deprecated Use bboss_core_db_delta() instead.
+	 */
+	function bb_core_db_delta( $queries ) {
+		return bboss_core_db_delta( $queries );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
  * Main installer.
  *
  * Can be passed an optional array of components to explicitly run installation
@@ -234,7 +268,7 @@ function bboss_core_install_notifications() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -309,7 +343,7 @@ function bboss_core_install_activity_streams() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -348,7 +382,7 @@ function bboss_core_install_friends() {
 				KEY friend_user_id (friend_user_id)
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -383,7 +417,7 @@ function bboss_core_install_follow() {
 			KEY followers (leader_id, follower_id)
 		) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -468,7 +502,7 @@ function bboss_core_install_groups() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -545,7 +579,7 @@ function bboss_core_install_private_messaging() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -625,7 +659,7 @@ function bboss_core_install_extended_profiles() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 
 	bboss_core_install_xprofile_visibility();
 	bboss_core_install_default_profiles_fields();
@@ -880,7 +914,7 @@ function bboss_core_install_blog_tracking() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1002,7 +1036,7 @@ function bboss_core_install_media() {
 		KEY date_created (date_created)
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1088,7 +1122,7 @@ function bboss_core_install_document() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1120,13 +1154,13 @@ function bboss_core_install_signups() {
 	global $wpdb;
 
 	// Signups is not there and we need it so let's create it.
-	require_once bboss()->plugin_dir . '/bboss-core/admin/bboss-core-admin-schema.php';
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-
 	// Never use bp_core_get_table_prefix() for any global users tables.
 	$wpdb->signups = $wpdb->base_prefix . 'signups';
 
-	// Use WP's core CREATE TABLE query.
+	// Use WP's core CREATE TABLE query. upgrade.php loads schema.php, where wp_get_db_schema() is declared.
+	if ( ! function_exists( 'wp_get_db_schema' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
 	$create_queries = wp_get_db_schema( 'ms_global' );
 	if ( ! is_array( $create_queries ) ) {
 		$create_queries = explode( ';', $create_queries );
@@ -1144,7 +1178,7 @@ function bboss_core_install_signups() {
 
 	// Run WordPress's database upgrader.
 	if ( ! empty( $create_queries ) ) {
-		dbDelta( $create_queries );
+		bboss_core_db_delta( $create_queries );
 	}
 }
 // @bbwt-com-start compat-layer
@@ -1521,7 +1555,7 @@ function bboss_core_install_invitations() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 
 	/**
 	 * Fires after BuddyPress adds the invitations table.
@@ -1600,7 +1634,7 @@ function bboss_core_install_suspend() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1655,7 +1689,7 @@ function bboss_core_install_moderation() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1773,7 +1807,7 @@ function bboss_core_install_subscription() {
 	   KEY date_recorded (date_recorded)
    	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1830,7 +1864,7 @@ function bboss_core_install_bookmarks() {
 		KEY type_item_status (type, item_id, status)
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bboss_core_db_delta( $sql );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1879,7 +1913,7 @@ function bboss_core_install_xprofile_visibility() {
 					UNIQUE KEY unique_field_id_user_id (field_id,user_id)
 				) {$charset_collate};";
 
-		dbDelta( $sql );
+		bboss_core_db_delta( $sql );
 	}
 
 	/**

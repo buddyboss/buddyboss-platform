@@ -250,6 +250,7 @@ class BBoss_Platform {
 
 		// Place your custom code (actions/filters) in a file called
 		// '/plugins/bp-custom.php' and it will be loaded before anything else.
+		// bp-custom.php is the site owner's own file, kept in the plugins directory so that plugin updates do not delete it (BuddyPress convention); it is not part of this plugin, so plugin_dir_path() cannot locate it.
 		if ( file_exists( WP_PLUGIN_DIR . '/bp-custom.php' ) ) {
 			require WP_PLUGIN_DIR . '/bp-custom.php';
 		}

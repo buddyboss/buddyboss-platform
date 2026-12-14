@@ -2433,7 +2433,7 @@ function bboss_bbp_get_topic_author_link( $args = '' ) {
 
 		// Get display name
 		if ( 'name' === $r['type'] || 'both' === $r['type'] ) {
-			$author_links['name'] = bboss_bbp_get_topic_author_display_name( $topic_id );
+			$author_links['name'] = esc_html( bboss_bbp_get_topic_author_display_name( $topic_id ) );
 		}
 
 		// Empty array
@@ -3453,7 +3453,7 @@ function bboss_bbp_get_topic_freshness_link( $topic_id = 0 ) {
 	if ( ! empty( $time_since ) ) {
 		$anchor = '<a href="' . esc_url( $link_url ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $time_since ) . '</a>';
 	} else {
-		$anchor = __( 'No Replies', 'buddyboss' );
+		$anchor = esc_html__( 'No Replies', 'buddyboss' );
 	}
 
 	return apply_filters( 'bbp_get_topic_freshness_link', $anchor, $topic_id, $time_since, $link_url, $title );

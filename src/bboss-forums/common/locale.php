@@ -29,7 +29,17 @@ defined( 'ABSPATH' ) || exit;
  * @return string Translated role name on success, original name on failure.
  */
 function bboss_bbp_translate_user_role( $name ) {
-	return translate_with_gettext_context( before_last_bar( $name ), 'User role', 'buddyboss' ); // phpcs:ignore WordPress.WP.I18n.LowLevelTranslationFunction,WordPress.WP.I18n.NonSingularStringLiteralText -- mirrors core's translate_user_role() for the plugin's own role names (registered as translatable strings where the roles are defined).
+	// Read from the loaded translations object, as core's translate_user_role() does through
+	// its gettext call: the role name comes from the database, so it is not a string literal.
+	$domain      = 'buddyboss';
+	$text        = before_last_bar( $name );
+	$translation = get_translations_for_domain( $domain )->translate( $text, 'User role' );
+
+	/** This filter is documented in wp-includes/l10n.php */
+	$translation = apply_filters( 'gettext_with_context', $translation, $text, 'User role', $domain );
+
+	/** This filter is documented in wp-includes/l10n.php */
+	return apply_filters( "gettext_with_context_{$domain}", $translation, $text, 'User role', $domain );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

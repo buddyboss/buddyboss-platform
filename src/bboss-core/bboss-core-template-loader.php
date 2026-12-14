@@ -544,6 +544,7 @@ function bboss_get_query_template( $type, $templates = array() ) {
 			get_theme_file_path( 'index.php' ) === $template
 		)
 	) {
+		// WordPress has no function for the path of its block template canvas; this is the expression core uses in locate_block_template(), and the file is included by core's template loader, not by this plugin.
 		$template = ABSPATH . WPINC . '/template-canvas.php';
 	}
 

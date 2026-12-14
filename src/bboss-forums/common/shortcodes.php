@@ -231,7 +231,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( ! empty( $content ) || ( empty( $attr['id'] ) || ! is_numeric( $attr['id'] ) ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Set passed attribute to $forum_id for clarity.
@@ -239,7 +244,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Bail if ID passed is not a forum.
 			if ( ! bboss_bbp_is_forum( $forum_id ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Start output buffer.
@@ -327,7 +337,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( ! empty( $content ) || ( empty( $attr['id'] ) || ! is_numeric( $attr['id'] ) ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Unset globals.
@@ -339,7 +354,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Bail if ID passed is not a topic.
 			if ( ! bboss_bbp_is_topic( $topic_id ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Reset the queries if not in theme compat.
@@ -394,7 +414,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check supplied info.
 			if ( ! empty( $content ) || ( ! empty( $attr['forum_id'] ) && ( ! is_numeric( $attr['forum_id'] ) || ! bboss_bbp_is_forum( $attr['forum_id'] ) ) ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Unset globals.
@@ -449,7 +474,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( ! empty( $content ) || ( empty( $attr['id'] ) || ! is_numeric( $attr['id'] ) ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Unset globals.
@@ -461,7 +491,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Bail if ID passed is not a reply.
 			if ( ! bboss_bbp_is_reply( $reply_id ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Reset the queries if not in theme compat.
@@ -595,7 +630,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( ! empty( $content ) || ( empty( $attr['id'] ) || ! is_numeric( $attr['id'] ) ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Unset globals.
@@ -663,7 +703,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( empty( $attr['id'] ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Set passed attribute to $view_id for clarity.
@@ -730,7 +775,12 @@ if ( ! class_exists( 'BBoss_BBP_Shortcodes' ) ) :
 
 			// Sanity check required info.
 			if ( ! empty( $content ) ) {
-				return $content;
+				$bbp_enclosed = wp_kses_post( (string) $content );
+				// @bbwt-com-start legacy-fallbacks
+				$bbp_enclosed = $content;
+				// @bbwt-com-end legacy-fallbacks
+
+				return $bbp_enclosed;
 			}
 
 			// Bail if search is disabled.

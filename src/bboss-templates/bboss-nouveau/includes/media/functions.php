@@ -211,7 +211,10 @@ function bboss_nouveau_media_localize_scripts( $params = array() ) {
 		'forums'   => bboss_is_forums_gif_support_enabled(),
 		'document' => bboss_is_forums_document_support_enabled(),
 	);
+	$params['media']['gif_api_key'] = '';
+	// @bbwt-com-start addons-media
 	$params['media']['gif_api_key'] = bboss_media_get_gif_api_key();
+	// @bbwt-com-end addons-media
 
 	$params['media']['gif_search_placeholder'] = __( 'Search GIPHY...', 'buddyboss' );
 	$params['media']['gif_no_results']         = __( 'No results found', 'buddyboss' );

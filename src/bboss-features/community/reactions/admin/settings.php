@@ -21,6 +21,7 @@ require_once __DIR__ . '/callbacks.php';
  */
 function bboss_admin_settings_register_reactions_settings() {
 
+	// @bbwt-com-start emotions
 	// Static caches: these call bp_get_option() which is cheap with object cache, but avoids
 	// redundant DB hits on the rare case this function is invoked more than once per request.
 	static $cached_reaction_mode   = null;
@@ -33,6 +34,7 @@ function bboss_admin_settings_register_reactions_settings() {
 	if ( null === $cached_button_settings ) {
 		$cached_button_settings = function_exists( 'bboss_reaction_button_options' ) ? bboss_reaction_button_options() : array();
 	}
+	// @bbwt-com-end emotions
 
 	// =========================================================================
 	// SIDE PANEL: DISPLAY SETTINGS
@@ -60,6 +62,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		)
 	);
 
+	// @bbwt-com-start emotions
 	// @bbwt-com-start pro-gates
 	// =========================================================================
 	// SIDE PANEL: REACTIONS (navigation item)
@@ -79,6 +82,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		)
 	);
 	// @bbwt-com-end pro-gates
+	// @bbwt-com-end emotions
 
 	// =========================================================================
 	// SECTION: ENABLE REACTIONS
@@ -133,6 +137,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		)
 	);
 
+	// @bbwt-com-start emotions
 	// @bbwt-com-start pro-gates
 	// =========================================================================
 	// SECTION: REACTIONS (under reactions side panel)
@@ -288,6 +293,7 @@ function bboss_admin_settings_register_reactions_settings() {
 		$reactions_button_field_args
 	);
 	// @bbwt-com-end pro-gates
+	// @bbwt-com-end emotions
 
 	/**
 	 * Fires after reaction settings fields are registered.

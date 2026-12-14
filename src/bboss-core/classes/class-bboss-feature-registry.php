@@ -1362,7 +1362,6 @@ class BBoss_Feature_Registry {
 		// and create directory pages. This mirrors the behavior of the legacy
 		// component-toggle screen, which always called these after activation.
 		if ( file_exists( bboss()->plugin_dir . 'bboss-core/admin/bboss-core-admin-schema.php' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			require_once bboss()->plugin_dir . 'bboss-core/admin/bboss-core-admin-schema.php';
 			bboss_core_install( $active_components );
 		}
@@ -1587,8 +1586,10 @@ class BBoss_Feature_Registry {
 			'dimensions'        => 'sanitize_text_field',
 			'image_radio'       => 'sanitize_text_field',
 			'ajax_multiselect'  => array( $this, 'bb_sanitize_ajax_multiselect' ),
+			// @bbwt-com-start emotions
 			'reaction_mode'     => 'sanitize_text_field',
 			'reaction_button'   => array( $this, 'bb_sanitize_reaction_button' ),
+			// @bbwt-com-end emotions
 		);
 
 		return isset( $callbacks[ $type ] ) ? $callbacks[ $type ] : 'sanitize_text_field';
@@ -1649,6 +1650,7 @@ class BBoss_Feature_Registry {
 		return $sanitized;
 	}
 
+	// @bbwt-com-start emotions
 	/**
 	 * Sanitize reaction button field.
 	 *
@@ -1675,6 +1677,7 @@ class BBoss_Feature_Registry {
 
 		return $sanitized;
 	}
+	// @bbwt-com-end emotions
 
 	/**
 	 * Clear feature caches.

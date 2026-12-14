@@ -176,6 +176,7 @@ function bboss_get_default_options() {
 			'activity'         => true,
 			'activity_comment' => true,
 		),
+		// @bbwt-com-start emotions
 		'bb_reaction_mode'                           => 'likes',
 		'bb_reaction_button'                         => array(
 			array(
@@ -183,6 +184,7 @@ function bboss_get_default_options() {
 				'icon' => 'thumbs-up',
 			),
 		),
+		// @bbwt-com-end emotions
 
 		// Performance Settings.
 		'bb_ajax_request_page_load'                  => 1,
@@ -4452,13 +4454,14 @@ if ( function_exists( 'bboss_is_reaction_activity_comments_enabled' ) && ! funct
  *
  * @since BuddyBoss 2.5.20
  *
- * @param string $default Optional. Fallback value if not found in the database.
- *                        Default: 'likes'
+ * @param string $default Optional. Fallback value. Default: 'likes'
  *
- * @return string The reaction mode, either 'likes' or 'emotions'.
+ * @return string The reaction mode.
  */
 function bboss_get_reaction_mode( $default = 'likes' ) {
 
+	$mode = 'likes';
+	// @bbwt-com-start emotions
 	$mode = bboss_get_option( 'bb_reaction_mode', $default );
 
 	if ( 'emotions' === $mode ) {
@@ -4501,6 +4504,7 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 			$mode = 'likes';
 		}
 	}
+	// @bbwt-com-end emotions
 
 	return apply_filters( 'bb_get_reaction_mode', $mode );
 }
@@ -4519,6 +4523,7 @@ if ( function_exists( 'bboss_get_reaction_mode' ) && ! function_exists( 'bb_get_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start emotions
 /**
  * Check whether emotions is enabled.
  *
@@ -4580,6 +4585,7 @@ if ( function_exists( 'bboss_reaction_button_options' ) && ! function_exists( 'b
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end emotions
 
 /**
  * Fetch the enabled reactions based on mode.
@@ -4594,13 +4600,16 @@ function bboss_active_reactions() {
 		return array();
 	}
 
+	$mode = 'likes';
+	// @bbwt-com-start emotions
 	if ( bboss_is_reaction_emotions_enabled() ) {
-		$all_emotions = $reaction->bb_get_reactions( 'emotions' );
-	} else {
-		$all_emotions = $reaction->bb_get_reactions();
+		$mode = 'emotions';
 	}
+	// @bbwt-com-end emotions
 
-	return ( ! empty( $all_emotions ) ? array_column( $all_emotions, null, 'id' ) : array() );
+	$active_reactions = $reaction->bb_get_reactions( $mode );
+
+	return ( ! empty( $active_reactions ) ? array_column( $active_reactions, null, 'id' ) : array() );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

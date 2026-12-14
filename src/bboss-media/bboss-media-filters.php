@@ -1273,7 +1273,7 @@ function bboss_media_import_submenu_page() {
 								<?php
 							}
 						} else {
-							// Builds without upsell links (the wordpress.org edition) name the product without a link.
+							// The older product is named without a link by default.
 							$media_import_text = __( 'Import your existing members photo uploads, if you were previously using BuddyBoss Media with BuddyPress. Click "Run Migration" below to migrate your old photos into the new Media component.', 'buddyboss' );
 							// @bbwt-com-start pricing-links
 							$media_import_text = __( 'Import your existing members photo uploads, if you were previously using <a href="https://www.buddyboss.com/product/buddyboss-media/">BuddyBoss Media</a> with BuddyPress. Click "Run Migration" below to migrate your old photos into the new Media component.', 'buddyboss' );
@@ -2443,19 +2443,28 @@ function bboss_media_parse_file_path( $file_path ) {
 	$wp_uploads     = wp_upload_dir();
 	$wp_uploads_dir = $wp_uploads['basedir'];
 	$wp_uploads_url = $wp_uploads['baseurl'];
+	$content_dir    = trailingslashit( WP_CONTENT_DIR );
+	$content_url    = trailingslashit( content_url() );
 
 	/**
-	 * Replace uploads dir, site url etc with absolute counterparts if we can.
-	 * Note the str_replace on site_url is on purpose, so if https is forced
+	 * Replace the uploads URL and the content URL with their directories if we can.
+	 * Note the str_replace on the http versions is on purpose, so if https is forced
 	 * via filters we can still do the string replacement on a HTTP file.
 	 */
 	$replacements = array(
-		$wp_uploads_url                  => $wp_uploads_dir,
-		network_site_url( '/', 'https' ) => ABSPATH,
-		str_replace( 'https:', 'http:', network_site_url( '/', 'http' ) ) => ABSPATH,
-		site_url( '/', 'https' )         => ABSPATH,
-		str_replace( 'https:', 'http:', site_url( '/', 'http' ) ) => ABSPATH,
+		$wp_uploads_url                            => $wp_uploads_dir,
+		set_url_scheme( $wp_uploads_url, 'https' ) => $wp_uploads_dir,
+		str_replace( 'https:', 'http:', set_url_scheme( $wp_uploads_url, 'http' ) ) => $wp_uploads_dir,
+		set_url_scheme( $content_url, 'https' )    => $content_dir,
+		str_replace( 'https:', 'http:', set_url_scheme( $content_url, 'http' ) ) => $content_dir,
 	);
+	// @bbwt-com-start legacy-fallbacks
+	// Earlier versions also mapped any URL below the site root. Kept last, so the mappings above win.
+	$replacements[ network_site_url( '/', 'https' ) ] = ABSPATH;
+	$replacements[ str_replace( 'https:', 'http:', network_site_url( '/', 'http' ) ) ] = ABSPATH;
+	$replacements[ site_url( '/', 'https' ) ]         = ABSPATH;
+	$replacements[ str_replace( 'https:', 'http:', site_url( '/', 'http' ) ) ] = ABSPATH;
+	// @bbwt-com-end legacy-fallbacks
 
 	$file_path        = str_replace( array_keys( $replacements ), array_values( $replacements ), $file_path );
 	$parsed_file_path = wp_parse_url( $file_path );
@@ -2469,14 +2478,28 @@ function bboss_media_parse_file_path( $file_path ) {
 		);
 	}
 
-	// See if path needs an abspath prepended to work.
-	if ( file_exists( ABSPATH . $file_path ) ) {
+	// The URL path of the content directory ('/wp-content/' on a standard install) and the file it would point to.
+	$content_path = (string) wp_parse_url( $content_url, PHP_URL_PATH );
+	$content_file = '';
+	if ( '' !== $content_path && '/' !== $content_path && 0 === strpos( '/' . ltrim( $file_path, '/' ), $content_path ) ) {
+		$content_file = $content_dir . substr( '/' . ltrim( $file_path, '/' ), strlen( $content_path ) );
+	}
+
+	// See if the path is relative to the site root and points into the content directory.
+	if ( '' !== $content_file && file_exists( $content_file ) ) {
+		$remote_file = false;
+		$file_path   = $content_file;
+
+		// @bbwt-com-start legacy-fallbacks
+	} elseif ( file_exists( ABSPATH . $file_path ) ) {
+		// Earlier versions accepted any path relative to the site root.
 		$remote_file = false;
 		$file_path   = ABSPATH . $file_path;
 
-	} elseif ( '/wp-content' === substr( $file_path, 0, 11 ) ) {
+		// @bbwt-com-end legacy-fallbacks
+	} elseif ( '' !== $content_file && '/' === substr( $file_path, 0, 1 ) ) {
 		$remote_file = false;
-		$file_path   = realpath( WP_CONTENT_DIR . substr( $file_path, 11 ) );
+		$file_path   = realpath( $content_file );
 
 		// Check if we have an absolute path.
 	} elseif ( ( ! isset( $parsed_file_path['scheme'] ) || ! in_array(
@@ -3245,6 +3268,7 @@ add_filter( 'bp_is_group_albums_support_enabled', 'bb_media_photos_force_disable
 add_filter( 'bp_is_messages_media_support_enabled', 'bb_media_photos_force_disable' );
 add_filter( 'bp_is_forums_media_support_enabled', 'bb_media_photos_force_disable' );
 
+// @bbwt-com-start addons-media
 /**
  * Force video-related support functions to return false when the Videos
  * section toggle (bb_media_videos_support) is disabled, or when the video
@@ -3322,6 +3346,7 @@ add_filter( 'bp_is_profile_document_support_enabled', 'bb_media_documents_force_
 add_filter( 'bp_is_group_document_support_enabled', 'bb_media_documents_force_disable' );
 add_filter( 'bp_is_messages_document_support_enabled', 'bb_media_documents_force_disable' );
 add_filter( 'bp_is_forums_document_support_enabled', 'bb_media_documents_force_disable' );
+// @bbwt-com-end addons-media
 
 /**
  * Force emoji-related support functions to return false when the Emoji
@@ -3359,6 +3384,7 @@ add_filter( 'bp_is_groups_emoji_support_enabled', 'bb_media_emoji_force_disable'
 add_filter( 'bp_is_messages_emoji_support_enabled', 'bb_media_emoji_force_disable' );
 add_filter( 'bp_is_forums_emoji_support_enabled', 'bb_media_emoji_force_disable' );
 
+// @bbwt-com-start addons-media
 /**
  * Force GIF-related support functions to return false when the Animated GIFs
  * section toggle (bb_media_gif_support) is disabled, or when no GIPHY
@@ -3439,3 +3465,4 @@ if ( function_exists( 'bboss_media_hide_gif_picker_without_library' ) && ! funct
 // @bbwt-com-end compat-layer
 
 add_filter( 'bp_core_get_js_strings', 'bb_media_hide_gif_picker_without_library', 30 );
+// @bbwt-com-end addons-media
