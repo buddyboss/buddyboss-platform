@@ -1343,25 +1343,12 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				}
 			}
 
-			// Owner-gate the feature image before the caps run, mirroring the
-			// BLOCKER-1 ordering the media/document/video lists use. When Pro is
-			// present its richer per-object check runs in the block below, which
-			// errors on an image the member may not edit and drops one they may
-			// edit but do not own; a verified owner is merely protected early here. When Pro is ABSENT that block is
-			// skipped entirely, so a foreign attachment id used to be stored
-			// straight into the member's own draft row - here it is dropped the
-			// same way an unowned media id is (GH review C1).
-			if ( ! empty( $draft_activity['data']['bb_activity_post_feature_image']['id'] ) ) {
-				$feature_image_id = (int) $draft_activity['data']['bb_activity_post_feature_image']['id'];
-
-				if ( bboss_user_can_manage_draft_attachment( $feature_image_id, false, $draft_user_id ) ) {
-					update_post_meta( $feature_image_id, 'bb_activity_post_feature_image_draft', '1' );
-				} elseif ( ! function_exists( 'bb_pro_activity_post_feature_image_instance' ) ) {
-					// Core-only: no Pro per-object check will run, so a foreign
-					// or unknown id must not be stored.
-					unset( $draft_activity['data']['bb_activity_post_feature_image'] );
-				}
+			// A draft only keeps the data keys this site can publish.
+			$bb_draft_keeps_extra_image = false;
+			if ( ! $bb_draft_keeps_extra_image ) {
+				unset( $draft_activity['data']['bb_activity_post_feature_image'] );
 			}
+
 
 			// Collected again during validation and re-applied after the caps.
 			// Idempotent, and it covers IDs the normalisation below resolves.
@@ -1440,56 +1427,6 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				$draft_activity['data']['video'] = array_values( $draft_activity['data']['video'] );
 			}
 
-			// Set feature image draft meta key to avoid delete from cron job 'bb_activity_post_feature_image_delete_orphaned_attachments_hook'.
-			if ( isset( $draft_activity['data']['bb_activity_post_feature_image'] ) && ! empty( $draft_activity['data']['bb_activity_post_feature_image'] ) ) {
-				$attachment_id = isset( $draft_activity['data']['bb_activity_post_feature_image']['id'] ) ? $draft_activity['data']['bb_activity_post_feature_image']['id'] : 0;
-				if ( function_exists( 'bb_pro_activity_post_feature_image_instance' ) ) {
-					$validate_attachment = bb_pro_activity_post_feature_image_instance()->bb_user_can_perform_feature_image_action(
-						array(
-							'action'        => 'edit',
-							'attachment_id' => $attachment_id,
-							// The permission SUBJECT and CONTEXT are the authenticated,
-							// server-validated draft, never the raw client payload.
-							// The Pro callee feeds all three into
-							// bb_check_{group,activity,attachment}_permissions() as
-							// "who/what is asking", so a crafted value would evaluate
-							// the edit right under a different identity or context.
-							// user_id is bp_loggedin_user_id(); object/group_id use
-							// $submitted_object / $submitted_item_id - the top-level
-							// fields bb_draft_validate_activity_data_key() already
-							// authorized above - not the sibling data.object /
-							// data.item_id fields, which are never validated for a
-							// 'user'-object draft and could be crafted to an
-							// arbitrary group in the same POST (GH review).
-							'user_id'       => $draft_user_id,
-							'object'        => $submitted_object,
-							'group_id'      => ( 'group' === $submitted_object ) ? (int) $submitted_item_id : 0,
-						)
-					);
-					if (
-						! empty( $validate_attachment ) &&
-						is_array( $validate_attachment ) &&
-						! isset( $validate_attachment['can_edit'] )
-					) {
-						wp_send_json_error(
-							array(
-								'message' => $validate_attachment['message'],
-							)
-						);
-					}
-					// Only the owner's attachment may be flagged as drafted (PROD-10561).
-					// Pro's check answers "may this member edit it?", which a
-					// moderator passes for someone else's PUBLISHED image, so a
-					// draft would otherwise store - and later publish with - a
-					// file that is not theirs. Drop it from the draft (V23).
-					if ( bboss_user_can_manage_draft_attachment( $attachment_id, false, $draft_user_id ) ) {
-						$draft_activity['data']['bb_activity_post_feature_image']['bb_activity_post_feature_image_draft'] = 1;
-						$stamp_feature_image_id = (int) $attachment_id;
-					} else {
-						unset( $draft_activity['data']['bb_activity_post_feature_image'] );
-					}
-				}
-			}
 
 			/**
 			 * Filters which draft data members carry member-authored HTML content.
