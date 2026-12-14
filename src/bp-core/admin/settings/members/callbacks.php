@@ -211,6 +211,7 @@ function bb_members_sanitize_header_style( $value ) {
 	return $value;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize profile cover image width setting.
  *
@@ -254,6 +255,7 @@ function bb_members_sanitize_cover_height( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end paid-extras
 
 // =========================================================================
 // POST-SAVE HOOKS (bb_admin_save_feature_settings_after)
@@ -270,9 +272,11 @@ function bb_members_sanitize_cover_height( $value ) {
 //
 // RESPONSE FILTER (bb_admin_save_feature_settings_response):
 // 10 - bb_members_sync_reverted_image_values         (sync reverted avatar/cover/gravatar values to AJAX response)
+// @bbwt-com-start paid-extras
 //
 // PRO HOOKS (registered in buddyboss-platform-pro):
 // 5  - bb_reset_primary_action_on_connection_toggle   (reset directory primary action when connections disabled)
+// @bbwt-com-end paid-extras
 // =========================================================================
 
 /**
@@ -659,11 +663,12 @@ add_action( 'bb_admin_save_feature_settings_after', 'bb_members_handle_slug_form
 // These filters hook into bb_admin_settings_format_field_data and run
 // during bb_admin_get_feature_settings AJAX requests — NOT at page load.
 //
-// Two reasons a field may need enrichment:
+// Why a field may need enrichment:
 //
 // 1. TIMING — The data source (e.g., xprofile fields, component state) is
 // not available at registration time (bp_loaded priority 4). Options are
 // registered as empty [] and populated here when everything is loaded.
+// @bbwt-com-start paid-extras
 //
 // 2. PRO KEY MISMATCH — Several fields (header elements, directory elements,
 // directory actions) are Pro-only features. Pro stores its enabled/disabled
@@ -673,8 +678,10 @@ add_action( 'bb_admin_save_feature_settings_after', 'bb_members_handle_slug_form
 // The back-fill reads from Pro's getter functions (which read the Pro keys)
 // and injects the correct { slug: 0|1 } map. Once the admin saves through
 // Settings 2.0, the new key is written and the back-fill is skipped.
+// @bbwt-com-end paid-extras
 // =========================================================================
 
+// @bbwt-com-start paid-extras
 /**
  * Convert an element array to a Settings 2.0 option format.
  *
@@ -709,6 +716,7 @@ function bb_members_elements_to_options( $elements ) {
 
 	return $options;
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Inject dynamic cover image dimensions into the upload help text at AJAX time.

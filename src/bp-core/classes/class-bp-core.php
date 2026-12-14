@@ -305,7 +305,7 @@ class BP_Core extends BP_Component {
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
-		 * @param string[] $components Component IDs provided by BuddyBoss Add-ons.
+		 * @param string[] $components Component IDs whose code is loaded from a separate plugin.
 		 */
 		$moved_components = (array) apply_filters( 'bb_moved_optional_components', array( 'video', 'document' ) );
 
@@ -323,7 +323,7 @@ class BP_Core extends BP_Component {
 
 		/*
 		 * Video and Document need Media. When Media is off, keep them out of the
-		 * runtime list so a provider (BuddyBoss Add-ons) never boots them without
+		 * runtime list so a provider plugin never boots them without
 		 * bp-media loaded. The stored option is cleaned up by the `bp_init` media
 		 * sync in bp-core-actions.php; nothing is written here.
 		 */
@@ -394,7 +394,9 @@ class BP_Core extends BP_Component {
 				// @bbwt-com-start buddyboss-app-integration
 				'buddyboss-app',
 				// @bbwt-com-end buddyboss-app-integration
+				// @bbwt-com-start paid-extras
 				'pusher',
+				// @bbwt-com-end paid-extras
 				'recaptcha',
 				'two-factor',
 				'compatibility',

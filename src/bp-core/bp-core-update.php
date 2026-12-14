@@ -38,7 +38,7 @@ function bp_is_update() {
 	// Get the raw database version.
 	$current_live = (int) bp_get_db_version();
 
-	// Pro plugin version history.
+	// Plugin version history.
 	bp_version_bump();
 	$bb_plugin_version_history = (array) bp_get_option( 'bb_plugin_version_history', array() );
 	$initial_version_data      = ! empty( $bb_plugin_version_history ) ? end( $bb_plugin_version_history ) : array();
@@ -2227,8 +2227,12 @@ function bb_update_to_1_9_1() {
 	update_option( '_bb_is_update', true );
 
 	// If enabled follow component then return follow as primary action.
-	$primary_action = '';
-	if ( ! function_exists( 'bb_platform_pro' ) && function_exists( 'bp_is_active' ) && bp_is_active( 'activity' ) && function_exists( 'bp_is_activity_follow_active' ) && bp_is_activity_follow_active() ) {
+	$primary_action    = '';
+	$follow_is_primary = true;
+	// @bbwt-com-start paid-extras
+	$follow_is_primary = ! function_exists( 'bb_platform_pro' );
+	// @bbwt-com-end paid-extras
+	if ( $follow_is_primary && function_exists( 'bp_is_active' ) && bp_is_active( 'activity' ) && function_exists( 'bp_is_activity_follow_active' ) && bp_is_activity_follow_active() ) {
 		$primary_action = 'follow';
 	}
 	bp_update_option( 'bb-member-profile-primary-action', $primary_action );
@@ -2257,6 +2261,7 @@ function bb_update_to_1_9_1() {
 		bp_update_option( 'old_buddyboss_theme_options_1_8_7', $buddyboss_theme_options );
 	}
 
+	// @bbwt-com-start paid-extras
 	$profile_cover_width  = $buddyboss_theme_options['buddyboss_profile_cover_width'] ?? bp_get_option( 'buddyboss_profile_cover_width' );
 	$profile_cover_height = $buddyboss_theme_options['buddyboss_profile_cover_height'] ?? bp_get_option( 'buddyboss_profile_cover_height' );
 	$group_cover_width    = $buddyboss_theme_options['buddyboss_group_cover_width'] ?? bp_get_option( 'buddyboss_group_cover_width' );
@@ -2281,6 +2286,7 @@ function bb_update_to_1_9_1() {
 		bp_delete_option( 'bb-pro-cover-group-height' );
 		bp_add_option( 'bb-pro-cover-group-height', $group_cover_height );
 	}
+	// @bbwt-com-end paid-extras
 }
 
 /**
@@ -2832,10 +2838,12 @@ function bb_update_to_2_2_8() {
 	// Install new group subscription email templates.
 	bb_migrate_group_subscription_email_templates();
 
+	// @bbwt-com-start paid-extras
 	// Migrate group subscriptions. The migration ships with BuddyBoss Add-ons, which also offers it as a repair tool.
 	if ( function_exists( 'bb_migrate_group_subscription' ) ) {
 		bb_migrate_group_subscription( true );
 	}
+	// @bbwt-com-end paid-extras
 }
 
 /**
@@ -4638,8 +4646,8 @@ function bb_migrate_email_type_groups() {
 		return;
 	}
 
-	// Complete map of all known BB Platform + Pro email type slugs to group keys.
-	// This covers all 34 email types: 8 from core schema, 24 from notification classes, 2 from Pro Zoom.
+	// Complete map of all known email type slugs to group keys.
+	// This covers the email types from the core schema, the notification classes and known integrations.
 	$group_map = array(
 		// Account.
 		'core-user-registration'              => 'account',
@@ -4692,7 +4700,7 @@ function bb_migrate_email_type_groups() {
 	/**
 	 * Filters the email type group map used during migration.
 	 *
-	 * Pro or third-party plugins can add their email types to the migration
+	 * Other plugins can add their email types to the migration
 	 * so they get proper group assignment instead of falling to "Other".
 	 *
 	 * @since BuddyBoss 3.0.0
@@ -4703,7 +4711,7 @@ function bb_migrate_email_type_groups() {
 
 	foreach ( $terms as $term ) {
 		if ( isset( $group_map[ $term->slug ] ) ) {
-			// Known BB/Pro term — always set the correct group (overwrites stale values).
+			// Known term — always set the correct group (overwrites stale values).
 			update_term_meta( $term->term_id, 'bb_email_group', sanitize_key( $group_map[ $term->slug ] ) );
 		} else {
 			// Unknown/third-party term — only set if no meta exists (don't overwrite).
@@ -5048,14 +5056,14 @@ function bb_purge_activity_api_cache_for_comment_access() {
  * Settings 2.0 extensions field wrote an empty array to
  * `bp_document_extensions_support` on sites that had never saved the list.
  * The Manage File Extensions modal then showed no extensions, and the
- * Add-ons seed (bb_addons_document_save_default_extensions()) skips the
+ * seed that saves the default list skips the
  * option because the row exists. Uploads are not affected:
  * bp_document_extensions_list() merges the defaults into the saved list, so
  * an empty, missing or default list allows the same types.
  *
  * Only an option that is exactly an empty array is changed. When the
- * defaults are loaded (BuddyBoss Add-ons, Documents), they are saved now.
- * Otherwise the empty row is deleted, so the Add-ons seed saves the defaults
+ * defaults are loaded, they are saved now.
+ * Otherwise the empty row is deleted, so the seed saves the defaults
  * on the first admin request where they are available. An admin who empties
  * the list after this upgrade keeps an empty list. The video list is left
  * alone: an empty video list blocks every video upload, so restoring the

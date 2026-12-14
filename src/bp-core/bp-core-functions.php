@@ -2531,7 +2531,7 @@ function bp_core_get_minified_asset_suffix() {
  *
  * A build may carry the component under its original names (`bp-{id}/bp-{id}-loader.php`) or
  * under the prefixed names a generated edition uses (`bboss-{id}/bboss-{id}-loader.php`); a
- * provider plugin that keeps the original names (BuddyBoss Addons) is found either way.
+ * provider plugin that keeps the original names is found either way.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2554,12 +2554,9 @@ function bb_core_component_loader_file( $component ) {
 /**
  * Check whether a component's directory is present in this build.
  *
- * Optional components can be stripped from a distribution (e.g. the video and
- * document components moved to the BuddyBoss Add-ons plugin). This checks for
+ * Optional components can be absent from a distribution. This checks for
  * the component's loader file on disk, and lets a provider plugin claim the
- * component through the `bb_component_directory_available` filter. Video and
- * Documents are not available from a BuddyBoss Add-ons build below the version
- * this Platform requires.
+ * component through the `bb_component_directory_available` filter.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -2580,7 +2577,7 @@ function bb_is_component_directory_available( $component ) {
 	 *
 	 * By default this reflects whether the component's loader file exists
 	 * inside the Platform build. An external plugin that provides a
-	 * component (e.g. BuddyBoss Add-ons supplying video/document) returns
+	 * component returns
 	 * true for its component so the availability scrub keeps it active
 	 * and the admin UI keeps offering the toggle.
 	 *
@@ -2621,10 +2618,10 @@ function bb_is_component_directory_available( $component ) {
 /**
  * Record that Videos or Documents are not available on this site.
  *
- * Their cleanup and moderation hooks ship in BuddyBoss Add-ons, so members,
+ * Their cleanup and moderation hooks load with the components, so members,
  * posts and messages deleted, and members suspended, while they are off leave
- * their files behind. BuddyBoss Add-ons reads this record when the components
- * are back and repairs the data.
+ * their files behind. The record is read when the components are back, so the
+ * data can be repaired.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -9081,6 +9078,7 @@ function bb_get_users_presence( $users, $compare_time = false ) {
 	return $presence_data;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice.
  *
@@ -9091,6 +9089,7 @@ function bb_get_users_presence( $users, $compare_time = false ) {
 function bb_pro_pusher_version() {
 	return '2.2';
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Function to check the Delay email notifications for new messages is enabled or not.
@@ -10408,6 +10407,7 @@ function bb_mention_add_user_dynamic_link( $content ) {
 	return preg_replace_callback( '/{{mention_user_id_(\d+)}}/', $replace_callback, $content );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice.
  *
@@ -10418,6 +10418,7 @@ function bb_mention_add_user_dynamic_link( $content ) {
 function bb_pro_schedule_posts_version() {
 	return '2.5.20';
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Function for writing logs to debug.log
@@ -10523,6 +10524,7 @@ function bb_remove_deleted_user_last_activities() {
 	}
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for poll.
  *
@@ -10533,6 +10535,7 @@ function bb_remove_deleted_user_last_activities() {
 function bb_pro_poll_version() {
 	return '2.6.00';
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Generates a JWT (JSON Web Token) that includes a URL, issued-at time, and expiration time.
@@ -10626,6 +10629,7 @@ function bb_get_all_headers() {
 	return $headers;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for sso.
  *
@@ -10636,6 +10640,7 @@ function bb_get_all_headers() {
 function bb_pro_sso_version() {
 	return '2.6.30';
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Common function to filter activity filter options or labels based on related components and settings active.
@@ -10683,6 +10688,7 @@ function bb_topics_manager_instance() {
 	return null;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for group activity topics.
  *
@@ -10693,6 +10699,7 @@ function bb_topics_manager_instance() {
 function bb_pro_group_activity_topics_version() {
 	return '2.7.40';
 }
+// @bbwt-com-end paid-extras
 
 
 /**
@@ -10706,6 +10713,7 @@ function bb_is_readylaunch_enabled() {
 	return bp_get_option( 'bb_rl_enabled', false );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for post feature image.
  *
@@ -10733,6 +10741,7 @@ function bb_pro_post_feature_image_version() {
 function bb_pro_blog_version() {
 	return '3.1.0';
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Get the Feature Loader instance.
@@ -11612,6 +11621,7 @@ function bb_get_tool_usage() {
 	return $out;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Admin URL of the BuddyBoss licence screen.
  *
@@ -11749,6 +11759,7 @@ function bb_has_paid_product() {
 	 */
 	return (bool) apply_filters( 'bb_has_paid_product', $detected );
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Resolve the ID of the user on whose behalf the current request is being rendered.
@@ -12307,17 +12318,21 @@ function bb_core_get_name_fallback_label( $user_id ) {
  */
 function bb_is_feature_provided( $feature ) {
 	switch ( $feature ) {
+		// @bbwt-com-start paid-activity-features
 		case 'polls':
 			return class_exists( 'BB_Polls' ) || function_exists( 'bb_register_poll' );
+		// @bbwt-com-end paid-activity-features
 		// @bbwt-com-start emotions
 		case 'reactions':
 			return class_exists( 'BB_Reactions' ) || function_exists( 'bp_register_reaction' );
 		// @bbwt-com-end emotions
 		case 'sso':
 			return class_exists( 'BB_SSO' ) || function_exists( 'bb_register_sso' );
+		// @bbwt-com-start paid-activity-features
 		case 'pinned_posts':
 			return function_exists( 'bb_activity_pin_unpin_post' )
 				&& ! function_exists( 'bb_activity_pin_unpin_post_is_stub' );
+		// @bbwt-com-end paid-activity-features
 		default:
 			return false;
 	}

@@ -300,8 +300,10 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		// Run the query.
+		// Run the query, without the topics of forums the user may not read, like the single topic route.
+		$this->forum_endpoint->bb_rest_exclude_unreadable_forums( true );
 		$topics_query = new WP_Query( $bbp_t );
+		$this->forum_endpoint->bb_rest_exclude_unreadable_forums( false );
 
 		// If no limit to posts per page, set it to the current post_count.
 		if ( - 1 === $bbp_t['posts_per_page'] ) {
@@ -350,6 +352,19 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
+		// Topics of one forum: the same forum rule as the single forum route.
+		$parent = (int) $request->get_param( 'parent' );
+
+		if ( true === $retval && ! empty( $parent ) && bbp_is_forum( $parent ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $parent ) ) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to access this forum.', 'buddyboss' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -1967,7 +1982,8 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 				bbp_is_topic_anonymous( $topic->ID )
 				? array(
 					'name'    => bbp_get_topic_author_display_name( $topic->ID ),
-					'email'   => bbp_get_topic_author_email( $topic->ID ),
+					// The address a guest typed is for moderators only, like on the website.
+					'email'   => current_user_can( 'moderate', $topic->ID ) ? bbp_get_topic_author_email( $topic->ID ) : '',
 					'website' => bbp_get_topic_author_url( $topic->ID ),
 					'avatar'  => get_avatar_url( bbp_get_topic_author_email( $topic->ID ) ),
 				)

@@ -565,7 +565,9 @@ class BuddyPress {
 		require $this->plugin_dir . 'bp-core/bp-core-notification.php';
 		require $this->plugin_dir . 'bp-core/bp-core-invitation.php';
 		require $this->plugin_dir . 'bp-core/bb-core-subscriptions.php';
+		// @bbwt-com-start paid-extras
 		require $this->plugin_dir . 'bp-core/bb-core-bookmarks.php';
+		// @bbwt-com-end paid-extras
 		require $this->plugin_dir . 'bp-core/bb-core-drafts.php';
 		require $this->plugin_dir . 'bp-core/bb-core-blocks.php';
 
@@ -628,7 +630,7 @@ class BuddyPress {
 	 * @param string $class
 	 */
 	public function autoload( $class ) {
-		// BuddyBoss Add-ons older than 1.3.7 can still ask for the removed library wrapper.
+		// Older extensions can still ask for the removed library wrapper.
 		// @todo: Remove after 3 release.
 		if ( 'BuddyBoss\Library\Composer' === $class ) {
 			require_once $this->plugin_dir . 'bp-core/compatibility/class-bb-library-composer-compat.php';
@@ -741,8 +743,10 @@ class BuddyPress {
 			'BP_Suspend_Comment'                           => 'suspend',
 			'BP_Suspend_Message'                           => 'suspend',
 			'BB_Subscriptions'                             => 'core',
+			// @bbwt-com-start paid-extras
 			'BB_Bookmarks'                                 => 'core',
 			'BB_Bookmark_Type'                             => 'core',
+			// @bbwt-com-end paid-extras
 			'BB_Background_Updater'                        => 'core',
 			'BB_BG_Process_Log'                            => 'core',
 			'BB_Telemetry'                                 => 'core',

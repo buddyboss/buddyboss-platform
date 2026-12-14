@@ -263,11 +263,13 @@ function bp_nouveau_activity_localize_scripts( $params = array() ) {
 		'commentsLabel'       => esc_html__( '%d Comments', 'buddyboss' ),
 		'loadingMore'         => esc_html__( 'Loading...', 'buddyboss' ),
 		'discardButton'       => esc_html__( 'Discard Draft', 'buddyboss' ),
+		// @bbwt-com-start paid-activity-features
 		'pinPost'             => esc_html__( 'Pin to Feed', 'buddyboss' ),
 		'unpinPost'           => esc_html__( 'Unpin from Feed', 'buddyboss' ),
 		'pinGroupPost'        => esc_html__( 'Pin to Group', 'buddyboss' ),
 		'unpinGroupPost'      => esc_html__( 'Unpin from Group', 'buddyboss' ),
 		'pinPostError'        => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss' ),
+		// @bbwt-com-end paid-activity-features
 		'reactionAjaxError'   => esc_html__( 'There was a problem marking this operation. Please try again.', 'buddyboss' ),
 		'closeComments'       => esc_html__( 'Turn off commenting', 'buddyboss' ),
 		'uncloseComments'     => esc_html__( 'Turn on commenting', 'buddyboss' ),

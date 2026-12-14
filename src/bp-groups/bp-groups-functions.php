@@ -4893,13 +4893,15 @@ function bb_groups_loop_members( $group_id = 0, $role = array( 'member', 'mod', 
  * @return string Return group cover image width.
  */
 function bb_get_group_cover_image_width( $default = 'default' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default width.
+	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bp_get_option( 'bb-pro-cover-group-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 
 /**
@@ -4913,13 +4915,15 @@ function bb_get_group_cover_image_width( $default = 'default' ) {
  * @return string Return group cover image height.
  */
 function bb_get_group_cover_image_height( $default = 'small' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default height.
+	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bp_get_option( 'bb-pro-cover-group-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 
 /**
@@ -5643,6 +5647,7 @@ function bb_group_type_shortcode_resolve_key( $type ) {
 	return apply_filters( 'bb_group_type_shortcode_resolve_key', $key, $type );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Whether group membership changes should be recorded for BuddyBoss Add-ons to replay.
  *
@@ -5743,3 +5748,4 @@ function bb_groups_record_subscription_gap( $group_id, $user_id, $action, $is_me
 
 	bp_update_option( 'bb_group_subscription_gap_count', (int) bp_get_option( 'bb_group_subscription_gap_count', 0 ) + 1 );
 }
+// @bbwt-com-end paid-extras

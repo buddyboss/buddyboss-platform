@@ -116,7 +116,9 @@ class BB_Admin_Groups_Ajax {
 		add_action( 'wp_ajax_bb_admin_member_autocomplete', array( $this, 'member_autocomplete' ) );
 		add_action( 'wp_ajax_bb_admin_forum_autocomplete', array( $this, 'forum_autocomplete' ) );
 		add_action( 'wp_ajax_bb_admin_group_parent_autocomplete', array( $this, 'group_parent_autocomplete' ) );
+		// @bbwt-com-start paid-activity-features
 		add_action( 'wp_ajax_bb_admin_get_group_topics', array( $this, 'get_group_topics' ) );
+		// @bbwt-com-end paid-activity-features
 	}
 
 	/**
@@ -2135,6 +2137,7 @@ class BB_Admin_Groups_Ajax {
 		);
 	}
 
+	// @bbwt-com-start paid-activity-features
 	/**
 	 * Get topics for a group.
 	 *
@@ -2283,6 +2286,7 @@ class BB_Admin_Groups_Ajax {
 		 */
 		wp_send_json_success( apply_filters( 'bb_admin_get_group_topics_response', $response, $group_id ) );
 	}
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Extract group type meta fields from $_POST data.

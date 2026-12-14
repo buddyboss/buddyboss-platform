@@ -1190,6 +1190,11 @@ class BP_REST_Topics_Actions_Endpoint extends BP_REST_Topics_Endpoint {
 					)
 				);
 			}
+
+			// The siblings come from the topic's forum, so the caller must be able to read the topic.
+			if ( true === $retval ) {
+				$retval = $this->get_item_permissions_check( $request );
+			}
 		}
 
 		/**

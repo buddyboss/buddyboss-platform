@@ -2312,7 +2312,9 @@ function bp_activity_edit_update_media( $media_ids ) {
 			}
 		}
 
+		// @bbwt-com-start paid-activity-features
 		bb_activity_edit_update_media_status( $media_ids );
+		// @bbwt-com-end paid-activity-features
 	}
 
 	return $media_ids;
@@ -2755,7 +2757,9 @@ function bp_activity_edit_update_document( $document_ids ) {
 			}
 		}
 
+		// @bbwt-com-start paid-activity-features
 		bb_activity_edit_update_document_status( $document_ids );
+		// @bbwt-com-end paid-activity-features
 	}
 
 	return $document_ids;
@@ -3525,7 +3529,9 @@ function bp_activity_edit_update_video( $video_ids ) {
 			}
 		}
 
+		// @bbwt-com-start paid-activity-features
 		bb_activity_edit_update_video_status( $video_ids );
+		// @bbwt-com-end paid-activity-features
 	}
 
 	return $video_ids;
@@ -4316,18 +4322,36 @@ function bb_activity_user_can_save_topic( $topic_id, $activity ) {
 	}
 
 	$is_group_post = 'groups' === $activity->component;
-	$group_id      = $is_group_post ? (int) $activity->item_id : 0;
+
+	// @bbwt-com-start paid-activity-features
+	$group_id = $is_group_post ? (int) $activity->item_id : 0;
 
 	if (
 		$is_group_post &&
-		(
-			! bp_is_active( 'groups' ) ||
-			empty( $group_id ) ||
-			! function_exists( 'bb_is_enabled_group_activity_topics' ) ||
-			! bb_is_enabled_group_activity_topics() ||
-			! function_exists( 'bb_can_user_post_to_group_activity_topic' )
-		)
+		bp_is_active( 'groups' ) &&
+		! empty( $group_id ) &&
+		function_exists( 'bb_is_enabled_group_activity_topics' ) &&
+		bb_is_enabled_group_activity_topics() &&
+		function_exists( 'bb_can_user_post_to_group_activity_topic' )
 	) {
+		$group_topic_exists = bb_topics_manager_instance()->bb_get_topics(
+			array(
+				'topic_id'  => $topic_id,
+				'item_type' => 'groups',
+				'fields'    => 'id',
+				'item_id'   => $group_id,
+			)
+		);
+		if ( empty( $group_topic_exists ) || empty( $group_topic_exists['topics'] ) ) {
+			return false;
+		}
+
+		return (bool) bb_can_user_post_to_group_activity_topic( bp_loggedin_user_id(), $group_id, $topic_id );
+	}
+	// @bbwt-com-end paid-activity-features
+
+	// Topics belong to the site-wide feed.
+	if ( $is_group_post ) {
 		return false;
 	}
 
@@ -4336,18 +4360,10 @@ function bb_activity_user_can_save_topic( $topic_id, $activity ) {
 		'item_type' => 'activity',
 		'fields'    => 'id',
 	);
-	if ( $is_group_post ) {
-		$args['item_type'] = 'groups';
-		$args['item_id']   = $group_id;
-	}
 
 	$topic_exists = bb_topics_manager_instance()->bb_get_topics( $args );
 	if ( empty( $topic_exists ) || empty( $topic_exists['topics'] ) ) {
 		return false;
-	}
-
-	if ( $is_group_post ) {
-		return (bool) bb_can_user_post_to_group_activity_topic( bp_loggedin_user_id(), $group_id, $topic_id );
 	}
 
 	return (bool) bb_activity_topics_manager_instance()->bb_can_user_post_to_activity_topic( $topic_id );

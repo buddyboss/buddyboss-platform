@@ -38,7 +38,7 @@ function bb_groups_register_settings_panel_fields() {
 	// Raw DB value preserved for backward compatibility with `bp_restrict_group_creation()`.
 	// Round-trip: toggle ON (Enable) → DB stores 0; toggle OFF (Disable) → DB stores 1.
 	//
-	// Builds without the Access Controls panel (the wordpress.org edition) keep the help text without the link to it.
+	// Help text shown under the toggle.
 	$bb_group_creation_help_text = __( 'Administrators can always create groups, regardless of this setting.', 'buddyboss' );
 	// @bbwt-com-start pro-gates
 	$bb_group_creation_help_text = sprintf(

@@ -489,6 +489,7 @@ function bp_nouveau_prepare_group_for_js( $item ) {
 		'group_video'    => ( bp_is_active( 'video' ) && bp_is_group_video_support_enabled() && bb_video_user_can_upload( bp_loggedin_user_id(), $item->id ) ),
 	);
 
+	// @bbwt-com-start paid-activity-features
 	$allow_schedule = function_exists( 'bb_is_enabled_activity_schedule_posts_filter' ) ? bb_is_enabled_activity_schedule_posts_filter() : false;
 	$allow_polls    = function_exists( 'bb_is_enabled_activity_post_polls' ) ? bb_is_enabled_activity_post_polls( false ) : false;
 	if ( $allow_schedule || $allow_polls ) {
@@ -517,6 +518,7 @@ function bp_nouveau_prepare_group_for_js( $item ) {
 
 		$args['topics']['topic_lists'] = ! empty( $topics ) ? $topics : array();
 	}
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Filters the group data for use with javascript.

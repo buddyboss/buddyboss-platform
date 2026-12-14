@@ -694,6 +694,12 @@ class BP_REST_Moderation_Endpoint extends WP_REST_Controller {
 
 		$args = array( 'in' => array( $moderation_id ) );
 
+		// Members only get their own member blocks, like the collection; site moderators get any record.
+		if ( ! bp_current_user_can( 'bp_moderate' ) ) {
+			$args['user_id']  = bp_loggedin_user_id();
+			$args['in_types'] = array( 'user' );
+		}
+
 		if ( isset( $request['reporters'] ) ) {
 			$args['display_reporters'] = $request['reporters'];
 		}

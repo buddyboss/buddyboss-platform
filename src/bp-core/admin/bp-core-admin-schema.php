@@ -94,8 +94,10 @@ function bp_core_install( $active_components = false ) {
 	// Install item subscriptions.
 	bb_core_install_subscription();
 
+	// @bbwt-com-start paid-extras
 	// Install bookmarks.
 	bb_core_install_bookmarks();
+	// @bbwt-com-end paid-extras
 
 	// Install background process logs.
 	if ( class_exists( 'BB_BG_Process_Log' ) ) {
@@ -1446,6 +1448,7 @@ function bb_core_install_subscription() {
 	bb_core_db_delta( $sql );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Install database table for bookmarks.
  *
@@ -1488,6 +1491,7 @@ function bb_core_install_bookmarks() {
 
 	bb_core_db_delta( $sql );
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Install database tables for the xprofile visibility new structure.

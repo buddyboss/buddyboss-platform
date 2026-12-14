@@ -2183,6 +2183,7 @@ class BP_Email_Tokens {
 								<table cellspacing="0" cellpadding="0" border="0" width="100%" style="background: <?php echo esc_attr( $settings['quote_bg'] ); ?>; border: 1px solid <?php echo esc_attr( $settings['body_border_color'] ); ?>; border-radius: 4px; border-collapse: separate !important">
 									<tbody>
 									<?php
+									// @bbwt-com-start paid-activity-features
 									if (
 										function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
 										method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
@@ -2202,6 +2203,7 @@ class BP_Email_Tokens {
 											<?php
 										}
 									}
+									// @bbwt-com-end paid-activity-features
 									?>
 									<tr>
 										<td height="15px" style="font-size: 15px; line-height: 15px;">&nbsp;</td>
@@ -2275,10 +2277,12 @@ class BP_Email_Tokens {
 															?>
 														</div>
 														<?php
+														// @bbwt-com-start paid-activity-features
 														$poll_id = bp_activity_get_meta( $activity->id, 'bb_poll_id' );
 														if ( ! empty( $poll_id ) && function_exists( 'get_email_poll' ) ) {
 															echo get_email_poll( $activity->id, $poll_id, $tokens ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- email poll markup with inline styles built from escaped values.
 														}
+														// @bbwt-com-end paid-activity-features
 														echo wp_kses_post( $this->get_email_media( $activity->id, $tokens ) );
 														?>
 													</td>
@@ -2516,6 +2520,7 @@ class BP_Email_Tokens {
 								<table cellspacing="0" cellpadding="0" border="0" width="100%" style="background: <?php echo esc_attr( $settings['quote_bg'] ); ?>; border: 1px solid <?php echo esc_attr( $settings['body_border_color'] ); ?>; border-radius: 4px; border-collapse: separate !important">
 									<tbody>
 									<?php
+									// @bbwt-com-start paid-activity-features
 									if (
 										function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
 										method_exists( bb_pro_activity_post_feature_image_instance(), 'bb_get_feature_image_data' )
@@ -2535,6 +2540,7 @@ class BP_Email_Tokens {
 											<?php
 										}
 									}
+									// @bbwt-com-end paid-activity-features
 									?>
 									<tr>
 										<td height="15px" style="font-size: 15px; line-height: 15px;">&nbsp;</td>

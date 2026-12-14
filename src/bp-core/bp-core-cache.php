@@ -796,7 +796,7 @@ function bb_topics_order_updated_cache_reset() {
 	bp_core_reset_incrementor( 'bb_topics' );
 	bp_core_reset_incrementor( 'bb_activity_topic_lists' );
 
-	// Also clear lists cached without the incrementor, e.g. by an older Platform Pro.
+	// Also clear lists cached without the incrementor, e.g. by older code.
 	if (
 		function_exists( 'wp_cache_flush_group' ) &&
 		function_exists( 'wp_cache_supports' ) &&

@@ -44,9 +44,11 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 	<?php bb_nouveau_activity_entry_bubble_buttons(); ?>
 
 	<div class="bb-pin-action">
+<?php // @bbwt-com-start paid-activity-features ?>
 		<span class="bb-pin-action_button" data-balloon-pos="up" data-balloon="<?php esc_attr_e( 'Pinned Post', 'buddyboss' ); ?>">
 			<i class="bb-icon-f bb-icon-thumbtack"></i>
 		</span>
+<?php // @bbwt-com-end paid-activity-features ?>
 		<?php
 		$notification_type = bb_activity_enabled_notification( 'bb_activity_comment', bp_loggedin_user_id() );
 		if ( ! empty( $notification_type ) && ! empty( array_filter( $notification_type ) ) ) {
@@ -59,6 +61,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 		?>
 	</div>
 
+<?php // @bbwt-com-start paid-activity-features ?>
 	<?php
 	if (
 		function_exists( 'bb_pro_activity_post_feature_image_instance' ) &&
@@ -79,6 +82,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 		<?php
 	}
 	?>
+<?php // @bbwt-com-end paid-activity-features ?>
 
 	<?php
 	global $activities_template;
@@ -175,6 +179,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 					if ( function_exists( 'bp_nouveau_activity_privacy' ) ) {
 						bp_nouveau_activity_privacy();
 					}
+					// @bbwt-com-start paid-activity-features
 					if (
 						function_exists( 'bb_is_enabled_group_activity_topics' ) &&
 						bb_is_enabled_group_activity_topics()
@@ -199,6 +204,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 						</p>
 						<?php
 					}
+					// @bbwt-com-end paid-activity-features
 					?>
 				</div>
 			</div>
@@ -224,18 +230,20 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 			bp_activity_action();
 			bp_nouveau_activity_is_edited();
 			bp_nouveau_activity_privacy();
-			if (
-				(
-					'groups' === $activities_template->activity->component &&
+			$bb_show_activity_topic = (
+				'groups' !== $activities_template->activity->component &&
+				function_exists( 'bb_is_enabled_activity_topics' ) &&
+				bb_is_enabled_activity_topics()
+			);
+			// @bbwt-com-start paid-activity-features
+			if ( 'groups' === $activities_template->activity->component ) {
+				$bb_show_activity_topic = (
 					function_exists( 'bb_is_enabled_group_activity_topics' ) &&
 					bb_is_enabled_group_activity_topics()
-				) ||
-				(
-					'groups' !== $activities_template->activity->component &&
-					function_exists( 'bb_is_enabled_activity_topics' ) &&
-					bb_is_enabled_activity_topics()
-				)
-			) {
+				);
+			}
+			// @bbwt-com-end paid-activity-features
+			if ( $bb_show_activity_topic ) {
 				?>
 				<p class="activity-topic">
 					<?php

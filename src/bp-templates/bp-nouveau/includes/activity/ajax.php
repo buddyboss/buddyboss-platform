@@ -115,12 +115,14 @@ add_action(
 					'nopriv'   => false,
 				),
 			),
+			// @bbwt-com-start paid-activity-features
 			array(
 				'delete_scheduled_activity' => array(
 					'function' => 'bb_nouveau_ajax_delete_scheduled_activity',
 					'nopriv'   => false,
 				),
 			),
+			// @bbwt-com-end paid-activity-features
 		);
 
 		foreach ( $ajax_actions as $ajax_action ) {
@@ -899,6 +901,7 @@ function bp_nouveau_ajax_post_update() {
 				! bb_activity_topics_manager_instance()->bb_can_user_post_to_activity_topic( $topic_id )
 			) {
 				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss' ) ) );
+			// @bbwt-com-start paid-activity-features
 			} elseif (
 				'group' === $object &&
 				bp_is_active( 'groups' ) &&
@@ -907,11 +910,13 @@ function bp_nouveau_ajax_post_update() {
 				! bb_can_user_post_to_group_activity_topic( bp_loggedin_user_id(), $item_id, $topic_id )
 			) {
 				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to post in this topic.', 'buddyboss' ) ) );
+			// @bbwt-com-end paid-activity-features
 			}
 		}
 	}
 
-	$post_feature_image = ! empty( $_POST['bb_activity_post_feature_image_id'] ) ? absint( sanitize_text_field( wp_unslash( $_POST['bb_activity_post_feature_image_id'] ) ) ) : 0;
+	// @bbwt-com-start paid-activity-features
+	$post_feature_image =! empty( $_POST['bb_activity_post_feature_image_id'] ) ? absint( sanitize_text_field( wp_unslash( $_POST['bb_activity_post_feature_image_id'] ) ) ) : 0;
 	if (
 		! empty( $post_feature_image ) &&
 		function_exists( 'bb_pro_activity_post_feature_image_instance' )
@@ -951,6 +956,7 @@ function bp_nouveau_ajax_post_update() {
 			}
 		}
 	}
+	// @bbwt-com-end paid-activity-features
 
 	if ( isset( $_POST['post_title'] ) ) {
 		$post_title = sanitize_text_field( wp_unslash( $_POST['post_title'] ) );
@@ -988,8 +994,10 @@ function bp_nouveau_ajax_post_update() {
 			$toolbar_option = true;
 		} elseif ( bp_is_active( 'video' ) && ! empty( $_POST['video'] ) ) {
 			$toolbar_option = true;
+		// @bbwt-com-start paid-activity-features
 		} elseif ( ! empty( sanitize_text_field( wp_unslash( (int) $_POST['poll_id'] ) ) ) ) {
 			$toolbar_option = true;
+		// @bbwt-com-end paid-activity-features
 		}
 
 		if ( ! $toolbar_option ) {
@@ -1078,6 +1086,7 @@ function bp_nouveau_ajax_post_update() {
 		$privacy = $_POST['privacy']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 
+	// @bbwt-com-start paid-activity-features
 	$activity_status      = bb_get_activity_published_status();
 	$schedule_date_time   = '';
 	$is_scheduled         = false;
@@ -1153,6 +1162,7 @@ function bp_nouveau_ajax_post_update() {
 			)
 		);
 	}
+	// @bbwt-com-end paid-activity-features
 
 	if ( 'user' === $object && bp_is_active( 'activity' ) ) {
 
@@ -1163,6 +1173,7 @@ function bp_nouveau_ajax_post_update() {
 				)
 			);
 		}
+		// @bbwt-com-start paid-activity-features
 		if (
 			$is_scheduled &&
 			(
@@ -1176,6 +1187,7 @@ function bp_nouveau_ajax_post_update() {
 				)
 			);
 		}
+		// @bbwt-com-end paid-activity-features
 
 		$content = $_POST['content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
 
@@ -1198,10 +1210,12 @@ function bp_nouveau_ajax_post_update() {
 			'error_type' => 'wp_error',
 		);
 
+		// @bbwt-com-start paid-activity-features
 		if ( $is_scheduled ) {
 			$post_array['recorded_time'] = $schedule_date_time;
 			$post_array['status']        = $activity_status;
 		}
+		// @bbwt-com-end paid-activity-features
 		$activity_id = bp_activity_post_update( $post_array );
 
 	} elseif ( 'group' === $object ) {
@@ -1209,6 +1223,7 @@ function bp_nouveau_ajax_post_update() {
 
 			$_POST['group_id'] = $item_id; // Set POST variable for group id for further processing from other components.
 
+			// @bbwt-com-start paid-activity-features
 			if (
 				$is_scheduled &&
 				(
@@ -1227,6 +1242,7 @@ function bp_nouveau_ajax_post_update() {
 					)
 				);
 			}
+			// @bbwt-com-end paid-activity-features
 
 			$post_array = array(
 				'id'         => $activity_id,
@@ -1239,10 +1255,12 @@ function bp_nouveau_ajax_post_update() {
 				$post_array['post_title_cleared'] = true;
 			}
 
+			// @bbwt-com-start paid-activity-features
 			if ( $is_scheduled ) {
 				$post_array['recorded_time'] = $schedule_date_time;
 				$post_array['status']        = $activity_status;
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// This function is setting the current group!
 			$activity_id = groups_post_update( $post_array );
@@ -2526,6 +2544,7 @@ function bb_nouveau_ajax_toggle_activity_notification_status() {
 	}
 }
 
+// @bbwt-com-start paid-activity-features
 /**
  * Deletes the scheduled Activity item received via a POST request.
  *
@@ -2615,3 +2634,4 @@ function bb_nouveau_ajax_delete_scheduled_activity() {
 
 	wp_send_json_success( $response );
 }
+// @bbwt-com-end paid-activity-features

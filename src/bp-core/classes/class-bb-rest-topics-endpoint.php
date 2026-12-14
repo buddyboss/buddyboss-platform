@@ -193,11 +193,15 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$args['count_total'] = true;
 
 		$args['fields'] = 'name,slug,topic_id,item_type,permission_type';
+		// @bbwt-com-start paid-activity-features
 		if ( 'groups' === $args['item_type'] && ! empty( $args['item_id'] ) ) {
 			$topics_data = function_exists( 'bb_get_group_activity_topics' ) ? bb_get_group_activity_topics( $args ) : array();
 		} else {
+		// @bbwt-com-end paid-activity-features
 			$topics_data = bb_activity_topics_manager_instance()->bb_get_activity_topics( $args );
+		// @bbwt-com-start paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 		$topics_count = ! empty( $topics_data['total'] ) ? $topics_data['total'] : 0;
 		$topics       = ! empty( $topics_data['topics'] ) ? $topics_data['topics'] : array();
 
@@ -241,6 +245,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$retval    = false;
 		if ( 'activity' === $item_type ) {
 			$retval = true;
+		// @bbwt-com-start paid-activity-features
 		} elseif ( 'groups' === $item_type && bp_is_active( 'groups' ) ) {
 			$retval  = true;
 			$item_id = $request->get_param( 'item_id' );
@@ -263,6 +268,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot view topics for this group.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
 			}
+		// @bbwt-com-end paid-activity-features
 		}
 
 		/**
@@ -397,6 +403,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Item type is required.', 'buddyboss' ),
 					array( 'status' => 400 )
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif ( bp_is_active( 'groups' ) && 'groups' === $item_type ) {
 				$group                   = ! empty( $item_id ) ? groups_get_group( $item_id ) : false;
 				$valid_group_permissions = array( 'admins', 'mods', 'members' );
@@ -439,6 +446,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error( 'bp_rest_topic_name_not_found', __( 'Topic name not found in activity topics.', 'buddyboss' ), array( 'status' => 400 ) );
 				}
+			// @bbwt-com-end paid-activity-features
 			} elseif ( 'activity' === $item_type ) {
 				$valid_global_permissions = array( 'mods_admins', 'anyone' );
 				if ( ! empty( $item_id ) ) {
@@ -452,6 +460,9 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 						array( 'status' => 400 )
 					);
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -542,6 +553,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			$retval = new WP_Error( 'bp_rest_topic_empty', __( 'Topic not found.', 'buddyboss' ), array( 'status' => 404 ) );
 		} elseif ( 'activity' === $item_type ) {
 			$retval = true;
+		// @bbwt-com-start paid-activity-features
 		} elseif ( 'groups' === $item_type && bp_is_active( 'groups' ) ) {
 			$retval = true;
 			$group  = ! empty( $topic->item_id ) ? groups_get_group( $topic->item_id ) : false;
@@ -564,6 +576,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot view topics for this group.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
 			}
+		// @bbwt-com-end paid-activity-features
 		}
 
 		/**
@@ -725,6 +738,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Item type is required.', 'buddyboss' ),
 					array( 'status' => 400 )
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif ( bp_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
 				$group                = ! empty( $item_id ) ? groups_get_group( $item_id ) : false;
 				$group_topics_options = function_exists( 'bb_get_group_activity_topic_options' ) ? bb_get_group_activity_topic_options() : '';
@@ -789,6 +803,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 						);
 					}
 				}
+			// @bbwt-com-end paid-activity-features
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss' ), array( 'status' => 400 ) );
@@ -817,6 +832,9 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 						);
 					}
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -875,9 +893,11 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		);
 		if ( 'activity' === $item_type ) {
 			$args['item_type'] = 'activity';
+		// @bbwt-com-start paid-activity-features
 		} elseif ( 'groups' === $item_type ) {
 			$args['item_id']   = $item_id;
 			$args['item_type'] = $item_type;
+		// @bbwt-com-end paid-activity-features
 		}
 
 		$get_topic = bb_topics_manager_instance()->bb_get_topics( $args );
@@ -962,10 +982,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id' => $topic_id,
 				'fields'   => 'id',
 			);
+			// @bbwt-com-start paid-activity-features
 			if ( 'groups' === $item_type ) {
 				$args['item_id']   = $item_id;
 				$args['item_type'] = $item_type;
 			}
+			// @bbwt-com-end paid-activity-features
 			$get_topic = bb_topics_manager_instance()->bb_get_topics( $args );
 
 			// The posts can only move to a topic of the same group, or to another activity topic.
@@ -973,10 +995,13 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id' => $new_topic_id,
 				'fields'   => 'id',
 			);
+			// @bbwt-com-start paid-activity-features
 			if ( 'groups' === $item_type ) {
 				$new_topic_args['item_id']   = $item_id;
 				$new_topic_args['item_type'] = $item_type;
-			} elseif ( 'activity' === $item_type ) {
+			}
+			// @bbwt-com-end paid-activity-features
+			if ( 'activity' === $item_type ) {
 				$new_topic_args['item_type'] = 'activity';
 			}
 			$new_topic = ! empty( $new_topic_id ) ? bb_topics_manager_instance()->bb_get_topics( $new_topic_args ) : array();
@@ -1018,6 +1043,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Invalid new topic data.', 'buddyboss' ),
 					array( 'status' => 400 )
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif ( bp_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
 				$item_id = ! empty( $item_id ) ? $item_id : 0;
 				$group   = ! empty( $item_id ) ? groups_get_group( $item_id ) : false;
@@ -1040,12 +1066,16 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot delete a topic for this group.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
+			// @bbwt-com-end paid-activity-features
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss' ), array( 'status' => 400 ) );
 				} elseif ( ! bp_current_user_can( 'administrator' ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
+			} else {
+				// No rule for any other item type: refuse instead of falling through to "allowed".
+				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
 			}
 		}
 
@@ -1093,6 +1123,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		// Update each topic with its new order in the relationships table.
 		foreach ( $topics as $topic ) {
 			$update_data = array( 'menu_order' => $topic['menu_order'] );
+			// @bbwt-com-start paid-activity-features
 			if ( 'groups' === $item_type ) {
 				$where_data = array(
 					'topic_id'  => $topic['topic_id'],
@@ -1100,7 +1131,9 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					'item_type' => $item_type,
 				);
 				$format     = array( '%d', '%d', '%s' );
-			} elseif ( 'activity' === $item_type ) {
+			}
+			// @bbwt-com-end paid-activity-features
+			if ( 'activity' === $item_type ) {
 				$where_data = array(
 					'topic_id'  => $topic['topic_id'],
 					'item_type' => $item_type,
@@ -1205,6 +1238,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					__( 'Invalid topic order data.', 'buddyboss' ),
 					array( 'status' => 400 )
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif ( bp_is_active( 'groups' ) && ! empty( $item_type ) && 'groups' === $item_type ) {
 				$group = ! empty( $item_id ) ? groups_get_group( $item_id ) : false;
 
@@ -1231,12 +1265,16 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				) {
 					$retval = new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot allow to order topics for this group.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
+			// @bbwt-com-end paid-activity-features
 			} elseif ( 'activity' === $item_type ) {
 				if ( ! bp_current_user_can( 'administrator' ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'You are not allowed to update order of topics.', 'buddyboss' ), array( 'status' => 403 ) );
 				} elseif ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss' ), array( 'status' => 400 ) );
 				}
+			} elseif ( ! bp_current_user_can( 'administrator' ) ) {
+				// No rule for any other item type: administrators only, like activity topics.
+				$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'You are not allowed to update order of topics.', 'buddyboss' ), array( 'status' => 403 ) );
 			} else {
 				$topic_ids = array_map(
 					function ( $topic ) {
@@ -1303,6 +1341,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		return ! empty( $activity_topic['topics'] );
 	}
 
+	// @bbwt-com-start paid-activity-features
 	/**
 	 * Whether the current user may delete (or remove from the group) a group topic.
 	 *
@@ -1331,6 +1370,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 
 		return bp_current_user_can( 'administrator' ) || groups_is_user_admin( bp_loggedin_user_id(), $group_id );
 	}
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Check the topic of an activity create/update before the activity is written.
@@ -1394,7 +1434,11 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			$item_id         = (int) $primary_item_id;
 		}
 
-		if ( ! in_array( $component, array( 'groups', 'activity' ), true ) ) {
+		$topic_components = array( 'activity' );
+		// @bbwt-com-start paid-activity-features
+		$topic_components[] = 'groups';
+		// @bbwt-com-end paid-activity-features
+		if ( ! in_array( $component, $topic_components, true ) ) {
 			return $retval;
 		}
 
@@ -1406,10 +1450,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id'  => $topic_id,
 				'item_type' => 'activity',
 			);
+			// @bbwt-com-start paid-activity-features
 			if ( 'groups' === $component ) {
 				$topic_args['item_id']   = $item_id;
 				$topic_args['item_type'] = 'groups';
 			}
+			// @bbwt-com-end paid-activity-features
 			$topic = bb_topics_manager_instance()->bb_get_topic( $topic_args );
 			if ( empty( $topic ) ) {
 				return new WP_Error( 'bp_rest_topic_not_found', __( 'Topic not found.', 'buddyboss' ), array( 'status' => 404 ) );
@@ -1451,6 +1497,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 	 * @return bool
 	 */
 	protected function bb_rest_feed_offers_topic( $component, $item_id ) {
+		// @bbwt-com-start paid-activity-features
 		if ( 'groups' === $component ) {
 			if (
 				! bp_is_active( 'groups' ) ||
@@ -1469,13 +1516,16 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				)
 			);
 		} else {
+		// @bbwt-com-end paid-activity-features
 			$topics = bb_activity_topics_manager_instance()->bb_get_activity_topics(
 				array(
 					'item_type' => 'activity',
 					'can_post'  => true,
 				)
 			);
+		// @bbwt-com-start paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 
 		return ! empty( $topics );
 	}
@@ -1501,6 +1551,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		$existing_topic_id = ! empty( $activity_id ) ? bb_activity_topics_manager_instance()->bb_get_activity_topic( $activity_id ) : 0;
 		$keeps_its_topic   = ! empty( $existing_topic_id ) && (int) $existing_topic_id === (int) $topic->topic_id;
 
+		// @bbwt-com-start paid-activity-features
 		if ( ! empty( $topic->item_id ) && 'groups' === $topic->item_type && bp_is_active( 'groups' ) ) {
 			$group = groups_get_group( $topic->item_id );
 			if ( empty( $group ) ) {
@@ -1536,7 +1587,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			) {
 				return new WP_Error( 'bp_rest_group_access_denied', __( 'You cannot update a topic for this group.', 'buddyboss' ), array( 'status' => 403 ) );
 			}
-		} elseif ( ! $keeps_its_topic && ! bp_current_user_can( 'administrator' ) && 'mods_admins' === $permission_type ) {
+
+			return true;
+		}
+		// @bbwt-com-end paid-activity-features
+
+		if ( ! $keeps_its_topic && ! bp_current_user_can( 'administrator' ) && 'mods_admins' === $permission_type ) {
 			return new WP_Error( 'bp_rest_access_denied', __( 'You cannot update a topic.', 'buddyboss' ), array( 'status' => 403 ) );
 		}
 
@@ -1561,7 +1617,10 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			'description'       => __( 'Type of item.', 'buddyboss' ),
 			'type'              => array( 'string', 'array' ),
 			'validate_callback' => function ( $param ) {
-				$allowed = array( 'activity', 'groups' );
+				$allowed = array( 'activity' );
+				// @bbwt-com-start paid-activity-features
+				$allowed[] = 'groups';
+				// @bbwt-com-end paid-activity-features
 				if ( is_array( $param ) ) {
 					foreach ( $param as $value ) {
 						if ( ! in_array( $value, $allowed, true ) ) {
@@ -1739,6 +1798,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 
 		$item_id   = $request->get_param( 'item_id' );
 		$item_type = $request->get_param( 'item_type' );
+		// @bbwt-com-start paid-activity-features
 		if ( bp_is_active( 'groups' ) && ! empty( $item_id ) && ! empty( $item_type ) && 'groups' === $item_type ) {
 			$data['is_delete'] = $this->bb_rest_can_delete_group_topic( $item_id );
 
@@ -1760,6 +1820,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				$data['can_post'] = true;
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 
 		if ( empty( $item_id ) && ! empty( $item_type ) && 'activity' === $item_type ) {
 			$data['can_post'] = false;
@@ -1879,6 +1940,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			return null;
 		}
 
+		// @bbwt-com-start paid-activity-features
 		if (
 			'groups' === $activity['component'] &&
 			function_exists( 'bb_is_enabled_group_activity_topics' ) &&
@@ -1886,6 +1948,7 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 		) {
 			return null;
 		}
+		// @bbwt-com-end paid-activity-features
 
 		if (
 			'activity' === $activity['component'] &&
@@ -1923,7 +1986,11 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! in_array( $value->component, array( 'groups', 'activity' ), true ) ) {
+		$topic_components = array( 'activity' );
+		// @bbwt-com-start paid-activity-features
+		$topic_components[] = 'groups';
+		// @bbwt-com-end paid-activity-features
+		if ( ! in_array( $value->component, $topic_components, true ) ) {
 			return;
 		}
 
@@ -1941,10 +2008,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				'topic_id'  => $topic_id,
 				'item_type' => 'activity',
 			);
+			// @bbwt-com-start paid-activity-features
 			if ( 'groups' === $value->component ) {
 				$args['item_id']   = $value->item_id;
 				$args['item_type'] = 'groups';
 			}
+			// @bbwt-com-end paid-activity-features
 
 			$get_topic = bb_topics_manager_instance()->bb_get_topic( $args );
 			if ( empty( $get_topic ) ) {
@@ -1961,10 +2030,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 			'activity_id' => $value->id,
 			'topic_id'    => $topic_id,
 		);
+		// @bbwt-com-start paid-activity-features
 		if ( 'groups' === $value->component ) {
 			$args['component'] = $value->component;
 			$args['item_id']   = $value->item_id;
 		}
+		// @bbwt-com-end paid-activity-features
 		bb_activity_topics_manager_instance()->bb_add_activity_topic_relationship( $args );
 	}
 }

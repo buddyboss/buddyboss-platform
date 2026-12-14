@@ -5480,13 +5480,15 @@ function bb_is_online_user( $user_id, $expiry = false ) {
  * @return string Return profile cover image width.
  */
 function bb_get_profile_cover_image_width( $default = 'default' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default width.
+	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bp_get_option( 'bb-pro-cover-profile-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 
 /**
@@ -5500,13 +5502,15 @@ function bb_get_profile_cover_image_width( $default = 'default' ) {
  * @return string Return profile cover image height.
  */
 function bb_get_profile_cover_image_height( $default = 'small' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default height.
+	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bp_get_option( 'bb-pro-cover-profile-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 
 /**
@@ -5520,7 +5524,13 @@ function bb_get_profile_cover_image_height( $default = 'small' ) {
  * @return string Return profile header layout style.
  */
 function bb_get_profile_header_layout_style( $default = 'left' ) {
-	return function_exists( 'bb_platform_pro_profile_headers_style' ) ? bb_platform_pro_profile_headers_style( $default ) : $default;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_profile_headers_style' ) ) {
+		return bb_platform_pro_profile_headers_style( $default );
+	}
+	// @bbwt-com-end paid-extras
+
+	return $default;
 }
 
 /**
@@ -5534,7 +5544,13 @@ function bb_get_profile_header_layout_style( $default = 'left' ) {
  * @return bool True if profile element is enabled otherwise false.
  */
 function bb_enabled_profile_header_layout_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_profile_header_element_enable' ) ? bb_platform_pro_profile_header_element_enable( $element ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
+		return bb_platform_pro_profile_header_element_enable( $element );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 
 /**
@@ -5548,7 +5564,13 @@ function bb_enabled_profile_header_layout_element( $element = 'online-status' ) 
  * @return bool True if member directory element is enabled otherwise false.
  */
 function bb_enabled_member_directory_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_element' ) ? bb_platform_pro_enable_member_directory_element( $element ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_enable_member_directory_element' ) ) {
+		return bb_platform_pro_enable_member_directory_element( $element );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 
 /**
@@ -5559,7 +5581,13 @@ function bb_enabled_member_directory_element( $element = 'online-status' ) {
  * @return array Return selected profile actions.
  */
 function bb_get_enabled_member_directory_profile_actions() {
-	return function_exists( 'bb_platform_pro_get_member_directory_profile_actions' ) ? bb_platform_pro_get_member_directory_profile_actions() : ( function_exists( 'bb_get_member_directory_profile_actions' ) ? array_column( bb_get_member_directory_profile_actions(), 'element_name' ) : array() );
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_get_member_directory_profile_actions' ) ) {
+		return bb_platform_pro_get_member_directory_profile_actions();
+	}
+	// @bbwt-com-end paid-extras
+
+	return function_exists( 'bb_get_member_directory_profile_actions' ) ? array_column( bb_get_member_directory_profile_actions(), 'element_name' ) : array();
 }
 
 /**
@@ -5578,7 +5606,13 @@ function bb_enabled_member_directory_profile_action( $action = '' ) {
 		return false;
 	}
 
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_profile_action' ) ? bb_platform_pro_enable_member_directory_profile_action( $action ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_enable_member_directory_profile_action' ) ) {
+		return bb_platform_pro_enable_member_directory_profile_action( $action );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 
 /**
@@ -5589,7 +5623,13 @@ function bb_enabled_member_directory_profile_action( $action = '' ) {
  * @return string Return the primary action for member directories.
  */
 function bb_get_member_directory_primary_action() {
-	return function_exists( 'bb_platform_pro_get_member_directory_primary_action' ) ? bb_platform_pro_get_member_directory_primary_action() : bp_get_option( 'bb-member-profile-primary-action' );
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_get_member_directory_primary_action' ) ) {
+		return bb_platform_pro_get_member_directory_primary_action();
+	}
+	// @bbwt-com-end paid-extras
+
+	return bp_get_option( 'bb-member-profile-primary-action' );
 }
 
 /**

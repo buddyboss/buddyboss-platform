@@ -113,9 +113,13 @@ class BP_Activity_oEmbed_Extension extends BP_Core_oEmbed_Extension {
 			// Check if activity item still exists.
 			$activity = new BP_Activity_Activity( $activity_id );
 
+			// The activity page only loads published activities (bp_activity_get_specific()), so a
+			// scheduled one is not embeddable either, for anyone.
+			$is_published = bb_get_activity_published_status() === $activity->status;
+
 			// Okay, we're good to go! The JSON route is public, so also check the activity, its
 			// root post and its group the same way the activity page does (PROD-10649).
-			if ( ! empty( $activity->component ) && 0 === (int) $activity->is_spam && bb_activity_user_can_view( $activity ) ) {
+			if ( ! empty( $activity->component ) && 0 === (int) $activity->is_spam && $is_published && bb_activity_user_can_view( $activity ) ) {
 				return $activity_id;
 			}
 		}

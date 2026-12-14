@@ -2,19 +2,19 @@
 /**
  * BuddyBoss Admin Settings — Tools Feature Registration.
  *
- * Registers the Tools feature card + 3 side-panel slots (Repair Platform,
- * Sample Data, Migration Tools) + the three Settings 2.0 custom field types
- * that drive the React panels:
+ * Registers the Tools feature card, its side-panel slots and the Settings 2.0
+ * custom field types that drive the React panels:
  *
- *   - `bb_tools_repair_platform` — rendered by Platform (this plugin) always.
+ *   - `bb_tools_repair_platform` — rendered by this plugin always.
+ * @bbwt-com-start paid-extras
  *   - `bb_tools_sample_data`     — rendered by buddyboss-tools when active;
  *                                  falls back to the Activation Required CTA.
  *   - `bb_tools_migration_tools` — rendered by buddyboss-tools when active;
  *                                  falls back to the Activation Required CTA.
+ * @bbwt-com-end paid-extras
  *
- * The legacy `?page=bp-tools` admin page (Repair Community + Repair Forums +
- * Default Data + Forum Import) is replaced by this feature. The legacy URL
- * 301-redirects via `bb_redirect_bp_settings_before_permission_check()`.
+ * The legacy `?page=bp-tools` admin page is replaced by this feature. The
+ * legacy URL 301-redirects via `bb_redirect_bp_settings_before_permission_check()`.
  *
  * @package BuddyBoss\Core\Administration
  * @since BuddyBoss 3.1.0
@@ -102,6 +102,7 @@ function bb_admin_settings_register_tools_feature() {
 		)
 	);
 
+	// @bbwt-com-start paid-extras
 	// Side Panel 2: Sample Data (Tools-active → React panel; inactive → CTA).
 	bb_register_side_panel(
 		'tools',
@@ -183,11 +184,12 @@ function bb_admin_settings_register_tools_feature() {
 
 	// Load AJAX handlers for the Activation Required CTA install/activate buttons.
 	require_once __DIR__ . '/settings/tools/callbacks.php';
+	// @bbwt-com-end paid-extras
 
 	/**
 	 * Fires after the Tools feature side panels, sections, and fields are registered.
 	 *
-	 * Allows Pro and third-party plugins to register additional Tools side panels,
+	 * Allows other plugins to register additional Tools side panels,
 	 * sections, or fields.
 	 *
 	 * @since BuddyBoss 3.1.0
@@ -391,8 +393,8 @@ add_action( 'admin_print_footer_scripts', 'bb_admin_settings_localize_tools_repa
 function bb_admin_repair_categorize_item( $item_id ) {
 	// 50 items total in the legacy lists (28 from bp_admin_repair_list,
 	// 22 from bbp_admin_repair_list) — every entry below should map to one
-	// of the nine Figma categories defined in $item_categories above. Pro
-	// plugin contributions land via the bp_repair_list filter and fall
+	// of the nine Figma categories defined in $item_categories above. Items
+	// other plugins add land via the bp_repair_list filter and fall
 	// through to `connections` by default; update the maps below when those
 	// move to a more specific bucket. See LEGACY-INVENTORY.md for the full
 	// id → label catalog.

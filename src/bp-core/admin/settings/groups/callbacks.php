@@ -169,6 +169,7 @@ function bb_groups_sanitize_toggle_list( $value ) {
 	return $sanitized;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group cover image width setting.
  *
@@ -212,6 +213,7 @@ function bb_groups_sanitize_cover_height( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Sanitize the group nav order checkbox_list value.

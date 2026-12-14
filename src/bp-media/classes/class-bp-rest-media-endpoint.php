@@ -1044,6 +1044,16 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 
 		$previous = array();
 		foreach ( $medias['medias'] as $media ) {
+			// Only items the user may delete are returned; the others are refused below and stay unread.
+			$is_photo   = empty( $media->type ) || 'photo' === $media->type;
+			$can_delete = $is_photo
+				? bp_media_user_can_delete( $media->id )
+				: ( bp_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
+
+			if ( ! $can_delete ) {
+				continue;
+			}
+
 			$previous[] = $this->prepare_response_for_collection(
 				$this->prepare_item_for_response( $media, $request )
 			);

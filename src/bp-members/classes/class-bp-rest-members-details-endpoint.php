@@ -1176,6 +1176,7 @@ class BP_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 		 */
 		$items = apply_filters( 'bb_integration_rest_profile_menu_items', $items );
 
+		// @bbwt-com-start paid-extras
 		// Memberpress courses.
 		if (
 			class_exists( 'memberpress\courses\helpers\Options' ) &&
@@ -1218,6 +1219,7 @@ class BP_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 
 			$items[] = $item_courses;
 		}
+		// @bbwt-com-end paid-extras
 
 		if ( bp_is_active( 'forums' ) ) {
 			$user_domain = bp_loggedin_user_domain();

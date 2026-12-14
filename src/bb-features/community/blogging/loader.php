@@ -107,8 +107,8 @@ function bb_blog_setup_profile_nav() {
 	/**
 	 * Whether the member profile Blogs tab renders.
 	 *
-	 * Off by default — consumers opt in: the Member Blogging add-on when
-	 * member blogging is enabled, Platform Pro when bookmarking is enabled.
+	 * Off by default — a plugin that adds member profile blog screens opts in
+	 * through this filter.
 	 *
 	 * @since BuddyBoss 3.2.0
 	 *

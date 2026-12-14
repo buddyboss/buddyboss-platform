@@ -107,6 +107,7 @@ class BP_Activity_Template {
 	 */
 	public $full_name;
 
+	// @bbwt-com-start paid-activity-features
 	/**
 	 *  Pinned activity id.
 	 *
@@ -122,6 +123,7 @@ class BP_Activity_Template {
 	 * @var string
 	 */
 	public $pinned_scope;
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Constructor method.
@@ -203,7 +205,9 @@ class BP_Activity_Template {
 			'show_hidden'       => false,
 			'spam'              => 'ham_only',
 			'update_meta_cache' => true,
+			// @bbwt-com-start paid-activity-features
 			'pin_type'          => '',
+			// @bbwt-com-end paid-activity-features
 			'status'            => bb_get_activity_published_status(),
 			'order_by'          => 'date_recorded',
 			'topic_id'          => false,
@@ -266,7 +270,9 @@ class BP_Activity_Template {
 					'in'                => $in,
 					'spam'              => $spam,
 					'update_meta_cache' => $update_meta_cache,
+					// @bbwt-com-start paid-activity-features
 					'pin_type'          => $pin_type,
+					// @bbwt-com-end paid-activity-features
 					'status'            => $status,
 					'order_by'          => $order_by,
 					'topic_id'          => $topic_id,
@@ -275,6 +281,7 @@ class BP_Activity_Template {
 
 		}
 
+		// @bbwt-com-start paid-activity-features
 		/**
 		 * Filter documented in BP_Activity_Activity::get(). The Pinned Posts
 		 * add-on supplies the pinned id for this feed; without a provider the
@@ -293,6 +300,7 @@ class BP_Activity_Template {
 			$this->pinned_scope = ( 'group' === $pin_type ) ? 'group' : 'activity';
 		}
 		$this->pinned_id = $pinned_id;
+		// @bbwt-com-end paid-activity-features
 
 		// The total_activity_count property will be set only if a
 		// 'count_total' query has taken place.

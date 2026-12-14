@@ -71,9 +71,8 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			/**
 			 * Filters the telemetry reporting mode.
 			 *
-			 * Pro uses this to force 'complete' mode for paid users. Builds without
-			 * "complete" reporting (the WordPress.org edition) let it switch
-			 * telemetry off, never on or up (see below).
+			 * A callback can always switch telemetry off. Whether it can switch
+			 * it on or up is decided below.
 			 *
 			 * @since BuddyBoss 3.0.0
 			 *
@@ -82,7 +81,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			self::$bb_telemetry_option = apply_filters( 'bb_advanced_telemetry_reporting_value', bp_get_option( 'bb_advanced_telemetry_reporting', 'disable' ) );
 
 			/*
-			 * Builds without "complete" reporting (the WordPress.org edition) keep
+			 * Opt-in only mode keeps
 			 * telemetry strictly opt-in: it runs only when an administrator saved
 			 * "Anonymous reporting". The filter above may still switch it off, but
 			 * never on or up, and a stored "complete" value is read as "disable".
@@ -126,8 +125,6 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			add_action( 'bb_telemetry_report_cron_event', array( $this, 'bb_send_telemetry_report_to_analytics' ) );
 			add_action( 'bb_telemetry_report_single_cron_event', array( $this, 'bb_send_telemetry_report_to_analytics' ) );
 			add_action( 'bb_telemetry_report_retry_event', array( $this, 'bb_send_telemetry_report_to_analytics' ) );
-			// The "Help us improve BuddyBoss" admin notice: not shown by the WordPress.org edition, where telemetry
-			// stays off until an administrator turns it on in the settings.
 			// @bbwt-com-start telemetry-notice
 			add_action( 'admin_notices', array( $this, 'bb_telemetry_admin_notice' ) );
 			add_action( 'wp_ajax_dismiss_bb_telemetry_notice', array( $this, 'bb_telemetry_notice_dismissed' ) );
@@ -137,9 +134,8 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		/**
 		 * Read a stored telemetry mode without "complete" reporting.
 		 *
-		 * Used only by builds without "complete" reporting (the WordPress.org
-		 * edition), so a "complete" value saved by an earlier install is shown
-		 * and treated as "disable" rather than as consent.
+		 * Used in opt-in only mode, so a "complete" value saved by an earlier
+		 * install is shown and treated as "disable" rather than as consent.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -244,8 +240,10 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'is_multisite'  => is_multisite(),
 			);
 
+			// @bbwt-com-start paid-extras
 			// Date this site switched from the WordPress.org edition. Sent on every report, empty when it never ran that edition.
 			$bb_telemetry_data['bb_wporg_origin'] = (string) get_site_option( 'bb_wporg_origin', '' );
+			// @bbwt-com-end paid-extras
 
 			// @bbwt-com-start telemetry-complete
 			if ( 'complete' === self::$bb_telemetry_option ) {
@@ -255,9 +253,11 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			// @bbwt-com-end telemetry-complete
 			$bb_telemetry_data = $this->bb_telemetry_platform_data( $bb_telemetry_data );
 
+			// @bbwt-com-start paid-extras
 			if ( function_exists( 'bb_telemetry_platform_pro_data' ) ) {
 				$bb_telemetry_data = bb_telemetry_platform_pro_data( $bb_telemetry_data );
 			}
+			// @bbwt-com-end paid-extras
 
 			if ( function_exists( 'bb_telemetry_theme_data' ) ) {
 				$bb_telemetry_data = bb_telemetry_theme_data( $bb_telemetry_data );
@@ -268,12 +268,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			}
 
 			/*
-			 * Builds without "complete" reporting (the WordPress.org edition) send no
-			 * personal data or credentials, whatever a contributor above added: the
-			 * admin email (BuddyBoss App adds it unconditionally), the legacy licence
-			 * option with its keys (Platform Pro and the Theme), a licence key added
-			 * through `bb_telemetry_license_data`, and the App's connection token,
-			 * AppCenter account id and app id. The database host name goes too: on
+			 * With private-data scrubbing on, the report carries no personal data
+			 * or credentials, whatever a contributor above added: the admin email,
+			 * stored product keys, connection tokens, account ids and app ids. The database host name goes too: on
 			 * managed hosting it can name the server or the customer account, which
 			 * "anonymous" does not promise. This runs after every contributor and
 			 * filter that can touch the payload.
@@ -857,7 +854,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * payload was looked for and genuinely not found, so the receiver may
 			 * clear it. Anything not declared is left untouched.
 			 *
-			 * This method runs first and starts the list; the Pro, Theme and App
+			 * This method runs first and starts the list; other
 			 * collectors run after it in bb_collect_site_data() and append their
 			 * own names to the same key.
 			 */
@@ -1524,20 +1521,19 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				$active_integrations['bb-recaptcha'] = true;
 			}
 
+			// @bbwt-com-start paid-extras
 			// Legacy Pro integration function — runs before the filter for
 			// backwards compat with existing Pro versions. Pro can migrate
 			// to the filter at its own pace.
 			if ( function_exists( 'bb_pro_active_integrations' ) ) {
 				$active_integrations = bb_pro_active_integrations( $active_integrations );
 			}
+			// @bbwt-com-end paid-extras
 
 			/**
-			 * Filter the telemetry active-integrations map. Addons set their
-			 * own status here instead of Platform knowing how to detect them.
-			 *
-			 * The pre-3.0.0 inline LearnDash detection
-			 * (sfwd-lms + bp_ld_sync_settings) moved to buddyboss-learndash
-			 * as a subscriber to this filter.
+			 * Filter the telemetry active-integrations map. Integrations set
+			 * their own status here instead of this plugin knowing how to
+			 * detect them.
 			 *
 			 * @since BuddyBoss 3.0.0
 			 *
