@@ -767,9 +767,13 @@ function bp_version_updater() {
 		// bb_get_addons_update_target_version() on (PROD-11021). An older Add-ons build
 		// creates no video thumbnails with this Platform, and the 23631 step does not run
 		// again on sites already past it, so queue the update of an active Add-ons again.
-		if ( $raw_db_version < 23671 ) {
+		// DB version 23681 — with WPML active, deleting any post while a non-default
+		// language was current saved translated page IDs into `bp-pages` (PROD-10669).
+		// Save the option again so it holds the default-language pages.
+		if ( $raw_db_version < 23681 ) {
 			bb_update_to_member_switching_session_hash();
 			bb_queue_addons_bundle_update();
+			bb_repair_wpml_directory_page_ids_on_upgrade();
 		}
 
 		if ( $raw_db_version !== $current_db ) {
@@ -5053,6 +5057,47 @@ function bb_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
 	}
 
 	bp_delete_option( 'bp_document_extensions_support' );
+}
+
+/**
+ * Store the directory pages (`bp-pages`) in the default WPML language.
+ *
+ * Before this release, with WPML active, deleting any post while a non-default
+ * language was current saved the translated page IDs into `bp-pages`. WPML maps
+ * them back on read, which hid the problem, but with WPML deactivated the
+ * directories pointed at the translated pages (for example `/members/<user>/`
+ * returned 404). The option is passed through
+ * BB_WPML_Helpers::bb_core_save_wpml_default_directory_page_ids() and saved
+ * again; update_option() skips the write when nothing changes, so the step is
+ * safe to run more than once.
+ *
+ * Runs only when the BuddyBoss WPML helper is loaded (WPML active) and WPML has
+ * a default language. A site that has WPML deactivated during this upgrade is
+ * not repaired by this step; it is repaired on the next save of the Pages
+ * settings with WPML active.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_repair_wpml_directory_page_ids_on_upgrade() {
+	// The helper is loaded only when WPML (SitePress) is active, and it holds the ID mapping.
+	if ( ! class_exists( 'BB_WPML_Helpers', false ) ) {
+		return;
+	}
+
+	// WPML is installed but not set up yet: there is no default language to map to.
+	if ( empty( apply_filters( 'wpml_default_language', null ) ) ) {
+		return;
+	}
+
+	$page_ids = bp_get_option( 'bp-pages', array() );
+
+	if ( empty( $page_ids ) || ! is_array( $page_ids ) ) {
+		return;
+	}
+
+	bp_core_update_directory_page_ids( BB_WPML_Helpers::instance()->bb_core_save_wpml_default_directory_page_ids( $page_ids ) );
 }
 
 /**

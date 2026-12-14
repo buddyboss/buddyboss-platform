@@ -29,6 +29,18 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		private static $instance = null;
 
 		/**
+		 * Default-language page IDs of the pages being deleted, keyed by the deleted page ID.
+		 *
+		 * WPML removes a translation's language data on 'delete_post' before Platform's
+		 * handler runs, so the default-language ID is read on 'before_delete_post'.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var array
+		 */
+		private $deleting_page_default_ids = array();
+
+		/**
 		 * BB_WPML_Helpers constructor.
 		 */
 		public function __construct() {
@@ -60,6 +72,11 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 
 			add_filter( 'bp_core_get_root_domain', array( $this, 'bp_core_wpml_fix_get_root_domain' ) );
 			add_filter( 'bp_core_get_directory_page_ids', array( $this, 'bb_core_get_wpml_directory_page_ids' ), 10, 1 );
+			add_filter( 'pre_update_option_bp-pages', array( $this, 'bb_core_save_wpml_default_directory_page_ids' ), 10, 1 );
+			add_action( 'before_delete_post', array( $this, 'bb_core_record_deleting_page_default_id' ), 10, 1 );
+			add_action( 'deleted_post', array( $this, 'bb_core_forget_deleting_page_default_id' ), 10, 1 );
+			add_filter( 'bb_core_get_directory_page_stored_id', array( $this, 'bb_core_get_deleting_page_default_id' ), 10, 1 );
+			add_filter( 'bb_core_directory_pages_cache_key', array( $this, 'bb_core_wpml_directory_pages_cache_key' ), 10, 1 );
 
 			// Trigger function to delete profile completion data when switch language.
 			add_action( 'wpml_language_has_switched', 'bp_core_xprofile_clear_all_user_progress_cache' );
@@ -202,6 +219,131 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			}
 
 			return $page_ids;
+		}
+
+		/**
+		 * Keep the stored BP Core pages in the default language, so a translated page ID is never saved.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array $page_ids BP Core pages ID about to be saved.
+		 *
+		 * @return array
+		 */
+		public function bb_core_save_wpml_default_directory_page_ids( $page_ids ) {
+			if ( ! is_array( $page_ids ) ) {
+				return $page_ids;
+			}
+
+			foreach ( $page_ids as $component_name => $page_id ) {
+				if ( empty( $page_id ) ) {
+					continue;
+				}
+
+				$default_page_id = $this->bb_core_get_wpml_default_page_id( $page_id );
+
+				if ( (int) $default_page_id !== (int) $page_id ) {
+					$page_ids[ $component_name ] = $default_page_id;
+				}
+			}
+
+			return $page_ids;
+		}
+
+		/**
+		 * Get the ID of the default-language version of a page.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $page_id Page ID.
+		 *
+		 * @return int The default-language page ID, or the given ID when there is none.
+		 */
+		public function bb_core_get_wpml_default_page_id( $page_id ) {
+			$page_id          = (int) $page_id;
+			$default_language = apply_filters( 'wpml_default_language', null );
+
+			if ( empty( $default_language ) || empty( $page_id ) ) {
+				return $page_id;
+			}
+
+			$default_page_id = (int) apply_filters( 'wpml_object_id', $page_id, get_post_type( $page_id ), true, $default_language );
+
+			return ! empty( $default_page_id ) ? $default_page_id : $page_id;
+		}
+
+		/**
+		 * Record the default-language ID of a page before it is deleted.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $post_id ID of the post being deleted.
+		 */
+		public function bb_core_record_deleting_page_default_id( $post_id ) {
+			$post_id = (int) $post_id;
+
+			// Directory pages are pages; skip every other post type.
+			if ( empty( $post_id ) || 'page' !== get_post_type( $post_id ) ) {
+				return;
+			}
+
+			$this->deleting_page_default_ids[ $post_id ] = $this->bb_core_get_wpml_default_page_id( $post_id );
+		}
+
+		/**
+		 * Forget the recorded default-language ID once a page is deleted.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $post_id ID of the deleted post.
+		 */
+		public function bb_core_forget_deleting_page_default_id( $post_id ) {
+			unset( $this->deleting_page_default_ids[ (int) $post_id ] );
+		}
+
+		/**
+		 * Get the default-language ID of a page that is being deleted.
+		 *
+		 * Uses the ID recorded on 'before_delete_post', because WPML has already removed
+		 * the translation's language data when 'delete_post' reaches Platform.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $post_id ID of the post being deleted.
+		 *
+		 * @return int The default-language page ID, or the given ID when there is none.
+		 */
+		public function bb_core_get_deleting_page_default_id( $post_id ) {
+			$post_id = (int) $post_id;
+
+			if ( isset( $this->deleting_page_default_ids[ $post_id ] ) ) {
+				$default_page_id = (int) $this->deleting_page_default_ids[ $post_id ];
+				unset( $this->deleting_page_default_ids[ $post_id ] );
+
+				return $default_page_id;
+			}
+
+			return $this->bb_core_get_wpml_default_page_id( $post_id );
+		}
+
+		/**
+		 * Keep one directory_pages cache entry per language, as the cached pages are translated.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $cache_key Cache key in the 'bp_pages' cache group.
+		 *
+		 * @return string
+		 */
+		public function bb_core_wpml_directory_pages_cache_key( $cache_key ) {
+			$current_language = apply_filters( 'wpml_current_language', null );
+
+			if ( empty( $current_language ) || ! is_string( $current_language ) ) {
+				return $cache_key;
+			}
+
+			// The incrementor is reset by bb_core_clear_directory_pages_cache(), which clears every language at once.
+			return $cache_key . '_' . sanitize_key( $current_language ) . '_' . md5( bp_core_get_incrementor( 'bp_pages' ) );
 		}
 
 		/**
