@@ -38,11 +38,11 @@ function bboss_member_latest_update( $args = '' ) {
 	 * @return string
 	 */
 function bboss_get_member_latest_update( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	_deprecated_function( __FUNCTION__, '1.0.0' );
 
-	global $members_template;
+	global $bboss_members_template;
 
 	$defaults = array(
 		'length'    => 225,
@@ -52,7 +52,7 @@ function bboss_get_member_latest_update( $args = '' ) {
 	$r = bboss_parse_args( $args, $defaults );
 	extract( $r );
 
-	if ( ! bboss_is_active( 'activity' ) || empty( $members_template->member->latest_update ) || ! $update = maybe_unserialize( $members_template->member->latest_update ) ) {
+	if ( ! bboss_is_active( 'activity' ) || empty( $bboss_members_template->member->latest_update ) || ! $update = maybe_unserialize( $bboss_members_template->member->latest_update ) ) {
 		return false;
 	}
 
@@ -124,12 +124,12 @@ function bboss_nouveau_group_description_excerpt( $group = null, $length = null 
  * @return string Excerpt.
  */
 function bboss_nouveau_get_group_description_excerpt( $group = null, $length = null ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	_deprecated_function( __FUNCTION__, '1.0.0' );
 
 	if ( ! $group ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**

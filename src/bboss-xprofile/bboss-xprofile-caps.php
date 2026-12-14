@@ -32,7 +32,7 @@ function bboss_xprofile_map_meta_caps( $caps, $cap, $user_id, $args ) {
 
 			if ( ! empty( $args[0] ) ) {
 				$field_id = (int) $args[0];
-			} elseif ( isset( $GLOBALS['profile_template'] ) && $GLOBALS['profile_template']->in_the_loop ) {
+			} elseif ( isset( $GLOBALS['bboss_profile_template'] ) && $GLOBALS['bboss_profile_template']->in_the_loop ) {
 				$field_id = bboss_get_the_profile_field_id();
 			}
 
@@ -99,7 +99,7 @@ add_filter( 'bp_user_can', 'bboss_xprofile_grant_bp_xprofile_change_field_visibi
  */
 function bboss_xprofile_remove_bp_xprofile_change_field_visibility( $user_can, $user_id, $capability ) {
 
-	if ( empty( $GLOBALS['profile_template'] ) || 'bp_xprofile_change_field_visibility' !== $capability ) {
+	if ( empty( $GLOBALS['bboss_profile_template'] ) || 'bp_xprofile_change_field_visibility' !== $capability ) {
 		return $user_can;
 	}
 

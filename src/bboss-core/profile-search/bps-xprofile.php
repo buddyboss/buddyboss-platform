@@ -291,14 +291,14 @@ function bboss_ps_xprofile_sort_directory( $sql, $object, $f, $order ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_xprofile_get_value( $f ) {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( $members_template->current_member == 0 ) {
-		$users = wp_list_pluck( $members_template->members, 'ID' );
+	if ( $bboss_members_template->current_member == 0 ) {
+		$users = wp_list_pluck( $bboss_members_template->members, 'ID' );
 		BBoss_XProfile_ProfileData::get_value_byid( $f->id, $users );
 	}
 
-	$value = BBoss_XProfile_ProfileData::get_value_byid( $f->id, $members_template->member->ID );
+	$value = BBoss_XProfile_ProfileData::get_value_byid( $f->id, $bboss_members_template->member->ID );
 	return stripslashes( $value );
 }
 

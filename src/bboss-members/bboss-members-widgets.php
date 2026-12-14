@@ -46,7 +46,7 @@ add_action( 'bp_register_widgets', 'bboss_members_register_widgets' );
  * @see BBoss_Core_Members_Widget
  */
 function bboss_core_ajax_widget_members() {
-	global $members_template;
+	global $bboss_members_template;
 	check_ajax_referer( 'bp_core_widget_members' );
 
 	// Setup some variables to check.
@@ -93,24 +93,24 @@ function bboss_core_ajax_widget_members() {
 	if ( bboss_has_members( $members_args ) ) :
 
 		$result['success']   = 1;
-		$result['show_more'] = ( $members_template->total_member_count > $max_members ) ? true : false;
+		$result['show_more'] = ( $bboss_members_template->total_member_count > $max_members ) ? true : false;
 		ob_start();
 		while ( bboss_members() ) :
 			bboss_the_member();
 
-			$moderation_class = function_exists( 'bboss_moderation_is_user_suspended' ) && bboss_moderation_is_user_suspended( $members_template->member->id ) ? 'bp-user-suspended' : '';
-			$moderation_class = function_exists( 'bboss_moderation_is_user_blocked' ) && bboss_moderation_is_user_blocked( $members_template->member->id ) ? $moderation_class . ' bp-user-blocked' : $moderation_class;
+			$moderation_class = function_exists( 'bboss_moderation_is_user_suspended' ) && bboss_moderation_is_user_suspended( $bboss_members_template->member->id ) ? 'bp-user-suspended' : '';
+			$moderation_class = function_exists( 'bboss_moderation_is_user_blocked' ) && bboss_moderation_is_user_blocked( $bboss_members_template->member->id ) ? $moderation_class . ' bp-user-blocked' : $moderation_class;
 			?>
 			<li class="vcard">
 				<div class="item-avatar">
-					<a href="<?php bboss_member_permalink(); ?>" class="<?php echo esc_attr( $moderation_class ); ?>"<?php echo bboss_get_hover_card_profile_attr( $members_template->member->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>>
+					<a href="<?php bboss_member_permalink(); ?>" class="<?php echo esc_attr( $moderation_class ); ?>"<?php echo bboss_get_hover_card_profile_attr( $bboss_members_template->member->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>>
 						<?php bboss_member_avatar(); ?>
-						<?php bboss_user_presence_html( $members_template->member->id ); ?>
+						<?php bboss_user_presence_html( $bboss_members_template->member->id ); ?>
 					</a>
 				</div>
 
 				<div class="item">
-					<div class="item-title fn"><a href="<?php bboss_member_permalink(); ?>"<?php echo bboss_get_hover_card_profile_attr( $members_template->member->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>><?php bboss_member_name(); ?></a></div>
+					<div class="item-title fn"><a href="<?php bboss_member_permalink(); ?>"<?php echo bboss_get_hover_card_profile_attr( $bboss_members_template->member->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>><?php bboss_member_name(); ?></a></div>
 					<div class="item-meta">
 
 						<?php if ( isset( $settings['member_default'] ) && 'newest' === $settings['member_default'] ) : ?>

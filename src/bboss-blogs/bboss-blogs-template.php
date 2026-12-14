@@ -94,9 +94,9 @@ function bboss_get_blogs_directory_permalink() {
  * Rewind the blogs and reset blog index.
  */
 function bboss_rewind_blogs() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
-	$blogs_template->rewind_blogs();
+	$bboss_blogs_template->rewind_blogs();
 }
 
 /**
@@ -146,7 +146,7 @@ function bboss_rewind_blogs() {
  * @return bool Returns true when blogs are found, otherwise false.
  */
 function bboss_has_blogs( $args = '' ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	// Check for and use search terms.
 	$search_terms_default = false;
@@ -181,7 +181,7 @@ function bboss_has_blogs( $args = '' ) {
 	}
 
 	// Get the blogs.
-	$blogs_template = new BBoss_Blogs_Template( $r );
+	$bboss_blogs_template = new BBoss_Blogs_Template( $r );
 
 	/**
 	 * Filters whether or not there are blogs to list.
@@ -192,7 +192,7 @@ function bboss_has_blogs( $args = '' ) {
 	 * @param BBoss_Blogs_Template $blogs_template Current blogs template object.
 	 * @param array             $r              Parsed arguments used in blogs template query.
 	 */
-	return apply_filters( 'bp_has_blogs', $blogs_template->has_blogs(), $blogs_template, $r );
+	return apply_filters( 'bp_has_blogs', $bboss_blogs_template->has_blogs(), $bboss_blogs_template, $r );
 }
 
 /**
@@ -203,9 +203,9 @@ function bboss_has_blogs( $args = '' ) {
  * @return bool Returns true when blogs are found.
  */
 function bboss_blogs() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
-	return $blogs_template->blogs();
+	return $bboss_blogs_template->blogs();
 }
 
 /**
@@ -216,9 +216,9 @@ function bboss_blogs() {
  * @return object The current blog within the loop.
  */
 function bboss_the_blog() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
-	return $blogs_template->the_blog();
+	return $bboss_blogs_template->the_blog();
 }
 
 /**
@@ -240,15 +240,15 @@ function bboss_blogs_pagination_count() {
  * @return string
  */
 function bboss_get_blogs_pagination_count() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
-	$start_num = intval( ( $blogs_template->pag_page - 1 ) * $blogs_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_blogs_template->pag_page - 1 ) * $bboss_blogs_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $blogs_template->pag_num - 1 ) > $blogs_template->total_blog_count ) ? $blogs_template->total_blog_count : $start_num + ( $blogs_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $blogs_template->total_blog_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_blogs_template->pag_num - 1 ) > $bboss_blogs_template->total_blog_count ) ? $bboss_blogs_template->total_blog_count : $start_num + ( $bboss_blogs_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_blogs_template->total_blog_count );
 
 	/* translators: 1: number, 2: number, 3: number. */
-	$message = sprintf( _n( 'Viewing 1 site', 'Viewing %1$s - %2$s of %3$s sites', $blogs_template->total_blog_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 site', 'Viewing %1$s - %2$s of %3$s sites', $bboss_blogs_template->total_blog_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	/**
 	 * Filters the "Viewing x-y of z blogs" pagination message.
@@ -277,7 +277,7 @@ function bboss_blogs_pagination_links() {
 	 * @return string HTML pagination links.
 	 */
 function bboss_get_blogs_pagination_links() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	/**
 	 * Filters the blogs pagination links.
@@ -286,7 +286,7 @@ function bboss_get_blogs_pagination_links() {
 	 *
 	 * @param string $pag_links HTML pagination links.
 	 */
-	return apply_filters( 'bp_get_blogs_pagination_links', $blogs_template->pag_links );
+	return apply_filters( 'bp_get_blogs_pagination_links', $bboss_blogs_template->pag_links );
 }
 
 /**
@@ -325,7 +325,7 @@ function bboss_blog_avatar( $args = '' ) {
 	 * @return string User avatar string.
 	 */
 function bboss_get_blog_avatar( $args = '' ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	// Bail if avatars are turned off
 	// @todo Should we maybe still filter this?
@@ -338,15 +338,15 @@ function bboss_get_blog_avatar( $args = '' ) {
 	$admin_user_id      = 0;
 	$blog_id            = 0;
 
-	if ( ! $blogs_template && isset( $args['admin_user_id'] ) && $args['admin_user_id'] ) {
+	if ( ! $bboss_blogs_template && isset( $args['admin_user_id'] ) && $args['admin_user_id'] ) {
 		$admin_user_id      = (int) $args['admin_user_id'];
 		$author_displayname = bboss_core_get_user_displayname( $admin_user_id );
 	} else {
-		$admin_user_id      = $blogs_template->blog->admin_user_id;
-		$author_displayname = bboss_core_get_user_displayname( $blogs_template->blog->admin_user_id );
+		$admin_user_id      = $bboss_blogs_template->blog->admin_user_id;
+		$author_displayname = bboss_core_get_user_displayname( $bboss_blogs_template->blog->admin_user_id );
 	}
 
-	if ( ! $blogs_template && isset( $args['blog_id'] ) && $args['blog_id'] ) {
+	if ( ! $bboss_blogs_template && isset( $args['blog_id'] ) && $args['blog_id'] ) {
 		$blog_id = (int) $args['blog_id'];
 	} else {
 		$blog_id = bboss_get_blog_id();
@@ -469,17 +469,17 @@ function bboss_blog_permalink() {
 	echo esc_url( bboss_get_blog_permalink() );
 }
 function bboss_get_blog_permalink() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
-	if ( empty( $blogs_template->blog->domain ) ) {
-		$permalink = bboss_get_root_domain() . $blogs_template->blog->path;
+	if ( empty( $bboss_blogs_template->blog->domain ) ) {
+		$permalink = bboss_get_root_domain() . $bboss_blogs_template->blog->path;
 	} else {
 		$protocol = 'http://';
 		if ( is_ssl() ) {
 			$protocol = 'https://';
 		}
 
-		$permalink = $protocol . $blogs_template->blog->domain . $blogs_template->blog->path;
+		$permalink = $protocol . $bboss_blogs_template->blog->domain . $bboss_blogs_template->blog->path;
 	}
 
 	/**
@@ -504,7 +504,7 @@ function bboss_blog_name() {
 	 * @return string The name of the current blog in the loop.
 	 */
 function bboss_get_blog_name() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	/**
 	 * Filters the name of the current blog in the loop.
@@ -513,7 +513,7 @@ function bboss_get_blog_name() {
 	 *
 	 * @param string $name Name of the current blog in the loop.
 	 */
-	return apply_filters( 'bp_get_blog_name', $blogs_template->blog->name );
+	return apply_filters( 'bp_get_blog_name', $bboss_blogs_template->blog->name );
 }
 
 /**
@@ -532,7 +532,7 @@ function bboss_blog_id() {
 	 * @return int ID of the current blog in the loop.
 	 */
 function bboss_get_blog_id() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	/**
 	 * Filters the ID of the current blog in the loop.
@@ -541,7 +541,7 @@ function bboss_get_blog_id() {
 	 *
 	 * @param int $blog_id ID of the current blog in the loop.
 	 */
-	return apply_filters( 'bp_get_blog_id', $blogs_template->blog->blog_id );
+	return apply_filters( 'bp_get_blog_id', $bboss_blogs_template->blog->blog_id );
 }
 
 /**
@@ -564,7 +564,7 @@ function bboss_blog_description() {
 	 * @return string Description of the current blog in the loop.
 	 */
 function bboss_get_blog_description() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	/**
 	 * Filters the description of the current blog in the loop.
@@ -573,7 +573,7 @@ function bboss_get_blog_description() {
 	 *
 	 * @param string $value Description of the current blog in the loop.
 	 */
-	return apply_filters( 'bp_get_blog_description', $blogs_template->blog->description );
+	return apply_filters( 'bp_get_blog_description', $bboss_blogs_template->blog->description );
 }
 
 /**
@@ -597,11 +597,11 @@ function bboss_blog_class( $classes = array() ) {
 	 * @return string Row class of the site.
 	 */
 function bboss_get_blog_class( $classes = array() ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	// Add even/odd classes, but only if there's more than 1 group.
-	if ( $blogs_template->blog_count > 1 ) {
-		$pos_in_loop = (int) $blogs_template->current_blog;
+	if ( $bboss_blogs_template->blog_count > 1 ) {
+		$pos_in_loop = (int) $bboss_blogs_template->current_blog;
 		$classes[]   = ( $pos_in_loop % 2 ) ? 'even' : 'odd';
 
 		// If we've only one site in the loop, don't bother with odd and even.
@@ -643,7 +643,7 @@ function bboss_blog_last_active( $args = array() ) {
 	 * @return string Last active date.
 	 */
 function bboss_get_blog_last_active( $args = array() ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	// Parse the activity format.
 	$r = bboss_parse_args(
@@ -660,12 +660,12 @@ function bboss_get_blog_last_active( $args = array() ) {
 	}
 
 	// Blog has been posted to at least once.
-	if ( isset( $blogs_template->blog->last_activity ) ) {
+	if ( isset( $bboss_blogs_template->blog->last_activity ) ) {
 
 		// Backwards compatibility for pre 1.5 'ago' strings.
 		$last_activity = ! empty( $r['active_format'] )
-			? bboss_core_get_last_activity( $blogs_template->blog->last_activity, $r['active_format'] )
-			: bboss_core_time_since( $blogs_template->blog->last_activity );
+			? bboss_core_get_last_activity( $bboss_blogs_template->blog->last_activity, $r['active_format'] )
+			: bboss_core_time_since( $bboss_blogs_template->blog->last_activity );
 
 		// Blog has never been posted to.
 	} else {
@@ -703,7 +703,7 @@ function bboss_blog_latest_post( $args = array() ) {
 	 * @return string $retval String of the form 'Latest Post: [link to post]'.
 	 */
 function bboss_get_blog_latest_post( $args = array() ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -725,11 +725,11 @@ function bboss_get_blog_latest_post( $args = array() ) {
 			 * @param string $retval Title of the latest post.
 			 */
 			/* translators: %s: latest post link. */
-			$retval = sprintf( __( 'Latest Post: %s', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . $blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $blogs_template->blog->latest_post->ID ) . '</a>' );
+			$retval = sprintf( __( 'Latest Post: %s', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . $bboss_blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>' );
 		} else {
 
 			/** This filter is documented in bboss-blogs/bboss-blogs-template.php */
-			$retval = '<a href="' . $blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $blogs_template->blog->latest_post->ID ) . '</a>';
+			$retval = '<a href="' . $bboss_blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>';
 		}
 	}
 
@@ -765,12 +765,12 @@ function bboss_blog_latest_post_title() {
 	 * @return string Post title.
 	 */
 function bboss_get_blog_latest_post_title() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	$retval = '';
 
-	if ( ! empty( $blogs_template->blog->latest_post ) && ! empty( $blogs_template->blog->latest_post->post_title ) ) {
-		$retval = $blogs_template->blog->latest_post->post_title;
+	if ( ! empty( $bboss_blogs_template->blog->latest_post ) && ! empty( $bboss_blogs_template->blog->latest_post->post_title ) ) {
+		$retval = $bboss_blogs_template->blog->latest_post->post_title;
 	}
 
 	/**
@@ -803,12 +803,12 @@ function bboss_blog_latest_post_permalink() {
 	 * @return string URL of the blog's latest post.
 	 */
 function bboss_get_blog_latest_post_permalink() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	$retval = '';
 
-	if ( ! empty( $blogs_template->blog->latest_post ) && ! empty( $blogs_template->blog->latest_post->ID ) ) {
-		$retval = add_query_arg( 'p', $blogs_template->blog->latest_post->ID, bboss_get_blog_permalink() );
+	if ( ! empty( $bboss_blogs_template->blog->latest_post ) && ! empty( $bboss_blogs_template->blog->latest_post->ID ) ) {
+		$retval = add_query_arg( 'p', $bboss_blogs_template->blog->latest_post->ID, bboss_get_blog_permalink() );
 	}
 
 	/**
@@ -839,12 +839,12 @@ function bboss_blog_latest_post_content() {
 	 * @return string Content of the blog's latest post.
 	 */
 function bboss_get_blog_latest_post_content() {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	$retval = '';
 
-	if ( ! empty( $blogs_template->blog->latest_post ) && ! empty( $blogs_template->blog->latest_post->post_content ) ) {
-		$retval = $blogs_template->blog->latest_post->post_content;
+	if ( ! empty( $bboss_blogs_template->blog->latest_post ) && ! empty( $bboss_blogs_template->blog->latest_post->post_content ) ) {
+		$retval = $bboss_blogs_template->blog->latest_post->post_content;
 	}
 
 	/**
@@ -881,12 +881,12 @@ function bboss_blog_latest_post_featured_image( $size = 'thumbnail' ) {
 	 * @return string URL of the image.
 	 */
 function bboss_get_blog_latest_post_featured_image( $size = 'thumbnail' ) {
-	global $blogs_template;
+	global $bboss_blogs_template;
 
 	$retval = '';
 
-	if ( ! empty( $blogs_template->blog->latest_post ) && ! empty( $blogs_template->blog->latest_post->images[ $size ] ) ) {
-		$retval = $blogs_template->blog->latest_post->images[ $size ];
+	if ( ! empty( $bboss_blogs_template->blog->latest_post ) && ! empty( $bboss_blogs_template->blog->latest_post->images[ $size ] ) ) {
+		$retval = $bboss_blogs_template->blog->latest_post->images[ $size ];
 	}
 
 	/**

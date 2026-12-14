@@ -42,7 +42,7 @@ defined( 'ABSPATH' ) || exit;
  * @return bool True if there are threads to display, otherwise false.
  */
 function bboss_has_message_threads( $args = array() ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	// The default box the user is looking at.
 	$current_action = bboss_current_action();
@@ -80,7 +80,7 @@ function bboss_has_message_threads( $args = array() ) {
 		'has_message_threads'
 	);
 	// Load the messages loop global up with messages.
-	$messages_template = new BBoss_Messages_Box_Template( $r );
+	$bboss_messages_template = new BBoss_Messages_Box_Template( $r );
 
 	/**
 	 * Filters if there are any message threads to display in inbox/sentbox/notices.
@@ -91,7 +91,7 @@ function bboss_has_message_threads( $args = array() ) {
 	 * @param BBoss_Messages_Box_Template $messages_template Current message box template object.
 	 * @param array                    $r                 Array of parsed arguments passed into function.
 	 */
-	return apply_filters( 'bp_has_message_threads', $messages_template->has_threads(), $messages_template, $r );
+	return apply_filters( 'bp_has_message_threads', $bboss_messages_template->has_threads(), $bboss_messages_template, $r );
 }
 
 /**
@@ -100,8 +100,8 @@ function bboss_has_message_threads( $args = array() ) {
  * @return bool
  */
 function bboss_message_threads() {
-	global $messages_template;
-	return $messages_template->message_threads();
+	global $bboss_messages_template;
+	return $bboss_messages_template->message_threads();
 }
 
 /**
@@ -110,8 +110,8 @@ function bboss_message_threads() {
  * @return object
  */
 function bboss_message_thread() {
-	global $messages_template;
-	return $messages_template->the_message_thread();
+	global $bboss_messages_template;
+	return $bboss_messages_template->the_message_thread();
 }
 
 /**
@@ -126,7 +126,7 @@ function bboss_message_thread_id() {
 	 * @return int
 	 */
 function bboss_get_message_thread_id() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the ID of the current thread in the loop.
@@ -135,7 +135,7 @@ function bboss_get_message_thread_id() {
 	 *
 	 * @param int $thread_id ID of the current thread in the loop.
 	 */
-	return apply_filters( 'bp_get_message_thread_id', $messages_template->thread->thread_id );
+	return apply_filters( 'bp_get_message_thread_id', $bboss_messages_template->thread->thread_id );
 }
 
 /**
@@ -150,7 +150,7 @@ function bboss_message_thread_subject() {
 	 * @return string
 	 */
 function bboss_get_message_thread_subject() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the subject of the current thread in the loop.
@@ -159,7 +159,7 @@ function bboss_get_message_thread_subject() {
 	 *
 	 * @param string $value Subject of the current thread in the loop.
 	 */
-	return apply_filters( 'bp_get_message_thread_subject', $messages_template->thread->last_message_subject );
+	return apply_filters( 'bp_get_message_thread_subject', $bboss_messages_template->thread->last_message_subject );
 }
 
 /**
@@ -174,7 +174,7 @@ function bboss_message_thread_excerpt() {
 	 * @return string
 	 */
 function bboss_get_message_thread_excerpt() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the excerpt of the current thread in the loop.
@@ -183,7 +183,7 @@ function bboss_get_message_thread_excerpt() {
 	 *
 	 * @param string $value Excerpt of the current thread in the loop.
 	 */
-	return apply_filters( 'bp_get_message_thread_excerpt', bboss_create_excerpt( wp_strip_all_tags( preg_replace( '#(<br\s*?\/?>|</(\w+)><(\w+)>)#', ' ', $messages_template->thread->last_message_content ) ), 75 ) );
+	return apply_filters( 'bp_get_message_thread_excerpt', bboss_create_excerpt( wp_strip_all_tags( preg_replace( '#(<br\s*?\/?>|</(\w+)><(\w+)>)#', ' ', $bboss_messages_template->thread->last_message_content ) ), 75 ) );
 }
 
 /**
@@ -214,7 +214,7 @@ function bboss_message_thread_content() {
 	 * @return string The raw content of the last message in the thread.
 	 */
 function bboss_get_message_thread_content() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the content of the last message in the thread.
@@ -223,7 +223,7 @@ function bboss_get_message_thread_content() {
 	 *
 	 * @param string $last_message_content Content of the last message in the thread.
 	 */
-	return apply_filters( 'bp_get_message_thread_content', $messages_template->thread->last_message_content );
+	return apply_filters( 'bp_get_message_thread_content', $bboss_messages_template->thread->last_message_content );
 }
 
 /**
@@ -238,7 +238,7 @@ function bboss_message_thread_from() {
 	 * @return string
 	 */
 function bboss_get_message_thread_from() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the link to the page of the current thread's last author.
@@ -247,7 +247,7 @@ function bboss_get_message_thread_from() {
 	 *
 	 * @param string $value Link to the page of the current thread's last author.
 	 */
-	return apply_filters( 'bp_get_message_thread_from', bboss_core_get_userlink( $messages_template->thread->last_sender_id ) );
+	return apply_filters( 'bp_get_message_thread_from', bboss_core_get_userlink( $bboss_messages_template->thread->last_sender_id ) );
 }
 
 /**
@@ -262,7 +262,7 @@ function bboss_message_thread_to() {
 	 * @return string
 	 */
 function bboss_get_message_thread_to() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the HTML links to the pages of the current thread's recipients.
@@ -271,7 +271,7 @@ function bboss_get_message_thread_to() {
 	 *
 	 * @param string $value HTML links to the pages of the current thread's recipients.
 	 */
-	return apply_filters( 'bp_message_thread_to', BBoss_Messages_Thread::get_recipient_links( $messages_template->thread->recipients ) );
+	return apply_filters( 'bp_message_thread_to', BBoss_Messages_Thread::get_recipient_links( $bboss_messages_template->thread->recipients ) );
 }
 
 /**
@@ -299,12 +299,12 @@ function bboss_message_thread_view_link( $thread_id = 0, $user_id = null ) {
 	 * @return string
 	 */
 function bboss_get_message_thread_view_link( $thread_id = 0, $user_id = null ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	if ( empty( $messages_template ) && (int) $thread_id > 0 ) {
+	if ( empty( $bboss_messages_template ) && (int) $thread_id > 0 ) {
 		$thread_id = (int) $thread_id;
-	} elseif ( ! empty( $messages_template->thread->thread_id ) ) {
-		$thread_id = $messages_template->thread->thread_id;
+	} elseif ( ! empty( $bboss_messages_template->thread->thread_id ) ) {
+		$thread_id = $bboss_messages_template->thread->thread_id;
 	}
 
 	if ( null === $user_id ) {
@@ -348,7 +348,7 @@ function bboss_message_thread_delete_link( $user_id = null ) {
 	 * @return string
 	 */
 function bboss_get_message_thread_delete_link( $user_id = null ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	if ( null === $user_id ) {
 		$user_id = bboss_loggedin_user_id();
@@ -364,7 +364,7 @@ function bboss_get_message_thread_delete_link( $user_id = null ) {
 	 * @param string $value   URL for deleting the current thread.
 	 * @param int    $user_id ID of the user relative to whom the link should be generated.
 	 */
-	return apply_filters( 'bp_get_message_thread_delete_link', wp_nonce_url( trailingslashit( $domain . bboss_get_messages_slug() . '/' . bboss_current_action() . '/delete/' . $messages_template->thread->thread_id ), 'messages_delete_thread' ), $user_id );
+	return apply_filters( 'bp_get_message_thread_delete_link', wp_nonce_url( trailingslashit( $domain . bboss_get_messages_slug() . '/' . bboss_current_action() . '/delete/' . $bboss_messages_template->thread->thread_id ), 'messages_delete_thread' ), $user_id );
 }
 
 /**
@@ -502,11 +502,11 @@ function bboss_message_css_class() {
 	 * @return string
 	 */
 function bboss_get_message_css_class() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	$class = false;
 
-	if ( $messages_template->current_thread % 2 == 1 ) {
+	if ( $bboss_messages_template->current_thread % 2 == 1 ) {
 		$class .= 'alt';
 	}
 
@@ -526,9 +526,9 @@ function bboss_get_message_css_class() {
  * @return bool True if there are unread items, otherwise false.
  */
 function bboss_message_thread_has_unread() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	$retval = ! empty( $messages_template->thread->unread_count )
+	$retval = ! empty( $bboss_messages_template->thread->unread_count )
 		? true
 		: false;
 
@@ -554,10 +554,10 @@ function bboss_message_thread_unread_count() {
 	 * @return int
 	 */
 function bboss_get_message_thread_unread_count() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	$count = ! empty( $messages_template->thread->unread_count )
-		? (int) $messages_template->thread->unread_count
+	$count = ! empty( $bboss_messages_template->thread->unread_count )
+		? (int) $bboss_messages_template->thread->unread_count
 		: false;
 
 	/**
@@ -664,7 +664,7 @@ function bboss_message_thread_last_post_date_raw() {
 	 * @return string
 	 */
 function bboss_get_message_thread_last_post_date_raw() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the unformatted date of the last post in the current thread.
@@ -673,7 +673,7 @@ function bboss_get_message_thread_last_post_date_raw() {
 	 *
 	 * @param string $last_message_date Unformatted date of the last post in the current thread.
 	 */
-	return apply_filters( 'bp_get_message_thread_last_message_date', $messages_template->thread->last_message_date );
+	return apply_filters( 'bp_get_message_thread_last_message_date', $bboss_messages_template->thread->last_message_date );
 }
 
 /**
@@ -729,9 +729,9 @@ function bboss_message_thread_avatar( $args = '' ) {
 	 * @return string User avatar string.
 	 */
 function bboss_get_message_thread_avatar( $args = '' ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	$fullname = bboss_core_get_user_displayname( $messages_template->thread->last_sender_id );
+	$fullname = bboss_core_get_user_displayname( $bboss_messages_template->thread->last_sender_id );
 	/* translators: %s: member display name. */
 	$alt      = sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), $fullname );
 
@@ -760,7 +760,7 @@ function bboss_get_message_thread_avatar( $args = '' ) {
 		'bp_get_message_thread_avatar',
 		bboss_core_fetch_avatar(
 			array(
-				'item_id' => $messages_template->thread->last_sender_id,
+				'item_id' => $bboss_messages_template->thread->last_sender_id,
 				'type'    => $r['type'],
 				'alt'     => $r['alt'],
 				'css_id'  => $r['id'],
@@ -818,7 +818,7 @@ function bboss_messages_pagination() {
 	 * @return string
 	 */
 function bboss_get_messages_pagination() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the pagination HTML for the current thread loop.
@@ -827,22 +827,22 @@ function bboss_get_messages_pagination() {
 	 *
 	 * @param int $pag_links Pagination HTML for the current thread loop.
 	 */
-	return apply_filters( 'bp_get_messages_pagination', $messages_template->pag_links );
+	return apply_filters( 'bp_get_messages_pagination', $bboss_messages_template->pag_links );
 }
 
 /**
  * Generate the "Viewing message x to y (of z messages)" string for a loop.
  */
 function bboss_messages_pagination_count() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	$start_num = intval( ( $messages_template->pag_page - 1 ) * $messages_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_messages_template->pag_page - 1 ) * $bboss_messages_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $messages_template->pag_num - 1 ) > $messages_template->total_thread_count ) ? $messages_template->total_thread_count : $start_num + ( $messages_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $messages_template->total_thread_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_messages_template->pag_num - 1 ) > $bboss_messages_template->total_thread_count ) ? $bboss_messages_template->total_thread_count : $start_num + ( $bboss_messages_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_messages_template->total_thread_count );
 
 	/* translators: 1: starting message number, 2: ending message number, 3: total number of messages. */
-	$message = sprintf( _n( 'Viewing 1 message', 'Viewing %1$s - %2$s of %3$s messages', $messages_template->total_thread_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 message', 'Viewing %1$s - %2$s of %3$s messages', $bboss_messages_template->total_thread_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	echo esc_html( $message );
 }
@@ -1080,9 +1080,9 @@ function bboss_messages_bulk_management_dropdown() {
  * @return bool
  */
 function bboss_messages_is_active_notice() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	$retval = ! empty( $messages_template->thread->is_active )
+	$retval = ! empty( $bboss_messages_template->thread->is_active )
 		? true
 		: false;
 
@@ -1139,7 +1139,7 @@ function bboss_message_notice_id() {
 	 * @return int
 	 */
 function bboss_get_message_notice_id() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the ID of the current notice in the loop.
@@ -1148,7 +1148,7 @@ function bboss_get_message_notice_id() {
 	 *
 	 * @param int $id ID of the current notice in the loop.
 	 */
-	return apply_filters( 'bp_get_message_notice_id', $messages_template->thread->id );
+	return apply_filters( 'bp_get_message_notice_id', $bboss_messages_template->thread->id );
 }
 
 /**
@@ -1163,7 +1163,7 @@ function bboss_message_notice_post_date() {
 	 * @return string
 	 */
 function bboss_get_message_notice_post_date() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the post date of the current notice in the loop.
@@ -1172,7 +1172,7 @@ function bboss_get_message_notice_post_date() {
 	 *
 	 * @param string $value Formatted post date of the current notice in the loop.
 	 */
-	return apply_filters( 'bp_get_message_notice_post_date', bboss_format_time( strtotime( $messages_template->thread->date_sent ) ) );
+	return apply_filters( 'bp_get_message_notice_post_date', bboss_format_time( strtotime( $bboss_messages_template->thread->date_sent ) ) );
 }
 
 /**
@@ -1187,7 +1187,7 @@ function bboss_message_notice_subject() {
 	 * @return string
 	 */
 function bboss_get_message_notice_subject() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the subject of the current notice in the loop.
@@ -1196,7 +1196,7 @@ function bboss_get_message_notice_subject() {
 	 *
 	 * @param string $subject Subject of the current notice in the loop.
 	 */
-	return apply_filters( 'bp_get_message_notice_subject', $messages_template->thread->subject );
+	return apply_filters( 'bp_get_message_notice_subject', $bboss_messages_template->thread->subject );
 }
 
 /**
@@ -1211,7 +1211,7 @@ function bboss_message_notice_text() {
 	 * @return string
 	 */
 function bboss_get_message_notice_text() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the text of the current notice in the loop.
@@ -1220,7 +1220,7 @@ function bboss_get_message_notice_text() {
 	 *
 	 * @param string $message Text for the current notice in the loop.
 	 */
-	return apply_filters( 'bp_get_message_notice_text', $messages_template->thread->message );
+	return apply_filters( 'bp_get_message_notice_text', $bboss_messages_template->thread->message );
 }
 
 /**
@@ -1235,7 +1235,7 @@ function bboss_message_notice_delete_link() {
 	 * @return string Delete URL.
 	 */
 function bboss_get_message_notice_delete_link() {
-	global $messages_template;
+	global $bboss_messages_template;
 
 	/**
 	 * Filters the URL for deleting the current notice.
@@ -1245,7 +1245,7 @@ function bboss_get_message_notice_delete_link() {
 	 * @param string $value URL for deleting the current notice.
 	 * @param string $value Text indicating action being executed.
 	 */
-	return apply_filters( 'bp_get_message_notice_delete_link', wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/delete/' . $messages_template->thread->id ), 'messages_delete_notice' ) );
+	return apply_filters( 'bp_get_message_notice_delete_link', wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/delete/' . $bboss_messages_template->thread->id ), 'messages_delete_notice' ) );
 }
 
 /**
@@ -1260,12 +1260,12 @@ function bboss_message_activate_deactivate_link() {
 	 * @return string
 	 */
 function bboss_get_message_activate_deactivate_link() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	if ( 1 === (int) $messages_template->thread->is_active ) {
-		$link = wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/deactivate/' . $messages_template->thread->id ), 'messages_deactivate_notice' );
+	if ( 1 === (int) $bboss_messages_template->thread->is_active ) {
+		$link = wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/deactivate/' . $bboss_messages_template->thread->id ), 'messages_deactivate_notice' );
 	} else {
-		$link = wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/activate/' . $messages_template->thread->id ), 'messages_activate_notice' );
+		$link = wp_nonce_url( trailingslashit( bboss_loggedin_user_domain() . bboss_get_messages_slug() . '/notices/activate/' . $bboss_messages_template->thread->id ), 'messages_activate_notice' );
 	}
 
 	/**
@@ -1290,9 +1290,9 @@ function bboss_message_activate_deactivate_text() {
 	 * @return string
 	 */
 function bboss_get_message_activate_deactivate_text() {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	if ( 1 === (int) $messages_template->thread->is_active ) {
+	if ( 1 === (int) $bboss_messages_template->thread->is_active ) {
 		$text = __( 'Deactivate', 'buddyboss-community-social-network-groups-forums' );
 	} else {
 		$text = __( 'Activate', 'buddyboss-community-social-network-groups-forums' );
@@ -1389,7 +1389,7 @@ function bboss_get_send_private_message_link() {
 	} elseif ( ! empty( $_GET['user'] ) && is_string( $_GET['user'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the private message link.
 		$user_id = absint( $_GET['user'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only builds the private message link.
 	} else {
-		$user_id = $GLOBALS['members_template']->member->ID;
+		$user_id = $GLOBALS['bboss_members_template']->member->ID;
 	}
 
 	/**
@@ -1467,7 +1467,7 @@ function bboss_get_send_message_button( $args = '' ) {
 	} elseif ( ! empty( $_GET['user'] ) && is_string( $_GET['user'] ) ) {
 		$receiver_user_id = absint( $_GET['user'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	} else {
-		$receiver_user_id = ( $GLOBALS['members_template']->member->ID ) ? $GLOBALS['members_template']->member->ID : 0;
+		$receiver_user_id = ( $GLOBALS['bboss_members_template']->member->ID ) ? $GLOBALS['bboss_members_template']->member->ID : 0;
 	}
 
 	$r = bboss_parse_args(
@@ -1612,11 +1612,11 @@ function bboss_get_message_get_recipient_usernames() {
  * @return bool True if there are messages to display, otherwise false.
  */
 function bboss_thread_has_messages( $args = '' ) {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$thread_template = bboss_get_thread( $args );
+	$bboss_thread_template = bboss_get_thread( $args );
 
-	return $thread_template->has_messages();
+	return $bboss_thread_template->has_messages();
 }
 
 /**
@@ -1634,7 +1634,7 @@ function bboss_thread_has_messages( $args = '' ) {
  * @return object thread template.
  */
 function bboss_get_thread( $args = '' ) {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -1654,9 +1654,9 @@ function bboss_get_thread( $args = '' ) {
 	$extra_args = $r;
 	unset( $extra_args['thread_id'], $extra_args['order'] );
 
-	$thread_template = new BBoss_Messages_Thread_Template( $r['thread_id'], $r['order'], $extra_args );
+	$bboss_thread_template = new BBoss_Messages_Thread_Template( $r['thread_id'], $r['order'], $extra_args );
 
-	return $thread_template;
+	return $bboss_thread_template;
 }
 
 /**
@@ -1671,8 +1671,8 @@ function bboss_thread_messages_order() {
 	 * @return string
 	 */
 function bboss_get_thread_messages_order() {
-	global $thread_template;
-	return $thread_template->thread->messages_order;
+	global $bboss_thread_template;
+	return $bboss_thread_template->thread->messages_order;
 }
 
 /**
@@ -1681,9 +1681,9 @@ function bboss_get_thread_messages_order() {
  * @return bool
  */
 function bboss_thread_messages() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	return $thread_template->messages();
+	return $bboss_thread_template->messages();
 }
 
 /**
@@ -1692,9 +1692,9 @@ function bboss_thread_messages() {
  * @return object
  */
 function bboss_thread_the_message() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	return $thread_template->the_message();
+	return $bboss_thread_template->the_message();
 }
 
 /**
@@ -1709,7 +1709,7 @@ function bboss_the_thread_id() {
 	 * @return int
 	 */
 function bboss_get_the_thread_id() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	/**
 	 * Filters the ID of the thread that the current loop belongs to.
@@ -1718,7 +1718,7 @@ function bboss_get_the_thread_id() {
 	 *
 	 * @param int $thread_id ID of the thread.
 	 */
-	return apply_filters( 'bp_get_the_thread_id', $thread_template->thread->thread_id );
+	return apply_filters( 'bp_get_the_thread_id', $bboss_thread_template->thread->thread_id );
 }
 
 /**
@@ -1733,7 +1733,7 @@ function bboss_the_thread_subject() {
 	 * @return string
 	 */
 function bboss_get_the_thread_subject() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	/**
 	 * Filters the subject of the thread currently being iterated over.
@@ -1742,7 +1742,7 @@ function bboss_get_the_thread_subject() {
 	 *
 	 * @return string $last_message_subject Subject of the thread currently being iterated over.
 	 */
-	return apply_filters( 'bp_get_the_thread_subject', $thread_template->thread->last_message_subject );
+	return apply_filters( 'bp_get_the_thread_subject', $bboss_thread_template->thread->last_message_subject );
 }
 
 /**
@@ -1773,7 +1773,7 @@ function bboss_get_the_thread_recipients() {
  * @return int
  */
 function bboss_get_thread_recipients_count() {
-	global $thread_template;
+	global $bboss_thread_template;
 	/**
 	 * Filters the total number of recipients in a thread.
 	 *
@@ -1781,7 +1781,7 @@ function bboss_get_thread_recipients_count() {
 	 *
 	 * @param int $count Total recipients number.
 	 */
-	return (int) apply_filters( 'bp_get_thread_recipients_count', count( $thread_template->thread->recipients ) );
+	return (int) apply_filters( 'bp_get_thread_recipients_count', count( $bboss_thread_template->thread->recipients ) );
 }
 
 /**
@@ -1818,11 +1818,11 @@ function bboss_the_thread_recipients_list() {
 	 * @return string
 	 */
 function bboss_get_thread_recipients_list() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	$recipient_links = array();
 
-	foreach ( (array) $thread_template->thread->recipients as $recipient ) {
+	foreach ( (array) $bboss_thread_template->thread->recipients as $recipient ) {
 		if ( (int) $recipient->user_id !== bboss_loggedin_user_id() ) {
 			$recipient_link = bboss_core_get_userlink( $recipient->user_id );
 
@@ -1865,10 +1865,10 @@ function bboss_the_thread_message_id() {
 	 * @return int
 	 */
 function bboss_get_the_thread_message_id() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$thread_message_id = isset( $thread_template->message->id )
-		? (int) $thread_template->message->id
+	$thread_message_id = isset( $bboss_thread_template->message->id )
+		? (int) $bboss_thread_template->message->id
 		: null;
 
 	/**
@@ -1897,7 +1897,7 @@ function bboss_the_thread_message_css_class() {
 	 * @return string
 	 */
 function bboss_get_the_thread_message_css_class() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	$classes = array();
 
@@ -1905,10 +1905,10 @@ function bboss_get_the_thread_message_css_class() {
 	$classes[] = bboss_get_the_thread_message_alt_class();
 
 	// ID of the sender.
-	$classes[] = 'sent-by-' . intval( $thread_template->message->sender_id );
+	$classes[] = 'sent-by-' . intval( $bboss_thread_template->message->sender_id );
 
 	// Whether the sender is the same as the logged-in user.
-	if ( bboss_loggedin_user_id() == $thread_template->message->sender_id ) {
+	if ( bboss_loggedin_user_id() == $bboss_thread_template->message->sender_id ) {
 		$classes[] = 'sent-by-me';
 	}
 
@@ -1936,9 +1936,9 @@ function bboss_the_thread_message_alt_class() {
 	 * @return string
 	 */
 function bboss_get_the_thread_message_alt_class() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	if ( $thread_template->current_message % 2 == 1 ) {
+	if ( $bboss_thread_template->current_message % 2 == 1 ) {
 		$class = 'even alt';
 	} else {
 		$class = 'odd';
@@ -1970,10 +1970,10 @@ function bboss_the_thread_message_sender_id() {
 	 * @return int
 	 */
 function bboss_get_the_thread_message_sender_id() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$user_id = ! empty( $thread_template->message->sender_id )
-		? $thread_template->message->sender_id
+	$user_id = ! empty( $bboss_thread_template->message->sender_id )
+		? $bboss_thread_template->message->sender_id
 		: 0;
 
 	/**
@@ -2008,7 +2008,7 @@ function bboss_the_thread_message_sender_avatar( $args = '' ) {
 	 * @return string <img> tag containing the avatar.
 	 */
 function bboss_get_the_thread_message_sender_avatar_thumb( $args = '' ) {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -2032,11 +2032,11 @@ function bboss_get_the_thread_message_sender_avatar_thumb( $args = '' ) {
 		'bp_get_the_thread_message_sender_avatar_thumb',
 		bboss_core_fetch_avatar(
 			array(
-				'item_id' => $thread_template->message->sender_id,
+				'item_id' => $bboss_thread_template->message->sender_id,
 				'type'    => $r['type'],
 				'width'   => $r['width'],
 				'height'  => $r['height'],
-				'alt'     => bboss_core_get_user_displayname( $thread_template->message->sender_id ),
+				'alt'     => bboss_core_get_user_displayname( $bboss_thread_template->message->sender_id ),
 			)
 		),
 		$r
@@ -2059,7 +2059,7 @@ function bboss_the_thread_message_sender_link() {
 	 * @return string
 	 */
 function bboss_get_the_thread_message_sender_link() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	/**
 	 * Filters the link to the sender of the current message.
@@ -2068,7 +2068,7 @@ function bboss_get_the_thread_message_sender_link() {
 	 *
 	 * @param string $value Link to the sender of the current message.
 	 */
-	return apply_filters( 'bp_get_the_thread_message_sender_link', bboss_core_get_userlink( $thread_template->message->sender_id, false, true ) );
+	return apply_filters( 'bp_get_the_thread_message_sender_link', bboss_core_get_userlink( $bboss_thread_template->message->sender_id, false, true ) );
 }
 
 /**
@@ -2087,9 +2087,9 @@ function bboss_the_thread_message_sender_name() {
 	 * @return string
 	 */
 function bboss_get_the_thread_message_sender_name() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$display_name = bboss_core_get_user_displayname( $thread_template->message->sender_id );
+	$display_name = bboss_core_get_user_displayname( $bboss_thread_template->message->sender_id );
 
 	if ( empty( $display_name ) ) {
 		$display_name = __( 'Deleted User', 'buddyboss-community-social-network-groups-forums' );
@@ -2176,7 +2176,7 @@ function bboss_the_thread_message_date_sent() {
 	 * @return int
 	 */
 function bboss_get_the_thread_message_date_sent() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	/**
 	 * Filters the date sent value for the current message as a timestamp.
@@ -2185,7 +2185,7 @@ function bboss_get_the_thread_message_date_sent() {
 	 *
 	 * @param string $value Timestamp of the date sent value for the current message.
 	 */
-	return apply_filters( 'bp_get_the_thread_message_date_sent', strtotime( $thread_template->message->date_sent ) );
+	return apply_filters( 'bp_get_the_thread_message_date_sent', strtotime( $bboss_thread_template->message->date_sent ) );
 }
 
 /**
@@ -2204,9 +2204,9 @@ function bboss_the_thread_message_content() {
 	 * @return string
 	 */
 function bboss_get_the_thread_message_content() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$content = $thread_template->message->message;
+	$content = $bboss_thread_template->message->message;
 
 	// If user was deleted, mark content as deleted.
 	if ( false === bboss_core_get_core_userdata( bboss_get_the_thread_message_sender_id() ) ) {
@@ -2220,7 +2220,7 @@ function bboss_get_the_thread_message_content() {
 	 *
 	 * @param string $message The content of the current message in the loop.
 	 */
-	return apply_filters( 'bp_get_the_thread_message_content', $content, $thread_template->message->id );
+	return apply_filters( 'bp_get_the_thread_message_content', $content, $bboss_thread_template->message->id );
 }
 
 /**
@@ -2239,9 +2239,9 @@ function bboss_the_thread_message_excerpt() {
  * @return string
  */
 function bboss_get_the_thread_message_excerpt() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$content = $thread_template->message->message;
+	$content = $bboss_thread_template->message->message;
 
 	// If user was deleted, mark content as deleted.
 	if ( false === bboss_core_get_core_userdata( bboss_get_the_thread_message_sender_id() ) ) {
@@ -2325,7 +2325,7 @@ function bboss_embed_message_save_cache( $cache, $cachekey, $id ) {
  * @return int Return total recipients count.
  */
 function bboss_get_thread_total_recipients_count() {
-	global $thread_template;
+	global $bboss_thread_template;
 	/**
 	 * Filters the total number of recipients in a thread.
 	 *
@@ -2333,7 +2333,7 @@ function bboss_get_thread_total_recipients_count() {
 	 *
 	 * @param int $count Total recipients number.
 	 */
-	return (int) apply_filters( 'bb_get_thread_total_recipients_count', $thread_template->thread->total_recipients_count );
+	return (int) apply_filters( 'bb_get_thread_total_recipients_count', $bboss_thread_template->thread->total_recipients_count );
 }
 
 /**
@@ -2348,10 +2348,10 @@ function bboss_get_thread_total_recipients_count() {
  * @return string
  */
 function bboss_get_thread_sent_date( $last_message_date = false ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	if ( empty( $last_message_date ) && isset( $messages_template->thread->last_message_date ) ) {
-		$last_message_date = $messages_template->thread->last_message_date;
+	if ( empty( $last_message_date ) && isset( $bboss_messages_template->thread->last_message_date ) ) {
+		$last_message_date = $bboss_messages_template->thread->last_message_date;
 	}
 
 	/**
@@ -2524,10 +2524,10 @@ function bboss_get_thread_sent_date( $last_message_date = false ) {
  * @return string
  */
 function bboss_get_thread_start_date( $thread_start_date = false, $show_week_days = true ) {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	if ( empty( $thread_start_date ) && isset( $thread_template->thread->first_message_date ) ) {
-		$thread_start_date = $thread_template->thread->first_message_date;
+	if ( empty( $thread_start_date ) && isset( $bboss_thread_template->thread->first_message_date ) ) {
+		$thread_start_date = $bboss_thread_template->thread->first_message_date;
 	}
 
 	/**
@@ -2688,9 +2688,9 @@ function bboss_get_thread_start_date( $thread_start_date = false, $show_week_day
  * @return string
  */
 function bboss_get_the_thread_message_sent_time() {
-	global $thread_template;
+	global $bboss_thread_template;
 
-	$sent_date_formatted      = $thread_template->message->date_sent;
+	$sent_date_formatted      = $bboss_thread_template->message->date_sent;
 	$site_sent_date           = get_date_from_gmt( $sent_date_formatted );
 	$thread_message_sent_time = date_i18n( 'g:i A', strtotime( $site_sent_date ) );
 
@@ -2785,12 +2785,12 @@ function bboss_message_archived_thread_view_link( $thread_id = 0, $user_id = nul
  * @return string
  */
 function bboss_get_message_archived_thread_view_link( $thread_id = 0, $user_id = null ) {
-	global $messages_template;
+	global $bboss_messages_template;
 
-	if ( empty( $messages_template ) && (int) $thread_id > 0 ) {
+	if ( empty( $bboss_messages_template ) && (int) $thread_id > 0 ) {
 		$thread_id = (int) $thread_id;
-	} elseif ( ! empty( $messages_template->thread->thread_id ) ) {
-		$thread_id = $messages_template->thread->thread_id;
+	} elseif ( ! empty( $bboss_messages_template->thread->thread_id ) ) {
+		$thread_id = $bboss_messages_template->thread->thread_id;
 	}
 
 	if ( null === $user_id ) {

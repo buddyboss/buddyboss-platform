@@ -19,8 +19,8 @@ if ( ! empty( $group->id ) ) {
 		)
 	);
 
-	$GLOBALS['groups_template']        = $groups_template;
-	$GLOBALS['groups_template']->group = current( $groups_template->groups );
+	$GLOBALS['bboss_groups_template']        = $groups_template;
+	$GLOBALS['bboss_groups_template']->group = current( $groups_template->groups );
 }
 
 bboss_nouveau_group_hook( 'before', 'manage_members_list' );

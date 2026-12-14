@@ -1122,7 +1122,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 				);
 				$this->assertTrue( $has, 'the members loop should return the fixture member' );
 
-				global $members_template;
+				global $bboss_members_template;
 				while ( bboss_members() ) {
 					bboss_the_member();
 

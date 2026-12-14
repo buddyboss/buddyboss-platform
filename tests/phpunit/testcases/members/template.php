@@ -9,12 +9,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 
 		$this->go_to( bboss_core_get_user_domain( $u1 ) );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_has_members( array(
 			'include' => array( $u1, $u2 ),
 		) );
 
-		$users = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$users = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$user_ids = wp_list_pluck( $users, 'ID' );
 		sort( $user_ids );
 
@@ -37,17 +37,17 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 			'per_page'     => 1,
 		);
 
-		global $members_template;
-		$reset_members_template = $members_template;
+		global $bboss_members_template;
+		$reset_members_template = $bboss_members_template;
 
 		bboss_has_members( $template_args );
 
-		preg_match( '/&#038;members_search=(.*)\'/', $members_template->pag_links, $matches );
+		preg_match( '/&#038;members_search=(.*)\'/', $bboss_members_template->pag_links, $matches );
 
 		$this->assertEquals( urldecode( $matches[1] ), urldecode( $template_args['search_terms'] ) );
 
 		// reset the members template global
-		$members_template = $reset_members_template;
+		$bboss_members_template = $reset_members_template;
 	}
 
 	public function test_bp_has_members_friendship_requests() {
@@ -62,12 +62,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 		$this->go_to( bboss_core_get_user_domain( $u2 ) . bboss_get_friends_slug() . '/requests/' );
 		$this->restore_admins();
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_has_members( array(
 			'include' => bboss_get_friendship_requests( $u2 ),
 		) );
 
-		$requests = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$requests = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$request_ids = wp_list_pluck( $requests, 'ID' );
 		$this->assertEquals( $request_ids, array( $u1 ) );
 
@@ -95,12 +95,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 		$this->go_to( bboss_core_get_user_domain( $u2 ) . bboss_get_friends_slug() . '/requests/' );
 		$this->restore_admins();
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_has_members( array(
 			'include' => bboss_get_friendship_requests( $u2 ),
 		) );
 
-		$requests = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$requests = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$request_ids = wp_list_pluck( $requests, 'ID' );
 		$this->assertEquals( array(), $request_ids );
 
@@ -117,18 +117,18 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 		bboss_set_member_type( $users[0], 'foo' );
 		bboss_set_member_type( $users[1], 'bar' );
 
-		global $members_template;
-		$old_members_template = $members_template;
+		global $bboss_members_template;
+		$old_members_template = $bboss_members_template;
 
 		bboss_has_members( array(
 			'member_type' => 'bar',
 		) );
 
-		$members = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$members = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$member_ids = wp_list_pluck( $members, 'ID' );
 		$this->assertEquals( array( $users[1]), $member_ids );
 
-		$GLOBALS['members_template'] = $old_members_template;
+		$GLOBALS['bboss_members_template'] = $old_members_template;
 	}
 
 	/**
@@ -142,19 +142,19 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 		bboss_set_member_type( $users[0], 'foo' );
 		bboss_set_member_type( $users[1], 'bar' );
 
-		global $members_template;
-		$old_members_template = $members_template;
+		global $bboss_members_template;
+		$old_members_template = $bboss_members_template;
 
 		$old_get = $_GET;
 		$_GET['member_type'] = 'bar';
 
 		bboss_has_members();
 
-		$members = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$members = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$member_ids = wp_list_pluck( $members, 'ID' );
 		$this->assertEquals( array( $users[1] ), $member_ids );
 
-		$GLOBALS['members_template'] = $old_members_template;
+		$GLOBALS['bboss_members_template'] = $old_members_template;
 	}
 
 	/**
@@ -170,19 +170,19 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 		bboss_set_member_type( $users[1], 'bar' );
 		bboss_set_member_type( $users[2], 'baz' );
 
-		global $members_template;
-		$old_members_template = $members_template;
+		global $bboss_members_template;
+		$old_members_template = $bboss_members_template;
 
 		$old_get = $_GET;
 		$_GET['member_type'] = 'foo,bar';
 
 		bboss_has_members();
 
-		$members = is_array( $members_template->members ) ? array_values( $members_template->members ) : array();
+		$members = is_array( $bboss_members_template->members ) ? array_values( $bboss_members_template->members ) : array();
 		$member_ids = wp_list_pluck( $members, 'ID' );
 		$this->assertEqualSets( array( $users[0], $users[1] ), $member_ids );
 
-		$GLOBALS['members_template'] = $old_members_template;
+		$GLOBALS['bboss_members_template'] = $old_members_template;
 	}
 
 	/**
@@ -190,12 +190,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 	 */
 	public function test_bp_get_member_last_active_default_params() {
 		// Fake the global
-		global $members_template;
+		global $bboss_members_template;
 
 		$time = date( 'Y-m-d H:i:s', time() - 24*60*60 );
-		$members_template = new stdClass;
-		$members_template->member = new stdClass;
-		$members_template->member->last_activity = $time;
+		$bboss_members_template = new stdClass;
+		$bboss_members_template->member = new stdClass;
+		$bboss_members_template->member->last_activity = $time;
 
 		$this->assertEquals( bboss_core_get_last_activity( $time, __( 'active %s', 'buddyboss-community-social-network-groups-forums' ) ), bboss_get_member_last_active() );
 	}
@@ -205,12 +205,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 	 */
 	public function test_bp_get_member_last_active_active_format_true() {
 		// Fake the global
-		global $members_template;
+		global $bboss_members_template;
 
 		$time = date( 'Y-m-d H:i:s', time() - 24*60*60 );
-		$members_template = new stdClass;
-		$members_template->member = new stdClass;
-		$members_template->member->last_activity = $time;
+		$bboss_members_template = new stdClass;
+		$bboss_members_template->member = new stdClass;
+		$bboss_members_template->member->last_activity = $time;
 
 		$this->assertEquals( bboss_core_get_last_activity( $time, __( 'active %s', 'buddyboss-community-social-network-groups-forums' ) ), bboss_get_member_last_active( array( 'active_format' => true, ) ) );
 	}
@@ -220,12 +220,12 @@ class BP_Tests_Members_Template extends BP_UnitTestCase {
 	 */
 	public function test_bp_get_member_last_active_active_format_false() {
 		// Fake the global
-		global $members_template;
+		global $bboss_members_template;
 
 		$time = date( 'Y-m-d H:i:s', time() - 24*60*60 );
-		$members_template = new stdClass;
-		$members_template->member = new stdClass;
-		$members_template->member->last_activity = $time;
+		$bboss_members_template = new stdClass;
+		$bboss_members_template->member = new stdClass;
+		$bboss_members_template->member->last_activity = $time;
 
 		$this->assertEquals( bboss_core_time_since( $time ), bboss_get_member_last_active( array( 'active_format' => false, ) ) );
 	}

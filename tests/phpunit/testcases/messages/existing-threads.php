@@ -634,13 +634,13 @@ class BP_Tests_Messages_Existing_Threads extends BP_UnitTestCase {
 		$this->assertStringContainsString( 'exclude_disabled_group_threads=1', (string) bboss_ajax_querystring( 'messages' ) );
 		$this->assertStringNotContainsString( 'exclude_disabled_group_threads', (string) bboss_ajax_querystring( 'members' ) );
 
-		global $messages_template;
+		global $bboss_messages_template;
 		bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id=' . $u2 );
-		$this->assertNotContains( $group_thread, array_map( 'intval', wp_list_pluck( (array) $messages_template->threads, 'thread_id' ) ) );
+		$this->assertNotContains( $group_thread, array_map( 'intval', wp_list_pluck( (array) $bboss_messages_template->threads, 'thread_id' ) ) );
 
 		// Attachment access checks and other array callers keep release behaviour.
 		bboss_has_message_threads( array( 'user_id' => $u2 ) );
-		$this->assertContains( $group_thread, array_map( 'intval', wp_list_pluck( (array) $messages_template->threads, 'thread_id' ) ) );
+		$this->assertContains( $group_thread, array_map( 'intval', wp_list_pluck( (array) $bboss_messages_template->threads, 'thread_id' ) ) );
 
 		// The loop cached an unread count; release's setting-change hook cannot unset it from the test cache (tear_down).
 		wp_cache_flush();

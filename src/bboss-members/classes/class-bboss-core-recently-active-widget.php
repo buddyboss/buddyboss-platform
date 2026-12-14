@@ -46,7 +46,7 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
 	 * @param array $instance Widget settings, as saved by the user.
 	 */
 	public function widget( $args, $instance ) {
-		global $members_template;
+		global $bboss_members_template;
 
 		// Get widget settings.
 		$settings = $this->parse_settings( $instance );
@@ -80,7 +80,7 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
 		);
 
 		// Back up global.
-		$old_members_template = $members_template;
+		$old_members_template = $bboss_members_template;
 
 		?>
 		<div id="boss_recently_active_widget_heartbeat" data-max="<?php echo esc_attr( $settings['max_members'] ); ?>">
@@ -95,13 +95,13 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
 
 						<div class="item-avatar">
 							<a href="<?php bboss_member_permalink(); ?>" class="bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo esc_attr( bboss_get_member_name() ); ?>"<?php echo bboss_get_hover_card_profile_attr( bboss_get_member_user_id() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>><?php bboss_member_avatar(); ?></a>
-							<?php bboss_user_presence_html( $members_template->member->id ); ?>
+							<?php bboss_user_presence_html( $bboss_members_template->member->id ); ?>
 						</div>
 
 					<?php endwhile; ?>
 
 				</div>
-				<div class="more-block <?php echo ( $members_template->total_member_count > $settings['max_members'] ) ? '' : esc_attr( 'bp-hide' ); ?>">
+				<div class="more-block <?php echo ( $bboss_members_template->total_member_count > $settings['max_members'] ) ? '' : esc_attr( 'bp-hide' ); ?>">
 					<a href="<?php bboss_members_directory_permalink(); ?>" class="count-more">
 						<?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i>
 					</a>
@@ -119,7 +119,7 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
 		echo wp_kses_post( $args['after_widget'] );
 
 		// Restore the global.
-		$members_template = $old_members_template;
+		$bboss_members_template = $old_members_template;
 	}
 
 	/**
@@ -198,7 +198,7 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
  * @since BuddyBoss 1.0.0
  */
 function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), $data = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( empty( $data['boss_recently_active_widget'] ) ) {
 		return $response;
@@ -220,7 +220,7 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 	);
 
 	// Back up global.
-	$old_members_template = $members_template;
+	$old_members_template = $bboss_members_template;
 
 	?>
 
@@ -235,13 +235,13 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 
 				<div class="item-avatar">
 					<a href="<?php bboss_member_permalink(); ?>" title="<?php echo esc_attr( bboss_get_member_name() ); ?>" class="bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo esc_attr( bboss_get_member_name() ); ?>"<?php echo bboss_get_hover_card_profile_attr( bboss_get_member_user_id() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?>><?php bboss_member_avatar(); ?></a>
-					<?php bboss_user_presence_html( $members_template->member->id ); ?>
+					<?php bboss_user_presence_html( $bboss_members_template->member->id ); ?>
 				</div>
 
 			<?php endwhile; ?>
 
 		</div>
-		<div class="more-block <?php echo ( $members_template->total_member_count > $number ) ? '' : esc_attr( 'bp-hide' ); ?>"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
+		<div class="more-block <?php echo ( $bboss_members_template->total_member_count > $number ) ? '' : esc_attr( 'bp-hide' ); ?>"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
 
 	<?php else : ?>
 
@@ -254,7 +254,7 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 	<?php
 
 	// Restore the global.
-	$members_template = $old_members_template;
+	$bboss_members_template = $old_members_template;
 
 	$response['boss_recently_active_widget'] = ob_get_clean();
 	return $response;

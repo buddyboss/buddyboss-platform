@@ -11,7 +11,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $activities_template;
+global $bboss_activities_template;
 
 if ( ! bboss_nouveau_current_user_can( 'comment_activity' ) || ! bboss_activity_can_comment() ) {
 	return;
@@ -34,7 +34,7 @@ $activity_id = bboss_get_activity_id();
 				<div contenteditable="true" id="ac-input-<?php echo esc_attr( $activity_id ); ?>" class="ac-input bp-suggestions" name="ac_input_<?php echo esc_attr( $activity_id ); ?>" data-placeholder="<?php esc_attr_e( 'Write a comment...', 'buddyboss-community-social-network-groups-forums' ); ?>" <?php echo bboss_is_group() ? 'data-suggestions-group-id="' . esc_attr( bboss_get_current_group_id() ) . '"' : ''; ?>></div>
 
 				<?php
-				if ( 'blogs' !== $activities_template->activity->component ) {
+				if ( 'blogs' !== $bboss_activities_template->activity->component ) {
 					?>
 
 					<div id="ac-reply-toolbar-<?php echo esc_attr( $activity_id ); ?>" class="ac-reply-toolbar">
@@ -98,7 +98,7 @@ $activity_id = bboss_get_activity_id();
 		</div>
 
 		<?php
-		if ( 'blogs' !== $activities_template->activity->component ) {
+		if ( 'blogs' !== $bboss_activities_template->activity->component ) {
 			?>
 			<div id="ac-reply-attachments-<?php echo esc_attr( $activity_id ); ?>" class="ac-reply-attachments attachments--small">
 

@@ -423,13 +423,13 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	 * @dataProvider data_moderation_state
 	 */
 	public function test_css_class_uses_bulk_counts( $moderation ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		$this->moderation_state( $moderation );
 		$this->create_tree( $moderation );
 		self::set_current_user( $this->ids['v'] );
 
-		$render = function ( $bulk ) use ( &$activities_template ) {
+		$render = function ( $bulk ) use ( &$bboss_activities_template ) {
 			$tree = $this->load_tree();
 			if ( ! $bulk ) {
 				// Not registered as loaded together: each comment is counted on its own.
@@ -437,18 +437,18 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 			}
 
 			$classes = array();
-			$walk    = function ( $nodes ) use ( &$walk, &$classes, &$activities_template ) {
+			$walk    = function ( $nodes ) use ( &$walk, &$classes, &$bboss_activities_template ) {
 				foreach ( $nodes as $node ) {
-					$activities_template->activity->current_comment = $node;
+					$bboss_activities_template->activity->current_comment = $node;
 					$classes[ (int) $node->id ]                     = bboss_get_activity_comment_css_class();
 					$walk( $node->children );
 				}
 			};
 
-			$activities_template           = new stdClass();
-			$activities_template->activity = new BBoss_Activity_Activity( $this->ids['a'] );
+			$bboss_activities_template           = new stdClass();
+			$bboss_activities_template->activity = new BBoss_Activity_Activity( $this->ids['a'] );
 
-			$activities_template->activity->children = $tree;
+			$bboss_activities_template->activity->children = $tree;
 			$walk( $tree );
 
 			return $classes;
@@ -634,15 +634,15 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	 * @return string|array
 	 */
 	protected function suspend_template( $comment ) {
-		global $activities_template, $moderation_suspend;
+		global $bboss_activities_template, $moderation_suspend;
 
-		if ( ! isset( $activities_template ) || ! is_object( $activities_template ) ) {
-			$activities_template = new stdClass();
+		if ( ! isset( $bboss_activities_template ) || ! is_object( $bboss_activities_template ) ) {
+			$bboss_activities_template = new stdClass();
 		}
-		if ( empty( $activities_template->activity ) ) {
-			$activities_template->activity = new stdClass();
+		if ( empty( $bboss_activities_template->activity ) ) {
+			$bboss_activities_template->activity = new stdClass();
 		}
-		$activities_template->activity->current_comment = $comment;
+		$bboss_activities_template->activity->current_comment = $comment;
 
 		return $moderation_suspend['activity_comment']->locate_blocked_template( 'activity/comment.php' );
 	}
@@ -803,7 +803,7 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 		};
 
 		$render = function ( $bulk ) use ( $moderation ) {
-			global $activities_template;
+			global $bboss_activities_template;
 
 			BBoss_Activity_Activity::bb_reset_loaded_comments();
 			wp_cache_flush();
@@ -813,16 +813,16 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 				BBoss_Activity_Activity::bb_reset_loaded_comments();
 			}
 
-			if ( ! isset( $activities_template ) || ! is_object( $activities_template ) ) {
-				$activities_template = new stdClass();
+			if ( ! isset( $bboss_activities_template ) || ! is_object( $bboss_activities_template ) ) {
+				$bboss_activities_template = new stdClass();
 			}
-			$activities_template->activity = new stdClass();
+			$bboss_activities_template->activity = new stdClass();
 
 			$out     = array();
 			$queries = $this->queries_of(
-				function () use ( $nodes, $moderation, &$out, &$activities_template ) {
+				function () use ( $nodes, $moderation, &$out, &$bboss_activities_template ) {
 					foreach ( $nodes as $id => $node ) {
-						$activities_template->activity->current_comment = $node;
+						$bboss_activities_template->activity->current_comment = $node;
 
 						$out['template'][ $id ] = $moderation->locate_blocked_template( 'activity/comment.php' );
 					}
@@ -879,8 +879,8 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 				'hide_sitewide' => 1,
 			)
 		);
-		global $activities_template;
-		$activities_template->activity->current_comment = $nodes[ $this->ids['c9'] ];
+		global $bboss_activities_template;
+		$bboss_activities_template->activity->current_comment = $nodes[ $this->ids['c9'] ];
 		$this->assertSame( 'activity/blocked-comment.php', $moderation->locate_blocked_template( 'activity/comment.php' ) );
 	}
 

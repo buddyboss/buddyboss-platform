@@ -42,7 +42,7 @@ defined( 'ABSPATH' ) || exit;
  * @return bool
  */
 function bboss_has_profile( $args = '' ) {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	// Only show empty fields if we're on the Dashboard, or we're on a user's
 	// profile edit page, or this is a registration page.
@@ -76,7 +76,7 @@ function bboss_has_profile( $args = '' ) {
 	);
 
 	// Populate the template loop global.
-	$profile_template = new BBoss_XProfile_Data_Template( $r );
+	$bboss_profile_template = new BBoss_XProfile_Data_Template( $r );
 
 	/**
 	 * Filters whether or not a group has a profile to display.
@@ -88,7 +88,7 @@ function bboss_has_profile( $args = '' ) {
 	 * @param string $profile_template Current profile template being used.
 	 * @param array  $r                Array of arguments passed into the BBoss_XProfile_Data_Template class.
 	 */
-	return apply_filters( 'bp_has_profile', $profile_template->has_groups(), $profile_template, $r );
+	return apply_filters( 'bp_has_profile', $bboss_profile_template->has_groups(), $bboss_profile_template, $r );
 }
 
 /**
@@ -99,8 +99,8 @@ function bboss_has_profile( $args = '' ) {
  * @return mixed
  */
 function bboss_profile_groups() {
-	global $profile_template;
-	return $profile_template->profile_groups();
+	global $bboss_profile_template;
+	return $bboss_profile_template->profile_groups();
 }
 
 /**
@@ -111,8 +111,8 @@ function bboss_profile_groups() {
  * @return mixed
  */
 function bboss_the_profile_group() {
-	global $profile_template;
-	return $profile_template->the_profile_group();
+	global $bboss_profile_template;
+	return $bboss_profile_template->the_profile_group();
 }
 
 /**
@@ -123,8 +123,8 @@ function bboss_the_profile_group() {
  * @return mixed
  */
 function bboss_profile_group_has_fields() {
-	global $profile_template;
-	return $profile_template->has_fields();
+	global $bboss_profile_template;
+	return $bboss_profile_template->has_fields();
 }
 
 /**
@@ -149,7 +149,7 @@ function bboss_field_css_class( $class = false ) {
 	 * @return string
 	 */
 function bboss_get_field_css_class( $class = false ) {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	$css_classes = array();
 
@@ -161,15 +161,15 @@ function bboss_get_field_css_class( $class = false ) {
 	}
 
 	// Set a class with the field ID.
-	$css_classes[] = 'field_' . $profile_template->field->id;
+	$css_classes[] = 'field_' . $bboss_profile_template->field->id;
 
 	// Set a class with the field name (sanitized).
-	$css_classes[] = 'field_' . sanitize_title( $profile_template->field->name );
+	$css_classes[] = 'field_' . sanitize_title( $bboss_profile_template->field->name );
 
-	$css_classes[] = 'field_order_' . $profile_template->field->field_order;
+	$css_classes[] = 'field_order_' . $bboss_profile_template->field->field_order;
 
 	// Set a class indicating whether the field is required or optional.
-	if ( ! empty( $profile_template->field->is_required ) ) {
+	if ( ! empty( $bboss_profile_template->field->is_required ) ) {
 		$css_classes[] = 'required-field';
 	} else {
 		$css_classes[] = 'optional-field';
@@ -178,11 +178,11 @@ function bboss_get_field_css_class( $class = false ) {
 	// Add the field visibility level.
 	$css_classes[] = 'visibility-' . esc_attr( bboss_get_the_profile_field_visibility_level() );
 
-	if ( 1 === $profile_template->current_field % 2 ) {
+	if ( 1 === $bboss_profile_template->current_field % 2 ) {
 		$css_classes[] = 'alt';
 	}
 
-	$css_classes[] = 'field_type_' . sanitize_title( $profile_template->field->type );
+	$css_classes[] = 'field_type_' . sanitize_title( $bboss_profile_template->field->type );
 
 	/**
 	 * Filters the field classes to be applied to a field.
@@ -213,7 +213,7 @@ function bboss_get_field_css_class( $class = false ) {
  * @return mixed
  */
 function bboss_field_has_data() {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	/**
 	 * Filters whether or not the XProfile field has data to display.
@@ -225,7 +225,7 @@ function bboss_field_has_data() {
 	 * @param string $value            Profile field being displayed.
 	 * @param string $value            Profile field ID being displayed.
 	 */
-	return apply_filters( 'bp_field_has_data', $profile_template->field_has_data, $profile_template, $profile_template->field, $profile_template->field->id );
+	return apply_filters( 'bp_field_has_data', $bboss_profile_template->field_has_data, $bboss_profile_template, $bboss_profile_template->field, $bboss_profile_template->field->id );
 }
 
 /**
@@ -238,7 +238,7 @@ function bboss_field_has_data() {
  * @return bool
  */
 function bboss_field_has_public_data() {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	/**
 	 * Filters whether or not the XProfile field has public data to display.
@@ -250,7 +250,7 @@ function bboss_field_has_public_data() {
 	 * @param string $value            Profile field being displayed.
 	 * @param string $value            Profile field ID being displayed.
 	 */
-	return apply_filters( 'bp_field_has_public_data', ( ! empty( $profile_template->field_has_data ) ), $profile_template, $profile_template->field, $profile_template->field->id );
+	return apply_filters( 'bp_field_has_public_data', ( ! empty( $bboss_profile_template->field_has_data ) ), $bboss_profile_template, $bboss_profile_template->field, $bboss_profile_template->field->id );
 }
 
 /**
@@ -448,10 +448,10 @@ function bboss_the_profile_field_ids() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_ids() {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	$field_ids = array();
-	foreach ( $profile_template->groups as $group ) {
+	foreach ( $bboss_profile_template->groups as $group ) {
 		if ( ! empty( $group->fields ) ) {
 			$field_ids = array_merge( $field_ids, wp_list_pluck( $group->fields, 'id' ) );
 		}
@@ -489,8 +489,8 @@ function bboss_get_the_profile_field_ids() {
  * @return mixed
  */
 function bboss_profile_fields() {
-	global $profile_template;
-	return $profile_template->profile_fields();
+	global $bboss_profile_template;
+	return $bboss_profile_template->profile_fields();
 }
 
 /**
@@ -501,8 +501,8 @@ function bboss_profile_fields() {
  * @return mixed
  */
 function bboss_the_profile_field() {
-	global $profile_template;
-	return $profile_template->the_profile_field();
+	global $bboss_profile_template;
+	return $bboss_profile_template->the_profile_field();
 }
 
 /**
@@ -1719,11 +1719,11 @@ function bboss_field_data_attribute( $attribute = false ) {
 	 * @return string
 	 */
 function bboss_get_field_data_attribute( $attribute = false ) {
-	global $profile_template;
+	global $bboss_profile_template;
 
 	$data_attribute = array();
 
-	$data_attribute[] = ' data-index="' . $profile_template->field->field_order . '" ';
+	$data_attribute[] = ' data-index="' . $bboss_profile_template->field->field_order . '" ';
 
 	/**
 	 * Filters the field data to be applied to a field.

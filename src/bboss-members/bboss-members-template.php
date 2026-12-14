@@ -335,7 +335,7 @@ function bboss_get_activate_slug() {
  * @return bool Returns true when blogs are found, otherwise false.
  */
 function bboss_has_members( $args = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Default user ID.
 	$user_id = 0;
@@ -444,7 +444,7 @@ function bboss_has_members( $args = array() ) {
 	}
 
 	// Query for members and populate $members_template global.
-	$members_template = new BBoss_Core_Members_Template( $r );
+	$bboss_members_template = new BBoss_Core_Members_Template( $r );
 
 	/**
 	 * Filters whether or not BuddyPress has members to iterate over.
@@ -456,7 +456,7 @@ function bboss_has_members( $args = array() ) {
 	 * @param array $members_template Populated $members_template global.
 	 * @param array $r                Array of arguments passed into the BBoss_Core_Members_Template class.
 	 */
-	return apply_filters( 'bp_has_members', $members_template->has_members(), $members_template, $r );
+	return apply_filters( 'bp_has_members', $bboss_members_template->has_members(), $bboss_members_template, $r );
 }
 
 /**
@@ -467,8 +467,8 @@ function bboss_has_members( $args = array() ) {
  * @return object
  */
 function bboss_the_member() {
-	global $members_template;
-	return $members_template->the_member();
+	global $bboss_members_template;
+	return $bboss_members_template->the_member();
 }
 
 /**
@@ -479,8 +479,8 @@ function bboss_the_member() {
  * @return bool
  */
 function bboss_members() {
-	global $members_template;
-	return $members_template->members();
+	global $bboss_members_template;
+	return $bboss_members_template->members();
 }
 
 /**
@@ -499,29 +499,29 @@ function bboss_members_pagination_count() {
 	 * @return string
 	 */
 function bboss_get_members_pagination_count() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( empty( $members_template->type ) ) {
-		$members_template->type = '';
+	if ( empty( $bboss_members_template->type ) ) {
+		$bboss_members_template->type = '';
 	}
 
-	$start_num = intval( ( $members_template->pag_page - 1 ) * $members_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_members_template->pag_page - 1 ) * $bboss_members_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $members_template->pag_num - 1 ) > $members_template->total_member_count ) ? $members_template->total_member_count : $start_num + ( $members_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $members_template->total_member_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_members_template->pag_num - 1 ) > $bboss_members_template->total_member_count ) ? $bboss_members_template->total_member_count : $start_num + ( $bboss_members_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_members_template->total_member_count );
 
-	if ( 'active' == $members_template->type ) {
+	if ( 'active' == $bboss_members_template->type ) {
 		/* translators: 1: from number, 2: to number, 3: total member count. */
-		$pag = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
-	} elseif ( 'popular' == $members_template->type ) {
+		$pag = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $bboss_members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	} elseif ( 'popular' == $bboss_members_template->type ) {
 		/* translators: 1: from number, 2: to number, 3: total member count. */
-		$pag = sprintf( _n( 'Viewing 1 member with connections', 'Viewing %1$s - %2$s of %3$s members with connections', $members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
-	} elseif ( 'online' == $members_template->type ) {
+		$pag = sprintf( _n( 'Viewing 1 member with connections', 'Viewing %1$s - %2$s of %3$s members with connections', $bboss_members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	} elseif ( 'online' == $bboss_members_template->type ) {
 		/* translators: 1: from number, 2: to number, 3: total online member count. */
-		$pag = sprintf( _n( 'Viewing 1 online member', 'Viewing %1$s - %2$s of %3$s online members', $members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+		$pag = sprintf( _n( 'Viewing 1 online member', 'Viewing %1$s - %2$s of %3$s online members', $bboss_members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 	} else {
 		/* translators: 1: from number, 2: to number, 3: total member count. */
-		$pag = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+		$pag = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $bboss_members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	}
 
@@ -551,7 +551,7 @@ function bboss_members_pagination_links() {
 	 * @return string
 	 */
 function bboss_get_members_pagination_links() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the members pagination link.
@@ -560,7 +560,7 @@ function bboss_get_members_pagination_links() {
 	 *
 	 * @param string $pag_links HTML markup for pagination links.
 	 */
-	return apply_filters( 'bp_get_members_pagination_links', $members_template->pag_links );
+	return apply_filters( 'bp_get_members_pagination_links', $bboss_members_template->pag_links );
 }
 
 /**
@@ -579,8 +579,8 @@ function bboss_member_user_id() {
 	 * @return string Member ID.
 	 */
 function bboss_get_member_user_id() {
-	global $members_template;
-	$member_id = isset( $members_template->member->id ) ? (int) $members_template->member->id : false;
+	global $bboss_members_template;
+	$member_id = isset( $bboss_members_template->member->id ) ? (int) $bboss_members_template->member->id : false;
 
 	/**
 	 * Filters the ID of the current member in the loop.
@@ -611,11 +611,11 @@ function bboss_member_class( $classes = array() ) {
 	 * @return string Row class of the member
 	 */
 function bboss_get_member_class( $classes = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Add even/odd classes, but only if there's more than 1 member.
-	if ( $members_template->member_count > 1 ) {
-		$pos_in_loop = (int) $members_template->current_member;
+	if ( $bboss_members_template->member_count > 1 ) {
+		$pos_in_loop = (int) $bboss_members_template->current_member;
 		$classes[]   = ( $pos_in_loop % 2 ) ? 'even' : 'odd';
 
 		// If we've only one member in the loop, don't bother with odd and even.
@@ -624,11 +624,11 @@ function bboss_get_member_class( $classes = array() ) {
 	}
 
 	// Maybe add 'is-online' class.
-	if ( ! empty( $members_template->member->last_activity ) ) {
+	if ( ! empty( $bboss_members_template->member->last_activity ) ) {
 
 		// Calculate some times.
 		$current_time  = bboss_core_current_time( true, 'timestamp' );
-		$last_activity = strtotime( $members_template->member->last_activity );
+		$last_activity = strtotime( $bboss_members_template->member->last_activity );
 		$still_online  = strtotime( '+5 minutes', $last_activity );
 
 		// Has the user been active recently?
@@ -638,12 +638,12 @@ function bboss_get_member_class( $classes = array() ) {
 	}
 
 	// Add current user class.
-	if ( bboss_loggedin_user_id() === (int) $members_template->member->id ) {
+	if ( bboss_loggedin_user_id() === (int) $bboss_members_template->member->id ) {
 		$classes[] = 'is-current-user';
 	}
 
 	// Add current user profile types.
-	if ( $member_types = bboss_get_member_type( $members_template->member->id, false ) ) {
+	if ( $member_types = bboss_get_member_type( $bboss_members_template->member->id, false ) ) {
 		foreach ( $member_types as $member_type ) {
 			$classes[] = sprintf( 'member-type-%s', esc_attr( $member_type ) );
 		}
@@ -679,7 +679,7 @@ function bboss_member_user_nicename() {
 	 * @return string Members nicename.
 	 */
 function bboss_get_member_user_nicename() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the nicename of the current member in the loop.
@@ -688,7 +688,7 @@ function bboss_get_member_user_nicename() {
 	 *
 	 * @param string $user_nicename Nicename for the current member.
 	 */
-	return apply_filters( 'bp_get_member_user_nicename', $members_template->member->user_nicename );
+	return apply_filters( 'bp_get_member_user_nicename', $bboss_members_template->member->user_nicename );
 }
 
 /**
@@ -707,7 +707,7 @@ function bboss_member_user_login() {
 	 * @return string Member's login.
 	 */
 function bboss_get_member_user_login() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the login of the current member in the loop.
@@ -716,7 +716,7 @@ function bboss_get_member_user_login() {
 	 *
 	 * @param string $user_login Login for the current member.
 	 */
-	return apply_filters( 'bp_get_member_user_login', $members_template->member->user_login );
+	return apply_filters( 'bp_get_member_user_login', $bboss_members_template->member->user_login );
 }
 
 /**
@@ -735,7 +735,7 @@ function bboss_member_user_email() {
 	 * @return string Member's email address.
 	 */
 function bboss_get_member_user_email() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the email address of the current member in the loop.
@@ -744,7 +744,7 @@ function bboss_get_member_user_email() {
 	 *
 	 * @param string $user_email Email address for the current member.
 	 */
-	return apply_filters( 'bp_get_member_user_email', $members_template->member->user_email );
+	return apply_filters( 'bp_get_member_user_email', $bboss_members_template->member->user_email );
 }
 
 /**
@@ -755,7 +755,7 @@ function bboss_get_member_user_email() {
  * @return bool
  */
 function bboss_member_is_loggedin_user() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters whether the current member in the loop is the logged-in user.
@@ -764,7 +764,7 @@ function bboss_member_is_loggedin_user() {
 	 *
 	 * @param bool $value Whether current member in the loop is logged in.
 	 */
-	return apply_filters( 'bp_member_is_loggedin_user', bboss_loggedin_user_id() == $members_template->member->id ? true : false );
+	return apply_filters( 'bp_member_is_loggedin_user', bboss_loggedin_user_id() == $bboss_members_template->member->id ? true : false );
 }
 
 /**
@@ -812,14 +812,14 @@ function bboss_member_avatar( $args = '' ) {
 	 * @return string User avatar string.
 	 */
 function bboss_get_member_avatar( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Used only for the avatar alt/title. The default members query populates `fullname` from a
 	// viewer-scoped value, but the alphabetical (A-Z / BP_Core_User letter) directory path sets
 	// `fullname` to the RAW xprofile Full Name (class-bboss-core-user.php), which would expose a last
 	// name hidden from this viewer. Resolve through the viewer-scoped bp_core_get_user_displayname()
 	// so the alt never leaks a hidden name part regardless of which query populated the loop.
-	$fullname = bboss_core_get_user_displayname( $members_template->member->id );
+	$fullname = bboss_core_get_user_displayname( $bboss_members_template->member->id );
 
 	$defaults = array(
 		'type'   => 'thumb',
@@ -847,14 +847,14 @@ function bboss_get_member_avatar( $args = '' ) {
 		'bp_get_member_avatar',
 		bboss_core_fetch_avatar(
 			array(
-				'item_id' => $members_template->member->id,
+				'item_id' => $bboss_members_template->member->id,
 				'type'    => $type,
 				'alt'     => $alt,
 				'css_id'  => $id,
 				'class'   => $class,
 				'width'   => $width,
 				'height'  => $height,
-				'email'   => $members_template->member->user_email,
+				'email'   => $bboss_members_template->member->user_email,
 			)
 		),
 		$r
@@ -877,7 +877,7 @@ function bboss_member_permalink() {
 	 * @return string
 	 */
 function bboss_get_member_permalink() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the permalink for the current member in the loop.
@@ -886,7 +886,7 @@ function bboss_get_member_permalink() {
 	 *
 	 * @param string $value Permalink for the current member in the loop.
 	 */
-	return apply_filters( 'bp_get_member_permalink', bboss_core_get_user_domain( $members_template->member->id, $members_template->member->user_nicename, $members_template->member->user_login ) );
+	return apply_filters( 'bp_get_member_permalink', bboss_core_get_user_domain( $bboss_members_template->member->id, $bboss_members_template->member->user_nicename, $bboss_members_template->member->user_login ) );
 }
 
 	/**
@@ -934,13 +934,13 @@ function bboss_member_name() {
 	 * @return string The user's fullname for display.
 	 */
 function bboss_get_member_name() {
-	global $members_template;
+	global $bboss_members_template;
 
 	$member_id = 0;
-	if ( isset( $members_template->member->ID ) ) {
-		$member_id = (int) $members_template->member->ID;
-	} elseif ( isset( $members_template->member->id ) ) {
-		$member_id = (int) $members_template->member->id;
+	if ( isset( $bboss_members_template->member->ID ) ) {
+		$member_id = (int) $bboss_members_template->member->ID;
+	} elseif ( isset( $bboss_members_template->member->id ) ) {
+		$member_id = (int) $bboss_members_template->member->id;
 	}
 
 	// Resolve through the canonical, viewer-scoped function rather than trusting the loop's own
@@ -962,8 +962,8 @@ function bboss_get_member_name() {
 		// loop's own non-name identifiers, never to display_name, which is the raw full name.
 		$full_name = '';
 		foreach ( array( 'user_nicename', 'user_login' ) as $source ) {
-			if ( ! empty( $members_template->member->{$source} ) ) {
-				$full_name = $members_template->member->{$source};
+			if ( ! empty( $bboss_members_template->member->{$source} ) ) {
+				$full_name = $bboss_members_template->member->{$source};
 				break;
 			}
 		}
@@ -1012,7 +1012,7 @@ function bboss_member_last_active( $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_member_last_active( $args = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Parse the activity format.
 	$r = bboss_parse_args(
@@ -1030,17 +1030,17 @@ function bboss_get_member_last_active( $args = array() ) {
 	}
 
 	// Member has logged in at least one time.
-	if ( isset( $members_template->member->last_activity ) ) {
+	if ( isset( $bboss_members_template->member->last_activity ) ) {
 		// We do not want relative time, so return now.
 		// @todo Should the 'bp_member_last_active' filter be applied here?
 		if ( ! $r['relative'] ) {
-			return esc_attr( $members_template->member->last_activity );
+			return esc_attr( $bboss_members_template->member->last_activity );
 		}
 
 		// Backwards compatibility for pre 1.5 'ago' strings.
 		$last_activity = ! empty( $r['active_format'] )
-			? bboss_core_get_last_activity( $members_template->member->last_activity, $r['active_format'] )
-			: bboss_core_time_since( $members_template->member->last_activity );
+			? bboss_core_get_last_activity( $bboss_members_template->member->last_activity, $r['active_format'] )
+			: bboss_core_time_since( $bboss_members_template->member->last_activity );
 
 		// Member has never logged in or been active.
 	} else {
@@ -1089,7 +1089,7 @@ function bboss_member_profile_data( $args = '' ) {
 	 * @return string|bool Profile data if found, otherwise false.
 	 */
 function bboss_get_member_profile_data( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( ! bboss_is_active( 'xprofile' ) ) {
 		return false;
@@ -1100,8 +1100,8 @@ function bboss_get_member_profile_data( $args = '' ) {
 
 	// Guess at default $user_id.
 	$default_user_id = 0;
-	if ( ! empty( $members_template->member->id ) ) {
-		$default_user_id = $members_template->member->id;
+	if ( ! empty( $bboss_members_template->member->id ) ) {
+		$default_user_id = $bboss_members_template->member->id;
 	} elseif ( bboss_displayed_user_id() ) {
 		$default_user_id = bboss_displayed_user_id();
 	}
@@ -1114,8 +1114,8 @@ function bboss_get_member_profile_data( $args = '' ) {
 	$r = bboss_parse_args( $args, $defaults );
 
 	// If we're in a members loop, get the data from the global.
-	if ( ! empty( $members_template->member->profile_data ) ) {
-		$profile_data = $members_template->member->profile_data;
+	if ( ! empty( $bboss_members_template->member->profile_data ) ) {
+		$profile_data = $bboss_members_template->member->profile_data;
 	}
 
 	// Otherwise query for the data.
@@ -1125,8 +1125,8 @@ function bboss_get_member_profile_data( $args = '' ) {
 
 	// If we're in the members loop, but the profile data has not
 	// been loaded into the global, cache it there for later use.
-	if ( ! empty( $members_template->member ) && empty( $members_template->member->profile_data ) ) {
-		$members_template->member->profile_data = $profile_data;
+	if ( ! empty( $bboss_members_template->member ) && empty( $bboss_members_template->member->profile_data ) ) {
+		$bboss_members_template->member->profile_data = $profile_data;
 	}
 
 	// Get the data for the specific field requested.
@@ -1189,7 +1189,7 @@ function bboss_member_registered( $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_member_registered( $args = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -1201,11 +1201,11 @@ function bboss_get_member_registered( $args = array() ) {
 	// We do not want relative time, so return now.
 	// @todo Should the 'bp_member_registered' filter be applied here?
 	if ( ! $r['relative'] ) {
-		return esc_attr( $members_template->member->user_registered );
+		return esc_attr( $bboss_members_template->member->user_registered );
 	}
 
 	/* translators: %s: human-readable time-since string (e.g. "5 minutes"). */
-	$registered = esc_attr( bboss_core_get_last_activity( $members_template->member->user_registered, _x( 'registered %s', 'Records the timestamp that the user registered into the activity feed', 'buddyboss-community-social-network-groups-forums' ) ) );
+	$registered = esc_attr( bboss_core_get_last_activity( $bboss_members_template->member->user_registered, _x( 'registered %s', 'Records the timestamp that the user registered into the activity feed', 'buddyboss-community-social-network-groups-forums' ) ) );
 
 	/**
 	 * Filters the 'registered [x days ago]' string for the current member.
@@ -1223,10 +1223,10 @@ function bboss_get_member_registered( $args = array() ) {
  * @since BuddyPress 1.2.0
  */
 function bboss_member_random_profile_data() {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( bboss_is_active( 'xprofile' ) ) { ?>
-		<?php $random_data = bboss_xprofile_get_random_profile_data( $members_template->member->id, true ); ?>
+		<?php $random_data = bboss_xprofile_get_random_profile_data( $bboss_members_template->member->id, true ); ?>
 			<strong><?php echo wp_filter_kses( $random_data[0]->name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_filter_kses() sanitizes the value. ?></strong>
 			<?php echo wp_filter_kses( $random_data[0]->value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_filter_kses() sanitizes the value. ?>
 		<?php
@@ -3057,7 +3057,7 @@ function bboss_member_directories_get_profile_actions( $user_id, $button_type = 
  * @return mixed|string|void
  */
 function bboss_get_member_last_activity_time( $args = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Parse the activity format.
 	$r = bboss_parse_args(
@@ -3074,17 +3074,17 @@ function bboss_get_member_last_activity_time( $args = array() ) {
 	}
 
 	// Member has logged in at least one time.
-	if ( isset( $members_template->member->last_activity ) ) {
+	if ( isset( $bboss_members_template->member->last_activity ) ) {
 		// We do not want relative time, so return now.
 		// @todo Should the 'bp_member_last_active' filter be applied here?
 		if ( ! $r['relative'] ) {
-			return esc_attr( $members_template->member->last_activity );
+			return esc_attr( $bboss_members_template->member->last_activity );
 		}
 
 		// Backwards compatibility for pre 1.5 'ago' strings.
 		$last_activity = ! empty( $r['active_format'] )
-			? bboss_core_get_last_activity( $members_template->member->last_activity, $r['active_format'] )
-			: bboss_core_time_since( $members_template->member->last_activity );
+			? bboss_core_get_last_activity( $bboss_members_template->member->last_activity, $r['active_format'] )
+			: bboss_core_time_since( $bboss_members_template->member->last_activity );
 
 		// Member has never logged in or been active.
 	} else {

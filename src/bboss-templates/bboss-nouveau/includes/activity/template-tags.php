@@ -393,11 +393,11 @@ function bboss_nouveau_activity_inner_buttons( $args = array() ) {
  * @return array
  */
 function bboss_nouveau_get_activity_inner_buttons( $args ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$buttons = array();
 
-	if ( empty( $activities_template ) ) {
+	if ( empty( $bboss_activities_template ) ) {
 		return $buttons;
 	}
 
@@ -482,7 +482,7 @@ function bboss_nouveau_activity_entry_buttons( $args = array() ) {
 function bboss_nouveau_get_activity_entry_buttons( $args ) {
 	$buttons = array();
 
-	if ( ! isset( $GLOBALS['activities_template'] ) ) {
+	if ( ! isset( $GLOBALS['bboss_activities_template'] ) ) {
 		return $buttons;
 	}
 
@@ -723,14 +723,14 @@ function bboss_nouveau_get_activity_entry_buttons( $args ) {
  * @param array $args Optional. To limit the number of comments to load.
  */
 function bboss_nouveau_activity_comments( $args = array() ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( empty( $activities_template->activity->children ) ) {
+	if ( empty( $bboss_activities_template->activity->children ) ) {
 		return;
 	}
 
 
-	bboss_nouveau_activity_recurse_comments( $activities_template->activity, $args );
+	bboss_nouveau_activity_recurse_comments( $bboss_activities_template->activity, $args );
 }
 
 /**
@@ -752,7 +752,7 @@ function bboss_nouveau_activity_comments( $args = array() ) {
  *
  */
 function bboss_nouveau_activity_recurse_comments( $comment, $args = array() ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	if ( empty( $comment ) ) {
 		return;
@@ -774,7 +774,7 @@ function bboss_nouveau_activity_recurse_comments( $comment, $args = array() ) {
 	 *
 	 * @param string $value Opening tag for the HTML markup to use.
 	 */
-	echo wp_kses_post( apply_filters( 'bb_activity_recurse_comments_start_ul', "<ul data-activity_id={$activities_template->activity->id} data-parent_comment_id={$comment->id}>" ) );
+	echo wp_kses_post( apply_filters( 'bb_activity_recurse_comments_start_ul', "<ul data-activity_id={$bboss_activities_template->activity->id} data-parent_comment_id={$comment->id}>" ) );
 
 	$comment_loaded_count = 0;
 	$skip_children_loop   = false;
@@ -797,7 +797,7 @@ function bboss_nouveau_activity_recurse_comments( $comment, $args = array() ) {
 		foreach ( (array) $comment->children as $comment_child ) {
 
 			// Put the comment into the global so it's available to filters.
-			$activities_template->activity->current_comment = $comment_child;
+			$bboss_activities_template->activity->current_comment = $comment_child;
 
 			/**
 			 * Fires before the display of an activity comment.
@@ -815,7 +815,7 @@ function bboss_nouveau_activity_recurse_comments( $comment, $args = array() ) {
 			 */
 			do_action( 'bp_after_activity_comment' );
 
-			unset( $activities_template->activity->current_comment );
+			unset( $bboss_activities_template->activity->current_comment );
 
 			$comment_loaded_count++;
 		}
@@ -921,7 +921,7 @@ function bboss_nouveau_activity_comment_buttons( $args = array() ) {
 function bboss_nouveau_get_activity_comment_buttons( $args ) {
 	$buttons = array();
 
-	if ( ! isset( $GLOBALS['activities_template'] ) ) {
+	if ( ! isset( $GLOBALS['bboss_activities_template'] ) ) {
 		return $buttons;
 	}
 
@@ -1731,7 +1731,7 @@ function bboss_nouveau_activity_entry_bubble_buttons( $args = array() ) {
  */
 function bboss_nouveau_get_activity_entry_bubble_buttons( $args ) {
 	$buttons = array();
-	if ( ! isset( $GLOBALS['activities_template'] ) ) {
+	if ( ! isset( $GLOBALS['bboss_activities_template'] ) ) {
 		return $buttons;
 	}
 
@@ -2216,7 +2216,7 @@ function bboss_nouveau_get_activity_comment_bubble_buttons( $args ) {
 
 	$buttons = array();
 
-	if ( ! isset( $GLOBALS['activities_template'] ) ) {
+	if ( ! isset( $GLOBALS['bboss_activities_template'] ) ) {
 		return $buttons;
 	}
 

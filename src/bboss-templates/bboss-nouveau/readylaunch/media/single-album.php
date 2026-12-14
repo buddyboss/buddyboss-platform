@@ -13,7 +13,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_album_template;
+global $bboss_media_album_template;
 
 $is_send_ajax_request = bboss_is_send_ajax_request();
 
@@ -50,7 +50,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 	while ( bboss_album() ) :
 		bboss_the_album();
 
-		$total_media = $media_album_template->album->media['total'];
+		$total_media = $bboss_media_album_template->album->media['total'];
 		?>
 		<div id="bp-media-single-album" class="bb-rl-media-single-album" data-id="<?php bboss_album_id(); ?>" data-group="<?php bboss_album_group_id(); ?>">
 			<div class="album-single-view" <?php echo 0 === $total_media ? 'no-photos' : ''; ?>>
@@ -184,23 +184,23 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 				</div>
 				<div class="bb-rl-album-meta">
 					<p>
-						<span><?php esc_html_e( 'Created: ', 'buddyboss-community-social-network-groups-forums' ); ?><?php bboss_core_format_date( $media_album_template->album->date_created ); ?></span><span class="bb-sep"></span>
+						<span><?php esc_html_e( 'Created: ', 'buddyboss-community-social-network-groups-forums' ); ?><?php bboss_core_format_date( $bboss_media_album_template->album->date_created ); ?></span><span class="bb-sep"></span>
 
 						<?php
 						if ( $bp_is_my_profile ) {
 							?>
 								<span class="bb-media-privacy-wrap">
-									<span class="bb-media-privacy-icon privacy <?php echo esc_attr( $media_album_template->album->privacy ); ?>"></span>
-									<span class="bb-media-privacy-text"><?php echo esc_html( $media_privacy[ $media_album_template->album->privacy ] ?? $media_album_template->album->privacy ); ?></span>
+									<span class="bb-media-privacy-icon privacy <?php echo esc_attr( $bboss_media_album_template->album->privacy ); ?>"></span>
+									<span class="bb-media-privacy-text"><?php echo esc_html( $media_privacy[ $bboss_media_album_template->album->privacy ] ?? $bboss_media_album_template->album->privacy ); ?></span>
 								</span><span class="bb-sep"></span>
 								<?php
 						}
 						?>
 
-						<span class="bb-album-photo-count"><i class="bb-icons-rl-images"></i><?php echo esc_html( bboss_core_number_format( $media_album_template->album->media['total'] ) ); ?></span>
+						<span class="bb-album-photo-count"><i class="bb-icons-rl-images"></i><?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total'] ) ); ?></span>
 						<?php if ( $bp_album_shows_videos ) : ?>
 						<span class="bb-sep"></span>
-						<span class="bb-album-video-count"><i class="bb-icons-rl-video"></i><?php echo esc_html( bboss_core_number_format( $media_album_template->album->media['total_video'] ) ); ?></span>
+						<span class="bb-album-video-count"><i class="bb-icons-rl-video"></i><?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total_video'] ) ); ?></span>
 						<?php endif; ?>
 					</p>
 				</div>

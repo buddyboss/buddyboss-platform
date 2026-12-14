@@ -2922,15 +2922,15 @@ class BBoss_Email_Tokens {
 						while ( bp_video() ) {
 							bp_the_video();
 
-							global $video_template;
+							global $bboss_video_template;
 
-							$attachment_thumb_id = bb_get_video_thumb_id( $video_template->video->attachment_id );
+							$attachment_thumb_id = bb_get_video_thumb_id( $bboss_video_template->video->attachment_id );
 
 							if ( ! empty( $attachment_thumb_id ) ) {
-								$poster_thumb = bb_video_get_thumb_url( $video_template->video->id, $attachment_thumb_id, 'bb-video-activity-image', true, $receiver_user_id );
+								$poster_thumb = bb_video_get_thumb_url( $bboss_video_template->video->id, $attachment_thumb_id, 'bb-video-activity-image', true, $receiver_user_id );
 
 								if ( empty( $poster_thumb ) ) {
-									$poster_thumb = bb_video_get_thumb_url( $video_template->video->id, $attachment_thumb_id, 'bb-video-poster-popup-image', true, $receiver_user_id );
+									$poster_thumb = bb_video_get_thumb_url( $bboss_video_template->video->id, $attachment_thumb_id, 'bb-video-poster-popup-image', true, $receiver_user_id );
 								}
 							}
 

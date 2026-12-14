@@ -328,7 +328,7 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 	 * @return int[]|null Null when the activity is not returned.
 	 */
 	protected function single_page_comment_ids() {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		$this->go_single();
 		wp_cache_delete( $this->ids['a'], 'bp_activity_comments' );
@@ -340,11 +340,11 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 				'include'          => $this->ids['a'],
 			)
 		);
-		if ( ! $found || empty( $activities_template->activities[0] ) ) {
+		if ( ! $found || empty( $bboss_activities_template->activities[0] ) ) {
 			return null;
 		}
 
-		return $this->flat_ids( $activities_template->activities[0]->children );
+		return $this->flat_ids( $bboss_activities_template->activities[0]->children );
 	}
 
 	/**
@@ -449,7 +449,7 @@ class BB_Tests_Activity_Comment_Tree_Cache extends BP_UnitTestCase {
 			)
 		);
 		$this->assertTrue( $found );
-		$this->assertNotContains( $i['c4'], $this->flat_ids( $GLOBALS['activities_template']->activities[0]->children ) );
+		$this->assertNotContains( $i['c4'], $this->flat_ids( $GLOBALS['bboss_activities_template']->activities[0]->children ) );
 	}
 
 	/**

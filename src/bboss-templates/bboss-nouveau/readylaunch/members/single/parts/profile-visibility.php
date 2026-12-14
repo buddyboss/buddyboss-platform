@@ -13,7 +13,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-if ( empty( $GLOBALS['profile_template'] ) ) {
+if ( empty( $GLOBALS['bboss_profile_template'] ) ) {
 	return;
 }
 

@@ -58,7 +58,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss-community-
 
 
 	<?php
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$user_link       = bboss_get_activity_user_link();
 	$user_id         = bboss_get_activity_user_id();
@@ -67,12 +67,12 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss-community-
 	if ( bboss_is_active( 'groups' ) && ! bboss_is_group() && bboss()->groups->id === bboss_get_activity_object_name() ) :
 
 		// If group activity.
-		$group_id        = (int) $activities_template->activity->item_id;
+		$group_id        = (int) $bboss_activities_template->activity->item_id;
 		$group           = bboss_groups_get_group( $group_id );
 		$group_name      = bboss_get_group_name( $group );
 		$group_name      = ! empty( $group_name ) ? esc_html( $group_name ) : '';
 		$group_permalink = bboss_get_group_permalink( $group );
-		$activity_link   = bboss_activity_get_permalink( $activities_template->activity->id, $activities_template->activity );
+		$activity_link   = bboss_activity_get_permalink( $bboss_activities_template->activity->id, $bboss_activities_template->activity );
 		$activity_link   = ! empty( $activity_link ) ? esc_url( $activity_link ) : '';
 		$hp_group_attr   = ! empty( $group_id ) ? 'data-bb-hp-group="' . esc_attr( $group_id ) . '"' : '';
 		?>
@@ -126,7 +126,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss-community-
 							// Show only user link and display name.
 							?>
 							<a href="<?php echo esc_url( $user_link ); ?>" <?php echo wp_kses_post( $hp_profile_attr ); ?>>
-								<?php echo esc_html( bboss_core_get_user_displayname( $activities_template->activity->user_id ) ); ?>
+								<?php echo esc_html( bboss_core_get_user_displayname( $bboss_activities_template->activity->user_id ) ); ?>
 							</a>
 							<?php
 						} else {
@@ -178,7 +178,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss-community-
 			bboss_nouveau_activity_is_edited();
 			bboss_nouveau_activity_privacy();
 			$bb_show_activity_topic = (
-				'groups' !== $activities_template->activity->component &&
+				'groups' !== $bboss_activities_template->activity->component &&
 				function_exists( 'bboss_is_enabled_activity_topics' ) &&
 				bboss_is_enabled_activity_topics()
 			);

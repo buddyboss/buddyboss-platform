@@ -103,7 +103,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		$this->set_current_user( $current_user );
 
 		// groan. It sucks that you have to invoke the global
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// Case 1: no action filter
 		bboss_has_activities( array(
@@ -114,11 +114,11 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		// The formatting of $activities_template->activities is messed
 		// up, so we're just going to look at the IDs. This should be
 		// fixed in BP at some point
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1, $a2 ), $ids );
 
-		$activities_template = null;
+		$bboss_activities_template = null;
 
 		// Case 2: action filter
 		bboss_has_activities( array(
@@ -127,11 +127,11 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'action' => 'activity_update',
 		) );
 
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1 ), $ids );
 
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -173,7 +173,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// grab just-me scope with no user ID
 		// user ID should fallback to logged-in user ID
@@ -183,10 +183,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 		$this->set_current_user( $old_user );
 	}
 
@@ -230,7 +230,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// login as u1 and viewing u1 profile
 		$this->set_current_user($u1);
@@ -242,11 +242,11 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$all_activities_ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$all_activities_ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 		$this->assertTrue(count(array_intersect($collector, $all_activities_ids)) == count($collector));
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -289,7 +289,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// login as u2 and viewing u1 profile
 		$this->set_current_user($u2);
@@ -301,13 +301,13 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$all_activities_ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$all_activities_ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 		$this->assertTrue(count(array_intersect($collector, $all_activities_ids)) == count($collector));
 		$this->assertNotContains($friend_activity_id, $all_activities_ids);
 		$this->assertNotContains($group_activity_id, $all_activities_ids);
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -570,8 +570,8 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now ),
 		) );
 
-		global $activities_template;
-		$reset_activities_template = $activities_template;
+		global $bboss_activities_template;
+		$reset_activities_template = $bboss_activities_template;
 
 		// grab activities from favorites scope
 		bboss_has_activities( array(
@@ -580,10 +580,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEmpty( $activities_template->activities, 'When a user has not favorited any activity, no activities should be fetched when on favorites scope' );
+		$this->assertEmpty( $bboss_activities_template->activities, 'When a user has not favorited any activity, no activities should be fetched when on favorites scope' );
 
 		// clean up!
-		$activities_template = $reset_activities_template;
+		$bboss_activities_template = $reset_activities_template;
 	}
 
 	/**
@@ -724,8 +724,8 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', 1451944920 ),
 		) );
 
-		global $activities_template;
-		$reset_activities_template = $activities_template;
+		global $bboss_activities_template;
+		$reset_activities_template = $bboss_activities_template;
 
 		// Get activities in 'groups' scope
 		bboss_has_activities( array(
@@ -733,10 +733,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'scope' => 'groups',
 		) );
 
-		$found = $activities_template->activities;
+		$found = $bboss_activities_template->activities;
 
 		// Clean up!
-		$activities_template = $reset_activities_template;
+		$bboss_activities_template = $reset_activities_template;
 
 		$this->assertEquals( array( $a2, $a1 ), wp_list_pluck( $found, 'id' ) );
 	}
@@ -781,7 +781,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		bboss_has_activities( array(
 			'filter_query' => array(
@@ -805,10 +805,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -850,7 +850,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		bboss_has_activities( array(
 			'filter_query' => array(
@@ -863,10 +863,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a2, $a3 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a2, $a3 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -906,7 +906,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		bboss_has_activities( array(
 			'filter_query' => array(
@@ -919,10 +919,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -964,7 +964,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// greater than
 		bboss_has_activities( array(
@@ -978,7 +978,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// greater or equal than
 		bboss_has_activities( array(
@@ -992,7 +992,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a2, $a3, $a4 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a2, $a3, $a4 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// less than
 		bboss_has_activities( array(
@@ -1006,7 +1006,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// less or equal than
 		bboss_has_activities( array(
@@ -1020,7 +1020,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// not equal to
 		bboss_has_activities( array(
@@ -1034,10 +1034,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1, $a3, $a4 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a3, $a4 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -1078,7 +1078,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 100 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// REGEXP
 		bboss_has_activities( array(
@@ -1092,7 +1092,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// RLIKE is a synonym for REGEXP
 		bboss_has_activities( array(
@@ -1106,7 +1106,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// NOT REGEXP
 		bboss_has_activities( array(
@@ -1120,10 +1120,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		) );
 
 		// assert!
-		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a3, $a4 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -1131,7 +1131,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 	 * @group bp_has_activities
 	 */
 	public function test_bp_has_activities_private_group_home_scope() {
-		global $activities_template;
+		global $bboss_activities_template;
 		$bp = bboss();
 		$reset_current_group = $bp->groups->current_group;
 		$reset_current_action = $bp->current_action;
@@ -1172,10 +1172,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 
 		bboss_has_activities( array( 'action' => 'activity_update' ) );
 
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 		$bp->groups->current_group = $reset_current_group;
 		$bp->current_action = $reset_current_action;
 	}
@@ -1185,7 +1185,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 	 * @group bp_has_activities
 	 */
 	public function test_bp_has_activities_hidden_group_home_scope() {
-		global $activities_template;
+		global $bboss_activities_template;
 		$bp = bboss();
 		$reset_current_group = $bp->groups->current_group;
 		$reset_current_action = $bp->current_action;
@@ -1226,10 +1226,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 
 		bboss_has_activities( array( 'action' => 'activity_update' ) );
 
-		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $activities_template->activities, 'id' ) );
+		$this->assertEqualSets( array( $a1, $a2 ), wp_list_pluck( $bboss_activities_template->activities, 'id' ) );
 
 		// clean up!
-		$activities_template = null;
+		$bboss_activities_template = null;
 		$bp->groups->current_group = $reset_current_group;
 		$bp->current_action = $reset_current_action;
 	}
@@ -1242,7 +1242,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		$a2 = self::factory()->activity->create();
 		bboss_activity_update_meta( $a1, 'foo', 'bar' );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( array(
 			'meta_query' => array(
 				array(
@@ -1252,7 +1252,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			),
 		) );
 
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 		$this->assertEquals( $ids, array( $a1 ) );
 	}
 
@@ -1276,11 +1276,11 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 50 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( array(
 			'display_comments' => false,
 		) );
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1, $a2 ), wp_parse_id_list( $ids ) );
 
@@ -1306,11 +1306,11 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 50 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( array(
 			'display_comments' => 0,
 		) );
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1, $a2 ), wp_parse_id_list( $ids ) );
 
@@ -1336,9 +1336,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 50 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( 'display_comments=0' );
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1, $a2 ), $ids );
 
@@ -1364,9 +1364,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 50 ),
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( 'display_comments=none' );
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 
 		$this->assertEquals( array( $a1, $a2 ), $ids );
 
@@ -1476,7 +1476,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => date( 'Y-m-d H:i:s', $now - 400 ),
 			'user_id' => $u,
 		) );
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// prime
 		bboss_has_activities( array(
@@ -1484,10 +1484,10 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'action' => 'new_blog_comment',
 		) );
 
-		$this->assertEquals( array( $a3, $a2 ), wp_parse_id_list( wp_list_pluck( $activities_template->activities, 'id' ) ) );
+		$this->assertEquals( array( $a3, $a2 ), wp_parse_id_list( wp_list_pluck( $bboss_activities_template->activities, 'id' ) ) );
 
 		// Clean up
-		$activities_template = null;
+		$bboss_activities_template = null;
 		remove_filter( 'bp_disable_blogforum_comments', '__return_false' );
 	}
 
@@ -1502,30 +1502,30 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		update_option( 'thread_comments_depth', '4' );
 
 		// Fake the global
-		global $activities_template;
-		$activities_template = new stdClass;
-		$activities_template->activity = new stdClass;
-		$activities_template->activity->current_comment = new stdClass;
+		global $bboss_activities_template;
+		$bboss_activities_template = new stdClass;
+		$bboss_activities_template->activity = new stdClass;
+		$bboss_activities_template->activity->current_comment = new stdClass;
 
 		$comment = new stdClass;
 		$comment->item_id = 4;
 
-		$activities_template->activity->current_comment->depth = 1;
+		$bboss_activities_template->activity->current_comment->depth = 1;
 		$this->assertTrue( bboss_activity_can_comment_reply( $comment ) );
 
-		$activities_template->activity->current_comment->depth = 3;
+		$bboss_activities_template->activity->current_comment->depth = 3;
 		$this->assertTrue( bboss_activity_can_comment_reply( $comment ) );
 
-		$activities_template->activity->current_comment->depth = 4;
+		$bboss_activities_template->activity->current_comment->depth = 4;
 		$this->assertFalse( bboss_activity_can_comment_reply( $comment ) );
 
-		$activities_template->activity->current_comment->depth = 5;
+		$bboss_activities_template->activity->current_comment->depth = 5;
 		$this->assertFalse( bboss_activity_can_comment_reply( $comment ) );
 
 		// Set right what once went wrong
 		update_option( 'thread_comments', $tc );
 		update_option( 'thread_comments_depth', $tcd );
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
@@ -1539,36 +1539,36 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		update_option( 'thread_comments_depth', '4' );
 
 		// Fake the global
-		global $activities_template;
-		$activities_template = new stdClass;
-		$activities_template->activity = new stdClass;
-		$activities_template->activity->current_comment = new stdClass;
+		global $bboss_activities_template;
+		$bboss_activities_template = new stdClass;
+		$bboss_activities_template->activity = new stdClass;
+		$bboss_activities_template->activity->current_comment = new stdClass;
 
 		$comment = new stdClass;
 		$comment->item_id = 4;
 
-		$activities_template->activity->current_comment->depth = 1;
+		$bboss_activities_template->activity->current_comment->depth = 1;
 		$this->assertFalse( bboss_activity_can_comment_reply( $comment ) );
 
-		$activities_template->activity->current_comment->depth = 2;
+		$bboss_activities_template->activity->current_comment->depth = 2;
 		$this->assertFalse( bboss_activity_can_comment_reply( $comment ) );
 
 		// Set right what once went wrong
 		update_option( 'thread_comments', $tc );
 		update_option( 'thread_comments_depth', $tcd );
-		$activities_template = null;
+		$bboss_activities_template = null;
 	}
 
 	/**
 	 * @group bp_activity_can_comment
 	 */
 	public function test_bp_activity_can_comment() {
-		global $activities_template;
-		$reset_activities_template = $activities_template;
+		global $bboss_activities_template;
+		$reset_activities_template = $bboss_activities_template;
 
-		$activities_template = new stdClass;
-		$activities_template->disable_blogforum_replies = true;
-		$activities_template->activity = (object) array( 'type' => 'activity_comment' );
+		$bboss_activities_template = new stdClass;
+		$bboss_activities_template->disable_blogforum_replies = true;
+		$bboss_activities_template->activity = (object) array( 'type' => 'activity_comment' );
 
 		$this->assertFalse( bboss_activity_can_comment(), 'bp_activity_can_comment() should return false if the activity type is activity_comment' );
 
@@ -1580,36 +1580,36 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		);
 
 		foreach ( $types as $type_false ) {
-			$activities_template->activity->type = $type_false;
+			$bboss_activities_template->activity->type = $type_false;
 			$this->assertFalse( bboss_activity_can_comment(), 'Comments about blog or forum posts/replies are disabled' );
 		}
 
-		$activities_template->disable_blogforum_replies = false;
+		$bboss_activities_template->disable_blogforum_replies = false;
 		add_filter( 'bp_disable_blogforum_comments', '__return_false' );
 
 		foreach ( $types as $type_true ) {
-			$activities_template->activity->type = $type_true;
+			$bboss_activities_template->activity->type = $type_true;
 			$this->assertTrue( bboss_activity_can_comment(), 'Comments about blog or forum posts/replies are enabled' );
 		}
 
 		remove_filter( 'bp_disable_blogforum_comments', '__return_false' );
 
 		// clean up!
-		$activities_template = $reset_activities_template;
+		$bboss_activities_template = $reset_activities_template;
 	}
 
 	/**
 	 * @group bp_activity_can_comment
 	 */
 	public function test_bp_activity_can_comment_post_type_activity() {
-		global $activities_template;
+		global $bboss_activities_template;
 		$bp = bboss();
 
-		$reset_activities_template = $activities_template;
+		$reset_activities_template = $bboss_activities_template;
 		$reset_activity_track = $bp->activity->track;
 
-		$activities_template = new stdClass;
-		$activities_template->disable_blogforum_replies = true;
+		$bboss_activities_template = new stdClass;
+		$bboss_activities_template->disable_blogforum_replies = true;
 
 		register_post_type( 'foo', array(
 			'label'   => 'foo',
@@ -1619,7 +1619,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 
 		$bp->activity->track = bboss_activity_get_post_types_tracking_args();
 
-		$activities_template->activity = (object) array( 'type' => 'new_foo' );
+		$bboss_activities_template->activity = (object) array( 'type' => 'new_foo' );
 
 		$this->assertTrue( bboss_activity_can_comment(), 'If post type does not support comments, a post type activity can be commented' );
 
@@ -1638,7 +1638,7 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		$this->assertTrue( bboss_activity_can_comment(), 'If post type supports activity comments, a post type activity can be commented' );
 
 		// clean up!
-		$activities_template = $reset_activities_template;
+		$bboss_activities_template = $reset_activities_template;
 		$bp->activity->track = $reset_activity_track;
 	}
 
@@ -1654,9 +1654,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		);
 
 		if ( bboss_has_activities( $args ) ) {
-			global $activities_template;
+			global $bboss_activities_template;
 			$this->assertFalse( bboss_activity_has_more_items() );
-			$activities_template = null;
+			$bboss_activities_template = null;
 		}
 	}
 
@@ -1675,9 +1675,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		);
 
 		if ( bboss_has_activities( $args ) ) {
-			global $activities_template;
+			global $bboss_activities_template;
 			$this->assertTrue( bboss_activity_has_more_items() );
-			$activities_template = null;
+			$bboss_activities_template = null;
 		}
 	}
 
@@ -1695,9 +1695,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		);
 
 		if ( bboss_has_activities( $args ) ) {
-			global $activities_template;
+			global $bboss_activities_template;
 			$this->assertFalse( bboss_activity_has_more_items() );
-			$activities_template = null;
+			$bboss_activities_template = null;
 		}
 	}
 
@@ -1716,9 +1716,9 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 		);
 
 		if ( bboss_has_activities( $args ) ) {
-			global $activities_template;
+			global $bboss_activities_template;
 			$this->assertTrue( bboss_activity_has_more_items() );
-			$activities_template = null;
+			$bboss_activities_template = null;
 		}
 	}
 
@@ -1741,14 +1741,14 @@ class BP_Tests_Activity_Template extends BP_UnitTestCase {
 			'recorded_time' => '2005-01-01 12:00'
 		) );
 
-		global $activities_template;
+		global $bboss_activities_template;
 		bboss_has_activities( array(
 			'date_query' => array( array(
 				'after' => '1 day ago'
 			) )
 		) );
 
-		$ids = wp_list_pluck( $activities_template->activities, 'id' );
+		$ids = wp_list_pluck( $bboss_activities_template->activities, 'id' );
 		$this->assertEquals( $ids, array( $a1 ) );
 	}
 

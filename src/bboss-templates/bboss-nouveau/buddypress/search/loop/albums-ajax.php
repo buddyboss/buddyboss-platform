@@ -11,7 +11,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_album_template;
+global $bboss_media_album_template;
 $albums_link = bboss_get_album_link();
 
 ?>
@@ -19,10 +19,10 @@ $albums_link = bboss_get_album_link();
 	<div class="item">
 
 		<div class="media-album_items ac-album-list">
-			<?php if ( ! empty( $media_album_template->album->media['medias'] ) ) : ?>
+			<?php if ( ! empty( $bboss_media_album_template->album->media['medias'] ) ) : ?>
 				<div class="media-album_thumb">
 					<a href="<?php echo esc_url( $albums_link ); ?>">
-						<img src="<?php echo esc_url( $media_album_template->album->media['medias'][0]->attachment_data->thumb ); ?>" alt="<?php echo wp_kses_post( bboss_get_album_title() ); ?>" />
+						<img src="<?php echo esc_url( $bboss_media_album_template->album->media['medias'][0]->attachment_data->thumb ); ?>" alt="<?php echo wp_kses_post( bboss_get_album_title() ); ?>" />
 					</a>
 				</div>
 			<?php else : ?>
@@ -44,7 +44,7 @@ $albums_link = bboss_get_album_link();
 						<a href="<?php echo esc_url( $albums_link ); ?>"><?php bboss_album_author(); ?></a>
 					</span>
 					<span class="middot">&middot;</span>
-					<span class="media-album_date"><?php echo esc_html( bboss_core_format_date( $media_album_template->album->date_created ) ); ?></span>
+					<span class="media-album_date"><?php echo esc_html( bboss_core_format_date( $bboss_media_album_template->album->date_created ) ); ?></span>
 				</div>
 			</div>
 

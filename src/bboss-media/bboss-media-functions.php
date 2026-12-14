@@ -952,7 +952,7 @@ function bboss_media_get_total_media_count() {
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'media' ) );
-	$count = $GLOBALS['media_template']->total_media_count;
+	$count = $GLOBALS['bboss_media_template']->total_media_count;
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 
 	/**
@@ -976,8 +976,8 @@ function bboss_media_get_total_album_count() {
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 	bboss_has_albums( bboss_ajax_querystring( 'albums' ) );
-	global $media_album_template;
-	$count = $media_album_template->total_album_count;
+	global $bboss_media_album_template;
+	$count = $bboss_media_album_template->total_album_count;
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 
 	/**
@@ -1000,7 +1000,7 @@ function bboss_media_get_user_total_group_media_count() {
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'groups' ) );
-	$count = $GLOBALS['media_template']->total_media_count;
+	$count = $GLOBALS['bboss_media_template']->total_media_count;
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 
 	/**
@@ -1141,7 +1141,7 @@ function bboss_get_total_media_count() {
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'media' ) );
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
-	$count = $GLOBALS['media_template']->total_media_count;
+	$count = $GLOBALS['bboss_media_template']->total_media_count;
 
 	/**
 	 * Filters the total number of media.
@@ -4681,12 +4681,12 @@ function bboss_media_migration() {
  * @return string|bool
  */
 function bboss_bb_media_get_activity_media( $activity = '', $args = array() ) {
-	global $media_template;
+	global $bboss_media_template;
 
 	if ( empty( $activity ) ) {
-		global $activities_template;
-		if ( isset( $activities_template->activity ) ) {
-			$activity = $activities_template->activity;
+		global $bboss_activities_template;
+		if ( isset( $bboss_activities_template->activity ) ) {
+			$activity = $bboss_activities_template->activity;
 		}
 	}
 
@@ -4819,8 +4819,8 @@ function bboss_bb_media_get_activity_media( $activity = '', $args = array() ) {
 		?>
 		<div class="bb-activity-media-wrap
 			<?php
-			echo 'bb-media-length-' . esc_attr( $media_template->media_count );
-			echo $media_template->media_count > 5 ? ' bb-media-length-more' : '';
+			echo 'bb-media-length-' . esc_attr( $bboss_media_template->media_count );
+			echo $bboss_media_template->media_count > 5 ? ' bb-media-length-more' : '';
 			echo true === $is_forum_activity ? ' forums-media-wrap' : '';
 			?>
 			">

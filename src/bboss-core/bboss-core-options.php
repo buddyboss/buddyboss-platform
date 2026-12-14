@@ -862,22 +862,22 @@ function bboss_enable_private_network( $default = false ) {
  *              items, otherwise false.
  */
 function bboss_disable_blogforum_comments( $default = false ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// When here is not activity.
-	if ( empty( $activities_template->activity ) ) {
+	if ( empty( $bboss_activities_template->activity ) ) {
 		return $default;
 	}
 
-	if ( empty( $activities_template->activity->component ) ) {
+	if ( empty( $bboss_activities_template->activity->component ) ) {
 		return $default;
 	}
 
-	if ( 'blogs' !== $activities_template->activity->component ) {
+	if ( 'blogs' !== $bboss_activities_template->activity->component ) {
 		return $default;
 	}
 
-	$post = get_post( $activities_template->activity->secondary_item_id );
+	$post = get_post( $bboss_activities_template->activity->secondary_item_id );
 
 	if ( ! isset( $post->post_type ) ) {
 		return $default;

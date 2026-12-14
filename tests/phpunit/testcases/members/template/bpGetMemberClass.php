@@ -22,8 +22,8 @@ class BP_Tests_Members_Template_BpGetMemberClass extends BP_UnitTestCase {
 			}
 		}
 
-		global $members_template;
-		unset( $members_template );
+		global $bboss_members_template;
+		unset( $bboss_members_template );
 		bboss()->members->types = array();
 
 		$this->assertContains( 'member-type-bar', $found );

@@ -207,9 +207,9 @@ function bboss_ps_uid_clauses( $sql, $object ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_directory_members_item() {
-	global $members_template;
+	global $bboss_members_template;
 
-	$code = $members_template->type;
+	$code = $bboss_members_template->type;
 	if ( $code[0] == '-' ) {
 		$code = substr( $code, 1 );
 	}

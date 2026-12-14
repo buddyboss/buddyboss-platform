@@ -5826,16 +5826,16 @@ function bboss_activity_get_request_scope( $scope ) {
  * @return array|bool The Activity edit data or false otherwise.
  */
 function bboss_activity_get_edit_data( $activity_id = 0 ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// check activity empty or not.
-	if ( empty( $activity_id ) && empty( $activities_template ) ) {
+	if ( empty( $activity_id ) && empty( $bboss_activities_template ) ) {
 		return false;
 	}
 
 	// get activity.
-	if ( ! empty( $activities_template->activity ) ) {
-		$activity = $activities_template->activity;
+	if ( ! empty( $bboss_activities_template->activity ) ) {
+		$activity = $bboss_activities_template->activity;
 	} else {
 		$activity = new BBoss_Activity_Activity( $activity_id );
 	}
@@ -6355,8 +6355,8 @@ function bboss_is_group_activity_comment( $comment = 0 ) {
 
 	$comment_id = 0;
 	if ( empty( $comment ) ) {
-		global $activities_template;
-		$comment_id = isset( $activities_template->activity->current_comment->id ) ? $activities_template->activity->current_comment->id : 0;
+		global $bboss_activities_template;
+		$comment_id = isset( $bboss_activities_template->activity->current_comment->id ) ? $bboss_activities_template->activity->current_comment->id : 0;
 	} elseif ( is_array( $comment ) ) {
 		$comment_id = (int) $comment['id'];
 	} elseif ( is_object( $comment ) ) {
@@ -6699,10 +6699,10 @@ function bboss_update_users_like_reaction( $user_ids, $activity_id, $reaction_id
  * @return array|bool The Activity comment edit data or false otherwise.
  */
 function bboss_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// check activity comment empty or not.
-	if ( empty( $activity_comment_id ) && empty( $activities_template ) ) {
+	if ( empty( $activity_comment_id ) && empty( $bboss_activities_template ) ) {
 		return false;
 	}
 
@@ -6710,8 +6710,8 @@ function bboss_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
 	// get activity comment.
 	if ( ! empty( $activity_comment_id ) ) {
 		$activity_comment = new BBoss_Activity_Activity( $activity_comment_id );
-	} elseif ( ! empty( $activities_template->activity->current_comment ) ) {
-		$activity_comment = $activities_template->activity->current_comment;
+	} elseif ( ! empty( $bboss_activities_template->activity->current_comment ) ) {
+		$activity_comment = $bboss_activities_template->activity->current_comment;
 	}
 
 	// check activity comment exists.

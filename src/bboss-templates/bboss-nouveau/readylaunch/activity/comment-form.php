@@ -11,7 +11,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $activities_template;
+global $bboss_activities_template;
 
 if ( ! bboss_nouveau_current_user_can( 'comment_activity' ) || ! bboss_activity_can_comment() ) {
 	return;
@@ -35,7 +35,7 @@ $media_active = bboss_is_active( 'media' );
 			</div>
 		</div><!-- .bb-rl-ac-reply-content -->
 		<?php
-		if ( 'blogs' !== $activities_template->activity->component ) {
+		if ( 'blogs' !== $bboss_activities_template->activity->component ) {
 			?>
 			<div id="bb-rl-ac-reply-attachments-<?php echo esc_attr( $activity_id ); ?>" class="bb-rl-ac-reply-attachments attachments--small">
 				<?php if ( $media_active ) : ?>
@@ -112,7 +112,7 @@ $media_active = bboss_is_active( 'media' );
 		<div class="bb-rl-ac-reply-footer">
 			<input type="hidden" name="comment_form_id" value="<?php echo esc_attr( $activity_id ); ?>" />
 			<?php
-			if ( 'blogs' !== $activities_template->activity->component ) {
+			if ( 'blogs' !== $bboss_activities_template->activity->component ) {
 				?>
 					<div id="bb-rl-ac-reply-toolbar-<?php echo esc_attr( $activity_id ); ?>" class="bb-rl-ac-reply-toolbar">
 					<?php

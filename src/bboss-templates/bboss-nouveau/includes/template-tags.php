@@ -413,7 +413,7 @@ function bboss_nouveau_pagination( $position ) {
 			$pag_links   = bboss_get_blogs_pagination_links();
 			$top_hook    = 'bp_before_directory_blogs_list';
 			$bottom_hook = 'bp_after_directory_blogs_list';
-			$page_arg    = $GLOBALS['blogs_template']->pag_arg;
+			$page_arg    = $GLOBALS['bboss_blogs_template']->pag_arg;
 			break;
 
 		case 'members':
@@ -428,7 +428,7 @@ function bboss_nouveau_pagination( $position ) {
 				$bottom_hook = 'bp_after_directory_members_list';
 			}
 
-			$page_arg = $GLOBALS['members_template']->pag_arg;
+			$page_arg = $GLOBALS['bboss_members_template']->pag_arg;
 			break;
 
 		case 'groups':
@@ -436,7 +436,7 @@ function bboss_nouveau_pagination( $position ) {
 			$pag_links   = bboss_get_groups_pagination_links();
 			$top_hook    = 'bp_before_directory_groups_list';
 			$bottom_hook = 'bp_after_directory_groups_list';
-			$page_arg    = $GLOBALS['groups_template']->pag_arg;
+			$page_arg    = $GLOBALS['bboss_groups_template']->pag_arg;
 			break;
 
 		case 'notifications':
@@ -452,7 +452,7 @@ function bboss_nouveau_pagination( $position ) {
 			$pag_links   = bboss_get_group_requests_pagination_links();
 			$top_hook    = '';
 			$bottom_hook = '';
-			$page_arg    = $GLOBALS['requests_template']->pag_arg;
+			$page_arg    = $GLOBALS['bboss_requests_template']->pag_arg;
 			break;
 	}
 

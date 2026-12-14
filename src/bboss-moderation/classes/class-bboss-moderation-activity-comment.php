@@ -196,7 +196,7 @@ class BBoss_Moderation_Activity_Comment extends BBoss_Moderation_Abstract {
 	 * @return string
 	 */
 	public function locate_blocked_template( $template_names ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		if ( 'activity/comment.php' !== $template_names ) {
 			if ( ! is_array( $template_names ) || ! in_array( 'activity/comment.php', $template_names, true ) ) {
@@ -206,8 +206,8 @@ class BBoss_Moderation_Activity_Comment extends BBoss_Moderation_Abstract {
 
 		if (
 			// If isBlocked and comment is hidden then blocked comment template will call.
-			$this->is_content_hidden( $activities_template->activity->current_comment->id ) ||
-			bboss_moderation_is_user_blocked_by( $activities_template->activity->current_comment->user_id )
+			$this->is_content_hidden( $bboss_activities_template->activity->current_comment->id ) ||
+			bboss_moderation_is_user_blocked_by( $bboss_activities_template->activity->current_comment->user_id )
 		) {
 			return 'activity/blocked-comment.php';
 		}

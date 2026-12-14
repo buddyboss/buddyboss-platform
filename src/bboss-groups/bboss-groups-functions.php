@@ -1055,7 +1055,7 @@ function bboss_groups_get_groups( $args = '' ) {
 function bboss_groups_get_total_group_count() {
 	add_filter( 'bp_ajax_querystring', 'bboss_group_object_template_results_groups_all_scope', 20, 2 );
 	bboss_has_groups( bboss_ajax_querystring( 'groups' ) );
-	$count = $GLOBALS['groups_template']->total_group_count;
+	$count = $GLOBALS['bboss_groups_template']->total_group_count;
 	remove_filter( 'bp_ajax_querystring', 'bboss_group_object_template_results_groups_all_scope', 20, 2 );
 
 	return $count;
@@ -3674,14 +3674,14 @@ function bboss_get_user_group_role_title( $user_id = false, $group_id = false ) 
  * @return array
  */
 function bboss_groups_get_invited_by( $user_id = false, $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $user_id ) && bboss_displayed_user_id() ) {
 		$user_id = bboss_displayed_user_id();
 	}
 
 	if ( empty( $group_id ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	} else {
 		$group = bboss_groups_get_group( $group_id );
 	}
@@ -3720,14 +3720,14 @@ function bboss_groups_get_invited_by( $user_id = false, $group_id = false ) {
  * @return string invitation message.
  */
 function bboss_groups_get_invite_messsage_for_user( $user_id, $group_id ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $user_id ) && bboss_displayed_user_id() ) {
 		$user_id = bboss_displayed_user_id();
 	}
 
 	if ( empty( $group_id ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	} else {
 		$group = bboss_groups_get_group( $group_id );
 	}

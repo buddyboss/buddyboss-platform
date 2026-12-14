@@ -35,7 +35,7 @@ class BBoss_Blogs_Recent_Posts_Widget extends WP_Widget {
 	 * @param array $instance Widget settings, as saved by the user.
 	 */
 	public function widget( $args, $instance ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		$title = ! empty( $instance['title'] )
 			? esc_html( $instance['title'] )
@@ -78,7 +78,7 @@ class BBoss_Blogs_Recent_Posts_Widget extends WP_Widget {
 		);
 
 		// Back up global.
-		$old_activities_template = $activities_template;
+		$old_activities_template = $bboss_activities_template;
 
 		?>
 
@@ -120,7 +120,7 @@ class BBoss_Blogs_Recent_Posts_Widget extends WP_Widget {
 		echo wp_kses_post( $after_widget );
 
 		// Restore the global.
-		$activities_template = $old_activities_template;
+		$bboss_activities_template = $old_activities_template;
 	}
 
 	/**

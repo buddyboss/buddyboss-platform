@@ -193,7 +193,7 @@ function bboss_get_activity_directory_permalink() {
  * @return bool Returns true when activities are found, otherwise false.
  */
 function bboss_has_activities( $args = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$args = bboss_parse_args( $args );
 
@@ -388,7 +388,7 @@ function bboss_has_activities( $args = '' ) {
 	 * Query
 	 */
 
-	$activities_template = new BBoss_Activity_Template( $r );
+	$bboss_activities_template = new BBoss_Activity_Template( $r );
 
 	/**
 	 * Filters whether or not there are activity items to display.
@@ -399,7 +399,7 @@ function bboss_has_activities( $args = '' ) {
 	 * @param string $activities_template Current activities template being used.
 	 * @param array  $r                   Array of arguments passed into the BBoss_Activity_Template class.
 	 */
-	return apply_filters( 'bp_has_activities', $activities_template->has_activities(), $activities_template, $r );
+	return apply_filters( 'bp_has_activities', $bboss_activities_template->has_activities(), $bboss_activities_template, $r );
 }
 
 /**
@@ -412,8 +412,8 @@ function bboss_has_activities( $args = '' ) {
  * @return bool Returns true when activities are found.
  */
 function bboss_activities() {
-	global $activities_template;
-	return $activities_template->user_activities();
+	global $bboss_activities_template;
+	return $bboss_activities_template->user_activities();
 }
 
 /**
@@ -426,8 +426,8 @@ function bboss_activities() {
  * @return object The current activity within the loop.
  */
 function bboss_the_activity() {
-	global $activities_template;
-	return $activities_template->the_activity();
+	global $bboss_activities_template;
+	return $bboss_activities_template->the_activity();
 }
 
 /**
@@ -446,10 +446,10 @@ function bboss_activity_load_more_link() {
  * @return string $link
  */
 function bboss_get_activity_load_more_link() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$url  = bboss_get_requested_url();
-	$link = add_query_arg( $activities_template->pag_arg, $activities_template->pag_page + 1, $url );
+	$link = add_query_arg( $bboss_activities_template->pag_arg, $bboss_activities_template->pag_page + 1, $url );
 
 	/**
 	 * Filters the Load More link URL.
@@ -460,7 +460,7 @@ function bboss_get_activity_load_more_link() {
 	 * @param string $url                 The original URL.
 	 * @param object $activities_template The activity template loop global.
 	 */
-	return apply_filters( 'bp_get_activity_load_more_link', $link, $url, $activities_template );
+	return apply_filters( 'bp_get_activity_load_more_link', $link, $url, $bboss_activities_template );
 }
 
 /**
@@ -484,15 +484,15 @@ function bboss_activity_pagination_count() {
  * @return string The pagination text.
  */
 function bboss_get_activity_pagination_count() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$start_num = intval( ( $activities_template->pag_page - 1 ) * $activities_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_activities_template->pag_page - 1 ) * $bboss_activities_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $activities_template->pag_num - 1 ) > $activities_template->total_activity_count ) ? $activities_template->total_activity_count : $start_num + ( $activities_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $activities_template->total_activity_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_activities_template->pag_num - 1 ) > $bboss_activities_template->total_activity_count ) ? $bboss_activities_template->total_activity_count : $start_num + ( $bboss_activities_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_activities_template->total_activity_count );
 
 	/* translators: 1: number, 2: number, 3: number. */
-	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $activities_template->total_activity_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $bboss_activities_template->total_activity_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	return $message;
 }
@@ -516,7 +516,7 @@ function bboss_activity_pagination_links() {
  * @return string The pagination links.
  */
 function bboss_get_activity_pagination_links() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity pagination link output.
@@ -525,7 +525,7 @@ function bboss_get_activity_pagination_links() {
 	 *
 	 * @param string $pag_links Output for the activity pagination links.
 	 */
-	return apply_filters( 'bp_get_activity_pagination_links', $activities_template->pag_links );
+	return apply_filters( 'bp_get_activity_pagination_links', $bboss_activities_template->pag_links );
 }
 
 /**
@@ -538,15 +538,15 @@ function bboss_get_activity_pagination_links() {
  * @return bool $has_more_items True if more items, false if not.
  */
 function bboss_activity_has_more_items() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( ! empty( $activities_template->has_more_items ) ) {
+	if ( ! empty( $bboss_activities_template->has_more_items ) ) {
 		$has_more_items = true;
 	} else {
 		$remaining_pages = 0;
 
-		if ( ! empty( $activities_template->pag_page ) ) {
-			$remaining_pages = floor( ( $activities_template->total_activity_count - 1 ) / ( $activities_template->pag_num * $activities_template->pag_page ) );
+		if ( ! empty( $bboss_activities_template->pag_page ) ) {
+			$remaining_pages = floor( ( $bboss_activities_template->total_activity_count - 1 ) / ( $bboss_activities_template->pag_num * $bboss_activities_template->pag_page ) );
 		}
 
 		$has_more_items = (int) $remaining_pages > 0;
@@ -581,7 +581,7 @@ function bboss_activity_count() {
  * @return int The activity count.
  */
 function bboss_get_activity_count() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity count for the activity template.
@@ -590,7 +590,7 @@ function bboss_get_activity_count() {
 	 *
 	 * @param int $activity_count The count for total activity.
 	 */
-	return apply_filters( 'bp_get_activity_count', (int) $activities_template->activity_count );
+	return apply_filters( 'bp_get_activity_count', (int) $bboss_activities_template->activity_count );
 }
 
 /**
@@ -612,7 +612,7 @@ function bboss_activity_per_page() {
  * @return int The activities per page.
  */
 function bboss_get_activity_per_page() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity posts per page value.
@@ -621,7 +621,7 @@ function bboss_get_activity_per_page() {
 	 *
 	 * @param int $pag_num How many post should be displayed for pagination.
 	 */
-	return apply_filters( 'bp_get_activity_per_page', (int) $activities_template->pag_num );
+	return apply_filters( 'bp_get_activity_per_page', (int) $bboss_activities_template->pag_num );
 }
 
 /**
@@ -711,11 +711,11 @@ function bboss_activity_id() {
  * @return int The activity ID.
  */
 function bboss_get_activity_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$activity_id = 0;
-	if ( isset( $activities_template ) && isset( $activities_template->activity ) && isset( $activities_template->activity->id ) ) {
-		$activity_id = $activities_template->activity->id;
+	if ( isset( $bboss_activities_template ) && isset( $bboss_activities_template->activity ) && isset( $bboss_activities_template->activity->id ) ) {
+		$activity_id = $bboss_activities_template->activity->id;
 	}
 
 	/**
@@ -747,7 +747,7 @@ function bboss_activity_item_id() {
  * @return int The activity item ID.
  */
 function bboss_get_activity_item_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity item ID being displayed.
@@ -756,7 +756,7 @@ function bboss_get_activity_item_id() {
 	 *
 	 * @param int $item_id The activity item ID.
 	 */
-	return apply_filters( 'bp_get_activity_item_id', $activities_template->activity->item_id );
+	return apply_filters( 'bp_get_activity_item_id', $bboss_activities_template->activity->item_id );
 }
 
 /**
@@ -778,7 +778,7 @@ function bboss_activity_secondary_item_id() {
  * @return int The activity secondary item ID.
  */
 function bboss_get_activity_secondary_item_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity secondary item ID being displayed.
@@ -787,7 +787,7 @@ function bboss_get_activity_secondary_item_id() {
 	 *
 	 * @param int $secondary_item_id The activity secondary item ID.
 	 */
-	return apply_filters( 'bp_get_activity_secondary_item_id', $activities_template->activity->secondary_item_id );
+	return apply_filters( 'bp_get_activity_secondary_item_id', $bboss_activities_template->activity->secondary_item_id );
 }
 
 /**
@@ -818,7 +818,7 @@ function bboss_activity_date_updated() {
  * @return string The date the activity was recorded.
  */
 function bboss_get_activity_date_recorded() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the date the activity was recorded.
@@ -827,7 +827,7 @@ function bboss_get_activity_date_recorded() {
 	 *
 	 * @param int $date_recorded The activity's date.
 	 */
-	return apply_filters( 'bp_get_activity_date_recorded', $activities_template->activity->date_recorded );
+	return apply_filters( 'bp_get_activity_date_recorded', $bboss_activities_template->activity->date_recorded );
 }
 
 /**
@@ -840,7 +840,7 @@ function bboss_get_activity_date_recorded() {
  * @return string The date the activity was updated.
  */
 function bboss_get_activity_date_updated() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the date the activity was updated.
@@ -849,7 +849,7 @@ function bboss_get_activity_date_updated() {
 	 *
 	 * @param int $date_updated The activity's date.
 	 */
-	return apply_filters( 'bb_get_activity_date_updated', $activities_template->activity->date_updated );
+	return apply_filters( 'bb_get_activity_date_updated', $bboss_activities_template->activity->date_updated );
 }
 
 /**
@@ -871,11 +871,11 @@ function bboss_activity_member_display_name() {
  * @return string The date the activity was recorded.
  */
 function bboss_get_activity_member_display_name() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Resolve for the current viewer (respects last-name visibility); never the raw WP display_name.
-	$retval = isset( $activities_template->activity )
-		? bboss_activity_get_item_user_displayname( $activities_template->activity )
+	$retval = isset( $bboss_activities_template->activity )
+		? bboss_activity_get_item_user_displayname( $bboss_activities_template->activity )
 		: '';
 
 	/**
@@ -911,7 +911,7 @@ function bboss_activity_object_name() {
  * @return string The activity object name.
  */
 function bboss_get_activity_object_name() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity object name.
@@ -920,7 +920,7 @@ function bboss_get_activity_object_name() {
 	 *
 	 * @param string $activity_component The activity object name.
 	 */
-	return apply_filters( 'bp_get_activity_object_name', $activities_template->activity->component );
+	return apply_filters( 'bp_get_activity_object_name', $bboss_activities_template->activity->component );
 }
 
 /**
@@ -942,7 +942,7 @@ function bboss_activity_type() {
  * @return string The activity type.
  */
 function bboss_get_activity_type() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity type.
@@ -951,7 +951,7 @@ function bboss_get_activity_type() {
 	 *
 	 * @param string $activity_type The activity type.
 	 */
-	return apply_filters( 'bp_get_activity_type', $activities_template->activity->type );
+	return apply_filters( 'bp_get_activity_type', $bboss_activities_template->activity->type );
 }
 
 /**
@@ -1002,7 +1002,7 @@ function bboss_activity_user_id() {
  * @return int The activity user ID.
  */
 function bboss_get_activity_user_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity user ID.
@@ -1011,7 +1011,7 @@ function bboss_get_activity_user_id() {
 	 *
 	 * @param int $user_id The activity user ID.
 	 */
-	return apply_filters( 'bp_get_activity_user_id', $activities_template->activity->user_id );
+	return apply_filters( 'bp_get_activity_user_id', $bboss_activities_template->activity->user_id );
 }
 
 /**
@@ -1033,12 +1033,12 @@ function bboss_activity_user_link() {
  * @return string $link The activity user link.
  */
 function bboss_get_activity_user_link() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( empty( $activities_template->activity->user_id ) || empty( $activities_template->activity->user_nicename ) || empty( $activities_template->activity->user_login ) ) {
-		$link = $activities_template->activity->primary_link;
+	if ( empty( $bboss_activities_template->activity->user_id ) || empty( $bboss_activities_template->activity->user_nicename ) || empty( $bboss_activities_template->activity->user_login ) ) {
+		$link = $bboss_activities_template->activity->primary_link;
 	} else {
-		$link = bboss_core_get_user_domain( $activities_template->activity->user_id, $activities_template->activity->user_nicename, $activities_template->activity->user_login );
+		$link = bboss_core_get_user_domain( $bboss_activities_template->activity->user_id, $bboss_activities_template->activity->user_nicename, $bboss_activities_template->activity->user_login );
 	}
 
 	/**
@@ -1087,7 +1087,7 @@ function bboss_activity_avatar( $args = '' ) {
  * @return string User avatar string.
  */
 function bboss_get_activity_avatar( $args = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$bp = bboss();
 
@@ -1096,7 +1096,7 @@ function bboss_get_activity_avatar( $args = '' ) {
 
 	// Within the activity comment loop, the current activity should be set
 	// to current_comment. Otherwise, just use activity.
-	$current_activity_item = isset( $activities_template->activity->current_comment ) ? $activities_template->activity->current_comment : $activities_template->activity;
+	$current_activity_item = isset( $bboss_activities_template->activity->current_comment ) ? $bboss_activities_template->activity->current_comment : $bboss_activities_template->activity;
 
 	// Activity user display name, as the current viewer may see it (respects last-name visibility).
 	$dn_default = bboss_activity_get_item_user_displayname( $current_activity_item );
@@ -1219,7 +1219,7 @@ function bboss_activity_secondary_avatar( $args = '' ) {
  * @return string The secondary avatar.
  */
 function bboss_get_activity_secondary_avatar( $args = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -1239,14 +1239,14 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 	$attribute = '';
 
 	// Set item_id and object (default to user).
-	switch ( $activities_template->activity->component ) {
+	switch ( $bboss_activities_template->activity->component ) {
 		case 'groups':
 			if ( bboss_disable_group_avatar_uploads() ) {
 				return false;
 			}
 
 			$object  = 'group';
-			$item_id = $activities_template->activity->item_id;
+			$item_id = $bboss_activities_template->activity->item_id;
 			$link    = '';
 			$name    = '';
 
@@ -1273,7 +1273,7 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 			break;
 		case 'blogs':
 			$object  = 'blog';
-			$item_id = $activities_template->activity->item_id;
+			$item_id = $bboss_activities_template->activity->item_id;
 			$link    = home_url();
 
 			if ( empty( $alt ) ) {
@@ -1284,12 +1284,12 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 			break;
 		case 'friends':
 			$object  = 'user';
-			$item_id = $activities_template->activity->secondary_item_id;
+			$item_id = $bboss_activities_template->activity->secondary_item_id;
 			$link    = bboss_core_get_userlink( $item_id, false, true );
 
 			if ( empty( $alt ) ) {
 				/* translators: %s: member display name. */
-				$alt = sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_get_user_displayname( $activities_template->activity->secondary_item_id ) );
+				$alt = sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_get_user_displayname( $bboss_activities_template->activity->secondary_item_id ) );
 			}
 
 			if ( ! empty( $item_id ) ) {
@@ -1299,8 +1299,8 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 			break;
 		default:
 			$object  = 'user';
-			$item_id = $activities_template->activity->user_id;
-			$email   = $activities_template->activity->user_email;
+			$item_id = $bboss_activities_template->activity->user_id;
+			$email   = $bboss_activities_template->activity->user_email;
 			$link    = bboss_core_get_userlink( $item_id, false, true );
 
 			if ( ! empty( $item_id ) ) {
@@ -1309,7 +1309,7 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 
 			if ( empty( $alt ) ) {
 				/* translators: %s: Member display name. */
-				$alt = sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_activity_get_item_user_displayname( $activities_template->activity ) );
+				$alt = sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_activity_get_item_user_displayname( $bboss_activities_template->activity ) );
 			}
 
 			break;
@@ -1326,7 +1326,7 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 	 *
 	 * @param string $object Component being displayed.
 	 */
-	$object = apply_filters( 'bp_get_activity_secondary_avatar_object_' . $activities_template->activity->component, $object );
+	$object = apply_filters( 'bp_get_activity_secondary_avatar_object_' . $bboss_activities_template->activity->component, $object );
 
 	/**
 	 * Filters the activity secondary avatar item ID.
@@ -1366,7 +1366,7 @@ function bboss_get_activity_secondary_avatar( $args = '' ) {
 		 * @param string $link      Link to wrap the avatar image in.
 		 * @param string $component Activity component being acted on.
 		 */
-		$link = apply_filters( 'bp_get_activity_secondary_avatar_link', $link, $activities_template->activity->component );
+		$link = apply_filters( 'bp_get_activity_secondary_avatar_link', $link, $bboss_activities_template->activity->component );
 
 		/**
 		 * Filters the determined avatar for the secondary activity item.
@@ -1415,7 +1415,7 @@ function bboss_activity_action( $args = array() ) {
  * @return string The activity action.
  */
 function bboss_get_activity_action( $args = array() ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -1434,8 +1434,8 @@ function bboss_get_activity_action( $args = array() ) {
 	$action = apply_filters_ref_array(
 		'bp_get_activity_action_pre_meta',
 		array(
-			$activities_template->activity->action,
-			&$activities_template->activity,
+			$bboss_activities_template->activity->action,
+			&$bboss_activities_template->activity,
 			$r,
 		)
 	);
@@ -1456,7 +1456,7 @@ function bboss_get_activity_action( $args = array() ) {
 		'bp_get_activity_action',
 		array(
 			$action,
-			&$activities_template->activity,
+			&$bboss_activities_template->activity,
 			$r,
 		)
 	);
@@ -1481,16 +1481,16 @@ function bboss_activity_content_body() {
  * @return string The activity content body.
  */
 function bboss_get_activity_content_body() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Backwards compatibility if action is not being used.
-	if ( empty( $activities_template->activity->action ) && ! empty( $activities_template->activity->content ) ) {
-		$activities_template->activity->content = bboss_insert_activity_meta( $activities_template->activity->content );
+	if ( empty( $bboss_activities_template->activity->action ) && ! empty( $bboss_activities_template->activity->content ) ) {
+		$bboss_activities_template->activity->content = bboss_insert_activity_meta( $bboss_activities_template->activity->content );
 	}
 
 	// scrape off activity content if it contain empty characters only
-	if ( in_array( $activities_template->activity->content, array( '&nbsp;', '&#8203;' ) ) ) {
-		$activities_template->activity->content = '';
+	if ( in_array( $bboss_activities_template->activity->content, array( '&nbsp;', '&#8203;' ) ) ) {
+		$bboss_activities_template->activity->content = '';
 	}
 
 	/**
@@ -1501,7 +1501,7 @@ function bboss_get_activity_content_body() {
 	 * @param string $content  Content body.
 	 * @param object $activity Activity object. Passed by reference.
 	 */
-	return apply_filters_ref_array( 'bp_get_activity_content_body', array( $activities_template->activity->content, &$activities_template->activity ) );
+	return apply_filters_ref_array( 'bp_get_activity_content_body', array( $bboss_activities_template->activity->content, &$bboss_activities_template->activity ) );
 }
 
 /**
@@ -1514,9 +1514,9 @@ function bboss_get_activity_content_body() {
  * @return bool True if activity has content, false otherwise.
  */
 function bboss_activity_has_content() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( ! empty( $activities_template->activity->content ) ) {
+	if ( ! empty( $bboss_activities_template->activity->content ) ) {
 		return true;
 	}
 
@@ -1547,7 +1547,7 @@ function bboss_activity_content() {
  */
 function bboss_get_activity_content() {
 
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * If you want to filter activity update content, please use
@@ -1557,7 +1557,7 @@ function bboss_get_activity_content() {
 	 */
 	$content = bboss_get_activity_action() . ' ' . bboss_get_activity_content_body();
 	// return apply_filters( 'bp_get_activity_content', $content );
-	return apply_filters_ref_array( 'bp_get_activity_content', array( $content, &$activities_template->activity ) );
+	return apply_filters_ref_array( 'bp_get_activity_content', array( $content, &$bboss_activities_template->activity ) );
 }
 
 /**
@@ -1579,7 +1579,7 @@ function bboss_activity_privacy() {
  * @return string The activity privacy.
  */
 function bboss_get_activity_privacy() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity privacy.
@@ -1589,7 +1589,7 @@ function bboss_get_activity_privacy() {
 	 * @param string $privacy  Content body.
 	 * @param object $activity Activity object. Passed by reference.
 	 */
-	return apply_filters_ref_array( 'bp_get_activity_privacy', array( $activities_template->activity->privacy, &$activities_template->activity ) );
+	return apply_filters_ref_array( 'bp_get_activity_privacy', array( $bboss_activities_template->activity->privacy, &$bboss_activities_template->activity ) );
 }
 
 /**
@@ -1606,13 +1606,13 @@ function bboss_get_activity_privacy() {
  * @return string The activity content with the metadata string attached.
  */
 function bboss_insert_activity_meta( $content = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Strip any legacy time since placeholders from BP 1.0-1.1.
 	$new_content = str_replace( '<span class="time-since">%s</span>', '', $content );
 
 	// Get the time since this activity was recorded.
-	$date_recorded = bboss_core_time_since( $activities_template->activity->date_recorded );
+	$date_recorded = bboss_core_time_since( $bboss_activities_template->activity->date_recorded );
 
 	$time_since = '';
 	// Remove time since from single activity page.
@@ -1620,7 +1620,7 @@ function bboss_insert_activity_meta( $content = '' ) {
 		// Set up 'time-since' <span>.
 		$time_since = sprintf(
 			'<span class="time-since" data-livestamp="%1$s">%2$s</span>',
-			bboss_core_get_iso8601_date( $activities_template->activity->date_recorded ),
+			bboss_core_get_iso8601_date( $bboss_activities_template->activity->date_recorded ),
 			$date_recorded
 		);
 	}
@@ -1636,7 +1636,7 @@ function bboss_insert_activity_meta( $content = '' ) {
 		'bp_activity_time_since',
 		array(
 			$time_since,
-			&$activities_template->activity,
+			&$bboss_activities_template->activity,
 		)
 	);
 
@@ -1644,7 +1644,7 @@ function bboss_insert_activity_meta( $content = '' ) {
 	if ( ! bboss_is_single_activity() ) {
 
 		// Setup variables for activity meta.
-		$activity_permalink = bboss_activity_get_permalink( $activities_template->activity->id, $activities_template->activity );
+		$activity_permalink = bboss_activity_get_permalink( $bboss_activities_template->activity->id, $bboss_activities_template->activity );
 		$activity_meta      = sprintf(
 			'%1$s <a href="%2$s" class="view activity-time-since">%3$s</a>',
 			$new_content,
@@ -1664,7 +1664,7 @@ function bboss_insert_activity_meta( $content = '' ) {
 			'bp_activity_permalink',
 			array(
 				$activity_meta,
-				&$activities_template->activity,
+				&$bboss_activities_template->activity,
 			)
 		);
 	} else {
@@ -1692,11 +1692,11 @@ function bboss_insert_activity_meta( $content = '' ) {
  * @return bool True if can delete, false otherwise.
  */
 function bboss_activity_user_can_delete( $activity = false ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Try to use current activity if none was passed.
-	if ( empty( $activity ) && ! empty( $activities_template->activity ) ) {
-		$activity = $activities_template->activity;
+	if ( empty( $activity ) && ! empty( $bboss_activities_template->activity ) ) {
+		$activity = $bboss_activities_template->activity;
 	}
 
 	// If current_comment is set, we'll use that in place of the main activity.
@@ -1752,11 +1752,11 @@ function bboss_activity_user_can_delete( $activity = false ) {
  * @since BuddyBoss 3.5.1 Returns false while activity editing is disabled, unless `$privacy_edit`.
  */
 function bboss_activity_user_can_edit( $activity = false, $privacy_edit = false ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Try to use current activity if none was passed.
-	if ( empty( $activity ) && ! empty( $activities_template->activity ) ) {
-		$activity = $activities_template->activity;
+	if ( empty( $activity ) && ! empty( $bboss_activities_template->activity ) ) {
+		$activity = $bboss_activities_template->activity;
 	}
 
 	// If current_comment is set, we'll use that in place of the main activity.
@@ -1834,32 +1834,32 @@ function bboss_activity_parent_content( $args = '' ) {
  * @return mixed False on failure, otherwise the activity parent content.
  */
 function bboss_get_activity_parent_content( $args = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Bail if no activity on no item ID.
-	if ( empty( $activities_template->activity ) || empty( $activities_template->activity->item_id ) ) {
+	if ( empty( $bboss_activities_template->activity ) || empty( $bboss_activities_template->activity->item_id ) ) {
 		return false;
 	}
 
 	// Get the ID of the parent activity content.
-	$parent_id = $activities_template->activity->item_id;
+	$parent_id = $bboss_activities_template->activity->item_id;
 
 	// Bail if no parent content.
-	if ( empty( $activities_template->activity_parents[ $parent_id ] ) ) {
+	if ( empty( $bboss_activities_template->activity_parents[ $parent_id ] ) ) {
 		return false;
 	}
 
 	// Bail if no action.
-	if ( empty( $activities_template->activity_parents[ $parent_id ]->action ) ) {
+	if ( empty( $bboss_activities_template->activity_parents[ $parent_id ]->action ) ) {
 		return false;
 	}
 
 	// Content always includes action.
-	$content = $activities_template->activity_parents[ $parent_id ]->action;
+	$content = $bboss_activities_template->activity_parents[ $parent_id ]->action;
 
 	// Maybe append activity content, if it exists.
-	if ( ! empty( $activities_template->activity_parents[ $parent_id ]->content ) ) {
-		$content .= ' ' . $activities_template->activity_parents[ $parent_id ]->content;
+	if ( ! empty( $bboss_activities_template->activity_parents[ $parent_id ]->content ) ) {
+		$content .= ' ' . $bboss_activities_template->activity_parents[ $parent_id ]->content;
 	}
 
 	// Remove the time since content for backwards compatibility.
@@ -1898,27 +1898,27 @@ function bboss_activity_parent_user_id() {
  *                  the parent activity's user ID.
  */
 function bboss_get_activity_parent_user_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Bail if no activity on no item ID.
-	if ( empty( $activities_template->activity ) || empty( $activities_template->activity->item_id ) ) {
+	if ( empty( $bboss_activities_template->activity ) || empty( $bboss_activities_template->activity->item_id ) ) {
 		return false;
 	}
 
 	// Get the ID of the parent activity content.
-	$parent_id = $activities_template->activity->item_id;
+	$parent_id = $bboss_activities_template->activity->item_id;
 
 	// Bail if no parent item.
-	if ( empty( $activities_template->activity_parents[ $parent_id ] ) ) {
+	if ( empty( $bboss_activities_template->activity_parents[ $parent_id ] ) ) {
 		return false;
 	}
 
 	// Bail if no parent user ID.
-	if ( empty( $activities_template->activity_parents[ $parent_id ]->user_id ) ) {
+	if ( empty( $bboss_activities_template->activity_parents[ $parent_id ]->user_id ) ) {
 		return false;
 	}
 
-	$retval = $activities_template->activity_parents[ $parent_id ]->user_id;
+	$retval = $bboss_activities_template->activity_parents[ $parent_id ]->user_id;
 
 	/**
 	 * Filters the activity parent item's user ID.
@@ -1949,7 +1949,7 @@ function bboss_activity_is_favorite() {
  * @return bool True if user favorite, false otherwise.
  */
 function bboss_get_activity_is_favorite() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters whether the current activity item is in the current user's favorites.
@@ -1958,7 +1958,7 @@ function bboss_get_activity_is_favorite() {
 	 *
 	 * @param bool $value Whether or not the current activity item is in the current user's favorites.
 	 */
-	return (bool) apply_filters( 'bp_get_activity_is_favorite', in_array( $activities_template->activity->id, (array) $activities_template->my_favs ) );
+	return (bool) apply_filters( 'bp_get_activity_is_favorite', in_array( $bboss_activities_template->activity->id, (array) $bboss_activities_template->my_favs ) );
 }
 
 /**
@@ -1989,13 +1989,13 @@ function bboss_activity_comments( $args = '' ) {
  * @return bool
  */
 function bboss_activity_get_comments( $args = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( in_array( $activities_template->activity->component, array( 'blogs' ), true ) && ! bboss_activity_can_comment() ) {
+	if ( in_array( $bboss_activities_template->activity->component, array( 'blogs' ), true ) && ! bboss_activity_can_comment() ) {
 		return false;
 	}
 
-	if ( empty( $activities_template->activity->all_child_count ) ) {
+	if ( empty( $bboss_activities_template->activity->all_child_count ) ) {
 		return false;
 	}
 
@@ -2003,7 +2003,7 @@ function bboss_activity_get_comments( $args = '' ) {
 		'limit_comments'     => bboss_is_single_activity() ? false : true,
 		'comment_load_limit' => bboss_get_activity_comment_visibility(),
 	);
-	bboss_activity_recurse_comments( $activities_template->activity, $args );
+	bboss_activity_recurse_comments( $bboss_activities_template->activity, $args );
 }
 
 /**
@@ -2032,7 +2032,7 @@ function bboss_activity_get_comments( $args = '' ) {
  * @return bool|string
  */
 function bboss_activity_recurse_comments( $comment, $args = array() ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the direction of the activity comment paging ("View more comments").
@@ -2093,7 +2093,7 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
 		 *
 		 * @param string $output The HTML output of the start of the UL element.
 		 */
-		echo wp_kses_post( apply_filters( 'bb_activity_recurse_comments_start_ul', "<ul data-activity_id={$activities_template->activity->id} data-parent_comment_id={$comment->id}>" ) );
+		echo wp_kses_post( apply_filters( 'bb_activity_recurse_comments_start_ul', "<ul data-activity_id={$bboss_activities_template->activity->id} data-parent_comment_id={$comment->id}>" ) );
 	}
 
 	$comment_loaded_count = 0;
@@ -2122,7 +2122,7 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
 			break;
 		}
 		// Put the comment into the global so it's available to filters.
-		$activities_template->activity->current_comment = $comment_child;
+		$bboss_activities_template->activity->current_comment = $comment_child;
 
 		$template = bboss_locate_template( 'activity/comment.php', false, false );
 
@@ -2141,7 +2141,7 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
 
 		load_template( $template, false, $comment_template_args );
 
-		unset( $activities_template->activity->current_comment );
+		unset( $bboss_activities_template->activity->current_comment );
 
 		++$comment_loaded_count;
 	}
@@ -2170,10 +2170,10 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
  *                                      displayed. False on failure.
  */
 function bboss_activity_current_comment() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$current_comment = ! empty( $activities_template->activity->current_comment )
-		? $activities_template->activity->current_comment
+	$current_comment = ! empty( $bboss_activities_template->activity->current_comment )
+		? $bboss_activities_template->activity->current_comment
 		: false;
 
 	/**
@@ -2207,9 +2207,9 @@ function bboss_activity_comment_id() {
  *                              being displayed, false if none is found.
  */
 function bboss_get_activity_comment_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$comment_id = isset( $activities_template->activity->current_comment->id ) ? $activities_template->activity->current_comment->id : false;
+	$comment_id = isset( $bboss_activities_template->activity->current_comment->id ) ? $bboss_activities_template->activity->current_comment->id : false;
 
 	/**
 	 * Filters the ID of the activity comment currently being displayed.
@@ -2241,9 +2241,9 @@ function bboss_activity_comment_user_id() {
  *                           activity comment. False on failure.
  */
 function bboss_get_activity_comment_user_id() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$user_id = isset( $activities_template->activity->current_comment->user_id ) ? $activities_template->activity->current_comment->user_id : false;
+	$user_id = isset( $bboss_activities_template->activity->current_comment->user_id ) ? $bboss_activities_template->activity->current_comment->user_id : false;
 
 	/**
 	 * Filters the ID of the author of the activity comment currently being displayed.
@@ -2306,13 +2306,13 @@ function bboss_activity_comment_name() {
  * @return string $name The full name of the activity comment author.
  */
 function bboss_get_activity_comment_name() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( isset( $activities_template->activity->current_comment->user_fullname ) ) {
+	if ( isset( $bboss_activities_template->activity->current_comment->user_fullname ) ) {
 
-		$name = apply_filters( 'bp_acomment_name', $activities_template->activity->current_comment->user_fullname, $activities_template->activity->current_comment );  // Backward compatibility.
+		$name = apply_filters( 'bp_acomment_name', $bboss_activities_template->activity->current_comment->user_fullname, $bboss_activities_template->activity->current_comment );  // Backward compatibility.
 	} else {
-		$name = bboss_activity_get_item_user_displayname( $activities_template->activity->current_comment );
+		$name = bboss_activity_get_item_user_displayname( $bboss_activities_template->activity->current_comment );
 	}
 
 	/**
@@ -2378,7 +2378,7 @@ function bboss_activity_comment_date_recorded_raw() {
  *                                    in the form "%s ago". False on failure.
  */
 function bboss_get_activity_comment_date_recorded_raw() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the raw recorded date of the activity comment currently being displayed.
@@ -2387,7 +2387,7 @@ function bboss_get_activity_comment_date_recorded_raw() {
 	 *
 	 * @param string|bool Raw date for the activity comment currently being displayed.
 	 */
-	return apply_filters( 'bp_activity_comment_date_recorded', $activities_template->activity->current_comment->date_recorded );
+	return apply_filters( 'bp_activity_comment_date_recorded', $bboss_activities_template->activity->current_comment->date_recorded );
 }
 
 /**
@@ -2446,13 +2446,13 @@ function bboss_activity_comment_content() {
  * @global object $activities_template {@link BBoss_Activity_Template}
  */
 function bboss_get_activity_comment_content( $activity_comment_id = 0 ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$activity_comment = new stdClass();
 	if ( ! empty( $activity_comment_id ) ) {
 		$activity_comment = new BBoss_Activity_Activity( $activity_comment_id );
-	} elseif ( ! empty( $activities_template->activity->current_comment ) ) {
-		$activity_comment = $activities_template->activity->current_comment;
+	} elseif ( ! empty( $bboss_activities_template->activity->current_comment ) ) {
+		$activity_comment = $bboss_activities_template->activity->current_comment;
 	}
 
 	// check activity comment exists.
@@ -2500,7 +2500,7 @@ function bboss_activity_comment_count() {
  * @return int $count The activity comment count.
  */
 function bboss_activity_get_comment_count( $deprecated = null ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Deprecated notice about $args.
 	if ( ! empty( $deprecated ) ) {
@@ -2508,7 +2508,7 @@ function bboss_activity_get_comment_count( $deprecated = null ) {
 		_deprecated_argument( __FUNCTION__, '1.2', sprintf( esc_html__( '%1$s no longer accepts arguments. See the inline documentation at %2$s for more details.', 'buddyboss-community-social-network-groups-forums' ), __FUNCTION__, __FILE__ ) );
 	}
 
-	$count = $activities_template->activity->all_child_count ?? 0;
+	$count = $bboss_activities_template->activity->all_child_count ?? 0;
 
 	/**
 	 * Filters the activity comment count.
@@ -2584,8 +2584,8 @@ function bboss_activity_get_comment_depth( $comment = 0 ) {
 	$depth = 0;
 
 	// Activity comment loop takes precedence.
-	if ( isset( $GLOBALS['activities_template']->activity->current_comment->depth ) ) {
-		$depth = $GLOBALS['activities_template']->activity->current_comment->depth;
+	if ( isset( $GLOBALS['bboss_activities_template']->activity->current_comment->depth ) ) {
+		$depth = $GLOBALS['bboss_activities_template']->activity->current_comment->depth;
 
 		// Get depth for activity comment manually.
 	} elseif ( ! empty( $comment ) ) {
@@ -2646,7 +2646,7 @@ function bboss_activity_comment_link() {
  * @return string The activity comment link.
  */
 function bboss_get_activity_comment_link() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the comment link for the current activity comment.
@@ -2655,7 +2655,7 @@ function bboss_get_activity_comment_link() {
 	 *
 	 * @param string $value Constructed URL parameters with activity IDs.
 	 */
-	return apply_filters( 'bp_get_activity_comment_link', '?ac=' . $activities_template->activity->id . '/#ac-form-' . $activities_template->activity->id );
+	return apply_filters( 'bp_get_activity_comment_link', '?ac=' . $bboss_activities_template->activity->id . '/#ac-form-' . $bboss_activities_template->activity->id );
 }
 
 /**
@@ -2678,9 +2678,9 @@ function bboss_activity_comment_form_nojs_display() {
  *                      display CSS. False on failure.
  */
 function bboss_get_activity_comment_form_nojs_display() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( isset( $_GET['ac'] ) && ( $_GET['ac'] === ( $activities_template->activity->id . '/' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
+	if ( isset( $_GET['ac'] ) && ( $_GET['ac'] === ( $bboss_activities_template->activity->id . '/' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
 		return 'style="display: block"';
 	}
 
@@ -2760,9 +2760,9 @@ function bboss_activity_thread_permalink() {
  * @return string $link The activity thread permalink.
  */
 function bboss_get_activity_thread_permalink() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$link = bboss_activity_get_permalink( $activities_template->activity->id, $activities_template->activity );
+	$link = bboss_activity_get_permalink( $bboss_activities_template->activity->id, $bboss_activities_template->activity );
 
 	/**
 	 * Filters the activity thread permalink.
@@ -2790,13 +2790,13 @@ function bboss_activity_comment_permalink() {
  * @return string $link The activity comment permalink.
  */
 function bboss_get_activity_comment_permalink() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$link = bboss_activity_get_permalink( $activities_template->activity->id, $activities_template->activity );
+	$link = bboss_activity_get_permalink( $bboss_activities_template->activity->id, $bboss_activities_template->activity );
 
 	// Used for filter below.
-	$comment_id = isset( $activities_template->activity->current_comment->id )
-		? $activities_template->activity->current_comment->id
+	$comment_id = isset( $bboss_activities_template->activity->current_comment->id )
+		? $bboss_activities_template->activity->current_comment->id
 		: 0;
 
 	/**
@@ -2832,9 +2832,9 @@ function bboss_activity_favorite_link() {
 function bboss_get_activity_favorite_link( $activity_id = 0 ) {
 
 	if ( empty( $activity_id ) ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
-		$activity_id = $activities_template->activity->id;
+		$activity_id = $bboss_activities_template->activity->id;
 	}
 
 	/**
@@ -2869,9 +2869,9 @@ function bboss_activity_unfavorite_link() {
 function bboss_get_activity_unfavorite_link( $activity_id = 0 ) {
 
 	if ( empty( $activity_id ) ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
-		$activity_id = $activities_template->activity->id;
+		$activity_id = $bboss_activities_template->activity->id;
 	}
 
 	/**
@@ -2903,7 +2903,7 @@ function bboss_activity_css_class() {
  * @return string The activity item's CSS class.
  */
 function bboss_get_activity_css_class() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the available mini activity actions available as CSS classes.
@@ -2926,7 +2926,7 @@ function bboss_get_activity_css_class() {
 
 	$class = ' activity-item';
 
-	if ( in_array( $activities_template->activity->type, (array) $mini_activity_actions ) || empty( $activities_template->activity->content ) ) {
+	if ( in_array( $bboss_activities_template->activity->type, (array) $mini_activity_actions ) || empty( $bboss_activities_template->activity->content ) ) {
 		$class .= ' mini';
 	}
 
@@ -2934,7 +2934,7 @@ function bboss_get_activity_css_class() {
 		$class .= ' has-comments';
 	}
 
-	if ( bboss_is_close_activity_comments_enabled() && bboss_is_activity_comments_closed( $activities_template->activity->id ) ) {
+	if ( bboss_is_close_activity_comments_enabled() && bboss_is_activity_comments_closed( $bboss_activities_template->activity->id ) ) {
 		$class .= ' bb-closed-comments';
 	}
 
@@ -2955,8 +2955,8 @@ function bboss_get_activity_css_class() {
 	}
 
 
-	if ( 'groups' === $activities_template->activity->component ) {
-		$class .= ' group-' . $activities_template->activity->item_id;
+	if ( 'groups' === $bboss_activities_template->activity->component ) {
+		$class .= ' group-' . $bboss_activities_template->activity->item_id;
 	}
 
 	/**
@@ -2966,7 +2966,7 @@ function bboss_get_activity_css_class() {
 	 *
 	 * @param string $value Classes to be added to the HTML element.
 	 */
-	return apply_filters( 'bp_get_activity_css_class', $activities_template->activity->component . ' ' . $activities_template->activity->type . $class );
+	return apply_filters( 'bp_get_activity_css_class', $bboss_activities_template->activity->component . ' ' . $bboss_activities_template->activity->type . $class );
 }
 
 /**
@@ -3076,9 +3076,9 @@ function bboss_activity_delete_url() {
  *                      if on single activity page.
  */
 function bboss_get_activity_delete_url() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$url = trailingslashit( bboss_get_root_domain() . '/' . bboss_get_activity_root_slug() . '/delete/' . $activities_template->activity->id );
+	$url = trailingslashit( bboss_get_root_domain() . '/' . bboss_get_activity_root_slug() . '/delete/' . $bboss_activities_template->activity->id );
 
 	// Determine if we're on a single activity page, and customize accordingly.
 	if ( bboss_is_activity_component() && is_numeric( bboss_current_action() ) ) {
@@ -3284,7 +3284,7 @@ function bboss_get_activity_filter_links( $args = false ) {
  * @return bool $can_comment True if item can receive comments.
  */
 function bboss_activity_can_comment() {
-	global $activities_template;
+	global $bboss_activities_template;
 	$bp = bboss();
 
 	// Determine ability to comment based on activity type name.
@@ -3682,10 +3682,10 @@ function bboss_activity_comments_user_avatars( $args = array() ) {
  * @return bool|array An array of IDs, or false if none are found.
  */
 function bboss_activity_get_comments_user_ids() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$user_ids = ! empty( $activities_template->activity->children )
-		? (array) bboss_activity_recurse_comments_user_ids( $activities_template->activity->children )
+	$user_ids = ! empty( $bboss_activities_template->activity->children )
+		? (array) bboss_activity_recurse_comments_user_ids( $bboss_activities_template->activity->children )
 		: array();
 
 	/**
@@ -3971,7 +3971,7 @@ function bboss_activity_feed_item_guid() {
  * @return string The activity feed item guid.
  */
 function bboss_get_activity_feed_item_guid() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Filters the activity feed item guid.
@@ -3980,7 +3980,7 @@ function bboss_get_activity_feed_item_guid() {
 	 *
 	 * @param string $value Calculated md5 value for the activity feed item.
 	 */
-	return apply_filters( 'bp_get_activity_feed_item_guid', md5( $activities_template->activity->date_recorded . '-' . $activities_template->activity->content ) );
+	return apply_filters( 'bp_get_activity_feed_item_guid', md5( $bboss_activities_template->activity->date_recorded . '-' . $bboss_activities_template->activity->content ) );
 }
 
 /**
@@ -4002,12 +4002,12 @@ function bboss_activity_feed_item_title() {
  * @return string $title The activity feed item title.
  */
 function bboss_get_activity_feed_item_title() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( ! empty( $activities_template->activity->action ) ) {
-		$content = $activities_template->activity->action;
+	if ( ! empty( $bboss_activities_template->activity->action ) ) {
+		$content = $bboss_activities_template->activity->action;
 	} else {
-		$content = $activities_template->activity->content;
+		$content = $bboss_activities_template->activity->content;
 	}
 
 	$content = explode( '<span', $content );
@@ -4017,8 +4017,8 @@ function bboss_get_activity_feed_item_title() {
 		$title = substr( $title, 0, -1 );
 	}
 
-	if ( 'activity_update' === $activities_template->activity->type ) {
-		$title .= ': ' . wp_strip_all_tags( ent2ncr( trim( convert_chars( bboss_create_excerpt( $activities_template->activity->content, 70, array( 'ending' => ' [&#133;]' ) ) ) ) ) );
+	if ( 'activity_update' === $bboss_activities_template->activity->type ) {
+		$title .= ': ' . wp_strip_all_tags( ent2ncr( trim( convert_chars( bboss_create_excerpt( $bboss_activities_template->activity->content, 70, array( 'ending' => ' [&#133;]' ) ) ) ) ) );
 	}
 
 	/**
@@ -4050,10 +4050,10 @@ function bboss_activity_feed_item_link() {
  * @return string The activity feed item link.
  */
 function bboss_get_activity_feed_item_link() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$retval = ! empty( $activities_template->activity->primary_link )
-		? $activities_template->activity->primary_link
+	$retval = ! empty( $bboss_activities_template->activity->primary_link )
+		? $bboss_activities_template->activity->primary_link
 		: '';
 
 	/**
@@ -4085,10 +4085,10 @@ function bboss_activity_feed_item_date() {
  * @return string The activity feed item date.
  */
 function bboss_get_activity_feed_item_date() {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$retval = ! empty( $activities_template->activity->date_recorded )
-		? $activities_template->activity->date_recorded
+	$retval = ! empty( $bboss_activities_template->activity->date_recorded )
+		? $bboss_activities_template->activity->date_recorded
 		: '';
 
 	/**
@@ -4120,11 +4120,11 @@ function bboss_activity_feed_item_description() {
  * @return string The activity feed item description.
  */
 function bboss_get_activity_feed_item_description() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Get the content, if exists.
-	$content = ! empty( $activities_template->activity->content )
-		? $activities_template->activity->content
+	$content = ! empty( $bboss_activities_template->activity->content )
+		? $bboss_activities_template->activity->content
 		: '';
 
 	// Perform a few string conversions on the content, if it's not empty.
@@ -4455,7 +4455,7 @@ function bboss_activity_entry_css_class() {
  * @return string The activity entry item's CSS class.
  */
 function bboss_get_activity_entry_css_class() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$class = '';
 
@@ -4672,26 +4672,26 @@ function bboss_activity_post_title( ?BBoss_Activity_Activity $activity_object = 
  * @return string The activity post title.
  */
 function bboss_activity_get_post_title( ?BBoss_Activity_Activity $activity_object = null ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( ! is_object( $activities_template ) ) {
-		$activities_template = new stdClass();
+	if ( ! is_object( $bboss_activities_template ) ) {
+		$bboss_activities_template = new stdClass();
 	}
 
-	if ( ! isset( $activities_template->activity ) ) {
-		$activities_template->activity = $activity_object;
+	if ( ! isset( $bboss_activities_template->activity ) ) {
+		$bboss_activities_template->activity = $activity_object;
 	}
 
 	$activity_post_title = '';
-	if ( ! empty( $activities_template->activity ) && isset( $activities_template->activity->post_title ) ) {
-		$activity_post_title = $activities_template->activity->post_title;
+	if ( ! empty( $bboss_activities_template->activity ) && isset( $bboss_activities_template->activity->post_title ) ) {
+		$activity_post_title = $bboss_activities_template->activity->post_title;
 	}
 
 	$activity_post_title = apply_filters_ref_array(
 		'bb_activity_get_post_title',
 		array(
 			$activity_post_title,
-			&$activities_template->activity,
+			&$bboss_activities_template->activity,
 		)
 	);
 

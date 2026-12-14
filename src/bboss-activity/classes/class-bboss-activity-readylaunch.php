@@ -272,7 +272,7 @@ class BBoss_Activity_Readylaunch {
 			);
 		}
 
-		global $activities_template;
+		global $bboss_activities_template;
 		$activity_id       = ! empty( $_POST['activity_id'] ) ? (int) $_POST['activity_id'] : 0;
 		$parent_comment_id = ! empty( $_POST['parent_comment_id'] ) ? (int) $_POST['parent_comment_id'] : 0;
 
@@ -292,7 +292,7 @@ class BBoss_Activity_Readylaunch {
 			);
 		}
 
-		$activities_template = new stdClass();
+		$bboss_activities_template = new stdClass();
 		$parent_commment     = new BBoss_Activity_Activity( $parent_comment_id );
 		if ( empty( $parent_commment->id ) ) {
 			wp_send_json_error(
@@ -339,7 +339,7 @@ class BBoss_Activity_Readylaunch {
 			);
 		}
 
-		$activities_template->activity = $comments[0];
+		$bboss_activities_template->activity = $comments[0];
 		// We have all comments and replies, just loop through.
 		ob_start();
 
@@ -352,9 +352,9 @@ class BBoss_Activity_Readylaunch {
 		);
 
 		// Check if parent is the main activity.
-		if ( isset( $activities_template->activity ) ) {
+		if ( isset( $bboss_activities_template->activity ) ) {
 			// No current comment.
-			bboss_activity_recurse_comments( $activities_template->activity, $args );
+			bboss_activity_recurse_comments( $bboss_activities_template->activity, $args );
 		} else {
 			ob_end_clean();
 			wp_send_json_error(
@@ -623,10 +623,10 @@ class BBoss_Activity_Readylaunch {
 	 * @return string Modified CSS classes.
 	 */
 	public function bb_rl_add_empty_content_class( $activity_class ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		// Add a specific class for activities with empty content.
-		if ( isset( $activities_template->activity ) && empty( $activities_template->activity->content ) ) {
+		if ( isset( $bboss_activities_template->activity ) && empty( $bboss_activities_template->activity->content ) ) {
 			$activity_class .= ' bb-rl-empty-content';
 		}
 
@@ -946,7 +946,7 @@ class BBoss_Activity_Readylaunch {
 			if ( 'scheduled' === $status && 'activity_schedule' === $template ) {
 				add_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
 				bboss_has_activities( bboss_ajax_querystring( 'activity' ) );
-				$result['count'] = bboss_core_number_format( $GLOBALS['activities_template']->activity_count );
+				$result['count'] = bboss_core_number_format( $GLOBALS['bboss_activities_template']->activity_count );
 				remove_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
 			}
 		}

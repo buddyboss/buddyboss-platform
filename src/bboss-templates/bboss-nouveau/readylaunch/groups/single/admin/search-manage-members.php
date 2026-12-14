@@ -22,8 +22,8 @@ if ( ! empty( $group->id ) ) {
 		)
 	);
 
-	$GLOBALS['groups_template']        = $groups_template;
-	$GLOBALS['groups_template']->group = current( $groups_template->groups );
+	$GLOBALS['bboss_groups_template']        = $groups_template;
+	$GLOBALS['bboss_groups_template']->group = current( $groups_template->groups );
 }
 
 bboss_nouveau_group_hook( 'before', 'manage_members_list' );
@@ -39,7 +39,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'manage_group_members' ) .
 	<ul id="members-list" class="item-list single-line bb-rl-list">
 		<?php
 	}
-	global $members_template;
+	global $bboss_members_template;
 
 	while ( bboss_group_members() ) :
 		bboss_group_the_member();
@@ -116,7 +116,7 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'manage_group_members' ) .
 		<?php
 		if ( bboss_group_members_has_more_items() ) {
 			?>
-			<li class="bb-rl-view-more bb-rl-view-more--pagination" data-bp-pagination="<?php echo esc_attr( $members_template->pag_arg ); ?>">
+			<li class="bb-rl-view-more bb-rl-view-more--pagination" data-bp-pagination="<?php echo esc_attr( $bboss_members_template->pag_arg ); ?>">
 				<a class="bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="<?php echo esc_url( bboss_get_groups_members_load_more_link() ); ?>" data-method="append">
 					<?php esc_html_e( 'Show More', 'buddyboss-community-social-network-groups-forums' ); ?>
 					<i class="bb-icons-rl-caret-down"></i>

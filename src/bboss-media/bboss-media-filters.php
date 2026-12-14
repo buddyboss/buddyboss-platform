@@ -104,11 +104,11 @@ function bboss_media_add_theatre_template() {
  * @return void|bool
  */
 function bboss_media_activity_entry() {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	$activity = '';
-	if ( isset( $activities_template->activity ) ) {
-		$activity = $activities_template->activity;
+	if ( isset( $bboss_activities_template->activity ) ) {
+		$activity = $bboss_activities_template->activity;
 	}
 
 	$is_media = bboss_bb_media_get_activity_media(
@@ -147,7 +147,7 @@ function bboss_media_activity_append_media( $content, $activity ) {
  * Get activity comment entry media to render on front end
  */
 function bboss_media_activity_comment_entry( $comment_id ) {
-	global $media_template;
+	global $bboss_media_template;
 
 	$activity_metas = bboss_activity_get_metadata( $comment_id );
 	$media_ids      = ! empty( $activity_metas['bp_media_ids'][0] ) ? $activity_metas['bp_media_ids'][0] : '';
@@ -208,8 +208,8 @@ function bboss_media_activity_comment_entry( $comment_id ) {
 		<div class="bb-activity-media-wrap
 			<?php
 			$max_length = bboss_media_get_activity_comment_max_thumb_length();
-			echo esc_attr( 'bb-media-length-' . ( $media_template->media_count > $max_length ? $max_length : $media_template->media_count ) );
-			echo $media_template->media_count > $max_length ? esc_attr( ' bb-media-length-more' ) : '';
+			echo esc_attr( 'bb-media-length-' . ( $bboss_media_template->media_count > $max_length ? $max_length : $bboss_media_template->media_count ) );
+			echo $bboss_media_template->media_count > $max_length ? esc_attr( ' bb-media-length-more' ) : '';
 			?>
 			">
 				<?php
@@ -603,7 +603,7 @@ function bboss_media_forums_new_post_media_save( $post_id ) {
  * @return string
  */
 function bboss_media_forums_embed_attachments( $content, $id ) {
-	global $media_template;
+	global $bboss_media_template;
 
 	// Do not embed attachment in wp-admin area.
 	if ( is_admin() ) {
@@ -659,8 +659,8 @@ function bboss_media_forums_embed_attachments( $content, $id ) {
 		?>
 		<div class="bb-activity-media-wrap forums-media-wrap
 		<?php
-		echo esc_attr( 'bb-media-length-' . $media_template->media_count );
-		echo $media_template->media_count > 5 ? ' bb-media-length-more' : '';
+		echo esc_attr( 'bb-media-length-' . $bboss_media_template->media_count );
+		echo $bboss_media_template->media_count > 5 ? ' bb-media-length-more' : '';
 		?>
 		">
 			<?php

@@ -173,7 +173,7 @@ function bboss_nouveau_members_catch_button_args( $button = array() ) {
 function bboss_nouveau_get_hooked_member_meta() {
 	ob_start();
 
-	if ( ! empty( $GLOBALS['members_template'] ) ) {
+	if ( ! empty( $GLOBALS['bboss_members_template'] ) ) {
 		/**
 		 * Fires inside the display of a directory member item.
 		 *

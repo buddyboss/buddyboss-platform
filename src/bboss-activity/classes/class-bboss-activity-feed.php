@@ -451,7 +451,7 @@ class BBoss_Activity_Feed {
 
 				// The feed scopes match comments on private and hidden group posts and on
 				// friends-only posts, and render the root post's text with them (PROD-10649).
-				if ( ! bboss_activity_user_can_view( $GLOBALS['activities_template']->activity ) ) {
+				if ( ! bboss_activity_user_can_view( $GLOBALS['bboss_activities_template']->activity ) ) {
 					continue;
 				}
 				?>

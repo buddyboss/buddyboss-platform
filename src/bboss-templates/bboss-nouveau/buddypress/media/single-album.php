@@ -11,7 +11,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_album_template;
+global $bboss_media_album_template;
 
 $is_send_ajax_request = bboss_is_send_ajax_request();
 
@@ -38,7 +38,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 	while ( bboss_album() ) :
 		bboss_the_album();
 
-		$total_media = $media_album_template->album->media['total'];
+		$total_media = $bboss_media_album_template->album->media['total'];
 		?>
 		<div id="bp-media-single-album" data-album-id="<?php echo esc_attr( $album_id ); ?>">
 			<div class="album-single-view" <?php echo 0 === $total_media ? 'no-photos' : ''; ?>>
@@ -54,11 +54,11 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 						<a href="#" class="button small" id="bp-cancel-edit-album-title" style="display: none;" ><?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?></a>
 					<?php endif; ?>
 					<p>
-						<span><?php bboss_core_format_date( $media_album_template->album->date_created ); ?></span><span class="bb-sep">&middot;</span>
-						<span class="bb-album-photo-count"><?php /* translators: %s: number. */ printf( esc_html( _n( '%s photo', '%s photos', $media_album_template->album->media['total'], 'buddyboss-community-social-network-groups-forums' ) ), esc_html( bboss_core_number_format( $media_album_template->album->media['total'] ) ) ); ?></span>
+						<span><?php bboss_core_format_date( $bboss_media_album_template->album->date_created ); ?></span><span class="bb-sep">&middot;</span>
+						<span class="bb-album-photo-count"><?php /* translators: %s: number. */ printf( esc_html( _n( '%s photo', '%s photos', $bboss_media_album_template->album->media['total'], 'buddyboss-community-social-network-groups-forums' ) ), esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total'] ) ) ); ?></span>
 						<?php if ( $bp_album_shows_videos ) : ?>
 						<span class="bb-sep">&middot;</span>
-						<span class="bb-album-video-count"><?php /* translators: %s: number. */ printf( esc_html( _n( '%s video', '%s videos', $media_album_template->album->media['total_video'], 'buddyboss-community-social-network-groups-forums' ) ), esc_html( bboss_core_number_format( $media_album_template->album->media['total_video'] ) ) ); ?></span>
+						<span class="bb-album-video-count"><?php /* translators: %s: number. */ printf( esc_html( _n( '%s video', '%s videos', $bboss_media_album_template->album->media['total_video'], 'buddyboss-community-social-network-groups-forums' ) ), esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total_video'] ) ) ); ?></span>
 						<?php endif; ?>
 					</p>
 				</div>

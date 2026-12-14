@@ -2601,7 +2601,7 @@ function bboss_notification_get_digest_cron_times() {
  */
 function bboss_get_message_response_object( $message ) {
 
-	global $media_template, $video_template, $document_template;
+	global $bboss_media_template, $bboss_video_template, $bboss_document_template;
 	$content   = $message->message;
 	$sender_id = $message->sender_id;
 	// If user was deleted, mark content as deleted.
@@ -2762,10 +2762,10 @@ function bboss_get_message_response_object( $message ) {
 					'attachment_id' => bboss_get_media_attachment_id(),
 					'thumbnail'     => bboss_get_media_attachment_image_thumbnail(),
 					'full'          => bboss_get_media_photos_theatre_popup_image(),
-					'meta'          => $media_template->media->attachment_data->meta,
+					'meta'          => $bboss_media_template->media->attachment_data->meta,
 					'privacy'       => bboss_get_media_privacy(),
-					'height'        => ( isset( $media_template->media->attachment_data->meta['height'] ) ? $media_template->media->attachment_data->meta['height'] : '' ),
-					'width'         => ( isset( $media_template->media->attachment_data->meta['width'] ) ? $media_template->media->attachment_data->meta['width'] : '' ),
+					'height'        => ( isset( $bboss_media_template->media->attachment_data->meta['height'] ) ? $bboss_media_template->media->attachment_data->meta['height'] : '' ),
+					'width'         => ( isset( $bboss_media_template->media->attachment_data->meta['width'] ) ? $bboss_media_template->media->attachment_data->meta['width'] : '' ),
 				);
 			}
 		}
@@ -2791,7 +2791,7 @@ function bboss_get_message_response_object( $message ) {
 				bp_the_video();
 
 				$video_html = '';
-				if ( 1 === $video_template->video_count ) {
+				if ( 1 === $bboss_video_template->video_count ) {
 					ob_start();
 					bboss_get_template_part( 'video/single-video' );
 					?>
@@ -2826,7 +2826,7 @@ function bboss_get_message_response_object( $message ) {
 					'attachment_id' => bp_get_video_attachment_id(),
 					'thumbnail'     => bp_get_video_attachment_image_thumbnail(),
 					'full'          => bp_get_video_attachment_image(),
-					'meta'          => $video_template->video->attachment_data->meta,
+					'meta'          => $bboss_video_template->video->attachment_data->meta,
 					'privacy'       => bp_get_video_privacy(),
 					'video_html'    => $video_html,
 				);
@@ -2949,7 +2949,7 @@ function bboss_get_message_response_object( $message ) {
 					'svg_icon_download'     => $svg_icon_download,
 					'filename'              => $filename,
 					'size'                  => $size,
-					'meta'                  => $document_template->document->attachment_data->meta,
+					'meta'                  => $bboss_document_template->document->attachment_data->meta,
 					'download_text'         => __( 'Click to view', 'buddyboss-community-social-network-groups-forums' ),
 					'extension_description' => $extension_description,
 					'download'              => __( 'Download', 'buddyboss-community-social-network-groups-forums' ),

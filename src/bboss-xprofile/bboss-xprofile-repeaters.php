@@ -1164,12 +1164,12 @@ function bboss_admin_xprofile_add_repeater_set() {
 			<div class='repeater_group_inner'>
 				<?php
 				foreach ( $sortable_fields as $key => $field_object ) {
-					global $field, $profile_template;
+					global $field, $bboss_profile_template;
 					$field                           = $field_object;
-					$profile_template                = isset( $profile_template ) ? $profile_template : new stdClass();
-					$profile_template->field         = $field_object;
-					$profile_template->current_field = $key;
-					$profile_template->in_the_loop   = false;
+					$bboss_profile_template                = isset( $bboss_profile_template ) ? $bboss_profile_template : new stdClass();
+					$bboss_profile_template->field         = $field_object;
+					$bboss_profile_template->current_field = $key;
+					$bboss_profile_template->in_the_loop   = false;
 					?>
 					<div<?php bboss_field_css_class( $profile_field_class ); ?>>
 						<fieldset>

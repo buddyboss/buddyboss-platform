@@ -393,7 +393,7 @@ if ( ! class_exists( 'BBoss_BBP_BuddyPress_Activity' ) ) :
 		 * @return string
 		 */
 		public function before_activity_content( $content, $activity ) {
-			global $activities_template;
+			global $bboss_activities_template;
 
 			// When the activity type does not match with the topic or reply.
 			if ( ! in_array( $activity->type, array( $this->topic_create, $this->reply_create ), true ) ) {
@@ -1076,15 +1076,15 @@ if ( ! class_exists( 'BBoss_BBP_BuddyPress_Activity' ) ) :
 		 * @return string
 		 */
 		public function activity_secondary_avatar( $avatar ) {
-			global $activities_template;
+			global $bboss_activities_template;
 
 			// Set empty group icon when activity type is topic.
-			if ( $this->topic_create === $activities_template->activity->type ) {
+			if ( $this->topic_create === $bboss_activities_template->activity->type ) {
 				return '';
 			}
 
 			// Set empty group icon when activity type is reply.
-			if ( $this->reply_create === $activities_template->activity->type ) {
+			if ( $this->reply_create === $bboss_activities_template->activity->type ) {
 				return '';
 			}
 

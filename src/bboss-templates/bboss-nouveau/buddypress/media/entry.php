@@ -11,7 +11,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_template;
+global $bboss_media_template;
 
 $move_id                  = '';
 $move_type                = '';
@@ -29,11 +29,11 @@ $media_parent_activity_id = bboss_get_media_parent_activity_id();
 $bp_media_privacy         = bboss_get_media_privacy();
 $bp_media_album_id        = bboss_get_media_album_id();
 
-if ( 'video' === $media_template->media->type && ! bboss_is_active( 'video' ) ) {
+if ( 'video' === $bboss_media_template->media->type && ! bboss_is_active( 'video' ) ) {
 	return;
 }
 
-if ( 'video' === $media_template->media->type ) {
+if ( 'video' === $bboss_media_template->media->type ) {
 	$download_url  = bp_video_download_link( $attachment_id, $bp_media_id );
 	$media_privacy = bboss_media_user_can_access( $bp_media_id, 'video' );
 	$can_edit      = true === (bool) $media_privacy['can_edit'];
@@ -48,7 +48,7 @@ if ( 'video' === $media_template->media->type ) {
 		$move_type = 'profile';
 	}
 
-	$is_comment_vid = bp_video_is_activity_comment_video( $media_template->media );
+	$is_comment_vid = bp_video_is_activity_comment_video( $bboss_media_template->media );
 
 	$length_formatted = wp_get_attachment_metadata( $attachment_id );
 	$poster_id        = bb_get_video_thumb_id( $attachment_id );
@@ -227,7 +227,7 @@ if ( 'video' === $media_template->media->type ) {
 		$move_type = 'profile';
 	}
 
-	$is_comment_pic = bboss_media_is_activity_comment_photo( $media_template->media );
+	$is_comment_pic = bboss_media_is_activity_comment_photo( $bboss_media_template->media );
 
 	?>
 	<li class="lg-grid-1-5 md-grid-1-3 sm-grid-1-3 bb-photo-li" data-id="<?php echo esc_attr( $bp_media_id ); ?>" data-date-created="<?php bboss_media_date_created(); ?>">

@@ -1841,13 +1841,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		} else {
 			$activities_template = null;
 
-			if ( isset( $GLOBALS['activities_template'] ) ) {
-				$activities_template = $GLOBALS['activities_template'];
+			if ( isset( $GLOBALS['bboss_activities_template'] ) ) {
+				$activities_template = $GLOBALS['bboss_activities_template'];
 			}
 
 			// Set the `activities_template` global for the current activity.
-			$GLOBALS['activities_template']           = new stdClass();
-			$GLOBALS['activities_template']->activity = $activity;
+			$GLOBALS['bboss_activities_template']           = new stdClass();
+			$GLOBALS['bboss_activities_template']->activity = $activity;
 
 			// Set up activity oEmbed cache.
 			bboss_activity_embed();
@@ -1893,7 +1893,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 
 			// Restore the `activities_template` global.
-			$GLOBALS['activities_template'] = $activities_template;
+			$GLOBALS['bboss_activities_template'] = $activities_template;
 		}
 
 		// Restore the filter to truncate activities.
@@ -1913,11 +1913,11 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function prepare_item_for_response( $activity, $request ) {
 		$top_level_parent_id = 'activity_comment' === $activity->type ? $activity->item_id : 0;
-		global $activities_template, $bp;
-		$activities_template                            = new \stdClass();
-		$activities_template->disable_blogforum_replies = (bool) bboss_core_get_root_option( 'bp-disable-blogforum-comments' );
-		$activities_template->activity                  = $activity;
-		$activities_template->in_the_loop               = true;
+		global $bboss_activities_template, $bp;
+		$bboss_activities_template                            = new \stdClass();
+		$bboss_activities_template->disable_blogforum_replies = (bool) bboss_core_get_root_option( 'bp-disable-blogforum-comments' );
+		$bboss_activities_template->activity                  = $activity;
+		$bboss_activities_template->in_the_loop               = true;
 
 		// Remove feature image from content from the activity feed which added last in the content.
 		$blog_id = '';
@@ -3474,16 +3474,16 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @return array
 	 */
 	public function bp_rest_activitiy_edit_data( $activity ) {
-		global $activities_template;
-		if ( ! is_object( $activities_template ) ) {
-			$activities_template = new stdClass();
+		global $bboss_activities_template;
+		if ( ! is_object( $bboss_activities_template ) ) {
+			$bboss_activities_template = new stdClass();
 		}
 
-		if ( ! isset( $activities_template->activity ) ) {
-			$activities_template->activity = $activity;
+		if ( ! isset( $bboss_activities_template->activity ) ) {
+			$bboss_activities_template->activity = $activity;
 		}
 
-		$activity_temp = $activities_template->activity;
+		$activity_temp = $bboss_activities_template->activity;
 
 		if ( empty( $activity->id ) ) {
 			return array();
@@ -3497,7 +3497,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		// For getting group comment activity_data: the call below then reads the parent's cached edit data.
 		if ( 'activity_comment' === $activity->type && ! empty( $parent_activity->id ) && 'groups' === $parent_activity->component && ! empty( $parent_activity->item_id ) ) {
-			$activities_template->activity = $parent_activity;
+			$bboss_activities_template->activity = $parent_activity;
 			bboss_activity_get_edit_data( $activity->item_id );
 		}
 
@@ -3526,7 +3526,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		$activities_template->activity = $activity_temp;
+		$bboss_activities_template->activity = $activity_temp;
 
 		return (array) $edit_activity_data;
 	}

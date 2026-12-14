@@ -149,7 +149,7 @@ function bboss_get_the_message_star_action_link( $args = array() ) {
 		if ( bboss_get_message_thread_id() == $r['thread_id'] ) {
 
 			// Grab all message ids.
-			$mids = wp_list_pluck( $GLOBALS['messages_template']->thread->messages, 'id' );
+			$mids = wp_list_pluck( $GLOBALS['bboss_messages_template']->thread->messages, 'id' );
 
 			// Make sure order is ASC.
 			// Order is DESC when used in the thread loop by default.

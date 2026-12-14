@@ -249,9 +249,9 @@ function bboss_member_total_friend_count() {
 	 * @todo clean this up with _n()
 	 */
 function bboss_get_member_total_friend_count() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( 1 == (int) $members_template->member->total_friend_count ) {
+	if ( 1 == (int) $bboss_members_template->member->total_friend_count ) {
 
 		/**
 		 * Filters text used to denote total friend count.
@@ -262,12 +262,12 @@ function bboss_get_member_total_friend_count() {
 		 * @param int    $value Total friend count for current member in the loop.
 		 */
 		/* translators: %d: total friend count. */
-		return apply_filters( 'bp_get_member_total_friend_count', sprintf( __( '%d connection', 'buddyboss-community-social-network-groups-forums' ), (int) $members_template->member->total_friend_count ) );
+		return apply_filters( 'bp_get_member_total_friend_count', sprintf( __( '%d connection', 'buddyboss-community-social-network-groups-forums' ), (int) $bboss_members_template->member->total_friend_count ) );
 	} else {
 
 		/** This filter is documented in bboss-friends/bboss-friends-template.php */
 		/* translators: %d: total friend count. */
-		return apply_filters( 'bp_get_member_total_friend_count', sprintf( __( '%d connections', 'buddyboss-community-social-network-groups-forums' ), (int) $members_template->member->total_friend_count ) );
+		return apply_filters( 'bp_get_member_total_friend_count', sprintf( __( '%d connections', 'buddyboss-community-social-network-groups-forums' ), (int) $bboss_members_template->member->total_friend_count ) );
 	}
 }
 
@@ -295,11 +295,11 @@ function bboss_potential_friend_id( $user_id = 0 ) {
 	 * @return int ID of potential friend.
 	 */
 function bboss_get_potential_friend_id( $user_id = 0 ) {
-	global $friends_template;
+	global $bboss_friends_template;
 
-	if ( empty( $user_id ) && isset( $friends_template->friendship->friend ) ) {
-		$user_id = $friends_template->friendship->friend->id;
-	} elseif ( empty( $user_id ) && ! isset( $friends_template->friendship->friend ) ) {
+	if ( empty( $user_id ) && isset( $bboss_friends_template->friendship->friend ) ) {
+		$user_id = $bboss_friends_template->friendship->friend->id;
+	} elseif ( empty( $user_id ) && ! isset( $bboss_friends_template->friendship->friend ) ) {
 		$user_id = bboss_displayed_user_id();
 	}
 
@@ -634,16 +634,16 @@ function bboss_friend_friendship_id() {
 	 * @return int ID of the friendship.
 	 */
 function bboss_get_friend_friendship_id() {
-	global $wpdb, $members_template;
+	global $wpdb, $bboss_members_template;
 
-	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
-		$friendship_id = bboss_friends_get_friendship_id( $members_template->member->id, bboss_loggedin_user_id() );
+	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
+		$friendship_id = bboss_friends_get_friendship_id( $bboss_members_template->member->id, bboss_loggedin_user_id() );
 
 		// Fallback: Direct DB query when moderation-filtered lookup returns empty.
 		// This handles edge cases where the moderation subquery incorrectly
 		// excludes a valid friendship from the filtered results.
 		if ( empty( $friendship_id ) ) {
-			$member_id = (int) $members_template->member->id;
+			$member_id = (int) $bboss_members_template->member->id;
 
 			// Skip fallback if the member is suspended or blocked.
 			$is_moderated = false;
@@ -668,7 +668,7 @@ function bboss_get_friend_friendship_id() {
 			}
 		}
 
-		wp_cache_set( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
+		wp_cache_set( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
 	}
 
 	/**
@@ -697,11 +697,11 @@ function bboss_friend_accept_request_link() {
 	 * @return string accept-friendship URL.
 	 */
 function bboss_get_friend_accept_request_link() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
-		$friendship_id = bboss_friends_get_friendship_id( $members_template->member->id, bboss_loggedin_user_id() );
-		wp_cache_set( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
+	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
+		$friendship_id = bboss_friends_get_friendship_id( $bboss_members_template->member->id, bboss_loggedin_user_id() );
+		wp_cache_set( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
 	}
 
 	/**
@@ -732,11 +732,11 @@ function bboss_friend_reject_request_link() {
 	 * @return string reject-friendship URL.
 	 */
 function bboss_get_friend_reject_request_link() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
-		$friendship_id = bboss_friends_get_friendship_id( $members_template->member->id, bboss_loggedin_user_id() );
-		wp_cache_set( 'friendship_id_' . $members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
+	if ( ! $friendship_id = wp_cache_get( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), 'bp' ) ) {
+		$friendship_id = bboss_friends_get_friendship_id( $bboss_members_template->member->id, bboss_loggedin_user_id() );
+		wp_cache_set( 'friendship_id_' . $bboss_members_template->member->id . '_' . bboss_loggedin_user_id(), $friendship_id, 'bp' );
 	}
 
 	/**

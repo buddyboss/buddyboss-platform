@@ -79,7 +79,7 @@ class BP_Tests_BP_Button extends BP_UnitTestCase {
 		$this->assertSame( $expected, $found );
 
 		// clean up
-		$GLOBALS['members_template'] = null;
+		$GLOBALS['bboss_members_template'] = null;
 	}
 
 	/**
@@ -119,7 +119,7 @@ class BP_Tests_BP_Button extends BP_UnitTestCase {
 		$this->assertSame( $expected, $found );
 
 		// clean up
-		$GLOBALS['members_template'] = null;
+		$GLOBALS['bboss_members_template'] = null;
 	}
 
 	/**
@@ -160,7 +160,7 @@ class BP_Tests_BP_Button extends BP_UnitTestCase {
 		$this->assertSame( $expected, $found );
 
 		// clean up
-		$GLOBALS['members_template'] = null;
+		$GLOBALS['bboss_members_template'] = null;
 	}
 
 	/**

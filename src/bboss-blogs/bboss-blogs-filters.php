@@ -148,10 +148,10 @@ add_filter( 'site_icon_image_sizes', 'bboss_blogs_register_custom_site_icon_size
  * @return array
  */
 function bboss_nouveau_get_activity_inner_blogs_buttons( $buttons ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
-	if ( ( 'blogs' === $activities_template->activity->component ) && isset( $activities_template->activity->secondary_item_id ) && 'new_blog_' . get_post_type( $activities_template->activity->secondary_item_id ) === $activities_template->activity->type ) {
-		$blog_post = get_post( $activities_template->activity->secondary_item_id );
+	if ( ( 'blogs' === $bboss_activities_template->activity->component ) && isset( $bboss_activities_template->activity->secondary_item_id ) && 'new_blog_' . get_post_type( $bboss_activities_template->activity->secondary_item_id ) === $bboss_activities_template->activity->type ) {
+		$blog_post = get_post( $bboss_activities_template->activity->secondary_item_id );
 		// If we converted $content to an object earlier, flip it back to a string.
 		if ( is_a( $blog_post, 'WP_Post' ) && ! has_post_thumbnail( $blog_post ) ) {
 			$post_type_obj = get_post_type_object( $blog_post->post_type );

@@ -24,11 +24,11 @@ if ( bboss_group_has_membership_requests( bboss_ajax_querystring( 'membership_re
 	?>
 
 		<?php
-		global $requests_template;
-		$total_request_count   = $requests_template->total_request_count;
-		$requests_current_page = $requests_template->pag_page;
-		$requests_per_page     = $requests_template->pag_num;
-		$requests_page_arg     = $requests_template->pag_arg;
+		global $bboss_requests_template;
+		$total_request_count   = $bboss_requests_template->total_request_count;
+		$requests_current_page = $bboss_requests_template->pag_page;
+		$requests_per_page     = $bboss_requests_template->pag_num;
+		$requests_page_arg     = $bboss_requests_template->pag_arg;
 		$requests_total_pages  = ceil( $total_request_count / $requests_per_page );
 
 		while ( bboss_group_membership_requests() ) :

@@ -615,7 +615,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
  * @return string JSON reply.
  */
 function bboss_nouveau_ajax_new_activity_comment() {
-	global $activities_template;
+	global $bboss_activities_template;
 	$bp = bboss();
 
 	$response = array(
@@ -703,33 +703,33 @@ function bboss_nouveau_ajax_new_activity_comment() {
 	);
 
 	// Swap the current comment with the activity item we just loaded.
-	if ( isset( $activities_template->activities[0] ) ) {
-		$activities_template->activity                  = new stdClass();
-		$activities_template->activity->id              = $activities_template->activities[0]->item_id;
-		$activities_template->activity->current_comment = $activities_template->activities[0];
+	if ( isset( $bboss_activities_template->activities[0] ) ) {
+		$bboss_activities_template->activity                  = new stdClass();
+		$bboss_activities_template->activity->id              = $bboss_activities_template->activities[0]->item_id;
+		$bboss_activities_template->activity->current_comment = $bboss_activities_template->activities[0];
 
 		// Because the whole tree has not been loaded, we manually
 		// determine depth.
 		$depth     = 1;
-		$parent_id = (int) $activities_template->activities[0]->secondary_item_id;
-		while ( $parent_id && $parent_id !== (int) $activities_template->activities[0]->item_id ) {
+		$parent_id = (int) $bboss_activities_template->activities[0]->secondary_item_id;
+		while ( $parent_id && $parent_id !== (int) $bboss_activities_template->activities[0]->item_id ) {
 			$depth++;
 			$p_obj     = new BBoss_Activity_Activity( $parent_id );
 			$parent_id = (int) $p_obj->secondary_item_id;
 		}
-		$activities_template->activity->current_comment->depth = $depth;
+		$bboss_activities_template->activity->current_comment->depth = $depth;
 
 		// Set activity related properties to be used in the loop.
-		if ( ! isset( $activities_template->activity->component ) ) {
+		if ( ! isset( $bboss_activities_template->activity->component ) ) {
 			if ( ! isset( $p_obj ) ) {
-				$a_obj = new BBoss_Activity_Activity( $activities_template->activities[0]->item_id );
+				$a_obj = new BBoss_Activity_Activity( $bboss_activities_template->activities[0]->item_id );
 			} else {
 				$a_obj = new BBoss_Activity_Activity( $p_obj->item_id );
 			}
 
-			$activities_template->activity->component         = $a_obj->component;
-			$activities_template->activity->item_id           = $a_obj->item_id;
-			$activities_template->activity->secondary_item_id = $a_obj->secondary_item_id;
+			$bboss_activities_template->activity->component         = $a_obj->component;
+			$bboss_activities_template->activity->item_id           = $a_obj->item_id;
+			$bboss_activities_template->activity->secondary_item_id = $a_obj->secondary_item_id;
 		}
 	}
 
@@ -754,7 +754,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 	);
 	ob_end_clean();
 
-	unset( $activities_template );
+	unset( $bboss_activities_template );
 
 	wp_send_json_success( $response );
 }
@@ -2057,7 +2057,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		);
 	}
 
-	global $activities_template;
+	global $bboss_activities_template;
 	$activity_id       = ! empty( $_POST['activity_id'] ) ? (int) $_POST['activity_id'] : 0;
 	$parent_comment_id = ! empty( $_POST['parent_comment_id'] ) ? (int) $_POST['parent_comment_id'] : 0;
 
@@ -2077,7 +2077,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		);
 	}
 
-	$activities_template = new stdClass();
+	$bboss_activities_template = new stdClass();
 	$parent_commment     = new BBoss_Activity_Activity( $parent_comment_id );
 	if ( empty( $parent_commment->id ) ) {
 		wp_send_json_error(
@@ -2121,7 +2121,7 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 		);
 	}
 
-	$activities_template->activity = $comments[0];
+	$bboss_activities_template->activity = $comments[0];
 	// We have all comments and replies just loop through.
 	ob_start();
 
@@ -2136,9 +2136,9 @@ function bboss_nouveau_ajax_activity_load_more_comments() {
 	);
 
 	// Check if parent is the main activity.
-	if ( isset( $activities_template->activity ) ) {
+	if ( isset( $bboss_activities_template->activity ) ) {
 		// No current comment.
-		bboss_activity_recurse_comments( $activities_template->activity, $args );
+		bboss_activity_recurse_comments( $bboss_activities_template->activity, $args );
 	} else {
 		ob_end_clean();
 		wp_send_json_error(

@@ -186,12 +186,12 @@ class BB_Tests_Core_Template_BbDirectoryInfiniteScrollLoops extends BP_UnitTestC
 	 */
 	protected function total_pages( $object ) {
 		if ( 'groups' === $object ) {
-			global $groups_template;
-			return (int) ceil( $groups_template->total_group_count / self::PER_PAGE );
+			global $bboss_groups_template;
+			return (int) ceil( $bboss_groups_template->total_group_count / self::PER_PAGE );
 		}
 
-		global $members_template;
-		return (int) ceil( $members_template->total_member_count / self::PER_PAGE );
+		global $bboss_members_template;
+		return (int) ceil( $bboss_members_template->total_member_count / self::PER_PAGE );
 	}
 
 	/**
@@ -418,9 +418,9 @@ class BB_Tests_Core_Template_BbDirectoryInfiniteScrollLoops extends BP_UnitTestC
 	 * @return int
 	 */
 	protected function group_member_pages() {
-		global $members_template;
+		global $bboss_members_template;
 
-		return (int) ceil( $members_template->total_member_count / self::PER_PAGE );
+		return (int) ceil( $bboss_members_template->total_member_count / self::PER_PAGE );
 	}
 
 	/**

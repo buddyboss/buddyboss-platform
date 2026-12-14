@@ -695,7 +695,7 @@ function bboss_activity_make_nofollow_filter_callback( $matches ) {
  * @return string $excerpt The truncated text.
  */
 function bboss_activity_truncate_entry( $text, $args = array() ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	/**
 	 * Provides a filter that lets you choose whether to skip this filter on a per-activity basis.
@@ -706,7 +706,7 @@ function bboss_activity_truncate_entry( $text, $args = array() ) {
 	 */
 	$maybe_truncate_text = apply_filters(
 		'bp_activity_maybe_truncate_entry',
-		isset( $activities_template->activity->type ) && ! in_array( $activities_template->activity->type, array( 'new_blog_post' ), true )
+		isset( $bboss_activities_template->activity->type ) && ! in_array( $bboss_activities_template->activity->type, array( 'new_blog_post' ), true )
 	);
 
 	// The full text of the activity update should always show on the single activity screen.
@@ -736,7 +736,7 @@ function bboss_activity_truncate_entry( $text, $args = array() ) {
 	 * shortcodes, so we have strip them from the $text before the comparison.
 	 */
 	if ( strlen( $excerpt ) < strlen( strip_shortcodes( $text ) ) ) {
-		$id      = ! empty( $activities_template->activity->current_comment->id ) ? 'acomment-read-more-' . $activities_template->activity->current_comment->id : 'activity-read-more-' . bboss_get_activity_id();
+		$id      = ! empty( $bboss_activities_template->activity->current_comment->id ) ? 'acomment-read-more-' . $bboss_activities_template->activity->current_comment->id : 'activity-read-more-' . bboss_get_activity_id();
 		$excerpt = sprintf( '%1$s<span class="activity-read-more" id="%2$s"><a href="%3$s" rel="nofollow">%4$s</a></span>', $excerpt, $id, bboss_get_activity_thread_permalink(), $append_text );
 	}
 
@@ -2793,17 +2793,17 @@ add_action( 'bp_before_activity_activity_content', 'bboss_blogs_activity_content
  */
 function bboss_blogs_activity_content_set_temp_content() {
 
-	global $activities_template;
+	global $bboss_activities_template;
 
-	$activity = $activities_template->activity;
+	$activity = $bboss_activities_template->activity;
 	if ( ( 'blogs' === $activity->component ) && isset( $activity->secondary_item_id ) && 'new_blog_' . get_post_type( $activity->secondary_item_id ) === $activity->type ) {
 		$content = get_post( $activity->secondary_item_id );
 		// If we converted $content to an object earlier, flip it back to a string.
 		if ( is_a( $content, 'WP_Post' ) ) {
-			$activities_template->activity->content = '&#8203;';
+			$bboss_activities_template->activity->content = '&#8203;';
 		}
 	} elseif ( 'blogs' === $activity->component && 'new_blog_comment' === $activity->type && $activity->secondary_item_id && $activity->secondary_item_id > 0 ) {
-		$activities_template->activity->content = '&#8203;';
+		$bboss_activities_template->activity->content = '&#8203;';
 	}
 
 }
@@ -2921,15 +2921,15 @@ function bboss_blogs_activity_comment_content_with_read_more( $content, $activit
  * @return boolean
  */
 function bboss_activity_has_comment_access( $retval ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Check blog post activity comment status.
-	if ( bboss_activity_blog_post_acivity( $activities_template->activity ) ) {
+	if ( bboss_activity_blog_post_acivity( $bboss_activities_template->activity ) ) {
 		return ! function_exists( 'bboss_blogs_disable_activity_commenting' ) ? false : bboss_blogs_disable_activity_commenting( $retval );
 	}
 
 	// Get the current action name.
-	$action_name = $activities_template->activity->type;
+	$action_name = $bboss_activities_template->activity->type;
 
 	// Setup the array of possibly disabled actions.
 	$disabled_actions = array(
@@ -3020,7 +3020,7 @@ function bboss_activity_has_comment_reply_access( $can_comment, $comment ) {
  * @return string Modified UL tag HTML with max-depth class if applicable.
  */
 function bboss_add_max_depth_class_to_comment_ul( $ul_html ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Check if threading is enabled.
 	if ( ! bboss_is_activity_comment_threading_enabled() ) {
@@ -3028,8 +3028,8 @@ function bboss_add_max_depth_class_to_comment_ul( $ul_html ) {
 	}
 
 	// Get the current comment being processed.
-	$current_comment = isset( $activities_template->activity->current_comment )
-		? $activities_template->activity->current_comment
+	$current_comment = isset( $bboss_activities_template->activity->current_comment )
+		? $bboss_activities_template->activity->current_comment
 		: null;
 
 	// If no current comment, this is the root level UL, skip it.

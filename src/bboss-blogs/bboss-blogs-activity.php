@@ -1338,10 +1338,10 @@ add_action( 'bp_before_activity_comment', 'bboss_blogs_setup_comment_loop_global
  * @return bool
  */
 function bboss_blogs_disable_activity_commenting( $retval ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// If activity commenting is disabled, return current value.
-	if ( ! isset( $activities_template->in_the_loop ) ) {
+	if ( ! isset( $bboss_activities_template->in_the_loop ) ) {
 		return $retval;
 	}
 
@@ -1356,7 +1356,7 @@ function bboss_blogs_disable_activity_commenting( $retval ) {
 		// The activity type is supporting comments or replies.
 		if ( bboss_activity_type_supports( $type, 'post-type-comment-reply' ) ) {
 			// Setup some globals we'll need to reference later.
-			bboss_blogs_setup_activity_loop_globals( $activities_template->activity );
+			bboss_blogs_setup_activity_loop_globals( $bboss_activities_template->activity );
 
 			// If comments are closed for the WP blog post, we should disable
 			// activity comments for this activity entry.
@@ -1474,25 +1474,25 @@ add_filter( 'bp_activity_can_comment_reply', 'bboss_blogs_can_comment_reply', 10
  * @return string
  */
 function bboss_blogs_activity_comment_permalink( $retval = '' ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	// Get the current comment ID.
-	$item_id = isset( $activities_template->activity->current_comment->item_id )
-		? $activities_template->activity->current_comment->item_id
+	$item_id = isset( $bboss_activities_template->activity->current_comment->item_id )
+		? $bboss_activities_template->activity->current_comment->item_id
 		: false;
 
 	// Maybe adjust the link if item ID exists.
 	if ( ( false !== $item_id ) && isset( bboss()->blogs->allow_comments[ $item_id ] ) ) {
 		// Unsynced comments (e.g. made before the post type supported comments) have no post comment link.
 		$activity_permalink = $retval;
-		$retval             = $activities_template->activity->current_comment->primary_link;
+		$retval             = $bboss_activities_template->activity->current_comment->primary_link;
 		if ( empty( $retval ) ) {
-			$post_type = str_replace( 'new_blog_', '', $activities_template->activity->type );
+			$post_type = str_replace( 'new_blog_', '', $bboss_activities_template->activity->type );
 			if ( empty( $post_type ) ) {
-				$comment_post_type = $activities_template->activity->secondary_item_id;
+				$comment_post_type = $bboss_activities_template->activity->secondary_item_id;
 				$post_type         = get_post_type( $comment_post_type );
 			}
-			$comment_id = bboss_activity_get_meta( $activities_template->activity->current_comment->id, 'bp_blogs_' . $post_type . '_comment_id' );
+			$comment_id = bboss_activity_get_meta( $bboss_activities_template->activity->current_comment->id, 'bp_blogs_' . $post_type . '_comment_id' );
 			$retval     = ! empty( $comment_id ) ? get_comment_link( $comment_id ) : $retval;
 		}
 

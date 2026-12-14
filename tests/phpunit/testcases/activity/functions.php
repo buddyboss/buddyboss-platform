@@ -1322,10 +1322,10 @@ Bar!';
 		bboss_has_activities( 'display_comments=stream' );
 
 		// Activity comments should not be deleted.
-		$this->assertSame( 4, $GLOBALS['activities_template']->activity_count );
+		$this->assertSame( 4, $GLOBALS['bboss_activities_template']->activity_count );
 
 		// Clean up after ourselves!
-		$GLOBALS['activities_template'] = null;
+		$GLOBALS['bboss_activities_template'] = null;
 	}
 
 	/**

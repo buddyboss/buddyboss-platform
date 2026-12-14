@@ -325,7 +325,7 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 	 * @return string
 	 */
 	public function locate_blocked_template( $template_names ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		if ( 'activity/comment.php' !== $template_names ) {
 			if ( ! is_array( $template_names ) || ! in_array( 'activity/comment.php', $template_names, true ) ) {
@@ -335,7 +335,7 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 
 		// Read from the database like check_suspended_content( …, true ), but for all the
 		// comments loaded with this one at once, instead of one query per rendered comment.
-		$comment_id = (int) $activities_template->activity->current_comment->id;
+		$comment_id = (int) $bboss_activities_template->activity->current_comment->id;
 		$prime_ids  = array();
 		if ( ! BBoss_Core_Suspend::bb_has_request_suspended_content( $comment_id, self::$type ) ) {
 			$prime_ids = BBoss_Activity_Activity::bb_get_loaded_comment_ids( $comment_id );
@@ -345,7 +345,7 @@ class BBoss_Suspend_Activity_Comment extends BBoss_Suspend_Abstract {
 			return 'activity/blocked-comment.php';
 		}
 
-		$author_id = BBoss_Moderation_Activity_Comment::get_content_owner_id( $activities_template->activity->current_comment->id );
+		$author_id = BBoss_Moderation_Activity_Comment::get_content_owner_id( $bboss_activities_template->activity->current_comment->id );
 		if ( bboss_moderation_is_user_suspended( $author_id ) ) {
 			return 'activity/blocked-comment.php';
 		}

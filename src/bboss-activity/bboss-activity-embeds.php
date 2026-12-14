@@ -94,19 +94,19 @@ add_action( 'embed_head', 'bboss_activity_embed_add_inline_styles', 20 );
  * @return bool
  */
 function bboss_activity_embed_has_activity( $activity_id = 0 ) {
-	global $activities_template;
+	global $bboss_activities_template;
 
 	if ( empty( $activity_id ) ) {
 		return false;
 	}
 
-	if ( ! empty( $activities_template->activities ) ) {
-		$activity = (array) $activities_template->activities;
+	if ( ! empty( $bboss_activities_template->activities ) ) {
+		$activity = (array) $bboss_activities_template->activities;
 		$activity = reset( $activity );
 
 		// No need to requery if we already got the embed activity
 		if ( (int) $activity_id === $activity->id ) {
-			return $activities_template->has_activities();
+			return $bboss_activities_template->has_activities();
 		}
 	}
 
@@ -137,8 +137,8 @@ function bboss_activity_embed_excerpt( $content = '' ) {
 	 * @return string
 	 */
 function bboss_activity_get_embed_excerpt( $content = '' ) {
-	if ( empty( $content ) && ! empty( $GLOBALS['activities_template']->in_the_loop ) ) {
-		$content = $GLOBALS['activities_template']->activity->content;
+	if ( empty( $content ) && ! empty( $GLOBALS['bboss_activities_template']->in_the_loop ) ) {
+		$content = $GLOBALS['bboss_activities_template']->activity->content;
 	}
 
 	/*
@@ -164,7 +164,7 @@ function bboss_activity_get_embed_excerpt( $content = '' ) {
 	 * @var string $content Embed Excerpt.
 	 * @var string $unmodified_content Unmodified activity content.
 	 */
-	return apply_filters( 'bp_activity_get_embed_excerpt', $content, $GLOBALS['activities_template']->activity->content );
+	return apply_filters( 'bp_activity_get_embed_excerpt', $content, $GLOBALS['bboss_activities_template']->activity->content );
 }
 
 /**
@@ -196,7 +196,7 @@ function bboss_activity_embed_media() {
 
 	// Find oEmbeds from only WP registered providers.
 	bboss_remove_all_filters( 'oembed_providers' );
-	$media = bboss_core_extract_media_from_content( $GLOBALS['activities_template']->activity->content, 'embeds' );
+	$media = bboss_core_extract_media_from_content( $GLOBALS['bboss_activities_template']->activity->content, 'embeds' );
 	bboss_restore_all_filters( 'oembed_providers' );
 
 	// oEmbeds have precedence over inline video / audio.
@@ -331,7 +331,7 @@ function bboss_activity_embed_media() {
 		bboss_embed_init();
 
 		// Run shortcode and embed routine.
-		$content = bboss()->embed->run_shortcode( $GLOBALS['activities_template']->activity->content );
+		$content = bboss()->embed->run_shortcode( $GLOBALS['bboss_activities_template']->activity->content );
 		$content = bboss()->embed->autoembed( $content );
 
 		// Try to find inline video / audio.

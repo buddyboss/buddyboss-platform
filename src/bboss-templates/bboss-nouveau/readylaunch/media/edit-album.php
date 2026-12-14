@@ -13,7 +13,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_album_template;
+global $bboss_media_album_template;
 
 $album_id         = (int) bboss_action_variable( 0 );
 $bp_is_my_profile = bboss_is_my_profile();

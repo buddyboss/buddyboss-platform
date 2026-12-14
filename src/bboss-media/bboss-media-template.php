@@ -118,7 +118,7 @@ function bboss_get_media_root_slug() {
  * @return bool Returns true when media found, otherwise false.
  */
 function bboss_has_media( $args = '' ) {
-	global $media_template;
+	global $bboss_media_template;
 
 	$args = bboss_parse_args( $args );
 
@@ -226,7 +226,7 @@ function bboss_has_media( $args = '' ) {
 	/*
 	 * Query
 	 */
-	$media_template = new BBoss_Media_Template( $r );
+	$bboss_media_template = new BBoss_Media_Template( $r );
 
 	/**
 	 * Filters whether or not there are media items to display.
@@ -237,7 +237,7 @@ function bboss_has_media( $args = '' ) {
 	 * @param string $media_template      Current media template being used.
 	 * @param array  $r                   Array of arguments passed into the BBoss_Media_Template class.
 	 */
-	return apply_filters( 'bp_has_media', $media_template->has_media(), $media_template, $r );
+	return apply_filters( 'bp_has_media', $bboss_media_template->has_media(), $bboss_media_template, $r );
 }
 
 /**
@@ -250,8 +250,8 @@ function bboss_has_media( $args = '' ) {
  * @return bool Returns true when media are found.
  */
 function bboss_media() {
-	global $media_template;
-	return $media_template->user_medias();
+	global $bboss_media_template;
+	return $bboss_media_template->user_medias();
 }
 
 /**
@@ -264,8 +264,8 @@ function bboss_media() {
  * @return object The current media within the loop.
  */
 function bboss_the_media() {
-	global $media_template;
-	return $media_template->the_media();
+	global $bboss_media_template;
+	return $bboss_media_template->the_media();
 }
 
 /**
@@ -284,10 +284,10 @@ function bboss_media_load_more_link() {
  * @return string $link
  */
 function bboss_get_media_load_more_link() {
-	global $media_template;
+	global $bboss_media_template;
 
 	$url  = bboss_get_requested_url();
-	$link = add_query_arg( $media_template->pag_arg, $media_template->pag_page + 1, $url );
+	$link = add_query_arg( $bboss_media_template->pag_arg, $bboss_media_template->pag_page + 1, $url );
 
 	/**
 	 * Filters the Load More link URL.
@@ -298,7 +298,7 @@ function bboss_get_media_load_more_link() {
 	 * @param string $url                 The original URL.
 	 * @param object $media_template The media template loop global.
 	 */
-	return apply_filters( 'bp_get_media_load_more_link', $link, $url, $media_template );
+	return apply_filters( 'bp_get_media_load_more_link', $link, $url, $bboss_media_template );
 }
 
 /**
@@ -322,15 +322,15 @@ function bboss_media_pagination_count() {
  * @return string The pagination text.
  */
 function bboss_get_media_pagination_count() {
-	global $media_template;
+	global $bboss_media_template;
 
-	$start_num = intval( ( $media_template->pag_page - 1 ) * $media_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_media_template->pag_page - 1 ) * $bboss_media_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $media_template->pag_num - 1 ) > $media_template->total_media_count ) ? $media_template->total_media_count : $start_num + ( $media_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $media_template->total_media_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_media_template->pag_num - 1 ) > $bboss_media_template->total_media_count ) ? $bboss_media_template->total_media_count : $start_num + ( $bboss_media_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_media_template->total_media_count );
 
 	// translators: 1: starting item number, 2: ending item number, 3: total number of items.
-	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $media_template->total_media_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $bboss_media_template->total_media_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	return $message;
 }
@@ -354,7 +354,7 @@ function bboss_media_pagination_links() {
  * @return string The pagination links.
  */
 function bboss_get_media_pagination_links() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media pagination link output.
@@ -363,7 +363,7 @@ function bboss_get_media_pagination_links() {
 	 *
 	 * @param string $pag_links Output for the media pagination links.
 	 */
-	return apply_filters( 'bp_get_media_pagination_links', $media_template->pag_links );
+	return apply_filters( 'bp_get_media_pagination_links', $bboss_media_template->pag_links );
 }
 
 /**
@@ -376,15 +376,15 @@ function bboss_get_media_pagination_links() {
  * @return bool $has_more_items True if more items, false if not.
  */
 function bboss_media_has_more_items() {
-	global $media_template;
+	global $bboss_media_template;
 
-	if ( ! empty( $media_template->has_more_items ) ) {
+	if ( ! empty( $bboss_media_template->has_more_items ) ) {
 		$has_more_items = true;
 	} else {
 		$remaining_pages = 0;
 
-		if ( ! empty( $media_template->pag_page ) ) {
-			$remaining_pages = floor( ( $media_template->total_media_count - 1 ) / ( $media_template->pag_num * $media_template->pag_page ) );
+		if ( ! empty( $bboss_media_template->pag_page ) ) {
+			$remaining_pages = floor( ( $bboss_media_template->total_media_count - 1 ) / ( $bboss_media_template->pag_num * $bboss_media_template->pag_page ) );
 		}
 
 		$has_more_items = (int) $remaining_pages > 0;
@@ -419,7 +419,7 @@ function bboss_media_count() {
  * @return int The media count.
  */
 function bboss_get_media_count() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media count for the media template.
@@ -428,7 +428,7 @@ function bboss_get_media_count() {
 	 *
 	 * @param int $media_count The count for total media.
 	 */
-	return apply_filters( 'bp_get_media_count', (int) $media_template->media_count );
+	return apply_filters( 'bp_get_media_count', (int) $bboss_media_template->media_count );
 }
 
 /**
@@ -450,7 +450,7 @@ function bboss_media_per_page() {
  * @return int The media per page.
  */
 function bboss_get_media_per_page() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media posts per page value.
@@ -459,7 +459,7 @@ function bboss_get_media_per_page() {
 	 *
 	 * @param int $pag_num How many post should be displayed for pagination.
 	 */
-	return apply_filters( 'bp_get_media_per_page', (int) $media_template->pag_num );
+	return apply_filters( 'bp_get_media_per_page', (int) $bboss_media_template->pag_num );
 }
 
 /**
@@ -481,7 +481,7 @@ function bboss_media_id() {
  * @return int The media ID.
  */
 function bboss_get_media_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media ID being displayed.
@@ -490,7 +490,7 @@ function bboss_get_media_id() {
 	 *
 	 * @param int $id The media ID.
 	 */
-	return apply_filters( 'bp_get_media_id', $media_template->media->id );
+	return apply_filters( 'bp_get_media_id', $bboss_media_template->media->id );
 }
 
 /**
@@ -512,7 +512,7 @@ function bboss_media_blog_id() {
  * @return int The media blog ID.
  */
 function bboss_get_media_blog_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media ID being displayed.
@@ -521,7 +521,7 @@ function bboss_get_media_blog_id() {
 	 *
 	 * @param int $id The media blog ID.
 	 */
-	return apply_filters( 'bp_get_media_blog_id', $media_template->media->blog_id );
+	return apply_filters( 'bp_get_media_blog_id', $bboss_media_template->media->blog_id );
 }
 
 /**
@@ -543,7 +543,7 @@ function bboss_media_user_id() {
  * @return int The media user ID.
  */
 function bboss_get_media_user_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media ID being displayed.
@@ -552,7 +552,7 @@ function bboss_get_media_user_id() {
 	 *
 	 * @param int $id The media user ID.
 	 */
-	return apply_filters( 'bp_get_media_user_id', $media_template->media->user_id );
+	return apply_filters( 'bp_get_media_user_id', $bboss_media_template->media->user_id );
 }
 
 /**
@@ -574,10 +574,10 @@ function bboss_media_author() {
  * @return int The Media author name.
  */
 function bboss_get_media_author() {
-	global $media_template;
+	global $bboss_media_template;
 
-	if ( isset( $media_template ) && isset( $media_template->media ) && isset( $media_template->media->user_id ) ) {
-		$author = bboss_core_get_user_displayname( $media_template->media->user_id );
+	if ( isset( $bboss_media_template ) && isset( $bboss_media_template->media ) && isset( $bboss_media_template->media->user_id ) ) {
+		$author = bboss_core_get_user_displayname( $bboss_media_template->media->user_id );
 	}
 
 	/**
@@ -609,7 +609,7 @@ function bboss_media_attachment_id() {
  * @return int The media attachment ID.
  */
 function bboss_get_media_attachment_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media ID being displayed.
@@ -618,7 +618,7 @@ function bboss_get_media_attachment_id() {
 	 *
 	 * @param int $id The media attachment ID.
 	 */
-	return apply_filters( 'bp_get_media_attachment_id', $media_template->media->attachment_id );
+	return apply_filters( 'bp_get_media_attachment_id', $bboss_media_template->media->attachment_id );
 }
 
 /**
@@ -640,7 +640,7 @@ function bboss_media_title() {
  * @return int The media title.
  */
 function bboss_get_media_title() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media title being displayed.
@@ -649,7 +649,7 @@ function bboss_get_media_title() {
 	 *
 	 * @param int $id The media title.
 	 */
-	return apply_filters( 'bp_get_media_title', $media_template->media->title );
+	return apply_filters( 'bp_get_media_title', $bboss_media_template->media->title );
 }
 
 /**
@@ -732,7 +732,7 @@ function bboss_media_album_id() {
  * @return int The media album ID.
  */
 function bboss_get_media_album_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media album ID being displayed.
@@ -741,7 +741,7 @@ function bboss_get_media_album_id() {
 	 *
 	 * @param int $id The media album ID.
 	 */
-	return apply_filters( 'bp_get_media_album_id', $media_template->media->album_id );
+	return apply_filters( 'bp_get_media_album_id', $bboss_media_template->media->album_id );
 }
 
 /**
@@ -763,7 +763,7 @@ function bboss_media_group_id() {
  * @return int The media group ID.
  */
 function bboss_get_media_group_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media group ID being displayed.
@@ -772,7 +772,7 @@ function bboss_get_media_group_id() {
 	 *
 	 * @param int $id The media group ID.
 	 */
-	return apply_filters( 'bp_get_media_group_id', $media_template->media->group_id );
+	return apply_filters( 'bp_get_media_group_id', $bboss_media_template->media->group_id );
 }
 
 /**
@@ -794,7 +794,7 @@ function bboss_media_activity_id() {
  * @return int The media activity ID.
  */
 function bboss_get_media_activity_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media activity ID being displayed.
@@ -803,7 +803,7 @@ function bboss_get_media_activity_id() {
 	 *
 	 * @param int $id The media activity ID.
 	 */
-	return apply_filters( 'bp_get_media_activity_id', $media_template->media->activity_id );
+	return apply_filters( 'bp_get_media_activity_id', $bboss_media_template->media->activity_id );
 }
 
 /**
@@ -825,7 +825,7 @@ function bboss_media_date_created() {
  * @return string The media date created.
  */
 function bboss_get_media_date_created() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media date created being displayed.
@@ -834,7 +834,7 @@ function bboss_get_media_date_created() {
 	 *
 	 * @param string The date created.
 	 */
-	return apply_filters( 'bp_get_media_date_created', $media_template->media->date_created );
+	return apply_filters( 'bp_get_media_date_created', $bboss_media_template->media->date_created );
 }
 
 /**
@@ -856,7 +856,7 @@ function bboss_media_attachment_image_thumbnail() {
  * @return string The media attachment thumbnail url.
  */
 function bboss_get_media_attachment_image_thumbnail() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media thumbnail being displayed.
@@ -865,7 +865,7 @@ function bboss_get_media_attachment_image_thumbnail() {
 	 *
 	 * @param string The media thumbnail.
 	 */
-	return apply_filters( 'bp_get_media_attachment_image', $media_template->media->attachment_data->thumb );
+	return apply_filters( 'bp_get_media_attachment_image', $bboss_media_template->media->attachment_data->thumb );
 }
 
 /**
@@ -887,7 +887,7 @@ function bboss_media_attachment_image_activity_thumbnail() {
  * @return string The media attachment thumbnail url.
  */
 function bboss_get_media_attachment_image_activity_thumbnail() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media activity thumbnail being displayed.
@@ -896,7 +896,7 @@ function bboss_get_media_attachment_image_activity_thumbnail() {
 	 *
 	 * @param string The media activity thumbnail.
 	 */
-	return apply_filters( 'bp_get_media_attachment_image', $media_template->media->attachment_data->activity_thumb );
+	return apply_filters( 'bp_get_media_attachment_image', $bboss_media_template->media->attachment_data->activity_thumb );
 }
 
 /**
@@ -918,7 +918,7 @@ function bboss_media_attachment_image() {
  * @return string The media attachment url.
  */
 function bboss_get_media_attachment_image() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media image being displayed.
@@ -927,7 +927,7 @@ function bboss_get_media_attachment_image() {
 	 *
 	 * @param string The full image.
 	 */
-	return apply_filters( 'bp_get_media_attachment_image', $media_template->media->attachment_data->full );
+	return apply_filters( 'bp_get_media_attachment_image', $bboss_media_template->media->attachment_data->full );
 }
 
 /**
@@ -976,7 +976,7 @@ function bboss_media_privacy() {
  * @return string The media privacy.
  */
 function bboss_get_media_privacy() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media privacy being displayed.
@@ -985,7 +985,7 @@ function bboss_get_media_privacy() {
 	 *
 	 * @param string $id The media privacy.
 	 */
-	return apply_filters( 'bp_get_media_privacy', $media_template->media->privacy );
+	return apply_filters( 'bp_get_media_privacy', $bboss_media_template->media->privacy );
 }
 
 /**
@@ -1007,7 +1007,7 @@ function bboss_media_visibility() {
  * @return string The media visibility.
  */
 function bboss_get_media_visibility() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media privacy being displayed.
@@ -1016,7 +1016,7 @@ function bboss_get_media_visibility() {
 	 *
 	 * @param string $id The media privacy.
 	 */
-	return apply_filters( 'bp_get_media_visibility', $media_template->media->visibility );
+	return apply_filters( 'bp_get_media_visibility', $bboss_media_template->media->visibility );
 }
 
 /**
@@ -1038,7 +1038,7 @@ function bboss_media_parent_activity_id() {
  * @return int The media parent activity id.
  */
 function bboss_get_media_parent_activity_id() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media parent activity id.
@@ -1047,7 +1047,7 @@ function bboss_get_media_parent_activity_id() {
 	 *
 	 * @param int $id The media parent activity id.
 	 */
-	return apply_filters( 'bp_get_media_parent_activity_id', get_post_meta( $media_template->media->attachment_id, 'bp_media_parent_activity_id', true ) );
+	return apply_filters( 'bp_get_media_parent_activity_id', get_post_meta( $bboss_media_template->media->attachment_id, 'bp_media_parent_activity_id', true ) );
 }
 
 /**
@@ -1059,12 +1059,12 @@ function bboss_get_media_parent_activity_id() {
  * @global object $media_template {@link \BP_Media_Template}
  */
 function bboss_get_media_link() {
-	global $media_template;
+	global $bboss_media_template;
 
-	if ( ! empty( $media_template->media->group_id ) ) {
+	if ( ! empty( $bboss_media_template->media->group_id ) ) {
 		$group = bboss()->groups->current_group;
-		if ( ! isset( $group->id ) || $group->id !== $media_template->media->group_id ) {
-			$group = bboss_groups_get_group( $media_template->media->group_id );
+		if ( ! isset( $group->id ) || $group->id !== $bboss_media_template->media->group_id ) {
+			$group = bboss_groups_get_group( $bboss_media_template->media->group_id );
 		}
 		$group_link = bboss_get_group_permalink( $group );
 		$url        = trailingslashit( $group_link . bboss_get_media_slug() );
@@ -1132,7 +1132,7 @@ function bboss_get_media_link() {
  * @return bool Returns true when media found, otherwise false.
  */
 function bboss_has_albums( $args = '' ) {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/*
 	 * Smart Defaults.
@@ -1229,7 +1229,7 @@ function bboss_has_albums( $args = '' ) {
 	 * Query
 	 */
 
-	$media_album_template = new BBoss_Media_Album_Template( $r );
+	$bboss_media_album_template = new BBoss_Media_Album_Template( $r );
 
 	/**
 	 * Filters whether or not there are media albums to display.
@@ -1240,7 +1240,7 @@ function bboss_has_albums( $args = '' ) {
 	 * @param string $media_album_template      Current media album template being used.
 	 * @param array  $r                         Array of arguments passed into the BBoss_Media_Album_Template class.
 	 */
-	return apply_filters( 'bp_has_album', $media_album_template->has_albums(), $media_album_template, $r );
+	return apply_filters( 'bp_has_album', $bboss_media_album_template->has_albums(), $bboss_media_album_template, $r );
 }
 
 /**
@@ -1253,8 +1253,8 @@ function bboss_has_albums( $args = '' ) {
  * @return bool Returns true when media are found.
  */
 function bboss_album() {
-	global $media_album_template;
-	return $media_album_template->user_albums();
+	global $bboss_media_album_template;
+	return $bboss_media_album_template->user_albums();
 }
 
 /**
@@ -1267,8 +1267,8 @@ function bboss_album() {
  * @return object The current media within the loop.
  */
 function bboss_the_album() {
-	global $media_album_template;
-	return $media_album_template->the_album();
+	global $bboss_media_album_template;
+	return $bboss_media_album_template->the_album();
 }
 
 /**
@@ -1287,10 +1287,10 @@ function bboss_album_load_more_link() {
  * @return string $link
  */
 function bboss_get_album_load_more_link() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	$url  = bboss_get_requested_url();
-	$link = add_query_arg( $media_album_template->pag_arg, $media_album_template->pag_page + 1, $url );
+	$link = add_query_arg( $bboss_media_album_template->pag_arg, $bboss_media_album_template->pag_page + 1, $url );
 
 	/**
 	 * Filters the Load More link URL.
@@ -1301,7 +1301,7 @@ function bboss_get_album_load_more_link() {
 	 * @param string $url                   The original URL.
 	 * @param object $media_album_template  The media album template loop global.
 	 */
-	return apply_filters( 'bp_get_album_load_more_link', $link, $url, $media_album_template );
+	return apply_filters( 'bp_get_album_load_more_link', $link, $url, $bboss_media_album_template );
 }
 
 /**
@@ -1325,15 +1325,15 @@ function bboss_album_pagination_count() {
  * @return string The pagination text.
  */
 function bboss_get_album_pagination_count() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	$start_num = intval( ( $media_album_template->pag_page - 1 ) * $media_album_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_media_album_template->pag_page - 1 ) * $bboss_media_album_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $media_album_template->pag_num - 1 ) > $media_album_template->total_album_count ) ? $media_album_template->total_album_count : $start_num + ( $media_album_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $media_album_template->total_album_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_media_album_template->pag_num - 1 ) > $bboss_media_album_template->total_album_count ) ? $bboss_media_album_template->total_album_count : $start_num + ( $bboss_media_album_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_media_album_template->total_album_count );
 
 	// translators: 1: starting item number, 2: ending item number, 3: total number of items.
-	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $media_album_template->total_media_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 item', 'Viewing %1$s - %2$s of %3$s items', $bboss_media_album_template->total_media_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	return $message;
 }
@@ -1357,7 +1357,7 @@ function bboss_album_pagination_links() {
  * @return string The pagination links.
  */
 function bboss_get_album_pagination_links() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album pagination link output.
@@ -1366,7 +1366,7 @@ function bboss_get_album_pagination_links() {
 	 *
 	 * @param string $pag_links Output for the media album pagination links.
 	 */
-	return apply_filters( 'bp_get_album_pagination_links', $media_album_template->pag_links );
+	return apply_filters( 'bp_get_album_pagination_links', $bboss_media_album_template->pag_links );
 }
 
 /**
@@ -1379,15 +1379,15 @@ function bboss_get_album_pagination_links() {
  * @return bool $has_more_items True if more items, false if not.
  */
 function bboss_album_has_more_items() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	if ( ! empty( $media_album_template->has_more_items ) ) {
+	if ( ! empty( $bboss_media_album_template->has_more_items ) ) {
 		$has_more_items = true;
 	} else {
 		$remaining_pages = 0;
 
-		if ( ! empty( $media_album_template->pag_page ) ) {
-			$remaining_pages = floor( ( $media_album_template->total_album_count - 1 ) / ( $media_album_template->pag_num * $media_album_template->pag_page ) );
+		if ( ! empty( $bboss_media_album_template->pag_page ) ) {
+			$remaining_pages = floor( ( $bboss_media_album_template->total_album_count - 1 ) / ( $bboss_media_album_template->pag_num * $bboss_media_album_template->pag_page ) );
 		}
 
 		$has_more_items = (int) $remaining_pages > 0;
@@ -1422,7 +1422,7 @@ function bboss_album_count() {
  * @return int The album count.
  */
 function bboss_get_album_count() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album count for the media album template.
@@ -1431,7 +1431,7 @@ function bboss_get_album_count() {
 	 *
 	 * @param int $album_count The count for total album.
 	 */
-	return apply_filters( 'bp_get_album_count', (int) $media_album_template->album_count );
+	return apply_filters( 'bp_get_album_count', (int) $bboss_media_album_template->album_count );
 }
 
 /**
@@ -1453,7 +1453,7 @@ function bboss_album_per_page() {
  * @return int The media album per page.
  */
 function bboss_get_album_per_page() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the media album posts per page value.
@@ -1462,7 +1462,7 @@ function bboss_get_album_per_page() {
 	 *
 	 * @param int $pag_num How many post should be displayed for pagination.
 	 */
-	return apply_filters( 'bp_get_album_per_page', (int) $media_album_template->pag_num );
+	return apply_filters( 'bp_get_album_per_page', (int) $bboss_media_album_template->pag_num );
 }
 
 /**
@@ -1484,9 +1484,9 @@ function bboss_album_id() {
  * @return int The media album ID.
  */
 function bboss_get_album_id() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	if ( empty( $media_album_template ) ) {
+	if ( empty( $bboss_media_album_template ) ) {
 		return;
 	}
 
@@ -1497,7 +1497,7 @@ function bboss_get_album_id() {
 	 *
 	 * @param int $id The media album ID.
 	 */
-	return apply_filters( 'bp_get_album_id', $media_album_template->album->id );
+	return apply_filters( 'bp_get_album_id', $bboss_media_album_template->album->id );
 }
 
 /**
@@ -1519,9 +1519,9 @@ function bboss_album_title() {
  * @return string The media album title.
  */
 function bboss_get_album_title() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	$album_id = isset( $media_album_template->album->id ) ? (int) $media_album_template->album->id : 0;
+	$album_id = isset( $bboss_media_album_template->album->id ) ? (int) $bboss_media_album_template->album->id : 0;
 
 	/**
 	 * Filters the album title being displayed.
@@ -1532,7 +1532,7 @@ function bboss_get_album_title() {
 	 * @param string $title    The media album title.
 	 * @param int    $album_id The media album ID.
 	 */
-	return apply_filters( 'bp_get_album_title', $media_album_template->album->title, $album_id );
+	return apply_filters( 'bp_get_album_title', $bboss_media_album_template->album->title, $album_id );
 }
 
 /**
@@ -1545,7 +1545,7 @@ function bboss_get_album_title() {
  * @return string The media album privacy.
  */
 function bboss_get_album_privacy() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album privacy being displayed.
@@ -1554,7 +1554,7 @@ function bboss_get_album_privacy() {
 	 *
 	 * @param int $id The media album privacy.
 	 */
-	return apply_filters( 'bp_get_album_privacy', $media_album_template->album->privacy );
+	return apply_filters( 'bp_get_album_privacy', $bboss_media_album_template->album->privacy );
 }
 
 /**
@@ -1576,12 +1576,12 @@ function bboss_album_link() {
  * @return string The media album description.
  */
 function bboss_get_album_link() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	if ( ! empty( $media_album_template->album->group_id ) ) {
+	if ( ! empty( $bboss_media_album_template->album->group_id ) ) {
 		$group = bboss()->groups->current_group;
-		if ( ! isset( $group->id ) || $group->id !== $media_album_template->album->group_id ) {
-			$group = bboss_groups_get_group( $media_album_template->album->group_id );
+		if ( ! isset( $group->id ) || $group->id !== $bboss_media_album_template->album->group_id ) {
+			$group = bboss_groups_get_group( $bboss_media_album_template->album->group_id );
 		}
 		$group_link = bboss_get_group_permalink( $group );
 		$url        = trailingslashit( $group_link . 'albums/' . bboss_get_album_id() );
@@ -1673,7 +1673,7 @@ function bboss_album_user_id() {
  * @return int The album user ID.
  */
 function bboss_get_album_user_id() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album ID being displayed.
@@ -1682,7 +1682,7 @@ function bboss_get_album_user_id() {
 	 *
 	 * @param int $id The album user ID.
 	 */
-	return apply_filters( 'bp_get_album_user_id', $media_album_template->album->user_id );
+	return apply_filters( 'bp_get_album_user_id', $bboss_media_album_template->album->user_id );
 }
 
 /**
@@ -1704,10 +1704,10 @@ function bboss_album_author() {
  * @return int The album author name.
  */
 function bboss_get_album_author() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
-	if ( isset( $media_album_template ) && isset( $media_album_template->album ) && isset( $media_album_template->album->user_id ) ) {
-		$author = bboss_core_get_user_displayname( $media_album_template->album->user_id );
+	if ( isset( $bboss_media_album_template ) && isset( $bboss_media_album_template->album ) && isset( $bboss_media_album_template->album->user_id ) ) {
+		$author = bboss_core_get_user_displayname( $bboss_media_album_template->album->user_id );
 	}
 
 	/**
@@ -1739,7 +1739,7 @@ function bboss_album_group_id() {
  * @return int The album group ID.
  */
 function bboss_get_album_group_id() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album group ID being displayed.
@@ -1748,7 +1748,7 @@ function bboss_get_album_group_id() {
 	 *
 	 * @param int $id The album group ID.
 	 */
-	return apply_filters( 'bp_get_album_group_id', $media_album_template->album->group_id );
+	return apply_filters( 'bp_get_album_group_id', $bboss_media_album_template->album->group_id );
 }
 
 /**
@@ -1779,7 +1779,7 @@ function bboss_album_visibility() {
  * @return string The media album visibility.
  */
 function bboss_get_album_visibility() {
-	global $media_album_template;
+	global $bboss_media_album_template;
 
 	/**
 	 * Filters the album visibility being displayed.
@@ -1788,7 +1788,7 @@ function bboss_get_album_visibility() {
 	 *
 	 * @param int $id The media album visibility.
 	 */
-	return apply_filters( 'bp_get_album_visibility', $media_album_template->album->visibility );
+	return apply_filters( 'bp_get_album_visibility', $bboss_media_album_template->album->visibility );
 }
 
 /**
@@ -1930,7 +1930,7 @@ function bboss_media_photos_directory_image_thumbnail() {
  * @return string The media photos/directory thumbnail url.
  */
 function bboss_get_media_photos_directory_image_thumbnail() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media photos/directory being displayed.
@@ -1939,7 +1939,7 @@ function bboss_get_media_photos_directory_image_thumbnail() {
 	 *
 	 * @param string The media photos/directory thumbnail.
 	 */
-	return apply_filters( 'bb_get_media_photos_directory_image_thumbnail', $media_template->media->attachment_data->media_photos_directory_page );
+	return apply_filters( 'bb_get_media_photos_directory_image_thumbnail', $bboss_media_template->media->attachment_data->media_photos_directory_page );
 }
 
 /**
@@ -1961,7 +1961,7 @@ function bboss_media_photos_theatre_popup_image() {
  * @return string The media theatre popup thumbnail url.
  */
 function bboss_get_media_photos_theatre_popup_image() {
-	global $media_template;
+	global $bboss_media_template;
 
 	/**
 	 * Filters the media theatre popup being displayed.
@@ -1970,5 +1970,5 @@ function bboss_get_media_photos_theatre_popup_image() {
 	 *
 	 * @param string The media theatre popup thumbnail.
 	 */
-	return apply_filters( 'bb_get_media_photos_theatre_popup_image', $media_template->media->attachment_data->media_theatre_popup );
+	return apply_filters( 'bb_get_media_photos_theatre_popup_image', $bboss_media_template->media->attachment_data->media_theatre_popup );
 }

@@ -220,7 +220,7 @@ if ( bboss_is_group_create() ) {
 		<div data-bp-list="manage_group_members">
 		<?php
 		if ( bboss_group_has_members( 'per_page=15&exclude_banned=0' ) ) {
-			global $members_template;
+			global $bboss_members_template;
 
 			// Check if this is the first page (used for AJAX pagination, nonce verification handled by BuddyPress core).
 			$is_first_page = empty( $_POST['page'] ) || 1 === (int) $_POST['page']; // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -305,7 +305,7 @@ if ( bboss_is_group_create() ) {
 				<?php
 				if ( bboss_group_members_has_more_items() ) {
 					?>
-					<li class="bb-rl-view-more bb-rl-view-more--pagination" data-bp-pagination="<?php echo esc_attr( $members_template->pag_arg ); ?>">
+					<li class="bb-rl-view-more bb-rl-view-more--pagination" data-bp-pagination="<?php echo esc_attr( $bboss_members_template->pag_arg ); ?>">
 						<a class="bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small" href="<?php echo esc_url( bboss_get_groups_members_load_more_link() ); ?>" data-method="append">
 							<?php esc_html_e( 'Show More', 'buddyboss-community-social-network-groups-forums' ); ?>
 							<i class="bb-icons-rl-caret-down"></i>

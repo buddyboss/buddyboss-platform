@@ -862,7 +862,7 @@ function bboss_core_get_total_member_count() {
 function bboss_core_get_all_member_count() {
 	add_filter( 'bp_ajax_querystring', 'bboss_member_object_template_results_members_all_scope', 20, 2 );
 	bboss_has_members( bboss_ajax_querystring( 'members' ) );
-	$count = $GLOBALS['members_template']->total_member_count;
+	$count = $GLOBALS['bboss_members_template']->total_member_count;
 	remove_filter( 'bp_ajax_querystring', 'bboss_member_object_template_results_members_all_scope', 20, 2 );
 
 	/**
@@ -1150,8 +1150,8 @@ function bboss_is_user_spammer( $user_id = 0 ) {
 			break;
 
 		case bboss_get_member_user_id():
-			global $members_template;
-			$user = isset( $members_template ) && isset( $members_template->member ) ? $members_template->member : false;
+			global $bboss_members_template;
+			$user = isset( $bboss_members_template ) && isset( $bboss_members_template->member ) ? $bboss_members_template->member : false;
 			break;
 	}
 

@@ -11,13 +11,13 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $media_template;
+global $bboss_media_template;
 
 $bp_get_media_id          = bboss_get_media_id();
 $media_activity_id        = bboss_get_media_activity_id();
 $media_parent_activity_id = bboss_get_media_parent_activity_id();
-$width                    = $media_template->media->attachment_data->meta['width'] ?? 0;
-$height                   = $media_template->media->attachment_data->meta['height'] ?? 0;
+$width                    = $bboss_media_template->media->attachment_data->meta['width'] ?? 0;
+$height                   = $bboss_media_template->media->attachment_data->meta['height'] ?? 0;
 $attachment_id            = bboss_get_media_attachment_id();
 $download_url             = bboss_media_download_link( $attachment_id, $bp_get_media_id );
 $group_id                 = bboss_get_media_group_id();
@@ -35,20 +35,20 @@ if ( $group_id > 0 ) {
 	$move_id   = bboss_get_media_user_id();
 	$move_type = 'profile';
 }
-$is_comment_pic = bboss_media_is_activity_comment_photo( $media_template->media );
+$is_comment_pic = bboss_media_is_activity_comment_photo( $bboss_media_template->media );
 $max_length     = $is_comment_pic ? bboss_media_get_activity_comment_max_thumb_length() : bboss_media_get_activity_max_thumb_length();
-$more_media     = $media_template->media_count > $max_length ? true : false;
+$more_media     = $bboss_media_template->media_count > $max_length ? true : false;
 ?>
 
 <div class="bb-activity-media-elem media-activity
 	<?php
 	echo esc_attr( $bp_get_media_id ) . ' ';
-	echo $media_template->current_media > ( $max_length - 1 ) ? esc_attr( 'hide ' ) : '';
-	echo 1 === $media_template->media_count || $media_template->media_count > 1 && 0 === $media_template->current_media ? esc_attr( 'act-grid-1-1 ' ) : '';
-	echo $media_template->media_count > 1 && $media_template->current_media > 0 ? 'act-grid-1-2 ' : '';
+	echo $bboss_media_template->current_media > ( $max_length - 1 ) ? esc_attr( 'hide ' ) : '';
+	echo 1 === $bboss_media_template->media_count || $bboss_media_template->media_count > 1 && 0 === $bboss_media_template->current_media ? esc_attr( 'act-grid-1-1 ' ) : '';
+	echo $bboss_media_template->media_count > 1 && $bboss_media_template->current_media > 0 ? 'act-grid-1-2 ' : '';
 	echo $width > $height ? 'bb-horizontal-layout' : '';
 	echo $height > $width || $width === $height ? esc_attr( 'bb-vertical-layout' ) : '';
-	echo ( $more_media && ( $max_length - 1 ) === $media_template->current_media ) ? esc_attr( ' no_more_option ' ) : '';
+	echo ( $more_media && ( $max_length - 1 ) === $bboss_media_template->current_media ) ? esc_attr( ' no_more_option ' ) : '';
 	?>
 	" data-id="<?php echo esc_attr( $bp_get_media_id ); ?>">
 	<div class="media-action-wrap">
@@ -110,12 +110,12 @@ $more_media     = $media_template->media_count > $max_length ? true : false;
 		data-group-id="<?php echo esc_attr( $group_id ); ?>"
 		data-can-edit="<?php echo esc_attr( bboss_media_user_can_edit( $bp_get_media_id ) ); ?>"
 	>
-		<?php $size = 1 === $media_template->media_count ? 'bb-media-activity-image' : 'bb-media-photos-album-directory-image-medium'; ?>
-		<img src="<?php echo esc_url( bboss()->plugin_url ); ?>bboss-templates/bboss-nouveau/images/placeholder.png" data-src="<?php echo 1 === $media_template->media_count ? esc_url( bboss_get_media_attachment_image_activity_thumbnail() ) : esc_url( bboss_get_media_photos_directory_image_thumbnail() ); ?>" class="no-round photo lazy" alt="<?php bboss_media_title(); ?>" />
+		<?php $size = 1 === $bboss_media_template->media_count ? 'bb-media-activity-image' : 'bb-media-photos-album-directory-image-medium'; ?>
+		<img src="<?php echo esc_url( bboss()->plugin_url ); ?>bboss-templates/bboss-nouveau/images/placeholder.png" data-src="<?php echo 1 === $bboss_media_template->media_count ? esc_url( bboss_get_media_attachment_image_activity_thumbnail() ) : esc_url( bboss_get_media_photos_directory_image_thumbnail() ); ?>" class="no-round photo lazy" alt="<?php bboss_media_title(); ?>" />
 
 		<?php
-		if ( $media_template->media_count > $max_length && ( $max_length - 1 ) === $media_template->current_media ) {
-			$count = $media_template->media_count - $max_length;
+		if ( $bboss_media_template->media_count > $max_length && ( $max_length - 1 ) === $bboss_media_template->current_media ) {
+			$count = $bboss_media_template->media_count - $max_length;
 			?>
 			<span class="bb-photos-length"><span><strong>+<?php echo esc_html( $count ); ?></strong> <span><?php esc_html_e( 'More Photos', 'buddyboss-community-social-network-groups-forums' ); ?></span></span></span>
 			<?php

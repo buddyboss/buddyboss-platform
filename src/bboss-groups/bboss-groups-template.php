@@ -348,7 +348,7 @@ function bboss_get_group_type_list( $group_id = 0, $r = array() ) {
  * @return bool True if there are groups to display that match the params
  */
 function bboss_has_groups( $args = '' ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	/*
 	 * Defaults based on the current page & overridden by parsed $args
@@ -492,7 +492,7 @@ function bboss_has_groups( $args = '' ) {
 	);
 
 	// Setup the Groups template global.
-	$groups_template = new BBoss_Groups_Template( $args );
+	$bboss_groups_template = new BBoss_Groups_Template( $args );
 
 	/**
 	 * Filters whether or not there are groups to iterate over for the groups loop.
@@ -503,7 +503,7 @@ function bboss_has_groups( $args = '' ) {
 	 * @param BBoss_Groups_Template $groups_template BBoss_Groups_Template object based on parsed arguments.
 	 * @param array              $r               Array of parsed arguments for the query.
 	 */
-	return apply_filters( 'bp_has_groups', $groups_template->has_groups(), $groups_template, $r );
+	return apply_filters( 'bp_has_groups', $bboss_groups_template->has_groups(), $bboss_groups_template, $r );
 }
 
 /**
@@ -514,8 +514,8 @@ function bboss_has_groups( $args = '' ) {
  * @return bool
  */
 function bboss_groups() {
-	global $groups_template;
-	return $groups_template->groups();
+	global $bboss_groups_template;
+	return $bboss_groups_template->groups();
 }
 
 /**
@@ -526,8 +526,8 @@ function bboss_groups() {
  * @return object
  */
 function bboss_the_group() {
-	global $groups_template;
-	return $groups_template->the_group();
+	global $bboss_groups_template;
+	return $bboss_groups_template->the_group();
 }
 
 /**
@@ -545,14 +545,14 @@ function bboss_the_group() {
  * @return bool
  */
 function bboss_group_is_visible( $group = null ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( bboss_current_user_can( 'bp_moderate' ) ) {
 		return true;
 	}
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	return bboss_current_user_can( 'groups_access_group', array( 'group_id' => $group->id ) );
@@ -578,10 +578,10 @@ function bboss_group_id( $group = false ) {
 	 * @return int
 	 */
 function bboss_get_group_id( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -615,11 +615,11 @@ function bboss_group_class( $classes = array() ) {
 	 * @return string Row class of the group.
 	 */
 function bboss_get_group_class( $classes = array() ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Add even/odd classes, but only if there's more than 1 group.
-	if ( $groups_template->group_count > 1 ) {
-		$pos_in_loop = (int) $groups_template->current_group;
+	if ( $bboss_groups_template->group_count > 1 ) {
+		$pos_in_loop = (int) $bboss_groups_template->current_group;
 		$classes[]   = ( $pos_in_loop % 2 ) ? 'even' : 'odd';
 
 		// If we've only one group in the loop, don't bother with odd and even.
@@ -628,7 +628,7 @@ function bboss_get_group_class( $classes = array() ) {
 	}
 
 	// Group type - public, private, hidden.
-	$classes[] = sanitize_key( $groups_template->group->status );
+	$classes[] = sanitize_key( $bboss_groups_template->group->status );
 
 	// Add current group types.
 	if ( $group_types = bboss_groups_get_group_type( bboss_get_group_id(), false ) ) {
@@ -707,10 +707,10 @@ function bboss_group_name( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_name( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( empty( $group->id ) || empty( $group->name ) ) {
@@ -751,10 +751,10 @@ function bboss_group_type( $group = false ) {
  * @return string
  */
 function bboss_get_group_type( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( true === bboss_disable_group_type_creation() ) {
@@ -826,10 +826,10 @@ function bboss_group_status( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_status( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -866,10 +866,10 @@ function bboss_group_status_description( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_status_description( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( 'public' == $group->status ) {
@@ -926,7 +926,7 @@ function bboss_group_avatar( $args = '' ) {
 	 * @return string Group avatar string.
 	 */
 function bboss_get_group_avatar( $args = '' ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Bail if avatars are turned off.
 	if ( bboss_disable_group_avatar_uploads() || ! bboss()->avatar->show_avatars ) {
@@ -943,14 +943,14 @@ function bboss_get_group_avatar( $args = '' ) {
 			'class'  => 'avatar',
 			'id'     => false,
 			/* translators: %s: group name. */
-			'alt'    => sprintf( __( 'Group logo of %s', 'buddyboss-community-social-network-groups-forums' ), $groups_template->group->name ),
+			'alt'    => sprintf( __( 'Group logo of %s', 'buddyboss-community-social-network-groups-forums' ), $bboss_groups_template->group->name ),
 		)
 	);
 
 	// Fetch the avatar from the folder.
 	$avatar = bboss_core_fetch_avatar(
 		array(
-			'item_id'    => $groups_template->group->id,
+			'item_id'    => $bboss_groups_template->group->id,
 			'avatar_dir' => 'group-avatars',
 			'object'     => 'group',
 			'type'       => $r['type'],
@@ -964,7 +964,7 @@ function bboss_get_group_avatar( $args = '' ) {
 
 	// If No avatar found, provide some backwards compatibility.
 	if ( empty( $avatar ) ) {
-		$avatar = '<img src="' . esc_url( $groups_template->group->avatar_thumb ) . '" class="avatar" alt="' . esc_attr( $groups_template->group->name ) . '" />';
+		$avatar = '<img src="' . esc_url( $bboss_groups_template->group->avatar_thumb ) . '" class="avatar" alt="' . esc_attr( $bboss_groups_template->group->name ) . '" />';
 	}
 
 	/**
@@ -1138,10 +1138,10 @@ function bboss_group_last_active( $group = false, $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_group_last_active( $group = false, $args = array() ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$r = bboss_parse_args(
@@ -1199,10 +1199,10 @@ function bboss_group_permalink( $group = null ) {
 	 * @return string
 	 */
 function bboss_get_group_permalink( $group = null ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1238,10 +1238,10 @@ function bboss_group_link( $group = null ) {
 	 * @return string
 	 */
 function bboss_get_group_link( $group = null ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$link = sprintf(
@@ -1285,10 +1285,10 @@ function bboss_group_admin_permalink( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_admin_permalink( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1324,10 +1324,10 @@ function bboss_group_slug( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_slug( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1363,10 +1363,10 @@ function bboss_group_description( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_description( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1406,10 +1406,10 @@ function bboss_group_description_editable( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_description_editable( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1453,10 +1453,10 @@ function bboss_group_name_editable( $group = false ) {
  * @return string
  */
 function bboss_get_group_name_editable( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1497,10 +1497,10 @@ function bboss_group_description_excerpt( $group = false, $length = 225 ) {
 	 * @return string Excerpt.
 	 */
 function bboss_get_group_description_excerpt( $group = false, $length = 225 ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1557,10 +1557,10 @@ function bboss_group_public_status( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_public_status( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( $group->is_public ) {
@@ -1591,10 +1591,10 @@ function bboss_group_is_public( $group = false ) {
 	 * @return mixed
 	 */
 function bboss_get_group_is_public( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1636,7 +1636,7 @@ function bboss_group_date_created( $group = false, $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_group_date_created( $group = false, $args = array() ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -1647,7 +1647,7 @@ function bboss_get_group_date_created( $group = false, $args = array() ) {
 	);
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	// We do not want relative time, so return now.
@@ -1689,10 +1689,10 @@ function bboss_group_creator_username( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_creator_username( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1728,10 +1728,10 @@ function bboss_group_creator_id( $group = false ) {
 	 * @return int
 	 */
 function bboss_get_group_creator_id( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1767,10 +1767,10 @@ function bboss_group_creator_permalink( $group = false ) {
 	 * @return string
 	 */
 function bboss_get_group_creator_permalink( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -1795,10 +1795,10 @@ function bboss_get_group_creator_permalink( $group = false ) {
  * @return bool
  */
 function bboss_is_group_creator( $group = null, $user_id = 0 ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( empty( $user_id ) ) {
@@ -1844,10 +1844,10 @@ function bboss_group_creator_avatar( $group = false, $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_group_creator_avatar( $group = false, $args = array() ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$r = bboss_parse_args(
@@ -1925,10 +1925,10 @@ function bboss_group_is_mod() {
  * @todo there is always an organizer, why is there text for "No Admin"?
  */
 function bboss_group_list_admins( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! empty( $group->admins ) ) { ?>
@@ -1997,10 +1997,10 @@ function bboss_group_list_admins( $group = false ) {
  *                           Default: current group in loop.
  */
 function bboss_group_list_parents( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! empty( $group->parent_id ) ) {
@@ -2044,10 +2044,10 @@ function bboss_group_list_parents( $group = false ) {
  *                           Default: current group in loop.
  */
 function bboss_group_list_mods( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! empty( $group->mods ) ) :
@@ -2103,10 +2103,10 @@ function bboss_group_list_mods( $group = false ) {
  * @return mixed               $admin_ids A string or array of user IDs.
  */
 function bboss_group_admin_ids( $group = false, $format = 'string' ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$admin_ids = array();
@@ -2147,10 +2147,10 @@ function bboss_group_admin_ids( $group = false, $format = 'string' ) {
  * @return mixed               $mod_ids A string or array of user IDs.
  */
 function bboss_group_mod_ids( $group = false, $format = 'string' ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$mod_ids = array();
@@ -2197,10 +2197,10 @@ function bboss_group_all_members_permalink() {
 	 * @return string
 	 */
 function bboss_get_group_all_members_permalink( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -2289,7 +2289,7 @@ function bboss_groups_pagination_links() {
 	 * @return string
 	 */
 function bboss_get_groups_pagination_links() {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	/**
 	 * Filters the pagination HTML for a group loop.
@@ -2298,7 +2298,7 @@ function bboss_get_groups_pagination_links() {
 	 *
 	 * @param string $pag_links HTML markup for the pagination links.
 	 */
-	return apply_filters( 'bp_get_groups_pagination_links', $groups_template->pag_links );
+	return apply_filters( 'bp_get_groups_pagination_links', $bboss_groups_template->pag_links );
 }
 
 /**
@@ -2317,15 +2317,15 @@ function bboss_groups_pagination_count() {
 	 * @return string
 	 */
 function bboss_get_groups_pagination_count() {
-	global $groups_template;
+	global $bboss_groups_template;
 
-	$start_num = intval( ( $groups_template->pag_page - 1 ) * $groups_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_groups_template->pag_page - 1 ) * $bboss_groups_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $groups_template->pag_num - 1 ) > $groups_template->total_group_count ) ? $groups_template->total_group_count : $start_num + ( $groups_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $groups_template->total_group_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_groups_template->pag_num - 1 ) > $bboss_groups_template->total_group_count ) ? $bboss_groups_template->total_group_count : $start_num + ( $bboss_groups_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_groups_template->total_group_count );
 
 	/* translators: 1: number, 2: number, 3: number. */
-	$message = sprintf( _n( 'Viewing 1 group', 'Viewing %1$s - %2$s of %3$s groups', $groups_template->total_group_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 group', 'Viewing %1$s - %2$s of %3$s groups', $bboss_groups_template->total_group_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	/**
 	 * Filters the "Viewing x-y of z groups" pagination message.
@@ -2382,10 +2382,10 @@ function bboss_group_total_members( $group = false ) {
 	 * @return int
 	 */
 function bboss_get_group_total_members( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -2416,10 +2416,10 @@ function bboss_group_member_count() {
 	 * @return string
 	 */
 function bboss_get_group_member_count() {
-	global $groups_template;
+	global $bboss_groups_template;
 
-	if ( isset( $groups_template->group->total_member_count ) ) {
-		$count = (int) $groups_template->group->total_member_count;
+	if ( isset( $bboss_groups_template->group->total_member_count ) ) {
+		$count = (int) $bboss_groups_template->group->total_member_count;
 	} else {
 		$count = 0;
 	}
@@ -2455,10 +2455,10 @@ function bboss_group_forum_permalink() {
 	 * @return string
 	 */
 function bboss_get_group_forum_permalink( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -2482,10 +2482,10 @@ function bboss_get_group_forum_permalink( $group = false ) {
  * @return bool
  */
 function bboss_group_is_forum_enabled( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! empty( $group->enable_forum ) ) {
@@ -2503,10 +2503,10 @@ function bboss_group_is_forum_enabled( $group = false ) {
  * @param object|bool $group Optional. Group object. Default: current group in loop.
  */
 function bboss_group_show_forum_setting( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( $group->enable_forum ) {
@@ -2523,10 +2523,10 @@ function bboss_group_show_forum_setting( $group = false ) {
  * @param object|bool $group   Optional. Group object. Default: current group in loop.
  */
 function bboss_group_show_status_setting( $setting, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( $setting == $group->status ) {
@@ -2574,7 +2574,7 @@ function bboss_group_show_invite_status_setting( $setting, $group = false ) {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_invite_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -2582,9 +2582,9 @@ function bboss_group_get_invite_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -2645,7 +2645,7 @@ function bboss_group_show_activity_feed_status_setting( $setting, $group = false
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_activity_feed_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -2653,9 +2653,9 @@ function bboss_group_get_activity_feed_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -2716,7 +2716,7 @@ function bboss_group_show_albums_status_setting( $setting, $group = false ) {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_album_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -2724,9 +2724,9 @@ function bboss_group_get_album_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -2825,7 +2825,7 @@ function bboss_group_show_video_status_setting( $setting, $group = false ) {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_media_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -2833,9 +2833,9 @@ function bboss_group_get_media_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -2877,7 +2877,7 @@ function bboss_group_get_media_status( $group_id = false ) {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_document_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -2885,9 +2885,9 @@ function bboss_group_get_document_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -3205,12 +3205,12 @@ function bboss_groups_user_can_send_invites( $group_id = 0, $user_id = 0 ) {
  * @param bool $group
  */
 function bboss_group_admin_memberlist( $admin_list = false, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	_deprecated_function( __FUNCTION__, '1.5', 'No longer used. See /bp-default/groups/single/admin.php' );
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( $admins = bboss_groups_get_group_admins( $group->id ) ) :
@@ -3323,10 +3323,10 @@ function bboss_group_admin_memberlist( $admin_list = false, $group = false ) {
  * @param bool $group
  */
 function bboss_group_mod_memberlist( $admin_list = false, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( $group_mods = bboss_groups_get_group_mods( $group->id ) ) {
@@ -3432,10 +3432,10 @@ function bboss_group_mod_memberlist( $admin_list = false, $group = false ) {
  * @return array Info about group admins (user_id + date_modified).
  */
 function bboss_group_has_moderators( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3473,13 +3473,13 @@ function bboss_group_member_promote_mod_link( $args = '' ) {
 	 * @return string
 	 */
 function bboss_get_group_member_promote_mod_link( $args = '' ) {
-	global $members_template, $groups_template;
+	global $bboss_members_template, $bboss_groups_template;
 
 	$r = bboss_parse_args(
 		$args,
 		array(
-			'user_id' => $members_template->member->user_id,
-			'group'   => &$groups_template->group,
+			'user_id' => $bboss_members_template->member->user_id,
+			'group'   => &$bboss_groups_template->group,
 		),
 		'group_member_promote_mod_link'
 	);
@@ -3518,13 +3518,13 @@ function bboss_group_member_promote_admin_link( $args = '' ) {
 	 * @return string
 	 */
 function bboss_get_group_member_promote_admin_link( $args = '' ) {
-	global $members_template, $groups_template;
+	global $bboss_members_template, $bboss_groups_template;
 
 	$r = bboss_parse_args(
 		$args,
 		array(
-			'user_id' => ! empty( $members_template->member->user_id ) ? $members_template->member->user_id : false,
-			'group'   => &$groups_template->group,
+			'user_id' => ! empty( $bboss_members_template->member->user_id ) ? $bboss_members_template->member->user_id : false,
+			'group'   => &$bboss_groups_template->group,
 		),
 		'group_member_promote_admin_link'
 	);
@@ -3549,10 +3549,10 @@ function bboss_get_group_member_promote_admin_link( $args = '' ) {
  *                     a member loop.
  */
 function bboss_group_member_demote_link( $user_id = 0 ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	echo esc_url( bboss_get_group_member_demote_link( $user_id ) );
@@ -3568,14 +3568,14 @@ function bboss_group_member_demote_link( $user_id = 0 ) {
 	 * @return string
 	 */
 function bboss_get_group_member_demote_link( $user_id = 0, $group = false ) {
-	global $members_template, $groups_template;
+	global $bboss_members_template, $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	/**
@@ -3599,10 +3599,10 @@ function bboss_get_group_member_demote_link( $user_id = 0, $group = false ) {
  *                     Default: current member in a member loop.
  */
 function bboss_group_member_ban_link( $user_id = 0 ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	echo esc_url( bboss_get_group_member_ban_link( $user_id ) );
@@ -3618,10 +3618,10 @@ function bboss_group_member_ban_link( $user_id = 0 ) {
 	 * @return string
 	 */
 function bboss_get_group_member_ban_link( $user_id = 0, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3643,10 +3643,10 @@ function bboss_get_group_member_ban_link( $user_id = 0, $group = false ) {
  *                     Default: current member in a member loop.
  */
 function bboss_group_member_unban_link( $user_id = 0 ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	echo esc_url( bboss_get_group_member_unban_link( $user_id ) );
@@ -3662,14 +3662,14 @@ function bboss_group_member_unban_link( $user_id = 0 ) {
 	 * @return string
 	 */
 function bboss_get_group_member_unban_link( $user_id = 0, $group = false ) {
-	global $members_template, $groups_template;
+	global $bboss_members_template, $bboss_groups_template;
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3691,10 +3691,10 @@ function bboss_get_group_member_unban_link( $user_id = 0, $group = false ) {
  *                     Default: current member in a member loop.
  */
 function bboss_group_member_remove_link( $user_id = 0 ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( ! $user_id ) {
-		$user_id = $members_template->member->user_id;
+		$user_id = $bboss_members_template->member->user_id;
 	}
 
 	echo esc_url( bboss_get_group_member_remove_link( $user_id ) );
@@ -3710,10 +3710,10 @@ function bboss_group_member_remove_link( $user_id = 0 ) {
 	 * @return string
 	 */
 function bboss_get_group_member_remove_link( $user_id = 0, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3737,10 +3737,10 @@ function bboss_get_group_member_remove_link( $user_id = 0, $group = false ) {
  *                           Default: current group in the loop.
  */
 function bboss_group_admin_tabs( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group = ( $groups_template->group ) ? $groups_template->group : bboss_groups_get_current_group();
+		$group = ( $bboss_groups_template->group ) ? $bboss_groups_template->group : bboss_groups_get_current_group();
 	}
 
 	$css_id = 'manage-members';
@@ -3837,10 +3837,10 @@ function bboss_group_form_action( $page ) {
 	 * @return string
 	 */
 function bboss_get_group_form_action( $page, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3876,10 +3876,10 @@ function bboss_group_admin_form_action( $page = false ) {
 	 * @return string
 	 */
 function bboss_get_group_admin_form_action( $page = false, $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( empty( $page ) ) {
@@ -3908,10 +3908,10 @@ function bboss_get_group_admin_form_action( $page = false, $group = false ) {
  * @return bool
  */
 function bboss_group_has_requested_membership( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( bboss_groups_check_for_membership_request( bboss_loggedin_user_id(), $group->id ) ) {
@@ -3933,7 +3933,7 @@ function bboss_group_has_requested_membership( $group = false ) {
  * @return bool If user is member of group or not.
  */
 function bboss_group_is_member( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Site admins always have access.
 	if ( bboss_current_user_can( 'bp_moderate' ) ) {
@@ -3941,7 +3941,7 @@ function bboss_group_is_member( $group = false ) {
 	}
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -3968,14 +3968,14 @@ function bboss_group_is_member( $group = false ) {
  * @return bool true if the user is allowed, otherwise false.
  */
 function bboss_group_is_member_allowed_posting( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! is_user_logged_in() ) {
 		return false;
 	}
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	return bboss_groups_is_user_allowed_posting( bboss_loggedin_user_id(), $group->id );
@@ -3991,10 +3991,10 @@ function bboss_group_is_member_allowed_posting( $group = false ) {
  * @return bool True if the user has an outstanding invite, otherwise false.
  */
 function bboss_group_is_invited( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -4031,7 +4031,7 @@ function bboss_group_is_invited( $group = false ) {
  * @return bool True if user is banned.  False if user isn't banned.
  */
 function bboss_group_is_user_banned( $group = false, $user_id = 0 ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Site admins always have access.
 	if ( bboss_current_user_can( 'bp_moderate' ) ) {
@@ -4040,8 +4040,8 @@ function bboss_group_is_user_banned( $group = false, $user_id = 0 ) {
 
 	// Check groups loop first
 	// @see BP_Groups_Group::get_group_extras().
-	if ( ! empty( $groups_template->in_the_loop ) && isset( $groups_template->group->is_banned ) ) {
-		$retval = $groups_template->group->is_banned;
+	if ( ! empty( $bboss_groups_template->in_the_loop ) && isset( $bboss_groups_template->group->is_banned ) ) {
+		$retval = $bboss_groups_template->group->is_banned;
 
 		// Not in loop.
 	} else {
@@ -4049,7 +4049,7 @@ function bboss_group_is_user_banned( $group = false, $user_id = 0 ) {
 		$retval = false;
 
 		if ( empty( $group ) ) {
-			$group = $groups_template->group;
+			$group = $bboss_groups_template->group;
 		}
 
 		if ( empty( $user_id ) ) {
@@ -4091,10 +4091,10 @@ function bboss_group_accept_invite_link() {
 	 * @return string
 	 */
 function bboss_get_group_accept_invite_link( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$bp = bboss();
@@ -4129,10 +4129,10 @@ function bboss_group_reject_invite_link() {
 	 * @return string
 	 */
 function bboss_get_group_reject_invite_link( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	$bp = bboss();
@@ -4167,10 +4167,10 @@ function bboss_group_leave_confirm_link() {
 	 * @return string
 	 */
 function bboss_get_group_leave_confirm_link( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -4203,10 +4203,10 @@ function bboss_group_leave_reject_link() {
 	 * @return string
 	 */
 function bboss_get_group_leave_reject_link( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -4239,10 +4239,10 @@ function bboss_group_send_invite_form_action() {
 	 * @return string
 	 */
 function bboss_get_group_send_invite_form_action( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	/**
@@ -4267,14 +4267,14 @@ function bboss_get_group_send_invite_form_action( $group = false ) {
  * @return bool
  */
 function bboss_has_friends_to_invite( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! bboss_is_active( 'friends' ) ) {
 		return false;
 	}
 
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	if ( ! bboss_friends_check_user_has_friends( bboss_loggedin_user_id() ) || ! bboss_friends_count_invitable_friends( bboss_loggedin_user_id(), $group->id ) ) {
@@ -4303,11 +4303,11 @@ function bboss_group_join_button( $group = false ) {
 	 * @return false|string
 	 */
 function bboss_get_group_join_button( $group = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Set group to current loop group if none passed.
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	// Don't show button if not logged in or previously banned.
@@ -4613,11 +4613,11 @@ add_action( 'bp_groups_directory_group_filter', 'bboss_group_backcompat_create_n
  * @param object|null $group Group to get status message for. Optional; defaults to current group.
  */
 function bboss_group_status_message( $group = null ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	// Group not passed so look for loop.
 	if ( empty( $group ) ) {
-		$group =& $groups_template->group;
+		$group =& $bboss_groups_template->group;
 	}
 
 	// Group status is not set (maybe outside of group loop?).
@@ -4783,7 +4783,7 @@ function bboss_get_total_group_count_for_user( $user_id = 0 ) {
  * @return bool
  */
 function bboss_group_has_members( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	$exclude_admins_mods = 1;
 
@@ -4834,7 +4834,7 @@ function bboss_group_has_members( $args = '' ) {
 		$r['search_terms'] = $_REQUEST['s']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
-	$members_template = new BBoss_Groups_Group_Members_Template( $r );
+	$bboss_members_template = new BBoss_Groups_Group_Members_Template( $r );
 
 	/**
 	 * Filters whether or not a group member query has members to display.
@@ -4844,7 +4844,7 @@ function bboss_group_has_members( $args = '' ) {
 	 * @param bool                             $value            Whether there are members to display.
 	 * @param BBoss_Groups_Group_Members_Template $members_template Object holding the member query results.
 	 */
-	return apply_filters( 'bp_group_has_members', $members_template->has_members(), $members_template );
+	return apply_filters( 'bp_group_has_members', $bboss_members_template->has_members(), $bboss_members_template );
 }
 
 /**
@@ -4855,9 +4855,9 @@ function bboss_group_has_members( $args = '' ) {
  * @return mixed
  */
 function bboss_group_members() {
-	global $members_template;
+	global $bboss_members_template;
 
-	return $members_template->members();
+	return $bboss_members_template->members();
 }
 
 /**
@@ -4868,9 +4868,9 @@ function bboss_group_members() {
  * @return mixed
  */
 function bboss_group_the_member() {
-	global $members_template;
+	global $bboss_members_template;
 
-	return $members_template->the_member();
+	return $bboss_members_template->the_member();
 }
 
 /**
@@ -4943,14 +4943,14 @@ function bboss_group_member_avatar( $args = '' ) {
 	 * @return string
 	 */
 function bboss_get_group_member_avatar( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	$r = bboss_parse_args(
 		$args,
 		array(
-			'item_id' => $members_template->member->user_id,
+			'item_id' => $bboss_members_template->member->user_id,
 			'type'    => 'full',
-			'email'   => $members_template->member->user_email,
+			'email'   => $bboss_members_template->member->user_email,
 			/* translators: %s: Member display name. */
 			'alt'     => sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_get_group_member_display_name() ),
 		)
@@ -4986,14 +4986,14 @@ function bboss_group_member_avatar_thumb( $args = '' ) {
 	 * @return string
 	 */
 function bboss_get_group_member_avatar_thumb( $args = '' ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	$r = bboss_parse_args(
 		$args,
 		array(
-			'item_id' => $members_template->member->user_id,
+			'item_id' => $bboss_members_template->member->user_id,
 			'type'    => 'thumb',
-			'email'   => $members_template->member->user_email,
+			'email'   => $bboss_members_template->member->user_email,
 			/* translators: %s: Member display name. */
 			'alt'     => sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_get_group_member_display_name() ),
 		)
@@ -5031,14 +5031,14 @@ function bboss_group_member_avatar_mini( $width = 30, $height = 30 ) {
 	 * @return string
 	 */
 function bboss_get_group_member_avatar_mini( $width = 30, $height = 30 ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	$r = bboss_parse_args(
 		array(),
 		array(
-			'item_id' => $members_template->member->user_id,
+			'item_id' => $bboss_members_template->member->user_id,
 			'type'    => 'thumb',
-			'email'   => $members_template->member->user_email,
+			'email'   => $bboss_members_template->member->user_email,
 			/* translators: %s: Member display name. */
 			'alt'     => sprintf( __( 'Profile photo of %s', 'buddyboss-community-social-network-groups-forums' ), bboss_get_group_member_display_name() ),
 			'width'   => absint( $width ),
@@ -5070,9 +5070,9 @@ function bboss_get_group_member_avatar_mini( $width = 30, $height = 30 ) {
  * @return string
  */
 function bboss_get_group_member_display_name() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( ! isset( $members_template->member ) ) {
+	if ( ! isset( $bboss_members_template->member ) ) {
 		return '';
 	}
 
@@ -5103,7 +5103,7 @@ function bboss_group_member_name() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_name() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the group member display name of the current user in the loop.
@@ -5132,7 +5132,7 @@ function bboss_group_member_link() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_link() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the group member HTML link for the current user in the loop.
@@ -5141,7 +5141,7 @@ function bboss_get_group_member_link() {
 	 *
 	 * @param string $value HTML link for the current user.
 	 */
-	return apply_filters( 'bp_get_group_member_link', '<a href="' . bboss_core_get_user_domain( $members_template->member->user_id, $members_template->member->user_nicename, $members_template->member->user_login ) . '">' . bboss_core_get_user_displayname( $members_template->member->user_id ) . '</a>' );
+	return apply_filters( 'bp_get_group_member_link', '<a href="' . bboss_core_get_user_domain( $bboss_members_template->member->user_id, $bboss_members_template->member->user_nicename, $bboss_members_template->member->user_login ) . '">' . bboss_core_get_user_displayname( $bboss_members_template->member->user_id ) . '</a>' );
 }
 
 /**
@@ -5161,7 +5161,7 @@ function bboss_group_member_domain() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_domain() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the group member domain for the current user in the loop.
@@ -5170,7 +5170,7 @@ function bboss_get_group_member_domain() {
 	 *
 	 * @param string $value Domain for the current user.
 	 */
-	return apply_filters( 'bp_get_group_member_domain', bboss_core_get_user_domain( $members_template->member->user_id, $members_template->member->user_nicename, $members_template->member->user_login ) );
+	return apply_filters( 'bp_get_group_member_domain', bboss_core_get_user_domain( $bboss_members_template->member->user_id, $bboss_members_template->member->user_nicename, $bboss_members_template->member->user_login ) );
 }
 
 /**
@@ -5190,12 +5190,12 @@ function bboss_group_member_is_friend() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_is_friend() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( ! isset( $members_template->member->is_friend ) ) {
+	if ( ! isset( $bboss_members_template->member->is_friend ) ) {
 		$friend_status = 'not_friends';
 	} else {
-		$friend_status = ( 0 == $members_template->member->is_friend )
+		$friend_status = ( 0 == $bboss_members_template->member->is_friend )
 			? 'pending'
 			: 'is_friend';
 	}
@@ -5227,7 +5227,7 @@ function bboss_group_member_is_banned() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_is_banned() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters whether the member is banned from the current group.
@@ -5236,7 +5236,7 @@ function bboss_get_group_member_is_banned() {
 	 *
 	 * @param bool $is_banned Whether or not the member is banned.
 	 */
-	return apply_filters( 'bp_get_group_member_is_banned', $members_template->member->is_banned );
+	return apply_filters( 'bp_get_group_member_is_banned', $bboss_members_template->member->is_banned );
 }
 
 /**
@@ -5245,9 +5245,9 @@ function bboss_get_group_member_is_banned() {
  * @since BuddyPress 1.2.6
  */
 function bboss_group_member_css_class() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( $members_template->member->is_banned ) {
+	if ( $bboss_members_template->member->is_banned ) {
 
 		/**
 		 * Filters the class to add to the HTML if member is banned.
@@ -5287,7 +5287,7 @@ function bboss_group_member_joined_since( $args = array() ) {
 	 * @return string
 	 */
 function bboss_get_group_member_joined_since( $args = array() ) {
-	global $wpdb, $members_template;
+	global $wpdb, $bboss_members_template;
 
 	$bp = bboss();
 
@@ -5303,7 +5303,7 @@ function bboss_get_group_member_joined_since( $args = array() ) {
 	 * Set user date to user registered date when date_modified is 0000-00-00 00:00:00
 	 * This 0000-00-00 00:00:00 issue will occur only in previously created group via LD > BP group sync functionality.
 	 */
-	if ( strtotime( $members_template->member->date_modified ) < 0 ) {
+	if ( strtotime( $bboss_members_template->member->date_modified ) < 0 ) {
 
 		// Get current group id.
 		$current_group_id = bboss_get_current_group_id();
@@ -5314,15 +5314,15 @@ function bboss_get_group_member_joined_since( $args = array() ) {
 		);
 		$group = bboss_groups_get_group( $args );
 
-		$wpdb->query( $wpdb->prepare( "UPDATE {$bp->groups->table_name_members} SET date_modified = %s WHERE group_id = %d AND user_id = %d ", $group->date_created, $current_group_id, $members_template->member->ID ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$bp->groups->table_name_members} SET date_modified = %s WHERE group_id = %d AND user_id = %d ", $group->date_created, $current_group_id, $bboss_members_template->member->ID ) );
 
-		$members_template->member->date_modified = $group->date_created;
+		$bboss_members_template->member->date_modified = $group->date_created;
 	}
 
 	// We do not want relative time, so return now.
 	// @todo Should the 'bp_get_group_member_joined_since' filter be applied here?
 	if ( ! $r['relative'] ) {
-		return esc_attr( $members_template->member->date_modified );
+		return esc_attr( $bboss_members_template->member->date_modified );
 	}
 
 	/**
@@ -5335,7 +5335,7 @@ function bboss_get_group_member_joined_since( $args = array() ) {
 	return apply_filters(
 		'bp_get_group_member_joined_since',
 		bboss_core_get_last_activity(
-			$members_template->member->date_modified,
+			$bboss_members_template->member->date_modified,
 			/* translators: %s: Last joined date of member in the group. */
 			esc_html__( 'Joined %s', 'buddyboss-community-social-network-groups-forums' )
 		)
@@ -5359,7 +5359,7 @@ function bboss_group_member_id() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_id() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the member's user ID for group members loop.
@@ -5368,7 +5368,7 @@ function bboss_get_group_member_id() {
 	 *
 	 * @param int $user_id User ID of the member.
 	 */
-	return apply_filters( 'bp_get_group_member_id', $members_template->member->user_id );
+	return apply_filters( 'bp_get_group_member_id', $bboss_members_template->member->user_id );
 }
 
 /**
@@ -5379,9 +5379,9 @@ function bboss_get_group_member_id() {
  * @return bool
  */
 function bboss_group_member_needs_pagination() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( $members_template->total_member_count > $members_template->pag_num ) {
+	if ( $bboss_members_template->total_member_count > $bboss_members_template->pag_num ) {
 		return true;
 	}
 
@@ -5434,7 +5434,7 @@ function bboss_group_member_pagination() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_pagination() {
-	global $members_template;
+	global $bboss_members_template;
 
 	/**
 	 * Filters the HTML markup to be used for group member listing pagination.
@@ -5443,7 +5443,7 @@ function bboss_get_group_member_pagination() {
 	 *
 	 * @param string $pag_links HTML markup for the pagination.
 	 */
-	return apply_filters( 'bp_get_group_member_pagination', $members_template->pag_links );
+	return apply_filters( 'bp_get_group_member_pagination', $bboss_members_template->pag_links );
 }
 
 /**
@@ -5463,15 +5463,15 @@ function bboss_group_member_pagination_count() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_member_pagination_count() {
-	global $members_template;
+	global $bboss_members_template;
 
-	$start_num = intval( ( $members_template->pag_page - 1 ) * $members_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_members_template->pag_page - 1 ) * $bboss_members_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $members_template->pag_num - 1 ) > $members_template->total_member_count ) ? $members_template->total_member_count : $start_num + ( $members_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $members_template->total_member_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_members_template->pag_num - 1 ) > $bboss_members_template->total_member_count ) ? $bboss_members_template->total_member_count : $start_num + ( $bboss_members_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_members_template->total_member_count );
 
 	/* translators: 1: number, 2: number, 3: number. */
-	$message = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 member', 'Viewing %1$s - %2$s of %3$s members', $bboss_members_template->total_member_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	/**
 	 * Filters the "Viewing x-y of z members" pagination message.
@@ -5504,9 +5504,9 @@ function bboss_group_member_admin_pagination() {
 	 * @return mixed
 	 */
 function bboss_get_group_member_admin_pagination() {
-	global $members_template;
+	global $bboss_members_template;
 
-	return $members_template->pag_links;
+	return $bboss_members_template->pag_links;
 }
 
 /**
@@ -6817,7 +6817,7 @@ function bboss_custom_group_fields() {
  * @return bool True if there are requests, otherwise false.
  */
 function bboss_group_has_membership_requests( $args = '' ) {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	$r = bboss_parse_args(
 		$args,
@@ -6830,7 +6830,7 @@ function bboss_group_has_membership_requests( $args = '' ) {
 		'group_has_membership_requests'
 	);
 
-	$requests_template = new BBoss_Groups_Membership_Requests_Template( $r );
+	$bboss_requests_template = new BBoss_Groups_Membership_Requests_Template( $r );
 
 	/**
 	 * Filters whether or not a group membership query has requests to display.
@@ -6840,7 +6840,7 @@ function bboss_group_has_membership_requests( $args = '' ) {
 	 * @param bool                                   $value             Whether there are requests to display.
 	 * @param BBoss_Groups_Membership_Requests_Template $requests_template Object holding the requests query results.
 	 */
-	return apply_filters( 'bp_group_has_membership_requests', $requests_template->has_requests(), $requests_template );
+	return apply_filters( 'bp_group_has_membership_requests', $bboss_requests_template->has_requests(), $bboss_requests_template );
 }
 
 /**
@@ -6851,9 +6851,9 @@ function bboss_group_has_membership_requests( $args = '' ) {
  * @return mixed
  */
 function bboss_group_membership_requests() {
-	global $requests_template;
+	global $bboss_requests_template;
 
-	return $requests_template->requests();
+	return $bboss_requests_template->requests();
 }
 
 /**
@@ -6864,9 +6864,9 @@ function bboss_group_membership_requests() {
  * @return mixed
  */
 function bboss_group_the_membership_request() {
-	global $requests_template;
+	global $bboss_requests_template;
 
-	return $requests_template->the_request();
+	return $bboss_requests_template->the_request();
 }
 
 /**
@@ -6875,7 +6875,7 @@ function bboss_group_the_membership_request() {
  * @since BuddyPress 1.0.0
  */
 function bboss_group_request_user_avatar_thumb() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	/**
 	 * Filters the requesting user's avatar thumbnail.
@@ -6888,7 +6888,7 @@ function bboss_group_request_user_avatar_thumb() {
 		'bp_group_request_user_avatar_thumb',
 		bboss_core_fetch_avatar(
 			array(
-				'item_id' => $requests_template->request->user_id,
+				'item_id' => $bboss_requests_template->request->user_id,
 				'type'    => 'thumb',
 				'alt'     => sprintf(
 					/* translators: %s: member display name. */
@@ -6896,7 +6896,7 @@ function bboss_group_request_user_avatar_thumb() {
 						'Profile photo of %s',
 						'buddyboss-community-social-network-groups-forums'
 					),
-					bboss_core_get_user_displayname( $requests_template->request->user_id )
+					bboss_core_get_user_displayname( $bboss_requests_template->request->user_id )
 				),
 			)
 		)
@@ -6920,12 +6920,12 @@ function bboss_group_request_reject_link() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_request_reject_link() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	$link = add_query_arg(
 		array(
 			'_wpnonce' => wp_create_nonce( 'groups_reject_membership_request' ),
-			'user_id'  => $requests_template->request->user_id,
+			'user_id'  => $bboss_requests_template->request->user_id,
 			'action'   => 'reject',
 		),
 		trailingslashit( bboss_get_group_permalink( bboss_groups_get_current_group() ) ) . 'admin/membership-requests/'
@@ -6957,12 +6957,12 @@ function bboss_group_request_accept_link() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_request_accept_link() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	$link = add_query_arg(
 		array(
 			'_wpnonce' => wp_create_nonce( 'groups_accept_membership_request' ),
-			'user_id'  => $requests_template->request->user_id,
+			'user_id'  => $bboss_requests_template->request->user_id,
 			'action'   => 'accept',
 		),
 		trailingslashit( bboss_get_group_permalink( bboss_groups_get_current_group() ) ) . 'admin/membership-requests/'
@@ -6995,7 +6995,7 @@ function bboss_group_request_user_link() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_request_user_link() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	/**
 	 * Filters the URL for the user requesting membership.
@@ -7004,7 +7004,7 @@ function bboss_get_group_request_user_link() {
 	 *
 	 * @param string $value URL for the user requestion membership.
 	 */
-	return apply_filters( 'bp_get_group_request_user_link', bboss_core_get_userlink( $requests_template->request->user_id ) );
+	return apply_filters( 'bp_get_group_request_user_link', bboss_core_get_userlink( $bboss_requests_template->request->user_id ) );
 }
 
 /**
@@ -7013,7 +7013,7 @@ function bboss_get_group_request_user_link() {
  * @since BuddyPress 1.0.0
  */
 function bboss_group_request_time_since_requested() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	/**
 	 * Filters the formatted time since membership was requested.
@@ -7023,7 +7023,7 @@ function bboss_group_request_time_since_requested() {
 	 * @param string $value Formatted time since membership was requested.
 	 */
 	/* translators: %s: date or time. */
-	echo esc_html( apply_filters( 'bp_group_request_time_since_requested', sprintf( __( 'requested %s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_time_since( $requests_template->request->date_modified ) ) ) );
+	echo esc_html( apply_filters( 'bp_group_request_time_since_requested', sprintf( __( 'requested %s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_time_since( $bboss_requests_template->request->date_modified ) ) ) );
 }
 
 /**
@@ -7032,7 +7032,7 @@ function bboss_group_request_time_since_requested() {
  * @since BuddyPress 1.0.0
  */
 function bboss_group_request_comment() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	/**
 	 * Filters the membership request comment left by user.
@@ -7041,7 +7041,7 @@ function bboss_group_request_comment() {
 	 *
 	 * @param string $value Membership request comment left by user.
 	 */
-	echo esc_html( apply_filters( 'bp_group_request_comment', wp_strip_all_tags( stripslashes( $requests_template->request->comments ) ) ) );
+	echo esc_html( apply_filters( 'bp_group_request_comment', wp_strip_all_tags( stripslashes( $bboss_requests_template->request->comments ) ) ) );
 }
 
 /**
@@ -7060,7 +7060,7 @@ function bboss_group_requests_pagination_links() {
 	 * @return string
 	 */
 function bboss_get_group_requests_pagination_links() {
-	global $requests_template;
+	global $bboss_requests_template;
 
 	/**
 	 * Filters pagination links for group membership requests.
@@ -7069,7 +7069,7 @@ function bboss_get_group_requests_pagination_links() {
 	 *
 	 * @param string $value Pagination links for group membership requests.
 	 */
-	return apply_filters( 'bp_get_group_requests_pagination_links', $requests_template->pag_links );
+	return apply_filters( 'bp_get_group_requests_pagination_links', $bboss_requests_template->pag_links );
 }
 
 /**
@@ -7088,15 +7088,15 @@ function bboss_group_requests_pagination_count() {
 	 * @return string
 	 */
 function bboss_get_group_requests_pagination_count() {
-	global $requests_template;
+	global $bboss_requests_template;
 
-	$start_num = intval( ( $requests_template->pag_page - 1 ) * $requests_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_requests_template->pag_page - 1 ) * $bboss_requests_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $requests_template->pag_num - 1 ) > $requests_template->total_request_count ) ? $requests_template->total_request_count : $start_num + ( $requests_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $requests_template->total_request_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_requests_template->pag_num - 1 ) > $bboss_requests_template->total_request_count ) ? $bboss_requests_template->total_request_count : $start_num + ( $bboss_requests_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_requests_template->total_request_count );
 
 		/* translators: 1: number, 2: number, 3: number. */
-		$message = sprintf( _n( 'Viewing 1 request', 'Viewing %1$s - %2$s of %3$s requests', $requests_template->total_request_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+		$message = sprintf( _n( 'Viewing 1 request', 'Viewing %1$s - %2$s of %3$s requests', $bboss_requests_template->total_request_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	/**
 	 * Filters pagination count text for group membership requests.
@@ -7122,7 +7122,7 @@ function bboss_get_group_requests_pagination_count() {
  * @return bool|mixed|void
  */
 function bboss_group_has_invites( $args = '' ) {
-	global $invites_template, $group_id;
+	global $bboss_invites_template, $group_id;
 
 	$r = bboss_parse_args(
 		$args,
@@ -7152,7 +7152,7 @@ function bboss_group_has_invites( $args = '' ) {
 		return false;
 	}
 
-	$invites_template = new BBoss_Groups_Invite_Template( $r );
+	$bboss_invites_template = new BBoss_Groups_Invite_Template( $r );
 
 	/**
 	 * Filters whether or not a group invites query has invites to display.
@@ -7162,7 +7162,7 @@ function bboss_group_has_invites( $args = '' ) {
 	 * @param bool                      $value            Whether there are requests to display.
 	 * @param BBoss_Groups_Invite_Template $invites_template Object holding the invites query results.
 	 */
-	return apply_filters( 'bp_group_has_invites', $invites_template->has_invites(), $invites_template );
+	return apply_filters( 'bp_group_has_invites', $bboss_invites_template->has_invites(), $bboss_invites_template );
 }
 
 /**
@@ -7173,9 +7173,9 @@ function bboss_group_has_invites( $args = '' ) {
  * @return mixed
  */
 function bboss_group_invites() {
-	global $invites_template;
+	global $bboss_invites_template;
 
-	return $invites_template->invites();
+	return $bboss_invites_template->invites();
 }
 
 /**
@@ -7186,9 +7186,9 @@ function bboss_group_invites() {
  * @return mixed
  */
 function bboss_group_the_invite() {
-	global $invites_template;
+	global $bboss_invites_template;
 
-	return $invites_template->the_invite();
+	return $bboss_invites_template->the_invite();
 }
 
 /**
@@ -7208,7 +7208,7 @@ function bboss_group_invite_item_id() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_invite_item_id() {
-	global $invites_template;
+	global $bboss_invites_template;
 
 	/**
 	 * Filters the group invite item ID.
@@ -7217,7 +7217,7 @@ function bboss_get_group_invite_item_id() {
 	 *
 	 * @param string $value Group invite item ID.
 	 */
-	return apply_filters( 'bp_get_group_invite_item_id', 'uid-' . $invites_template->invite->user->id );
+	return apply_filters( 'bp_get_group_invite_item_id', 'uid-' . $bboss_invites_template->invite->user->id );
 }
 
 /**
@@ -7237,7 +7237,7 @@ function bboss_group_invite_user_avatar() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_invite_user_avatar() {
-	global $invites_template;
+	global $bboss_invites_template;
 
 	/**
 	 * Filters the group invite user avatar.
@@ -7246,7 +7246,7 @@ function bboss_get_group_invite_user_avatar() {
 	 *
 	 * @param string $value Group invite user avatar.
 	 */
-	return apply_filters( 'bp_get_group_invite_user_avatar', $invites_template->invite->user->avatar_thumb );
+	return apply_filters( 'bp_get_group_invite_user_avatar', $bboss_invites_template->invite->user->avatar_thumb );
 }
 
 /**
@@ -7266,7 +7266,7 @@ function bboss_group_invite_user_link() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_invite_user_link() {
-	global $invites_template;
+	global $bboss_invites_template;
 
 	/**
 	 * Filters the group invite user link.
@@ -7275,7 +7275,7 @@ function bboss_get_group_invite_user_link() {
 	 *
 	 * @param string $value Group invite user link.
 	 */
-	return apply_filters( 'bp_get_group_invite_user_link', bboss_core_get_userlink( $invites_template->invite->user->id ) );
+	return apply_filters( 'bp_get_group_invite_user_link', bboss_core_get_userlink( $bboss_invites_template->invite->user->id ) );
 }
 
 /**
@@ -7295,7 +7295,7 @@ function bboss_group_invite_user_last_active() {
 	 * @return mixed|void
 	 */
 function bboss_get_group_invite_user_last_active() {
-	global $invites_template;
+	global $bboss_invites_template;
 
 	/**
 	 * Filters the group invite user's last active time.
@@ -7304,7 +7304,7 @@ function bboss_get_group_invite_user_last_active() {
 	 *
 	 * @param string $value Group invite user's last active time.
 	 */
-	return apply_filters( 'bp_get_group_invite_user_last_active', $invites_template->invite->user->last_active );
+	return apply_filters( 'bp_get_group_invite_user_last_active', $bboss_invites_template->invite->user->last_active );
 }
 
 /**
@@ -7324,9 +7324,9 @@ function bboss_group_invite_user_remove_invite_url() {
 	 * @return string
 	 */
 function bboss_get_group_invite_user_remove_invite_url() {
-	global $invites_template;
+	global $bboss_invites_template;
 
-	$user_id = intval( $invites_template->invite->user->id );
+	$user_id = intval( $bboss_invites_template->invite->user->id );
 
 	if ( bboss_is_current_action( 'create' ) ) {
 		$uninvite_url = bboss_get_groups_directory_permalink() . 'create/step/group-invites/?user_id=' . $user_id;
@@ -7354,7 +7354,7 @@ function bboss_group_invite_pagination_links() {
 	 * @return string
 	 */
 function bboss_get_group_invite_pagination_links() {
-	global $invites_template;
+	global $bboss_invites_template;
 
 	/**
 	 * Filters the pagination links for group invitations.
@@ -7363,7 +7363,7 @@ function bboss_get_group_invite_pagination_links() {
 	 *
 	 * @param string $value Pagination links for group invitations.
 	 */
-	return apply_filters( 'bp_get_group_invite_pagination_links', $invites_template->pag_links );
+	return apply_filters( 'bp_get_group_invite_pagination_links', $bboss_invites_template->pag_links );
 }
 
 /**
@@ -7382,15 +7382,15 @@ function bboss_group_invite_pagination_count() {
 	 * @return string
 	 */
 function bboss_get_group_invite_pagination_count() {
-	global $invites_template;
+	global $bboss_invites_template;
 
-	$start_num = intval( ( $invites_template->pag_page - 1 ) * $invites_template->pag_num ) + 1;
+	$start_num = intval( ( $bboss_invites_template->pag_page - 1 ) * $bboss_invites_template->pag_num ) + 1;
 	$from_num  = bboss_core_number_format( $start_num );
-	$to_num    = bboss_core_number_format( ( $start_num + ( $invites_template->pag_num - 1 ) > $invites_template->total_invite_count ) ? $invites_template->total_invite_count : $start_num + ( $invites_template->pag_num - 1 ) );
-	$total     = bboss_core_number_format( $invites_template->total_invite_count );
+	$to_num    = bboss_core_number_format( ( $start_num + ( $bboss_invites_template->pag_num - 1 ) > $bboss_invites_template->total_invite_count ) ? $bboss_invites_template->total_invite_count : $start_num + ( $bboss_invites_template->pag_num - 1 ) );
+	$total     = bboss_core_number_format( $bboss_invites_template->total_invite_count );
 
 	/* translators: 1: number, 2: number, 3: number. */
-	$message = sprintf( _n( 'Viewing 1 invitation', 'Viewing %1$s - %2$s of %3$s invitations', $invites_template->total_invite_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
+	$message = sprintf( _n( 'Viewing 1 invitation', 'Viewing %1$s - %2$s of %3$s invitations', $bboss_invites_template->total_invite_count, 'buddyboss-community-social-network-groups-forums' ), $from_num, $to_num, $total ); // phpcs:ignore WordPress.WP.I18n.MissingSingularPlaceholder -- Singular keeps its literal form to preserve existing translations (msgid unchanged); upstream BuddyPress pagination string.
 
 	/** This filter is documented in bboss-groups/bboss-groups-template.php */
 	return apply_filters( 'bp_get_groups_pagination_count', $message, $from_num, $to_num, $total );
@@ -7824,7 +7824,7 @@ function bboss_get_article_prefix( $string ) {
  *                     returns the group message status, from among 'mods', and 'admins'.
  */
 function bboss_group_get_message_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -7832,9 +7832,9 @@ function bboss_group_get_message_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -7927,7 +7927,7 @@ function bboss_bb_get_group_current_messages_tab() {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_video_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -7935,9 +7935,9 @@ function bboss_group_get_video_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -7979,7 +7979,7 @@ function bboss_group_get_video_status( $group_id = false ) {
  *                     'mods', and 'admins'.
  */
 function bboss_group_get_video_album_status( $group_id = false ) {
-	global $groups_template;
+	global $bboss_groups_template;
 
 	if ( ! $group_id ) {
 		$bp = bboss();
@@ -7987,9 +7987,9 @@ function bboss_group_get_video_album_status( $group_id = false ) {
 		if ( isset( $bp->groups->current_group->id ) ) {
 			// Default to the current group first.
 			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $groups_template->group->id ) ) {
+		} elseif ( isset( $bboss_groups_template->group->id ) ) {
 			// Then see if we're in the loop.
-			$group_id = $groups_template->group->id;
+			$group_id = $bboss_groups_template->group->id;
 		} else {
 			return false;
 		}
@@ -8085,15 +8085,15 @@ function bboss_platform_group_grid_style( $default = 'left' ) {
  * @return bool $has_more_items True if more items, false if not.
  */
 function bboss_group_members_has_more_items() {
-	global $members_template;
+	global $bboss_members_template;
 
-	if ( ! empty( $members_template->has_more_items ) ) {
+	if ( ! empty( $bboss_members_template->has_more_items ) ) {
 		$has_more_items = true;
 	} else {
 		$remaining_pages = 0;
 
-		if ( ! empty( $members_template->pag_page ) ) {
-			$remaining_pages = floor( ( $members_template->total_member_count - 1 ) / ( $members_template->pag_num * $members_template->pag_page ) );
+		if ( ! empty( $bboss_members_template->pag_page ) ) {
+			$remaining_pages = floor( ( $bboss_members_template->total_member_count - 1 ) / ( $bboss_members_template->pag_num * $bboss_members_template->pag_page ) );
 		}
 
 		$has_more_items = (int) $remaining_pages > 0;
@@ -8126,10 +8126,10 @@ function bboss_groups_members_load_more_link() {
  * @return string $link
  */
 function bboss_get_groups_members_load_more_link() {
-	global $members_template;
+	global $bboss_members_template;
 
 	$url  = bboss_get_requested_url();
-	$link = add_query_arg( $members_template->pag_arg, $members_template->pag_page + 1, $url );
+	$link = add_query_arg( $bboss_members_template->pag_arg, $bboss_members_template->pag_page + 1, $url );
 
 	/**
 	 * Filters the Load More link URL.
@@ -8140,5 +8140,5 @@ function bboss_get_groups_members_load_more_link() {
 	 * @param string $url                 The original URL.
 	 * @param object $members_template The members template loop global.
 	 */
-	return apply_filters( 'bb_get_groups_members_load_more_link', $link, $url, $members_template );
+	return apply_filters( 'bb_get_groups_members_load_more_link', $link, $url, $bboss_members_template );
 }

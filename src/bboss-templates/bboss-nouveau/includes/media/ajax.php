@@ -427,7 +427,7 @@ function bboss_nouveau_ajax_media_save() {
 	if ( bboss_is_user_media() ) {
 		add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 		bboss_has_media( bboss_ajax_querystring( 'media' ) );
-		$media_personal_count = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+		$media_personal_count = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 	}
 
@@ -439,17 +439,17 @@ function bboss_nouveau_ajax_media_save() {
 
 		add_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
 		bboss_has_media( bboss_ajax_querystring( 'media' ) );
-		$media_all_count = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+		$media_all_count = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
 
 		add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 		bboss_has_media( bboss_ajax_querystring( 'media' ) );
-		$media_personal_count = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+		$media_personal_count = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 
 		add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 		bboss_has_media( bboss_ajax_querystring( 'groups' ) );
-		$media_group_count = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+		$media_group_count = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 
 	}
@@ -601,7 +601,7 @@ function bboss_nouveau_ajax_media_delete() {
 		$media_args = bboss_parse_args( $media_args );
 		unset( $media_args['per_page'] );
 		$has_medias           = bboss_has_media( $media_args );
-		$media_personal_count = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+		$media_personal_count = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 
 		remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 
@@ -1452,17 +1452,17 @@ function bboss_nouveau_object_template_results_media_tabs( $results, $object ) {
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'media' ) );
-	$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+	$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_results_media_all_scope', 20 );
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'media' ) );
-	$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+	$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_personal_scope', 20 );
 
 	add_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 	bboss_has_media( bboss_ajax_querystring( 'groups' ) );
-	$results['scopes']['groups'] = bboss_core_number_format( $GLOBALS['media_template']->total_media_count );
+	$results['scopes']['groups'] = bboss_core_number_format( $GLOBALS['bboss_media_template']->total_media_count );
 	remove_filter( 'bp_ajax_querystring', 'bboss_media_object_template_results_media_groups_scope', 20 );
 
 	return $results;

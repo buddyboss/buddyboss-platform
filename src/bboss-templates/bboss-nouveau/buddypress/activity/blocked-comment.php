@@ -14,7 +14,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $activities_template;
+global $bboss_activities_template;
 
 $activity_comment_id      = bboss_get_activity_comment_id();
 $activity_comment_user_id = bboss_get_activity_comment_user_id();

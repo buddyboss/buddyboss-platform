@@ -234,7 +234,7 @@ function bboss_nouveau_member_header_bubble_buttons( $args = array() ) {
  * @param array $args See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_members_loop_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['members_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_members_template'] ) ) {
 		return;
 	}
 
@@ -844,8 +844,8 @@ function bboss_nouveau_get_member_meta() {
 	$meta    = array();
 	$is_loop = false;
 
-	if ( ! empty( $GLOBALS['members_template']->member ) ) {
-		$member  = $GLOBALS['members_template']->member;
+	if ( ! empty( $GLOBALS['bboss_members_template']->member ) ) {
+		$member  = $GLOBALS['bboss_members_template']->member;
 		$is_loop = true;
 	} else {
 		$member = bboss_get_displayed_user();

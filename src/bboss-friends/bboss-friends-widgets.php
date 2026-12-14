@@ -81,7 +81,7 @@ function bboss_core_ajax_widget_friends() {
 		'populate_extras' => 1,
 	);
 
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( bboss_has_members( $members_args ) ) : ?>
 		<?php echo '0[[SPLIT]]'; // Return valid result. TODO: remove this. ?>

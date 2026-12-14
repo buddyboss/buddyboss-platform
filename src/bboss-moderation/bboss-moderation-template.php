@@ -111,7 +111,7 @@ function bboss_get_moderation_root_slug() {
  * @global object      $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_has_moderation( $args = '' ) {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	$args = bboss_parse_args( $args );
 
@@ -155,7 +155,7 @@ function bboss_has_moderation( $args = '' ) {
 	/*
 	 * Query
 	 */
-	$moderation_template = new BBoss_Moderation_Template( $r );
+	$bboss_moderation_template = new BBoss_Moderation_Template( $r );
 
 	/**
 	 * Filters whether or not there are moderation items to display.
@@ -166,7 +166,7 @@ function bboss_has_moderation( $args = '' ) {
 	 * @param string $moderation_template Current moderation template being used.
 	 * @param array  $r                   Array of moderations passed into the BBoss_Moderation_Template class.
 	 */
-	return apply_filters( 'bp_has_moderation', $moderation_template->has_moderation(), $moderation_template, $r );
+	return apply_filters( 'bp_has_moderation', $bboss_moderation_template->has_moderation(), $bboss_moderation_template, $r );
 }
 
 /**
@@ -178,9 +178,9 @@ function bboss_has_moderation( $args = '' ) {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_moderation() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
-	return $moderation_template->user_moderations();
+	return $bboss_moderation_template->user_moderations();
 }
 
 
@@ -193,9 +193,9 @@ function bboss_moderation() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_the_moderation() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
-	return $moderation_template->the_moderation();
+	return $bboss_moderation_template->the_moderation();
 }
 
 /**
@@ -207,7 +207,7 @@ function bboss_the_moderation() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_id() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation ID being displayed.
@@ -217,8 +217,8 @@ function bboss_get_moderation_id() {
 	 * @param int $id The moderation ID.
 	 */
 
-	if ( isset( $moderation_template->moderation->id ) ) {
-		$moderation_id = $moderation_template->moderation->id;
+	if ( isset( $bboss_moderation_template->moderation->id ) ) {
+		$moderation_id = $bboss_moderation_template->moderation->id;
 	}
 
 	return apply_filters( 'bp_get_moderation_id', $moderation_id );
@@ -233,7 +233,7 @@ function bboss_get_moderation_id() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_item_id() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation item ID being displayed.
@@ -243,8 +243,8 @@ function bboss_get_moderation_item_id() {
 	 * @param int $item_id The moderation item ID.
 	 */
 
-	if ( isset( $moderation_template->moderation->item_id ) ) {
-		$moderation_item_id = $moderation_template->moderation->item_id;
+	if ( isset( $bboss_moderation_template->moderation->item_id ) ) {
+		$moderation_item_id = $bboss_moderation_template->moderation->item_id;
 	}
 
 	return apply_filters( 'bp_get_moderation_item_id', $moderation_item_id );
@@ -260,7 +260,7 @@ function bboss_get_moderation_item_id() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_item_type() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation item ID being displayed.
@@ -270,8 +270,8 @@ function bboss_get_moderation_item_type() {
 	 * @param string $item_type The moderation item ID.
 	 */
 
-	if ( isset( $moderation_template->moderation->item_type ) ) {
-		$moderation_item_type = $moderation_template->moderation->item_type;
+	if ( isset( $bboss_moderation_template->moderation->item_type ) ) {
+		$moderation_item_type = $bboss_moderation_template->moderation->item_type;
 	}
 
 	return apply_filters( 'bp_get_moderation_item_type', $moderation_item_type );
@@ -287,7 +287,7 @@ function bboss_get_moderation_item_type() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_hide_site_wide() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation item ID being displayed.
@@ -297,8 +297,8 @@ function bboss_get_moderation_hide_site_wide() {
 	 * @param int $hide_sitewide The moderation hide site wide.
 	 */
 
-	if ( isset( $moderation_template->moderation->hide_sitewide ) ) {
-		$moderation_hide_site_wide = $moderation_template->moderation->hide_sitewide;
+	if ( isset( $bboss_moderation_template->moderation->hide_sitewide ) ) {
+		$moderation_hide_site_wide = $bboss_moderation_template->moderation->hide_sitewide;
 	}
 
 	return apply_filters( 'bp_get_moderation_hide_site_wide', $moderation_hide_site_wide );
@@ -314,7 +314,7 @@ function bboss_get_moderation_hide_site_wide() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_last_updated() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation item ID being displayed.
@@ -324,8 +324,8 @@ function bboss_get_moderation_last_updated() {
 	 * @param string $last_updated The moderation last updated.
 	 */
 
-	if ( isset( $moderation_template->moderation->last_updated ) ) {
-		$moderation_reported_date = $moderation_template->moderation->last_updated;
+	if ( isset( $bboss_moderation_template->moderation->last_updated ) ) {
+		$moderation_reported_date = $bboss_moderation_template->moderation->last_updated;
 	}
 
 	return apply_filters(
@@ -347,7 +347,7 @@ function bboss_get_moderation_last_updated() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_reported_category() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	/**
 	 * Filters the moderation item ID being displayed.
@@ -357,8 +357,8 @@ function bboss_get_moderation_reported_category() {
 	 * @param string $reported_category The moderation reported category.
 	 */
 
-	if ( isset( $moderation_template->moderation->reporters[0]->category_id ) ) {
-		$term_data                    = get_term( $moderation_template->moderation->reporters[0]->category_id );
+	if ( isset( $bboss_moderation_template->moderation->reporters[0]->category_id ) ) {
+		$term_data                    = get_term( $bboss_moderation_template->moderation->reporters[0]->category_id );
 		$moderation_reported_category = ( ! is_wp_error( $term_data->name ) && ! empty( $term_data->name ) ) ? $term_data->name : '';
 	}
 
@@ -374,15 +374,15 @@ function bboss_get_moderation_reported_category() {
  * @global object $moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_moderation_has_more_items() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
-	if ( ! empty( $moderation_template->has_more_items ) ) {
+	if ( ! empty( $bboss_moderation_template->has_more_items ) ) {
 		$has_more_items = true;
 	} else {
 		$remaining_pages = 0;
 
-		if ( ! empty( $moderation_template->pag_page ) ) {
-			$remaining_pages = floor( ( $moderation_template->total_moderation_count - 1 ) / ( $moderation_template->pag_num * $moderation_template->pag_page ) );
+		if ( ! empty( $bboss_moderation_template->pag_page ) ) {
+			$remaining_pages = floor( ( $bboss_moderation_template->total_moderation_count - 1 ) / ( $bboss_moderation_template->pag_num * $bboss_moderation_template->pag_page ) );
 		}
 
 		$has_more_items = (int) $remaining_pages > 0;
@@ -415,10 +415,10 @@ function bboss_moderation_load_more_link() {
  * @return string $link
  */
 function bboss_get_moderation_load_more_link() {
-	global $moderation_template;
+	global $bboss_moderation_template;
 
 	$url  = bboss_get_requested_url();
-	$link = add_query_arg( $moderation_template->pag_arg, $moderation_template->pag_page + 1, $url );
+	$link = add_query_arg( $bboss_moderation_template->pag_arg, $bboss_moderation_template->pag_page + 1, $url );
 
 	/**
 	 * Filters the Load More link URL.
@@ -429,5 +429,5 @@ function bboss_get_moderation_load_more_link() {
 	 * @param string $url                 The original URL.
 	 * @param object $moderation_template The moderation template loop global.
 	 */
-	return apply_filters( 'bp_get_moderation_load_more_link', $link, $url, $moderation_template );
+	return apply_filters( 'bp_get_moderation_load_more_link', $link, $url, $bboss_moderation_template );
 }

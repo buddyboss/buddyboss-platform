@@ -152,7 +152,7 @@ class BP_Tests_Messages_Template extends BP_UnitTestCase {
 		bboss_messages_update_meta( $m6, "starred_by_user_{$u2}", true );
 
 		// now, do the message thread loop query
-		global $messages_template;
+		global $bboss_messages_template;
 		bboss_has_message_threads( array(
 			'user_id' => $u2,
 			'meta_query' => array(
@@ -162,8 +162,8 @@ class BP_Tests_Messages_Template extends BP_UnitTestCase {
 			)
 		) );
 
-		$this->assertEquals( 2, $messages_template->thread_count );
-		$this->assertEqualSets( array( $t1, $t2 ), wp_list_pluck( $messages_template->threads, 'thread_id' ) );
+		$this->assertEquals( 2, $bboss_messages_template->thread_count );
+		$this->assertEqualSets( array( $t1, $t2 ), wp_list_pluck( $bboss_messages_template->threads, 'thread_id' ) );
 	}
 
 	/**
@@ -247,7 +247,7 @@ class BP_Tests_Messages_Template extends BP_UnitTestCase {
 		bboss_messages_update_meta( $m6, "starred_by_user_{$u2}", true );
 
 		// now, do the message thread loop query
-		global $messages_template;
+		global $bboss_messages_template;
 		bboss_has_message_threads( array(
 			'user_id' => $u2,
 			'meta_query' => array(
@@ -262,8 +262,8 @@ class BP_Tests_Messages_Template extends BP_UnitTestCase {
 			)
 		) );
 
-		$this->assertEquals( 1, $messages_template->thread_count );
-		$this->assertEqualSets( array( $t1 ), wp_list_pluck( $messages_template->threads, 'thread_id' ) );
+		$this->assertEquals( 1, $bboss_messages_template->thread_count );
+		$this->assertEqualSets( array( $t1 ), wp_list_pluck( $bboss_messages_template->threads, 'thread_id' ) );
 	}
 
 	/**
@@ -284,12 +284,12 @@ class BP_Tests_Messages_Template extends BP_UnitTestCase {
 		$this->set_current_user( 0 );
 
 		// now, do the message thread query
-		global $messages_template;
+		global $bboss_messages_template;
 		bboss_has_message_threads();
 
 		// assert!
-		$this->assertEquals( 0, $messages_template->thread_count );
-		$this->assertEmpty( $messages_template->threads );
+		$this->assertEquals( 0, $bboss_messages_template->thread_count );
+		$this->assertEmpty( $bboss_messages_template->threads );
 
 		$this->set_current_user( $old_current_user );
 	}

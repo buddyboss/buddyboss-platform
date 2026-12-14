@@ -13,7 +13,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $messages_template;
+global $bboss_messages_template;
 
 $recipients       = array();
 $recipient_names  = array();
@@ -26,8 +26,8 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 	while ( bboss_message_threads() ) :
 		bboss_message_thread();
 
-		$excerpt         = wp_strip_all_tags( bboss_create_excerpt( $messages_template->thread->last_message_content, 50, array( 'ending' => '&hellip;' ) ) );
-		$last_message_id = (int) $messages_template->thread->last_message_id;
+		$excerpt         = wp_strip_all_tags( bboss_create_excerpt( $bboss_messages_template->thread->last_message_content, 50, array( 'ending' => '&hellip;' ) ) );
+		$last_message_id = (int) $bboss_messages_template->thread->last_message_id;
 
 		$group_id = bboss_messages_get_meta( $last_message_id, 'group_id', true );
 
@@ -175,14 +175,14 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 			$can_message = bboss_messages_user_can_send_message(
 				array(
 					'sender_id' => bboss_loggedin_user_id(),
-					'thread_id' => $messages_template->thread->thread_id,
+					'thread_id' => $bboss_messages_template->thread->thread_id,
 				)
 			);
 		} else {
 			// The friendship check below needs every recipient.
-			$messages_template->thread->recipients = $messages_template->thread->get_recipients();
+			$bboss_messages_template->thread->recipients = $bboss_messages_template->thread->get_recipients();
 
-			$can_message        = ( $is_group_thread || bboss_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $messages_template->thread->thread_id, (array) $messages_template->thread->recipients );
+			$can_message        = ( $is_group_thread || bboss_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $bboss_messages_template->thread->thread_id, (array) $bboss_messages_template->thread->recipients );
 			$is_check_un_access = $can_message && ! $is_group_thread && bboss_is_active( 'friends' ) && bboss_force_friendship_to_message();
 			$un_access_users    = false;
 		}
@@ -190,8 +190,8 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 		$recipients       = array();
 		$other_recipients = array();
 		$current_user     = false;
-		if ( is_array( $messages_template->thread->recipients ) && ! $is_group_thread ) {
-			foreach ( $messages_template->thread->recipients as $recipient ) {
+		if ( is_array( $bboss_messages_template->thread->recipients ) && ! $is_group_thread ) {
+			foreach ( $bboss_messages_template->thread->recipients as $recipient ) {
 				if ( empty( $recipient->is_deleted ) ) {
 					$is_you         = bboss_loggedin_user_id() === $recipient->user_id;
 					$recipient_data = array(
@@ -245,10 +245,10 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 		// The thread holds one page of recipients. When the page is partial, count the other members
 		// who have not left the thread (release counted them from the full list); the viewer is one of them.
 		$other_recipients_count = count( $other_recipients );
-		if ( ! $is_group_thread && isset( $messages_template->thread->total_recipients_count ) && (int) $messages_template->thread->total_recipients_count > count( (array) $messages_template->thread->recipients ) ) {
+		if ( ! $is_group_thread && isset( $bboss_messages_template->thread->total_recipients_count ) && (int) $bboss_messages_template->thread->total_recipients_count > count( (array) $bboss_messages_template->thread->recipients ) ) {
 			$active_recipients      = BBoss_Messages_Thread::get(
 				array(
-					'include_threads' => array( (int) $messages_template->thread->thread_id ),
+					'include_threads' => array( (int) $bboss_messages_template->thread->thread_id ),
 					'is_deleted'      => 0,
 					'per_page'        => 1,
 					'fields'          => 'ids',
@@ -338,16 +338,16 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 				<div class="notification-avatar">
 					<?php
 					if ( $other_recipients_count > 1 ) {
-						$last_sender_data = wp_list_filter( $recipients, array( 'user_id' => (int) $messages_template->thread->last_sender_id ) );
+						$last_sender_data = wp_list_filter( $recipients, array( 'user_id' => (int) $bboss_messages_template->thread->last_sender_id ) );
 						$last_sender_data = ! empty( $last_sender_data ) ? reset( $last_sender_data ) : array();
 
 						// The last sender can be outside the loaded page of recipients. Like release, only a member
 						// who has not left the thread gets the hover attribute.
-						$last_sender_id = (int) $messages_template->thread->last_sender_id;
-						if ( empty( $last_sender_data ) && ! empty( $last_sender_id ) && ! in_array( $last_sender_id, array_map( 'intval', wp_list_pluck( (array) $messages_template->thread->recipients, 'user_id' ) ), true ) ) {
+						$last_sender_id = (int) $bboss_messages_template->thread->last_sender_id;
+						if ( empty( $last_sender_data ) && ! empty( $last_sender_id ) && ! in_array( $last_sender_id, array_map( 'intval', wp_list_pluck( (array) $bboss_messages_template->thread->recipients, 'user_id' ) ), true ) ) {
 							$last_sender_row = BBoss_Messages_Thread::get(
 								array(
-									'include_threads' => array( (int) $messages_template->thread->thread_id ),
+									'include_threads' => array( (int) $bboss_messages_template->thread->thread_id ),
 									'user_id'         => $last_sender_id,
 									'is_deleted'      => 0,
 									'per_page'        => 1,
@@ -365,7 +365,7 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 							}
 						}
 						?>
-						<a href="<?php echo esc_url( bboss_core_get_user_domain( $messages_template->thread->last_sender_id ) ); ?>" <?php echo ( ! empty( $last_sender_data['user_id'] ) && empty( $last_sender_data['is_deleted'] ) && empty( $last_sender_data['is_user_suspended'] ) && empty( $last_sender_data['is_user_blocked'] ) && empty( $last_sender_data['is_user_blocked_by'] ) ) ? 'data-bb-hp-profile="' . esc_attr( $last_sender_data['user_id'] ) . '"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped via esc_attr() in the ternary. ?>>
+						<a href="<?php echo esc_url( bboss_core_get_user_domain( $bboss_messages_template->thread->last_sender_id ) ); ?>" <?php echo ( ! empty( $last_sender_data['user_id'] ) && empty( $last_sender_data['is_deleted'] ) && empty( $last_sender_data['is_user_suspended'] ) && empty( $last_sender_data['is_user_blocked'] ) && empty( $last_sender_data['is_user_blocked_by'] ) ) ? 'data-bb-hp-profile="' . esc_attr( $last_sender_data['user_id'] ) . '"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped via esc_attr() in the ternary. ?>>
 							<?php bboss_message_thread_avatar(); ?>
 						</a>
 						<?php
@@ -376,10 +376,10 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 						// The member to show can be outside the loaded page of recipients: the other member who has
 						// not left the thread (even when the viewer is on the page), or the viewer when no other member
 						// is left. Release read the full list.
-						if ( empty( $recipient ) && isset( $messages_template->thread->total_recipients_count ) && (int) $messages_template->thread->total_recipients_count > count( (array) $messages_template->thread->recipients ) ) {
+						if ( empty( $recipient ) && isset( $bboss_messages_template->thread->total_recipients_count ) && (int) $bboss_messages_template->thread->total_recipients_count > count( (array) $bboss_messages_template->thread->recipients ) ) {
 							$page_recipients = BBoss_Messages_Thread::get(
 								array(
-									'include_threads' => array( (int) $messages_template->thread->thread_id ),
+									'include_threads' => array( (int) $bboss_messages_template->thread->thread_id ),
 									'user_id'         => $other_recipients_count > 0 ? 0 : bboss_loggedin_user_id(),
 									'is_deleted'      => 0,
 									'per_page'        => $other_recipients_count > 0 ? 2 : 1,
@@ -479,7 +479,7 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 					<span class="notification-users">
 						<a href="<?php bboss_message_thread_view_link( bboss_get_message_thread_id() ); ?>">
 							<?php
-							$recipients      = (array) $messages_template->thread->recipients;
+							$recipients      = (array) $bboss_messages_template->thread->recipients;
 							$recipient_names = array();
 
 							$i = 1;
@@ -522,14 +522,14 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 				<span class="posted">
 					<?php
 					if ( bboss_is_active( 'moderation' ) ) {
-						$is_last_sender_suspended  = function_exists( 'bboss_moderation_is_user_suspended' ) ? bboss_moderation_is_user_suspended( $messages_template->thread->last_sender_id ) : false;
-						$is_last_sender_blocked    = function_exists( 'bboss_moderation_is_user_blocked' ) ? bboss_moderation_is_user_blocked( $messages_template->thread->last_sender_id ) : false;
-						$is_last_sender_blocked_by = function_exists( 'bboss_moderation_is_user_blocked_by' ) ? bboss_moderation_is_user_blocked_by( $messages_template->thread->last_sender_id ) : false;
+						$is_last_sender_suspended  = function_exists( 'bboss_moderation_is_user_suspended' ) ? bboss_moderation_is_user_suspended( $bboss_messages_template->thread->last_sender_id ) : false;
+						$is_last_sender_blocked    = function_exists( 'bboss_moderation_is_user_blocked' ) ? bboss_moderation_is_user_blocked( $bboss_messages_template->thread->last_sender_id ) : false;
+						$is_last_sender_blocked_by = function_exists( 'bboss_moderation_is_user_blocked_by' ) ? bboss_moderation_is_user_blocked_by( $bboss_messages_template->thread->last_sender_id ) : false;
 					}
 
 					$send_media = false;
 
-					$exerpt = wp_strip_all_tags( bboss_create_excerpt( preg_replace( '#(<br\s*?\/?>|</(\w+)><(\w+)>)#', ' ', $messages_template->thread->last_message_content ), 50, array( 'ending' => '&hellip;' ) ) );
+					$exerpt = wp_strip_all_tags( bboss_create_excerpt( preg_replace( '#(<br\s*?\/?>|</(\w+)><(\w+)>)#', ' ', $bboss_messages_template->thread->last_message_content ), 50, array( 'ending' => '&hellip;' ) ) );
 
 					if ( empty( $exerpt ) && function_exists( 'bboss' ) && bboss_is_active( 'media' ) ) :
 						if ( bboss_is_messages_media_support_enabled() ) :
@@ -600,19 +600,19 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 						}
 					}
 
-					if ( (int) bboss_loggedin_user_id() === (int) $messages_template->thread->last_sender_id ) {
+					if ( (int) bboss_loggedin_user_id() === (int) $bboss_messages_template->thread->last_sender_id ) {
 						if ( $send_media ) {
 							echo esc_html( stripslashes_deep( strtolower( $exerpt ) ) );
 						} else {
 							echo esc_html( stripslashes_deep( $exerpt ) );
 						}
 					} else {
-						$last_sender = bboss_core_get_user_displayname( $messages_template->thread->last_sender_id );
+						$last_sender = bboss_core_get_user_displayname( $bboss_messages_template->thread->last_sender_id );
 						if ( bboss_is_active( 'moderation' ) ) {
 							if ( $is_last_sender_suspended ) {
-								$last_sender = function_exists( 'bboss_moderation_is_suspended_label' ) ? bboss_moderation_is_suspended_label( $messages_template->thread->last_sender_id ) : esc_html__( 'Suspended Member', 'buddyboss-community-social-network-groups-forums' );
+								$last_sender = function_exists( 'bboss_moderation_is_suspended_label' ) ? bboss_moderation_is_suspended_label( $bboss_messages_template->thread->last_sender_id ) : esc_html__( 'Suspended Member', 'buddyboss-community-social-network-groups-forums' );
 							} elseif ( $is_last_sender_blocked ) {
-								$last_sender = function_exists( 'bboss_moderation_has_blocked_label' ) ? bboss_moderation_has_blocked_label( $last_sender, $messages_template->thread->last_sender_id ) : esc_html__( 'Blocked Member', 'buddyboss-community-social-network-groups-forums' );
+								$last_sender = function_exists( 'bboss_moderation_has_blocked_label' ) ? bboss_moderation_has_blocked_label( $last_sender, $bboss_messages_template->thread->last_sender_id ) : esc_html__( 'Blocked Member', 'buddyboss-community-social-network-groups-forums' );
 							}
 						}
 						// For conversations with a single recipient - Don't include the name of the last person to message before the message content.

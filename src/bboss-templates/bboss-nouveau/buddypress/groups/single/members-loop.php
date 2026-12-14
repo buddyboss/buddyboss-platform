@@ -222,11 +222,11 @@ if ( bboss_group_has_members( bboss_ajax_querystring( 'group_members' ) . '&type
 	<?php
 	if ( $bb_directory_autoload ) :
 		// Load more button when more pages exist.
-		global $members_template;
-		$members_pag_num     = max( 1, (int) $members_template->pag_num );
-		$members_total_pages = ceil( (int) $members_template->total_member_count / $members_pag_num );
-		if ( (int) $members_template->pag_page < $members_total_pages ) :
-			$next_page_url = add_query_arg( $members_template->pag_arg, (int) $members_template->pag_page + 1, '' );
+		global $bboss_members_template;
+		$members_pag_num     = max( 1, (int) $bboss_members_template->pag_num );
+		$members_total_pages = ceil( (int) $bboss_members_template->total_member_count / $members_pag_num );
+		if ( (int) $bboss_members_template->pag_page < $members_total_pages ) :
+			$next_page_url = add_query_arg( $bboss_members_template->pag_arg, (int) $bboss_members_template->pag_page + 1, '' );
 			?>
 			<li class="load-more">
 				<a class="button outline" href="<?php echo esc_url( $next_page_url ); ?>"><?php esc_html_e( 'Load More', 'buddyboss-community-social-network-groups-forums' ); ?></a>

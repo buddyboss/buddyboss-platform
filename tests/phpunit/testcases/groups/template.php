@@ -14,7 +14,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$g2 = self::factory()->group->create();
 		bboss_groups_update_groupmeta( $g1, 'foo', 'bar' );
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'meta_query' => array(
 				array(
@@ -24,7 +24,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			),
 		) );
 
-		$ids = wp_list_pluck( $groups_template->groups, 'id' );
+		$ids = wp_list_pluck( $bboss_groups_template->groups, 'id' );
 		$this->assertEquals( $ids, array( $g1, ) );
 	}
 
@@ -52,13 +52,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'last_activity' => gmdate( 'Y-m-d H:i:s', $now - 10 ),
 		) );
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'order' => 'ASC',
 			'orderby' => 'name',
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEquals( array( $g1, $g2, $g3, ), $ids );
 	}
 
@@ -85,10 +85,10 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'last_activity' => gmdate( 'Y-m-d H:i:s', $now - 10000 ),
 		) );
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups();
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEquals( array( $g1, $g3, $g2, ), $ids );
 	}
 
@@ -107,16 +107,16 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'last_activity' => gmdate( 'Y-m-d H:i:s', time() - 100 ),
 		) );
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'type' => 'single-group',
 			'slug' => 'test-group',
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEquals( array( $g1 ), $ids );
 
-		$this->assertEquals( 1, $groups_template->group_count );
+		$this->assertEquals( 1, $bboss_groups_template->group_count );
 	}
 
 	/**
@@ -135,15 +135,15 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'status' => 'hidden',
 		) );
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'status' => 'private',
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g2 ), $ids );
 
-		$this->assertEquals( 1, $groups_template->group_count );
+		$this->assertEquals( 1, $bboss_groups_template->group_count );
 	}
 
 	/**
@@ -159,12 +159,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => $g1,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEquals( array( $g2 ), $ids );
 	}
 
@@ -181,12 +181,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => array( $g1, $g2 ),
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g2, $g3 ), $ids );
 	}
 
@@ -203,12 +203,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => "{$g1},{$g2}",
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g2, $g3 ), $ids );
 	}
 
@@ -225,12 +225,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => null,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g1, $g2, $g3, $g4 ), $ids );
 	}
 
@@ -247,12 +247,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => 0,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g1, $g4 ), $ids );
 	}
 
@@ -269,12 +269,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 		$g4 = self::factory()->group->create();
 
-		global $groups_template;
+		global $bboss_groups_template;
 		bboss_has_groups( array(
 			'parent_id' => false,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $groups_template->groups, 'id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_groups_template->groups, 'id' ) );
 		$this->assertEqualSets( array( $g1, $g4 ), $ids );
 	}
 
@@ -290,13 +290,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 
 		$this->add_user_to_group( $u1, $g );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_admins_mods' => false,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u1, ), $ids );
 	}
 
@@ -318,7 +318,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 
 		$this->add_user_to_group( $u1, $g, array( 'date_modified' => $date_modified ) );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 		) );
@@ -338,8 +338,8 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		// irrelevant properties of the found object. Hack alert
 		$found = new stdClass;
 		foreach ( array( 'user_id', 'date_modified', 'is_banned', 'user_login', 'user_nicename', 'user_email', 'display_name' ) as $key ) {
-			if ( isset( $members_template->members[0]->{$key} ) ) {
-				$found->{$key} = $members_template->members[0]->{$key};
+			if ( isset( $bboss_members_template->members[0]->{$key} ) ) {
+				$found->{$key} = $bboss_members_template->members[0]->{$key};
 			}
 		}
 
@@ -369,13 +369,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		// hack it down to 2 (per page arg below)
 		$expected = array_slice( $expected, 0, 2 );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'per_page' => 2,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( $expected, $ids );
 	}
 
@@ -401,13 +401,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			$expected[] = $users[ $i ];
 		}
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'max' => 1,
 		) );
 
-		$this->assertEquals( 1, $members_template->member_count );
+		$this->assertEquals( 1, $bboss_members_template->member_count );
 	}
 
 	/**
@@ -421,13 +421,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$this->add_user_to_group( $u1, $g );
 		$this->add_user_to_group( $u2, $g );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude' => $u1,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u2 ), $ids );
 	}
 
@@ -449,13 +449,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$m2 = new BBoss_Groups_Member( $u2, $g );
 		$m2->promote( 'mod' );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_admins_mods' => 1,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u3 ), $ids );
 	}
 
@@ -483,13 +483,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$m2 = new BBoss_Groups_Member( $u2, $g );
 		$m2->promote( 'mod' );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_admins_mods' => 0,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u1, $u2, $u3 ), $ids );
 	}
 
@@ -507,13 +507,13 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$m1 = new BBoss_Groups_Member( $u1, $g );
 		$m1->ban();
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_banned' => 1,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u2, ), $ids );
 	}
 
@@ -540,14 +540,14 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$m2 = new BBoss_Groups_Member( $u2, $g );
 		$m2->ban();
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_banned' => 0,
 			'exclude_admins_mods' => false,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u1, $u3, $u2 ), $ids );
 	}
 
@@ -581,14 +581,14 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'date_modified' => gmdate( 'Y-m-d H:i:s', $now - 60*60*12 ),
 		) );
 
-		global $members_template;
+		global $bboss_members_template;
 		bboss_group_has_members( array(
 			'group_id' => $g,
 			'exclude_banned' => 0,
 			'exclude_admins_mods' => false,
 		) );
 
-		$ids = wp_parse_id_list( wp_list_pluck( $members_template->members, 'user_id' ) );
+		$ids = wp_parse_id_list( wp_list_pluck( $bboss_members_template->members, 'user_id' ) );
 		$this->assertEquals( array( $u1, $u3, $u2, ), $ids );
 	}
 
@@ -643,7 +643,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'user_id' => $u1,
 		) );
 
-		global $invites_template;
+		global $bboss_invites_template;
 
 		$found_users = array(
 			0 => $u2,
@@ -651,12 +651,12 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		);
 
 		// Invites array
-		$this->assertEquals( $found_users, $invites_template->invites );
+		$this->assertEquals( $found_users, $bboss_invites_template->invites );
 
 		// Make sure user is set when loop starts
 		$counter = 0;
 		while ( bboss_group_invites() ) : bboss_group_the_invite();
-			$this->assertEquals( $g, $invites_template->invite->group_id );
+			$this->assertEquals( $g, $bboss_invites_template->invite->group_id );
 
 			$this_user = new BBoss_Core_User( $found_users[ $counter ] );
 			foreach ( get_object_vars( $this_user ) as $k => $v ) {
@@ -667,7 +667,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 					continue;
 				}
 
-				$this->assertEquals( $v, $invites_template->invite->user->{$k} );
+				$this->assertEquals( $v, $bboss_invites_template->invite->user->{$k} );
 			}
 			$counter++;
 		endwhile;
@@ -709,9 +709,9 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'per_page' => 2,
 		) );
 
-		global $invites_template;
+		global $bboss_invites_template;
 
-		$this->assertEquals( array( $users[ 3 ], $users[ 2 ] ), $invites_template->invites );
+		$this->assertEquals( array( $users[ 3 ], $users[ 2 ] ), $bboss_invites_template->invites );
 	}
 
 	/**
@@ -749,17 +749,17 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		}
 
 		// Fake the current group
-		global $groups_template;
+		global $bboss_groups_template;
 
-		if ( ! isset( $groups_template ) ) {
-			$groups_template = new stdClass;
+		if ( ! isset( $bboss_groups_template ) ) {
+			$bboss_groups_template = new stdClass;
 		}
 
-		if ( ! isset( $groups_template->group ) ) {
-			$groups_template->group = new stdClass;
+		if ( ! isset( $bboss_groups_template->group ) ) {
+			$bboss_groups_template->group = new stdClass;
 		}
 
-		$groups_template->group->id = $g;
+		$bboss_groups_template->group->id = $g;
 
 		// Populate the global
 		bboss_group_has_membership_requests( array(
@@ -767,7 +767,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'per_page' => 3,
 		) );
 
-		global $requests_template;
+		global $bboss_requests_template;
 
 		$expected_user_ids = array();
 		$expected_mem_ids = array();
@@ -776,8 +776,8 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			$expected_mem_ids[] = (string) $memberships[ $j ];
 		}
 
-		$this->assertEquals( $expected_user_ids, wp_list_pluck( $requests_template->requests, 'user_id' ) );
-		$this->assertEquals( $expected_mem_ids, wp_list_pluck( $requests_template->requests, 'id' ) );
+		$this->assertEquals( $expected_user_ids, wp_list_pluck( $bboss_requests_template->requests, 'user_id' ) );
+		$this->assertEquals( $expected_mem_ids, wp_list_pluck( $bboss_requests_template->requests, 'id' ) );
 	}
 
 	/**
@@ -809,17 +809,17 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		) );
 
 		// Fake the current group
-		global $groups_template;
+		global $bboss_groups_template;
 
-		if ( ! isset( $groups_template ) ) {
-			$groups_template = new stdClass;
+		if ( ! isset( $bboss_groups_template ) ) {
+			$bboss_groups_template = new stdClass;
 		}
 
-		if ( ! isset( $groups_template->group ) ) {
-			$groups_template->group = new stdClass;
+		if ( ! isset( $bboss_groups_template->group ) ) {
+			$bboss_groups_template->group = new stdClass;
 		}
 
-		$groups_template->group->id = $g;
+		$bboss_groups_template->group->id = $g;
 
 		// Populate the global
 		bboss_group_has_membership_requests( array(
@@ -828,7 +828,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 			'max' => 1,
 		) );
 
-		global $requests_template;
+		global $bboss_requests_template;
 
 		$expected = new stdClass;
 		$expected->id = $membership;
@@ -847,7 +847,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		// Check each expected value. If there are more in the results,
 		// that's OK
 		foreach ( get_object_vars( $expected ) as $k => $v ) {
-			$this->assertEquals( $v, $requests_template->requests[0]->{$k} );
+			$this->assertEquals( $v, $bboss_requests_template->requests[0]->{$k} );
 		}
 	}
 
@@ -900,7 +900,7 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 		$this->assertEquals( $expected, $found );
 
 		// Clean up
-		$GLOBALS['groups_template'] = null;
+		$GLOBALS['bboss_groups_template'] = null;
 		$this->set_current_user( $old_user );
 	}
 
@@ -955,15 +955,15 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 	 * @group bp_get_group_member_count
 	 */
 	public function test_bp_get_group_member_count_0_members() {
-		global $groups_template;
-		$gt = $groups_template;
-		$groups_template = new stdClass;
-		$groups_template->group = new stdClass;
-		$groups_template->group->total_member_count = 0;
+		global $bboss_groups_template;
+		$gt = $bboss_groups_template;
+		$bboss_groups_template = new stdClass;
+		$bboss_groups_template->group = new stdClass;
+		$bboss_groups_template->group->total_member_count = 0;
 
 		$found = bboss_get_group_member_count();
 
-		$groups_template = $gt;
+		$bboss_groups_template = $gt;
 
 		$this->assertSame( '0 members', $found );
 	}
@@ -972,15 +972,15 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 	 * @group bp_get_group_member_count
 	 */
 	public function test_bp_get_group_member_count_1_member() {
-		global $groups_template;
-		$gt = $groups_template;
-		$groups_template = new stdClass;
-		$groups_template->group = new stdClass;
-		$groups_template->group->total_member_count = 1;
+		global $bboss_groups_template;
+		$gt = $bboss_groups_template;
+		$bboss_groups_template = new stdClass;
+		$bboss_groups_template->group = new stdClass;
+		$bboss_groups_template->group->total_member_count = 1;
 
 		$found = bboss_get_group_member_count();
 
-		$groups_template = $gt;
+		$bboss_groups_template = $gt;
 
 		$this->assertSame( '1 member', $found );
 	}
@@ -989,15 +989,15 @@ class BP_Tests_Groups_Template extends BP_UnitTestCase {
 	 * @group bp_get_group_member_count
 	 */
 	public function test_bp_get_group_member_count_2_members() {
-		global $groups_template;
-		$gt = $groups_template;
-		$groups_template = new stdClass;
-		$groups_template->group = new stdClass;
-		$groups_template->group->total_member_count = 2;
+		global $bboss_groups_template;
+		$gt = $bboss_groups_template;
+		$bboss_groups_template = new stdClass;
+		$bboss_groups_template->group = new stdClass;
+		$bboss_groups_template->group->total_member_count = 2;
 
 		$found = bboss_get_group_member_count();
 
-		$groups_template = $gt;
+		$bboss_groups_template = $gt;
 
 		$this->assertSame( '2 members', $found );
 	}

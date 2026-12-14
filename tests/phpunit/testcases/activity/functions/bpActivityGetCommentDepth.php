@@ -41,7 +41,7 @@ class BP_Tests_Activity_Functions_BpActivityGetCommentDepth extends BP_UnitTestC
 		bboss_has_activities( 'display_comments=threaded' );
 
 		// Loop through activity comments generated in activity loop.
-		$recursive = new RecursiveIteratorIterator( new RecursiveArrayIterator( $GLOBALS['activities_template']->activities[0]->children ), RecursiveIteratorIterator::SELF_FIRST );
+		$recursive = new RecursiveIteratorIterator( new RecursiveArrayIterator( $GLOBALS['bboss_activities_template']->activities[0]->children ), RecursiveIteratorIterator::SELF_FIRST );
 		foreach ( $recursive as $aid => $a ) {
 			if ( ! is_numeric( $aid ) || ! is_object( $a ) ) {
 				continue;
@@ -51,8 +51,8 @@ class BP_Tests_Activity_Functions_BpActivityGetCommentDepth extends BP_UnitTestC
 			 * Emulate activity comment loop global, which bp_activity_get_comment_depth()
 			 * relies on by default.
 			 */
-			$GLOBALS['activities_template']->activity = new stdClass;
-			$GLOBALS['activities_template']->activity->current_comment = $a;
+			$GLOBALS['bboss_activities_template']->activity = new stdClass;
+			$GLOBALS['bboss_activities_template']->activity->current_comment = $a;
 
 			// $aid is the activity ID for the current activity comment.
 			switch ( $aid ) {
@@ -69,7 +69,7 @@ class BP_Tests_Activity_Functions_BpActivityGetCommentDepth extends BP_UnitTestC
 		}
 
 		// Clean up after ourselves!
-		$GLOBALS['activities_template'] = null;
+		$GLOBALS['bboss_activities_template'] = null;
 	}
 
 	/**

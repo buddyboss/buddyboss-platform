@@ -1896,21 +1896,21 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 			return 'disabled';
 		}
 
-		$had_template    = array_key_exists( 'profile_template', $GLOBALS );
+		$had_template    = array_key_exists( 'bboss_profile_template', $GLOBALS );
 		$had_field       = array_key_exists( 'field', $GLOBALS );
-		$template_backup = $had_template ? $GLOBALS['profile_template'] : null;
+		$template_backup = $had_template ? $GLOBALS['bboss_profile_template'] : null;
 		$field_backup    = $had_field ? $GLOBALS['field'] : null;
 
-		$GLOBALS['profile_template']              = new stdClass();
-		$GLOBALS['profile_template']->in_the_loop = true;
+		$GLOBALS['bboss_profile_template']              = new stdClass();
+		$GLOBALS['bboss_profile_template']->in_the_loop = true;
 		$GLOBALS['field']                         = $field_object;
 
 		$can_change = bboss_current_user_can( 'bp_xprofile_change_field_visibility' );
 
 		if ( $had_template ) {
-			$GLOBALS['profile_template'] = $template_backup;
+			$GLOBALS['bboss_profile_template'] = $template_backup;
 		} else {
-			unset( $GLOBALS['profile_template'] );
+			unset( $GLOBALS['bboss_profile_template'] );
 		}
 
 		if ( $had_field ) {

@@ -144,7 +144,7 @@ add_action(
  * @since BuddyPress 3.0.0
  */
 function bboss_nouveau_ajax_messages_send_message() {
-	global $thread_template, $messages_template;
+	global $bboss_thread_template, $bboss_messages_template;
 
 	$response = array(
 		'feedback' => __( 'Your message could not be sent. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
@@ -248,7 +248,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 			while ( bboss_message_threads() ) {
 				bboss_message_thread();
 
-				$last_message_id = (int) $messages_template->thread->last_message_id;
+				$last_message_id = (int) $bboss_messages_template->thread->last_message_id;
 				$is_group_thread = 0;
 				$first_message   = BBoss_Messages_Thread::get_first_message( bboss_get_message_thread_id() );
 				if ( isset( $first_message ) && isset( $first_message->id ) ) {
@@ -262,7 +262,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 					}
 				}
 
-				$check_recipients = (array) $messages_template->thread->recipients;
+				$check_recipients = (array) $bboss_messages_template->thread->recipients;
 				$recipients_ids   = wp_list_pluck( $check_recipients, 'user_id' );
 				$can_message      = false;
 				if (
@@ -286,13 +286,13 @@ function bboss_nouveau_ajax_messages_send_message() {
 					'excerpt'                         => wp_strip_all_tags( bboss_get_message_thread_excerpt() ),
 					'content'                         => do_shortcode( bboss_get_message_thread_content() ),
 					'unread'                          => bboss_message_thread_has_unread(),
-					'sender_name'                     => bboss_core_get_user_displayname( $messages_template->thread->last_sender_id ),
-					'sender_is_you'                   => (int) bboss_loggedin_user_id() === (int) $messages_template->thread->last_sender_id,
-					'sender_link'                     => bboss_core_get_userlink( $messages_template->thread->last_sender_id, false, true ),
+					'sender_name'                     => bboss_core_get_user_displayname( $bboss_messages_template->thread->last_sender_id ),
+					'sender_is_you'                   => (int) bboss_loggedin_user_id() === (int) $bboss_messages_template->thread->last_sender_id,
+					'sender_link'                     => bboss_core_get_userlink( $bboss_messages_template->thread->last_sender_id, false, true ),
 					'sender_avatar'                   => esc_url(
 						bboss_core_fetch_avatar(
 							array(
-								'item_id' => $messages_template->thread->last_sender_id,
+								'item_id' => $bboss_messages_template->thread->last_sender_id,
 								'object'  => 'user',
 								'type'    => 'thumb',
 								'width'   => BBOSS_AVATAR_THUMB_WIDTH,
@@ -304,12 +304,12 @@ function bboss_nouveau_ajax_messages_send_message() {
 					'count'                           => bboss_get_message_thread_total_count(),
 					'date'                            => strtotime( bboss_get_message_thread_last_post_date_raw() ) * 1000,
 					'display_date'                    => bboss_nouveau_get_message_date( bboss_get_message_thread_last_post_date_raw() ),
-					'started_date'                    => bboss_nouveau_get_message_date( $messages_template->thread->first_message_date, get_option( 'date_format' ) ),
+					'started_date'                    => bboss_nouveau_get_message_date( $bboss_messages_template->thread->first_message_date, get_option( 'date_format' ) ),
 				);
 
-				if ( is_array( $messages_template->thread->recipients ) ) {
+				if ( is_array( $bboss_messages_template->thread->recipients ) ) {
 					$recipient_index = 0;
-					foreach ( $messages_template->thread->recipients as $recipient ) {
+					foreach ( $bboss_messages_template->thread->recipients as $recipient ) {
 						if ( empty( $recipient->is_deleted ) ) {
 							$response['recipients'][] = array(
 								'avatar'             => esc_url(
@@ -365,8 +365,8 @@ function bboss_nouveau_ajax_messages_send_message() {
 				}
 
 				if ( bboss_is_active( 'moderation' ) ) {
-					$response['is_user_suspended'] = bboss_moderation_is_user_suspended( $messages_template->thread->last_sender_id );
-					$response['is_user_blocked']   = bboss_moderation_is_user_blocked( $messages_template->thread->last_sender_id );
+					$response['is_user_suspended'] = bboss_moderation_is_user_suspended( $bboss_messages_template->thread->last_sender_id );
+					$response['is_user_blocked']   = bboss_moderation_is_user_blocked( $bboss_messages_template->thread->last_sender_id );
 				}
 
 				$response['action_recipients']['count']         = count( $check_recipients );
@@ -411,7 +411,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 
 				$response['avatars'] = bboss_messages_get_avatars( bboss_get_message_thread_id(), bboss_loggedin_user_id() );
 
-				$get_thread_recipients = $messages_template->thread->recipients;
+				$get_thread_recipients = $bboss_messages_template->thread->recipients;
 			}
 		}
 
@@ -593,7 +593,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 	}
 
 	// Get the message by pretending we're in the message loop.
-	global $thread_template, $media_template, $document_template, $video_template;
+	global $bboss_thread_template, $bboss_media_template, $bboss_document_template, $bboss_video_template;
 
 	$bp           = bboss();
 	$reset_action = $bp->current_action;
@@ -617,7 +617,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 	);
 
 	// Set current message to current key.
-	$thread_template->current_message = - 1;
+	$bboss_thread_template->current_message = - 1;
 
 	// Now manually iterate message like we're in the loop.
 	bboss_thread_the_message();
@@ -627,12 +627,12 @@ function bboss_nouveau_ajax_messages_send_reply() {
 	bboss_messages_embed();
 
 	if ( ! empty( $messages ) && ! empty( $messages['messages'] ) ) {
-		$thread_template->message = current( $messages['messages'] );
+		$bboss_thread_template->message = current( $messages['messages'] );
 	}
 
-	$message_response = bboss_get_message_response_object( $thread_template->message );
+	$message_response = bboss_get_message_response_object( $bboss_thread_template->message );
 
-	$message_response['started_date_mysql'] = $thread_template->thread->first_message_date;
+	$message_response['started_date_mysql'] = $bboss_thread_template->thread->first_message_date;
 
 	// Clean up the loop.
 	bboss_thread_messages();
@@ -655,7 +655,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
  * @since BuddyPress 3.0.0
  */
 function bboss_nouveau_ajax_get_user_message_threads() {
-	global $messages_template, $wpdb;
+	global $bboss_messages_template, $wpdb;
 
 	if ( empty( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'bp_nouveau_messages' ) ) {
 		wp_send_json_error(
@@ -705,8 +705,8 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 
 	$threads       = new stdClass();
 	$threads->meta = array(
-		'total_page' => ceil( (int) $messages_template->total_thread_count / (int) $messages_template->pag_num ),
-		'page'       => $messages_template->pag_page,
+		'total_page' => ceil( (int) $bboss_messages_template->total_thread_count / (int) $bboss_messages_template->pag_num ),
+		'page'       => $bboss_messages_template->pag_page,
 	);
 
 	$threads->threads = array();
@@ -718,7 +718,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 
 		$bp_get_message_thread_id = bboss_get_message_thread_id();
 
-		$last_message_id           = (int) $messages_template->thread->last_message_id;
+		$last_message_id           = (int) $bboss_messages_template->thread->last_message_id;
 		$group_id                  = bboss_messages_get_meta( $last_message_id, 'group_id', true );
 		$group_name                = '';
 		$group_avatar              = '';
@@ -871,8 +871,8 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 			continue;
 		}
 
-		$sender_name      = bboss_core_get_user_displayname( $messages_template->thread->last_sender_id );
-		$check_recipients = (array) $messages_template->thread->recipients;
+		$sender_name      = bboss_core_get_user_displayname( $bboss_messages_template->thread->last_sender_id );
+		$check_recipients = (array) $bboss_messages_template->thread->recipients;
 		$recipients_ids   = wp_list_pluck( $check_recipients, 'user_id' );
 		$can_message      = false;
 		if (
@@ -889,7 +889,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 
 		// Check the thread is private or group.
 		$is_private_thread = true;
-		if ( 2 < $messages_template->thread->total_recipients_count ) {
+		if ( 2 < $bboss_messages_template->thread->total_recipients_count ) {
 			$is_private_thread = false;
 		}
 
@@ -913,12 +913,12 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 			'content'                         => do_shortcode( bboss_get_message_thread_content() ),
 			'unread'                          => bboss_message_thread_has_unread(),
 			'sender_name'                     => $sender_name,
-			'sender_is_you'                   => (int) bboss_loggedin_user_id() === (int) $messages_template->thread->last_sender_id,
-			'sender_link'                     => bboss_core_get_userlink( $messages_template->thread->last_sender_id, false, true ),
+			'sender_is_you'                   => (int) bboss_loggedin_user_id() === (int) $bboss_messages_template->thread->last_sender_id,
+			'sender_link'                     => bboss_core_get_userlink( $bboss_messages_template->thread->last_sender_id, false, true ),
 			'sender_avatar'                   => esc_url(
 				bboss_core_fetch_avatar(
 					array(
-						'item_id' => $messages_template->thread->last_sender_id,
+						'item_id' => $bboss_messages_template->thread->last_sender_id,
 						'object'  => 'user',
 						'type'    => 'thumb',
 						'width'   => BBOSS_AVATAR_THUMB_WIDTH,
@@ -930,7 +930,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 			'count'                           => bboss_get_message_thread_total_count(),
 			'date'                            => strtotime( bboss_get_message_thread_last_post_date_raw() ) * 1000,
 			'display_date'                    => bboss_get_thread_sent_date(),
-			'started_date'                    => bboss_nouveau_get_message_date( $messages_template->thread->first_message_date, get_option( 'date_format' ) ),
+			'started_date'                    => bboss_nouveau_get_message_date( $bboss_messages_template->thread->first_message_date, get_option( 'date_format' ) ),
 			'is_private_thread'               => $is_private_thread,
 			'has_media'                       => false,
 		);
@@ -1111,12 +1111,12 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 		}
 
 		if ( bboss_is_active( 'moderation' ) ) {
-			$threads->threads[ $i ]['is_user_suspended'] = bboss_moderation_is_user_suspended( $messages_template->thread->last_sender_id );
-			$threads->threads[ $i ]['is_user_blocked']   = bboss_moderation_is_user_blocked( $messages_template->thread->last_sender_id );
+			$threads->threads[ $i ]['is_user_suspended'] = bboss_moderation_is_user_suspended( $bboss_messages_template->thread->last_sender_id );
+			$threads->threads[ $i ]['is_user_blocked']   = bboss_moderation_is_user_blocked( $bboss_messages_template->thread->last_sender_id );
 
-			if ( bboss_moderation_is_user_suspended( $messages_template->thread->last_sender_id ) ) {
+			if ( bboss_moderation_is_user_suspended( $bboss_messages_template->thread->last_sender_id ) ) {
 				$threads->threads[ $i ]['excerpt'] = esc_html__( 'Hidden content from suspended member.', 'buddyboss-community-social-network-groups-forums' );
-			} elseif ( bboss_moderation_is_user_blocked( $messages_template->thread->last_sender_id ) ) {
+			} elseif ( bboss_moderation_is_user_blocked( $bboss_messages_template->thread->last_sender_id ) ) {
 				$threads->threads[ $i ]['excerpt'] = esc_html__( 'This content has been hidden as you have blocked this member.', 'buddyboss-community-social-network-groups-forums' );
 			}
 		}
@@ -1199,7 +1199,7 @@ function bboss_nouveau_ajax_messages_thread_read() {
  * @since BuddyBoss 3.6.2 Only thread participants and moderators may read the thread.
  */
 function bboss_nouveau_ajax_get_thread_messages() {
-	global $thread_template, $media_template, $document_template, $wpdb, $bp;
+	global $bboss_thread_template, $bboss_media_template, $bboss_document_template, $wpdb, $bp;
 
 	if ( empty( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'bp_nouveau_messages' ) ) {
 		wp_send_json_error(
@@ -1806,7 +1806,7 @@ function bboss_nouveau_ajax_search_recipients_exclude_current( $user_query ) {
  * @return stdClass|void
  */
 function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
-	global $thread_template, $media_template, $wpdb, $document_template, $video_template;
+	global $bboss_thread_template, $bboss_media_template, $wpdb, $bboss_document_template, $bboss_video_template;
 
 	if ( ! $thread_id ) {
 		return;
@@ -1838,7 +1838,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	);
 
 	$thread     = new stdClass();
-	$recipients = (array) $thread_template->thread->recipients;
+	$recipients = (array) $bboss_thread_template->thread->recipients;
 
 	// Strip the sender from the recipient list, and unset them if they are
 	// not alone. If they are alone, let them talk to themselves.
@@ -1940,7 +1940,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		}
 	}
 
-	$last_message_id           = isset( $thread_template->thread->messages[0]->id ) ? $thread_template->thread->messages[0]->id : 0;
+	$last_message_id           = isset( $bboss_thread_template->thread->messages[0]->id ) ? $bboss_thread_template->thread->messages[0]->id : 0;
 	$bp_get_the_thread_id      = bboss_get_the_thread_id();
 	$group_name                = '';
 	$group_avatar              = '';
@@ -1958,7 +1958,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	$group_cover_image         = esc_url( bboss()->plugin_url . 'bboss-templates/bboss-nouveau/readylaunch/images/group_cover_image.jpeg' );
 
 	if ( ! $is_group_message_thread ) {
-		$thread = bboss_user_can_send_messages( $thread, (array) $thread_template->thread->recipients, '' );
+		$thread = bboss_user_can_send_messages( $thread, (array) $bboss_thread_template->thread->recipients, '' );
 
 		if ( isset( $thread->feedback_error, $thread->feedback_error['from'] ) && ! empty( $thread->feedback_error['from'] ) ) {
 			$thread->feedback_error['type'] = 'notice';
@@ -2135,7 +2135,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	$participated         = BBoss_Messages_Message::get(
 		array(
 			'fields'          => 'ids',
-			'include_threads' => array( $thread_template->thread->thread_id ),
+			'include_threads' => array( $bboss_thread_template->thread->thread_id ),
 			'user_id'         => $login_user_id,
 			'subject'         => $subject_deleted_text,
 			'orderby'         => 'id',
@@ -2143,15 +2143,15 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		)
 	);
 
-	$all_recipients = $thread_template->thread->get_recipients();
+	$all_recipients = $bboss_thread_template->thread->get_recipients();
 
 	$is_participated = ( ! empty( $participated['messages'] ) ? $participated['messages'] : array() );
 
 	$thread->thread = array(
 		'id'                        => $bp_get_the_thread_id,
 		'subject'                   => wp_strip_all_tags( bboss_get_the_thread_subject() ),
-		'started_date'              => bboss_get_thread_start_date( $thread_template->thread->first_message_date, false ),
-		'started_date_mysql'        => $thread_template->thread->first_message_date,
+		'started_date'              => bboss_get_thread_start_date( $bboss_thread_template->thread->first_message_date, false ),
+		'started_date_mysql'        => $bboss_thread_template->thread->first_message_date,
 		'group_id'                  => $group_id,
 		'group_name'                => html_entity_decode( ucwords( $group_name ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ),
 		'is_group_thread'           => $is_group_thread,
@@ -2172,7 +2172,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		'group_cover_image'         => $group_cover_image,
 	);
 
-	if ( is_array( $thread_template->thread->recipients ) ) {
+	if ( is_array( $bboss_thread_template->thread->recipients ) ) {
 
 		// Get the total number of recipients in the current thread.
 		$recipients_count               = bboss_get_thread_total_recipients_count();
@@ -2180,7 +2180,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		$admins                         = function_exists( 'bboss_get_all_admin_users' ) ? bboss_get_all_admin_users() : '';
 		$bp_force_friendship_to_message = bboss_force_friendship_to_message();
 
-		foreach ( $thread_template->thread->recipients as $recipient ) {
+		foreach ( $bboss_thread_template->thread->recipients as $recipient ) {
 
 			if ( empty( $recipient->is_deleted ) ) {
 				$thread->thread['recipients']['members'][ $count ] = array(
@@ -2201,7 +2201,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 					'is_deleted'    => empty( get_userdata( $recipient->user_id ) ) ? 1 : 0,
 					'is_you'        => $login_user_id === $recipient->user_id,
 					'id'            => $recipient->user_id,
-					'user_presence' => 1 === count( (array) $thread_template->thread->recipients ) ? bboss_get_user_presence_html( $recipient->user_id ) : '',
+					'user_presence' => 1 === count( (array) $bboss_thread_template->thread->recipients ) ? bboss_get_user_presence_html( $recipient->user_id ) : '',
 				);
 
 				if ( bboss_is_active( 'moderation' ) ) {
@@ -2622,10 +2622,10 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 						'attachment_id' => bboss_get_media_attachment_id(),
 						'thumbnail'     => bboss_get_media_attachment_image_thumbnail(),
 						'full'          => bboss_get_media_photos_theatre_popup_image(),
-						'meta'          => $media_template->media->attachment_data->meta,
+						'meta'          => $bboss_media_template->media->attachment_data->meta,
 						'privacy'       => bboss_get_media_privacy(),
-						'height'        => ( isset( $media_template->media->attachment_data->meta['height'] ) ? $media_template->media->attachment_data->meta['height'] : '' ),
-						'width'         => ( isset( $media_template->media->attachment_data->meta['width'] ) ? $media_template->media->attachment_data->meta['width'] : '' ),
+						'height'        => ( isset( $bboss_media_template->media->attachment_data->meta['height'] ) ? $bboss_media_template->media->attachment_data->meta['height'] : '' ),
+						'width'         => ( isset( $bboss_media_template->media->attachment_data->meta['width'] ) ? $bboss_media_template->media->attachment_data->meta['width'] : '' ),
 					);
 				}
 			}
@@ -2666,7 +2666,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 					bp_the_video();
 
 					$video_html = '';
-					if ( 1 === $video_template->video_count ) {
+					if ( 1 === $bboss_video_template->video_count ) {
 						ob_start();
 						bboss_get_template_part( 'video/single-video' );
 						?>
@@ -2702,7 +2702,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 						'attachment_id' => bp_get_video_attachment_id(),
 						'thumbnail'     => bp_get_video_attachment_image_thumbnail(),
 						'full'          => bp_get_video_attachment_image(),
-						'meta'          => $video_template->video->attachment_data->meta,
+						'meta'          => $bboss_video_template->video->attachment_data->meta,
 						'privacy'       => bp_get_video_privacy(),
 						'video_html'    => $video_html,
 					);
@@ -2845,7 +2845,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 						'svg_icon_download'     => $svg_icon_download,
 						'filename'              => $filename,
 						'size'                  => $size,
-						'meta'                  => $document_template->document->attachment_data->meta,
+						'meta'                  => $bboss_document_template->document->attachment_data->meta,
 						'download_text'         => __( 'Click to view', 'buddyboss-community-social-network-groups-forums' ),
 						'extension_description' => $extension_description,
 						'download'              => __( 'Download', 'buddyboss-community-social-network-groups-forums' ),
@@ -2909,9 +2909,9 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		}
 
 		// Sent date convert into the site zone.
-		$date_sent_formatted = bboss_core_get_format_date( $thread_template->message->date_sent, 'Y-m-d h:i:s' );
+		$date_sent_formatted = bboss_core_get_format_date( $bboss_thread_template->message->date_sent, 'Y-m-d h:i:s' );
 
-		$thread->messages[ $i ]['sent_date']       = ucfirst( bboss_get_thread_start_date( $thread_template->message->date_sent ) );
+		$thread->messages[ $i ]['sent_date']       = ucfirst( bboss_get_thread_start_date( $bboss_thread_template->message->date_sent ) );
 		$thread->messages[ $i ]['sent_split_date'] = get_date_from_gmt( $date_sent_formatted, 'Y-m-d' );
 
 		$i += 1;
@@ -2923,12 +2923,12 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	$bp->current_action = $reset_action;
 
 	// pagination.
-	$thread->per_page                        = $thread_template->thread->messages_perpage;
-	$thread->messages_count                  = $thread_template->thread->total_messages;
-	$thread->next_messages_timestamp         = $thread_template->thread->messages[ count( $thread_template->thread->messages ) - 1 ]->date_sent;
+	$thread->per_page                        = $bboss_thread_template->thread->messages_perpage;
+	$thread->messages_count                  = $bboss_thread_template->thread->total_messages;
+	$thread->next_messages_timestamp         = $bboss_thread_template->thread->messages[ count( $bboss_thread_template->thread->messages ) - 1 ]->date_sent;
 	$thread->group_id                        = $group_id;
 	$thread->is_group_thread                 = $is_group_thread;
-	$thread->can_user_send_message_in_thread = ( $is_group_thread || bboss_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $thread_template->thread->thread_id, (array) $thread_template->thread->get_recipients() );
+	$thread->can_user_send_message_in_thread = ( $is_group_thread || bboss_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $bboss_thread_template->thread->thread_id, (array) $bboss_thread_template->thread->get_recipients() );
 	$thread->user_can_upload_media           = bboss_user_has_access_upload_media( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_document        = bboss_user_has_access_upload_document( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_video           = bboss_user_has_access_upload_video( 0, $login_user_id, 0, $thread_id, 'message' );

@@ -466,7 +466,7 @@ class BBoss_REST_Media_Details_Endpoint extends WP_REST_Controller {
 	 * @return int Media count.
 	 */
 	public function bp_rest_get_total_media_count() {
-		$count = $GLOBALS['media_template']->total_media_count;
+		$count = $GLOBALS['bboss_media_template']->total_media_count;
 
 		/**
 		 * Filters the total number of media.

@@ -217,7 +217,7 @@ class BP_Tests_Messages_ReadyLaunch_Header_Unread extends BP_UnitTestCase {
 	 * cbb483e3f4: the thread keeps one page of recipients (the template no longer loads the full list).
 	 */
 	public function test_partial_page_counts_other_active_members_like_release() {
-		global $wpdb, $messages_template;
+		global $wpdb, $bboss_messages_template;
 
 		$bp     = bboss();
 		$viewer = self::factory()->user->create();
@@ -275,7 +275,7 @@ class BP_Tests_Messages_ReadyLaunch_Header_Unread extends BP_UnitTestCase {
 			'More than one other member: the last sender name is shown, as in release.'
 		);
 
-		$this->assertLessThanOrEqual( $per_page, count( (array) $messages_template->thread->recipients ), 'Only one page of recipients is loaded.' );
+		$this->assertLessThanOrEqual( $per_page, count( (array) $bboss_messages_template->thread->recipients ), 'Only one page of recipients is loaded.' );
 	}
 
 	/**

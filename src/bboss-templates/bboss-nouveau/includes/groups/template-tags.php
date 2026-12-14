@@ -569,7 +569,7 @@ function bboss_nouveau_group_header_bubble_buttons( $args = array() ) {
  * @param array $args Optional. See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_groups_loop_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['groups_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_groups_template'] ) ) {
 		return;
 	}
 
@@ -601,7 +601,7 @@ function bboss_nouveau_groups_loop_buttons( $args = array() ) {
  * @param array $args Optional. See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_groups_invite_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['groups_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_groups_template'] ) ) {
 		return;
 	}
 
@@ -633,7 +633,7 @@ function bboss_nouveau_groups_invite_buttons( $args = array() ) {
  * @param array $args Optional. See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_groups_request_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['requests_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_requests_template'] ) ) {
 		return;
 	}
 
@@ -665,7 +665,7 @@ function bboss_nouveau_groups_request_buttons( $args = array() ) {
  * @param array $args Optional. See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_groups_manage_members_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['members_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_members_template'] ) ) {
 		return;
 	}
 
@@ -714,8 +714,8 @@ function bboss_nouveau_get_groups_buttons( $args = array() ) {
 
 	$buttons = array();
 
-	if ( ( 'loop' === $type || 'invite' === $type ) && isset( $GLOBALS['groups_template']->group ) ) {
-		$group = $GLOBALS['groups_template']->group;
+	if ( ( 'loop' === $type || 'invite' === $type ) && isset( $GLOBALS['bboss_groups_template']->group ) ) {
+		$group = $GLOBALS['bboss_groups_template']->group;
 	} else {
 		$group = bboss_groups_get_current_group();
 	}
@@ -877,8 +877,8 @@ function bboss_nouveau_get_groups_buttons( $args = array() ) {
 		 * Manage group members for the group's manage screen.
 		 * The 'button_attr' keys 'href' & 'formaction' are set at the end of this array block
 		 */
-	} elseif ( 'manage_members' === $type && isset( $GLOBALS['members_template']->member->user_id ) ) {
-		$user_id = $GLOBALS['members_template']->member->user_id;
+	} elseif ( 'manage_members' === $type && isset( $GLOBALS['bboss_members_template']->member->user_id ) ) {
+		$user_id = $GLOBALS['bboss_members_template']->member->user_id;
 
 		$buttons = array(
 			'unban_member'  => array(
@@ -1066,8 +1066,8 @@ function bboss_nouveau_get_groups_buttons( $args = array() ) {
 	}
 
 	// Exclude Kick & Ban button for the site admin.
-	if ( 'manage_members' === $type && isset( $GLOBALS['members_template']->member->user_id ) ) {
-		$user_id = $GLOBALS['members_template']->member->user_id;
+	if ( 'manage_members' === $type && isset( $GLOBALS['bboss_members_template']->member->user_id ) ) {
+		$user_id = $GLOBALS['bboss_members_template']->member->user_id;
 		if ( user_can( $user_id, 'manage_options' ) ) {
 			unset( $buttons['ban_member'] );
 		}
@@ -1106,7 +1106,7 @@ function bboss_nouveau_get_groups_buttons( $args = array() ) {
 	}
 
 	// Remove buttons according to the user's membership type.
-	if ( 'manage_members' === $type && isset( $GLOBALS['members_template'] ) ) {
+	if ( 'manage_members' === $type && isset( $GLOBALS['bboss_members_template'] ) ) {
 		if ( bboss_get_group_member_is_banned() ) {
 			unset( $return['ban_member'], $return['promote_mod'], $return['promote_admin'] );
 		} else {
@@ -1148,8 +1148,8 @@ function bboss_nouveau_get_groups_bubble_buttons( $args = array() ) {
 
 	$buttons = array();
 
-	if ( ( 'loop' === $type || 'invite' === $type ) && isset( $GLOBALS['groups_template']->group ) ) {
-		$group = $GLOBALS['groups_template']->group;
+	if ( ( 'loop' === $type || 'invite' === $type ) && isset( $GLOBALS['bboss_groups_template']->group ) ) {
+		$group = $GLOBALS['bboss_groups_template']->group;
 	} else {
 		$group = bboss_groups_get_current_group();
 	}
@@ -1329,8 +1329,8 @@ function bboss_nouveau_group_meta() {
 		$meta     = array();
 		$is_group = bboss_is_group();
 
-		if ( ! empty( $GLOBALS['groups_template']->group ) ) {
-			$group = $GLOBALS['groups_template']->group;
+		if ( ! empty( $GLOBALS['bboss_groups_template']->group ) ) {
+			$group = $GLOBALS['bboss_groups_template']->group;
 		}
 
 		if ( empty( $group->id ) ) {

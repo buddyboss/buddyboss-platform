@@ -2770,10 +2770,10 @@ add_action( 'xprofile_data_before_delete', 'bboss_xprofile_clear_wp_bio', 10, 1 
  * @return int User ID, or 0 when it cannot be determined.
  */
 function bboss_xprofile_bio_loop_user_id() {
-	global $profile_template;
+	global $bboss_profile_template;
 
-	if ( isset( $profile_template->user_id ) && ! empty( $profile_template->user_id ) ) {
-		return (int) $profile_template->user_id;
+	if ( isset( $bboss_profile_template->user_id ) && ! empty( $bboss_profile_template->user_id ) ) {
+		return (int) $bboss_profile_template->user_id;
 	}
 
 	if ( function_exists( 'bboss_displayed_user_id' ) && bboss_displayed_user_id() ) {
@@ -4220,22 +4220,22 @@ function bboss_xprofile_can_change_field_visibility( $field_id ) {
 		return false;
 	}
 
-	$had_template    = array_key_exists( 'profile_template', $GLOBALS );
+	$had_template    = array_key_exists( 'bboss_profile_template', $GLOBALS );
 	$had_field       = array_key_exists( 'field', $GLOBALS );
-	$template_backup = $had_template ? $GLOBALS['profile_template'] : null;
+	$template_backup = $had_template ? $GLOBALS['bboss_profile_template'] : null;
 	$field_backup    = $had_field ? $GLOBALS['field'] : null;
 
 	// The capability map and the display-name-format filters read the field from the loop globals.
-	$GLOBALS['profile_template']              = new stdClass();
-	$GLOBALS['profile_template']->in_the_loop = true;
+	$GLOBALS['bboss_profile_template']              = new stdClass();
+	$GLOBALS['bboss_profile_template']->in_the_loop = true;
 	$GLOBALS['field']                         = $field_object;
 
 	$can_change = bboss_current_user_can( 'bp_xprofile_change_field_visibility' );
 
 	if ( $had_template ) {
-		$GLOBALS['profile_template'] = $template_backup;
+		$GLOBALS['bboss_profile_template'] = $template_backup;
 	} else {
-		unset( $GLOBALS['profile_template'] );
+		unset( $GLOBALS['bboss_profile_template'] );
 	}
 
 	if ( $had_field ) {

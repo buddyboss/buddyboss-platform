@@ -151,13 +151,13 @@ function bboss_nouveau_ajax_object_template_loader() {
 	// Unset variables we no longer need.
 	unset( $template_path, $template_part );
 
-	if ( 'members' === $object && ! empty( $GLOBALS['members_template'] ) ) {
+	if ( 'members' === $object && ! empty( $GLOBALS['bboss_members_template'] ) ) {
 		if ( bboss_enable_content_counts() ) {
-			$result['count'] = bboss_core_number_format( $GLOBALS['members_template']->total_member_count );
+			$result['count'] = bboss_core_number_format( $GLOBALS['bboss_members_template']->total_member_count );
 		}
-	} elseif ( 'groups' === $object && ! empty( $GLOBALS['groups_template'] ) ) {
+	} elseif ( 'groups' === $object && ! empty( $GLOBALS['bboss_groups_template'] ) ) {
 		if ( bboss_enable_content_counts() ) {
-			$result['count'] = bboss_core_number_format( $GLOBALS['groups_template']->group_count );
+			$result['count'] = bboss_core_number_format( $GLOBALS['bboss_groups_template']->group_count );
 		}
 	} elseif ( 'members' === $object && bboss_is_notifications_component() && bboss_is_current_action( 'unread' ) ) {
 		$result['count'] = bboss()->notifications->query_loop->total_notification_count;
@@ -188,12 +188,12 @@ function bboss_nouveau_object_template_results_members_tabs( $results, $object )
 	if ( bboss_enable_content_counts() ) {
 		add_filter( 'bp_ajax_querystring', 'bboss_member_object_template_results_members_all_scope', 20, 2 );
 		bboss_has_members( bboss_ajax_querystring( 'members' ) );
-		$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['members_template']->total_member_count );
+		$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['bboss_members_template']->total_member_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_member_object_template_results_members_all_scope', 20, 2 );
 
 		add_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_members_personal_scope', 20, 2 );
 		bboss_has_members( bboss_ajax_querystring( 'members' ) );
-		$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['members_template']->total_member_count );
+		$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['bboss_members_template']->total_member_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_members_personal_scope', 20, 2 );
 
 		if ( bboss_is_active( 'activity' ) && bboss_is_activity_follow_active() ) {
@@ -206,7 +206,7 @@ function bboss_nouveau_object_template_results_members_tabs( $results, $object )
 			if ( ! empty( $counts['followers'] ) ) {
 				add_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_members_followers_scope', 20, 2 );
 				bboss_has_members( bboss_ajax_querystring( 'members' ) );
-				$results['scopes']['followers'] = bboss_core_number_format( $GLOBALS['members_template']->total_member_count );
+				$results['scopes']['followers'] = bboss_core_number_format( $GLOBALS['bboss_members_template']->total_member_count );
 				remove_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_members_followers_scope', 20, 2 );	
 			}
 		}
@@ -233,12 +233,12 @@ function bboss_nouveau_object_template_results_groups_tabs( $results, $object ) 
 	if ( bboss_enable_content_counts() ) {
 		add_filter( 'bp_ajax_querystring', 'bboss_group_object_template_results_groups_all_scope', 20, 2 );
 		bboss_has_groups( bboss_ajax_querystring( 'groups' ) );
-		$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['groups_template']->total_group_count );
+		$results['scopes']['all'] = bboss_core_number_format( $GLOBALS['bboss_groups_template']->total_group_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_group_object_template_results_groups_all_scope', 20, 2 );
 
 		add_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_groups_personal_scope', 20, 2 );
 		bboss_has_groups( bboss_ajax_querystring( 'groups' ) );
-		$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['groups_template']->total_group_count );
+		$results['scopes']['personal'] = bboss_core_number_format( $GLOBALS['bboss_groups_template']->total_group_count );
 		remove_filter( 'bp_ajax_querystring', 'bboss_nouveau_object_template_results_groups_personal_scope', 20, 2 );
 	}
 

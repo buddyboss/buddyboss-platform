@@ -65,7 +65,7 @@ class BBoss_Core_Friends_Widget extends WP_Widget {
 	 * @param array $instance The widget settings, as saved by the user.
 	 */
 	function widget( $args, $instance ) {
-		global $members_template, $bp;
+		global $bboss_members_template, $bp;
 
 		extract( $args );
 
@@ -141,7 +141,7 @@ class BBoss_Core_Friends_Widget extends WP_Widget {
 		echo wp_kses_post( $before_title ) . wp_kses_post( $title ) . wp_kses_post( $after_title );
 
 		// Back up the global.
-		$old_members_template = $members_template;
+		$old_members_template = $bboss_members_template;
 
 		?>
 
@@ -183,7 +183,7 @@ class BBoss_Core_Friends_Widget extends WP_Widget {
 
 				<?php endwhile; ?>
 			</ul>
-			<?php if ( $members_template->total_member_count > absint( $instance['max_friends'] ) ) : ?>
+			<?php if ( $bboss_members_template->total_member_count > absint( $instance['max_friends'] ) ) : ?>
 				<div class="more-block">
 					<a href="<?php echo esc_url( $link ); ?>" class="count-more more-connection"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?>
 						<i class="bb-icon-l bb-icon-angle-right"></i>
@@ -205,7 +205,7 @@ class BBoss_Core_Friends_Widget extends WP_Widget {
 		echo wp_kses_post( $after_widget );
 
 		// Restore the global.
-		$members_template = $old_members_template;
+		$bboss_members_template = $old_members_template;
 	}
 
 	/**

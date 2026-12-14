@@ -161,13 +161,13 @@ class BP_Tests_Messages_Star_ extends BP_UnitTestCase {
 		bboss_messages_delete_thread( $t2 );
 
 		// load the starred threads loop
-		global $messages_template;
+		global $bboss_messages_template;
 		add_filter( 'bp_after_has_message_threads_parse_args', 'bboss_messages_filter_starred_message_threads' );
 		bboss_has_message_threads();
 		remove_filter( 'bp_after_has_message_threads_parse_args', 'bboss_messages_filter_starred_message_threads' );
 
 		// assert that second thread isn't in starred thread loop
-		$thread_ids = wp_list_pluck( $messages_template->threads, 'thread_id' );
+		$thread_ids = wp_list_pluck( $bboss_messages_template->threads, 'thread_id' );
 		$this->assertFalse( in_array( $t2, $thread_ids ) );
 
 		// reset

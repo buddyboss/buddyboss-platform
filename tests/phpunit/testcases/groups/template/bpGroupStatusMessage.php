@@ -12,15 +12,15 @@ class BP_Tests_Groups_Template_BpGroupStatusMessage extends BP_UnitTestCase {
 		$this->current_user = bboss_loggedin_user_id();
 		$this->set_current_user( 0 );
 
-		if ( isset( $GLOBALS['groups_template'] ) ) {
-			$this->groups_template = $GLOBALS['groups_template'];
+		if ( isset( $GLOBALS['bboss_groups_template'] ) ) {
+			$this->groups_template = $GLOBALS['bboss_groups_template'];
 		}
 	}
 
 	public function tearDown() {
 		$this->set_current_user( $this->current_user );
 		if ( $this->groups_template ) {
-			$GLOBALS['groups_template'] = $this->groups_template;
+			$GLOBALS['bboss_groups_template'] = $this->groups_template;
 		}
 
 		parent::tearDown();
@@ -138,8 +138,8 @@ class BP_Tests_Groups_Template_BpGroupStatusMessage extends BP_UnitTestCase {
 		$this->set_current_user( $u );
 
 		// Fake the current group.
-		$GLOBALS['groups_template'] = new stdClass;
-		$GLOBALS['groups_template']->group = bboss_groups_get_group( $groups[0] );
+		$GLOBALS['bboss_groups_template'] = new stdClass;
+		$GLOBALS['bboss_groups_template']->group = bboss_groups_get_group( $groups[0] );
 
 		bboss_groups_send_membership_request( $u, $groups[1] );
 

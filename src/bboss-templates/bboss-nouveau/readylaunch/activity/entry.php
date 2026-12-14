@@ -48,20 +48,20 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 
 
 		<?php
-		global $activities_template;
+		global $bboss_activities_template;
 		$user_link           = bboss_get_activity_user_link();
 		$user_link           = ! empty( $user_link ) ? esc_url( $user_link ) : '';
-		$user_link_with_html = bboss_core_get_userlink( $activities_template->activity->user_id );
+		$user_link_with_html = bboss_core_get_userlink( $bboss_activities_template->activity->user_id );
 		if ( bboss_is_active( 'groups' ) && ! bboss_is_group() && bboss()->groups->id === bboss_get_activity_object_name() ) :
 
 			// If group activity.
-			$group_id        = (int) $activities_template->activity->item_id;
+			$group_id        = (int) $bboss_activities_template->activity->item_id;
 			$group           = bboss_groups_get_group( $group_id );
 			$group_name      = bboss_get_group_name( $group );
 			$group_name      = ! empty( $group_name ) ? esc_html( $group_name ) : '';
 			$group_permalink = bboss_get_group_permalink( $group );
 			$group_permalink = ! empty( $group_permalink ) ? esc_url( $group_permalink ) : '';
-			$activity_link   = bboss_activity_get_permalink( $activities_template->activity->id, $activities_template->activity );
+			$activity_link   = bboss_activity_get_permalink( $bboss_activities_template->activity->id, $bboss_activities_template->activity );
 			$activity_link   = ! empty( $activity_link ) ? esc_url( $activity_link ) : '';
 			?>
 			<div class="bb-rl-activity-head-group">
@@ -111,7 +111,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 							$activity_action = $bb_rl_activity_class_exists ? $bb_rl_activity_class_exists->bb_rl_activity_new_update_action(
 								array(
 									'activity_action' => $activity_action,
-									'activity'        => $activities_template->activity,
+									'activity'        => $bboss_activities_template->activity,
 									'group'           => $group,
 								)
 							) : $activity_action;
@@ -143,7 +143,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 		<?php else : ?>
 			<?php
 			$friendship_created = false;
-			if ( bboss_is_active( 'friends' ) && 'friendship_created' === $activities_template->activity->type ) {
+			if ( bboss_is_active( 'friends' ) && 'friendship_created' === $bboss_activities_template->activity->type ) {
 				$friendship_created = true;
 			}
 			?>
@@ -162,7 +162,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					<?php
 					if ( $friendship_created ) {
 						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-						echo bboss_get_activity_secondary_avatar( $activities_template->activity->secondary_item_id );
+						echo bboss_get_activity_secondary_avatar( $bboss_activities_template->activity->secondary_item_id );
 					}
 					?>
 				</div>
@@ -175,7 +175,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					$activity_action = $bb_rl_activity_class_exists ? $bb_rl_activity_class_exists->bb_rl_activity_new_update_action(
 						array(
 							'activity_action' => $activity_action,
-							'activity'        => $activities_template->activity,
+							'activity'        => $bboss_activities_template->activity,
 						)
 					) : $activity_action;
 
@@ -199,7 +199,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					<?php
 					bboss_nouveau_activity_privacy();
 					$bb_show_activity_topic = (
-						'groups' !== $activities_template->activity->component &&
+						'groups' !== $bboss_activities_template->activity->component &&
 						function_exists( 'bboss_is_enabled_activity_topics' ) &&
 						bboss_is_enabled_activity_topics()
 					);

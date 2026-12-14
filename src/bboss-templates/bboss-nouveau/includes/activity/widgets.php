@@ -104,8 +104,8 @@ class BBoss_Latest_Activities extends WP_Widget {
 		}
 
 		$reset_activities_template = null;
-		if ( ! empty( $GLOBALS['activities_template'] ) ) {
-			$reset_activities_template = $GLOBALS['activities_template'];
+		if ( ! empty( $GLOBALS['bboss_activities_template'] ) ) {
+			$reset_activities_template = $GLOBALS['bboss_activities_template'];
 		}
 
 		$scope[] = 'public';
@@ -179,7 +179,7 @@ class BBoss_Latest_Activities extends WP_Widget {
 		}
 
 		// Reset the globals
-		$GLOBALS['activities_template']    = $reset_activities_template;
+		$GLOBALS['bboss_activities_template']    = $reset_activities_template;
 		$bp_nouveau->activity->widget_args = array();
 
 		echo wp_kses_post( $args['after_widget'] );

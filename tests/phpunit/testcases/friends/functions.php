@@ -198,7 +198,7 @@ class BP_Tests_Friends_Functions extends BP_UnitTestCase {
 		$this->assertSame( $expected, $found );
 
 		// clean up
-		$GLOBALS['members_template'] = null;
+		$GLOBALS['bboss_members_template'] = null;
 		$this->set_current_user( $old_user );
 	}
 

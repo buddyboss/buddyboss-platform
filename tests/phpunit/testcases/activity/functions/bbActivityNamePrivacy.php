@@ -1177,9 +1177,9 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	 * @group bp_get_activity_comment_name
 	 */
 	public function test_activity_loop_template_tags_hide_last_name_from_guest() {
-		global $activities_template;
+		global $bboss_activities_template;
 
-		$template_backup = $activities_template;
+		$template_backup = $bboss_activities_template;
 		$author          = $this->create_member_with_hidden_last_name();
 
 		$activity_id = self::factory()->activity->create(
@@ -1204,20 +1204,20 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			$this->assertTrue( bboss_has_activities( array( 'include' => $activity_id, 'display_comments' => 'threaded', 'show_hidden' => true ) ) );
 			bboss_the_activity();
 
-			$this->assertSame( 'Alex Quillfeather', $activities_template->activity->display_name, 'Fixture: the raw joined column holds the full name.' );
+			$this->assertSame( 'Alex Quillfeather', $bboss_activities_template->activity->display_name, 'Fixture: the raw joined column holds the full name.' );
 			$this->assertSame( 'Alex', bboss_get_activity_member_display_name() );
 			$this->assertStringContainsString( 'alt="Profile photo of Alex"', bboss_get_activity_avatar() );
 			$this->assertStringNotContainsString( 'Quillfeather', bboss_get_activity_avatar() );
 			$this->assertStringNotContainsString( 'Quillfeather', bboss_get_activity_secondary_avatar() );
 
 			// Inside the comment loop the tags read from `current_comment`.
-			$this->assertArrayHasKey( $comment_id, $activities_template->activity->children );
-			$activities_template->activity->current_comment = $activities_template->activity->children[ $comment_id ];
+			$this->assertArrayHasKey( $comment_id, $bboss_activities_template->activity->children );
+			$bboss_activities_template->activity->current_comment = $bboss_activities_template->activity->children[ $comment_id ];
 			$this->assertSame( 'Alex', bboss_get_activity_comment_name() );
 			$this->assertStringContainsString( 'alt="Profile photo of Alex"', bboss_get_activity_avatar() );
-			unset( $activities_template->activity->current_comment );
+			unset( $bboss_activities_template->activity->current_comment );
 		} finally {
-			$activities_template = $template_backup;
+			$bboss_activities_template = $template_backup;
 		}
 	}
 
@@ -1227,13 +1227,13 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	 * @group bp_get_group_member_name
 	 */
 	public function test_group_members_loop_hides_last_name_from_guest() {
-		global $members_template;
+		global $bboss_members_template;
 
 		if ( ! bboss_is_active( 'groups' ) ) {
 			$this->markTestSkipped( 'Groups component is not active.' );
 		}
 
-		$template_backup = $members_template;
+		$template_backup = $bboss_members_template;
 		$author          = $this->create_member_with_hidden_last_name();
 		$creator         = self::factory()->user->create();
 		$group           = self::factory()->group->create( array( 'creator_id' => $creator ) );
@@ -1259,7 +1259,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			}
 			$this->assertTrue( $found, 'The member with the hidden last name must be in the loop.' );
 		} finally {
-			$members_template = $template_backup;
+			$bboss_members_template = $template_backup;
 		}
 	}
 

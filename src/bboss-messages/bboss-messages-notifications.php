@@ -310,7 +310,7 @@ add_action( 'messages_message_sent', 'bboss_messages_message_sent_add_notificati
  * @since BuddyPress 1.9.0
  */
 function bboss_messages_screen_conversation_mark_notifications() {
-	global $thread_template;
+	global $bboss_thread_template;
 
 	/*
 	 * Only run on the logged-in user's profile.
@@ -337,7 +337,7 @@ function bboss_messages_screen_conversation_mark_notifications() {
 	}
 
 	// Get the unread message ids for this thread only.
-	$message_ids = array_intersect( $unread_message_ids, wp_list_pluck( $thread_template->thread->messages, 'id' ) );
+	$message_ids = array_intersect( $unread_message_ids, wp_list_pluck( $bboss_thread_template->thread->messages, 'id' ) );
 
 	// Mark each notification for each PM message as read.
 	foreach ( $message_ids as $message_id ) {

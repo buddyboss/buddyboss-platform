@@ -237,7 +237,7 @@ function bboss_messages_make_nofollow_filter_callback( $matches ) {
  */
 function bboss_group_messages_groups_membership_accepted( $user_id, $group_id, $accepted ) {
 
-	global $wpdb, $bp, $messages_template;
+	global $wpdb, $bp, $bboss_messages_template;
 
 	$group_thread = (int) bboss_groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
 

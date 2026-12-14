@@ -46,7 +46,7 @@ class BBoss_Core_Whos_Online_Widget extends WP_Widget {
 	 * @param array $instance Widget settings, as saved by the user.
 	 */
 	public function widget( $args, $instance ) {
-		global $members_template;
+		global $bboss_members_template;
 
 		// Get widget settings.
 		$settings = $this->parse_settings( $instance );
@@ -64,7 +64,7 @@ class BBoss_Core_Whos_Online_Widget extends WP_Widget {
 		$title = apply_filters( 'widget_title', $settings['title'], $settings, $this->id_base );
 
 		// Back up global.
-		$old_members_template = $members_template;
+		$old_members_template = $bboss_members_template;
 		$online_count         = 0;
 		$connection_count     = 0;
 		$online_html          = '';
@@ -114,7 +114,7 @@ class BBoss_Core_Whos_Online_Widget extends WP_Widget {
 				</div>
 
 				<?php
-				$online_count = $members_template->total_member_count;
+				$online_count = $bboss_members_template->total_member_count;
 				if ( $online_count > (int) $settings['max_members'] ) {
 					?>
 					<div class="more-block"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
@@ -171,7 +171,7 @@ class BBoss_Core_Whos_Online_Widget extends WP_Widget {
 				</div>
 
 				<?php
-				$connection_count = $members_template->total_member_count;
+				$connection_count = $bboss_members_template->total_member_count;
 				if ( $connection_count > (int) $settings['max_members'] ) {
 					?>
 					<div class="more-block"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
@@ -229,7 +229,7 @@ class BBoss_Core_Whos_Online_Widget extends WP_Widget {
 		echo wp_kses_post( $args['after_widget'] );
 
 		// Restore the global.
-		$members_template = $old_members_template;
+		$bboss_members_template = $old_members_template;
 	}
 
 	/**
@@ -310,7 +310,7 @@ if ( ! function_exists( 'bboss_get_total_online_member_count' ) ) {
 	 */
 	function bboss_get_total_online_member_count() {
 
-		global $members_template;
+		global $bboss_members_template;
 
 		$total = 0;
 
@@ -323,11 +323,11 @@ if ( ! function_exists( 'bboss_get_total_online_member_count' ) ) {
 			'exclude'         => bboss_loggedin_user_id(),
 		);
 
-		$old_members_template = $members_template;
+		$old_members_template = $bboss_members_template;
 		if ( bboss_has_members( $members_args ) ) {
-			$total = $members_template->total_member_count;
+			$total = $bboss_members_template->total_member_count;
 		}
-		$members_template = $old_members_template;
+		$bboss_members_template = $old_members_template;
 		return $total;
 	}
 }
@@ -338,7 +338,7 @@ if ( ! function_exists( 'bboss_get_total_online_member_count' ) ) {
  * @since BuddyBoss 1.0.0
  */
 function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	if ( empty( $data['boss_whos_online_widget'] ) ) {
 		return $response;
@@ -360,7 +360,7 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	$number = (int) $data['boss_whos_online_widget'];
 
 	// Back up global.
-	$old_members_template = $members_template;
+	$old_members_template = $bboss_members_template;
 
 	// Setup args for querying members.
 	$online_args = array(
@@ -400,7 +400,7 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 		</div>
 
 		<?php
-		$online_count = $members_template->total_member_count;
+		$online_count = $bboss_members_template->total_member_count;
 		if ( $online_count > $number ) {
 			?>
 			<div class="more-block"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
@@ -452,7 +452,7 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 		</div>
 
 		<?php
-		$connection_count = $members_template->total_member_count;
+		$connection_count = $bboss_members_template->total_member_count;
 		if ( $connection_count > $number ) {
 			?>
 			<div class="more-block"><a href="<?php bboss_members_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
@@ -469,7 +469,7 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	$connection_html = ob_get_clean();
 
 	// Restore the global.
-	$members_template = $old_members_template;
+	$bboss_members_template = $old_members_template;
 
 	$response['boss_whos_online_widget']                  = $online_html;
 	$response['boss_whos_online_widget_total']            = $online_count;

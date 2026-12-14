@@ -279,13 +279,13 @@ function bboss_friends_check_friendship( $user_id, $possible_friend_id ) {
  * @return string Friend status of the two users.
  */
 function bboss_friends_check_friendship_status( $user_id, $possible_friend_id ) {
-	global $members_template;
+	global $bboss_members_template;
 
 	// Check the BP_User_Query first
 	// @see bp_friends_filter_user_query_populate_extras().
-	if ( ! empty( $members_template->in_the_loop ) ) {
-		if ( isset( $members_template->member->friendship_status ) ) {
-			return $members_template->member->friendship_status;
+	if ( ! empty( $bboss_members_template->in_the_loop ) ) {
+		if ( isset( $bboss_members_template->member->friendship_status ) ) {
+			return $bboss_members_template->member->friendship_status;
 		}
 	}
 

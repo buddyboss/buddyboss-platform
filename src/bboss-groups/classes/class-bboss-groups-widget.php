@@ -53,7 +53,7 @@ class BBoss_Groups_Widget extends WP_Widget {
 	 * @param array $instance Widget instance data.
 	 */
 	public function widget( $args, $instance ) {
-		global $groups_template;
+		global $bboss_groups_template;
 
 		/**
 		 * Filters the user ID to use with the widget instance.
@@ -119,7 +119,7 @@ class BBoss_Groups_Widget extends WP_Widget {
 		}
 
 		// Back up the global.
-		$old_groups_template = $groups_template;
+		$old_groups_template = $bboss_groups_template;
 
 		?>
 
@@ -181,7 +181,7 @@ class BBoss_Groups_Widget extends WP_Widget {
 			<?php wp_nonce_field( 'groups_widget_groups_list', '_wpnonce-groups' ); ?>
 			<input type="hidden" name="groups_widget_max" id="groups_widget_max" value="<?php echo esc_attr( $max_groups ); ?>" />
 
-			<div class="more-block <?php echo ( $groups_template->total_group_count > $max_groups ) ? '' : 'bp-hide'; ?>"><a href="<?php bboss_groups_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
+			<div class="more-block <?php echo ( $bboss_groups_template->total_group_count > $max_groups ) ? '' : 'bp-hide'; ?>"><a href="<?php bboss_groups_directory_permalink(); ?>" class="count-more"><?php esc_html_e( 'See all', 'buddyboss-community-social-network-groups-forums' ); ?><i class="bb-icon-l bb-icon-angle-right"></i></a></div>
 
 		<?php else : ?>
 
@@ -195,7 +195,7 @@ class BBoss_Groups_Widget extends WP_Widget {
 		echo wp_kses_post( $after_widget );
 
 		// Restore the global.
-		$groups_template = $old_groups_template;
+		$bboss_groups_template = $old_groups_template;
 	}
 
 	/**

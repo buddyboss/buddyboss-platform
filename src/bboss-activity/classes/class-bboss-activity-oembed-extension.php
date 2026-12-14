@@ -163,8 +163,8 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 		$date        = date_i18n( get_option( 'date_format' ), strtotime( $activity->date_recorded ) );
 
 		// Make sure we can use some activity functions that depend on the loop.
-		$GLOBALS['activities_template']           = new stdClass();
-		$GLOBALS['activities_template']->activity = $activity;
+		$GLOBALS['bboss_activities_template']           = new stdClass();
+		$GLOBALS['bboss_activities_template']->activity = $activity;
 
 		// 'wp-embedded-content' CSS class is necessary due to how the embed JS works.
 		$blockquote = sprintf(
@@ -174,8 +174,8 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 			'<a href="' . esc_url( bboss_activity_get_permalink( $item_id ) ) . '">' . $date . '</a>'
 		);
 
-		// Clean up.
-		unset( $GLOBALS['activities_template'] );
+		// Clean up. Emptied first, so a theme that holds a reference to the variable keeps it.
+		$GLOBALS['bboss_activities_template'] = null;
 
 		/**
 		 * Filters the fallback HTML used when embedding a BP activity item.

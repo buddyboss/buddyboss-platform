@@ -438,12 +438,12 @@ function bboss_groups_allow_mods_to_delete_activity( $can_delete, $activity ) {
 
 	// Allow Mods to delete activity of group
 	if ( ! $can_delete && is_user_logged_in() && 'groups' === $activity->component ) {
-		global $activities_template;
+		global $bboss_activities_template;
 
 		$group = bboss_groups_get_group( $activity->item_id );
 
 		// The author check reads the activity loop; AJAX and REST calls have none (no PHP 8 warning, same result as before).
-		$loop_author_id = ! empty( $activities_template->activity ) ? bboss_get_activity_user_id() : 0;
+		$loop_author_id = ! empty( $bboss_activities_template->activity ) ? bboss_get_activity_user_id() : 0;
 
 		// As per the new logic moderator can delete the activity of all the users. So removed the && ! groups_is_user_admin( $activity->user_id, $activity->item_id ) condition.
 		if (

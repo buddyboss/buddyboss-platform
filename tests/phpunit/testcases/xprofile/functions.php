@@ -541,7 +541,7 @@ Bar!';
 		endwhile; endif;
 
 		// Cleanup
-		unset( $GLOBALS['members_template'] );
+		unset( $GLOBALS['bboss_members_template'] );
 
 		$this->assertSame( 'foo', $found );
 	}
@@ -953,27 +953,27 @@ Bar!';
 	 */
 	public function test_bp_get_field_css_class_empty_param() {
 		// Fake the global
-		global $profile_template;
-		$reset_profile_template = $profile_template;
+		global $bboss_profile_template;
+		$reset_profile_template = $bboss_profile_template;
 
-		$profile_template = new stdClass;
+		$bboss_profile_template = new stdClass;
 		// Avoid the 'alt' class being added
-		$profile_template->current_field = 2;
+		$bboss_profile_template->current_field = 2;
 		// bp_get_field_css_class() reads field_order off the looped field, so the stub must
 		// carry it as a real BP_XProfile_Field would; without it the tag emits an undefined
 		// property notice and the expected class list is incomplete.
-		$profile_template->field = new stdClass;
-		$profile_template->field->id = 145;
-		$profile_template->field->name = 'Pie';
-		$profile_template->field->type = 'textbox';
-		$profile_template->field->field_order = 3;
+		$bboss_profile_template->field = new stdClass;
+		$bboss_profile_template->field->id = 145;
+		$bboss_profile_template->field->name = 'Pie';
+		$bboss_profile_template->field->type = 'textbox';
+		$bboss_profile_template->field->field_order = 3;
 
 		$expected_classes = array(
 			'optional-field',
-			'field_' . $profile_template->field->id,
-			'field_' . sanitize_title( $profile_template->field->name ),
-			'field_type_' . sanitize_title( $profile_template->field->type ),
-			'field_order_' . $profile_template->field->field_order,
+			'field_' . $bboss_profile_template->field->id,
+			'field_' . sanitize_title( $bboss_profile_template->field->name ),
+			'field_type_' . sanitize_title( $bboss_profile_template->field->type ),
+			'field_order_' . $bboss_profile_template->field->field_order,
 			'visibility-public'
 			);
 
@@ -983,7 +983,7 @@ Bar!';
 		$this->assertEqualSets( $expected_classes, $ret_classes );
 
 		// Clean up!
-		$profile_template = $reset_profile_template;
+		$bboss_profile_template = $reset_profile_template;
 	}
 
 	/**
@@ -991,24 +991,24 @@ Bar!';
 	 */
 	public function test_bp_get_field_css_class_space_delimited_string() {
 		// Fake the global
-		global $profile_template;
-		$reset_profile_template = $profile_template;
+		global $bboss_profile_template;
+		$reset_profile_template = $bboss_profile_template;
 
-		$profile_template = new stdClass;
+		$bboss_profile_template = new stdClass;
 		// Avoid the 'alt' class being added
-		$profile_template->current_field = 2;
-		$profile_template->field = new stdClass;
-		$profile_template->field->id = 145;
-		$profile_template->field->name = 'Pie';
-		$profile_template->field->type = 'textbox';
-		$profile_template->field->field_order = 3;
+		$bboss_profile_template->current_field = 2;
+		$bboss_profile_template->field = new stdClass;
+		$bboss_profile_template->field->id = 145;
+		$bboss_profile_template->field->name = 'Pie';
+		$bboss_profile_template->field->type = 'textbox';
+		$bboss_profile_template->field->field_order = 3;
 
 		$expected_classes = array(
 			'optional-field',
-			'field_' . $profile_template->field->id,
-			'field_' . sanitize_title( $profile_template->field->name ),
-			'field_type_' . sanitize_title( $profile_template->field->type ),
-			'field_order_' . $profile_template->field->field_order,
+			'field_' . $bboss_profile_template->field->id,
+			'field_' . sanitize_title( $bboss_profile_template->field->name ),
+			'field_type_' . sanitize_title( $bboss_profile_template->field->type ),
+			'field_order_' . $bboss_profile_template->field->field_order,
 			'visibility-public',
 			'rhubarb',
 			'apple'
@@ -1020,7 +1020,7 @@ Bar!';
 		$this->assertEqualSets( $expected_classes, $ret_classes );
 
 		// Clean up!
-		$profile_template = $reset_profile_template;
+		$bboss_profile_template = $reset_profile_template;
 	}
 
 	/**
@@ -1028,24 +1028,24 @@ Bar!';
 	 */
 	public function test_bp_get_field_css_class_array() {
 		// Fake the global
-		global $profile_template;
-		$reset_profile_template = $profile_template;
+		global $bboss_profile_template;
+		$reset_profile_template = $bboss_profile_template;
 
-		$profile_template = new stdClass;
+		$bboss_profile_template = new stdClass;
 		// Avoid the 'alt' class being added
-		$profile_template->current_field = 2;
-		$profile_template->field = new stdClass;
-		$profile_template->field->id = 145;
-		$profile_template->field->name = 'Pie';
-		$profile_template->field->type = 'textbox';
-		$profile_template->field->field_order = 3;
+		$bboss_profile_template->current_field = 2;
+		$bboss_profile_template->field = new stdClass;
+		$bboss_profile_template->field->id = 145;
+		$bboss_profile_template->field->name = 'Pie';
+		$bboss_profile_template->field->type = 'textbox';
+		$bboss_profile_template->field->field_order = 3;
 
 		$expected_classes = array(
 			'optional-field',
-			'field_' . $profile_template->field->id,
-			'field_' . sanitize_title( $profile_template->field->name ),
-			'field_type_' . sanitize_title( $profile_template->field->type ),
-			'field_order_' . $profile_template->field->field_order,
+			'field_' . $bboss_profile_template->field->id,
+			'field_' . sanitize_title( $bboss_profile_template->field->name ),
+			'field_type_' . sanitize_title( $bboss_profile_template->field->type ),
+			'field_order_' . $bboss_profile_template->field->field_order,
 			'visibility-public',
 			'blueberry',
 			'gooseberry'
@@ -1057,7 +1057,7 @@ Bar!';
 		$this->assertEqualSets( $expected_classes, $ret_classes );
 
 		// Clean up!
-		$profile_template = $reset_profile_template;
+		$bboss_profile_template = $reset_profile_template;
 	}
 
 	/**
@@ -1140,11 +1140,11 @@ Bar!';
 		$f = $this->create_visibility_field( 'allowed', 'public' );
 		$this->set_current_user( $u );
 		bboss()->displayed_user->id = $u;
-		unset( $GLOBALS['profile_template'], $GLOBALS['field'] );
+		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['field'] );
 
 		bboss_xprofile_can_change_field_visibility( $f );
 
-		$this->assertFalse( isset( $GLOBALS['profile_template'] ) );
+		$this->assertFalse( isset( $GLOBALS['bboss_profile_template'] ) );
 		$this->assertFalse( isset( $GLOBALS['field'] ) );
 	}
 
@@ -1166,13 +1166,13 @@ Bar!';
 		$field             = new stdClass();
 		$field->sentinel   = 'caller';
 
-		$GLOBALS['profile_template'] = $template;
+		$GLOBALS['bboss_profile_template'] = $template;
 		$GLOBALS['field']            = $field;
 
 		bboss_xprofile_can_change_field_visibility( $f );
 
 		// Same object handles, not merely equal copies.
-		$this->assertSame( $template, $GLOBALS['profile_template'] );
+		$this->assertSame( $template, $GLOBALS['bboss_profile_template'] );
 		$this->assertSame( $field, $GLOBALS['field'] );
 
 		// A NULL-valued global is a set global, so it must come back as NULL rather than
@@ -1184,7 +1184,7 @@ Bar!';
 		$this->assertTrue( array_key_exists( 'field', $GLOBALS ) );
 		$this->assertNull( $GLOBALS['field'] );
 
-		unset( $GLOBALS['profile_template'], $GLOBALS['field'] );
+		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['field'] );
 	}
 
 	/**

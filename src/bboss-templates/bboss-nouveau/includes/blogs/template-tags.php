@@ -127,7 +127,7 @@ function bboss_nouveau_blogs_loop_item() {
  * @param array $args See bboss_nouveau_wrapper() for the description of parameters.
  */
 function bboss_nouveau_blogs_loop_buttons( $args = array() ) {
-	if ( empty( $GLOBALS['blogs_template'] ) ) {
+	if ( empty( $GLOBALS['bboss_blogs_template'] ) ) {
 		return;
 	}
 
@@ -170,8 +170,8 @@ function bboss_nouveau_blogs_loop_buttons( $args = array() ) {
 
 		$buttons = array();
 
-		if ( isset( $GLOBALS['blogs_template']->blog ) ) {
-			$blog = $GLOBALS['blogs_template']->blog;
+		if ( isset( $GLOBALS['bboss_blogs_template']->blog ) ) {
+			$blog = $GLOBALS['bboss_blogs_template']->blog;
 		}
 
 		if ( empty( $blog->blog_id ) ) {
