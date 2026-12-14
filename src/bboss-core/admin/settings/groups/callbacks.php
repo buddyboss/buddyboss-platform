@@ -267,6 +267,7 @@ if ( function_exists( 'bboss_groups_sanitize_toggle_list' ) && ! function_exists
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group cover image width setting.
  *
@@ -338,6 +339,7 @@ if ( function_exists( 'bboss_groups_sanitize_cover_height' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Sanitize the group nav order checkbox_list value.

@@ -945,6 +945,28 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 			$retval = true;
 		}
 
+		// Who may message a group is the group's own setting, as for a reply in a group thread
+		// (BP_REST_Messages_Endpoint) and the group's Send Messages tab.
+		$group_id = (int) $request->get_param( 'group_id' );
+
+		if (
+			true === $retval &&
+			! empty( $group_id ) &&
+			(
+				! bboss_is_active( 'groups' ) ||
+				! bboss_groups_can_user_manage_messages( bboss_loggedin_user_id(), $group_id )
+			)
+		) {
+			$status = bboss_is_active( 'groups' ) ? bboss_group_get_message_status( $group_id ) : '';
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				'mods' === $status ? __( 'Only group organizers and moderators can send messages to this group.', 'buddyboss' ) : __( 'Only group organizers can send messages to this group.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the messages `create_item` permissions check.
 		 *

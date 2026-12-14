@@ -678,14 +678,19 @@ class BBoss_Activity_Topics_Manager {
 			return $where_conditions;
 		}
 
-		$topic_id  = (int) $args['topic_id'];
+		$topic_id = (int) $args['topic_id'];
+
+		// @bbwt-com-start paid-activity-features
 		$pinned_id = isset( $args['pinned_id'] ) ? (int) $args['pinned_id'] : 0;
 
 		if ( ! empty( $pinned_id ) ) {
 			$where_conditions['topic_filter'] = "( atr.topic_id = {$topic_id} OR a.id = {$pinned_id})";
-		} else {
-			$where_conditions['topic_filter'] = "atr.topic_id = {$topic_id}";
+
+			return $where_conditions;
 		}
+		// @bbwt-com-end paid-activity-features
+
+		$where_conditions['topic_filter'] = "atr.topic_id = {$topic_id}";
 
 		return $where_conditions;
 	}
@@ -728,9 +733,10 @@ class BBoss_Activity_Topics_Manager {
 				'can_post'  => true,
 			)
 		);
-		// If group activity topics is not enabled, then don't show the topic lists.
+		// The site-wide topics are not offered inside a group.
 		if ( bboss_is_group() ) {
 			$topic_lists = array();
+			// @bbwt-com-start paid-activity-features
 			if (
 				bboss_is_active( 'groups' ) &&
 				function_exists( 'bb_is_enabled_group_activity_topics' ) &&
@@ -739,9 +745,12 @@ class BBoss_Activity_Topics_Manager {
 			) {
 				$topic_lists = bb_get_group_activity_topics( array( 'can_post' => true ) );
 			}
+			// @bbwt-com-end paid-activity-features
 		}
 
+		// @bbwt-com-start paid-activity-features
 		$strings['activity']['params']['topics']['bb_is_enabled_group_activity_topics'] = function_exists( 'bb_is_enabled_group_activity_topics' ) && bb_is_enabled_group_activity_topics();
+		// @bbwt-com-end paid-activity-features
 		$strings['activity']['params']['topics']['bb_is_enabled_activity_topics']       = function_exists( 'bboss_is_enabled_activity_topics' ) ? bboss_is_enabled_activity_topics() : false;
 		$strings['activity']['params']['topics']['bb_is_activity_topic_required']       = function_exists( 'bboss_is_activity_topic_required' ) ? bboss_is_activity_topic_required() : false;
 		$strings['activity']['params']['topics']['topic_lists']                         = ! empty( $topic_lists ) ? $topic_lists : array();
@@ -1139,6 +1148,7 @@ class BBoss_Activity_Topics_Manager {
 
 					$topics = array();
 
+					// @bbwt-com-start paid-activity-features
 					if ( 'groups' === $activity->component && function_exists( 'bb_get_group_activity_topics' ) ) {
 						$topics = bb_get_group_activity_topics(
 							array(
@@ -1147,11 +1157,14 @@ class BBoss_Activity_Topics_Manager {
 							)
 						);
 					} else {
+					// @bbwt-com-end paid-activity-features
 						$activity_topics_manager = bboss_activity_topics_manager_instance();
 						if ( $activity_topics_manager && method_exists( $activity_topics_manager, 'bb_get_activity_topics' ) ) {
 							$topics = $activity_topics_manager->bb_get_activity_topics();
 						}
+					// @bbwt-com-start paid-activity-features
 					}
+					// @bbwt-com-end paid-activity-features
 
 					if ( ! empty( $topics ) && is_array( $topics ) ) {
 						foreach ( $topics as $topic ) {

@@ -168,11 +168,13 @@ function bboss_members_register_member_directory_panel_fields() {
 	);
 	// @bbwt-com-end pro-gates
 
-	// FIELD: Primary Action (select). Pro only where the fenced flag below is present.
-	// Builds without that flag (the wordpress.org edition) register a normal, saveable
-	// field: its name is the option bb_get_member_directory_primary_action() reads.
+	// FIELD: Primary Action (select). Its name is the option
+	// bb_get_member_directory_primary_action() reads.
+	// @bbwt-com-start paid-extras
+	// Pro only where the fenced flag below is present.
 	// Static options hardcoded here so the field renders with PRO badges when Pro is disabled.
 	// When Pro is active, Pro's enrichment filter overrides options with dynamic values.
+	// @bbwt-com-end paid-extras
 	bboss_register_feature_field(
 		'members',
 		'member_directory',

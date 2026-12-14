@@ -168,8 +168,10 @@ function bboss_get_default_options() {
 		'widget_bp_groups_widget'                    => array( '_multiwidget' => 1 ),
 		'widget_bp_messages_sitewide_notices_widget' => array( '_multiwidget' => 1 ),
 
+		// @bbwt-com-start paid-activity-features
 		// Enabled activity pinned posts.
 		'_bb_enable_activity_pinned_posts'           => true,
+		// @bbwt-com-end paid-activity-features
 
 		// Enabled reactions and their mode.
 		'bb_all_reactions'                           => array(
@@ -4083,6 +4085,7 @@ if ( function_exists( 'bboss_feed_excluded_post_types' ) && ! function_exists( '
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-activity-features
 /**
  * Check whether activity pinned posts are enabled.
  *
@@ -4164,6 +4167,7 @@ if ( function_exists( 'bboss_is_active_activity_pinned_posts' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features
 
 /**
  * Get login redirection settings value from the database.

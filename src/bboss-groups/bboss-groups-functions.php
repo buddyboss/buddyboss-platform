@@ -6573,13 +6573,15 @@ if ( function_exists( 'bboss_groups_loop_members' ) && ! function_exists( 'bb_gr
  * @return string Return group cover image width.
  */
 function bboss_get_group_cover_image_width( $default = 'default' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default width.
+	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bboss_get_option( 'bb-pro-cover-group-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -6607,13 +6609,15 @@ if ( function_exists( 'bboss_get_group_cover_image_width' ) && ! function_exists
  * @return string Return group cover image height.
  */
 function bboss_get_group_cover_image_height( $default = 'small' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default height.
+	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bboss_get_option( 'bb-pro-cover-group-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7561,6 +7565,7 @@ if ( function_exists( 'bboss_group_type_shortcode_resolve_key' ) && ! function_e
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Whether group membership changes should be recorded for BuddyBoss Add-ons to replay.
  *
@@ -7689,3 +7694,4 @@ if ( function_exists( 'bboss_groups_record_subscription_gap' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras

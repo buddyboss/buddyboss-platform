@@ -656,7 +656,7 @@ if ( function_exists( 'bboss_check_for_legacy_theme' ) && ! function_exists( 'bp
  * @since BuddyBoss 1.0.0
  */
 function bboss_print_legacy_theme_deprecated_notice() {
-	// Builds without pricing links (the wordpress.org edition) name the theme without a link.
+	// The theme name, shown without a link by default.
 	$theme_link = 'BuddyBoss Theme';
 	// @bbwt-com-start pricing-links
 	$theme_link = '<a href="https://www.buddyboss.com/pricing/" target="_blank" rel="noopener">BuddyBoss Theme</a>';
@@ -1181,8 +1181,8 @@ if ( function_exists( 'bboss_core_get_admin_integrations_tabs' ) && ! function_e
  */
 function bboss_core_get_admin_integration_active_tab() {
 
-	// Builds without the BuddyBoss App integration tab (the wordpress.org edition) always
-	// default to the compatibility tab: the two fenced blocks below leave only the else body.
+	// The compatibility tab is the default; the marker blocks below must keep the
+	// statements between them valid on their own.
 	// @bbwt-com-start buddyboss-app-integration
 	if ( ! is_plugin_active( 'buddyboss-app/buddyboss-app.php' ) ) {
 
@@ -2206,7 +2206,7 @@ function bboss_core_admin_user_manage_spammers() {
 		// are only registered when the moderation component boots.
 		// - `bp_moderation_is_user_suspended()` is loaded by the
 		// moderation component and is undefined when it is off.
-		// Without this guard, a cached/bookmarked URL or stale redirect
+		// Without this guard, a cached or saved URL or stale redirect
 		// can re-enter the handler indefinitely (each call still issues
 		// a `wp_safe_redirect()` and carries `?updated=marked-*`, which
 		// shows a misleading "Member unsuspended." notice on the next

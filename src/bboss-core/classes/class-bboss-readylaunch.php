@@ -819,6 +819,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 						if ( ! empty( $info['is_active'] ) ) {
 							$is_active   = true;
 							$item['url'] = ! empty( $info['url'] ) ? $info['url'] : '';
+						// @bbwt-com-start paid-extras
 						} elseif (
 							function_exists( 'tutor_utils' ) &&
 							function_exists( 'bb_tutorlms_enable' ) &&
@@ -826,6 +827,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 						) {
 							$is_active   = true;
 							$item['url'] = get_post_type_archive_link( tutor()->course_post_type );
+						// @bbwt-com-end paid-extras
 						} elseif (
 							class_exists( 'memberpress\courses\helpers\Courses' ) &&
 							class_exists( 'memberpress\courses\models\Course' )
@@ -1151,9 +1153,11 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				'bb-document-preview',
 				'bb-document-player',
 				'document-attachment-id',
+				// @bbwt-com-start paid-extras
 				// Pro feature image previews are only served when the hash vars are present too.
 				array( 'activity-feature-image-attachment-id', 'attachment_hash' ),
 				array( 'bb-activity-id', 'bb-activity-post-feature-image-attachment-id', 'activity_hash' ),
+				// @bbwt-com-end paid-extras
 			);
 
 			/**
@@ -1714,9 +1718,8 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			/**
 			 * Allow integrations to claim courses-sidebar activation.
 			 *
-			 * LearnDash (buddyboss-learndash) subscribes in BBLDVERSION.
-			 * Tutor LMS and MemberPress Courses continue to be resolved
-			 * inline below until their own addon extractions land.
+			 * Course plugins that do not subscribe are resolved inline
+			 * below.
 			 *
 			 * Subscribers return true to claim is_active; false/null to
 			 * defer. First truthy wins by filter priority order.
@@ -1728,13 +1731,16 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			$is_active = (bool) apply_filters( 'bb_readylaunch_courses_sidebar_is_active', false );
 
 			if ( ! $is_active ) {
+				// @bbwt-com-start paid-extras
 				if (
 					function_exists( 'tutor_utils' ) &&
 					function_exists( 'bb_tutorlms_enable' ) &&
 					bb_tutorlms_enable()
 				) {
 					$is_active = true;
-				} elseif ( class_exists( 'memberpress\courses\helpers\Courses' ) ) {
+				}
+				// @bbwt-com-end paid-extras
+				if ( ! $is_active && class_exists( 'memberpress\courses\helpers\Courses' ) ) {
 					$is_active = true;
 				}
 			}
@@ -3394,7 +3400,7 @@ JS;
 			/**
 			 * Filters whether the current request is an integration-owned page.
 			 *
-			 * Integration addons subscribe here with their own post-type / URL
+			 * Integrations subscribe here with their own post-type / URL
 			 * / shortcode detection. Return true to claim the page; return
 			 * $is_page (the incoming value) to stay neutral.
 			 *

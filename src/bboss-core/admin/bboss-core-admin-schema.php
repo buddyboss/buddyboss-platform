@@ -108,8 +108,10 @@ function bboss_core_install( $active_components = false ) {
 	// Install item subscriptions.
 	bboss_core_install_subscription();
 
+	// @bbwt-com-start paid-extras
 	// Install bookmarks.
 	bboss_core_install_bookmarks();
+	// @bbwt-com-end paid-extras
 
 	// Install background process logs.
 	if ( class_exists( 'BBoss_BG_Process_Log' ) ) {
@@ -1824,6 +1826,7 @@ if ( function_exists( 'bboss_core_install_subscription' ) && ! function_exists( 
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Install database table for bookmarks.
  *
@@ -1880,6 +1883,7 @@ if ( function_exists( 'bboss_core_install_bookmarks' ) && ! function_exists( 'bb
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Install database tables for the xprofile visibility new structure.

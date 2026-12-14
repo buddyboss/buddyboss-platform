@@ -155,6 +155,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			)
 		);
 
+		// @bbwt-com-start paid-activity-features
 		// Register the activity pin route.
 		register_rest_route(
 			$this->namespace,
@@ -180,6 +181,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				'schema' => array( $this, 'get_item_schema' ),
 			)
 		);
+		// @bbwt-com-end paid-activity-features
 
 		// Register the activity close comments route.
 		register_rest_route(
@@ -287,7 +289,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'show_hidden'       => false,
 			'update_meta_cache' => true,
 			'filter'            => array(),
+			// @bbwt-com-start paid-activity-features
 			'pin_type'          => $request['pin_type'],
+			// @bbwt-com-end paid-activity-features
 			'status'            => ( ! empty( $request['activity_status'] ) ? $request['activity_status'] : bboss_get_activity_published_status() ),
 			'topic_id'          => $request['topic_id'],
 		);
@@ -377,10 +381,24 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			$request['primary_id']
 		);
 
+		// The friends and groups scopes get their query from their component. With that component off the
+		// scope would add no condition and match every privacy level, so drop it; when no scope is left the
+		// public-only rule below applies.
+		$scopes = array_filter( explode( ',', (string) $args['scope'] ) );
+
+		foreach ( array( 'friends', 'groups' ) as $component_scope ) {
+			if ( in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" ) ) {
+				$scopes = array_diff( $scopes, array( $component_scope ) );
+			}
+		}
+
+		$args['scope'] = implode( ',', $scopes );
+
 		if ( empty( $args['scope'] ) ) {
 			$args['privacy'] = 'public';
 		}
 
+		// @bbwt-com-start paid-activity-features
 		if ( empty( $args['pin_type'] ) ) {
 			$args['pin_type'] = bboss_activity_pin_type( $args );
 		}
@@ -395,6 +413,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				$args['filter']['object'] = 'activity';
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 		/**
 		 * Filter the query arguments for the request.
 		 *
@@ -405,10 +424,12 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		 */
 		$args = apply_filters( 'bp_rest_activity_get_items_query_args', $args, $request );
 
+		// @bbwt-com-start paid-activity-features
 		global $pin_type;
 		if ( isset( $args['pin_type'] ) ) {
 			$pin_type = $args['pin_type'];
 		}
+		// @bbwt-com-end paid-activity-features
 
 		// Actually, query it.
 		$activities = bboss_activity_get( $args );
@@ -712,6 +733,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start paid-activity-features
 		$bb_activity_post_feature_image = $request->get_param( 'bb_activity_post_feature_image_id' );
 		if (
 			! empty( $bb_activity_post_feature_image ) &&
@@ -753,6 +775,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				}
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 
 		if ( ! isset( $request['hidden'] ) && isset( $prepared_activity->hide_sitewide ) ) {
 			$request['hidden'] = $prepared_activity->hide_sitewide;
@@ -924,7 +947,8 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				$component = $request->get_param( 'component' );
 
 				// The current user can create an activity.
-				$retval          = true;
+				$retval = true;
+				// @bbwt-com-start paid-activity-features
 				$activity_status = ! empty( $request->get_param( 'activity_status' ) ) ? $request->get_param( 'activity_status' ) : false;
 				$activity_date   = ! empty( $request->get_param( 'date' ) ) ? $request->get_param( 'date' ) : false;
 
@@ -981,8 +1005,12 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 							'status' => 400,
 						)
 					);
-				} elseif ( bboss_is_active( 'groups' ) && bboss()->groups->id === $component && ! is_null( $item_id ) ) {
+				}
+				// @bbwt-com-end paid-activity-features
 
+				if ( bboss_is_active( 'groups' ) && bboss()->groups->id === $component && ! is_null( $item_id ) ) {
+
+					// @bbwt-com-start paid-activity-features
 					// Check if allowed to schedule or not.
 					if (
 						bboss_get_activity_scheduled_status() === $activity_status &&
@@ -1003,6 +1031,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 							)
 						);
 					}
+					// @bbwt-com-end paid-activity-features
 
 					if ( ! $this->show_hidden( $component, $item_id ) ) {
 						$retval = $error;
@@ -1120,6 +1149,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
+		// @bbwt-com-start paid-activity-features
 		$bb_activity_post_feature_image = $request->get_param( 'bb_activity_post_feature_image_id' );
 		if (
 			! empty( $bb_activity_post_feature_image ) &&
@@ -1161,6 +1191,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				}
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 
 		/**
 		 * Map data into POST to work with link preview.
@@ -1392,9 +1423,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * Registration is the endpoint's contract, but get_param() does not enforce it, so a value
 	 * read directly still reaches the update while array_intersect_key() against the registered
-	 * arguments would drop it. bb_activity_post_feature_image_id is the current case: Pro adds it
-	 * through bp_rest_activity_create_item_query_arguments only, with no update counterpart, yet
-	 * update_item() reads it. The link_* keys are copied into $_POST for the link preview, which
+	 * arguments would drop it. The link_* keys are copied into $_POST for the link preview, which
 	 * bboss_activity_save_link_data() then writes to the activity meta.
 	 *
 	 * Keep this in step with the direct get_param() reads in update_item(); anything listed here
@@ -1406,7 +1435,11 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	protected function bb_rest_update_read_params() {
 		return array(
+			// @bbwt-com-start paid-activity-features
+			// Pro adds this one through bp_rest_activity_create_item_query_arguments only, with no
+			// update counterpart, yet update_item() reads it.
 			'bb_activity_post_feature_image_id',
+			// @bbwt-com-end paid-activity-features
 			'link_url',
 			'link_embed',
 			'link_title',
@@ -1466,8 +1499,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			$item_id                 = ! empty( $request->get_param( 'primary_item_id' ) ) ? (int) $request->get_param( 'primary_item_id' ) : 0;
 			$component               = ! empty( $request->get_param( 'component' ) ) ? $request->get_param( 'component' ) : 'activity';
 			$activity_status         = ! empty( $request->get_param( 'activity_status' ) ) ? $request->get_param( 'activity_status' ) : false;
+			// @bbwt-com-start paid-activity-features
 			$activity_date           = ! empty( $request->get_param( 'date' ) ) ? $request->get_param( 'date' ) : false;
 			$activity_date_timestamp = ! empty( $activity_date ) ? strtotime( $activity_date ) : false;
+			// @bbwt-com-end paid-activity-features
 
 			if ( empty( $activity->id ) ) {
 				$retval = new WP_Error(
@@ -1498,6 +1533,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 						'status' => rest_authorization_required_code(),
 					)
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif (
 				bboss_get_activity_scheduled_status() === $activity_status &&
 				(
@@ -1560,11 +1596,12 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 						'status' => 403,
 					)
 				);
+			// @bbwt-com-end paid-activity-features
 			} elseif (
 				bboss_get_activity_published_status() === $activity->status &&
 				$activity->status !== $activity_status
 			) {
-				// Updating status from published to scheduled not allowed.
+				// A published activity keeps its status.
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
 					__( 'Sorry, you are not allowed to change this activity status.', 'buddyboss' ),
@@ -1572,6 +1609,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 						'status' => rest_authorization_required_code(),
 					)
 				);
+			// @bbwt-com-start paid-activity-features
 			} elseif (
 				bboss_is_active( 'groups' ) &&
 				bboss()->groups->id === $component &&
@@ -1593,6 +1631,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 						'status' => 403,
 					)
 				);
+			// @bbwt-com-end paid-activity-features
 			} elseif ( bboss_activity_user_can_delete( $activity ) ) {
 				$retval = true;
 			}
@@ -1945,6 +1984,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		return apply_filters( 'bp_rest_activity_update_favorite_permissions_check', $retval, $request );
 	}
 
+	// @bbwt-com-start paid-activity-features
 	/**
 	 * Update the activity pin.
 	 *
@@ -2132,6 +2172,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		 */
 		return apply_filters( 'bp_rest_activity_update_pin_permissions_check', $retval, $request );
 	}
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Update the activity close comments.
@@ -2376,7 +2417,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function prepare_item_for_response( $activity, $request ) {
 		$top_level_parent_id = 'activity_comment' === $activity->type ? $activity->item_id : 0;
-		global $activities_template, $bp, $pin_type;
+		global $activities_template, $bp;
+		// @bbwt-com-start paid-activity-features
+		global $pin_type;
+		// @bbwt-com-end paid-activity-features
 		$activities_template                            = new \stdClass();
 		$activities_template->disable_blogforum_replies = (bool) bboss_core_get_root_option( 'bp-disable-blogforum-comments' );
 		$activities_template->activity                  = $activity;
@@ -2452,8 +2496,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'feature_media'     => '',
 			'preview_data'      => '',
 			'link_embed_url'    => '',
+			// @bbwt-com-start paid-activity-features
 			'is_pinned'         => false,
 			'can_pin'           => false,
+			// @bbwt-com-end paid-activity-features
 			'reacted_names'     => function_exists( 'bboss_activity_reaction_names_and_count' ) ? bboss_activity_reaction_names_and_count( $activity->id, 'activity_comment' === $activity->type ? $activity->type : 'activity', 1 ) : '',
 			'reacted_counts'    => function_exists( 'bboss_get_activity_most_reactions' ) ? bboss_get_activity_most_reactions( $activity->id, 'activity_comment' === $activity->type ? $activity->type : 'activity', 7 ) : array(),
 			'reacted_id'        => ( function_exists( 'bboss_load_reaction' ) && bboss_load_reaction() ) ? bboss_load_reaction()->bb_user_reacted_reaction_id(
@@ -2467,6 +2513,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'activity_status'   => $activity->status,
 		);
 
+		// @bbwt-com-start paid-activity-features
 		$data['bb_activity_post_feature_image'] = array();
 		if ( ! empty( $activity->id ) ) {
 			if ( function_exists( 'bb_pro_activity_post_feature_image_instance' ) ) {
@@ -2476,6 +2523,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				}
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 
 		// Add feature image as separate object which added last in the content.
 		if ( ! empty( $blog_id ) && ! empty( get_post_thumbnail_id( $blog_id ) ) ) {
@@ -2560,6 +2608,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start paid-activity-features
 		$pinned_id = 0;
 
 		if ( 'groups' === $activity->component ) {
@@ -2609,6 +2658,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		) {
 			$data['can_pin'] = true;
 		}
+		// @bbwt-com-end paid-activity-features
 
 		$data['can_close_comment'] = false;
 		if ( function_exists( 'bboss_is_close_activity_comments_enabled' ) && bboss_is_close_activity_comments_enabled() ) {
@@ -2934,6 +2984,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$prepared_activity->status = bboss_get_activity_published_status();
 
+		// @bbwt-com-start paid-activity-features
 		// Scheduled activity data.
 		if (
 			'activity_update' === $request->get_param( 'type' ) &&
@@ -2950,6 +3001,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 			$_POST['activity_action_type'] = $prepared_activity->status;
 		}
+		// @bbwt-com-end paid-activity-features
 
 		/**
 		 * Filters an activity before it is inserted or updated via the REST API.
@@ -3264,10 +3316,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				'description'       => __( 'Status of the activity.', 'buddyboss' ),
 				'default'           => 'published',
 				'type'              => 'string',
-				'enum'              => array( 'published', 'scheduled' ),
+				'enum'              => array( 'published' ),
 				'sanitize_callback' => 'sanitize_key',
 				'validate_callback' => 'rest_validate_request_arg',
 			);
+			// @bbwt-com-start paid-activity-features
+			$args['activity_status']['enum'][] = 'scheduled';
+			// @bbwt-com-end paid-activity-features
 
 			$args['post_title'] = array(
 				'description'       => __( 'The title of the activity\'s post.', 'buddyboss' ),
@@ -3594,6 +3649,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					'type'        => 'string',
 					'readonly'    => true,
 				),
+				// @bbwt-com-start paid-activity-features
 				'is_pinned'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Is perticular activity is pinned.', 'buddyboss' ),
@@ -3606,6 +3662,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-end paid-activity-features
 				'reacted_names'     => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => esc_html__( 'Reacted user names and count for the activity reactions.', 'buddyboss' ),
@@ -3640,10 +3697,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Status of the activity.', 'buddyboss' ),
 					'type'        => 'string',
-					'enum'        => array( 'published', 'scheduled' ),
+					'enum'        => array( 'published' ),
 				),
 			),
 		);
+		// @bbwt-com-start paid-activity-features
+		$schema['properties']['activity_status']['enum'][] = 'scheduled';
+		// @bbwt-com-end paid-activity-features
 
 		// Avatars.
 		if ( true === bboss()->avatar->show_avatars ) {
@@ -3841,10 +3901,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'description'       => __( 'Status of the activity.', 'buddyboss' ),
 			'default'           => 'published',
 			'type'              => 'string',
-			'enum'              => array( 'published', 'scheduled' ),
+			'enum'              => array( 'published' ),
 			'sanitize_callback' => 'sanitize_key',
 			'validate_callback' => 'rest_validate_request_arg',
 		);
+		// @bbwt-com-start paid-activity-features
+		$params['activity_status']['enum'][] = 'scheduled';
+		// @bbwt-com-end paid-activity-features
 
 		/**
 		 * Filters the collection query params.
@@ -3919,8 +3982,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				&& empty( $request['bp_documents'] )
 				&& empty( $request['bp_videos'] )
 			)
-			&& empty( $request['bb_poll_id'] )
 		);
+		// @bbwt-com-start paid-activity-features
+		$toolbar_option = $toolbar_option && empty( $request['bb_poll_id'] );
+		// @bbwt-com-end paid-activity-features
 
 		return $toolbar_option;
 	}
@@ -4058,7 +4123,10 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		if ( ! empty( $edit_activity_data ) ) {
 			// Removed unwanted data.
-			$unset_keys = array( 'id', 'content', 'item_id', 'object', 'privacy', 'media', 'gif', 'document', 'video', 'poll' );
+			$unset_keys = array( 'id', 'content', 'item_id', 'object', 'privacy', 'media', 'gif', 'document', 'video' );
+			// @bbwt-com-start paid-activity-features
+			$unset_keys[] = 'poll';
+			// @bbwt-com-end paid-activity-features
 			foreach ( $unset_keys as $key ) {
 				if ( array_key_exists( $key, $edit_activity_data ) ) {
 					unset( $edit_activity_data[ $key ] );

@@ -7356,13 +7356,15 @@ if ( function_exists( 'bboss_is_online_user' ) && ! function_exists( 'bb_is_onli
  * @return string Return profile cover image width.
  */
 function bboss_get_profile_cover_image_width( $default = 'default' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default width.
+	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bboss_get_option( 'bb-pro-cover-profile-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7390,13 +7392,15 @@ if ( function_exists( 'bboss_get_profile_cover_image_width' ) && ! function_exis
  * @return string Return profile cover image height.
  */
 function bboss_get_profile_cover_image_height( $default = 'small' ) {
-	// Builds without this setting (the wordpress.org edition) always use the default height.
+	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bboss_get_option( 'bb-pro-cover-profile-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
+	// @bbwt-com-end paid-extras
+	return $default;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7424,7 +7428,13 @@ if ( function_exists( 'bboss_get_profile_cover_image_height' ) && ! function_exi
  * @return string Return profile header layout style.
  */
 function bboss_get_profile_header_layout_style( $default = 'left' ) {
-	return function_exists( 'bb_platform_pro_profile_headers_style' ) ? bb_platform_pro_profile_headers_style( $default ) : $default;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_profile_headers_style' ) ) {
+		return bb_platform_pro_profile_headers_style( $default );
+	}
+	// @bbwt-com-end paid-extras
+
+	return $default;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7452,7 +7462,13 @@ if ( function_exists( 'bboss_get_profile_header_layout_style' ) && ! function_ex
  * @return bool True if profile element is enabled otherwise false.
  */
 function bboss_enabled_profile_header_layout_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_profile_header_element_enable' ) ? bb_platform_pro_profile_header_element_enable( $element ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_profile_header_element_enable' ) ) {
+		return bb_platform_pro_profile_header_element_enable( $element );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7480,7 +7496,13 @@ if ( function_exists( 'bboss_enabled_profile_header_layout_element' ) && ! funct
  * @return bool True if member directory element is enabled otherwise false.
  */
 function bboss_enabled_member_directory_element( $element = 'online-status' ) {
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_element' ) ? bb_platform_pro_enable_member_directory_element( $element ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_enable_member_directory_element' ) ) {
+		return bb_platform_pro_enable_member_directory_element( $element );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7505,7 +7527,13 @@ if ( function_exists( 'bboss_enabled_member_directory_element' ) && ! function_e
  * @return array Return selected profile actions.
  */
 function bboss_get_enabled_member_directory_profile_actions() {
-	return function_exists( 'bb_platform_pro_get_member_directory_profile_actions' ) ? bb_platform_pro_get_member_directory_profile_actions() : ( function_exists( 'bboss_get_member_directory_profile_actions' ) ? array_column( bboss_get_member_directory_profile_actions(), 'element_name' ) : array() );
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_get_member_directory_profile_actions' ) ) {
+		return bb_platform_pro_get_member_directory_profile_actions();
+	}
+	// @bbwt-com-end paid-extras
+
+	return function_exists( 'bboss_get_member_directory_profile_actions' ) ? array_column( bboss_get_member_directory_profile_actions(), 'element_name' ) : array();
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7538,7 +7566,13 @@ function bboss_enabled_member_directory_profile_action( $action = '' ) {
 		return false;
 	}
 
-	return (bool) function_exists( 'bb_platform_pro_enable_member_directory_profile_action' ) ? bb_platform_pro_enable_member_directory_profile_action( $action ) : true;
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_enable_member_directory_profile_action' ) ) {
+		return bb_platform_pro_enable_member_directory_profile_action( $action );
+	}
+	// @bbwt-com-end paid-extras
+
+	return true;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7563,7 +7597,13 @@ if ( function_exists( 'bboss_enabled_member_directory_profile_action' ) && ! fun
  * @return string Return the primary action for member directories.
  */
 function bboss_get_member_directory_primary_action() {
-	return function_exists( 'bb_platform_pro_get_member_directory_primary_action' ) ? bb_platform_pro_get_member_directory_primary_action() : bboss_get_option( 'bb-member-profile-primary-action' );
+	// @bbwt-com-start paid-extras
+	if ( function_exists( 'bb_platform_pro_get_member_directory_primary_action' ) ) {
+		return bb_platform_pro_get_member_directory_primary_action();
+	}
+	// @bbwt-com-end paid-extras
+
+	return bboss_get_option( 'bb-member-profile-primary-action' );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

@@ -66,6 +66,7 @@ do_action( base\SLUG_KEY . '_classroom_start_instructor' );
 		</div>
 		<div class="bb-rl-instructor-follow">
 			<?php
+			// @bbwt-com-start paid-extras
 			global $authordata;
 			if ( isset( $authordata->ID ) && function_exists( 'bb_meprlms_enable' ) && bb_meprlms_enable() ) {
 				$profile_url = bboss_core_get_user_domain( $authordata->ID );
@@ -73,6 +74,7 @@ do_action( base\SLUG_KEY . '_classroom_start_instructor' );
 				<a class="bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small bb-rl-button--instructor" href="<?php echo esc_url( $profile_url ); ?>"><?php esc_html_e( 'View profile', 'buddyboss' ); ?></a>
 				<?php
 			}
+			// @bbwt-com-end paid-extras
 			?>
 		</div>
 	</div>

@@ -2601,7 +2601,9 @@ function bboss_activity_get( $args = '' ) {
 			 * );
 			 */
 			'filter'            => array(),
+			// @bbwt-com-start paid-activity-features
 			'pin_type'          => '',
+			// @bbwt-com-end paid-activity-features
 			'status'            => bboss_get_activity_published_status(),
 			'topic_id'          => false,
 		),
@@ -2630,7 +2632,9 @@ function bboss_activity_get( $args = '' ) {
 			'update_meta_cache' => $r['update_meta_cache'],
 			'count_total'       => $r['count_total'],
 			'fields'            => $r['fields'],
+			// @bbwt-com-start paid-activity-features
 			'pin_type'          => $r['pin_type'],
+			// @bbwt-com-end paid-activity-features
 			'status'            => $r['status'],
 			'topic_id'          => $r['topic_id'],
 		)
@@ -7839,7 +7843,9 @@ function bboss_activity_following_post_notification( $args ) {
 	$media_ids        = $activity_metas['bp_media_ids'][0] ?? '';
 	$document_ids     = $activity_metas['bp_document_ids'][0] ?? '';
 	$video_ids        = $activity_metas['bp_video_ids'][0] ?? '';
+	// @bbwt-com-start paid-activity-features
 	$poll_id          = $activity_metas['bb_poll_id'][0] ?? 0;
+	// @bbwt-com-end paid-activity-features
 
 	if ( $media_ids ) {
 		$media_ids = array_filter( ! is_array( $media_ids ) ? explode( ',', $media_ids ) : $media_ids );
@@ -7862,8 +7868,10 @@ function bboss_activity_following_post_notification( $args ) {
 		} else {
 			$text = __( 'a video', 'buddyboss' );
 		}
+	// @bbwt-com-start paid-activity-features
 	} elseif ( ! empty( $poll_id ) ) {
 		$text = __( 'a new poll', 'buddyboss' );
+	// @bbwt-com-end paid-activity-features
 	} else {
 		$text = __( 'an update', 'buddyboss' );
 	}
@@ -8570,6 +8578,7 @@ if ( function_exists( 'bboss_activity_is_enabled_cpt_global_comment' ) && ! func
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-activity-features
 /**
  * Fetch the pin type based on the screen its activity/group.
  *
@@ -8652,6 +8661,7 @@ if ( function_exists( 'bboss_activity_pin_type' ) && ! function_exists( 'bb_acti
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features
 
 /**
  * Load the JS template for reacted users and reactions in modal.
@@ -9797,6 +9807,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 	 * @since BuddyBoss 3.7.1 Walks a comment to its root before the sub-activity hop and skips the privacy check on comment rows.
 	 * @since BuddyBoss 3.7.1 The moderator bypass checks the given user, not the current one.
 	 * @since BuddyBoss 3.8.3 Forum access is checked for forum topic and reply activity.
+	 * @since BuddyBoss [BBVERSION] A scheduled activity is viewable only by its author or a site moderator.
 	 *
 	 * @param int|object $activity Activity ID, BBoss_Activity_Activity, or an activity row object with an `id`.
 	 * @param int        $user_id  User ID. Default the logged-in user.
@@ -9858,6 +9869,12 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 
 		if ( $can_view && ! $is_moderator ) {
 			foreach ( $activities as $item ) {
+				// A scheduled (unpublished) activity is only readable by its author or a site moderator.
+				if ( bboss_get_activity_scheduled_status() === $item->status && (int) $item->user_id !== (int) $user_id ) {
+					$can_view = false;
+					break;
+				}
+
 				if ( ! bboss_activity_user_can_read( $item, $user_id ) ) {
 					$can_view = false;
 					break;
@@ -9948,6 +9965,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 
 }
 
+// @bbwt-com-start paid-activity-features
 /**
  * Check whether activity schedule posts are enabled.
  *
@@ -9980,6 +9998,7 @@ if ( function_exists( 'bboss_is_enabled_activity_schedule_posts' ) && ! function
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features
 
 /**
  * Return the activity published status.
@@ -10031,6 +10050,7 @@ if ( function_exists( 'bboss_get_activity_scheduled_status' ) && ! function_exis
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-activity-features
 /**
  * Update the activity media scheduled status to published on clearing schedule.
  *
@@ -10228,6 +10248,7 @@ if ( function_exists( 'bboss_activity_edit_update_document_status' ) && ! functi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features
 
 /**
  * Update the date_updated of an activity item.

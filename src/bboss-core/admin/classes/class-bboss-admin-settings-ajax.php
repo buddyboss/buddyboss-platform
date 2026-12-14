@@ -292,9 +292,9 @@ class BBoss_Admin_Settings_Ajax {
 					'required'       => ! empty( $feature['required'] ),
 					'settings_route' => $settings_route,
 					// Carry the registration-time order into the response so
-					// the placeholder merger (bb_admin_sort_features_response)
-					// can interleave real cards with catalog placeholders by
-					// a single comparable key. Default matches bb_register_feature().
+					// a `bb_admin_features_response` callback can order every
+					// card, including ones appended by a filter, by a single
+					// comparable key. Default matches bb_register_feature().
 					'order'          => isset( $feature['order'] ) ? (int) $feature['order'] : 100,
 				);
 
@@ -319,8 +319,8 @@ class BBoss_Admin_Settings_Ajax {
 		/**
 		 * Filters the features array before sending the AJAX response.
 		 *
-		 * Allows placeholder features and third-party extensions to append
-		 * feature objects to the Settings 2.0 feature list.
+		 * Allows extensions to append feature objects to the Settings 2.0
+		 * feature list.
 		 *
 		 * @since BuddyBoss 3.0.0
 		 *
@@ -574,6 +574,7 @@ class BBoss_Admin_Settings_Ajax {
 					);
 				}
 
+				// @bbwt-com-start paid-extras
 				// Include pro_notice if set (e.g. UPGRADE LAUNCH badge in section header).
 				// The badge opens the UpgradeModal in-page when a modal payload is
 				// available — resolved from the field-upgrades catalog first
@@ -654,6 +655,7 @@ class BBoss_Admin_Settings_Ajax {
 						$formatted_section['pro_notice']['modal'] = $section_modal;
 					}
 				}
+				// @bbwt-com-end paid-extras
 
 				// Section-level help URL (renders a (?) icon in the section header).
 				// May be either a full URL or a bare KB article ID like "636101".
@@ -664,8 +666,8 @@ class BBoss_Admin_Settings_Ajax {
 				/**
 				 * Filters the section data before it is returned.
 				 *
-				 * Lets a panel adjust its header (e.g. drop an upgrade badge) from runtime
-				 * state that is too costly to resolve at feature registration.
+				 * Lets a panel adjust its header from runtime state that is too costly
+				 * to resolve at feature registration.
 				 *
 				 * @since BuddyBoss 3.7.0
 				 *
@@ -710,6 +712,7 @@ class BBoss_Admin_Settings_Ajax {
 		// Sort side panels by order.
 		usort( $formatted_side_panels, 'bboss_sort_by_order' );
 
+		// @bbwt-com-start paid-extras
 		// Builds without paid-plan upsells (the wordpress.org edition) leave out every
 		// section and field still locked behind a plan, instead of showing it badged.
 		$bb_drop_locked = true;
@@ -719,6 +722,7 @@ class BBoss_Admin_Settings_Ajax {
 		if ( $bb_drop_locked ) {
 			$formatted_side_panels = $this->bb_drop_locked_settings( $formatted_side_panels );
 		}
+		// @bbwt-com-end paid-extras
 
 		// Update settings with processed values from formatted fields.
 		foreach ( $formatted_side_panels as $panel ) {
@@ -836,6 +840,7 @@ class BBoss_Admin_Settings_Ajax {
 		}
 	}
 
+	// @bbwt-com-start paid-extras
 	/**
 	 * Drop sections and fields that are locked behind a paid plan.
 	 *
@@ -902,6 +907,7 @@ class BBoss_Admin_Settings_Ajax {
 
 		return $kept_panels;
 	}
+	// @bbwt-com-end paid-extras
 
 	/**
 	 * Format fields for response.
@@ -910,7 +916,7 @@ class BBoss_Admin_Settings_Ajax {
 	 *
 	 * @param array  $fields     Fields data.
 	 * @param array  $values     Current field values.
-	 * @param string $feature_id Feature ID (used for pro_notice computation).
+	 * @param string $feature_id Feature ID.
 	 * @param string $panel_id   Side panel ID (used for field-upgrades catalog lookup).
 	 * @param string $section_id Section ID (used for field-upgrades catalog lookup).
 	 *
@@ -1102,7 +1108,7 @@ class BBoss_Admin_Settings_Ajax {
 				'max'                       => $field['max'] ?? null,
 				// Invert value for "disable" toggles shown as "enable".
 				'invert_value'              => $field['invert_value'] ?? false,
-				// PRO notice badge data (for pro_only fields).
+				// Notice badge data set at registration.
 				'pro_notice'                => $field['pro_notice'] ?? null,
 				// Notice type for notice fields (info, warning, error, success).
 				'notice_type'               => $field['notice_type'] ?? null,
@@ -1146,6 +1152,7 @@ class BBoss_Admin_Settings_Ajax {
 				'icon_label'                => ! empty( $field['icon_label'] ) ? sanitize_text_field( $field['icon_label'] ) : null,
 				'button_url'                => ! empty( $field['button_url'] ) ? esc_url_raw( $field['button_url'] ) : null,
 				'button_target'             => $field['button_target'] ?? null,
+				// @bbwt-com-start paid-extras
 				// Resolved below from the field-upgrades catalog when the field opts in
 				// with 'upgrade_from_catalog'. Exposed separately from `button_url` so a
 				// `bb_admin_settings_format_field_data` callback that swaps the button per
@@ -1157,9 +1164,11 @@ class BBoss_Admin_Settings_Ajax {
 				// When present, an empty-state upgrade button opens the modal in-page
 				// rather than navigating away.
 				'upgrade_modal'             => null,
+				// @bbwt-com-end paid-extras
 				// Empty state fields (centered card with icon + title + description + button).
 				'empty_state_title'         => $field['empty_state_title'] ?? null,
 				'empty_state_description'   => $field['empty_state_description'] ?? null,
+				// @bbwt-com-start paid-extras
 				// Optional add-on install/activate action for empty-state buttons. When
 				// set, the button triggers the Mothership AJAX flow (mosh_addon_install /
 				// mosh_addon_activate) in place of a plugins.php redirect. 'addon_slug' is
@@ -1174,6 +1183,7 @@ class BBoss_Admin_Settings_Ajax {
 				// Label while the request is in flight. Without it the button reads
 				// "Activating…" during an install, which is the wrong verb.
 				'addon_busy_label'          => ! empty( $field['addon_busy_label'] ) ? sanitize_text_field( $field['addon_busy_label'] ) : null,
+				// @bbwt-com-end paid-extras
 				'related_fields'            => ! empty( $field['related_fields'] ) && is_array( $field['related_fields'] ) ? array_map( 'sanitize_key', $field['related_fields'] ) : null,
 				// Per-option descriptions for select fields (description swaps on value change).
 				// map_deep handles nested structures safely; each leaf string is kses-filtered.
@@ -1255,6 +1265,7 @@ class BBoss_Admin_Settings_Ajax {
 					: null,
 			);
 
+			// @bbwt-com-start paid-extras
 			// access_control: populate access-control data via filter so Pro can inject types/options.
 			if ( 'access_control' === ( $field['type'] ?? '' ) ) {
 				/**
@@ -1271,6 +1282,7 @@ class BBoss_Admin_Settings_Ajax {
 				 */
 				$field_data['access_control_data'] = apply_filters( 'bb_access_control_field_data', array(), $field['name'], $feature_id );
 			}
+			// @bbwt-com-end paid-extras
 
 			// @bbwt-com-start pro-gates
 			// Auto-compute pro_notice for pro_only fields when not set at registration time.
@@ -1439,6 +1451,7 @@ class BBoss_Admin_Settings_Ajax {
 			}
 			// @bbwt-com-end pro-gates
 
+			// @bbwt-com-start paid-extras
 			/*
 			 * Empty-state upsells opt in to the same field-upgrades catalog the
 			 * pro_notice badges above use, so the campaign-tagged marketing URL lives
@@ -1539,6 +1552,7 @@ class BBoss_Admin_Settings_Ajax {
 					$field_data['upgrade_modal']['source'] = 'registered';
 				}
 			}
+			// @bbwt-com-end paid-extras
 
 			// Inject upload_config and resolved upload_url for image_radio/image_upload fields with upload support.
 			// Only whitelisted keys are sent to the frontend — url_getter stays server-side.
@@ -2304,7 +2318,7 @@ class BBoss_Admin_Settings_Ajax {
 			return '';
 		}
 
-		// External settings route — add-on plugins with their own admin page.
+		// External settings route — plugins with their own admin page.
 		// These contain full URLs (http/https) or non-Settings-2.0 page params.
 		if (
 			! empty( $feature['settings_route'] ) &&

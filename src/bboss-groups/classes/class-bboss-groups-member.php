@@ -319,8 +319,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a group membership row has been saved.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which creates or updates the
-		 * member's subscription here.
+		 * Extensions that keep data per membership can create or update it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -329,8 +328,10 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_save', $this, $is_member_add );
 
+		// @bbwt-com-start paid-extras
 		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
 		bboss_groups_record_subscription_gap( $this->group_id, $this->user_id, 'save', $is_member_add, $this->is_confirmed, $this->is_banned );
+		// @bbwt-com-end paid-extras
 
 		/**
 		 * Fires after the current group membership item has been saved.
@@ -479,8 +480,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a member has been removed from a group.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which removes the member's
-		 * subscription here.
+		 * Extensions that keep data per membership can remove it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -488,8 +488,10 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_remove', $this );
 
+		// @bbwt-com-start paid-extras
 		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
 		bboss_groups_record_subscription_gap( $this->group_id, $this->user_id, 'remove' );
+		// @bbwt-com-end paid-extras
 
 		/**
 		 * Fires after a member is removed from a group.
@@ -567,8 +569,7 @@ class BBoss_Groups_Member {
 		/**
 		 * Fires after a group membership row has been deleted.
 		 *
-		 * Group subscriptions moved to BuddyBoss Add-ons, which removes the member's
-		 * subscription here.
+		 * Extensions that keep data per membership can remove it here.
 		 *
 		 * @since BuddyBoss 3.7.0
 		 *
@@ -577,8 +578,10 @@ class BBoss_Groups_Member {
 		 */
 		do_action( 'bb_groups_member_after_membership_delete', $user_id, $group_id );
 
+		// @bbwt-com-start paid-extras
 		// Without the BuddyBoss Add-ons module, record the change so it can be replayed.
 		bboss_groups_record_subscription_gap( $group_id, $user_id, 'delete' );
+		// @bbwt-com-end paid-extras
 
 		/**
 		 * Fires after a member is removed from a group.
@@ -1594,6 +1597,7 @@ class BBoss_Groups_Member {
 		return true;
 	}
 
+	// @bbwt-com-start paid-extras
 	/**
 	 * Create group subscription when member join/accept to the group.
 	 *
@@ -1696,4 +1700,5 @@ class BBoss_Groups_Member {
 
 		return $is_deleted;
 	}
+	// @bbwt-com-end paid-extras
 }

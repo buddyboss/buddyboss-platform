@@ -138,7 +138,9 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 			: bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() && ( ! function_exists( 'bboss_user_can_create_video' ) || bboss_user_can_create_video() )
 		);
 
+		// @bbwt-com-start paid-activity-features
 		$data['can_create_poll'] = function_exists( 'bb_can_user_create_poll_activity' ) ? bb_can_user_create_poll_activity( array( 'user_id' => $user_id ) ) : false;
+		// @bbwt-com-end paid-activity-features
 
 		$data     = $this->add_additional_fields_to_object( $data, $request );
 		$response = rest_ensure_response( $data );
@@ -272,12 +274,14 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-start paid-activity-features
 				'can_create_poll'             => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user can create the poll into activity or not.', 'buddyboss' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-end paid-activity-features
 			),
 		);
 

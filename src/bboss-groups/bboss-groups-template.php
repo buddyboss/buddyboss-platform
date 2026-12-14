@@ -12407,9 +12407,11 @@ if ( function_exists( 'bboss_group_get_video_album_status' ) && ! function_exist
  */
 function bboss_platform_group_headers_element_enable( $element ) {
 
+	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_headers_element_enable' ) ) {
 		return bb_platform_pro_group_headers_element_enable( $element );
 	}
+	// @bbwt-com-end paid-extras
 
 	return true;
 }
@@ -12440,9 +12442,11 @@ if ( function_exists( 'bboss_platform_group_headers_element_enable' ) && ! funct
  */
 function bboss_platform_group_header_style( $default = 'left' ) {
 
+	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_header_style' ) ) {
 		return bb_platform_pro_group_header_style();
 	}
+	// @bbwt-com-end paid-extras
 
 	return $default;
 }
@@ -12471,9 +12475,11 @@ if ( function_exists( 'bboss_platform_group_header_style' ) && ! function_exists
  */
 function bboss_platform_group_element_enable( $element ) {
 
+	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_element_enable' ) ) {
 		return bb_platform_pro_group_element_enable( $element );
 	}
+	// @bbwt-com-end paid-extras
 
 	return true;
 }
@@ -12504,9 +12510,11 @@ if ( function_exists( 'bboss_platform_group_element_enable' ) && ! function_exis
  */
 function bboss_platform_group_grid_style( $default = 'left' ) {
 
+	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_grid_style' ) ) {
 		return bb_platform_pro_group_grid_style();
 	}
+	// @bbwt-com-end paid-extras
 
 	return $default;
 }

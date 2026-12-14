@@ -3660,7 +3660,7 @@ if ( function_exists( 'bboss_core_get_minified_asset_suffix' ) && ! function_exi
  *
  * A build may carry the component under its original names (`bp-{id}/bp-{id}-loader.php`) or
  * under the prefixed names a generated edition uses (`bboss-{id}/bboss-{id}-loader.php`); a
- * provider plugin that keeps the original names (BuddyBoss Addons) is found either way.
+ * provider plugin that keeps the original names is found either way.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -3697,12 +3697,9 @@ if ( function_exists( 'bboss_core_component_loader_file' ) && ! function_exists(
 /**
  * Check whether a component's directory is present in this build.
  *
- * Optional components can be stripped from a distribution (e.g. the video and
- * document components moved to the BuddyBoss Add-ons plugin). This checks for
+ * Optional components can be absent from a distribution. This checks for
  * the component's loader file on disk, and lets a provider plugin claim the
- * component through the `bb_component_directory_available` filter. Video and
- * Documents are not available from a BuddyBoss Add-ons build below the version
- * this Platform requires.
+ * component through the `bb_component_directory_available` filter.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -3723,7 +3720,7 @@ function bboss_is_component_directory_available( $component ) {
 	 *
 	 * By default this reflects whether the component's loader file exists
 	 * inside the Platform build. An external plugin that provides a
-	 * component (e.g. BuddyBoss Add-ons supplying video/document) returns
+	 * component returns
 	 * true for its component so the availability scrub keeps it active
 	 * and the admin UI keeps offering the toggle.
 	 *
@@ -3778,10 +3775,10 @@ if ( function_exists( 'bboss_is_component_directory_available' ) && ! function_e
 /**
  * Record that Videos or Documents are not available on this site.
  *
- * Their cleanup and moderation hooks ship in BuddyBoss Add-ons, so members,
+ * Their cleanup and moderation hooks load with the components, so members,
  * posts and messages deleted, and members suspended, while they are off leave
- * their files behind. BuddyBoss Add-ons reads this record when the components
- * are back and repairs the data.
+ * their files behind. The record is read when the components are back, so the
+ * data can be repaired.
  *
  * @since BuddyBoss 3.7.0
  *
@@ -11988,6 +11985,7 @@ if ( function_exists( 'bboss_get_users_presence' ) && ! function_exists( 'bb_get
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice.
  *
@@ -12012,6 +12010,7 @@ if ( function_exists( 'bboss_pro_pusher_version' ) && ! function_exists( 'bb_pro
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Function to check the Delay email notifications for new messages is enabled or not.
@@ -13749,6 +13748,7 @@ if ( function_exists( 'bboss_mention_add_user_dynamic_link' ) && ! function_exis
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice.
  *
@@ -13773,6 +13773,7 @@ if ( function_exists( 'bboss_pro_schedule_posts_version' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Function for writing logs to debug.log
@@ -13920,6 +13921,7 @@ if ( function_exists( 'bboss_remove_deleted_user_last_activities' ) && ! functio
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for poll.
  *
@@ -13944,6 +13946,7 @@ if ( function_exists( 'bboss_pro_poll_version' ) && ! function_exists( 'bb_pro_p
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Generates a JWT (JSON Web Token) that includes a URL, issued-at time, and expiration time.
@@ -14079,6 +14082,7 @@ if ( function_exists( 'bboss_get_all_headers' ) && ! function_exists( 'bb_get_al
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for sso.
  *
@@ -14103,6 +14107,7 @@ if ( function_exists( 'bboss_pro_sso_version' ) && ! function_exists( 'bb_pro_ss
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Common function to filter activity filter options or labels based on related components and settings active.
@@ -14178,6 +14183,7 @@ if ( function_exists( 'bboss_topics_manager_instance' ) && ! function_exists( 'b
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for group activity topics.
  *
@@ -14202,6 +14208,7 @@ if ( function_exists( 'bboss_pro_group_activity_topics_version' ) && ! function_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 
 /**
@@ -14229,6 +14236,7 @@ if ( function_exists( 'bboss_is_readylaunch_enabled' ) && ! function_exists( 'bb
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Function to return the minimum pro version to show notice for post feature image.
  *
@@ -14284,6 +14292,7 @@ if ( function_exists( 'bboss_pro_blog_version' ) && ! function_exists( 'bb_pro_b
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Get the Feature Loader instance.
@@ -15569,6 +15578,7 @@ if ( function_exists( 'bboss_get_tool_usage' ) && ! function_exists( 'bb_get_too
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Admin URL of the BuddyBoss licence screen.
  *
@@ -15748,6 +15758,7 @@ if ( function_exists( 'bboss_has_paid_product' ) && ! function_exists( 'bb_has_p
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Resolve the ID of the user on whose behalf the current request is being rendered.
@@ -16446,17 +16457,21 @@ if ( function_exists( 'bboss_core_get_name_fallback_label' ) && ! function_exist
  */
 function bboss_is_feature_provided( $feature ) {
 	switch ( $feature ) {
+		// @bbwt-com-start paid-activity-features
 		case 'polls':
 			return class_exists( 'BB_Polls' ) || function_exists( 'bb_register_poll' );
+		// @bbwt-com-end paid-activity-features
 		// @bbwt-com-start emotions
 		case 'reactions':
 			return class_exists( 'BB_Reactions' ) || function_exists( 'bp_register_reaction' );
 		// @bbwt-com-end emotions
 		case 'sso':
 			return class_exists( 'BB_SSO' ) || function_exists( 'bb_register_sso' );
+		// @bbwt-com-start paid-activity-features
 		case 'pinned_posts':
 			return function_exists( 'bboss_activity_pin_unpin_post' )
 				&& ! function_exists( 'bboss_activity_pin_unpin_post_is_stub' );
+		// @bbwt-com-end paid-activity-features
 		default:
 			return false;
 	}

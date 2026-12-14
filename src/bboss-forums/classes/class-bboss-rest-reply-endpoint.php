@@ -240,6 +240,9 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 		// Parse arguments against default values.
 		$r = bboss_bbp_parse_args( $args, $default, 'has_replies' );
 
+		// Leave out replies in forums the user may not read, like the single reply route.
+		$this->forum_endpoint->bb_rest_exclude_unreadable_forums( true );
+
 		$replies_per_page = $r['posts_per_page'];
 		$page_number      = $r['paged'];
 
@@ -286,6 +289,8 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			// Run the query.
 			$replies_query = new WP_Query( $r );
 		}
+
+		$this->forum_endpoint->bb_rest_exclude_unreadable_forums( false );
 
 		if ( false === $thread_replies && bboss_bbp_thread_replies() ) {
 			if ( ! empty( $replies_query->posts ) ) {
@@ -364,6 +369,23 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 					'status' => rest_authorization_required_code(),
 				)
 			);
+		}
+
+		// Replies of one topic (or under one reply): the same forum rule as the single topic route.
+		$parent = (int) $request->get_param( 'parent' );
+
+		if ( true === $retval && ! empty( $parent ) ) {
+			$forum_id = bboss_bbp_is_reply( $parent ) ? bboss_bbp_get_reply_forum_id( $parent ) : bboss_bbp_get_topic_forum_id( $parent );
+
+			if ( ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $forum_id ) ) {
+				$retval = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, you are not allowed to access this topic.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
+			}
 		}
 
 		/**
@@ -1238,6 +1260,20 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			$retval = true;
 		}
 
+		// The reply is stored under topic_id whatever forum_id says, so the forum of that topic decides,
+		// by the same rule as the single topic route.
+		$topic_id = (int) $request->get_param( 'topic_id' );
+
+		if ( true === $retval && ! empty( $topic_id ) && bboss_bbp_is_topic( $topic_id ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( bboss_bbp_get_topic_forum_id( $topic_id ) ) ) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to access this topic.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the reply `create_item` permissions check.
 		 *
@@ -2056,7 +2092,8 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 				bboss_bbp_is_reply_anonymous( $reply->ID )
 				? array(
 					'name'    => bboss_bbp_get_reply_author_display_name( $reply->ID ),
-					'email'   => bboss_bbp_get_reply_author_email( $reply->ID ),
+					// The address a guest typed is for moderators only, like on the website.
+					'email'   => current_user_can( 'moderate', $reply->ID ) ? bboss_bbp_get_reply_author_email( $reply->ID ) : '',
 					'website' => bboss_bbp_get_reply_author_url( $reply->ID ),
 					'avatar'  => get_avatar_url( bboss_bbp_get_reply_author_email( $reply->ID ) ),
 				)

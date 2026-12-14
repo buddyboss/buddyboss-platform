@@ -127,6 +127,7 @@ function bboss_admin_settings_register_messages_feature() {
 			)
 		);
 
+		// @bbwt-com-start paid-extras
 		// FIELD: Pusher Live Messages warning notice.
 		// Show when Pusher live-messaging is enabled but both hide/delay notifications
 		// are disabled — the legacy system displayed this via bb_admin_setting_callback_messaging_notification_warning().
@@ -183,6 +184,7 @@ function bboss_admin_settings_register_messages_feature() {
 				)
 			);
 		}
+		// @bbwt-com-end paid-extras
 
 		// FIELD: Hide From Notifications (Toggle).
 		// Only register when notifications component is active — the toggle hides

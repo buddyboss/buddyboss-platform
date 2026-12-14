@@ -174,8 +174,8 @@ add_action(
 		 * Keep the "Document" and "Video" components in step with "Media".
 		 *
 		 * Both need Media, so they are switched off with it. They are only
-		 * switched on when their code is available — the components now ship
-		 * in the BuddyBoss Add-ons plugin, and adding one that cannot load
+		 * switched on when their code is available — the components are
+		 * loaded from a separate plugin, and adding one that cannot load
 		 * would just be scrubbed again by BP_Core on the next request. Media may
 		 * be stored as '1' (legacy) or 1 (Settings 2.0), so test truthiness.
 		 *

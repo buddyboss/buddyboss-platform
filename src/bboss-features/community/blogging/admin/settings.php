@@ -13,10 +13,12 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/callbacks.php';
 
+// @bbwt-com-start paid-extras
 // Member Blogging add-on state resolution + install/activate AJAX handlers for
 // the "Member Blogs" upsell panel registered below. Loaded unconditionally so
 // the AJAX actions exist even on requests where the panel itself is not built.
 require_once __DIR__ . '/member-blogs-addon.php';
+// @bbwt-com-end paid-extras
 
 // @bbwt-com-start pro-gates
 /**
@@ -312,6 +314,7 @@ function bboss_blogging_register_admin_settings() {
 		)
 	);
 
+	// @bbwt-com-start paid-extras
 	// Member Blogs upsell panel — registered only when the Member Blogging
 	// add-on is NOT active. When the add-on is present it registers the real
 	// "Member Blogs" panel (or its own enable/locked gate) on the later
@@ -385,12 +388,13 @@ function bboss_blogging_register_admin_settings() {
 			)
 		);
 	}
+	// @bbwt-com-end paid-extras
 
 	/**
 	 * Fires after the Blogs feature settings fields are registered.
 	 *
-	 * Platform Pro and the Member Blogging add-on hook here to attach
-	 * additional side panels, sections and fields to the Blogs feature.
+	 * Extensions hook here to attach additional side panels, sections and
+	 * fields to the Blogs feature.
 	 *
 	 * @since BuddyBoss 3.2.0
 	 */

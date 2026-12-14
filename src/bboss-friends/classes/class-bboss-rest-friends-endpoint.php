@@ -375,8 +375,9 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 
 		$is_moderator = bboss_current_user_can( 'bp_moderate' );
 
-		// Only admins can create friendship requests for other people.
-		if ( ! in_array( bboss_loggedin_user_id(), array( $initiator_id->ID, $friend_id->ID ), true ) && ! $is_moderator ) {
+		// Only admins can create friendship requests for other people. A request the current user did not
+		// initiate is one: as its receiver they could accept it themselves.
+		if ( bboss_loggedin_user_id() !== $initiator_id->ID && ! $is_moderator ) {
 			return new WP_Error(
 				'bp_rest_friends_create_item_failed',
 				__( 'You are not allowed to perform this action.', 'buddyboss' ),
@@ -393,7 +394,7 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 		}
 
 		// Adding friendship.
-		if ( ! bboss_friends_add_friend( $initiator_id->ID, $friend_id->ID, $request['force'] ) ) {
+		if ( ! bboss_friends_add_friend( $initiator_id->ID, $friend_id->ID, $force ) ) {
 			return new WP_Error(
 				'bp_rest_friends_create_item_failed',
 				__( 'There was a problem sending the connection request.', 'buddyboss' ),

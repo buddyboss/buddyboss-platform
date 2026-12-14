@@ -661,6 +661,7 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 			$document_ids = bboss_activity_get_meta( $activity->id, 'bp_document_ids', true );
 			$video_ids    = bboss_activity_get_meta( $activity->id, 'bp_video_ids', true );
 			$gif_data     = bboss_activity_get_meta( $activity->id, '_gif_data', true );
+			// @bbwt-com-start paid-activity-features
 			$poll_id      = bboss_activity_get_meta( $activity->id, 'bb_poll_id' );
 			$poll         = '';
 			if ( ! empty( $poll_id ) && bboss_is_feature_provided( 'polls' ) && function_exists( 'bb_load_polls' ) ) {
@@ -668,6 +669,7 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 				$poll     = $bb_polls ? $bb_polls->bb_get_poll( $poll_id ) : '';
 			}
 			$question = ! empty( $poll->question ) ? $poll->question : '';
+			// @bbwt-com-end paid-activity-features
 			$amount   = 'single';
 
 			if ( 'web_push' === $screen ) {
@@ -701,12 +703,14 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 					}
 				} elseif ( ! empty( $gif_data ) ) {
 					$text = __( 'Posted an update', 'buddyboss' );
+				// @bbwt-com-start paid-activity-features
 				} elseif ( ! empty( $question ) ) {
 					$text = sprintf(
 					/* translators: %s: question. */
 						__( 'Posted a poll "%1$s"', 'buddyboss' ),
 						$question
 					);
+				// @bbwt-com-end paid-activity-features
 				} else {
 					$text = __( 'Posted an update', 'buddyboss' );
 				}
@@ -779,6 +783,7 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 							__( '%1$s posted an update', 'buddyboss' ),
 							$user_fullname
 						);
+					// @bbwt-com-start paid-activity-features
 					} elseif ( ! empty( $question ) ) {
 						$text = sprintf(
 						/* translators: %1$s: User full name, %2$s: question. */
@@ -786,6 +791,7 @@ class BBoss_Activity_Notification extends BBoss_Core_Notification_Abstract {
 							$user_fullname,
 							$question
 						);
+					// @bbwt-com-end paid-activity-features
 					} else {
 						$text = sprintf(
 						/* translators: %s: User full name. */

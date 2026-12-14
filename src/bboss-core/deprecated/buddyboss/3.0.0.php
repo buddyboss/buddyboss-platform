@@ -7592,6 +7592,7 @@ if ( ! function_exists( 'bboss_bbp_new_converter' ) ) {
 
 }
 
+// @bbwt-com-start paid-activity-features
 /**
  * Deprecation shim for bboss_activity_pin_unpin_post().
  *
@@ -7689,3 +7690,4 @@ if ( ! function_exists( 'bboss_activity_pin_unpin_post_deprecation_shim' ) ) {
 
 	add_action( 'bp_init', 'bb_activity_pin_unpin_post_deprecation_shim', 1 );
 }
+// @bbwt-com-end paid-activity-features

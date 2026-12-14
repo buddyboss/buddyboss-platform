@@ -522,7 +522,7 @@ function bboss_flush_feature_caches_on_plugin_change() {
 	/**
 	 * Fires after Settings 2.0 caches are flushed in response to a plugin
 	 * lifecycle event. Extensions that maintain their own Settings 2.0 caches
-	 * (e.g. Pro's per-feature memoizations) can hook here to invalidate.
+	 * can hook here to invalidate.
 	 *
 	 * @since BuddyBoss 3.0.0
 	 */
@@ -743,6 +743,7 @@ add_action(
 	2
 );
 
+// @bbwt-com-start paid-extras
 /**
  * Fallback sanitize callback for access control fields when Pro is not active.
  *
@@ -805,3 +806,4 @@ if ( function_exists( 'bboss_sanitize_access_control_fallback' ) && ! function_e
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
