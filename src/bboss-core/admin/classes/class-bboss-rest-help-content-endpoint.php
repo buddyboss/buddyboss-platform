@@ -398,11 +398,17 @@ class BBoss_REST_Help_Content_Endpoint extends WP_REST_Controller {
 	 * @return array|WP_Error Envelope `{body, headers, status}` or fetch error.
 	 */
 	protected function fetch_remote( $target ) {
+		// A fixed name, so the request carries neither the site address nor a version number.
+		$user_agent = 'BuddyBoss-Help';
+		// @bbwt-com-start help-request-identity
+		// Identify ourselves so buddyboss.com can debug bad requests.
+		$user_agent = 'BuddyBoss-Platform-Help-Proxy/' . ( defined( 'BBOSS_PLATFORM_VERSION' ) ? BBOSS_PLATFORM_VERSION : '0' ) . '; ' . home_url();
+		// @bbwt-com-end help-request-identity
+
 		$args = array(
 			'timeout'     => 8,
 			'redirection' => 3,
-			// Identify ourselves so buddyboss.com can debug bad requests.
-			'user-agent'  => 'BuddyBoss-Platform-Help-Proxy/' . ( defined( 'BBOSS_PLATFORM_VERSION' ) ? BBOSS_PLATFORM_VERSION : '0' ) . '; ' . home_url(),
+			'user-agent'  => $user_agent,
 			'headers'     => array(
 				'Accept' => 'application/json',
 			),
