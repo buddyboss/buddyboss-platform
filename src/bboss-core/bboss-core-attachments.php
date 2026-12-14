@@ -1792,7 +1792,7 @@ function bboss_attachments_cover_image_ajax_upload() {
 	}
 
 	$bp_params = bboss_parse_args(
-		$_POST['bp_params'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- item_id is cast to int and object sanitised just below; item_type is only tested with empty().
+		map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' ),
 		array(
 			'object'    => 'user',
 			'item_id'   => bboss_loggedin_user_id(),
@@ -2020,7 +2020,7 @@ function bboss_attachments_cover_image_ajax_upload() {
 	}
 
 	// Set the name of the file.
-	$name       = $_FILES['file']['name']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read.
+	$name       = bboss_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read.
 	$name_parts = pathinfo( $name );
 	// `pathinfo()` omits the `extension` key entirely for files with no
 	// dot (e.g. an upload named `backup`). On PHP 8.1+, `strlen( null )`

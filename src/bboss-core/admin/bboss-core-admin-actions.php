@@ -270,12 +270,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 		$reserved = array( 'page', 'tab', 'panel' );
 		$extra_qs = array();
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 			if ( in_array( $key, $reserved, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$extra_qs[ sanitize_key( $key ) ] = $value;
 			}
 		}
 		if ( ! empty( $extra_qs ) ) {
@@ -301,12 +301,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 		$reserved = array( 'page', 'tab', 'panel' );
 		$extra_qs = array();
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 			if ( in_array( $key, $reserved, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$extra_qs[ sanitize_key( $key ) ] = $value;
 			}
 		}
 		if ( ! empty( $extra_qs ) ) {
@@ -332,12 +332,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 		$reserved = array( 'page', 'tab', 'panel' );
 		$extra_qs = array();
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 			if ( in_array( $key, $reserved, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$extra_qs[ sanitize_key( $key ) ] = $value;
 			}
 		}
 		if ( ! empty( $extra_qs ) ) {
@@ -383,12 +383,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		 * ones we're rewriting.
 		 */
 		$reserved_qs = array( 'page', 'tab', 'panel' );
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 			if ( in_array( $key, $reserved_qs, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$redirect_args[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$redirect_args[ sanitize_key( $key ) ] = $value;
 			}
 		}
 
@@ -432,12 +432,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		// Preserve any non-routing query args (deep-link flags, etc.).
 		$reserved_qs = array( 'page', 'tab', 'panel' );
 		$extra_qs    = array();
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection for redirect target construction.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection for redirect target construction.
 			if ( in_array( $key, $reserved_qs, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$extra_qs[ sanitize_key( $key ) ] = $value;
 			}
 		}
 		if ( ! empty( $extra_qs ) ) {
@@ -465,12 +465,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 		$reserved_qs = array( 'page', 'tab', 'panel' );
 		$extra_qs    = array();
-		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+		foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 			if ( in_array( $key, $reserved_qs, true ) ) {
 				continue;
 			}
 			if ( is_scalar( $value ) ) {
-				$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+				$extra_qs[ sanitize_key( $key ) ] = $value;
 			}
 		}
 		if ( ! empty( $extra_qs ) ) {
@@ -534,12 +534,12 @@ function bboss_redirect_bp_settings_before_permission_check() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 	$reserved = array( 'page', 'tab', 'panel' );
 	$extra_qs = array();
-	foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
+	foreach ( map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only URL inspection.
 		if ( in_array( $key, $reserved, true ) ) {
 			continue;
 		}
 		if ( is_scalar( $value ) ) {
-			$extra_qs[ sanitize_key( $key ) ] = sanitize_text_field( wp_unslash( $value ) );
+			$extra_qs[ sanitize_key( $key ) ] = $value;
 		}
 	}
 	if ( ! empty( $extra_qs ) ) {
@@ -1036,7 +1036,7 @@ function bboss_validate_restricted_email_on_profile_update( $user_id ) {
 		! empty( $_REQUEST['action'] ) && // phpcs:ignore
 		'update' === $_REQUEST['action'] // phpcs:ignore
 	) {
-		$email         = $_REQUEST['email']; // phpcs:ignore
+		$email         = sanitize_text_field( $_REQUEST['email'] ); // phpcs:ignore
 		$old_user_data = get_userdata( $user_id );
 
 		/*

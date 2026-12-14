@@ -355,7 +355,7 @@ if ( function_exists( 'bboss_groups_sanitize_cover_height' ) && ! function_exist
  */
 function bboss_sanitize_group_nav_order( $value ) {
 	if ( is_string( $value ) ) {
-		$value = json_decode( $value, true );
+		$value = bboss_sanitize_json_input( $value, 'absint' );
 	}
 
 	if ( ! is_array( $value ) ) {

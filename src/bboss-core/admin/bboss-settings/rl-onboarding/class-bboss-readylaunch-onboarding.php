@@ -418,11 +418,7 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 		// Nonce already verified above; raw JSON is validated via is_string +
 		// json_decode which silently rejects malformed input.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-		$raw_data = isset( $_POST['data'] ) ? wp_unslash( $_POST['data'] ) : '';
-		if ( ! is_string( $raw_data ) || '' === $raw_data ) {
-			return;
-		}
-		$decoded = json_decode( $raw_data, true );
+		$decoded = bboss_sanitize_json_input( isset( $_POST['data'] ) ? wp_unslash( $_POST['data'] ) : '' );
 		if (
 			! is_array( $decoded ) ||
 			! isset( $decoded['form_data']['bb_theme'] )
@@ -926,7 +922,8 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 	 * @return array Sanitised preferences.
 	 */
 	protected function sanitize_preferences( $preferences_json ) {
-		$preferences = json_decode( $preferences_json, true );
+		// Control characters only: the per-field sanitizers below need the values as sent (URLs, strict option keys).
+		$preferences = bboss_sanitize_json_input( $preferences_json, 'bb_sanitize_posted_content' );
 
 		if ( ! is_array( $preferences ) ) {
 			return array();

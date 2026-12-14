@@ -27,12 +27,12 @@ function bboss_core_screen_signup() {
 		// Check it's not a Email Invites
 		if ( bboss_is_active( 'invites' ) && isset( $_GET ) && isset( $_GET['bp-invites'] ) && 'accept-member-invitation' === $_GET['bp-invites'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only redirects an invitation link to the custom registration page.
 			if ( wp_parse_url( bboss_custom_register_page_url(), PHP_URL_QUERY ) ) {
-				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? $_GET['email'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
-				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? $_GET['inviter'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? bboss_sanitize_posted_content( $_GET['email'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
 				$url = bboss_custom_register_page_url() . '&bp-invites=accept-member-invitation&email=' . $email . '&inviter=' .$inviter . '&user_email=' . $email;
 			} else {
-				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? $_GET['email'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
-				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? $_GET['inviter'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? bboss_sanitize_posted_content( $_GET['email'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
 				$url = bboss_custom_register_page_url() . '?bp-invites=accept-member-invitation&email=' . $email . '&inviter=' .$inviter . '&user_email=' . $email;
 			}
 			bboss_core_redirect( $url );
@@ -110,7 +110,7 @@ function bboss_core_screen_signup() {
 			}
 
 			// Check that the passwords match.
-			if ( ( ! empty( $_POST['signup_email'] ) && ! empty( $_POST['signup_email_confirm'] ) ) && strcasecmp( $_POST['signup_email'], $_POST['signup_email_confirm'] ) !== 0 ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the two addresses are only compared with each other.
+			if ( ( ! empty( $_POST['signup_email'] ) && ! empty( $_POST['signup_email_confirm'] ) ) && strcasecmp( bboss_sanitize_posted_content( $_POST['signup_email'] ), bboss_sanitize_posted_content( $_POST['signup_email_confirm'] ) ) !== 0 ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the two addresses are only compared with each other.
 				$bp->signup->errors['signup_email'] = __( 'The emails entered do not match.', 'buddyboss' );
 			}
 		}
@@ -148,9 +148,9 @@ function bboss_core_screen_signup() {
 					// Trim post fields.
 					if ( isset( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
 						if ( is_array( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$_POST[ 'field_' . $field_id ] = array_map( 'trim', $_POST[ 'field_' . $field_id ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$_POST[ 'field_' . $field_id ] = array_map( 'trim', map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						} else {
-							$_POST[ 'field_' . $field_id ] = trim( $_POST[ 'field_' . $field_id ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$_POST[ 'field_' . $field_id ] = trim( bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						}
 					}
 
@@ -165,7 +165,7 @@ function bboss_core_screen_signup() {
 						);
 					} else {
 						// Validate xprofile.
-						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = bboss_xprofile_validate_field( $field_id, $_POST[ 'field_' . $field_id ], '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
+						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = bboss_xprofile_validate_field( $field_id, map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ), '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
 							if ( is_array( $message ) ) {
 								$message = implode( '<br>', $message ) . '</br>';
 							}
@@ -189,7 +189,7 @@ function bboss_core_screen_signup() {
 					 * for any path that bypasses this validation.
 					 */
 					// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Registration is a public form processed without a nonce by design; the value is rejected outright when it is an array and otherwise passed through absint() below.
-					$bb_submitted_member_type = isset( $_POST[ 'field_' . $field_id ] ) ? wp_unslash( $_POST[ 'field_' . $field_id ] ) : '';
+					$bb_submitted_member_type = isset( $_POST[ 'field_' . $field_id ] ) ? map_deep( wp_unslash( $_POST[ 'field_' . $field_id ] ), 'bb_sanitize_posted_content' ) : '';
 					if (
 						// Guard against the memoized 0 this helper returns when no membertypes
 						// field exists, which would otherwise match a posted field id of "0".
@@ -226,7 +226,7 @@ function bboss_core_screen_signup() {
 			$active_signup = bboss_core_get_root_option( 'registration' );
 
 			if ( 'blog' == $active_signup || 'all' == $active_signup ) {
-				$blog_details = bboss_core_validate_blog_signup( isset( $_POST['signup_blog_url'] ) ? $_POST['signup_blog_url'] : null, isset( $_POST['signup_blog_title'] ) ? $_POST['signup_blog_title'] : null ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the site name and title are validated by wpmu_validate_blog_signup().
+				$blog_details = bboss_core_validate_blog_signup( isset( $_POST['signup_blog_url'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_url'] ) : null, isset( $_POST['signup_blog_title'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_title'] ) : null ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the site name and title are validated by wpmu_validate_blog_signup().
 
 				// If there are errors with blog details, set them for display.
 				if ( ! empty( $blog_details['errors']->errors['blogname'] ) ) {
@@ -289,11 +289,11 @@ function bboss_core_screen_signup() {
 						bboss_xprofile_maybe_format_datebox_post_data( $field_id );
 
 						if ( ! empty( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$usermeta[ 'field_' . $field_id ] = $_POST[ 'field_' . $field_id ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$usermeta[ 'field_' . $field_id ] = map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						}
 
 						if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$usermeta[ 'field_' . $field_id . '_visibility' ] = $_POST[ 'field_' . $field_id . '_visibility' ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the level is checked against the allowed levels in xprofile_set_field_visibility_level() when it is saved.
+							$usermeta[ 'field_' . $field_id . '_visibility' ] = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the level is checked against the allowed levels in xprofile_set_field_visibility_level() when it is saved.
 						}
 					}
 

@@ -168,7 +168,7 @@ class BBoss_Core_Members_Switching {
 
 		$current_user = ( is_user_logged_in() ) ? wp_get_current_user() : null;
 
-		switch ( $_REQUEST['action'] ) {
+		switch ( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) ) {
 
 			// We're attempting to switch to another user:
 			case 'switch_to_user':

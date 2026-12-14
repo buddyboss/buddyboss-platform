@@ -353,7 +353,7 @@ if ( function_exists( 'bboss_bbp_get_unique_array_values' ) && ! function_exists
  * @return string The URL to redirect to, if set
  */
 function bboss_bbp_get_redirect_to() {
-	$retval = ! empty( $_REQUEST['redirect_to'] ) ? $_REQUEST['redirect_to'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- returned raw by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
+	$retval = ! empty( $_REQUEST['redirect_to'] ) ? bboss_sanitize_posted_content( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- returned raw by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
 
 	return apply_filters( 'bbp_get_redirect_to', $retval );
 }

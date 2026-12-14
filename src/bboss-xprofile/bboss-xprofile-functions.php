@@ -5029,7 +5029,7 @@ function bboss_xprofile_save_fields( $posted_field_ids = array(), $is_required =
 		foreach ( (array) $posted_field_ids as $field_id ) {
 
 			// Certain types of fields (checkboxes, multiselects) may come through empty. Save them as an empty array so that they don't get overwritten by the default on the next edit.
-			$value = $_POST[ 'field_' . $field_id ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in xprofile_screen_edit_profile(); sanitised on save by xprofile_sanitize_data_value_before_save() (xprofile_data_value_before_save), which expects the slashed value.
+			$value = map_deep( $_POST[ 'field_' . $field_id ] ?? '', 'bb_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in xprofile_screen_edit_profile(); sanitised on save by xprofile_sanitize_data_value_before_save() (xprofile_data_value_before_save), which expects the slashed value.
 
 			$visibility_level = ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) : 'public'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in xprofile_screen_edit_profile().
 

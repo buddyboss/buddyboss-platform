@@ -195,7 +195,7 @@ if ( function_exists( 'bboss_get_invite_post_type_supports' ) && ! function_exis
 function bboss_invites_member_invite_invitation_page() {
 	$retval = false;
 
-	if ( bboss_is_register_page() && ! empty( $_GET['bp-invites'] ) && 'accept-member-invitation' === urldecode( $_GET['bp-invites'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; the value is only compared with a fixed string.
+	if ( bboss_is_register_page() && ! empty( $_GET['bp-invites'] ) && 'accept-member-invitation' === sanitize_text_field( urldecode( wp_unslash( $_GET['bp-invites'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; the value is only compared with a fixed string.
 		$retval = true;
 	}
 
@@ -232,7 +232,7 @@ function bboss_invites_member_invite_remove_registration_lock() {
 		return;
 	}
 
-	if ( ! isset( $_GET['email'] ) || ! $email = urldecode( $_GET['email'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; address from the emailed invitation link, only used as a WP_Query meta value below.
+	if ( ! isset( $_GET['email'] ) || ! $email = bboss_sanitize_posted_content( urldecode( $_GET['email'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; address from the emailed invitation link, only used as a WP_Query meta value below.
 		return;
 	}
 
@@ -311,7 +311,7 @@ function bboss_invites_member_invite_register_screen_message() {
 	}
 
 	if ( isset( $_GET['email'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; address from the emailed invitation link.
-		$email = urldecode( $_GET['email'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; address from the emailed invitation link, only used as a WP_Query meta value and printed through wp_json_encode() below.
+		$email = bboss_sanitize_posted_content( urldecode( $_GET['email'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; address from the emailed invitation link, only used as a WP_Query meta value and printed through wp_json_encode() below.
 	} else {
 		$email = '';
 	}

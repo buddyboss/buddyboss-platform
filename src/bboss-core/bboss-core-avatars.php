@@ -1024,7 +1024,7 @@ function bboss_avatar_ajax_delete() {
 		wp_send_json_error();
 	}
 
-	$avatar_data              = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked below with check_admin_referer().
+	$avatar_data              = map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked below with check_admin_referer().
 	$avatar_data['item_type'] = isset( $_POST['item_type'] ) ? sanitize_text_field( wp_unslash( $_POST['item_type'] ) ) : null;
 
 	if ( empty( $avatar_data['object'] ) || ( empty( $avatar_data['item_id'] ) && empty( $avatar_data['item_type'] ) ) ) {
@@ -1358,7 +1358,7 @@ function bboss_avatar_ajax_upload() {
 	$uploaded_image = @getimagesize( $bp->avatar_admin->image->file );
 
 	// Set the name of the file.
-	$name       = $_FILES['file']['name']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by bp_core_avatar_handle_upload() above; only the display name is read.
+	$name       = bboss_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by bp_core_avatar_handle_upload() above; only the display name is read.
 	$name_parts = pathinfo( $name );
 	$name       = trim( substr( $name, 0, - ( 1 + strlen( $name_parts['extension'] ) ) ) );
 

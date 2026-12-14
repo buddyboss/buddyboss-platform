@@ -4816,7 +4816,7 @@ function bboss_is_my_groups_view() {
 		$retval = true;
 
 		// Could be the "my groups" filter on the main directory?
-	} elseif ( bboss_is_groups_directory() && ( isset( $_COOKIE['bp-groups-scope'] ) && 'personal' == $_COOKIE['bp-groups-scope'] ) ) {
+	} elseif ( bboss_is_groups_directory() && ( isset( $_COOKIE['bp-groups-scope'] ) && 'personal' == sanitize_text_field( wp_unslash( $_COOKIE['bp-groups-scope'] ) ) ) ) {
 		$retval = true;
 	}
 

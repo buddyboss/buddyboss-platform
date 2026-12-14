@@ -80,7 +80,7 @@ function bboss_nouveau_ajax_querystring( $query_string, $object ) {
 
 	if ( ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
-		$post_query = bboss_parse_args( $_POST, $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
+		$post_query = bboss_parse_args( map_deep( $_POST, 'bb_sanitize_posted_content' ), $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
 		// Make sure to transport the scope, filter etc.. in HeartBeat Requests
 		if ( ! empty( $post_query['data']['bp_heartbeat'] ) ) {
@@ -170,7 +170,7 @@ function bboss_nouveau_ajax_querystring( $query_string, $object ) {
 
 	$object_search_text = bboss_get_search_default_text( $object );
 	if ( ! empty( $post_query['search_terms'] ) && $object_search_text != $post_query['search_terms'] && 'false' != $post_query['search_terms'] && 'undefined' != $post_query['search_terms'] ) {
-		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? $_POST['search_terms'] : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term goes into the loop query string as is and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? bboss_sanitize_posted_content( $_POST['search_terms'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term goes into the loop query string as is and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	if (
@@ -720,15 +720,12 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 		return $retval;
 	}
 
-	$temporary_setting = wp_unslash( $_POST['customized'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; JSON string (or array) of Customizer settings, decoded on the next line; the values that are returned are sanitised below; nothing is saved.
-	if ( ! is_array( $temporary_setting ) ) {
-		$temporary_setting = json_decode( $temporary_setting, true );
+	// JSON string (or array) of Customizer settings: decoded and sanitized in one step, strings with sanitize_text_field(), other decoded types are kept; nothing is saved.
+	if ( is_array( $_POST['customized'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+	} else {
+		$temporary_setting = bboss_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
 	}
-
-	// Sanitizes a setting value read from the request: strings with sanitize_text_field(), other decoded types are kept.
-	$sanitize_setting = static function ( $value ) {
-		return is_string( $value ) ? sanitize_text_field( $value ) : $value;
-	};
 
 	// This is used to transport the customizer settings into Ajax requests.
 	if ( 'any' === $option ) {
@@ -740,16 +737,16 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 			}
 
 			$k            = str_replace( array( '[', ']' ), array( '_', '' ), $key );
-			$retval[ $k ] = map_deep( $setting, $sanitize_setting );
+			$retval[ $k ] = map_deep( $setting, 'bb_sanitize_text_keep_type' );
 		}
 
 		// Used when it's an early regular request
 	} elseif ( isset( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ] ) ) {
-		$retval = map_deep( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ], $sanitize_setting );
+		$retval = map_deep( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ], 'bb_sanitize_text_keep_type' );
 
 		// Used when it's an ajax request
 	} elseif ( isset( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$retval = map_deep( wp_unslash( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ), $sanitize_setting ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised by the map_deep() callback.
+		$retval = map_deep( wp_unslash( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised by the map_deep() callback.
 	}
 
 	return $retval;

@@ -2242,9 +2242,9 @@ function bboss_bbp_login_notices() {
 		bboss_bbp_add_error( 'registerdisabled', __( 'New user registration is currently not allowed.', 'buddyboss' ) );
 
 		// Prompt user to check their email
-	} elseif ( ! empty( $_GET['checkemail'] ) && in_array( $_GET['checkemail'], array( 'confirm', 'newpass', 'registered' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only selects which notice to show.
+	} elseif ( ! empty( $_GET['checkemail'] ) && in_array( sanitize_text_field( wp_unslash( $_GET['checkemail'] ) ), array( 'confirm', 'newpass', 'registered' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only selects which notice to show.
 
-		switch ( $_GET['checkemail'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only selects which notice to show.
+		switch ( sanitize_text_field( wp_unslash( $_GET['checkemail'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only selects which notice to show.
 
 			// Email needs confirmation
 			case 'confirm':

@@ -2245,11 +2245,11 @@ function bboss_core_setup_message() {
 	$bp = bboss();
 
 	if ( empty( $bp->template_message ) && isset( $_COOKIE['bp-message'] ) ) {
-		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( $_COOKIE['bp-message'] ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with wp_kses_post().
+		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message'] ), array() ) ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with wp_kses_post().
 	}
 
 	if ( empty( $bp->template_message_type ) && isset( $_COOKIE['bp-message-type'] ) ) {
-		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( $_COOKIE['bp-message-type'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with sanitize_text_field().
+		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message-type'] ), array() ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with sanitize_text_field().
 	}
 
 	add_action( 'template_notices', 'bp_core_render_message' );
@@ -3492,7 +3492,7 @@ function bboss_core_action_search_site( $slug = '' ) {
 		return;
 	}
 
-	$search_terms = stripslashes( $_POST['search-terms'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; redirects to the search results URL; the term is unslashed with stripslashes() and urlencode()d.
+	$search_terms = stripslashes( bboss_sanitize_posted_content( $_POST['search-terms'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; redirects to the search results URL; the term is unslashed with stripslashes() and urlencode()d.
 	$search_which = ! empty( $_POST['search-which'] ) ? sanitize_text_field( wp_unslash( $_POST['search-which'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request; redirects to the search results URL.
 	$query_string = '/?s=';
 
@@ -12314,19 +12314,34 @@ if ( ! function_exists( 'bboss_filter_input_string' ) ) {
 	function bboss_filter_input_string( $type, $variable_name, $flags = array() ) {
 
 		$require_array = in_array( FILTER_REQUIRE_ARRAY, $flags, true );
-		$string        = filter_input( $type, $variable_name, FILTER_UNSAFE_RAW, $require_array ? FILTER_REQUIRE_ARRAY : array() );
+
+		/**
+		 * The value is read through wp_strip_all_tags().
+		 *
+		 * This differs from strip_tags() because it removes the contents of
+		 * the `<script>` and `<style>` tags. E.g. `strip_tags( '<script>something</script>' )`
+		 * will return 'something'. wp_strip_all_tags will return ''
+		 */
+		$string = filter_input( $type, $variable_name, FILTER_CALLBACK, array( 'options' => 'wp_strip_all_tags' ) );
+
+		// FILTER_CALLBACK does not enforce the shape: an array where a string is expected (or the reverse) fails.
+		if ( null !== $string && is_array( $string ) !== $require_array ) {
+			$string = false;
+		}
 
 		// If we have an empty string or the input var isn't found we can return early.
 		if ( empty( $string ) ) {
 			return $string;
 		}
 
-		/**
-		 * This differs from strip_tags() because it removes the contents of
-		 * the `<script>` and `<style>` tags. E.g. `strip_tags( '<script>something</script>' )`
-		 * will return 'something'. wp_strip_all_tags will return ''
-		 */
-		$string = $require_array ? array_map( 'wp_strip_all_tags', $string ) : wp_strip_all_tags( $string );
+		// A nested array is not supported: its place holds an empty string.
+		if ( $require_array ) {
+			foreach ( $string as $key => $value ) {
+				if ( is_array( $value ) ) {
+					$string[ $key ] = '';
+				}
+			}
+		}
 
 		if ( ! in_array( FILTER_FLAG_NO_ENCODE_QUOTES, $flags, true ) ) {
 			$string = str_replace( array( "'", '"' ), array( '&#39;', '&#34;' ), $string );
@@ -12371,19 +12386,34 @@ if ( ! function_exists( 'bboss_filter_var_string' ) ) {
 	function bboss_filter_var_string( $variable_name, $flags = array() ) {
 
 		$require_array = in_array( FILTER_REQUIRE_ARRAY, $flags, true );
-		$string        = filter_var( $variable_name, FILTER_UNSAFE_RAW, $require_array ? FILTER_REQUIRE_ARRAY : array() );
+
+		/**
+		 * The value is read through wp_strip_all_tags().
+		 *
+		 * This differs from strip_tags() because it removes the contents of
+		 * the `<script>` and `<style>` tags. E.g. `strip_tags( '<script>something</script>' )`
+		 * will return 'something'. wp_strip_all_tags will return ''
+		 */
+		$string = filter_var( $variable_name, FILTER_CALLBACK, array( 'options' => 'wp_strip_all_tags' ) );
+
+		// FILTER_CALLBACK does not enforce the shape: an array where a string is expected (or the reverse) fails.
+		if ( null !== $string && is_array( $string ) !== $require_array ) {
+			$string = false;
+		}
 
 		// If we have an empty string or the input var isn't found we can return early.
 		if ( empty( $string ) ) {
 			return $string;
 		}
 
-		/**
-		 * This differs from strip_tags() because it removes the contents of
-		 * the `<script>` and `<style>` tags. E.g. `strip_tags( '<script>something</script>' )`
-		 * will return 'something'. wp_strip_all_tags will return ''
-		 */
-		$string = $require_array ? array_map( 'wp_strip_all_tags', $string ) : wp_strip_all_tags( $string );
+		// A nested array is not supported: its place holds an empty string.
+		if ( $require_array ) {
+			foreach ( $string as $key => $value ) {
+				if ( is_array( $value ) ) {
+					$string[ $key ] = '';
+				}
+			}
+		}
 
 		if ( ! in_array( FILTER_FLAG_NO_ENCODE_QUOTES, $flags, true ) ) {
 			$string = str_replace( array( "'", '"' ), array( '&#39;', '&#34;' ), $string );
@@ -12407,6 +12437,169 @@ if ( ! function_exists( 'bboss_filter_var_string' ) ) {
 	// @bbwt-com-end compat-layer
 
 }
+
+/**
+ * Sanitizes posted content that is read before its save-time filters run.
+ *
+ * Removes the control characters that every kses filter removes as its first step
+ * (tab, line feed and carriage return are kept). Nothing else is changed, so the
+ * validation, the hooks and the save-time filters that follow receive the text as
+ * it was typed. Values that are not strings are returned unchanged.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $content Posted value.
+ *
+ * @return mixed Sanitized string, or the value unchanged when it is not a string.
+ */
+function bboss_sanitize_posted_content( $content ) {
+	return is_string( $content ) ? wp_kses_no_null( $content, array( 'slash_zero' => 'keep' ) ) : $content;
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_sanitize_posted_content' ) && ! function_exists( 'bb_sanitize_posted_content' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_sanitize_posted_content()}.
+	 *
+	 * @deprecated Use bboss_sanitize_posted_content() instead.
+	 */
+	function bb_sanitize_posted_content( $content ) {
+		return bboss_sanitize_posted_content( $content );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Sanitizes a percent-encoded string before it is decoded.
+ *
+ * For a query string, or a cookie written with rawurlencode() / http_build_query():
+ * removes the characters that percent-encoded data never contains (control
+ * characters, space, double quote, less-than and greater-than).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $value Percent-encoded value.
+ *
+ * @return string Sanitized string, empty when the value is not scalar.
+ */
+function bboss_sanitize_encoded_string( $value ) {
+	return is_scalar( $value ) ? preg_replace( '/[\x00-\x20\x7F"<>]/', '', (string) $value ) : '';
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_sanitize_encoded_string' ) && ! function_exists( 'bb_sanitize_encoded_string' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_sanitize_encoded_string()}.
+	 *
+	 * @deprecated Use bboss_sanitize_encoded_string() instead.
+	 */
+	function bb_sanitize_encoded_string( $value ) {
+		return bboss_sanitize_encoded_string( $value );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Sanitizes a string and returns every other type unchanged.
+ *
+ * Strings go through sanitize_text_field(); numbers, booleans and null keep
+ * their type, for decoded values that are compared strictly.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $value Value to sanitize.
+ *
+ * @return mixed Sanitized string, or the value unchanged when it is not a string.
+ */
+function bboss_sanitize_text_keep_type( $value ) {
+	return is_string( $value ) ? sanitize_text_field( $value ) : $value;
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_sanitize_text_keep_type' ) && ! function_exists( 'bb_sanitize_text_keep_type' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_sanitize_text_keep_type()}.
+	 *
+	 * @deprecated Use bboss_sanitize_text_keep_type() instead.
+	 */
+	function bb_sanitize_text_keep_type( $value ) {
+		return bboss_sanitize_text_keep_type( $value );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Decodes a JSON string that came from the request and sanitizes every decoded value.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed    $json        JSON string (already unslashed).
+ * @param callable $callback    Sanitizer for each value. 'sanitize_text_field' also turns numbers and
+ *                              booleans into strings, exactly like map_deep( …, 'sanitize_text_field' );
+ *                              pass a callback that returns non-strings unchanged where the type must be kept.
+ * @param bool     $associative Decode objects as arrays.
+ * @param int      $depth       Maximum nesting depth.
+ * @param int      $flags       json_decode() flags.
+ *
+ * @return mixed Sanitized value, null when the JSON cannot be decoded.
+ */
+function bboss_sanitize_json_input( $json, $callback = 'sanitize_text_field', $associative = true, $depth = 512, $flags = 0 ) {
+	if ( ! is_string( $json ) ) {
+		return null;
+	}
+
+	$decoded = json_decode( $json, $associative, $depth, $flags );
+
+	// A document that cannot be decoded (or the JSON literal null) stays null whatever the callback is.
+	return null === $decoded ? null : map_deep( $decoded, $callback );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_sanitize_json_input' ) && ! function_exists( 'bb_sanitize_json_input' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_sanitize_json_input()}.
+	 *
+	 * @deprecated Use bboss_sanitize_json_input() instead.
+	 */
+	function bb_sanitize_json_input( $json, $callback = 'sanitize_text_field', $associative = true, $depth = 512, $flags = 0 ) {
+		return bboss_sanitize_json_input( $json, $callback, $associative, $depth, $flags );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+/**
+ * Sanitizes one message recipient (a username, nicename, nickname or user ID) read from the request.
+ *
+ * Removes invalid UTF-8, tags and surrounding whitespace, none of which a recipient
+ * can hold. Percent-encoded characters are kept for username compatibility mode.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $recipient Recipient as posted.
+ *
+ * @return string Sanitized recipient, empty when the value is not scalar.
+ */
+function bboss_messages_sanitize_recipient( $recipient ) {
+	return is_scalar( $recipient ) ? trim( wp_strip_all_tags( wp_check_invalid_utf8( (string) $recipient ) ) ) : '';
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_messages_sanitize_recipient' ) && ! function_exists( 'bb_messages_sanitize_recipient' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_messages_sanitize_recipient()}.
+	 *
+	 * @deprecated Use bboss_messages_sanitize_recipient() instead.
+	 */
+	function bb_messages_sanitize_recipient( $recipient ) {
+		return bboss_messages_sanitize_recipient( $recipient );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 /**
  * Return to check its working with WP CLI or not.
@@ -13137,7 +13330,7 @@ function bboss_get_directory_layout_preference( $action ) {
 	if ( is_user_logged_in() ) {
 		$existing_layouts = get_user_meta( get_current_user_id(), 'bb_layout_view', true );
 	} else {
-		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( rawurldecode( wp_unslash( $_COOKIE['bb_layout_view'] ) ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded, then sanitised with map_deep( 'sanitize_text_field' ) on the next line.
+		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded, then sanitised with map_deep( 'sanitize_text_field' ) on the next line.
 		$existing_layouts = is_array( $existing_layouts ) ? map_deep( $existing_layouts, 'sanitize_text_field' ) : array();
 	}
 	$default_value = '';
@@ -14011,7 +14204,7 @@ function bboss_validate_jwt( $token ) {
 	$valid_signature = ! empty( $token_parts[0] ) && ! empty( $token_parts[1] ) ? hash_hmac( 'sha256', $token_parts[0] . '.' . $token_parts[1], $secret_key, true ) : '';
 
 	if ( ! empty( $signature ) && ! empty( $valid_signature ) && hash_equals( $signature, $valid_signature ) ) {
-		$decoded_payload = json_decode( $payload, true );
+		$decoded_payload = bboss_sanitize_json_input( $payload, 'bb_sanitize_posted_content' );
 		$currentTime     = time();
 
 		if (
@@ -14059,9 +14252,9 @@ function bboss_get_all_headers() {
 	}
 
 	$headers = array();
-	foreach ( $_SERVER as $name => $value ) {
+	foreach ( wp_unslash( $_SERVER ) as $name => $value ) {
 		if ( 'HTTP_' === substr( $name, 0, 5 ) ) {
-			$headers[ str_replace( ' ', '-', strtolower( str_replace( '_', ' ', substr( $name, 5 ) ) ) ) ] = sanitize_text_field( wp_unslash( $value ) );
+			$headers[ str_replace( ' ', '-', strtolower( str_replace( '_', ' ', substr( $name, 5 ) ) ) ) ] = sanitize_text_field( $value );
 		}
 	}
 
@@ -17848,7 +18041,7 @@ function bboss_notification_ajax_mark_viewed() {
 
 	$user_id  = (int) bboss_loggedin_user_id();
 	$contexts = bboss_notification_get_view_mark_contexts();
-	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? wp_unslash( $_POST['marks'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below.
+	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? map_deep( wp_unslash( $_POST['marks'] ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below.
 	$marked   = 0;
 
 	// A screen queues one or two marks; ignore anything beyond a small number.
