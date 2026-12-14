@@ -41,6 +41,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
 		BB_Tests_Lock_Queue_Late_Lock::$before_lock       = null;
 		BB_Tests_Lock_Queue_Late_Read::$before_fresh_read = null;
+		BB_Tests_Lock_Queue_Late_Delete::$after_release   = null;
 		$this->queue               = new BB_Tests_Lock_Queue();
 
 		// Every queue shares one job table; start from an empty one (rolled back after the test).
@@ -85,6 +86,19 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$name   = $this->other_worker->real_escape_string( $this->lock_name() );
 		$result = $this->other_worker->query( "SELECT GET_LOCK( '{$name}', 0 )" )->fetch_row();
 		$this->assertSame( '1', (string) $result[0], 'Second connection could not take the named lock.' );
+	}
+
+	/**
+	 * End the other worker: close its connection and wait until MySQL has freed its named lock,
+	 * which the server does shortly after the client disconnects.
+	 */
+	protected function stop_other_worker() {
+		$this->other_worker->close();
+		$this->other_worker = null;
+
+		for ( $i = 0; $i < 100 && ! $this->is_named_lock_free(); $i++ ) {
+			usleep( 10000 );
+		}
 	}
 
 	/**
@@ -183,8 +197,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->set_lock_age( 98 );
 
 		// The other worker dies: MySQL frees its named lock with the connection.
-		$this->other_worker->close();
-		$this->other_worker = null;
+		$this->stop_other_worker();
 
 		$this->assertFalse( $this->queue->is_processing() );
 		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
@@ -665,8 +678,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'The next batch waited for the timed-out holder again.' );
 
-		$this->other_worker->close();
-		$this->other_worker = null;
+		$this->stop_other_worker();
 
 		$this->assertFalse( $this->queue->is_processing() );
 		$this->assertFalse( get_site_option( $key ), 'The timestamp left for the timed-out holder was not cleared.' );
@@ -691,8 +703,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 			if ( 1 === $tasks ) {
 				// The timed-out holder finishes: its connection lets go and its unlock deletes the timestamp.
-				$this->other_worker->close();
-				$this->other_worker = null;
+				$this->stop_other_worker();
 				delete_site_option( $key );
 
 				return;
@@ -726,8 +737,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	protected function hand_over_to_a_new_worker() {
 		$key = $this->queue->get_identifier() . '_process_lock';
 
-		$this->other_worker->close();
-		$this->other_worker = null;
+		$this->stop_other_worker();
 		delete_site_option( $key );
 
 		$connection = $this->open_connection();
@@ -996,8 +1006,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$finish   = function ( $pre ) use ( &$finished, $key ) {
 			if ( ! $finished ) {
 				$finished = true;
-				$this->other_worker->close();
-				$this->other_worker = null;
+				$this->stop_other_worker();
 				delete_site_option( $key );
 			}
 
@@ -1035,8 +1044,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 
 		$finish = function ( $pre ) use ( $key ) {
 			if ( $this->other_worker ) {
-				$this->other_worker->close();
-				$this->other_worker = null;
+				$this->stop_other_worker();
 				delete_site_option( $key );
 			}
 
@@ -1388,6 +1396,166 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Delete the stored lock timestamp as another request does, leaving this request's option cache as it is.
+	 */
+	protected function delete_lock_timestamp_elsewhere() {
+		global $wpdb;
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		if ( is_multisite() ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	/**
+	 * Read the stored lock timestamp from the database, past any option cache.
+	 *
+	 * @return float|false
+	 */
+	protected function stored_lock_timestamp() {
+		global $wpdb;
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		if ( is_multisite() ) {
+			$value = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d", $key, get_current_network_id() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		return null === $value ? false : (float) $value;
+	}
+
+	/**
+	 * The previous worker lets go of the named lock, and before it deletes its timestamp a new worker
+	 * takes the lock and writes its own. The previous worker must not delete the new one.
+	 */
+	public function test_ending_worker_does_not_delete_the_timestamp_of_a_worker_that_took_the_lock_meanwhile() {
+		$previous = new BB_Tests_Lock_Queue_Late_Delete( $this->open_connection() );
+		$this->assertTrue( $previous->public_acquire_db_lock() );
+		$previous->public_lock_process();
+
+		$holder = $this->queue;
+		BB_Tests_Lock_Queue_Late_Delete::$after_release = function () use ( $holder ) {
+			$this->assertTrue( $holder->public_acquire_db_lock(), 'The new worker could not take the free named lock.' );
+			$holder->public_lock_process();
+		};
+
+		$previous->public_unlock_process();
+
+		$this->assertFalse( $this->is_named_lock_free(), 'The new worker lost the named lock.' );
+		$this->assertNotFalse( $this->stored_lock_timestamp(), 'The ending worker deleted the new worker\'s timestamp.' );
+	}
+
+	/**
+	 * A stale timestamp with no named-lock holder is released, but a worker that takes the lock and
+	 * writes its timestamp between that check and the delete keeps it.
+	 */
+	public function test_stale_release_does_not_delete_the_timestamp_of_a_worker_that_took_the_lock_meanwhile() {
+		$this->set_lock_age( 98 );
+
+		$checker = new BB_Tests_Lock_Queue_Late_Delete( $this->open_connection() );
+		$holder  = $this->queue;
+		BB_Tests_Lock_Queue_Late_Delete::$after_release = function () use ( $holder ) {
+			$this->assertTrue( $holder->public_acquire_db_lock() );
+			$holder->public_lock_process();
+		};
+
+		$this->forget_cached_lock_timestamp();
+		$processing = $checker->is_processing();
+
+		$this->assertFalse( $processing, 'The stale timestamp was not released.' );
+		$this->assertLessThan( 5, microtime( true ) - (float) $this->stored_lock_timestamp(), 'The new worker\'s timestamp was deleted with the stale one.' );
+	}
+
+	/**
+	 * Another request deleted the lock timestamp while this request's option cache still has it.
+	 * The holder's next refresh must write the row back, not update nothing.
+	 */
+	public function test_refresh_writes_back_a_timestamp_another_request_deleted() {
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_lock_process();
+
+		$this->delete_lock_timestamp_elsewhere();
+		$this->queue->set_lock_refreshed_at( microtime( true ) - 30 );
+
+		$this->assertTrue( $this->queue->public_refresh_lock() );
+		$this->assertNotFalse( $this->stored_lock_timestamp(), 'The refresh did not write the timestamp back.' );
+		$this->assertLessThan( 2, microtime( true ) - $this->stored_lock_timestamp() );
+	}
+
+	/**
+	 * A new holder takes the named lock while the previous worker is between letting go of it and
+	 * deleting its timestamp. During a task longer than the lock time, a dispatch checks the queue
+	 * and, if it finds no running worker, starts one that fails GET_LOCK and starts the clock. The
+	 * holder must keep the queue: finish and save its task and run the next batch.
+	 */
+	public function test_holder_keeps_the_queue_after_taking_the_lock_from_a_worker_that_was_unlocking() {
+		global $wpdb;
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$block = $this->block_loopbacks( $loopbacks );
+
+		// The previous worker ends its run; the holder takes the named lock and writes its timestamp
+		// right after the previous worker let go of the lock, before it deletes its timestamp.
+		$previous = new BB_Tests_Lock_Queue_Late_Delete( $this->open_connection() );
+		$this->assertTrue( $previous->public_acquire_db_lock() );
+		$previous->public_lock_process();
+
+		$holder        = $this->queue;
+		$holder_cached = null;
+		BB_Tests_Lock_Queue_Late_Delete::$after_release = function () use ( $holder, &$holder_cached ) {
+			$this->assertTrue( $holder->public_acquire_db_lock() );
+			$holder->public_lock_process();
+			$holder_cached = $this->stored_lock_timestamp();
+		};
+		$previous->public_unlock_process();
+
+		// The previous worker is another request: the holder's option cache still has its own timestamp.
+		$this->keep_lock_timestamp_in_cache( $holder_cached );
+
+		$other = new BB_Tests_Lock_Queue_Other_Connection( $this->open_connection() );
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $other, $key, $wpdb ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The holder has been inside this task for 90 s since it wrote its timestamp.
+			$then = microtime( true ) - 90;
+			$queue->set_lock_refreshed_at( $then );
+			$queue->set_db_lock_checked_at( $then );
+			if ( false !== $this->stored_lock_timestamp() ) {
+				if ( is_multisite() ) {
+					$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE meta_key = %s", (string) $then, $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				} else {
+					$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) $then, $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				}
+			}
+
+			// A dispatch in another request: it starts a worker only when it finds none running.
+			$this->forget_cached_lock_timestamp();
+			if ( ! $other->is_processing() ) {
+				$other->public_handle();
+				add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+			}
+		};
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_http_request', $block );
+		$this->forget_cached_lock_timestamp();
+
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'The holder left the queue to a worker that only started the clock.' );
+		$this->assertFalse( $this->queue->is_queued(), 'The holder left its finished batch queued.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse( $this->stored_lock_timestamp(), 'A timestamp was left behind.' );
+	}
+
+	/**
 	 * A worker ends its run when another worker has written the lock timestamp since (it ran past
 	 * this one after its timestamp went stale): the unlock must leave that timestamp in place.
 	 */
@@ -1547,8 +1715,7 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$scheduled  = wp_next_scheduled( $hook );
 
 		// The worker on the main site finishes.
-		$this->other_worker->close();
-		$this->other_worker = null;
+		$this->stop_other_worker();
 		delete_site_option( $this->queue->get_identifier() . '_process_lock' );
 
 		$this->queue->handle_cron_healthcheck();
@@ -1784,6 +1951,30 @@ class BB_Tests_Lock_Queue_Late_Read extends BB_Tests_Lock_Queue_Other_Connection
 		}
 
 		return parent::get_lock_timestamp( $fresh );
+	}
+}
+
+/**
+ * Another worker whose release_db_lock() runs a callable once right after it lets go of the named
+ * lock, before unlock_process() deletes the timestamp.
+ */
+class BB_Tests_Lock_Queue_Late_Delete extends BB_Tests_Lock_Queue_Other_Connection {
+
+	/**
+	 * Callable run once after the named lock is released.
+	 *
+	 * @var callable|null
+	 */
+	public static $after_release = null;
+
+	protected function release_db_lock() {
+		parent::release_db_lock();
+
+		if ( self::$after_release ) {
+			$callback            = self::$after_release;
+			self::$after_release = null;
+			call_user_func( $callback );
+		}
 	}
 }
 

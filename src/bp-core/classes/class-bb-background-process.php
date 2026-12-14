@@ -116,6 +116,16 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $db_lock_timed_out = false;
 
 		/**
+		 * Stale lock timestamp is_processing() read and asks unlock_process() to release, null when unset.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var string|false|null
+		 * @access protected
+		 */
+		protected $stale_lock_timestamp = null;
+
+		/**
 		 * Connection ID that held the named lock when this worker started running past a timed-out
 		 * holder, null when the lock was free then or this worker does not run in that mode.
 		 *
@@ -634,7 +644,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              the running worker, e.g. when a task calls dispatch() on the queue that
 		 *                              runs it, so the worker does not release its own lock state as stale.
 		 *                              Read the stored timestamp before releasing a stale one, so a timestamp
-		 *                              another worker wrote after this request cached the old one is kept.
+		 *                              another worker wrote after this request cached the old one is kept, and
+		 *                              release it only while it still holds the value read.
 		 *
 		 * @return bool
 		 */
@@ -662,7 +673,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 						if ( $stored && microtime( true ) - (float) $stored <= $this->get_lock_duration() ) {
 							$running = true;
 						} else {
-							// The worker died or ran on a server without named locks: release the stale lock.
+							// The worker died or ran on a server without named locks: release the stale lock,
+							// only as long as it still holds the value read here.
+							$this->stale_lock_timestamp = $stored;
 							$this->unlock_process();
 						}
 					}
@@ -1032,9 +1045,93 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			$this->lock_refreshed_at = $now;
-			update_site_option( $this->identifier . '_process_lock', $now );
+			$this->write_lock_timestamp( $now );
 
 			return true;
+		}
+
+		/**
+		 * Write this worker's queue lock timestamp, adding the row again when it is gone.
+		 *
+		 * When this request's option cache has the timestamp, update_site_option() updates the row. If
+		 * another request deleted the row since, that update changes nothing and the queue is left with
+		 * no timestamp while this worker runs. Then the cached value is dropped and the row is added.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param float $timestamp Timestamp to store.
+		 */
+		protected function write_lock_timestamp( $timestamp ) {
+			$key = $this->identifier . '_process_lock';
+
+			if ( ! update_site_option( $key, $timestamp ) ) {
+				$this->forget_cached_lock_timestamp();
+				update_site_option( $key, $timestamp );
+			}
+		}
+
+		/**
+		 * Delete the queue lock timestamp only while it still holds the given value.
+		 *
+		 * Another worker may take the named lock and write its own timestamp between the moment this
+		 * request read the value and the delete; that timestamp must stay. The conditional DELETE is
+		 * a write, so read/write splitting drop-ins (HyperDB, LudicrousDB) send it to the primary.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string|float $timestamp The stored value read before, as stored.
+		 *
+		 * @return bool True when the timestamp was deleted.
+		 */
+		protected function delete_lock_timestamp( $timestamp ) {
+			global $wpdb;
+
+			$key = $this->identifier . '_process_lock';
+
+			if ( is_multisite() ) {
+				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d AND meta_value = %s", $key, get_current_network_id(), (string) $timestamp );
+			} else {
+				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $key, (string) $timestamp );
+			}
+
+			$deleted = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+
+			$this->forget_cached_lock_timestamp();
+
+			if ( ! $deleted ) {
+				return false;
+			}
+
+			/** This action is documented in wp-includes/option.php */
+			do_action( "delete_site_option_{$key}", $key, get_current_network_id() );
+
+			/** This action is documented in wp-includes/option.php */
+			do_action( 'delete_site_option', $key, get_current_network_id() );
+
+			return true;
+		}
+
+		/**
+		 * Drop the queue lock timestamp from this request's option cache.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		protected function forget_cached_lock_timestamp() {
+			$key = $this->identifier . '_process_lock';
+
+			if ( is_multisite() ) {
+				wp_cache_delete( get_current_network_id() . ':' . $key, 'site-options' );
+
+				return;
+			}
+
+			wp_cache_delete( $key, 'options' );
+
+			$alloptions = wp_load_alloptions();
+			if ( isset( $alloptions[ $key ] ) ) {
+				unset( $alloptions[ $key ] );
+				wp_cache_set( 'alloptions', $alloptions, 'options' );
+			}
 		}
 
 		/**
@@ -1046,8 +1143,11 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * went longer than the lock time without refreshing it, which costs no query in a normal run.
 		 *
 		 * A worker that fails GET_LOCK while no timestamp is stored writes one to start the clock
-		 * (is_db_lock_holder_timed_out()). That write can land just after this worker's own, when both
-		 * started at the same moment; it does not mean the other worker runs. While this worker holds
+		 * (is_db_lock_holder_timed_out()); it does not mean the other worker runs. Such a write can
+		 * land just after this worker's own, when both started at the same moment, and it can only
+		 * replace a timestamp that is gone: workers delete a timestamp only while it still holds the
+		 * value they read (delete_lock_timestamp()), and a holder writes its row back when it is
+		 * missing (write_lock_timestamp()). While this worker holds
 		 * the named lock, another worker only runs past it after finding its timestamp older than the
 		 * lock time (past the named-lock timeout where both share the lock, past the lock time where
 		 * named locks are per database server, as on Galera or behind ProxySQL), so only a stored value
@@ -1055,14 +1155,18 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
+		 * @param string|false|null $stored Optional. The stored timestamp, already read fresh. Default null: read it here.
+		 *
 		 * @return bool True when the stored timestamp is another worker's.
 		 */
-		protected function is_lock_timestamp_taken() {
+		protected function is_lock_timestamp_taken( $stored = null ) {
 			if ( empty( $this->lock_refreshed_at ) || microtime( true ) - $this->lock_refreshed_at <= $this->get_lock_duration() ) {
 				return false;
 			}
 
-			$stored = $this->get_lock_timestamp( true );
+			if ( null === $stored ) {
+				$stored = $this->get_lock_timestamp( true );
+			}
 			if ( empty( $stored ) ) {
 				return false;
 			}
@@ -1463,13 +1567,14 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * defined in the time_exceeded() method.
 		 *
 		 * @since BuddyBoss 2.5.20
-		 * @since BuddyBoss [BBVERSION] Also mark this instance as the running worker for refresh_lock() and is_processing().
+		 * @since BuddyBoss [BBVERSION] Also mark this instance as the running worker for refresh_lock() and is_processing(),
+		 *                              and add the timestamp row again when another request deleted it.
 		 */
 		protected function lock_process() {
 			$this->start_time        = time(); // Set start time of current process.
 			$this->lock_refreshed_at = microtime( true );
 
-			update_site_option( $this->identifier . '_process_lock', $this->lock_refreshed_at );
+			$this->write_lock_timestamp( $this->lock_refreshed_at );
 		}
 
 		/**
@@ -1487,13 +1592,24 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 *                              blocks the next dispatch. Keep the timestamp past the timeout while a timed-out
 		 *                              holder still has the named lock. Leave the timestamp alone when another worker
 		 *                              wrote it: one that took the named lock after a timed-out holder let go, or one
-		 *                              that ran past this worker during a task longer than the timeout.
+		 *                              that ran past this worker during a task longer than the timeout. Delete the
+		 *                              timestamp only while it still holds the value read before the named lock was
+		 *                              released, so a worker that takes the lock in between keeps its timestamp.
 		 *
 		 * @return object $this
 		 */
 		protected function unlock_process() {
+			if ( ! empty( $this->lock_refreshed_at ) ) {
+				// The running worker: read the timestamp while it still holds the named lock.
+				$stored = $this->get_lock_timestamp( true );
+			} else {
+				// is_processing() releasing a stale lock passes the value it read; any other caller forces the unlock.
+				$stored = $this->stale_lock_timestamp;
+			}
+			$this->stale_lock_timestamp = null;
+
 			// Another worker ran past this one during a task longer than the timeout: the timestamp is that worker's.
-			$timestamp_taken = $this->is_lock_timestamp_taken();
+			$timestamp_taken = ( null !== $stored ) && $this->is_lock_timestamp_taken( $stored );
 
 			// Named lock first: a worker that starts once the timestamp is gone must be able to take it.
 			$this->release_db_lock();
@@ -1502,7 +1618,11 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				$db_lock_owner = $this->db_lock_timed_out ? $this->get_db_lock_owner() : null;
 
 				if ( null === $db_lock_owner ) {
-					delete_site_option( $this->identifier . '_process_lock' );
+					if ( null === $stored ) {
+						delete_site_option( $this->identifier . '_process_lock' );
+					} elseif ( false !== $stored ) {
+						$this->delete_lock_timestamp( $stored );
+					}
 				} elseif ( $db_lock_owner === $this->db_lock_timed_out_owner ) {
 					// The timed-out holder still has the named lock: keep the timestamp past the timeout,
 					// so the next worker does not wait for that holder again.
