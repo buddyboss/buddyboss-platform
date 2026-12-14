@@ -25,6 +25,30 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	protected $user_favorites = null;
 
 	/**
+	 * Activities being added to a response collection, by ID.
+	 *
+	 * WordPress (6.7+) adds `targetHints` to an item's `self` link in
+	 * prepare_response_for_collection(), and for that it runs every permission check of the
+	 * item route (GET, POST, PUT, PATCH and DELETE). Each check loaded the activity again with
+	 * get_activity_object(), with all its comments. While an item is added, the checks
+	 * reuse the activity being prepared instead. See bb_rest_prepare_activity_for_collection().
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @var BP_Activity_Activity[]
+	 */
+	protected static $bb_rest_collection_activities = array();
+
+	/**
+	 * Item schema built by bb_rest_build_item_schema(), without the additional fields.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @var array|null
+	 */
+	protected $bb_rest_item_schema = null;
+
+	/**
 	 * Allow batch.
 	 *
 	 * @var true[] $allow_batch
@@ -252,7 +276,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			'search_terms'      => $request['search'],
 			'sort'              => strtoupper( $request['order'] ),
 			'order_by'          => $request['orderby'],
-			'spam'              => $request['status'],
+			'spam'              => $this->bb_rest_get_activity_spam_status( $request ),
 			'display_comments'  => $request['display_comments'],
 			'site_id'           => $request['site_id'],
 			'group_id'          => $request['group_id'],
@@ -399,8 +423,9 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 				continue;
 			}
 
-			$retval[] = $this->prepare_response_for_collection(
-				$this->prepare_item_for_response( $activity, $request )
+			$retval[] = $this->bb_rest_prepare_activity_for_collection(
+				$this->prepare_item_for_response( $activity, $request ),
+				$activity
 			);
 		}
 
@@ -483,8 +508,9 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		$retval = $this->prepare_response_for_collection(
-			$this->prepare_item_for_response( $activity, $request )
+		$retval = $this->bb_rest_prepare_activity_for_collection(
+			$this->prepare_item_for_response( $activity, $request ),
+			$activity
 		);
 
 		$response = rest_ensure_response( $retval );
@@ -552,6 +578,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.0 An `id` sent with the request is ignored, so a create never changes an existing activity.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/activity Create activity
 	 * @apiName        CreateBBActivity
@@ -575,6 +602,13 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function create_item( $request ) {
 		$request->set_param( 'context', 'edit' );
+
+		/*
+		 * The create route registers no id argument, but get_param() still returns one sent in the
+		 * body. prepare_item_for_database() would then load that stored activity and bp_activity_add()
+		 * would overwrite it, with no ownership check. A create always makes a new activity.
+		 */
+		$request->set_param( 'id', 0 );
 
 		/**
 		 * Map data into POST to work with link preview.
@@ -971,6 +1005,17 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// An `id` makes create overwrite that activity with no update checks, so only moderators may send one.
+		if ( true === $retval && ! empty( $request->get_param( 'id' ) ) && ! bp_current_user_can( 'bp_moderate' ) ) {
+			$retval = new WP_Error(
+				'bp_rest_activity_create_id_not_allowed',
+				__( 'Sorry, you are not allowed to edit an existing activity from here. Use the update endpoint instead.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the activity `create_item` permissions check.
 		 *
@@ -989,6 +1034,8 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.0 A privacy-only update keeps the stored title, status and link preview, as the
+	 *                             website's privacy handler does. The author cannot be changed: user_id is ignored.
 	 *
 	 * @api            {PATCH} /wp-json/buddyboss/v1/activity/:id Update activity
 	 * @apiName        UpdateBBActivity
@@ -999,7 +1046,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @apiParam {Number} id A unique numeric ID for the activity.
 	 * @apiParam {Number} [primary_item_id] The ID of some other object primarily associated with this one.
 	 * @apiParam {Number} [secondary_item_id] The ID of some other object also associated with this one.
-	 * @apiParam {Number} [user_id] The ID for the author of the activity.
+	 * @apiParam {Number} [user_id] The ID for the author of the activity. The author cannot be changed, so this value is ignored on update.
 	 * @apiParam {string} [link] The permalink to this activity on the site.
 	 * @apiParam {String=settings,notifications,groups,forums,activity,media,messages,friends,invites,search,members,xprofile,blogs} [component] The active component the activity relates to.
 	 * @apiParam {String=new_member,new_avatar,updated_profile,activity_update,created_group,joined_group,group_details_updated,bbp_topic_create,bbp_reply_create,activity_comment,friendship_accepted,friendship_created,new_blog_post,new_blog_comment} [type] The activity type of the activity.
@@ -1013,6 +1060,11 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function update_item( $request ) {
 		$request->set_param( 'context', 'edit' );
+
+		// Decided against the stored activity, before prepare_item_for_database() writes the request onto it.
+		$stored_activity = $this->get_activity_object( $request );
+		$is_privacy_only = $this->bb_rest_is_privacy_only_update( $request, $stored_activity );
+
 		$activity_object = $this->prepare_item_for_database( $request );
 
 		$activity_metas = bb_activity_get_metadata( $activity_object->id );
@@ -1022,16 +1074,26 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		$old_video_ids    = $activity_metas['bp_video_ids'][0] ?? '';
 		$old_gif_data     = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
 
-		// Validate post title.
-		$validation = bb_validate_activity_post_title( $activity_object->post_title );
-		if ( ! $validation['valid'] ) {
-			return new WP_Error(
-				'bp_rest_update_activity_title_validation_failed',
-				$validation['message'],
-				array(
-					'status' => 400,
-				)
-			);
+		if ( $is_privacy_only ) {
+			// The title is not being edited, so a post saved before titles became required stays updatable,
+			// as with the website's privacy handler. Also skips the check in BP_Activity_Activity::save().
+			$activity_object->title_required = false;
+
+			// prepare_item_for_database() publishes by default; a scheduled post stays scheduled at its time.
+			$activity_object->status        = $stored_activity->status;
+			$activity_object->recorded_time = $stored_activity->date_recorded;
+		} else {
+			// Validate post title.
+			$validation = bb_validate_activity_post_title( $activity_object->post_title );
+			if ( ! $validation['valid'] ) {
+				return new WP_Error(
+					'bp_rest_update_activity_title_validation_failed',
+					$validation['message'],
+					array(
+						'status' => 400,
+					)
+				);
+			}
 		}
 
 		if (
@@ -1113,7 +1175,8 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		$_POST[ 'action' ] = 'edit-activity'; // phpcs:ignore
+		// A privacy change uses the website's privacy action, so bp_activity_save_link_data() leaves the link preview alone.
+		$_POST[ 'action' ] = $is_privacy_only ? 'activity_update_privacy' : 'edit-activity'; // phpcs:ignore
 
 		$allow_edit = $this->bp_rest_activitiy_edit_data( $activity_object );
 		$activity   = new BP_Activity_Activity( $activity_object->id );
@@ -1145,7 +1208,18 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		if ( empty( $activity->action ) ) {
 			$activity_object->action = '';
 		}
+
+		// As in the website's privacy handler, unchanged content is not moderated again on a privacy change.
+		$skip_moderation = $is_privacy_only && false !== has_action( 'bp_activity_before_save', 'bp_activity_check_moderation_keys' );
+		if ( $skip_moderation ) {
+			remove_action( 'bp_activity_before_save', 'bp_activity_check_moderation_keys', 2 );
+		}
+
 		$activity_id = bp_activity_add( $activity_object );
+
+		if ( $skip_moderation ) {
+			add_action( 'bp_activity_before_save', 'bp_activity_check_moderation_keys', 2, 1 );
+		}
 
 		if ( ! is_numeric( $activity_id ) ) {
 			return new WP_Error(
@@ -1249,7 +1323,8 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * The registered set is not quite the whole contract, though — get_param() also returns
 	 * unregistered parameters, and update_item() reads one the editable route never registers
 	 * (see bb_rest_update_read_params()), so that is added back. A registered argument that
-	 * merely echoes the stored value (post_title, content) is not an edit; anything else is.
+	 * merely echoes the stored value (post_title, content) is not an edit, nor is user_id, which an
+	 * update ignores; anything else is.
 	 *
 	 * @since BuddyBoss 3.5.1
 	 *
@@ -1295,6 +1370,11 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 				continue;
 			}
 
+			// The author cannot change on update and prepare_item_for_database() ignores user_id, so it is not an edit.
+			if ( 'user_id' === $param ) {
+				continue;
+			}
+
 			return false;
 		}
 
@@ -1308,7 +1388,8 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * read directly still reaches the update while array_intersect_key() against the registered
 	 * arguments would drop it. bb_activity_post_feature_image_id is the current case: Pro adds it
 	 * through bp_rest_activity_create_item_query_arguments only, with no update counterpart, yet
-	 * update_item() reads it.
+	 * update_item() reads it. The link_* keys are copied into $_POST for the link preview, which
+	 * bp_activity_save_link_data() then writes to the activity meta.
 	 *
 	 * Keep this in step with the direct get_param() reads in update_item(); anything listed here
 	 * counts as data when deciding whether an update touches more than the privacy.
@@ -1318,7 +1399,14 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @return array Parameter names.
 	 */
 	protected function bb_rest_update_read_params() {
-		return array( 'bb_activity_post_feature_image_id' );
+		return array(
+			'bb_activity_post_feature_image_id',
+			'link_url',
+			'link_embed',
+			'link_title',
+			'link_description',
+			'link_image',
+		);
 	}
 
 	/**
@@ -1355,6 +1443,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @return bool|WP_Error
 	 * @since 0.1.0
 	 * @since BuddyBoss 3.5.1 A privacy-only update is exempt from the edit toggle and window.
+	 * @since BuddyBoss 3.8.3 Turned-off commenting no longer blocks editing the activity.
 	 */
 	public function update_item_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -1380,18 +1469,6 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 					__( 'Invalid activity ID.', 'buddyboss' ),
 					array(
 						'status' => 404,
-					)
-				);
-			} elseif (
-				function_exists( 'bb_is_close_activity_comments_enabled' ) &&
-				bb_is_close_activity_comments_enabled() &&
-				bb_is_activity_comments_closed( $activity->id )
-			) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to update this activity. The comments are closed for the activity.', 'buddyboss' ),
-					array(
-						'status' => rest_authorization_required_code(),
 					)
 				);
 			} elseif (
@@ -1506,6 +1583,44 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 				);
 			} elseif ( bp_activity_user_can_delete( $activity ) ) {
 				$retval = true;
+			}
+
+			// The update saves type and group as sent (the author is always kept, see prepare_item_for_database());
+			// like the website, members may not change the type, and may only move a post into a group they can post in.
+			if ( true === $retval && ! bp_current_user_can( 'bp_moderate' ) ) {
+				$current_user_id = bp_loggedin_user_id();
+
+				// Values sent in the request (null when not sent).
+				$sent_type      = $request->get_param( 'type' );
+				$sent_component = $request->get_param( 'component' );
+				$sent_item_id   = $request->get_param( 'primary_item_id' );
+
+				// Where the activity will be after this update, worked out the way prepare_item_for_database() and
+				// bp_activity_add() save it: with component 'groups' the sent primary_item_id only goes to group_id,
+				// which the update ignores, so the stored item_id stays the group.
+				$new_component = ! empty( $sent_component ) ? $sent_component : $activity->component;
+				$to_groups     = bp_is_active( 'groups' ) && buddypress()->groups->id === $new_component;
+				$new_group_id  = null !== $sent_item_id && ! $to_groups ? (int) $sent_item_id : (int) $activity->item_id;
+
+				// 1. Type: a sent type that isn't the current type.
+				$changes_type = ! empty( $sent_type ) && $sent_type !== $activity->type;
+
+				// 2. Group: the activity ends up in a group (component 'groups') other than where it is now,
+				// and the member can't post there (or there is no group to post in).
+				$changes_place  = $new_component !== $activity->component || $new_group_id !== (int) $activity->item_id;
+				$moves_to_group = $to_groups && $changes_place;
+				$can_post_there = $moves_to_group && ! empty( $new_group_id ) && ( groups_is_user_member( $current_user_id, $new_group_id ) || groups_is_user_allowed_posting( $current_user_id, $new_group_id ) );
+				$blocked_group  = $moves_to_group && ! $can_post_there;
+
+				if ( $changes_type || $blocked_group ) {
+					$retval = new WP_Error(
+						'bp_rest_authorization_required',
+						__( 'Sorry, you are not allowed to change the type or group of this activity.', 'buddyboss' ),
+						array(
+							'status' => rest_authorization_required_code(),
+						)
+					);
+				}
 			}
 		}
 
@@ -1779,6 +1894,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.7.1 The user must be able to read the activity.
 	 */
 	public function update_favorite_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -2529,7 +2645,9 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		} elseif ( isset( $activity->all_child_count ) ) {
 				$data['comment_count'] = $activity->all_child_count;
 		} else {
-			$activity->children    = BP_Activity_Activity::get_activity_comments( $activity->id, $activity->mptt_left, $activity->mptt_right, $request['status'], $top_level_parent_id, true );
+			// Comments are counted ham only, as they are listed (spam only when listing spam).
+			$comments_spam_status  = 'spam_only' === $this->bb_rest_get_activity_spam_status( $request ) ? 'spam_only' : 'ham_only';
+			$activity->children    = BP_Activity_Activity::get_activity_comments( $activity->id, $activity->mptt_left, $activity->mptt_right, $comments_spam_status, $top_level_parent_id, true );
 			$data['comment_count'] = ! empty( $activity->children ) ? bp_activity_recurse_comment_count( $activity ) : 0;
 		}
 
@@ -2612,8 +2730,9 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		foreach ( $comments as $comment ) {
-			$data[] = $this->prepare_response_for_collection(
-				$this->prepare_item_for_response( $comment, $request )
+			$data[] = $this->bb_rest_prepare_activity_for_collection(
+				$this->prepare_item_for_response( $comment, $request ),
+				$comment
 			);
 		}
 
@@ -2630,12 +2749,82 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	}
 
 	/**
+	 * Prepare an activity response for a collection, reusing the activity for its link hints.
+	 *
+	 * Same as prepare_response_for_collection(). While it runs, the permission checks that
+	 * WordPress runs for the `targetHints` of the item's `self` link get `$activity` from
+	 * get_activity_object() instead of loading it again with all its comments.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param WP_REST_Response|mixed      $response Response of prepare_item_for_response().
+	 * @param BP_Activity_Activity|object $activity The activity the response was prepared for.
+	 *
+	 * @return array|mixed Response data, ready for insertion into a collection.
+	 */
+	public function bb_rest_prepare_activity_for_collection( $response, $activity ) {
+		$activity_id = ! empty( $activity->id ) ? (int) $activity->id : 0;
+
+		if ( empty( $activity_id ) ) {
+			return $this->prepare_response_for_collection( $response );
+		}
+
+		// A comment is prepared inside its parent's response, so keep what was there before.
+		$previous = isset( self::$bb_rest_collection_activities[ $activity_id ] ) ? self::$bb_rest_collection_activities[ $activity_id ] : null;
+
+		self::$bb_rest_collection_activities[ $activity_id ] = $activity;
+
+		// Restore the map even when preparing the response throws, so a caller that catches
+		// the exception is not served this activity later in the request.
+		try {
+			$data = $this->prepare_response_for_collection( $response );
+		} finally {
+			if ( null === $previous ) {
+				unset( self::$bb_rest_collection_activities[ $activity_id ] );
+			} else {
+				self::$bb_rest_collection_activities[ $activity_id ] = $previous;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Get the spam status of the activities a request may list.
+	 *
+	 * Listing spam activities ('spam_only' or 'all') is for site moderators, as on the
+	 * website, where spam is only listed in the admin Activity screen. For anyone else the
+	 * request lists ham activities only ('ham_only', the default), as other privileged
+	 * query parameters of the API are quietly limited (for example `show_hidden` of groups).
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return string 'ham_only', 'spam_only' or 'all'.
+	 */
+	public function bb_rest_get_activity_spam_status( $request ) {
+		$status = ! empty( $request['status'] ) ? $request['status'] : 'ham_only';
+
+		if ( ! in_array( $status, array( 'ham_only', 'spam_only', 'all' ), true ) ) {
+			$status = 'ham_only';
+		}
+
+		if ( 'ham_only' !== $status && ! bp_current_user_can( 'bp_moderate' ) ) {
+			$status = 'ham_only';
+		}
+
+		return $status;
+	}
+
+	/**
 	 * Prepare an activity for create or update.
 	 *
 	 * @param WP_REST_Request $request Request object.
 	 *
 	 * @return stdClass|WP_Error Object or WP_Error.
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.0 An update always keeps the stored author.
 	 */
 	protected function prepare_item_for_database( $request ) {
 		$prepared_activity = new stdClass();
@@ -2652,7 +2841,10 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		// Activity author ID.
-		if ( ! empty( $schema['properties']['user_id'] ) && isset( $request['user_id'] ) ) {
+		if ( ! empty( $activity->id ) ) {
+			// An update never changes the author, whoever makes it, and ignores any user_id it is sent.
+			$prepared_activity->user_id = (int) $activity->user_id;
+		} elseif ( ! empty( $schema['properties']['user_id'] ) && isset( $request['user_id'] ) ) {
 			$prepared_activity->user_id = (int) $request['user_id'];
 		} else {
 			$prepared_activity->user_id = get_current_user_id();
@@ -2835,11 +3027,28 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return boolean
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 A scheduled activity is readable only by its author or a site moderator.
 	 */
 	protected function can_see( $request ) {
 		$activity = $this->get_activity_object( $request );
 
-		return ( ! empty( $activity ) ? $this->user_can_read_activity( $activity ) : false );
+		if ( empty( $activity ) ) {
+			return false;
+		}
+
+		// A scheduled (unpublished) activity is only readable by its author or a site moderator.
+		// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
+		if (
+			function_exists( 'bb_get_activity_scheduled_status' ) &&
+			isset( $activity->status ) &&
+			bb_get_activity_scheduled_status() === $activity->status &&
+			bp_loggedin_user_id() !== (int) $activity->user_id &&
+			! bp_current_user_can( 'bp_moderate' )
+		) {
+			return false;
+		}
+
+		return $this->user_can_read_activity( $activity );
 	}
 
 	/**
@@ -2852,6 +3061,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * the post or comment the sub-activity belongs to (secondary_item_id) is.
 	 *
 	 * @since BuddyBoss 3.7.1
+	 * @since BuddyBoss 3.8.3 Forum topic and reply activity also needs access to its forum.
 	 *
 	 * @param BP_Activity_Activity|object $activity Activity object.
 	 *
@@ -2923,6 +3133,15 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// Forum topics and replies outside groups are stored as public activity, and only the forum
+		// knows they are private or hidden. Platform checks that on the root of the chain. The root is
+		// passed by ID, which every version of the helper accepts.
+		$root = end( $activities );
+
+		if ( function_exists( 'bb_activity_user_can_view' ) && ! bb_activity_user_can_view( (int) $root->id, $user_id ) ) {
+			return false;
+		}
+
 		return true;
 	}
 
@@ -2971,6 +3190,15 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 */
 	public function get_activity_object( $request ) {
 		$activity_id = is_numeric( $request ) ? $request : (int) $request['id'];
+
+		// The link hints of an activity being added to a collection: reuse it (see bb_rest_prepare_activity_for_collection()).
+		if (
+			$request instanceof WP_REST_Request &&
+			empty( $request['activity_status'] ) &&
+			isset( self::$bb_rest_collection_activities[ (int) $activity_id ] )
+		) {
+			return self::$bb_rest_collection_activities[ (int) $activity_id ];
+		}
 
 		$activity = bp_activity_get_specific(
 			array(
@@ -3041,6 +3269,13 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			$key = 'delete_item';
 		}
 
+		// Only a new post must carry a title: one saved before titles became required has none, and
+		// update_item() validates the title of a real edit itself. Decided after every post_title
+		// definition above, so no later definition can make updates require it again.
+		if ( WP_REST_Server::EDITABLE === $method && isset( $args['post_title'] ) ) {
+			$args['post_title']['required'] = false;
+		}
+
 		/**
 		 * Filters the method query arguments.
 		 *
@@ -3096,8 +3331,31 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return array
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 The schema is built once per endpoint object; the additional fields and the filter still run on every call.
 	 */
 	public function get_item_schema() {
+		// prepare_item_for_response() and add_additional_fields_to_object() read the schema for every
+		// activity and comment of a response; building it translates every description.
+		if ( null === $this->bb_rest_item_schema ) {
+			$this->bb_rest_item_schema = $this->bb_rest_build_item_schema();
+		}
+
+		/**
+		 * Filters the activity schema.
+		 *
+		 * @param string $schema The endpoint schema.
+		 */
+		return apply_filters( 'bp_rest_activity_schema', $this->add_additional_fields_schema( $this->bb_rest_item_schema ) );
+	}
+
+	/**
+	 * Build the plugin schema, without the additional fields.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @return array
+	 */
+	protected function bb_rest_build_item_schema() {
 		$schema = array(
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
 			'title'      => 'bp_activity',
@@ -3420,12 +3678,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		/**
-		 * Filters the activity schema.
-		 *
-		 * @param string $schema The endpoint schema.
-		 */
-		return apply_filters( 'bp_rest_activity_schema', $this->add_additional_fields_schema( $schema ) );
+		return $schema;
 	}
 
 	/**
@@ -3595,6 +3848,8 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 	 * @param BP_Activity_Activity $activity Activity data.
 	 *
 	 * @return int|mixed
+	 *
+	 * @since BuddyBoss 3.8.3 Reads the count without saving it, and an activity comment's count with the other comments loaded in the request.
 	 */
 	public function get_activity_favorite_count( $activity ) {
 
@@ -3603,12 +3858,18 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( function_exists( 'bb_load_reaction' ) && bb_load_reaction() ) {
-			$fav_count = bb_load_reaction()->bb_total_item_reactions_count(
-				array(
-					'item_id'   => $activity->id,
-					'item_type' => 'activity_comment' === $activity->type ? 'activity_comment' : 'activity',
-				)
+			$reaction_args = array(
+				'item_id'   => $activity->id,
+				'item_type' => 'activity_comment' === $activity->type ? 'activity_comment' : 'activity',
 			);
+
+			if ( method_exists( bb_load_reaction(), 'bb_get_user_reactions_count' ) ) {
+				// The same count as bb_total_item_reactions_count(), which also saved it on every read.
+				// Reactions are added and removed with the summary refresh that saves it already.
+				$fav_count = bb_load_reaction()->bb_get_user_reactions_count( $reaction_args );
+			} else {
+				$fav_count = bb_load_reaction()->bb_total_item_reactions_count( $reaction_args );
+			}
 		}
 
 		return (int) ( ! empty( $fav_count ) ? $fav_count : 0 );
@@ -3774,12 +4035,10 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$parent_activity = empty( $activity->item_id ) ? false : new BP_Activity_Activity( $activity->item_id );
 
-		// For getting group comment activity_data.
+		// For getting group comment activity_data: the call below then reads the parent's cached edit data.
 		if ( 'activity_comment' === $activity->type && ! empty( $parent_activity->id ) && 'groups' === $parent_activity->component && ! empty( $parent_activity->item_id ) ) {
 			$activities_template->activity = $parent_activity;
-			$edit_activity_data            = bp_activity_get_edit_data( $activity->item_id );
-		} else {
-			$edit_activity_data = bp_activity_get_edit_data( $activity->id );
+			bp_activity_get_edit_data( $activity->item_id );
 		}
 
 		$edit_activity_data = bp_activity_get_edit_data( $activity->id );

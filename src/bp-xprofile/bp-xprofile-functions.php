@@ -845,8 +845,13 @@ function bp_xprofile_bp_user_query_search( $sql, BP_User_Query $query ) {
 	// that omits it serves whichever context asked second the first one's answer.
 	$cache_key = 'bb_xprofile_user_query_search_sql_' . sanitize_title( $search_terms_clean . '_' . $query->uid_name . '_' . $query->uid_table . '_' . bb_core_get_viewer_user_id() . '_' . bp_core_display_name_format() );
 
+	// Only the search clause is cached. The rest of $sql (type, scope, per_page, page) belongs to
+	// the query being run, so reusing it would hand a later query with the same search terms the
+	// first one's LIMIT - e.g. the per_page=1 member count run before the directory loop.
 	if ( isset( $cache[ $cache_key ] ) ) {
-		return $cache[ $cache_key ];
+		$sql['where']['search'] = $cache[ $cache_key ];
+
+		return $sql;
 	}
 
 	if ( $query->query_vars['search_wildcard'] === 'left' ) {
@@ -904,7 +909,7 @@ function bp_xprofile_bp_user_query_search( $sql, BP_User_Query $query ) {
 		$sql['where']['search'] = " ( {$search_profile} OR {$search_core} )";
 	}
 
-	$cache[ $cache_key ] = $sql;
+	$cache[ $cache_key ] = $sql['where']['search'];
 
 	return $sql;
 }
@@ -2260,6 +2265,7 @@ function bp_check_member_type_field_have_options() {
  * Get the display_name for member based on user_id
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss 3.8.3 The cached name is refreshed when the member's profile data changes.
  *
  * @param string $display_name
  * @param int    $user_id
@@ -2275,7 +2281,7 @@ function bp_xprofile_get_member_display_name( $user_id = null ) {
 
 	global $bb_default_display_avatar;
 
-	$cache_key = 'bp_xprofile_get_member_display_name_' . trim( $user_id );
+	$cache_key = 'bp_xprofile_get_member_display_name_' . trim( $user_id ) . '_' . bb_xprofile_member_display_name_cache_version( $user_id );
 	if ( isset( $cache[ $cache_key ] ) && ! $bb_default_display_avatar ) {
 		return $cache[ $cache_key ];
 	}
@@ -2415,6 +2421,9 @@ function bp_xprofile_get_member_display_name( $user_id = null ) {
 	// the repair that call would have performed. The value itself is identical either way - only
 	// the persistence differs - so not caching costs one resolution, never correctness.
 	if ( ! bb_xprofile_is_display_name_self_heal_suspended() ) {
+		// Store under the member's version as it is now: a self-heal write above advances it, and
+		// caching under the pre-resolution key would make every later call miss and heal again.
+		$cache_key           = 'bp_xprofile_get_member_display_name_' . trim( $user_id ) . '_' . bb_xprofile_member_display_name_cache_version( $user_id );
 		$cache[ $cache_key ] = $name;
 	}
 
@@ -3179,6 +3188,7 @@ add_action( 'xprofile_field_after_save', 'bb_xprofile_clear_bio_field_id_cache' 
  * Sync the standard built in xprofile data to WordPress data.
  *
  * @since BuddyBoss 1.4.7
+ * @since BuddyBoss 3.8.3 When some fields failed, still syncs the name fields that were saved.
  *
  * @param int   $user_id          ID for the user whose profile is being saved.
  * @param array $posted_field_ids Array of field IDs that were edited.
@@ -3191,6 +3201,7 @@ add_action( 'xprofile_field_after_save', 'bb_xprofile_clear_bio_field_id_cache' 
 function bp_xprofile_sync_wp_profile( $user_id, $posted_field_ids, $errors, $old_values, $new_values ) {
 
 	if ( ! empty( $errors ) ) {
+		bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_values );
 		return;
 	}
 
@@ -3217,6 +3228,82 @@ function bp_xprofile_sync_wp_profile( $user_id, $posted_field_ids, $errors, $old
 	bp_xprofile_update_display_name( $user_id );
 }
 add_action( 'xprofile_updated_profile', 'bp_xprofile_sync_wp_profile', 999, 5 );
+
+/**
+ * Sync the name fields that were saved when other fields of the same save failed.
+ *
+ * The multi-field REST endpoint (used by the App) and the profile forms save every valid field
+ * and only then fire `xprofile_updated_profile` with `$errors` set. A renamed member must not
+ * keep matching their old name in @mentions and member search because an unrelated field was
+ * refused, so the WordPress name and `display_name` are still refreshed for the name fields
+ * that changed.
+ *
+ * `$new_values` holds the posted values in the form callers, including values the save refused,
+ * so the value is read back from the database and compared with the value before the save.
+ *
+ * Every name field is copied, not only the one that changed: refreshing the display
+ * name runs wp_update_user(), whose `profile_update` hook (bp_xprofile_sync_bp_profile()) copies
+ * the user meta back into the profile name fields, so a drifted copy - for example an empty
+ * `first_name` meta - would otherwise overwrite that field. An empty profile value is copied only
+ * for a posted field, so it cannot wipe the WordPress copy of a field the save did not include.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @param int   $user_id    ID for the user whose profile was saved.
+ * @param array $old_values Array of original values before update, keyed by field ID.
+ * @param array $new_values Array of values after update, keyed by field ID.
+ *
+ * @return void
+ */
+function bb_xprofile_sync_wp_profile_saved_names( $user_id, $old_values, $new_values ) {
+	if ( empty( $user_id ) || empty( $new_values ) || ! is_array( $new_values ) ) {
+		return;
+	}
+
+	$name_meta_keys = array(
+		'first_name' => (int) bp_xprofile_firstname_field_id(),
+		'last_name'  => (int) bp_xprofile_lastname_field_id(),
+		'nickname'   => (int) bp_xprofile_nickname_field_id(),
+	);
+
+	$stored_values = array();
+	$posted        = array();
+	$changed       = false;
+
+	foreach ( $name_meta_keys as $meta_key => $field_id ) {
+		if ( empty( $field_id ) ) {
+			continue;
+		}
+
+		$stored_values[ $meta_key ] = xprofile_get_field_data( $field_id, $user_id );
+
+		if ( ! array_key_exists( $field_id, $new_values ) ) {
+			continue;
+		}
+
+		$posted[ $meta_key ] = true;
+
+		$old_value = isset( $old_values[ $field_id ]['value'] ) ? $old_values[ $field_id ]['value'] : null;
+
+		// Synced only when a stored value changed: a refused or unchanged save writes nothing.
+		if ( $stored_values[ $meta_key ] !== $old_value ) {
+			$changed = true;
+		}
+	}
+
+	if ( ! $changed ) {
+		return;
+	}
+
+	foreach ( $stored_values as $meta_key => $stored_value ) {
+		// A posted name field is always copied, so an empty one stays empty; the others only when set.
+		if ( isset( $posted[ $meta_key ] ) || '' !== $stored_value ) {
+			bp_update_user_meta( $user_id, $meta_key, $stored_value );
+		}
+	}
+
+	bp_xprofile_update_display_name( $user_id );
+}
 
 /**
  * Return Transient name using logged in User ID.
@@ -3483,9 +3570,16 @@ function bp_xprofile_get_user_progress_formatted( $user_progress_arr ) {
 
 			$group_link = trailingslashit( $loggedin_user_domain . $profile_slug . '/edit/group/' . $group_id );
 
+			/*
+			 * Translate at render time: the progress array is cached per user without a language,
+			 * so the cache keeps the raw group name and each request filters it in its own language.
+			 */
+			/* This filter is documented in bp-xprofile/bp-xprofile-template.php */
+			$group_label = apply_filters( 'bp_get_the_profile_group_name', $group_details['group_name'] );
+
 			$user_prgress_formatted['groups'][] = array(
 				'number'             => $listing_number,
-				'label'              => $group_details['group_name'],
+				'label'              => $group_label,
 				'link'               => $group_link,
 				'is_group_completed' => ( $group_details['group_total_fields'] === $group_details['group_completed_fields'] ) ? true : false,
 				'total'              => $group_details['group_total_fields'],
@@ -3504,7 +3598,8 @@ function bp_xprofile_get_user_progress_formatted( $user_progress_arr ) {
 
 		$user_prgress_formatted['groups'][] = array(
 			'number'             => $listing_number,
-			'label'              => $user_progress_arr['photo_type']['profile_photo']['name'],
+			// Translated here, not from the cached name, so the label follows the current language.
+			'label'              => __( 'Profile Photo', 'buddyboss' ),
 			'link'               => $change_avatar_link,
 			'is_group_completed' => ( $is_profile_uploaded ) ? true : false,
 			'total'              => 1,
@@ -3522,7 +3617,8 @@ function bp_xprofile_get_user_progress_formatted( $user_progress_arr ) {
 
 		$user_prgress_formatted['groups'][] = array(
 			'number'             => $listing_number,
-			'label'              => $user_progress_arr['photo_type']['cover_photo']['name'],
+			// Translated here, not from the cached name, so the label follows the current language.
+			'label'              => __( 'Cover Photo', 'buddyboss' ),
 			'link'               => $change_cover_link,
 			'is_group_completed' => ( $is_cover_uploaded ) ? true : false,
 			'total'              => 1,

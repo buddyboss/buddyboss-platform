@@ -115,6 +115,8 @@ add_action( 'bp_template_redirect', 'bp_screens', 6 );
 add_action( 'bp_template_redirect', 'bp_post_request', 10 );
 add_action( 'bp_template_redirect', 'bp_get_request', 10 );
 add_action( 'bp_template_redirect', 'bp_private_network_template_redirect', 10 );
+add_action( 'admin_init', 'bb_private_network_register_guest_ajax_restriction', 1 );
+add_filter( 'heartbeat_nopriv_received', 'bb_private_network_restrict_guest_heartbeat', 999 );
 
 /**
  * Add the BuddyPress functions file and the Theme Compat Default features.
@@ -231,7 +233,7 @@ add_action(
 				require_once ABSPATH . 'wp-admin/includes/post.php';
 			}
 			bp_core_add_page_mappings( $added, 'keep', false );
-			add_action( 'shutdown', 'flush_rewrite_rules' );
+			add_action( 'shutdown', 'bb_flush_rewrite_rules_or_defer' );
 		}
 	},
 	10,
@@ -585,6 +587,7 @@ add_filter( 'bbp_request', 'bb_restricate_rss_feed_forums_request', 9 );
  * Function will remove REST APIs endpoint.
  *
  * @since BuddyBoss 1.8.6
+ * @since BuddyBoss 3.8.0 Only restricts requests served over the REST API, not internal rest_do_request() calls.
  *
  * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
  *                                                                   Usually a WP_REST_Response or WP_Error.
@@ -595,6 +598,12 @@ add_filter( 'bbp_request', 'bb_restricate_rss_feed_forums_request', 9 );
  */
 function bb_restricate_rest_api_callback( $response, $handler, $request ) {
 	if ( is_wp_error( $response ) ) {
+		return $response;
+	}
+
+	// Internal rest_do_request() calls made while rendering a page (e.g. Elementor reading its global
+	// colors and fonts to build the kit CSS) are not external REST access, so leave them alone.
+	if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
 		return $response;
 	}
 
@@ -625,6 +634,9 @@ add_filter( 'rest_request_before_callbacks', 'bb_restricate_rest_api_callback', 
  * Function will run after plugin successfully update.
  *
  * @since BuddyBoss 1.9.1
+ * @since BuddyBoss 3.8.3 Leaves the rewrite flush to the next web request instead of
+ *                              flushing in the upgrader process, and handles the single-plugin
+ *                              upgrader shape (`plugin`) as well as the bulk one (`plugins`).
  *
  * @param object $upgrader_object WP_Upgrader instance.
  * @param array  $options         Array of bulk item update data.
@@ -633,16 +645,34 @@ function bb_plugin_upgrade_function_callback( $upgrader_object, $options ) {
 	$show_display_popup = false;
 	// The path to our plugin's main file.
 	$our_plugin = 'buddyboss-platform/bp-loader.php';
-	if ( ! empty( $options ) && 'update' === $options['action'] && 'plugin' === $options['type'] && isset( $options['plugins'] ) ) {
-		foreach ( $options['plugins'] as $plugin ) {
-			if ( ! empty( $plugin ) && $plugin === $our_plugin ) {
-				update_option( '_bb_is_update', $show_display_popup );
-				flush_rewrite_rules(); // Flush rewrite rules when update the Buddyboss platform plugin.
-			}
-		}
+
+	if (
+		empty( $options ) ||
+		! isset( $options['action'], $options['type'] ) ||
+		'update' !== $options['action'] ||
+		'plugin' !== $options['type']
+	) {
+		return;
+	}
+
+	if ( isset( $options['plugins'] ) ) {
+		$plugins = (array) $options['plugins'];
+	} elseif ( isset( $options['plugin'] ) ) {
+		$plugins = array( $options['plugin'] );
+	} else {
+		$plugins = array();
+	}
+
+	if ( in_array( $our_plugin, $plugins, true ) ) {
+		update_option( '_bb_is_update', $show_display_popup );
+
+		// This process may still run the previous Platform code, or WP-CLI without every
+		// plugin loaded, so let the next web request rebuild the rewrite rules.
+		bb_defer_rewrite_rules_flush();
 	}
 }
 add_action( 'upgrader_process_complete', 'bb_plugin_upgrade_function_callback', 10, 2 );
+add_action( 'wp_loaded', 'bb_maybe_flush_rewrite_rules' );
 
 /**
  * Render registered notifications into frontend.
@@ -903,6 +933,7 @@ function bb_post_new_comment_reply_notification_helper( $comment_ID, $comment ) 
  * Mark blog comment notifications as read.
  *
  * @since BuddyBoss 2.3.50
+ * @since BuddyBoss 3.8.3 Marks the notification read only when the link carries its read token.
  */
 function bb_core_read_blog_comment_notification() {
 	if ( ! is_user_logged_in() ) {
@@ -925,8 +956,8 @@ function bb_core_read_blog_comment_notification() {
 		$comment_id = (int) $_GET['cid'];
 	}
 
-	// Mark individual notification as read.
-	if ( ! empty( $comment_id ) ) {
+	// Mark individual notification as read, only from a link that carries its read token.
+	if ( ! empty( $comment_id ) && bb_notification_verify_read_token( $comment_id ) ) {
 		$updated = BP_Notifications_Notification::update(
 			array(
 				'is_new' => false,
@@ -1411,3 +1442,26 @@ function bb_load_readylaunch() {
 }
 
 add_action( 'bp_init', 'bb_load_readylaunch', 1 );
+
+/**
+ * Schedule the one-time cleanup of document preview symlinks that point at a directory.
+ *
+ * Runs bb_core_delete_directory_symlinks() once per site through a single cron event, so the
+ * directory scan never runs during a page request. Skips scheduling when the cleanup has
+ * already run on this site or is already queued.
+ *
+ * @since BuddyBoss 3.8.1
+ */
+function bb_core_schedule_delete_directory_symlinks() {
+	if ( get_option( 'bb_directory_symlinks_deleted' ) || wp_next_scheduled( 'bb_core_delete_directory_symlinks' ) ) {
+		return;
+	}
+
+	wp_schedule_single_event( time(), 'bb_core_delete_directory_symlinks' );
+}
+
+add_action( 'bp_init', 'bb_core_schedule_delete_directory_symlinks' );
+add_action( 'bb_core_delete_directory_symlinks', 'bb_core_delete_directory_symlinks' );
+
+// Mark the notifications of the screen being viewed read, once the page is shown.
+add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bb_notification_ajax_mark_viewed' );

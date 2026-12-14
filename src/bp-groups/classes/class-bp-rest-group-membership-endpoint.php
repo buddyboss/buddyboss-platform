@@ -255,6 +255,7 @@ class BP_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 A hidden group the user cannot see answers like an unknown group (404).
 	 */
 	public function get_items_permissions_check( $request ) {
 		$retval = $this->groups_endpoint->get_item_permissions_check( $request );
@@ -630,7 +631,8 @@ class BP_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 				} elseif ( bp_current_user_can( 'bp_moderate' ) ) {
 					$retval = true;
 				} elseif ( in_array( $request['action'], array( 'ban', 'unban', 'promote', 'demote' ), true ) ) {
-					if ( groups_is_user_admin( $loggedin_user_id, $group->id ) || groups_is_user_mod( $loggedin_user_id, $group->id ) ) {
+					// Only organizers can manage members (as on the web), so moderators cannot take over the group.
+					if ( groups_is_user_admin( $loggedin_user_id, $group->id ) ) {
 						if ( $loggedin_user_id !== $user->ID ) {
 							$retval = true;
 						} else {

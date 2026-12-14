@@ -77,6 +77,8 @@ class BP_Members_Mentions_Notification extends BP_Core_Notification_Abstract {
 	 * Register notification for user mention.
 	 *
 	 * @since BuddyBoss 1.9.3
+	 * @since BuddyBoss 3.8.1 The label shows the mention name of the member whose settings
+	 *                              are displayed, see bb_get_notification_settings_user_id().
 	 */
 	public function register_notification_for_mentions() {
 		$this->register_notification_type(
@@ -84,7 +86,7 @@ class BP_Members_Mentions_Notification extends BP_Core_Notification_Abstract {
 			sprintf(
 				/* translators: %s: users mention name. */
 				__( 'A member mentions you using "@%s"', 'buddyboss' ),
-				bb_members_get_user_mentionname( get_current_user_id() )
+				bb_members_get_user_mentionname( bb_get_notification_settings_user_id() )
 			),
 			esc_html__( 'A member is mentioned by another member', 'buddyboss' ),
 			'mentions'
@@ -175,7 +177,7 @@ class BP_Members_Mentions_Notification extends BP_Core_Notification_Abstract {
 				$commenter_name    = ! empty( $comment_author ) ? bp_core_get_user_displayname( $comment_author->ID ) : $comment->comment_author;
 			}
 
-			$notification_link = add_query_arg( 'cid', (int) $notification_id, $notification_link );
+			$notification_link = bb_notification_add_read_token( add_query_arg( 'cid', (int) $notification_id, $notification_link ), (int) $notification_id, $notification->user_id );
 			$amount            = 'single';
 
 			if ( 'web_push' === $screen ) {
@@ -322,7 +324,7 @@ class BP_Members_Mentions_Notification extends BP_Core_Notification_Abstract {
 				}
 			}
 
-			$notification_link = add_query_arg( 'rid', (int) $notification_id, $notification_link );
+			$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, $notification_link ), (int) $notification_id, $notification->user_id );
 
 			$content = apply_filters(
 				'bb_members_' . $amount . '_' . $notification->component_action . '_notification',

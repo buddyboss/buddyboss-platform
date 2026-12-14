@@ -330,7 +330,7 @@ class BuddyPress {
 
 		/** Versions */
 		$this->version    = defined( 'BP_PLATFORM_VERSION' ) ? BP_PLATFORM_VERSION : ( defined( 'BP_VERSION' ) ? BP_VERSION : '1.0.0' );
-		$this->db_version = 23641;
+		$this->db_version = 23671;
 
 		/** Loading */
 
@@ -623,6 +623,13 @@ class BuddyPress {
 	 * @param string $class
 	 */
 	public function autoload( $class ) {
+		// BuddyBoss Add-ons older than 1.3.7 can still ask for the removed library wrapper.
+		// @todo: Remove after 3 release.
+		if ( 'BuddyBoss\Library\Composer' === $class ) {
+			require_once $this->plugin_dir . 'bp-core/compatibility/class-bb-library-composer-compat.php';
+			return;
+		}
+
 		$class_parts = explode( '_', strtolower( $class ) );
 
 		if ( 'bp' !== $class_parts[0] && 'bb' !== $class_parts[0] ) {

@@ -315,12 +315,17 @@ class BP_Nouveau extends BP_Theme_Compat {
 		}
 	}
 
+	/**
+	 * Bind the register, terms and privacy popups on wp-login.php.
+	 *
+	 * @since BuddyBoss 3.8.3 Opens them with bb-popup.js instead of Magnific Popup.
+	 */
 	public function platform_login_scripts() {
 		?>
 		<script>
 			jQuery( document ).ready( function () {
 				if ( jQuery('.popup-modal-register').length ) {
-					jQuery('.popup-modal-register').magnificPopup({
+					jQuery('.popup-modal-register').bbPopup({
 						type: 'inline',
 						preloader: false,
 						fixedContentPos: true,
@@ -328,11 +333,11 @@ class BP_Nouveau extends BP_Theme_Compat {
 					});
 					jQuery('.popup-modal-dismiss').click(function (e) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						jQuery.bbPopup.close();
 					});
 				}
 				if ( jQuery('.popup-modal-login').length ) {
-					jQuery('.popup-modal-login').magnificPopup({
+					jQuery('.popup-modal-login').bbPopup({
 						type: 'inline',
 						preloader: false,
 						fixedBgPos: true,
@@ -340,7 +345,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 					});
 					jQuery('.popup-modal-dismiss').click(function (e) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						jQuery.bbPopup.close();
 					});
 				}
 			});
@@ -472,6 +477,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * Register Template Pack JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
+	 * @since BuddyBoss 3.8.3 Registers the popup scripts from bb_core_get_popup_scripts() in place of
+	 *                              Magnific Popup. bp-nouveau depends on bb-popup on the screens that open popups.
 	 */
 	public function register_scripts() {
 		$min          = bp_core_get_minified_asset_suffix();
@@ -514,6 +521,23 @@ class BP_Nouveau extends BP_Theme_Compat {
 			return;
 		}
 
+		/*
+		 * buddypress-nouveau.js binds the register, login and report popups as soon as it loads, so
+		 * bb-popup.js must print before it. Both load in the footer, where WordPress prints the queue
+		 * in order; a script enqueued earlier that depends on bp-nouveau (the ReadyLaunch front script,
+		 * add-on scripts) would otherwise pull bp-nouveau in ahead of bb-popup.
+		 */
+		if ( isset( $scripts['bp-nouveau'] ) && bb_core_is_popup_required() ) {
+			$scripts['bp-nouveau']['dependencies'] = array_values(
+				array_unique(
+					array_merge(
+						isset( $scripts['bp-nouveau']['dependencies'] ) ? (array) $scripts['bp-nouveau']['dependencies'] : array(),
+						array( 'bb-popup' )
+					)
+				)
+			);
+		}
+
 		// Add The password verify if needed.
 		if ( bp_is_active( 'settings' ) || bp_get_signup_allowed() ) {
 			$scripts['bp-nouveau-password-verify'] = array(
@@ -523,11 +547,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 			);
 		}
 
-		$scripts['bp-nouveau-magnific-popup'] = array(
-			'file'         => buddypress()->plugin_url . 'bp-core/js/vendor/magnific-popup.js',
-			'dependencies' => array( 'jquery' ),
-			'footer'       => false,
-		);
+		$scripts = array_merge( $scripts, bb_core_get_popup_scripts() );
 
 		if ( bp_is_active( 'media' ) ) {
 
@@ -575,6 +595,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 			wp_register_script( $handle, $file, $data['dependencies'], $data['version'], $data['footer'] );
 		}
 
+		bb_core_localize_popup_script();
+
 		wp_localize_script( 'bp-nouveau-messages-at', 'BP_Mentions_Options', bp_at_mention_default_options() );
 	}
 
@@ -582,11 +604,12 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 * Enqueue the required JavaScript files
 	 *
 	 * @since BuddyPress 3.0.0
+	 * @since BuddyBoss 3.8.3 Enqueues bb-popup.js where popups open, instead of Magnific Popup.
 	 */
 	public function enqueue_scripts() {
 
-		if ( bp_is_register_page() || ( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] ) || bp_is_active( 'moderation' ) ) {
-			wp_enqueue_script( 'bp-nouveau-magnific-popup' );
+		if ( bb_core_is_popup_required() ) {
+			wp_enqueue_script( 'bb-popup' );
 		}
 
 		wp_enqueue_script( 'bp-nouveau' );
@@ -650,8 +673,26 @@ class BP_Nouveau extends BP_Theme_Compat {
 	 *
 	 * @since BuddyPress 3.0.0
 	 * @since BuddyBoss 3.6.2 Adds the `invites_revoke` nonce.
+	 * @since BuddyBoss 3.8.0 Adds the link_preview_error and link_preview_timeout values.
 	 */
 	public function localize_scripts() {
+
+		// The activity editor's WYSIWYG toolbar tooltips (bold, ordered list, quote, etc.).
+		// Translatable via standard gettext/Loco Translate (domain 'buddyboss') — WPML String
+		// Translation picks these up on its own from the gettext calls below, the same way it
+		// does for every other 'buddyboss' string, so no separate wpml_register_single_string()
+		// registration is needed here.
+		$activity_editor_button_labels = array(
+			'bold'          => __( 'Bold', 'buddyboss' ),
+			'italic'        => __( 'Italic', 'buddyboss' ),
+			'unorderedlist' => __( 'Unordered list', 'buddyboss' ),
+			'orderedlist'   => __( 'Ordered list', 'buddyboss' ),
+			'quote'         => __( 'Quote', 'buddyboss' ),
+			'anchor'        => __( 'Link', 'buddyboss' ),
+			'pre'           => __( 'Code', 'buddyboss' ),
+			'h3'            => __( 'Heading 3', 'buddyboss' ),
+			'h4'            => __( 'Heading 4', 'buddyboss' ),
+		);
 
 		$params = array(
 			'ajaxurl'                    => bp_core_ajax_url(),
@@ -663,6 +704,7 @@ class BP_Nouveau extends BP_Theme_Compat {
 			'unsaved_changes'            => __( 'Your profile has unsaved changes. If you leave the page, the changes will be lost.', 'buddyboss' ),
 			'object_nav_parent'          => '#buddypress',
 			'anchorPlaceholderText'      => __( 'Paste or type a link', 'buddyboss' ),
+			'activityEditorButtonLabels' => $activity_editor_button_labels,
 			'empty_field'                => __( 'New Field', 'buddyboss' ),
 			'close'                      => __( 'Close', 'buddyboss' ),
 			'parent_group_leave_confirm' => esc_html__( 'By leaving this main group you will automatically be removed and unsubscribed to any subgroups relating to this group.', 'buddyboss' ),
@@ -688,6 +730,8 @@ class BP_Nouveau extends BP_Theme_Compat {
 			'card_load_error'            => __( 'Failed to load data.', 'buddyboss' ),
 			'member_label'               => __( 'member', 'buddyboss' ),
 			'members_label'              => __( 'members', 'buddyboss' ),
+			'loadingMore'                => esc_html__( 'Loading...', 'buddyboss' ),
+			'directory_autoload'         => function_exists( 'bb_is_list_autoload_active' ) && bb_is_list_autoload_active(),
 			// Logged-in user id, used by the hover pop-up cards to suppress a member's own card.
 			// The cards previously read BP_Nouveau.activity.params.user_id, which carries the
 			// same value but is only registered when the Activity component is enabled — with
@@ -767,6 +811,12 @@ class BP_Nouveau extends BP_Theme_Compat {
 
 		// Add localize variable for more menu text.
 		$params['more_menu_text'] = esc_html__( 'More', 'buddyboss' );
+
+		// Add localize variable for the link preview error when the request fails.
+		$params['link_preview_error'] = esc_html__( 'There was a problem generating a link preview.', 'buddyboss' );
+
+		// Add localize variable for the link preview request time limit in milliseconds, above the server-side fetch time.
+		$params['link_preview_timeout'] = 20000;
 
 		/**
 		 * Filters core JavaScript strings for internationalization before AJAX usage.
