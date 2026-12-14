@@ -125,7 +125,7 @@ function bb_get_group_default_tab_options() {
 	// Base options — same logic as the removed legacy Customizer controls.
 	if ( bp_is_active( 'activity' ) ) {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members'  => __( 'Members', 'buddyboss' ),
 				'activity' => __( 'Feed', 'buddyboss' ),
@@ -133,12 +133,15 @@ function bb_get_group_default_tab_options() {
 		);
 	} else {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members' => __( 'Members', 'buddyboss' ),
 			)
 		);
 	}
+	// @bbwt-com-start legacy-hook-names
+	$options = apply_filters( 'group_default_tab_options_list', $options );
+	// @bbwt-com-end legacy-hook-names
 
 	if ( bp_is_active( 'media' ) && bp_is_group_media_support_enabled() ) {
 		$options['photos'] = __( 'Photos', 'buddyboss' );

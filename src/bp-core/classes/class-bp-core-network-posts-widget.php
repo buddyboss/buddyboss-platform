@@ -108,17 +108,19 @@ class BP_Core_Network_Posts_Widget extends WP_Widget {
 				 *
 				 * @param array $args An array of arguments used to retrieve the recent posts.
 				 */
-				$r = new WP_Query(
-					apply_filters(
-						'widget_network_posts_args',
-						array(
-							'posts_per_page'      => $number,
-							'no_found_rows'       => true,
-							'post_status'         => 'publish',
-							'ignore_sticky_posts' => true,
-						)
+				$bb_filtered_value = apply_filters(
+					'bboss_widget_network_posts_args',
+					array(
+						'posts_per_page'      => $number,
+						'no_found_rows'       => true,
+						'post_status'         => 'publish',
+						'ignore_sticky_posts' => true,
 					)
 				);
+				// @bbwt-com-start legacy-hook-names
+				$bb_filtered_value = apply_filters( 'widget_network_posts_args', $bb_filtered_value );
+				// @bbwt-com-end legacy-hook-names
+				$r = new WP_Query( $bb_filtered_value );
 
 				if ( $r->have_posts() ) {
 					?>
