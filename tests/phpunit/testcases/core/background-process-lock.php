@@ -39,6 +39,8 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		BB_Tests_Lock_Queue::$runs        = array();
 		BB_Tests_Lock_Queue::$during_task = null;
 		BB_Tests_Lock_Queue::$pre_timestamp_read = null;
+		BB_Tests_Lock_Queue_Late_Lock::$before_lock       = null;
+		BB_Tests_Lock_Queue_Late_Read::$before_fresh_read = null;
 		$this->queue               = new BB_Tests_Lock_Queue();
 
 		// Every queue shares one job table; start from an empty one (rolled back after the test).
@@ -1296,6 +1298,57 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Two workers start at the same moment. The first takes the named lock; the second fails
+	 * GET_LOCK, finds no timestamp yet and writes one to start the clock, a few milliseconds after
+	 * the first worker wrote its own. That write must not make the first worker, after a task longer
+	 * than the lock time, take it for a worker that ran past it: the finished batch would stay
+	 * queued and run again.
+	 */
+	public function test_start_the_clock_write_next_to_a_new_holder_does_not_make_it_leave_the_queue() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+
+		$first  = new BB_Tests_Lock_Queue_Late_Lock();
+		$second = new BB_Tests_Lock_Queue_Late_Read( $this->open_connection() );
+
+		// The second worker runs between the first one's GET_LOCK and its timestamp write, and the
+		// first one writes its timestamp between the second one's read and its start-the-clock write.
+		BB_Tests_Lock_Queue_Late_Lock::$before_lock = function () use ( $second ) {
+			$second->public_handle();
+		};
+		BB_Tests_Lock_Queue_Late_Read::$before_fresh_read = function () use ( $first ) {
+			$first->public_lock_process();
+			usleep( 3000 );
+		};
+
+		$refreshed_at = new ReflectionProperty( BB_Background_Process::class, 'lock_refreshed_at' );
+		$refreshed_at->setAccessible( true );
+
+		// The first task runs longer than the lock time (70 s).
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $refreshed_at, $key ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			$own    = (float) $refreshed_at->getValue( $queue );
+			$stored = (float) get_site_option( $key );
+			$this->assertGreaterThan( $own, $stored, 'The start-the-clock write did not land after the holder\'s own.' );
+
+			$queue->set_lock_refreshed_at( $own - 70 );
+			$queue->set_db_lock_checked_at( microtime( true ) - 70 );
+			update_site_option( $key, $stored - 70 );
+		};
+
+		$block = $this->block_loopbacks( $loopbacks );
+		$first->public_handle();
+		remove_filter( 'pre_http_request', $block );
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs, 'The second worker ran the batch.' );
+		$this->assertFalse( $this->queue->is_queued(), 'The holder ran the task but left the batch queued to run again.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse( get_site_option( $key ), 'The holder left a timestamp behind.' );
+	}
+
+	/**
 	 * A worker ends its run when another worker has written the lock timestamp since (it ran past
 	 * this one after its timestamp went stale): the unlock must leave that timestamp in place.
 	 */
@@ -1639,6 +1692,59 @@ class BB_Tests_Lock_Queue_Other_Connection extends BB_Tests_Lock_Queue {
 		$row = $result->fetch_row();
 
 		return $row ? $row[0] : null;
+	}
+}
+
+/**
+ * Test queue that runs a callable once in place of its first lock_process(), so another worker
+ * can start between its GET_LOCK and its timestamp write.
+ */
+class BB_Tests_Lock_Queue_Late_Lock extends BB_Tests_Lock_Queue {
+
+	/**
+	 * Callable run once instead of the first lock_process(), which then must be called by the test.
+	 *
+	 * @var callable|null
+	 */
+	public static $before_lock = null;
+
+	protected function lock_process() {
+		if ( self::$before_lock ) {
+			$callback          = self::$before_lock;
+			self::$before_lock = null;
+			call_user_func( $callback );
+
+			// The test wrote this worker's timestamp in the callback (public_lock_process()).
+			return;
+		}
+
+		parent::lock_process();
+	}
+}
+
+/**
+ * Another worker on its own connection whose first fresh read of the lock timestamp runs a
+ * callable first and then finds no timestamp, as when it read just before the holder wrote one.
+ */
+class BB_Tests_Lock_Queue_Late_Read extends BB_Tests_Lock_Queue_Other_Connection {
+
+	/**
+	 * Callable run once before the first fresh read.
+	 *
+	 * @var callable|null
+	 */
+	public static $before_fresh_read = null;
+
+	protected function get_lock_timestamp( $fresh = false ) {
+		if ( $fresh && self::$before_fresh_read ) {
+			$callback                = self::$before_fresh_read;
+			self::$before_fresh_read = null;
+			call_user_func( $callback );
+
+			return false;
+		}
+
+		return parent::get_lock_timestamp( $fresh );
 	}
 }
 

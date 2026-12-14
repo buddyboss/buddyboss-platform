@@ -694,6 +694,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * for hours after its worker stopped making progress (a web server that died without closing
 		 * the connection, a worker hung inside one call), so past this time the queue stops waiting
 		 * for the holder and runs with the timestamp lock alone, as it did before the named lock.
+		 * With persistent database connections (a "p:" prefix in DB_HOST) the named lock of a worker
+		 * that died stays on the pooled connection, so the queue waits out this timeout.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -1043,6 +1045,12 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * that took the named lock this worker lost. So the stored value is read only when this worker
 		 * went longer than the lock time without refreshing it, which costs no query in a normal run.
 		 *
+		 * A worker that fails GET_LOCK while no timestamp is stored writes one to start the clock
+		 * (is_db_lock_holder_timed_out()). That write can land just after this worker's own, when both
+		 * started at the same moment; it does not mean the other worker runs. While this worker holds
+		 * the named lock, another worker only runs past it after finding its timestamp older than the
+		 * timeout, so only a stored value at least that much newer than this worker's counts as taken.
+		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @return bool True when the stored timestamp is another worker's.
@@ -1058,7 +1066,16 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			}
 
 			// The option stores the float as a string; compare it the same way, or within rounding.
-			return (string) $stored !== (string) $this->lock_refreshed_at && abs( (float) $stored - $this->lock_refreshed_at ) >= 0.001;
+			if ( (string) $stored === (string) $this->lock_refreshed_at || abs( (float) $stored - $this->lock_refreshed_at ) < 0.001 ) {
+				return false;
+			}
+
+			if ( $this->db_lock_held ) {
+				// Only a worker that found this worker's timestamp past the timeout runs next to the holder.
+				return (float) $stored - $this->lock_refreshed_at > $this->get_db_lock_timeout();
+			}
+
+			return true;
 		}
 
 		/**
