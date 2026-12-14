@@ -348,7 +348,7 @@ function bboss_settings_verify_email_change() {
 		$pending_email = bboss_get_user_meta( bboss_displayed_user_id(), 'pending_email_change', true );
 
 		// Bail if the hash provided doesn't match the one saved in the database.
-		if ( ! hash_equals( urldecode( $_GET['verify_email_change'] ), $pending_email['hash'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- emailed verification link; the request is authenticated by the secret hash, which is only compared with the stored one through hash_equals() on this line.
+		if ( ! hash_equals( $pending_email['hash'], sanitize_text_field( urldecode( wp_unslash( $_GET['verify_email_change'] ) ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- emailed verification link; the request is authenticated by the secret hash, which is only compared with the stored one through hash_equals() on this line.
 			return;
 		}
 

@@ -470,7 +470,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 
 			// Updates.
 			if ( ! empty( $_REQUEST['updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
-				switch ( $_REQUEST['updated'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
+				switch ( sanitize_text_field( wp_unslash( $_REQUEST['updated'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
 					case 'avatar':
 						$notice = array(
 							'class'   => 'updated',
@@ -500,7 +500,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 
 			// Errors.
 			if ( ! empty( $_REQUEST['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
-				switch ( $_REQUEST['error'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
+				switch ( sanitize_text_field( wp_unslash( $_REQUEST['error'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
 					case 'avatar':
 						$notice = array(
 							'class'   => 'error',
@@ -540,7 +540,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 					case 4:
 						$notice = array(
 							'class'   => 'error',
-							'message' => isset( $_REQUEST['message'] ) ? stripcslashes( $_REQUEST['message'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the message is unslashed with stripcslashes() and escaped with esc_html() in user_admin().
+							'message' => isset( $_REQUEST['message'] ) ? stripcslashes( bboss_sanitize_posted_content( $_REQUEST['message'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the message is unslashed with stripcslashes() and escaped with esc_html() in user_admin().
 						);
 						break;
 				}
@@ -911,7 +911,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			 * @param string $doaction Current bulk action being processed.
 			 * @param array  $_REQUEST Current $_REQUEST global.
 			 */
-			do_action_ref_array( 'bp_members_admin_load', array( $doaction, $_REQUEST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request is only passed to the bp_members_admin_load action, changes below are behind check_admin_referer().
+			do_action_ref_array( 'bp_members_admin_load', array( $doaction, map_deep( $_REQUEST, 'bb_sanitize_posted_content' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request is only passed to the bp_members_admin_load action, changes below are behind check_admin_referer().
 
 			/**
 			 * Filters the allowed actions for use in the user admin page.
@@ -1053,7 +1053,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 				 * @param array  $_REQUEST Current $_REQUEST global.
 				 * @param string $redirect Determined redirect url to send user to.
 				 */
-				do_action_ref_array( 'bp_members_admin_update_user', array( $doaction, $user_id, $_REQUEST, $this->redirect ) );
+				do_action_ref_array( 'bp_members_admin_update_user', array( $doaction, $user_id, map_deep( $_REQUEST, 'bb_sanitize_posted_content' ), $this->redirect ) );
 
 				bboss_core_redirect( $this->redirect );
 			}
@@ -2025,7 +2025,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 
 			// Updates.
 			if ( ! empty( $_REQUEST['updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
-				switch ( $_REQUEST['updated'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
+				switch ( sanitize_text_field( wp_unslash( $_REQUEST['updated'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
 					case 'resent':
 						$notice = array(
 							'class'   => 'updated',
@@ -2144,7 +2144,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 
 			// Errors.
 			if ( ! empty( $_REQUEST['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
-				switch ( $_REQUEST['error'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
+				switch ( sanitize_text_field( wp_unslash( $_REQUEST['error'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only chooses the admin notice.
 					case 'do_resend':
 						$notice = array(
 							'class'   => 'error',

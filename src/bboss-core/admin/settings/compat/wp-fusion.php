@@ -323,8 +323,7 @@ function bboss_legacy_wpf_create_tag() {
 	// Not sanitize_text_field() — see bb_legacy_wpf_sanitize_group_tag_ids()
 	// docblock: it would mutate an add_tags CRM's literal tag id (brackets,
 	// internal whitespace, %xx-shaped substrings) before it's ever created.
-	$term = isset( $_POST['term'] ) ? wp_unslash( $_POST['term'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by bb_legacy_wpf_sanitize_group_tag_ids() below.
-	$term = bboss_legacy_wpf_sanitize_group_tag_ids( array( $term ) );
+	$term = isset( $_POST['term'] ) ? bboss_legacy_wpf_sanitize_group_tag_ids( array( wp_unslash( $_POST['term'] ) ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by bb_legacy_wpf_sanitize_group_tag_ids().
 	$term = isset( $term[0] ) ? $term[0] : '';
 	if ( '' === $term ) {
 		wp_send_json_error( array( 'message' => __( 'Tag name is empty.', 'buddyboss-community-social-network-groups-forums' ) ), 400 );
@@ -624,7 +623,7 @@ function bboss_legacy_wpf_sanitize_group_tag_ids( $raw, $max = null ) {
 		// Strip control characters only (not sanitize_text_field() — see
 		// docblock above) so an `add_tags` CRM's literal tag id survives
 		// unmutated.
-		$value = filter_var( (string) $value, FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW );
+		$value = preg_replace( '/[\x00-\x1F]/', '', (string) $value );
 		$value = trim( $value );
 		if ( '' !== $value ) {
 			$out[] = $value;

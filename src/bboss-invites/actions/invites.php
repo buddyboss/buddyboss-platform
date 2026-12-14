@@ -63,13 +63,13 @@ function bboss_member_invite_submit() {
 	$invite_duplicate_array  = array();
 	$duplicate_email_inputs  = array();
 
-	foreach ( ( isset( $_POST['email'] ) && is_array( $_POST['email'] ) ? $_POST['email'] : array() ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
+	foreach ( ( isset( $_POST['email'] ) && is_array( $_POST['email'] ) ? map_deep( $_POST['email'], 'bb_sanitize_posted_content' ) : array() ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
 
 		// Ignore duplicate email input.
 		if ( isset( $_POST['email'][ $key ][0] ) && in_array( $_POST['email'][ $key ][0], $duplicate_email_inputs, true ) ) {
 			continue;
 		}
-		$duplicate_email_inputs[] = isset( $_POST['email'][ $key ][0] ) ? strtolower( trim( $_POST['email'][ $key ][0] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with the other submitted rows to skip duplicates; the address is sanitised with sanitize_email( wp_unslash() ) before it is used.
+		$duplicate_email_inputs[] = isset( $_POST['email'][ $key ][0] ) ? strtolower( trim( bboss_sanitize_posted_content( $_POST['email'][ $key ][0] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only compared with the other submitted rows to skip duplicates; the address is sanitised with sanitize_email( wp_unslash() ) before it is used.
 
 		/*
 		 * Sanitize and gate the invitee Profile Type before it is stored.
@@ -128,7 +128,7 @@ function bboss_member_invite_submit() {
 		}
 
 		if ( true === bboss_disable_invite_member_email_content() ) {
-			$message = isset( $_POST['bp_member_invites_custom_content'] ) ? stripslashes( wp_strip_all_tags( $_POST['bp_member_invites_custom_content'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- invitation message (content); tags are stripped with wp_strip_all_tags() and it is unslashed with stripslashes() on this line.
+			$message = isset( $_POST['bp_member_invites_custom_content'] ) ? stripslashes( wp_strip_all_tags( bboss_sanitize_posted_content( $_POST['bp_member_invites_custom_content'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- invitation message (content); tags are stripped with wp_strip_all_tags() and it is unslashed with stripslashes() on this line.
 		} else {
 			$message = stripslashes( wp_strip_all_tags( bboss_get_member_invitation_message() ) );
 		}
@@ -250,7 +250,7 @@ add_action( 'bp_actions', 'bboss_member_invite_submit' );
 function bboss_invites_member_invite_filter_subject( $subject, $email ) {
 
 	if ( isset( $_POST['bp_member_invites_custom_subject'] ) && '' !== $_POST['bp_member_invites_custom_subject'] && 'invites-member-invite' === $email->get( 'type' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
-		$subject = bboss_get_member_invites_wildcard_replace( $_POST['bp_member_invites_custom_subject'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
+		$subject = bboss_get_member_invites_wildcard_replace( bboss_sanitize_posted_content( $_POST['bp_member_invites_custom_subject'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
 	}
 	return apply_filters( 'bp_invites_member_invite_filter_subject', $subject, $email );
 }
@@ -269,7 +269,7 @@ add_filter( 'bp_email_set_subject', 'bboss_invites_member_invite_filter_subject'
 function bboss_invites_member_invite_filter_content( $content, $email ) {
 
 	if ( isset( $_POST['bp_member_invites_custom_content'] ) && '' !== $_POST['bp_member_invites_custom_content'] && 'invites-member-invite' === $email->get( 'type' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
-		$content = bboss_get_member_invites_wildcard_replace( wp_kses( stripslashes( $_POST['bp_member_invites_custom_content'] ), bboss_invites_kses_allowed_tags() ), isset( $_POST['custom_user_email'] ) ? $_POST['custom_user_email'] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()). The message is content: unslashed with stripslashes() and filtered with wp_kses() on this line; custom_user_email is set by the sending handler from a sanitize_email() value and urlencode()d in bp_get_member_invites_wildcard_replace().
+		$content = bboss_get_member_invites_wildcard_replace( wp_kses( stripslashes( $_POST['bp_member_invites_custom_content'] ), bboss_invites_kses_allowed_tags() ), isset( $_POST['custom_user_email'] ) ? sanitize_email( $_POST['custom_user_email'] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()). The message is content: unslashed with stripslashes() and filtered with wp_kses() on this line; custom_user_email is set by the sending handler from a sanitize_email() value and urlencode()d in bp_get_member_invites_wildcard_replace().
 	}
 
 	if ( 'invites-member-invite' === $email->get( 'type' ) ) {
@@ -299,7 +299,7 @@ add_filter( 'bp_email_set_content_html', 'bboss_invites_member_invite_filter_con
 function bboss_invites_member_invite_filter_content_plaintext( $content, $email ) {
 
 	if ( isset( $_POST['bp_member_invites_custom_content'] ) && '' !== $_POST['bp_member_invites_custom_content'] && 'invites-member-invite' === $email->get( 'type' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()).
-		$content = bboss_get_member_invites_wildcard_replace( wp_kses( stripslashes( $_POST['bp_member_invites_custom_content'] ), bboss_invites_kses_allowed_tags() ), isset( $_POST['custom_user_email'] ) ? $_POST['custom_user_email'] : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()). The message is content: unslashed with stripslashes() and filtered with wp_kses() on this line; custom_user_email is set by the sending handler from a sanitize_email() value and urlencode()d in bp_get_member_invites_wildcard_replace().
+		$content = bboss_get_member_invites_wildcard_replace( wp_kses( stripslashes( $_POST['bp_member_invites_custom_content'] ), bboss_invites_kses_allowed_tags() ), isset( $_POST['custom_user_email'] ) ? sanitize_email( $_POST['custom_user_email'] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- email filter, not a request handler; the handler that sends the invitation verifies the request (check_admin_referer() in bp_member_invite_submit()). The message is content: unslashed with stripslashes() and filtered with wp_kses() on this line; custom_user_email is set by the sending handler from a sanitize_email() value and urlencode()d in bp_get_member_invites_wildcard_replace().
 	}
 
 	if ( 'invites-member-invite' === $email->get( 'type' ) ) {

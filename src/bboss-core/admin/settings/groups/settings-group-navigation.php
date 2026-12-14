@@ -510,7 +510,7 @@ function bboss_group_navigation_save_settings( $feature_id, $settings, $saved ) 
 
 		// JSON-decode if string.
 		if ( is_string( $nav_order_data ) ) {
-			$nav_order_data = json_decode( $nav_order_data, true );
+			$nav_order_data = bboss_sanitize_json_input( $nav_order_data, 'absint' );
 		}
 
 		if ( is_array( $nav_order_data ) ) {

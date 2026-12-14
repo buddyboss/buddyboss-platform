@@ -116,7 +116,6 @@ class BBoss_Admin_Settings_Ajax {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by $this->bb_verify_request() above.
 		$option_name = isset( $_POST['option_name'] ) ? sanitize_text_field( wp_unslash( $_POST['option_name'] ) ) : '';
-		$raw_value   = isset( $_POST['option_value'] ) ? wp_unslash( $_POST['option_value'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below per-option.
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( empty( $option_name ) ) {
@@ -131,7 +130,8 @@ class BBoss_Admin_Settings_Ajax {
 
 		// Apply per-option sanitize callback (defined in bb_admin_get_allowed_platform_options).
 		$sanitize_fn  = $allowed[ $option_name ];
-		$option_value = is_callable( $sanitize_fn ) ? call_user_func( $sanitize_fn, $raw_value ) : sanitize_text_field( $raw_value );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified by $this->bb_verify_request() above; sanitized by the per-option callback.
+		$option_value = is_callable( $sanitize_fn ) ? call_user_func( $sanitize_fn, isset( $_POST['option_value'] ) ? wp_unslash( $_POST['option_value'] ) : '' ) : sanitize_text_field( isset( $_POST['option_value'] ) ? wp_unslash( $_POST['option_value'] ) : '' );
 
 		bboss_update_option( $option_name, $option_value );
 
@@ -1190,7 +1190,7 @@ class BBoss_Admin_Settings_Ajax {
 		// option => field => array-of-options shape (depth ~3). The default
 		// 512 leaves room for parser-DoS payloads against this admin endpoint.
 		try {
-			$settings = json_decode( $raw_json, true, 8, JSON_THROW_ON_ERROR );
+			$settings = bboss_sanitize_json_input( $raw_json, 'bb_sanitize_posted_content', true, 8, JSON_THROW_ON_ERROR );
 		} catch ( \JsonException $e ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid settings data.', 'buddyboss-community-social-network-groups-forums' ) ) );
 		}

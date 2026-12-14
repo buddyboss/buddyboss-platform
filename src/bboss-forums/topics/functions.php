@@ -188,13 +188,13 @@ function bboss_bbp_new_topic_handler( $action = '' ) {
 	/** Topic Content */
 
 	if ( ! empty( $_POST['bbp_topic_content'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$topic_content = $_POST['bbp_topic_content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_new_topic_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_insert_post() expects slashed input; nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$topic_content = bboss_sanitize_posted_content( $_POST['bbp_topic_content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_new_topic_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_insert_post() expects slashed input; nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
 	$topic_content = apply_filters( 'bbp_new_topic_pre_content', $topic_content );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? map_deep( (array) json_decode( wp_unslash( $_POST['link_preview_data'] ), true ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bboss_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 	// No topic content.
 	if (
@@ -342,7 +342,7 @@ function bboss_bbp_new_topic_handler( $action = '' ) {
 		$topic_status = bboss_bbp_get_pending_status_id();
 
 		// Check a whitelist of possible topic status ID's.
-	} elseif ( ! empty( $_POST['bbp_topic_status'] ) && in_array( $_POST['bbp_topic_status'], array_keys( bboss_bbp_get_topic_statuses() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
+	} elseif ( ! empty( $_POST['bbp_topic_status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_topic_status'] ) ), array_keys( bboss_bbp_get_topic_statuses() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 		$topic_status = sanitize_text_field( wp_unslash( $_POST['bbp_topic_status'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 		// Default to published if nothing else.
@@ -355,7 +355,7 @@ function bboss_bbp_new_topic_handler( $action = '' ) {
 	if ( bboss_bbp_allow_topic_tags() && ! empty( $_POST['bbp_topic_tags'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 		// Escape tag input.
-		$terms = esc_attr( wp_strip_all_tags( $_POST['bbp_topic_tags'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$terms = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_tags'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 		// Explode by comma.
 		if ( strstr( $terms, ',' ) ) {
@@ -432,13 +432,13 @@ function bboss_bbp_new_topic_handler( $action = '' ) {
 		/** Stickies */
 
 		// Sticky check after 'bbp_new_topic' action so forum ID meta is set.
-		if ( ! empty( $_POST['bbp_stick_topic'] ) && in_array( $_POST['bbp_stick_topic'], array( 'stick', 'super', 'unstick' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		if ( ! empty( $_POST['bbp_stick_topic'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_stick_topic'] ) ), array( 'stick', 'super', 'unstick' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 			// What's the caps?.
 			if ( current_user_can( 'moderate' ) ) {
 
 				// What's the haps?.
-				switch ( $_POST['bbp_stick_topic'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
+				switch ( sanitize_text_field( wp_unslash( $_POST['bbp_stick_topic'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 					// Sticky in this forum.
 					case 'stick':
@@ -673,13 +673,13 @@ function bboss_bbp_edit_topic_handler( $action = '' ) {
 	/** Topic Content */
 
 	if ( ! empty( $_POST['bbp_topic_content'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$topic_content = $_POST['bbp_topic_content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_edit_topic_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_update_post() expects slashed input; nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$topic_content = bboss_sanitize_posted_content( $_POST['bbp_topic_content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_edit_topic_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_update_post() expects slashed input; nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Filter and sanitize.
 	$topic_content = apply_filters( 'bbp_edit_topic_pre_content', $topic_content, $topic_id );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? map_deep( (array) json_decode( wp_unslash( $_POST['link_preview_data'] ), true ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bboss_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 	if (
 		empty( trim( html_entity_decode( wp_strip_all_tags( $topic_content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) )
@@ -720,7 +720,7 @@ function bboss_bbp_edit_topic_handler( $action = '' ) {
 		}
 
 		// Check a whitelist of possible topic status ID's.
-	} elseif ( ! empty( $_POST['bbp_topic_status'] ) && in_array( $_POST['bbp_topic_status'], array_keys( bboss_bbp_get_topic_statuses() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
+	} elseif ( ! empty( $_POST['bbp_topic_status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_topic_status'] ) ), array_keys( bboss_bbp_get_topic_statuses() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 		$topic_status = sanitize_text_field( wp_unslash( $_POST['bbp_topic_status'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 		// Use existing post_status.
@@ -734,7 +734,7 @@ function bboss_bbp_edit_topic_handler( $action = '' ) {
 	if ( bboss_bbp_allow_topic_tags() && current_user_can( 'assign_topic_tags' ) && ! empty( $_POST['bbp_topic_tags'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 		// Escape tag input.
-		$terms = esc_attr( wp_strip_all_tags( $_POST['bbp_topic_tags'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$terms = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_tags'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 		// Explode by comma.
 		if ( strstr( $terms, ',' ) ) {
@@ -808,7 +808,7 @@ function bboss_bbp_edit_topic_handler( $action = '' ) {
 
 		// Revision Reason.
 		if ( ! empty( $_POST['bbp_topic_edit_reason'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-			$topic_edit_reason = esc_attr( wp_strip_all_tags( $_POST['bbp_topic_edit_reason'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+			$topic_edit_reason = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_edit_reason'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 		}
 
 		// Update revision log.
@@ -837,13 +837,13 @@ function bboss_bbp_edit_topic_handler( $action = '' ) {
 
 		/** Stickies */
 
-		if ( ! empty( $_POST['bbp_stick_topic'] ) && in_array( $_POST['bbp_stick_topic'], array_keys( bboss_bbp_get_topic_types() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		if ( ! empty( $_POST['bbp_stick_topic'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_stick_topic'] ) ), array_keys( bboss_bbp_get_topic_types() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 			// What's the caps?.
 			if ( current_user_can( 'moderate' ) ) {
 
 				// What's the haps?.
-				switch ( $_POST['bbp_stick_topic'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
+				switch ( sanitize_text_field( wp_unslash( $_POST['bbp_stick_topic'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 					// Sticky in forum.
 					case 'stick':
@@ -1692,7 +1692,7 @@ function bboss_bbp_split_topic_handler( $action = '' ) {
 
 					// Use the new title that was passed.
 					if ( ! empty( $_POST['bbp_topic_split_destination_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-						$destination_topic_title = esc_attr( wp_strip_all_tags( $_POST['bbp_topic_split_destination_title'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+						$destination_topic_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_split_destination_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 						// Use the source topic title.
 					} else {
@@ -2029,13 +2029,13 @@ function bboss_bbp_edit_topic_tag_handler( $action = '' ) {
 			}
 
 			// No tag name was provided.
-			if ( empty( $_POST['tag-name'] ) || ! $name = $_POST['tag-name'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by wp_update_term(), which expects slashed input; nonce checked by bbp_verify_nonce_request( 'update-tag_' . $tag_id ) above.
+			if ( empty( $_POST['tag-name'] ) || ! $name = bboss_sanitize_posted_content( $_POST['tag-name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by wp_update_term(), which expects slashed input; nonce checked by bbp_verify_nonce_request( 'update-tag_' . $tag_id ) above.
 				bboss_bbp_add_error( 'bbp_manage_topic_tag_update_name', __( '<strong>ERROR</strong>: You need to enter a tag name.', 'buddyboss-community-social-network-groups-forums' ) );
 				return;
 			}
 
 			// Attempt to update the tag.
-			$slug = ! empty( $_POST['tag-slug'] ) ? $_POST['tag-slug'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by wp_update_term(), which expects slashed input; nonce checked by bbp_verify_nonce_request( 'update-tag_' . $tag_id ) above.
+			$slug = ! empty( $_POST['tag-slug'] ) ? bboss_sanitize_posted_content( $_POST['tag-slug'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by wp_update_term(), which expects slashed input; nonce checked by bbp_verify_nonce_request( 'update-tag_' . $tag_id ) above.
 			$tag  = wp_update_term(
 				$tag_id,
 				bboss_bbp_get_topic_tag_tax_id(),
@@ -2075,7 +2075,7 @@ function bboss_bbp_edit_topic_tag_handler( $action = '' ) {
 			}
 
 			// No tag name was provided.
-			if ( empty( $_POST['tag-existing-name'] ) || ! $name = $_POST['tag-existing-name'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- term name for term_exists() / wp_insert_term(), which unslash and sanitise it; nonce checked by bbp_verify_nonce_request( 'merge-tag_' . $tag_id ) above.
+			if ( empty( $_POST['tag-existing-name'] ) || ! $name = bboss_sanitize_posted_content( $_POST['tag-existing-name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- term name for term_exists() / wp_insert_term(), which unslash and sanitise it; nonce checked by bbp_verify_nonce_request( 'merge-tag_' . $tag_id ) above.
 				bboss_bbp_add_error( 'bbp_manage_topic_tag_merge_name', __( '<strong>ERROR</strong>: You need to enter a tag name.', 'buddyboss-community-social-network-groups-forums' ) );
 				return;
 			}
@@ -2391,7 +2391,7 @@ function bboss_bbp_toggle_topic_handler( $action = '' ) {
 
 		// Toggle trash.
 		case 'bbp_toggle_topic_trash':
-			$sub_action = ! empty( $_GET['sub_action'] ) && in_array( $_GET['sub_action'], array( 'trash', 'untrash', 'delete' ) ) ? sanitize_text_field( wp_unslash( $_GET['sub_action'] ) ) : false;
+			$sub_action = ! empty( $_GET['sub_action'] ) && in_array( sanitize_text_field( wp_unslash( $_GET['sub_action'] ) ), array( 'trash', 'untrash', 'delete' ) ) ? sanitize_text_field( wp_unslash( $_GET['sub_action'] ) ) : false;
 
 			if ( empty( $sub_action ) ) {
 				break;

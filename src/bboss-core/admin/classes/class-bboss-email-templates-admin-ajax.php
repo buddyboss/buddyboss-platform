@@ -467,7 +467,7 @@ class BBoss_Email_Templates_Admin_Ajax {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$email_id = isset( $_POST['email_id'] ) ? absint( wp_unslash( $_POST['email_id'] ) ) : 0;
-		$raw_meta = isset( $_POST['custom_meta'] ) ? wp_unslash( $_POST['custom_meta'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized per-field below.
+		$raw_meta = isset( $_POST['custom_meta'] ) ? map_deep( wp_unslash( $_POST['custom_meta'] ), 'bb_sanitize_posted_content' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized per-field below.
 		$raw_meta = is_array( $raw_meta ) ? $raw_meta : array();
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 

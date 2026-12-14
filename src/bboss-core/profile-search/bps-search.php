@@ -143,16 +143,16 @@ function bboss_ps_get_request( $type, $form = 0 ) {
 	$current = bboss_ps_current_page();
 
 	$cookie  = apply_filters( 'bp_ps_cookie_name', 'bp_ps_request' );
-	$request = isset( $_REQUEST[ BBOSS_PS_FORM ] ) ? $_REQUEST : array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search request; nothing is changed.
+	$request = isset( $_REQUEST[ BBOSS_PS_FORM ] ) ? map_deep( $_REQUEST, 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search request; nothing is changed.
 	if ( empty( $request ) && isset( $_COOKIE[ $cookie ] ) ) {
-		parse_str( stripslashes( $_COOKIE[ $cookie ] ), $request ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed here with stripslashes() and sanitised by map_deep( ..., sanitize_text_field ) below.
+		parse_str( bboss_sanitize_encoded_string( wp_unslash( $_COOKIE[ $cookie ] ) ), $request ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed here with stripslashes() and sanitised by map_deep( ..., sanitize_text_field ) below.
 	}
 	$request = map_deep( $request, 'sanitize_text_field' );
 
 	$cookie  = apply_filters( 'bp_ps_cookie_name', 'bp_ps_filters' );
 	$filters = bboss_ps_hidden_filters();
 	if ( empty( $filters ) && isset( $_COOKIE[ $cookie ] ) ) {
-		parse_str( stripslashes( $_COOKIE[ $cookie ] ), $filters ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed here with stripslashes() and sanitised by map_deep( ..., sanitize_text_field ) below.
+		parse_str( bboss_sanitize_encoded_string( wp_unslash( $_COOKIE[ $cookie ] ) ), $filters ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed here with stripslashes() and sanitised by map_deep( ..., sanitize_text_field ) below.
 	}
 	$filters = map_deep( $filters, 'sanitize_text_field' );
 

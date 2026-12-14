@@ -176,9 +176,9 @@ function bboss_admin_cover_image_upload_temp_ajax() {
 	// forum image uploads use — extension-only checks let renamed payloads
 	// through.
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified inside bb_admin_cover_crop_validate_request(); each individual $file member ($file['name'], $file['tmp_name']) is sanitized on the lines below before use.
-	$file      = $_FILES['file'];
-	$file_name = isset( $file['name'] ) ? sanitize_file_name( wp_unslash( $file['name'] ) ) : '';
-	$tmp_name  = isset( $file['tmp_name'] ) ? sanitize_text_field( wp_unslash( $file['tmp_name'] ) ) : '';
+	$file_name = isset( $_FILES['file']['name'] ) ? sanitize_file_name( wp_unslash( $_FILES['file']['name'] ) ) : '';
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified inside bb_admin_cover_crop_validate_request().
+	$tmp_name = isset( $_FILES['file']['tmp_name'] ) ? sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) ) : '';
 	if ( '' === $tmp_name || '' === $file_name ) {
 		wp_send_json_error( array( 'message' => __( 'Upload error.', 'buddyboss-community-social-network-groups-forums' ) ), 400 );
 	}
@@ -225,7 +225,7 @@ function bboss_admin_cover_image_upload_temp_ajax() {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 	}
 	$movefile = wp_handle_upload(
-		$file,
+		$_FILES['file'], // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified inside bb_admin_cover_crop_validate_request(); wp_handle_upload() validates and sanitizes the entry.
 		array(
 			'test_form'                => false,
 			'mimes'                    => $mimes,
@@ -300,10 +300,10 @@ function bboss_admin_cover_image_set_ajax() {
 
 	// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified inside bb_admin_cover_crop_validate_request(); crop_x/y/w/h are coerced via (int), other strings via sanitize_file_name(). PHPCS doesn't recognise (int) cast as "sanitization" for its purposes.
 	$basename      = isset( $_POST['basename'] ) ? sanitize_file_name( wp_unslash( $_POST['basename'] ) ) : '';
-	$crop_x        = isset( $_POST['crop_x'] ) ? (int) wp_unslash( $_POST['crop_x'] ) : 0;
-	$crop_y        = isset( $_POST['crop_y'] ) ? (int) wp_unslash( $_POST['crop_y'] ) : 0;
-	$crop_w        = isset( $_POST['crop_w'] ) ? (int) wp_unslash( $_POST['crop_w'] ) : 0;
-	$crop_h        = isset( $_POST['crop_h'] ) ? (int) wp_unslash( $_POST['crop_h'] ) : 0;
+	$crop_x        = isset( $_POST['crop_x'] ) ? intval( wp_unslash( $_POST['crop_x'] ) ) : 0;
+	$crop_y        = isset( $_POST['crop_y'] ) ? intval( wp_unslash( $_POST['crop_y'] ) ) : 0;
+	$crop_w        = isset( $_POST['crop_w'] ) ? intval( wp_unslash( $_POST['crop_w'] ) ) : 0;
+	$crop_h        = isset( $_POST['crop_h'] ) ? intval( wp_unslash( $_POST['crop_h'] ) ) : 0;
 	$original_name = isset( $_POST['original_name'] ) ? sanitize_file_name( wp_unslash( $_POST['original_name'] ) ) : '';
 	// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 

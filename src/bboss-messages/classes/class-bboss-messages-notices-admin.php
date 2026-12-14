@@ -122,7 +122,7 @@ class BBoss_Messages_Notices_Admin {
 			check_admin_referer( 'new-notice', 'ns-nonce' );
 
 			$notice = bboss_parse_args(
-				$_POST['bp_notice'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- notice subject and content; messages_send_notice() saves them through wp_filter_kses() and bp_messages_filter_kses() (messages_notice_subject_before_save / messages_notice_message_before_save), which expect slashed data.
+				map_deep( $_POST['bp_notice'], 'bb_sanitize_posted_content' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- notice subject and content; messages_send_notice() saves them through wp_filter_kses() and bp_messages_filter_kses() (messages_notice_subject_before_save / messages_notice_message_before_save), which expect slashed data.
 				array(
 					'subject' => '',
 					'content' => '',
@@ -145,7 +145,7 @@ class BBoss_Messages_Notices_Admin {
 			check_admin_referer( 'messages-' . sanitize_text_field( wp_unslash( $_GET['notice_action'] ) ) . '-notice-' . $notice_id );
 
 			$success = false;
-			switch ( $_GET['notice_action'] ) {
+			switch ( sanitize_text_field( wp_unslash( $_GET['notice_action'] ) ) ) {
 				case 'activate':
 					$notice  = new BBoss_Messages_Notice( $notice_id );
 					$success = $notice->activate();

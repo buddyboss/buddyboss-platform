@@ -1232,7 +1232,7 @@ class BBoss_Admin_Groups_Ajax {
 		// Synthetic $_GET['gid'] so legacy extensions (BP_Group_Extension, LearnDash)
 		// that read $_GET['gid'] inside their metabox callbacks get the correct group ID.
 		// Save/restore original value in case a callback exits abnormally.
-		$original_gid = isset( $_GET['gid'] ) ? $_GET['gid'] : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Backing up raw value for restore; not used as input.
+		$original_gid = isset( $_GET['gid'] ) ? sanitize_text_field( wp_unslash( $_GET['gid'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Backing up raw value for restore; not used as input.
 		$_GET['gid']  = $group_id;
 
 		// Set a synthetic screen so legacy extensions calling get_current_screen()->id
@@ -2154,8 +2154,8 @@ class BBoss_Admin_Groups_Ajax {
 			'enable_remove'       => isset( $_POST['enable_remove'] ) ? absint( wp_unslash( $_POST['enable_remove'] ) ) : 0,
 			'restrict_invites'    => isset( $_POST['restrict_invites'] ) ? absint( wp_unslash( $_POST['restrict_invites'] ) ) : 0,
 			// Sanitized downstream in bb_save_group_type_meta() which applies sanitize_text_field per element.
-			'member_type_join'    => isset( $_POST['member_type_join'] ) ? wp_unslash( $_POST['member_type_join'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			'member_type_invites' => isset( $_POST['member_type_invites'] ) ? wp_unslash( $_POST['member_type_invites'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			'member_type_join'    => isset( $_POST['member_type_join'] ) ? map_deep( wp_unslash( $_POST['member_type_join'] ), 'sanitize_key' ) : '',
+			'member_type_invites' => isset( $_POST['member_type_invites'] ) ? map_deep( wp_unslash( $_POST['member_type_invites'] ), 'sanitize_key' ) : '',
 			'role_labels'         => isset( $_POST['role_labels'] ) ? map_deep( wp_unslash( $_POST['role_labels'] ), 'sanitize_text_field' ) : array(),
 			'label_color'         => isset( $_POST['label_color'] ) ? map_deep( wp_unslash( $_POST['label_color'] ), 'sanitize_text_field' ) : array(),
 		);

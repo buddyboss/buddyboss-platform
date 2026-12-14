@@ -286,6 +286,31 @@ function bboss_activity_check_blacklist_keys( $activity ) {
 }
 
 /**
+ * Sanitizes the link preview URL posted with an activity.
+ *
+ * Adds the http:// scheme when the URL has no host of its own and returns the URL
+ * only when it is a valid URL. A valid URL is returned as it was sent.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $link_url Posted link URL.
+ *
+ * @return string|false The URL, an empty string when nothing usable was sent, false when the URL is not valid.
+ */
+function bboss_activity_sanitize_link_url( $link_url ) {
+	if ( ! is_string( $link_url ) || empty( $link_url ) ) {
+		return '';
+	}
+
+	$parsed_url = wp_parse_url( $link_url );
+	if ( ! $parsed_url || empty( $parsed_url['host'] ) ) {
+		$link_url = 'http://' . $link_url;
+	}
+
+	return filter_var( $link_url, FILTER_VALIDATE_URL );
+}
+
+/**
  * Save link preview data into activity meta key "_link_preview_data"
  *
  * @since BuddyBoss 1.0.0
@@ -299,7 +324,7 @@ function bboss_activity_save_link_data( $activity ) {
 		(
 			isset( $_POST['action'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compares the action name; runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
 			in_array(
-				$_POST['action'], // phpcs:ignore WordPress.Security.NonceVerification.Missing
+				sanitize_text_field( wp_unslash( $_POST['action'] ) ), // phpcs:ignore WordPress.Security.NonceVerification.Missing
 				array(
 					'activity_update_privacy',
 					'bbp-new-topic',
@@ -318,12 +343,7 @@ function bboss_activity_save_link_data( $activity ) {
 	// Check if link_url is missing http protocol then update it.
 	$link_url = '';
 	if ( ! empty( $_POST['link_url'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
-		$parsed_url = wp_parse_url( $_POST['link_url'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with filter_var( FILTER_VALIDATE_URL ) below and stored with bp_activity_update_meta(), which expects slashed data; runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
-		if ( ! $parsed_url || empty( $parsed_url['host'] ) ) {
-			$link_url = 'http://' . $_POST['link_url']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with filter_var( FILTER_VALIDATE_URL ) below and stored with bp_activity_update_meta(), which expects slashed data; runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
-		} else {
-			$link_url = $_POST['link_url']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with filter_var( FILTER_VALIDATE_URL ) below and stored with bp_activity_update_meta(), which expects slashed data; runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
-		}
+		$link_url = bboss_activity_sanitize_link_url( $_POST['link_url'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with filter_var( FILTER_VALIDATE_URL ) in bb_activity_sanitize_link_url() and stored with bp_activity_update_meta(), which expects slashed data; runs on bp_activity_after_save; the nonce is checked by the handler that saves the activity (bp_nouveau_ajax_post_update()).
 	}
 
 	$link_url   = ! empty( $link_url ) ? filter_var( $link_url, FILTER_VALIDATE_URL ) : '';
@@ -2017,7 +2037,7 @@ function bboss_activity_media_add( $media ) {
 			if ( $activity_id ) {
 
 				// Support for schedule activity medias only on activity.
-				$media->status = 'comment' !== $media->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bboss_media_get_scheduled_status() : bboss_media_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$media->status = 'comment' !== $media->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bboss_media_get_scheduled_status() : bboss_media_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 
 				// save media activity id in media.
 				$media->activity_id = $activity_id;
@@ -2036,7 +2056,7 @@ function bboss_activity_media_add( $media ) {
 					if ( empty( $bp_new_activity_comment ) ) {
 						$media_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$media_activity->secondary_item_id = $parent_activity_id;
-						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$media_activity->title_required    = false;
 						$media_activity->save();
 					}
@@ -2059,7 +2079,7 @@ function bboss_activity_media_add( $media ) {
 				$media->activity_id = $parent_activity_id;
 
 				// Support for schedule activity medias only on activity.
-				$media->status = 'comment' !== $media->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bboss_media_get_scheduled_status() : bboss_media_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$media->status = 'comment' !== $media->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bboss_media_get_scheduled_status() : bboss_media_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 				$media->save();
 
 				// save parent activity id in attachment meta.
@@ -2253,7 +2273,7 @@ function bboss_activity_edit_update_media( $media_ids ) {
 
 						$media_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$media_activity->secondary_item_id = $bp_activity_post_update_id;
-						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$media_activity->title_required    = false;
 						$media_activity->save();
 
@@ -2458,7 +2478,7 @@ function bboss_activity_document_add( $document ) {
 			if ( $activity_id ) {
 
 				// Support for schedule activity documents only on activity.
-				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 
 				// save document activity id in document.
 				$document->activity_id = $activity_id;
@@ -2477,7 +2497,7 @@ function bboss_activity_document_add( $document ) {
 					if ( empty( $bp_new_activity_comment ) ) {
 						$document_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$document_activity->secondary_item_id = $parent_activity_id;
-						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$document_activity->title_required    = false;
 						$document_activity->save();
 					}
@@ -2500,7 +2520,7 @@ function bboss_activity_document_add( $document ) {
 				$document->activity_id = $parent_activity_id;
 
 				// Support for schedule activity documents only on activity.
-				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 				$document->save();
 
 				// save parent activity id in attachment meta.
@@ -2695,7 +2715,7 @@ function bboss_activity_edit_update_document( $document_ids ) {
 
 						$document_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$document_activity->secondary_item_id = $bp_activity_post_update_id;
-						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$document_activity->title_required    = false;
 						$document_activity->save();
 
@@ -2773,7 +2793,7 @@ function bboss_nouveau_remove_edit_activity_entry_buttons( $buttons, $activity_i
 	$exclude_action_arr = array( 'media_get_media_description', 'media_get_activity', 'document_get_document_description', 'document_get_activity', 'video_get_video_description', 'video_get_activity' );
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	if ( bboss_is_activity_edit_enabled() && isset( $_REQUEST ) && isset( $_REQUEST['action'] ) && in_array( $_REQUEST['action'], $exclude_action_arr, true ) ) {
+	if ( bboss_is_activity_edit_enabled() && isset( $_REQUEST ) && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), $exclude_action_arr, true ) ) {
 		$activity = new BBoss_Activity_Activity( $activity_id );
 		if ( in_array( $activity->privacy, array( 'document', 'media', 'video' ), true ) ) {
 			unset( $buttons['activity_edit'] );
@@ -3226,7 +3246,7 @@ function bboss_activity_video_add( $video ) {
 			if ( $activity_id ) {
 
 				// Support for schedule activity videos only on activity.
-				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 
 				// save video activity id in video.
 				$video->activity_id = $activity_id;
@@ -3245,7 +3265,7 @@ function bboss_activity_video_add( $video ) {
 					if ( empty( $bp_new_activity_comment ) ) {
 						$video_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$video_activity->secondary_item_id = $parent_activity_id;
-						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$video_activity->title_required    = false;
 						$video_activity->save();
 					}
@@ -3268,7 +3288,7 @@ function bboss_activity_video_add( $video ) {
 				$video->activity_id = $parent_activity_id;
 
 				// Support for schedule activity videos only on activity.
-				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 				$video->save();
 
 				// save parent activity id in attachment meta.
@@ -3464,7 +3484,7 @@ function bboss_activity_edit_update_video( $video_ids ) {
 
 						$video_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$video_activity->secondary_item_id = $bp_activity_post_update_id;
-						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === $_POST['activity_action_type'] ? $_POST['activity_action_type'] : bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$video_activity->title_required    = false;
 						$video_activity->save();
 

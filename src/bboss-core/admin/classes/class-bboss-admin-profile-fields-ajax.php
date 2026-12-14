@@ -510,10 +510,10 @@ class BBoss_Admin_Profile_Fields_Ajax {
 		// Save field type specific settings.
 		$field = bboss_xprofile_get_field( $saved_id, null, false );
 		if ( $field && $field->type_obj->do_settings_section() ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above, sanitized via map_deep below.
-			$settings = isset( $_POST['field_settings'] ) ? wp_unslash( $_POST['field_settings'] ) : array();
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+			$settings = isset( $_POST['field_settings'] ) ? map_deep( wp_unslash( $_POST['field_settings'] ), 'sanitize_text_field' ) : array();
 			if ( is_array( $settings ) ) {
-				$field->admin_save_settings( map_deep( $settings, 'sanitize_text_field' ) );
+				$field->admin_save_settings( $settings );
 			}
 		}
 
@@ -604,10 +604,8 @@ class BBoss_Admin_Profile_Fields_Ajax {
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by $this->bb_verify_request() above.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below per item.
-		$group_order = isset( $_POST['group_order'] ) ? wp_unslash( $_POST['group_order'] ) : array();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below per item.
-		$field_order = isset( $_POST['field_order'] ) ? wp_unslash( $_POST['field_order'] ) : array();
+		$group_order = isset( $_POST['group_order'] ) ? map_deep( wp_unslash( $_POST['group_order'] ), 'absint' ) : array();
+		$field_order = isset( $_POST['field_order'] ) ? map_deep( wp_unslash( $_POST['field_order'] ), 'absint' ) : array();
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		// Reorder groups.
@@ -1212,8 +1210,7 @@ class BBoss_Admin_Profile_Fields_Ajax {
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by $this->bb_verify_request() above.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
-		$raw_options    = isset( $_POST['options'] ) ? wp_unslash( $_POST['options'] ) : array();
+		$raw_options    = isset( $_POST['options'] ) ? map_deep( wp_unslash( $_POST['options'] ), 'sanitize_text_field' ) : array();
 		$default_option = isset( $_POST['default_option'] ) ? sanitize_text_field( wp_unslash( $_POST['default_option'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -1325,20 +1322,9 @@ class BBoss_Admin_Profile_Fields_Ajax {
 		}
 
 		if ( $has_member_types ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above, sanitized below.
-			$raw_types = isset( $_POST['member_types'] ) ? wp_unslash( $_POST['member_types'] ) : array();
-
-			$member_types = array();
-			if ( is_array( $raw_types ) ) {
-				foreach ( $raw_types as $raw_type ) {
-					// Allow 'null' pseudo-type (users with no profile type).
-					if ( 'null' === $raw_type ) {
-						$member_types[] = 'null';
-					} else {
-						$member_types[] = sanitize_key( $raw_type );
-					}
-				}
-			}
+			// The 'null' pseudo-type (users with no profile type) passes through sanitize_key() unchanged.
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+			$member_types = isset( $_POST['member_types'] ) && is_array( $_POST['member_types'] ) ? array_values( array_map( 'sanitize_key', wp_unslash( $_POST['member_types'] ) ) ) : array();
 
 			$field->set_member_types( $member_types );
 		} else {

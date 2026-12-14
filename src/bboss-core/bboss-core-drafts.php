@@ -1663,7 +1663,7 @@ function bboss_draft_parse_base( $raw ) {
  */
 function bboss_draft_request_base() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read inside nonce-checked handlers; validated by bb_draft_parse_base().
-	return isset( $_POST['bb_draft_base'] ) ? bboss_draft_parse_base( wp_unslash( $_POST['bb_draft_base'] ) ) : null;
+	return isset( $_POST['bb_draft_base'] ) ? bboss_draft_parse_base( map_deep( wp_unslash( $_POST['bb_draft_base'] ), 'sanitize_text_field' ) ) : null;
 }
 
 /**
@@ -2442,7 +2442,7 @@ function bboss_draft_drop_settled_evicted( $user_id, $hold, $acked = array() ) {
  */
 function bboss_draft_request_acked_evictions() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read inside nonce-checked handlers; sanitised with sanitize_text_field() below.
-	$raw = isset( $_POST['bb_draft_evicted_ack'] ) ? wp_unslash( $_POST['bb_draft_evicted_ack'] ) : '';
+	$raw = isset( $_POST['bb_draft_evicted_ack'] ) ? map_deep( wp_unslash( $_POST['bb_draft_evicted_ack'] ), 'sanitize_text_field' ) : '';
 
 	if ( is_array( $raw ) ) {
 		$raw = implode( ',', $raw );

@@ -3946,7 +3946,7 @@ JS;
 		 */
 		public function bb_rl_ajax_reply() {
 			// phpcs:ignore
-			$action = $_POST['bbp_reply_form_action'];
+			$action = sanitize_text_field( wp_unslash( $_POST['bbp_reply_form_action'] ) );
 			if ( 'bbp-new-reply' === $action ) {
 				bboss_bbp_new_reply_handler( $action );
 			} elseif ( 'bbp-edit-reply' === $action ) {
@@ -4035,7 +4035,7 @@ JS;
 		 */
 		private function bb_rl_reply_ajax_response( $reply_id, $type ) {
 			$reply_html = $this->bb_rl_get_reply_html( $reply_id );
-			$topic_id   = (int) ( isset( $_REQUEST['bbp_topic_id'] ) ? $_REQUEST['bbp_topic_id'] : 0 ); // phpcs:ignore
+			$topic_id   = isset( $_REQUEST['bbp_topic_id'] ) ? intval( wp_unslash( $_REQUEST['bbp_topic_id'] ) ) : 0; // phpcs:ignore
 
 			/**
 			 * Redirect to last page when anyone reply from begging of the page.
@@ -4190,7 +4190,7 @@ JS;
 				isset( $_POST['group_id'] ) && // phpcs:ignore
 				! empty( $_POST['group_id'] ) // phpcs:ignore
 			) {
-				$group_id = $_POST['group_id']; // phpcs:ignore
+				$group_id = sanitize_text_field( wp_unslash( $_POST['group_id'] ) ); // phpcs:ignore
 			}
 
 			return $group_id;
@@ -4212,7 +4212,7 @@ JS;
 				isset( $_POST['topic_id'] ) && // phpcs:ignore
 				! empty( $_POST['topic_id'] ) // phpcs:ignore
 			) {
-				$topic_id = $_POST['topic_id']; // phpcs:ignore
+				$topic_id = sanitize_text_field( wp_unslash( $_POST['topic_id'] ) ); // phpcs:ignore
 				$forum_id = bboss_bbp_get_topic_forum_id( $topic_id );
 			}
 
@@ -4468,7 +4468,7 @@ JS;
 		 * @return object
 		 */
 		public function bb_rl_wp_login_errors( $errors ) {
-			if ( isset( $_GET['loggedout'] ) && $_GET['loggedout'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the flag is only tested for truthiness.
+			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the flag is only tested for truthiness.
 				$errors->remove( 'loggedout' );
 				$notice  = esc_html__( 'You are logged out', 'buddyboss-community-social-network-groups-forums' );
 				$notice .= ' <span class="bb-rl-updated-close"><i class="bb-icons-rl-x"></i></span>';

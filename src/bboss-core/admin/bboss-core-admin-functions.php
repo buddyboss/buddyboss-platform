@@ -2367,8 +2367,9 @@ function bboss_admin_verify_ajax_request( $nonce_action ) {
 function bboss_core_admin_get_active_components_from_submitted_settings( $submitted, $action = 'all' ) {
 	$current_action = $action;
 
-	if ( isset( $_GET['action'] ) && in_array( $_GET['action'], array( 'active', 'inactive' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only reads which components list was submitted from.
-		$current_action = sanitize_text_field( wp_unslash( $_GET['action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only reads which components list was submitted from.
+	$requested = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only reads which components list was submitted from.
+	if ( in_array( $requested, array( 'active', 'inactive' ), true ) ) {
+		$current_action = $requested;
 	}
 
 	$current_components = bboss()->active_components;

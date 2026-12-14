@@ -94,7 +94,7 @@ function bboss_members_signup_with_subdirectory_blog( $illegal_names = array() )
 	}
 
 	if ( is_network_admin() && isset( $_POST['blog'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only reads the new site domain to extend the reserved names, and wp-admin/network/site-new.php checks the add-blog nonce.
-		$blog   = $_POST['blog']; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, and wp-admin/network/site-new.php checks the add-blog nonce; only $blog['domain'] is used and it is validated with preg_match() below.
+		$blog   = map_deep( wp_unslash( $_POST['blog'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, and wp-admin/network/site-new.php checks the add-blog nonce; only $blog['domain'] is used and it is validated with preg_match() below.
 		$domain = '';
 
 		if ( preg_match( '|^([a-zA-Z0-9-])$|', $blog['domain'] ) ) {
@@ -862,7 +862,7 @@ function bboss_repair_member_profile_links_callback() {
 	global $wpdb;
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-	$offset    = isset( $_POST['offset'] ) ? (int) ( $_POST['offset'] ) : 0;
+	$offset    = isset( $_POST['offset'] ) ? intval( wp_unslash( $_POST['offset'] ) ) : 0;
 	$per_page  = apply_filters( 'bb_core_update_repair_member_slug_limit', 50 );
 
 	// Set limit while repair the member slug.

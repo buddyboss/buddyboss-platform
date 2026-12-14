@@ -156,8 +156,12 @@ function bboss_nouveau_ajax_messages_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved.
-	$content = filter_input( INPUT_POST, 'message_content', FILTER_UNSAFE_RAW );
+	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
+	$content = filter_input( INPUT_POST, 'message_content', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_posted_content' ) );
+	if ( is_array( $content ) ) {
+		// An array in place of the text is refused, as it was before.
+		$content = false;
+	}
 
 	/**
 	 * Filter to validate message content.
@@ -168,7 +172,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, $_POST );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bb_sanitize_posted_content' ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Your message was not sent. Please enter some content.', 'buddyboss-community-social-network-groups-forums' );
@@ -199,7 +203,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 			function ( $username ) {
 				return trim( $username, '@' );
 			},
-			$_POST['send_to'] // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- usernames, only resolved to user ids by bb_messages_is_thread_exists_by_recipients() and messages_new_message().
+			array_map( 'bboss_messages_sanitize_recipient', $_POST['send_to'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- usernames, only resolved to user ids by bb_messages_is_thread_exists_by_recipients() and messages_new_message().
 		)
 	);
 
@@ -221,8 +225,8 @@ function bboss_nouveau_ajax_messages_send_message() {
 	$send = bboss_messages_new_message(
 		array(
 			'recipients'   => $recipients,
-			'subject'      => wp_trim_words( isset( $_POST['subject'] ) ? $_POST['subject'] : '', bboss_messages_get_default_subject_length() ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
-			'content'      => isset( $_POST['message_content'] ) ? $_POST['message_content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+			'subject'      => wp_trim_words( isset( $_POST['subject'] ) ? bboss_sanitize_posted_content( $_POST['subject'] ) : '', bboss_messages_get_default_subject_length() ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
+			'content'      => isset( $_POST['message_content'] ) ? bboss_sanitize_posted_content( $_POST['message_content'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 			'error_type'   => 'wp_error',
 			'mark_visible' => true,
 		)
@@ -451,8 +455,12 @@ function bboss_nouveau_ajax_messages_send_message() {
 function bboss_nouveau_ajax_messages_send_reply() {
 
 	$hash    = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : '';
-	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved.
-	$content = filter_input( INPUT_POST, 'content', FILTER_UNSAFE_RAW );
+	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
+	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_posted_content' ) );
+	if ( is_array( $content ) ) {
+		// An array in place of the text is refused, as it was before.
+		$content = false;
+	}
 
 	$response = array(
 		'feedback' => __( 'There was a problem sending your reply. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
@@ -481,7 +489,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, $_POST );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bb_sanitize_posted_content' ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Please add some content to your message.', 'buddyboss-community-social-network-groups-forums' );
@@ -558,8 +566,8 @@ function bboss_nouveau_ajax_messages_send_reply() {
 		$new_reply = bboss_messages_new_message(
 			array(
 				'thread_id'    => $thread_id,
-				'subject'      => ! empty( $_POST['subject'] ) ? $_POST['subject'] : false, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
-				'content'      => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+				'subject'      => ! empty( $_POST['subject'] ) ? bboss_sanitize_posted_content( $_POST['subject'] ) : false, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by wp_filter_kses() on messages_message_subject_before_save in BP_Messages_Message::send().
+				'content'      => isset( $_POST['content'] ) ? bboss_sanitize_posted_content( $_POST['content'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 				'date_sent'    => $date_sent,
 				'mark_visible' => false,
 				'error_type'   => 'wp_error',
@@ -572,7 +580,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 			array(
 				'thread_id'    => $thread_id,
 				'subject'      => false,
-				'content'      => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
+				'content'      => isset( $_POST['content'] ) ? bboss_sanitize_posted_content( $_POST['content'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_messages_filter_kses() on messages_message_content_before_save in BP_Messages_Message::send().
 				'date_sent'    => $date_sent,
 				'mark_visible' => false,
 				'error_type'   => 'wp_error',
@@ -1132,7 +1140,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 			$threads->threads[ $i ] = array_merge( $threads->threads[ $i ], $thread_extra_content );
 		}
 
-		$threads->threads[ $i ]['is_search'] = ( isset( $_POST ) && isset( $_POST['search_terms'] ) && '' !== trim( $_POST['search_terms'] ) ) ? true : false; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only tested for being empty; the value is not used.
+		$threads->threads[ $i ]['is_search'] = ( isset( $_POST ) && isset( $_POST['search_terms'] ) && '' !== trim( bboss_sanitize_posted_content( $_POST['search_terms'] ) ) ) ? true : false; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only tested for being empty; the value is not used.
 		$threads->threads[ $i ]['avatars']   = bboss_messages_get_avatars( $bp_get_message_thread_id, bboss_loggedin_user_id() );
 
 		$i += 1;
@@ -1225,7 +1233,7 @@ function bboss_nouveau_ajax_get_thread_messages() {
 	// Mark thread active if it's in hidden mode.
 	// $result = $wpdb->query( $wpdb->prepare( "UPDATE {$bp->messages->table_name_recipients} SET is_hidden = %d WHERE thread_id = %d AND user_id = %d", 0, $thread_id, bp_loggedin_user_id() ) );
 
-	$post = $_POST;
+	$post = map_deep( wp_unslash( $_POST ), 'sanitize_text_field' );
 
 	$requested_thread_id = $thread_id;
 

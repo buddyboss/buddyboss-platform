@@ -147,7 +147,7 @@ class BBoss_Blogs_Template {
 
 		// Backwards compatibility support for blogs by first letter.
 		if ( ! empty( $_REQUEST['letter'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; directory letter filter.
-			$this->blogs = BBoss_Blogs_Blog::get_by_letter( $_REQUEST['letter'], $this->pag_num, $this->pag_page ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory letter filter; BP_Blogs_Blog::get_by_letter() escapes it with bp_esc_like() and $wpdb->prepare().
+			$this->blogs = BBoss_Blogs_Blog::get_by_letter( bboss_sanitize_posted_content( $_REQUEST['letter'] ),$this->pag_num, $this->pag_page ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory letter filter; BP_Blogs_Blog::get_by_letter() escapes it with bp_esc_like() and $wpdb->prepare().
 
 			// Typical blogs query.
 		} else {

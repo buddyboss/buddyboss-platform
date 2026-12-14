@@ -40,7 +40,7 @@ function bboss_activity_action_post_comment() {
 	 *
 	 * @param string $value Comment content being posted.
 	 */
-	$content = apply_filters( 'bp_activity_post_comment_content', $_POST[ 'ac_input_' . $activity_id ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- comment content: an empty value is rejected below and it is kses-filtered on save by bp_activity_filter_kses() (bp_activity_content_before_save).
+	$content = apply_filters( 'bp_activity_post_comment_content', bboss_sanitize_posted_content( $_POST[ 'ac_input_' . $activity_id ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- comment content: an empty value is rejected below and it is kses-filtered on save by bp_activity_filter_kses() (bp_activity_content_before_save).
 
 	if ( empty( $content ) ) {
 		bboss_core_add_message( __( 'Please do not leave the comment area blank.', 'buddyboss-community-social-network-groups-forums' ), 'error' );

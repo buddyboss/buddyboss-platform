@@ -152,9 +152,9 @@ function bboss_has_blogs( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'blogs' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; directory search term.
-		$search_terms_default = stripslashes( $_REQUEST[ $search_query_arg ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Blogs_Blog::get().
+		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Blogs_Blog::get().
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; directory search term.
-		$search_terms_default = stripslashes( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Blogs_Blog::get().
+		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Blogs_Blog::get().
 	}
 
 	// Parse arguments.
@@ -1273,7 +1273,7 @@ function bboss_blogs_validate_blog_form() {
 		$user = wp_get_current_user();
 	}
 
-	return wpmu_validate_blog_signup( isset( $_POST['blogname'] ) ? $_POST['blogname'] : '', isset( $_POST['blog_title'] ) ? $_POST['blog_title'] : '', $user ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nonce checked in bp_blogs_validate_blog_signup(); wpmu_validate_blog_signup() sanitises both values (sanitize_user(), strip_tags()), as WordPress core passes them in wp-signup.php.
+	return wpmu_validate_blog_signup( isset( $_POST['blogname'] ) ? bboss_sanitize_posted_content( $_POST['blogname'] ) : '', isset( $_POST['blog_title'] ) ? bboss_sanitize_posted_content( $_POST['blog_title'] ) : '', $user ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nonce checked in bp_blogs_validate_blog_signup(); wpmu_validate_blog_signup() sanitises both values (sanitize_user(), strip_tags()), as WordPress core passes them in wp-signup.php.
 }
 
 /**
@@ -1400,7 +1400,7 @@ function bboss_directory_blogs_search_form() {
 	$query_arg = bboss_core_get_component_search_query_arg( 'blogs' );
 
 	if ( ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; directory search term.
-		$search_value = stripslashes( $_REQUEST[ $query_arg ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with esc_attr() when the form is built below.
+		$search_value = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only directory search term; unslashed here and escaped with esc_attr() when the form is built below.
 	} else {
 		$search_value = bboss_get_search_default_text( 'blogs' );
 	}
