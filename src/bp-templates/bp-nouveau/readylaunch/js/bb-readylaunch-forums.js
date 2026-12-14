@@ -894,7 +894,7 @@ window.bp = window.bp || {};
 							data: function ( params ) {
 								return jQuery.extend( {}, params, {
 									_wpnonce: bbrlForumsCommonJsData.nonce,
-									action: 'search_tags',
+									action: 'bboss_search_tags',
 								} );
 							},
 							cache: true,
@@ -1579,7 +1579,7 @@ window.bp = window.bp || {};
 						$bbpress_forums_element.find( '.bb-quick-reply-form-wrap .bbp-the-content-wrapper' ).addClass( 'loading' ).show( 0 );
 
 						var data = {
-							action: 'quick_reply_ajax',
+							action: 'bboss_quick_reply_ajax',
 							topic_id: topic_id,
 							group_id: group_id,
 							'bbp-ajax': 1,

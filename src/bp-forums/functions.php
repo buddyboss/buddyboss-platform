@@ -960,7 +960,10 @@ function bb_forums_user_can_read_forum( $forum_id, $user_id = null ) {
 	return (bool) apply_filters( 'bb_forums_user_can_read_forum', $retval, $forum_id, $user_id );
 }
 
+add_action( 'wp_ajax_bboss_search_tags', 'bbp_forum_topic_reply_ajax_form_search_tags' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_search_tags', 'bbp_forum_topic_reply_ajax_form_search_tags' );
+// @bbwt-com-end legacy-ajax-actions
 
 /**
  * Search the tags that already added on forums previously and give the suggestions list.
