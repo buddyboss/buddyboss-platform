@@ -306,6 +306,95 @@ describeWithLibs.each( BUNDLES )( 'Presence polling (%s)', ( label, bundle ) => 
 		expect( counts( run( server, 1 ) ) ).toEqual( [ 3 ] );
 	} );
 
+	test( 'a failed full REST API fallback is tried again once the wait is over', () => {
+		boot( bundle );
+		let fullWorks = false;
+		const server = ( o ) =>
+			fullWorks && -1 !== o.url.indexOf( 'bypass=1' ) ? OK : UNAUTHORIZED;
+		const start = Date.now();
+		const now = jest.spyOn( Date, 'now' ).mockReturnValue( start );
+
+		try {
+			expect( counts( run( server, 2 ) ) ).toEqual( [ 2, 1 ] );
+
+			// The member signs in again elsewhere; within the wait the page stays put.
+			fullWorks = true;
+			now.mockReturnValue( start + 9 * 60 * 1000 );
+			expect( counts( run( server, 1 ) ) ).toEqual( [ 1 ] );
+
+			// After the wait the fallback is tried again, works, and is kept.
+			now.mockReturnValue( start + 11 * 60 * 1000 );
+			const polls = run( server, 2 );
+			expect( counts( polls ) ).toEqual( [ 2, 1 ] );
+			expect( polls[ 1 ][ 0 ] ).toContain( 'presence?bypass=1 -> 200' );
+		} finally {
+			now.mockRestore();
+		}
+	} );
+
+	test( 'a stopped nonce refresh starts again after the wait', () => {
+		boot( bundle );
+		let refreshWorks = false;
+		const server = ( o ) => {
+			if ( o.url === NONCE_URL ) {
+				return refreshWorks
+					? { status: 200, body: 'new-nonce' }
+					: { status: 500 };
+			}
+			return 'new-nonce' === window.BB_Nouveau_Presence.rest_nonce
+				? OK
+				: NONCE_403( true );
+		};
+		const start = Date.now();
+		const now = jest.spyOn( Date, 'now' ).mockReturnValue( start );
+
+		try {
+			expect( counts( run( server, 2 ) ) ).toEqual( [ 2, 1 ] );
+
+			refreshWorks = true;
+			now.mockReturnValue( start + 11 * 60 * 1000 );
+			expect( counts( run( server, 2 ) ) ).toEqual( [ 3, 1 ] );
+		} finally {
+			now.mockRestore();
+		}
+	} );
+
+	test( 'a new nonce from Heartbeat lets a stopped page refresh and fall back again', () => {
+		boot( bundle, {
+			heartbeat_enabled: '1',
+			presence_interval: '30',
+			idle_inactive_span: '600',
+		} );
+		window.jQuery( document ).off( 'heartbeat-tick heartbeat-send' );
+		window.bp.Nouveau.userPresenceStatus();
+
+		// This site's early route refuses every nonce, so the page needs the full REST API.
+		let signedIn = false;
+		const server = ( o ) => {
+			if ( o.url === NONCE_URL ) {
+				return { status: 200, body: window.BB_Nouveau_Presence.rest_nonce };
+			}
+			if ( -1 !== o.url.indexOf( 'bypass=1' ) ) {
+				return signedIn ? OK : UNAUTHORIZED;
+			}
+			return NONCE_403( true );
+		};
+
+		// Signed out in another tab: the fallback fails and the page stops trying.
+		expect( counts( run( server, 2 ) ) ).toEqual( [ 3, 1 ] );
+
+		// Signed in again; Heartbeat hands this page the nonce of the new login.
+		signedIn = true;
+		window
+			.jQuery( document )
+			.trigger( 'heartbeat-tick', [ { rest_nonce: 'login-2-nonce' } ] );
+
+		const polls = run( server, 2 );
+		expect( counts( polls ) ).toEqual( [ 3, 1 ] );
+		expect( polls[ 1 ][ 0 ] ).toContain( 'presence?bypass=1 -> 200' );
+		window.jQuery( document ).off( 'heartbeat-tick heartbeat-send' );
+	} );
+
 	test( 'members are sent in rotating batches of presence_max_ids', () => {
 		boot( bundle, { presence_max_ids: '2' } );
 		document.body.innerHTML = [ 11, 12, 13, 14, 15 ]

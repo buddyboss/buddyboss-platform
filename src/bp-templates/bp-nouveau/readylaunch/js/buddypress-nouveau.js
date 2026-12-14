@@ -4326,6 +4326,10 @@ window.bp = window.bp || {};
 				'heartbeat-tick',
 				function ( event, data ) {
 					if ( data && 'string' === typeof data.rest_nonce && '' !== data.rest_nonce ) {
+						// A new nonce, for example after signing in again, may work where the old one failed.
+						if ( data.rest_nonce !== BB_Nouveau_Presence.rest_nonce ) {
+							bp.Nouveau.resetPresenceRetries();
+						}
 						BB_Nouveau_Presence.rest_nonce = data.rest_nonce;
 					}
 				}
@@ -4404,11 +4408,12 @@ window.bp = window.bp || {};
 		 *   `?bypass=1`, so this costs nothing for a forged cookie.
 		 * - When the refreshed nonce is refused by the full REST API too, WordPress sends no nonce,
 		 *   the nonce request fails, or a request sent to the full REST API as a fallback fails for
-		 *   any reason, the page stops refreshing and falling back until a presence request
-		 *   succeeds again.
+		 *   any reason, the page stops refreshing and falling back for 10 minutes. It tries again
+		 *   sooner when a presence request succeeds or Heartbeat brings a new nonce, for example
+		 *   after the member signed in again in another tab.
 		 *
-		 * One poll sends at most 4 requests: early route, nonce, early route, full REST API. Once
-		 * refreshing has stopped, each poll sends 1 request.
+		 * One poll sends at most 4 requests: early route, nonce, early route, full REST API. While
+		 * refreshing is stopped, each poll sends 1 request.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -4426,10 +4431,28 @@ window.bp = window.bp || {};
 				url = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
 			}
 
-			// Stop refreshing and falling back on this page until a presence request succeeds again.
+			// The wait after a failure is over: refresh and fall back again.
+			if (
+				! retried &&
+				BB_Nouveau_Presence.presence_retry_after &&
+				Date.now() >= BB_Nouveau_Presence.presence_retry_after
+			) {
+				bp.Nouveau.resetPresenceRetries();
+			}
+
+			// Stop refreshing the nonce on this page for a while (see resetPresenceRetries()).
+			var stopRefreshing = function () {
+				BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+
+				if ( ! BB_Nouveau_Presence.presence_retry_after ) {
+					BB_Nouveau_Presence.presence_retry_after = Date.now() + 600000; // 10 minutes.
+				}
+			};
+
+			// Stop refreshing and falling back on this page for a while.
 			var stopRetrying = function () {
-				BB_Nouveau_Presence.rest_nonce_refresh_failed  = true;
 				BB_Nouveau_Presence.presence_full_route_failed = true;
+				stopRefreshing();
 			};
 
 			$.ajax(
@@ -4451,8 +4474,7 @@ window.bp = window.bp || {};
 					complete: function ( xhr ) {
 						if ( xhr && 200 <= xhr.status && 300 > xhr.status ) {
 							// The nonce works again, so a later expiry can be refreshed.
-							BB_Nouveau_Presence.rest_nonce_refresh_failed  = false;
-							BB_Nouveau_Presence.presence_full_route_failed = false;
+							bp.Nouveau.resetPresenceRetries();
 
 							// The early route refused a request that the full REST API accepts: keep the full REST API.
 							if ( full_route ) {
@@ -4488,7 +4510,7 @@ window.bp = window.bp || {};
 
 							// The fresh nonce was refused too: stop refreshing on this page.
 							if ( nonceFailed ) {
-								BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+								stopRefreshing();
 							}
 							return;
 						}
@@ -4511,7 +4533,7 @@ window.bp = window.bp || {};
 
 									// A signed out session gets "0" or "-1" instead of a nonce.
 									if ( ! /^[a-zA-Z0-9_-]+$/.test( nonce ) || '0' === nonce || '-1' === nonce ) {
-										BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+										stopRefreshing();
 										return;
 									}
 
@@ -4520,7 +4542,7 @@ window.bp = window.bp || {};
 										if ( earlyRefused && canFallBack ) {
 											bp.Nouveau.requestUsersPresence( params, true, true );
 										} else {
-											BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+											stopRefreshing();
 										}
 										return;
 									}
@@ -4530,13 +4552,28 @@ window.bp = window.bp || {};
 								},
 								// Any failure of the nonce request itself (signed out, blocked, server error, network).
 								error: function () {
-									BB_Nouveau_Presence.rest_nonce_refresh_failed = true;
+									stopRefreshing();
 								}
 							}
 						);
 					}
 				}
 			);
+		},
+
+		/**
+		 * Let presence polls refresh the REST nonce and fall back to the full REST API again.
+		 *
+		 * Called when a presence request succeeds, when Heartbeat brings a new nonce and when the
+		 * wait after a failure is over, so a page whose retries stopped (see requestUsersPresence())
+		 * does not keep stale dots until it is reloaded.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		resetPresenceRetries: function () {
+			BB_Nouveau_Presence.rest_nonce_refresh_failed  = false;
+			BB_Nouveau_Presence.presence_full_route_failed = false;
+			BB_Nouveau_Presence.presence_retry_after       = 0;
 		},
 
 		/**
