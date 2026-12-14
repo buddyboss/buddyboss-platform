@@ -98,6 +98,9 @@ class BP_Nouveau_Members {
 		// Localize Scripts.
 		add_filter( 'bp_core_get_js_strings', 'bp_nouveau_member_localize_scripts', 10, 1 );
 
+		// Open the members directory on the Followers or Following list named in the URL.
+		add_filter( 'bp_ajax_querystring', 'bb_nouveau_members_directory_url_scope', 15, 2 );
+
 		// Add the default-front to User's front hierarchy if user enabled it (Enabled by default).
 	}
 
