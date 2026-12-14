@@ -403,8 +403,26 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		$this->queue_one_batch();
 		$this->lose_named_lock_during_task( true );
 
+		// The process log opens a row on bb_bg_process_start and closes it on bb_bg_process_end.
+		$started = 0;
+		$ended   = 0;
+		$start   = function ( $batch ) use ( &$started ) {
+			++$started;
+			return $batch;
+		};
+		$end     = function () use ( &$ended ) {
+			++$ended;
+		};
+		add_filter( 'bb_bg_process_start', $start );
+		add_action( 'bb_bg_process_end', $end );
+
 		$this->queue->public_handle();
 
+		remove_filter( 'bb_bg_process_start', $start );
+		remove_action( 'bb_bg_process_end', $end );
+
+		$this->assertSame( 1, $started );
+		$this->assertSame( $started, $ended, 'The batch the worker started was not closed in the process log.' );
 		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The worker went on after losing its lock.' );
 		$this->assertCount( 2, $this->queue->get_batches(), 'The worker changed the queue after losing its lock.' );
 		$this->assertSame( 1234567890.5, (float) get_site_option( $this->queue->get_identifier() . '_process_lock' ), 'The other worker\'s timestamp was touched.' );
@@ -415,8 +433,6 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	 * Worker 1 lost its named lock but nobody took it: it takes it again and finishes.
 	 */
 	public function test_worker_that_lost_its_named_lock_takes_it_back_when_free() {
-		global $wpdb;
-
 		$this->queue_one_batch();
 		$this->lose_named_lock_during_task( false );
 
@@ -463,8 +479,6 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	 * would wipe its lock state, so it would not notice that another worker took the queue.
 	 */
 	public function test_dispatch_from_a_task_does_not_wipe_the_running_worker_lock_state() {
-		global $wpdb;
-
 		$this->queue_one_batch();
 		$this->queue_one_batch();
 
@@ -1137,8 +1151,6 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	 * unlock_process() forgets the named lock, so the same instance takes it again next time.
 	 */
 	public function test_unlock_resets_the_worker_lock_state() {
-		global $wpdb;
-
 		$this->assertTrue( $this->queue->public_acquire_db_lock() );
 		$this->queue->public_lock_process();
 		$this->queue->public_unlock_process();
@@ -1158,6 +1170,329 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 		remove_filter( 'query', $count );
 
 		$this->assertSame( 1, $get_lock, 'The instance did not take the named lock again.' );
+	}
+
+	/**
+	 * Block loopback requests and count them.
+	 *
+	 * @param int $loopbacks Counter, passed by reference.
+	 *
+	 * @return callable The pre_http_request filter, to remove after the test.
+	 */
+	protected function block_loopbacks( &$loopbacks ) {
+		$loopbacks = 0;
+		$block     = function () use ( &$loopbacks ) {
+			++$loopbacks;
+			return new WP_Error( 'prod_10931_blocked', 'Loopback blocked in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+
+		return $block;
+	}
+
+	/**
+	 * Drop the lock timestamp from this request's option cache, so the next read gets the stored value.
+	 */
+	protected function forget_cached_lock_timestamp() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( $key, 'options' );
+		wp_cache_delete( get_current_network_id() . ':' . $key, 'site-options' );
+	}
+
+	/**
+	 * A holder spends longer than the named-lock timeout in one task. Meanwhile another worker found
+	 * it timed out and runs past it on the same batch, with its own lock timestamp. When the holder
+	 * comes back from the task it must leave the queue to that worker: not run the next batch, not
+	 * touch the batch or that worker's timestamp, not dispatch a third worker, and let go of the
+	 * named lock so that worker can take it.
+	 */
+	public function test_holder_back_from_a_task_past_the_timeout_leaves_the_queue_to_the_worker_that_ran_past_it() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$block = $this->block_loopbacks( $loopbacks );
+
+		$ran_past = null;
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $key, &$ran_past ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The holder has been inside this task for 11 minutes, so its timestamp is 11 minutes old.
+			$then = microtime( true ) - 660;
+			$queue->set_lock_refreshed_at( $then );
+			$queue->set_db_lock_checked_at( $then );
+
+			// Another worker found the holder timed out and wrote its own timestamp (lock_process()).
+			$ran_past = microtime( true );
+			update_site_option( $key, $ran_past );
+
+			// The holder's request still has its own old timestamp in the option cache.
+			$this->keep_lock_timestamp_in_cache( $then );
+		};
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_http_request', $block );
+		$this->forget_cached_lock_timestamp();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The holder ran the next batch next to the worker that ran past it.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The holder changed the queue the other worker runs.' );
+		$this->assertEqualsWithDelta( $ran_past, (float) get_site_option( $key ), 0.01, 'The holder changed the other worker\'s timestamp.' );
+		$this->assertSame( 0, $loopbacks, 'The holder dispatched a third worker.' );
+		$this->assertTrue( $this->is_named_lock_free(), 'The holder kept the named lock from the worker that ran past it.' );
+
+		// A later worker on its own connection must not join the worker that ran past the holder.
+		$later = new BB_Tests_Lock_Queue_Other_Connection( $this->open_connection() );
+		$later->handle_cron_healthcheck();
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'A third worker ran a batch next to the worker that ran past the holder.' );
+	}
+
+	/**
+	 * A holder timed out and another worker runs past it. When the holder ends its run, its unlock
+	 * must leave that worker's timestamp in place, or a worker that starts next (cron healthcheck,
+	 * the holder's own dispatch) runs the batches that worker is still inside.
+	 */
+	public function test_timed_out_holder_that_ends_its_run_leaves_the_worker_that_ran_past_it_alone() {
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+
+		// The holder runs on its own connection; its timestamp has not been refreshed for 700 s.
+		$holder_connection = $this->open_connection();
+		$holder            = new BB_Tests_Lock_Queue_Other_Connection( $holder_connection );
+		$this->assertTrue( $holder->public_acquire_db_lock() );
+		$holder->public_lock_process();
+		$holder->set_lock_refreshed_at( microtime( true ) - 700 );
+		$this->set_lock_age( 700 );
+
+		$connection = $this->open_connection();
+		$joined     = null;
+		BB_Tests_Lock_Queue::$during_task = function () use ( $connection, $holder, &$joined ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The holder ends its run while this worker is inside its first task.
+			$holder->public_unlock_process();
+
+			// The next worker starts on its own connection.
+			$before = count( BB_Tests_Lock_Queue::$runs );
+			$next   = new BB_Tests_Lock_Queue_Other_Connection( $connection );
+			$next->handle_cron_healthcheck();
+			add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+			$joined = count( BB_Tests_Lock_Queue::$runs ) - $before;
+		};
+
+		$this->queue->handle_cron_healthcheck();
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+
+		$connection->close();
+		$holder_connection->close();
+
+		$this->assertSame( 0, $joined, 'A worker that started next ran batches next to the worker that ran past the holder.' );
+		$this->assertCount( 2, BB_Tests_Lock_Queue::$runs, 'Each batch runs once.' );
+		$this->assertFalse( $this->queue->is_queued() );
+	}
+
+	/**
+	 * A worker ends its run when another worker has written the lock timestamp since (it ran past
+	 * this one after its timestamp went stale): the unlock must leave that timestamp in place.
+	 */
+	public function test_unlock_leaves_a_timestamp_another_worker_wrote() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_lock_process();
+		$this->queue->set_lock_refreshed_at( microtime( true ) - 660 );
+
+		$other = microtime( true );
+		update_site_option( $key, $other );
+
+		$this->queue->public_unlock_process();
+
+		$this->assertEqualsWithDelta( $other, (float) get_site_option( $key ), 0.01, 'The unlock removed another worker\'s timestamp.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+		$this->assertFalse( $this->queue->public_refresh_lock(), 'The worker still thinks it holds the lock.' );
+	}
+
+	/**
+	 * A worker ends its run with its own timestamp stored: the unlock removes it as before, also
+	 * when the worker went longer than the lock time without refreshing it.
+	 */
+	public function test_unlock_removes_the_worker_own_timestamp() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_lock_process();
+		$this->queue->public_unlock_process();
+
+		$this->assertFalse( get_site_option( $key ) );
+
+		$this->assertTrue( $this->queue->public_acquire_db_lock() );
+		$this->queue->public_lock_process();
+		$then = microtime( true ) - 660;
+		$this->queue->set_lock_refreshed_at( $then );
+		update_site_option( $key, $then );
+		$this->queue->public_unlock_process();
+
+		$this->assertFalse( get_site_option( $key ), 'The worker left its own timestamp behind.' );
+		$this->assertTrue( $this->is_named_lock_free() );
+	}
+
+	/**
+	 * A request loaded an old lock timestamp into its option cache, and since then another worker
+	 * wrote a fresh one (it ran past a timed-out holder and has not taken the named lock yet). The
+	 * request must not release the fresh timestamp as stale, which would let a third worker start.
+	 */
+	public function test_old_cached_timestamp_does_not_release_a_newer_stored_one() {
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$fresh = microtime( true );
+		update_site_option( $key, $fresh );
+		$this->keep_lock_timestamp_in_cache( microtime( true ) - 660 );
+
+		$processing = $this->queue->is_processing();
+
+		$this->forget_cached_lock_timestamp();
+
+		$this->assertTrue( $processing, 'The fresh timestamp of a running worker was taken for a stale one.' );
+		$this->assertEqualsWithDelta( $fresh, (float) get_site_option( $key ), 0.01, 'The running worker\'s timestamp was removed.' );
+	}
+
+	/**
+	 * A stale stored timestamp with no named-lock holder is still released when the cache has it too.
+	 */
+	public function test_old_timestamp_in_cache_and_database_is_released() {
+		$this->set_lock_age( 98 );
+		$this->keep_lock_timestamp_in_cache( (float) get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+
+		$this->assertFalse( $this->queue->is_processing() );
+
+		$this->forget_cached_lock_timestamp();
+		$this->assertFalse( get_site_option( $this->queue->get_identifier() . '_process_lock' ) );
+	}
+
+	/**
+	 * A worker that runs many short tasks checks its named lock only once a third of the lock time
+	 * has passed: one GET_LOCK, one RELEASE_LOCK and no IS_USED_LOCK for the whole run.
+	 */
+	public function test_worker_with_many_short_tasks_does_not_check_its_named_lock_per_task() {
+		for ( $i = 0; $i < 10; $i++ ) {
+			$this->queue_one_batch();
+		}
+
+		$counts = array(
+			'GET_LOCK'     => 0,
+			'RELEASE_LOCK' => 0,
+			'IS_USED_LOCK' => 0,
+		);
+		$count  = function ( $query ) use ( &$counts ) {
+			if ( preg_match_all( '/\b(GET_LOCK|RELEASE_LOCK|IS_USED_LOCK)\(/', $query, $matches ) ) {
+				foreach ( $matches[1] as $function ) {
+					++$counts[ $function ];
+				}
+			}
+			return $query;
+		};
+		add_filter( 'query', $count );
+		$this->queue->public_handle();
+		remove_filter( 'query', $count );
+
+		$this->assertCount( 10, BB_Tests_Lock_Queue::$runs );
+		$this->assertSame(
+			array(
+				'GET_LOCK'     => 1,
+				'RELEASE_LOCK' => 1,
+				'IS_USED_LOCK' => 0,
+			),
+			$counts
+		);
+	}
+
+	/**
+	 * While another worker runs the queue, dispatch() returns early. It must still schedule the cron
+	 * healthcheck, so the work it was asked to start runs once that worker is done.
+	 */
+	public function test_dispatch_schedules_the_healthcheck_while_another_worker_runs() {
+		$hook = $this->queue->get_identifier() . '_cron';
+
+		$this->queue_one_batch();
+		$this->start_other_worker();
+		$this->set_lock_age( 5 );
+		wp_clear_scheduled_hook( $hook );
+
+		$this->assertFalse( $this->queue->dispatch() );
+		$this->assertNotFalse( wp_next_scheduled( $hook ), 'No healthcheck was scheduled for the queued work.' );
+
+		wp_clear_scheduled_hook( $hook );
+	}
+
+	/**
+	 * On multisite every site has its own batches and WP-Cron, but the lock timestamp and the named
+	 * lock are per network. A batch queued on another site while a worker runs must get its own
+	 * healthcheck, and that healthcheck runs it once the worker is done.
+	 */
+	public function test_dispatch_on_another_site_while_a_worker_runs_schedules_that_site_healthcheck() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		// The blog factory fires the deprecated wpmu_new_blog hook that BuddyBoss still listens to.
+		$this->setExpectedDeprecated( 'wpmu_new_blog' );
+
+		$hook = $this->queue->get_identifier() . '_cron';
+		$blog = self::factory()->blog->create();
+
+		$this->start_other_worker();
+		$this->set_lock_age( 5 );
+
+		switch_to_blog( $blog );
+
+		$this->queue_one_batch();
+		wp_clear_scheduled_hook( $hook );
+		$dispatched = $this->queue->dispatch();
+		$scheduled  = wp_next_scheduled( $hook );
+
+		// The worker on the main site finishes.
+		$this->other_worker->close();
+		$this->other_worker = null;
+		delete_site_option( $this->queue->get_identifier() . '_process_lock' );
+
+		$this->queue->handle_cron_healthcheck();
+		add_filter( $this->queue->get_identifier() . '_wp_die', '__return_false' );
+		$queued = $this->queue->is_queued();
+
+		wp_clear_scheduled_hook( $hook );
+		restore_current_blog();
+
+		$this->assertFalse( $dispatched );
+		$this->assertNotFalse( $scheduled, 'No healthcheck was scheduled on the site that queued the batch.' );
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+		$this->assertFalse( $queued );
+	}
+
+	/**
+	 * Named locks are server-wide, so two networks of one install must not share a queue lock.
+	 */
+	public function test_lock_name_depends_on_the_network() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		$name = $this->lock_name();
+
+		$current   = $GLOBALS['current_site'];
+		$other     = clone $current;
+		$other->id = (int) $current->id + 100;
+
+		$GLOBALS['current_site'] = $other; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$other_name              = $this->lock_name();
+		$GLOBALS['current_site'] = $current; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertSame( (int) $current->id + 100, (int) $other->id );
+		$this->assertNotSame( $name, $other_name, 'Another network got the same lock name.' );
+		$this->assertSame( $name, $this->lock_name() );
 	}
 }
 
