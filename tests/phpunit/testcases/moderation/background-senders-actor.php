@@ -383,6 +383,98 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 	}
 
 	/**
+	 * Delayed email for a reply in a one-to-one thread that an "individual members" group message
+	 * started (cron): the reply carries the group_id meta but is a one-to-one message, so a block
+	 * either way stops it, also for a group moderator.
+	 */
+	public function test_delayed_reply_in_individual_group_thread_keeps_block_both_ways() {
+		if ( ! bp_is_active( 'groups' ) || ! bp_is_active( 'messages' ) ) {
+			$this->markTestSkipped( 'Groups and Messages components are required.' );
+		}
+		$this->install_emails( array( 'messages-unread' ) );
+
+		$organizer = self::factory()->user->create();
+		$replier   = self::factory()->user->create();
+		$moderator = self::factory()->user->create();
+		$blocked   = self::factory()->user->create();
+		$plain     = self::factory()->user->create();
+		$group_id  = self::factory()->group->create( array( 'creator_id' => $organizer ) );
+		foreach ( array( $replier, $moderator, $blocked, $plain ) as $member ) {
+			groups_join_group( $group_id, $member );
+		}
+		$member = new BP_Groups_Member( $moderator, $group_id );
+		$member->promote( 'mod' );
+		$this->assertTrue( (bool) groups_is_user_mod( $moderator, $group_id ) );
+
+		// Each starter sends the replier a private message from the group ("individual members"),
+		// and the replier answers in that one-to-one thread.
+		$threads = array();
+		foreach ( array( 'moderator' => $moderator, 'blocked' => $blocked, 'plain' => $plain ) as $who => $starter ) {
+			$thread_id = messages_new_message(
+				array(
+					'sender_id'  => $starter,
+					'recipients' => array( $replier ),
+					'subject'    => 'From the group',
+					'content'    => 'Hello from the group',
+				)
+			);
+			$this->assertNotEmpty( $thread_id );
+			$first_id = (int) BP_Messages_Thread::get_last_message( (int) $thread_id )->id;
+			bp_messages_update_meta( $first_id, 'group_id', $group_id );
+			bp_messages_update_meta( $first_id, 'group_message_users', 'individual' );
+			bp_messages_update_meta( $first_id, 'group_message_type', 'private' );
+			bp_messages_update_meta( $first_id, 'message_from', 'group' );
+
+			self::set_current_user( $replier );
+			$reply_thread = messages_new_message(
+				array(
+					'sender_id' => $replier,
+					'thread_id' => (int) $thread_id,
+					'content'   => 'My reply',
+				)
+			);
+			$this->assertSame( (int) $thread_id, (int) $reply_thread );
+			$reply_id = (int) BP_Messages_Thread::get_last_message( (int) $thread_id )->id;
+			$this->assertNotSame( $first_id, $reply_id );
+			// Platform copies the thread's group onto the reply (bp_media_messages_save_group_data()).
+			bp_messages_update_meta( $reply_id, 'group_id', $group_id );
+			bp_messages_update_meta( $reply_id, 'message_from', 'personal' );
+
+			$threads[ $who ] = array( $starter, (int) $thread_id, $reply_id );
+		}
+
+		// Blocks come after the reply: a block stops the reply itself being sent.
+		$this->block( $moderator, $replier );
+		$this->block( $replier, $blocked );
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		foreach ( $threads as $thread ) {
+			list( $recipient, $thread_id, $reply_id ) = $thread;
+			bb_render_digest_messages_template(
+				array(
+					$recipient => array(
+						array(
+							'message_id'    => $reply_id,
+							'sender_id'     => $replier,
+							'recipients_id' => $recipient,
+							'message'       => 'My reply',
+							'subject'       => 'Re: From the group',
+							'thread_id'     => $thread_id,
+						),
+					),
+				),
+				$thread_id
+			);
+		}
+
+		$to = $this->sent_to();
+		$this->assertNotContains( $moderator, $to, 'A group moderator who blocked the replier gets the delayed email for a one-to-one reply.' );
+		$this->assertNotContains( $blocked, $to, 'A member the replier blocked gets the delayed email for a one-to-one reply.' );
+		$this->assertSame( array( $plain ), $to );
+	}
+
+	/**
 	 * Queued group message email (email queue): checked against the sender, not user 0.
 	 */
 	public function test_queued_group_message_email_checks_sender() {
