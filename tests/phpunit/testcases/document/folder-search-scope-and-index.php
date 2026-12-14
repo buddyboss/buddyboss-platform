@@ -824,9 +824,16 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		do_action( 'activated_plugin', 'akismet/akismet.php', false );
 		$this->assertFalse( $this->has_parent_index(), 'not for other plugins' );
 
+		do_action( 'activated_plugin', 'buddyboss-addons-tools/helper.php', false );
+		$this->assertFalse( $this->has_parent_index(), 'not for another plugin whose folder starts like Add-ons' );
+
 		do_action( 'activated_plugin', 'buddyboss-addons/buddyboss-addons.php', false );
-		$bp->db_version_raw = $raw;
 		$this->assertTrue( $this->has_parent_index(), 'Add-ons activated' );
+
+		$this->drop_parent_index();
+		do_action( 'activated_plugin', 'buddyboss-addons-1.3.7/buddyboss-addons.php', false );
+		$bp->db_version_raw = $raw;
+		$this->assertTrue( $this->has_parent_index(), 'Add-ons activated from a renamed folder' );
 	}
 
 	/**
@@ -847,10 +854,11 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	}
 
 	/**
-	 * bp_version_updater() runs the step for sites below db version 23681 only, and its schema
-	 * install does not add the index to the existing table on its own.
+	 * bp_version_updater() runs the step for sites below db version 23691 only (including sites
+	 * already on 23681, which another upgrade step uses), and its schema install does not add the
+	 * index to the existing table on its own.
 	 */
-	public function test_version_updater_runs_step_below_23681() {
+	public function test_version_updater_runs_step_below_23691() {
 		$components          = bp_get_option( 'bp-active-components', array() );
 		$components['media'] = 1;
 		bp_update_option( 'bp-active-components', $components );
@@ -859,13 +867,17 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		$alters = $this->folder_alters(
 			$this->queries_of(
 				function () {
-					$this->run_updater_from( 23681 );
+					$this->run_updater_from( 23691 );
 				}
 			)
 		);
-		$this->assertSame( array(), $alters, 'a site already on 23681 does not alter the folder table' );
-		$this->assertFalse( $this->has_parent_index(), 'a site already on 23681 does not run the step' );
+		$this->assertSame( array(), $alters, 'a site already on 23691 does not alter the folder table' );
+		$this->assertFalse( $this->has_parent_index(), 'a site already on 23691 does not run the step' );
 
+		$this->run_updater_from( 23681 );
+		$this->assertSame( array( 'parent' ), $this->parent_indexes(), 'a site on 23681 gets one index' );
+
+		$this->drop_parent_index();
 		$this->run_updater_from( 23671 );
 		$this->assertSame( array( 'parent' ), $this->parent_indexes(), 'a site on 23671 gets one index' );
 	}
@@ -874,7 +886,7 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 * The db version is at least the step's version, so the updater runs on update.
 	 */
 	public function test_db_version_reaches_step() {
-		$this->assertGreaterThanOrEqual( 23681, (int) buddypress()->db_version );
+		$this->assertGreaterThanOrEqual( 23691, (int) buddypress()->db_version );
 	}
 
 	/**

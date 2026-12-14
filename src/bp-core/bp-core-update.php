@@ -773,9 +773,10 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
-		// DB version 23681 — sub-folder lookups read bp_document_folder one level at a time by
+		// DB version 23691 — sub-folder lookups read bp_document_folder one level at a time by
 		// parent; without an index on parent every level reads the whole table (PROD-10930).
-		if ( $raw_db_version < 23681 ) {
+		// 23681 is taken by another upgrade step, so sites already on 23681 still run this one.
+		if ( $raw_db_version < 23691 ) {
 			bb_update_to_document_folder_parent_index();
 		}
 
@@ -5659,8 +5660,17 @@ function bb_maybe_add_document_folder_parent_index_after_install( $arg = array()
 		if ( empty( $arg['document'] ) && empty( $arg['media'] ) ) {
 			return;
 		}
-	} elseif ( 0 !== strpos( (string) $arg, 'buddyboss-addons/' ) ) {
-		return;
+	} else {
+		// Match the Add-ons plugin by its main file, wherever its folder is (renamed or a release zip
+		// with a version suffix), and by the file it defines once loaded.
+		$plugin    = wp_normalize_path( (string) $arg );
+		$is_addons = 'buddyboss-addons.php' === basename( $plugin );
+		if ( ! $is_addons && defined( 'BB_ADDONS_PLUGIN_FILE' ) ) {
+			$is_addons = plugin_basename( BB_ADDONS_PLUGIN_FILE ) === $plugin;
+		}
+		if ( ! $is_addons ) {
+			return;
+		}
 	}
 
 	// bp_version_updater() runs the schema install too; its own upgrade step adds the index, so the
