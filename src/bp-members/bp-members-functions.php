@@ -6103,13 +6103,15 @@ function bb_rest_members_hide_online_status( $response ) {
  * Read the online status setting again after it or the active plugins change.
  *
  * Also removes the answer kept for the early presence endpoints, so they read the saved
- * settings until WP-Cron works the rule out again, and asks WP-Cron to do that soon.
+ * settings until WP-Cron works the rule out again, and asks WP-Cron to do that soon. The
+ * answer is kept on the blog that holds the BuddyBoss settings, so on a network every site
+ * reads the saved settings again at once, whichever site the change was made on.
  *
  * @since BuddyBoss [BBVERSION]
  */
 function bb_reset_presence_online_status_hidden() {
 	BB_Presence::bb_reset_online_status_hidden();
-	delete_option( 'bb_presence_online_status_hidden_mu' );
+	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
 	bb_queue_presence_early_settings_refresh();
 }
 

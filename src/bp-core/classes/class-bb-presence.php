@@ -615,11 +615,12 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Work out the online status rule on the early presence endpoints.
 		 *
-		 * Pro and its element filters are not loaded there, so the answer saved by the last full
-		 * request is used; it already includes Pro's filters. The saved element lists are read only
-		 * when no answer was saved yet. Called before the endpoint turns the plugins off for the
-		 * request, because Pro is found through the active plugins. Does nothing when the rule
-		 * was already worked out in this request.
+		 * Pro and its element filters are not loaded there, so the answer kept by WP-Cron is used;
+		 * it already includes Pro's filters. The saved element lists are read only when no answer
+		 * was kept yet. Both are read from the blog that holds the BuddyBoss settings, so every
+		 * site of a network sees the same answer as soon as the settings change. Called before the
+		 * endpoint turns the plugins off for the request, because Pro is found through the active
+		 * plugins. Does nothing when the rule was already worked out in this request.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 */
@@ -631,7 +632,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			$hidden = false;
 
 			if ( self::bb_is_platform_pro_active() ) {
-				$saved  = get_option( 'bb_presence_online_status_hidden_mu', false );
+				$saved  = self::bb_get_root_blog_option( 'bb_presence_online_status_hidden_mu', false );
 				$hidden = false !== $saved ? (bool) (int) $saved : self::bb_is_online_status_off_in_pro();
 			}
 
@@ -653,17 +654,31 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		/**
 		 * Keep Pro's answer for the early presence endpoints when it changed.
 		 *
-		 * Stored in `bb_presence_online_status_hidden_mu` of the current blog, like the other
-		 * `_mu` presence settings. Written only by bb_refresh_early_presence_settings() and only
-		 * when the answer changes. bb_reset_presence_online_status_hidden() removes it when the
-		 * Pro settings or the active plugins change.
+		 * Stored in `bb_presence_online_status_hidden_mu` of the blog that holds the BuddyBoss
+		 * settings (bp_update_option()), next to the two Pro settings it mirrors. On a network
+		 * where Platform is network activated, every site therefore reads one copy, which
+		 * bb_reset_presence_online_status_hidden() removes when the Pro settings or the active
+		 * plugins change. Written only by bb_refresh_early_presence_settings() and only when the
+		 * answer changes. The other kept values depend on each site's theme and plugins and stay
+		 * on the current blog.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
 		 * @param bool $hidden Pro's answer.
 		 */
 		private static function bb_save_online_status_hidden( $hidden ) {
-			self::bb_update_kept_option( 'bb_presence_online_status_hidden_mu', $hidden ? '1' : '0' );
+			$option = 'bb_presence_online_status_hidden_mu';
+			$value  = $hidden ? '1' : '0';
+
+			if ( self::bb_get_root_blog_option( $option, null ) === $value ) {
+				return;
+			}
+
+			if ( function_exists( 'bp_update_option' ) ) {
+				bp_update_option( $option, $value );
+			} else {
+				update_option( $option, $value );
+			}
 		}
 
 		/**

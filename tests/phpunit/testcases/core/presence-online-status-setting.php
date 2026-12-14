@@ -466,4 +466,65 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 
 		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
 	}
+
+	/**
+	 * On a network the kept answer lives on the blog that holds the BuddyBoss settings, so a
+	 * subsite's early endpoints agree with its full requests as soon as the settings change.
+	 */
+	public function test_subsite_early_answer_follows_a_settings_change_at_once() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		// Creating a site in the test install fires the deprecated wpmu_new_blog hook.
+		$this->setExpectedDeprecated( 'wpmu_new_blog' );
+
+		$root_blog_id = bp_get_root_blog_id();
+		$subsite_id   = self::factory()->blog->create();
+		$this->assertNotSame( $root_blog_id, $subsite_id );
+
+		$this->load_pro_element_helpers();
+		switch_to_blog( $subsite_id );
+
+		// Pro active on the subsite with the online status on; the subsite's cron run keeps the answer.
+		$this->set_pro_elements( true, true );
+		$this->set_current_user( 0 );
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( '0', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'Kept on the root blog.' );
+		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ), 'Nothing kept on the subsite.' );
+		$this->assertFalse( $this->early_answer() );
+
+		// The admin turns the online status off in both Pro settings (stored on the root blog).
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+		bp_update_option( 'bb-pro-member-directory-elements', array( 'profile-type' ) );
+		bp_update_option( 'bb-pro-profile-headers-layout-elements', array( 'member-handle' ) );
+		$this->reset();
+
+		$full  = BB_Presence::bb_is_online_status_hidden();
+		$early = $this->early_answer();
+		$this->assertTrue( $full );
+		$this->assertSame( $full, $early, 'Full and early answers agree on the subsite right after the change.' );
+		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'The reset removed the one kept copy.' );
+
+		// The queued refresh keeps the new answer on the root blog, whichever site runs it.
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( '1', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ) );
+		$this->assertTrue( $this->early_answer() );
+
+		// A plugin activated on the subsite also removes the one kept copy.
+		update_option( 'active_plugins', array_merge( (array) get_option( 'active_plugins', array() ), array( 'some-plugin/some-plugin.php' ) ) );
+		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'A subsite plugin change removes the root copy.' );
+
+		// The subsite's early endpoints follow Pro's filters through the kept answer, not the raw lists.
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_true' );
+		$this->reset();
+		BB_Presence::bb_refresh_early_presence_settings();
+		remove_all_filters( 'bb_pro_member_directory_element_online-status_enable' );
+		$this->assertSame( '0', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ) );
+		$this->assertFalse( $this->early_answer(), 'The subsite reads the kept answer from the root blog.' );
+
+		restore_current_blog();
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+		bp_delete_option( 'bb_presence_online_status_hidden_mu' );
+	}
 }
