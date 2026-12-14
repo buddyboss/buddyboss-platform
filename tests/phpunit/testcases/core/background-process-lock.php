@@ -1556,6 +1556,73 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The network option table has no unique key. When the holder and a worker that lost GET_LOCK
+	 * add the timestamp at the same moment, two rows are stored. The holder's unlock must remove
+	 * both, or the leftover row keeps the queue looking busy after the holder is done.
+	 */
+	public function test_unlock_removes_a_second_timestamp_row_added_at_the_same_moment() {
+		global $wpdb;
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only: the single-site option name is unique.' );
+		}
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		BB_Tests_Lock_Queue::$during_task = function () use ( $wpdb, $key ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// The losing worker's start-the-clock add, racing the holder's own add.
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->sitemeta,
+				array(
+					'site_id'    => get_current_network_id(),
+					'meta_key'   => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key
+					'meta_value' => (string) ( microtime( true ) + 0.002 ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value
+				)
+			);
+		};
+
+		$this->queue->public_handle();
+
+		$rows = $wpdb->get_col( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->forget_cached_lock_timestamp();
+		$next = new BB_Tests_Lock_Queue();
+
+		$this->assertSame( array( 'bb_tests_prod_10931_task' ), BB_Tests_Lock_Queue::$runs );
+		$this->assertSame( array(), $rows, 'A timestamp row was left behind.' );
+		$this->assertFalse( $next->is_processing(), 'The queue still looks busy after the holder is done.' );
+	}
+
+	/**
+	 * This request's cache has a stale timestamp while no row is stored. The first check finds that
+	 * out; later checks must not pay for the stale cached value again.
+	 */
+	public function test_stale_cached_timestamp_with_no_row_is_dropped_from_the_cache() {
+		$this->forget_cached_lock_timestamp();
+		$this->keep_lock_timestamp_in_cache( microtime( true ) - 98 );
+
+		$this->assertFalse( $this->queue->is_processing() );
+
+		$queries = 0;
+		$count   = function ( $query ) use ( &$queries ) {
+			++$queries;
+			return $query;
+		};
+		add_filter( 'query', $count );
+		$second = $this->queue->is_processing();
+		$after  = $queries;
+		$third  = $this->queue->is_processing();
+		remove_filter( 'query', $count );
+
+		$this->assertFalse( $second );
+		$this->assertFalse( $third );
+		$this->assertLessThanOrEqual( 1, $after, 'The second check paid for the stale cached timestamp again.' );
+		$this->assertSame( $after, $queries, 'The third check ran a query.' );
+	}
+
+	/**
 	 * A worker ends its run when another worker has written the lock timestamp since (it ran past
 	 * this one after its timestamp went stale): the unlock must leave that timestamp in place.
 	 */

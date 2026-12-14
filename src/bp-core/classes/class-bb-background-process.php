@@ -116,14 +116,14 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected $db_lock_timed_out = false;
 
 		/**
-		 * Stale lock timestamp is_processing() read and asks unlock_process() to release, null when unset.
+		 * Stored lock timestamps is_processing() read and asks unlock_process() to release, null when unset.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @var string|false|null
+		 * @var string[]|null
 		 * @access protected
 		 */
-		protected $stale_lock_timestamp = null;
+		protected $stale_lock_timestamps = null;
 
 		/**
 		 * Connection ID that held the named lock when this worker started running past a timed-out
@@ -669,13 +669,14 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 					} else {
 						// This request may have cached the timestamp before another worker wrote a new one
 						// (one that runs past a timed-out holder holds no named lock yet): check the stored one.
-						$stored = $this->get_lock_timestamp( true );
+						$stored_timestamps = $this->get_stored_lock_timestamps();
+						$stored            = $this->get_newest_lock_timestamp( $stored_timestamps );
 						if ( $stored && microtime( true ) - (float) $stored <= $this->get_lock_duration() ) {
 							$running = true;
 						} else {
 							// The worker died or ran on a server without named locks: release the stale lock,
-							// only as long as it still holds the value read here.
-							$this->stale_lock_timestamp = $stored;
+							// only as long as it still holds the values read here.
+							$this->stale_lock_timestamps = $stored_timestamps;
 							$this->unlock_process();
 						}
 					}
@@ -768,13 +769,13 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		/**
 		 * Get the queue lock timestamp.
 		 *
-		 * The cached read is what get_site_option() returns: on a single site the option (not
-		 * autoloaded, but cached under its own name after the first read, for example by
-		 * is_processing()), on multisite the network option. Both stay in the object cache for the
-		 * rest of the request.
+		 * The cached read is what get_site_option() returns: on a single site the option (stored with
+		 * the default autoload, so it is in the alloptions cache), on multisite the network option.
+		 * Both stay in the object cache for the rest of the request.
 		 * A fresh read skips that cache (and the pre_site_option filters) and asks the primary
 		 * database, for decisions that must see a timestamp another worker wrote after this request
-		 * loaded its options.
+		 * loaded its options. On multisite it returns the newest of the stored rows (see
+		 * get_stored_lock_timestamps()).
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
@@ -791,15 +792,58 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				return get_site_option( $key );
 			}
 
+			return $this->get_newest_lock_timestamp( $this->get_stored_lock_timestamps() );
+		}
+
+		/**
+		 * Read every stored queue lock timestamp from the primary database, past the option cache.
+		 *
+		 * On a single site the option name is unique, so there is at most one. The network option
+		 * table has no unique key: two workers that add the timestamp at the same moment (the holder,
+		 * and one that lost GET_LOCK and starts the clock) can store two rows.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return string[] Stored values, as stored. Empty when none is stored.
+		 */
+		protected function get_stored_lock_timestamps() {
+			global $wpdb;
+
+			$key = $this->identifier . '_process_lock';
+
 			if ( is_multisite() ) {
-				$sql = $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d LIMIT 1", $key, get_current_network_id() );
+				$sql = $wpdb->prepare( "SELECT GROUP_CONCAT( meta_value SEPARATOR ' ' ) FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d", $key, get_current_network_id() );
 			} else {
 				$sql = $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $key );
 			}
 
-			$lock_timestamp = $this->db_lock_query( $sql );
+			$stored = $this->db_lock_query( $sql );
+			if ( null === $stored || '' === $stored ) {
+				return array();
+			}
 
-			return ( null === $lock_timestamp ) ? false : maybe_unserialize( $lock_timestamp );
+			return is_multisite() ? explode( ' ', $stored ) : array( $stored );
+		}
+
+		/**
+		 * Get the newest of the given stored lock timestamps.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string[] $timestamps Stored values.
+		 *
+		 * @return string|false The newest value, as stored, or false when there is none.
+		 */
+		protected function get_newest_lock_timestamp( $timestamps ) {
+			$newest = false;
+			foreach ( (array) $timestamps as $timestamp ) {
+				$timestamp = maybe_unserialize( $timestamp );
+				if ( '' !== (string) $timestamp && ( false === $newest || (float) $timestamp > (float) $newest ) ) {
+					$newest = $timestamp;
+				}
+			}
+
+			return $newest;
 		}
 
 		/**
@@ -1071,15 +1115,17 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		}
 
 		/**
-		 * Delete the queue lock timestamp only while it still holds the given value.
+		 * Delete the queue lock timestamp only while it still holds a value read before.
 		 *
 		 * Another worker may take the named lock and write its own timestamp between the moment this
-		 * request read the value and the delete; that timestamp must stay. The conditional DELETE is
-		 * a write, so read/write splitting drop-ins (HyperDB, LudicrousDB) send it to the primary.
+		 * request read the values and the delete; that timestamp must stay. On multisite every row read
+		 * is deleted, so a second row two workers added at the same moment does not stay behind. The
+		 * conditional DELETE is a write, so read/write splitting drop-ins (HyperDB, LudicrousDB) send it
+		 * to the primary. It fires the delete_site_option actions, not the single-site delete_option ones.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 *
-		 * @param string|float $timestamp The stored value read before, as stored.
+		 * @param string|float|array $timestamp The stored value, or values, read before, as stored.
 		 *
 		 * @return bool True when the timestamp was deleted.
 		 */
@@ -1088,10 +1134,18 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 
 			$key = $this->identifier . '_process_lock';
 
+			$values = array_map( 'strval', (array) $timestamp );
+			if ( empty( $values ) ) {
+				$this->forget_cached_lock_timestamp();
+
+				return false;
+			}
+			$in = implode( ', ', array_fill( 0, count( $values ), '%s' ) );
+
 			if ( is_multisite() ) {
-				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d AND meta_value = %s", $key, get_current_network_id(), (string) $timestamp );
+				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d AND meta_value IN ( {$in} )", array_merge( array( $key, get_current_network_id() ), $values ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			} else {
-				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $key, (string) $timestamp );
+				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value IN ( {$in} )", array_merge( array( $key ), $values ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
 
 			$deleted = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
@@ -1601,12 +1655,14 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		protected function unlock_process() {
 			if ( ! empty( $this->lock_refreshed_at ) ) {
 				// The running worker: read the timestamp while it still holds the named lock.
-				$stored = $this->get_lock_timestamp( true );
+				$stored_timestamps = $this->get_stored_lock_timestamps();
 			} else {
-				// is_processing() releasing a stale lock passes the value it read; any other caller forces the unlock.
-				$stored = $this->stale_lock_timestamp;
+				// is_processing() releasing a stale lock passes the values it read; any other caller forces the unlock.
+				$stored_timestamps = $this->stale_lock_timestamps;
 			}
-			$this->stale_lock_timestamp = null;
+			$this->stale_lock_timestamps = null;
+
+			$stored = ( null === $stored_timestamps ) ? null : $this->get_newest_lock_timestamp( $stored_timestamps );
 
 			// Another worker ran past this one during a task longer than the timeout: the timestamp is that worker's.
 			$timestamp_taken = ( null !== $stored ) && $this->is_lock_timestamp_taken( $stored );
@@ -1620,8 +1676,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 				if ( null === $db_lock_owner ) {
 					if ( null === $stored ) {
 						delete_site_option( $this->identifier . '_process_lock' );
-					} elseif ( false !== $stored ) {
-						$this->delete_lock_timestamp( $stored );
+					} else {
+						// With no value read this only drops the cached one, so later checks do not pay for it again.
+						$this->delete_lock_timestamp( $stored_timestamps );
 					}
 				} elseif ( $db_lock_owner === $this->db_lock_timed_out_owner ) {
 					// The timed-out holder still has the named lock: keep the timestamp past the timeout,
