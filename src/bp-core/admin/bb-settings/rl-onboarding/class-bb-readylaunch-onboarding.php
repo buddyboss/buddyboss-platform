@@ -363,7 +363,7 @@ class BB_ReadyLaunch_Onboarding extends BB_Setup_Wizard_Manager {
 		// BuddyBoss WordPress theme. Hook a side-effect handler at priority 5
 		// to flip the option before the parent runs.
 		add_action(
-			'wp_ajax_' . $this->wizard_id . '_save_step_progress',
+			bb_ajax_action_hook( $this->wizard_id . '_save_step_progress' ),
 			array( $this, 'maybe_apply_splash_theme_choice' ),
 			5
 		);

@@ -22,10 +22,10 @@ add_action( 'admin_init', function() {
 	foreach ( $ajax_actions as $ajax_action ) {
 		$action = key( $ajax_action );
 
-		add_action( 'wp_ajax_' . $action, $ajax_action[ $action ]['function'] );
+		add_action( bb_ajax_action_hook( $action ), $ajax_action[ $action ]['function'] );
 
 		if ( ! empty( $ajax_action[ $action ]['nopriv'] ) ) {
-			add_action( 'wp_ajax_nopriv_' . $action, $ajax_action[ $action ]['function'] );
+			add_action( bb_ajax_action_hook( $action, true ), $ajax_action[ $action ]['function'] );
 		}
 	}
 }, 12 );

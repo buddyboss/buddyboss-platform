@@ -66,7 +66,7 @@ class BB_Group_Readylaunch {
 		add_filter( 'bp_get_group_join_button', array( $this, 'bb_rl_modify_bp_get_group_join_button' ) );
 		add_filter( 'bp_nouveau_ajax_joinleave_group', array( $this, 'bb_rl_modify_group_request_membership_response' ), 10 );
 
-		add_action( 'wp_ajax_groups_membership_requested', 'bp_nouveau_ajax_joinleave_group' );
+		add_action( bb_ajax_action_hook( 'groups_membership_requested' ), 'bp_nouveau_ajax_joinleave_group' );
 	}
 
 	/**
