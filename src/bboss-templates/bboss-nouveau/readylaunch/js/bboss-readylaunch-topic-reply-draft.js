@@ -1353,7 +1353,7 @@ window.bp = window.bp || {};
 
 				var draft_data = {
 					_wpnonce_post_topic_reply_draft: BP_Nouveau.forums.nonces.post_topic_reply_draft,
-					action: 'post_topic_reply_draft',
+					action: 'bboss_post_topic_reply_draft',
 					draft_topic_reply: draft_payload,
 					bb_draft_base: draft_base.join( ',' ),
 					bb_draft_evicted_ack: draft_acks.join( ',' )
@@ -1544,7 +1544,7 @@ window.bp = window.bp || {};
 				// If current screen is not edit screen then send request.
 				var formData = new FormData();
 				formData.append( '_wpnonce_post_topic_reply_draft', BP_Nouveau.forums.nonces.post_topic_reply_draft );
-				formData.append( 'action', 'post_topic_reply_draft' );
+				formData.append( 'action', 'bboss_post_topic_reply_draft' );
 
 				// The server never evicts on a beacon save, because this
 				// response is never read and an evicted draft could not be

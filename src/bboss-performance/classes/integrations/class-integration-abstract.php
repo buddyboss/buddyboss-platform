@@ -487,7 +487,10 @@ abstract class Integration_Abstract {
 				}
 			}
 
-			$this->api_cache_data = apply_filters( 'rest_post_dispatch_cache', $this->api_cache_data['data'], $current_endpoint );
+			$this->api_cache_data = apply_filters( 'bboss_rest_post_dispatch_cache', $this->api_cache_data['data'], $current_endpoint );
+			// @bbwt-com-start legacy-hook-names
+			$this->api_cache_data = apply_filters( 'rest_post_dispatch_cache', $this->api_cache_data, $current_endpoint );
+			// @bbwt-com-end legacy-hook-names
 
 			echo wp_json_encode( $this->api_cache_data );
 			exit;

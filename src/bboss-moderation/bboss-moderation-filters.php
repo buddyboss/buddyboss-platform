@@ -735,7 +735,11 @@ if ( function_exists( 'bboss_moderation_suspend_after_delete' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+add_action( 'bboss_suspend_after_delete', 'bb_moderation_suspend_after_delete' );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_suspend_after_delete', 'bb_moderation_suspend_after_delete' );
 add_action( 'suspend_after_delete', 'bb_moderation_suspend_after_delete' );
+// @bbwt-com-end legacy-hook-names
 
 /**
  * Function to clear the cache data on item suspend.
@@ -822,12 +826,20 @@ if ( function_exists( 'bboss_moderation_clear_delete_cache' ) && ! function_exis
 
 
 add_action( 'bp_moderation_after_save', 'bb_moderation_clear_delete_cache' );
+add_action( 'bboss_suspend_after_delete', 'bb_moderation_clear_delete_cache' );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_suspend_after_delete', 'bb_moderation_clear_delete_cache' );
 add_action( 'suspend_after_delete', 'bb_moderation_clear_delete_cache' );
+// @bbwt-com-end legacy-hook-names
 add_action( 'bp_moderation_after_hide', 'bb_moderation_clear_delete_cache' );
 add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_delete_cache' );
 
 add_action( 'bp_moderation_after_save', 'bp_core_clear_cache' );
+add_action( 'bboss_suspend_after_delete', 'bp_core_clear_cache' );
+// @bbwt-com-start legacy-hook-names
+remove_action( 'bboss_suspend_after_delete', 'bp_core_clear_cache' );
 add_action( 'suspend_after_delete', 'bp_core_clear_cache' );
+// @bbwt-com-end legacy-hook-names
 add_action( 'bp_moderation_after_hide', 'bp_core_clear_cache' );
 add_action( 'bp_moderation_after_unhide', 'bp_core_clear_cache' );
 

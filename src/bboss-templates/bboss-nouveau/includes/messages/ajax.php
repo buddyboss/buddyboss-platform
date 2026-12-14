@@ -419,7 +419,10 @@ function bboss_nouveau_ajax_messages_send_message() {
 			$response = array( 'id' => $send );
 		}
 
-		$inbox_unread_cnt = apply_filters( 'thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
+		$inbox_unread_cnt = apply_filters( 'bboss_thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
+		// @bbwt-com-start legacy-hook-names
+		$inbox_unread_cnt = apply_filters( 'thread_recipient_inbox_unread_counts', $inbox_unread_cnt, $get_thread_recipients );
+		// @bbwt-com-end legacy-hook-names
 
 		$response = apply_filters(
 			'bb_nouveau_ajax_messages_send_message_success_response',
@@ -2299,7 +2302,10 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 		}
 	}
 
-	$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', __( 'Deleted', 'buddyboss' ) );
+	$subject_deleted_text = apply_filters( 'bboss_delete_user_message_subject_text', __( 'Deleted', 'buddyboss' ) );
+	// @bbwt-com-start legacy-hook-names
+	$subject_deleted_text = apply_filters( 'delete_user_message_subject_text', $subject_deleted_text );
+	// @bbwt-com-end legacy-hook-names
 	$participated         = BBoss_Messages_Message::get(
 		array(
 			'fields'          => 'ids',

@@ -30,7 +30,11 @@ function bboss_moderation_screen() {
 	 *
 	 * @param string $value Path to the My Groups page template to load.
 	 */
-	bboss_core_load_template( apply_filters( 'moderation_template_content', 'members/single/home' ) );
+	$bb_filtered_value = apply_filters( 'bboss_moderation_template_content', 'members/single/home' );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'moderation_template_content', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	bboss_core_load_template( $bb_filtered_value );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

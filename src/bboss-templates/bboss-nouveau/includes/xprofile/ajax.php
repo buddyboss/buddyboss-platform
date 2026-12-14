@@ -32,7 +32,9 @@ add_action( 'admin_init', function() {
 
 
 
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_nopriv_', 'bp_get_xprofile_field_ajax' );
+// @bbwt-com-end legacy-ajax-actions
 
 /**
  * Ajax callback for get the conditional field based on the selected member type.

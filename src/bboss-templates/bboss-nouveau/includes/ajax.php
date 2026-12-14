@@ -412,7 +412,9 @@ if ( function_exists( 'bboss_nouveau_object_template_results_groups_personal_sco
 
 add_action( 'wp_ajax_bb_save_cover_position', 'bp_nouveau_ajax_save_cover_position' );
 // Legacy action name, still registered for custom clients; it needs the same nonce.
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_save_cover_position', 'bp_nouveau_ajax_save_cover_position' );
+// @bbwt-com-end legacy-ajax-actions
 
 /**
  * Save Cover image position for group and member.

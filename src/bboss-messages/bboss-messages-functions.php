@@ -1516,7 +1516,10 @@ function bboss_group_messages_notification_new_message( $raw_args = array() ) {
 	 * @deprecated       2.5.0 Use the filters in BBoss_Email.
 	 *                   $email_subject and $email_content arguments unset and deprecated.
 	 */
+	do_action( 'bboss_group_messages_notification_new_message', $recipients, '', '', $args );
+	// @bbwt-com-start legacy-hook-names
 	do_action( 'group_messages_notification_new_message', $recipients, '', '', $args );
+	// @bbwt-com-end legacy-hook-names
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -3714,7 +3717,10 @@ function bboss_get_message_response_object( $message ) {
 
 	// set a flag.
 	$reply['is_new']  = true;
-	$inbox_unread_cnt = apply_filters( 'thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
+	$inbox_unread_cnt = apply_filters( 'bboss_thread_recipient_inbox_unread_counts', array(), $get_thread_recipients );
+	// @bbwt-com-start legacy-hook-names
+	$inbox_unread_cnt = apply_filters( 'thread_recipient_inbox_unread_counts', $inbox_unread_cnt, $get_thread_recipients );
+	// @bbwt-com-end legacy-hook-names
 	$hash             = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- response builder, not a request handler; nonce checked in its caller bp_nouveau_ajax_messages_send_reply().
 
 	return array(

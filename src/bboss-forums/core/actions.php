@@ -301,7 +301,10 @@ add_action( 'bbp_get_request', 'bbp_search_results_redirect', 10 );
 // Maybe convert the users password.
 add_action( 'bbp_login_form_login', 'bbp_user_maybe_convert_pass' );
 
+add_action( 'wp_ajax_bboss_post_topic_reply_draft', 'bb_post_topic_reply_draft' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_post_topic_reply_draft', 'bb_post_topic_reply_draft' );
+// @bbwt-com-end legacy-ajax-actions
 add_action( 'wp_ajax_bb_get_topic_reply_drafts', 'bb_get_topic_reply_drafts' );
 
 add_action( 'wp_footer', 'bb_forum_add_content_popup' );
@@ -418,7 +421,10 @@ function bboss_forums_notification_settings() {
 		 *
 		 * @since BuddyBoss 1.5.9
 		 */
+		do_action( 'bboss_forums_screen_notification_settings' );
+		// @bbwt-com-start legacy-hook-names
 		do_action( 'forums_screen_notification_settings' );
+		// @bbwt-com-end legacy-hook-names
 		?>
 		</tbody>
 	</table>

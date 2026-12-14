@@ -1436,7 +1436,10 @@ if ( function_exists( 'bboss_forums_user_can_read_forum' ) && ! function_exists(
 // @bbwt-com-end compat-layer
 
 
+add_action( 'wp_ajax_bboss_search_tags', 'bbp_forum_topic_reply_ajax_form_search_tags' );
+// @bbwt-com-start legacy-ajax-actions
 add_action( 'wp_ajax_search_tags', 'bbp_forum_topic_reply_ajax_form_search_tags' );
+// @bbwt-com-end legacy-ajax-actions
 
 /**
  * Search the tags that already added on forums previously and give the suggestions list.

@@ -296,7 +296,10 @@ class BBoss_Media_Album_Template {
 			 *
 			 * @since BuddyBoss 1.0.0
 			 */
+			do_action( 'bboss_album_loop_end' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'album_loop_end' );
+			// @bbwt-com-end legacy-hook-names
 
 			// Do some cleaning up after the loop.
 			$this->rewind_albums();
@@ -335,7 +338,10 @@ class BBoss_Media_Album_Template {
 			 *
 			 * @since BuddyBoss 1.1.0
 			 */
+			do_action( 'bboss_album_loop_start' );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'album_loop_start' );
+			// @bbwt-com-end legacy-hook-names
 		}
 	}
 }

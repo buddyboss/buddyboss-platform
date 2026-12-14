@@ -1898,7 +1898,11 @@ function bboss_albums_get_album( $album_id ) {
 	 *
 	 * @since BuddyBoss 1.0.0
 	 */
-	return apply_filters( 'albums_get_album', $album );
+	$bb_filtered_value = apply_filters( 'bboss_albums_get_album', $album );
+	// @bbwt-com-start legacy-hook-names
+	$bb_filtered_value = apply_filters( 'albums_get_album', $bb_filtered_value );
+	// @bbwt-com-end legacy-hook-names
+	return $bb_filtered_value;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

@@ -1109,7 +1109,10 @@ class BBoss_XProfile_Field {
 			wp_cache_delete( 'all', 'bp_xprofile_groups' );
 			wp_cache_delete( 'last_changed', 'bp_xprofile_groups' );
 
+			do_action( 'bboss_xprofile_updated_field_position', $field_id, $position, $field_group_id );
+			// @bbwt-com-start legacy-hook-names
 			do_action( 'xprofile_updated_field_position', $field_id, $position, $field_group_id );
+			// @bbwt-com-end legacy-hook-names
 
 			return $parent;
 		}
