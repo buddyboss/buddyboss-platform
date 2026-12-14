@@ -174,8 +174,11 @@ class BP_Activity_oEmbed_Extension extends BP_Core_oEmbed_Extension {
 			'<a href="' . esc_url( bp_activity_get_permalink( $item_id ) ) . '">' . $date . '</a>'
 		);
 
-		// Clean up.
+		// Clean up. Emptied first, so a theme that holds a reference to the variable keeps it.
+		$GLOBALS['activities_template'] = null;
+		// @bbwt-com-start legacy-fallbacks
 		unset( $GLOBALS['activities_template'] );
+		// @bbwt-com-end legacy-fallbacks
 
 		/**
 		 * Filters the fallback HTML used when embedding a BP activity item.
