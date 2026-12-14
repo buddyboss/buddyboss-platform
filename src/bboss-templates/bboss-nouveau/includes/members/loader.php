@@ -67,10 +67,10 @@ class BBoss_Nouveau_Members {
 		foreach ( $ajax_actions as $ajax_action ) {
 			$action = key( $ajax_action );
 
-			add_action( 'wp_ajax_' . $action, $ajax_action[ $action ]['function'] );
+			add_action( bboss_ajax_action_hook( $action ), $ajax_action[ $action ]['function'] );
 
 			if ( ! empty( $ajax_action[ $action ]['nopriv'] ) ) {
-				add_action( 'wp_ajax_nopriv_' . $action, $ajax_action[ $action ]['function'] );
+				add_action( bboss_ajax_action_hook( $action, true ), $ajax_action[ $action ]['function'] );
 			}
 		}
 

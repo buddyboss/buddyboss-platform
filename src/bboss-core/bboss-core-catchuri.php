@@ -1605,12 +1605,27 @@ function bboss_private_network_guest_ajax_actions() {
  * @since BuddyBoss 3.8.2
  */
 function bboss_private_network_register_guest_ajax_restriction() {
+	static $deferred = false;
+
 	if ( ! wp_doing_ajax() || is_user_logged_in() ) {
 		return;
 	}
 
+	/*
+	 * With a hook prefix, the listed actions are registered later on this hook, so their hook
+	 * names are known only at its end. The check is then added there, still before the request
+	 * is sent to its action.
+	 */
+	if ( ! $deferred && '' !== bboss_ajax_action_prefix() ) {
+		$deferred = true;
+
+		add_action( 'admin_init', 'bboss_private_network_register_guest_ajax_restriction', PHP_INT_MAX - 1 );
+
+		return;
+	}
+
 	foreach ( array_keys( bboss_private_network_guest_ajax_actions() ) as $action ) {
-		add_action( 'wp_ajax_nopriv_' . $action, 'bboss_private_network_restrict_guest_ajax', 1 );
+		add_action( bboss_ajax_action_hook( $action, true, false ), 'bboss_private_network_restrict_guest_ajax', 1 );
 	}
 }
 
@@ -1630,8 +1645,15 @@ function bboss_private_network_restrict_guest_ajax() {
 		return;
 	}
 
-	$action     = substr( current_action(), strlen( 'wp_ajax_nopriv_' ) );
-	$actions    = bboss_private_network_guest_ajax_actions();
+	$action  = substr( current_action(), strlen( 'wp_ajax_nopriv_' ) );
+	$actions = bboss_private_network_guest_ajax_actions();
+	$prefix  = bboss_ajax_action_prefix();
+
+	// The list is keyed by the action name the scripts send, without the hook prefix.
+	if ( '' !== $prefix && ! isset( $actions[ $action ] ) && 0 === strpos( $action, $prefix ) ) {
+		$action = substr( $action, strlen( $prefix ) );
+	}
+
 	$components = isset( $actions[ $action ] ) ? $actions[ $action ] : '';
 
 	if ( 'loader' === $components ) {

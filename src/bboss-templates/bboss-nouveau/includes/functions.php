@@ -80,7 +80,7 @@ function bboss_nouveau_ajax_querystring( $query_string, $object ) {
 
 	if ( ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
-		$post_query = bboss_parse_args( map_deep( $_POST, 'bb_sanitize_posted_content' ), $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
+		$post_query = bboss_parse_args( map_deep( $_POST, 'bboss_sanitize_posted_content' ), $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
 		// Make sure to transport the scope, filter etc.. in HeartBeat Requests
 		if ( ! empty( $post_query['data']['bp_heartbeat'] ) ) {
@@ -610,9 +610,9 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 
 	// JSON string (or array) of Customizer settings: decoded and sanitized in one step, strings with sanitize_text_field(), other decoded types are kept; nothing is saved.
 	if ( is_array( $_POST['customized'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
 	} else {
-		$temporary_setting = bboss_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = bboss_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
 	}
 
 	// This is used to transport the customizer settings into Ajax requests.
@@ -625,16 +625,16 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 			}
 
 			$k            = str_replace( array( '[', ']' ), array( '_', '' ), $key );
-			$retval[ $k ] = map_deep( $setting, 'bb_sanitize_text_keep_type' );
+			$retval[ $k ] = map_deep( $setting, 'bboss_sanitize_text_keep_type' );
 		}
 
 		// Used when it's an early regular request
 	} elseif ( isset( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ] ) ) {
-		$retval = map_deep( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ], 'bb_sanitize_text_keep_type' );
+		$retval = map_deep( $temporary_setting[ 'bp_nouveau_appearance[' . $option . ']' ], 'bboss_sanitize_text_keep_type' );
 
 		// Used when it's an ajax request
 	} elseif ( isset( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$retval = map_deep( wp_unslash( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised by the map_deep() callback.
+		$retval = map_deep( wp_unslash( $_POST['customized'][ 'bp_nouveau_appearance_' . $option ] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised by the map_deep() callback.
 	}
 
 	return $retval;

@@ -85,10 +85,10 @@ add_action(
 		foreach ( $ajax_actions as $ajax_action ) {
 			$action = key( $ajax_action );
 
-			add_action( 'wp_ajax_' . $action, $ajax_action[ $action ]['function'] );
+			add_action( bboss_ajax_action_hook( $action ), $ajax_action[ $action ]['function'] );
 
 			if ( ! empty( $ajax_action[ $action ]['nopriv'] ) ) {
-				add_action( 'wp_ajax_nopriv_' . $action, $ajax_action[ $action ]['function'] );
+				add_action( bboss_ajax_action_hook( $action, true ), $ajax_action[ $action ]['function'] );
 			}
 		}
 	},
@@ -349,7 +349,7 @@ function bboss_nouveau_ajax_get_users_to_invite() {
 	}
 
 	$request = bboss_parse_args(
-		map_deep( $_POST, 'bb_sanitize_posted_content' ),
+		map_deep( $_POST, 'bboss_sanitize_posted_content' ),
 		array(
 			'scope' => 'members',
 		)
@@ -1090,7 +1090,7 @@ function bboss_sanitize_group_message_value( $value ) {
  * @return mixed Sanitized decoded value, null when the JSON cannot be decoded.
  */
 function bboss_sanitize_group_message_json( $json ) {
-	return bboss_sanitize_json_input( $json, 'bb_sanitize_group_message_value' );
+	return bboss_sanitize_json_input( $json, 'bboss_sanitize_group_message_value' );
 }
 
 /**
@@ -1126,10 +1126,10 @@ function bboss_nouveau_ajax_groups_send_message() {
 	}
 
 	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
-	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
-	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
-	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
-	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
 	$message  = '';
 
 	// Only a JSON string is accepted for these fields, as before: an array sent in its place is dropped.
@@ -1149,7 +1149,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	}
 
 	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_posted_content' ) );
+	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_posted_content' ) );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
@@ -1164,7 +1164,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bb_sanitize_posted_content' ) );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Your message was not sent. Please enter some content.', 'buddyboss-community-social-network-groups-forums' );

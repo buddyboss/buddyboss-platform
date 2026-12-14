@@ -63,7 +63,7 @@ function bboss_member_invite_submit() {
 	$invite_duplicate_array  = array();
 	$duplicate_email_inputs  = array();
 
-	foreach ( ( isset( $_POST['email'] ) && is_array( $_POST['email'] ) ? map_deep( $_POST['email'], 'bb_sanitize_posted_content' ) : array() ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
+	foreach ( ( isset( $_POST['email'] ) && is_array( $_POST['email'] ) ? map_deep( $_POST['email'], 'bboss_sanitize_posted_content' ) : array() ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nested array of rows; every address is sanitised with sanitize_email( wp_unslash() ) where it is used below.
 
 		// Ignore duplicate email input.
 		if ( isset( $_POST['email'][ $key ][0] ) && in_array( $_POST['email'][ $key ][0], $duplicate_email_inputs, true ) ) {

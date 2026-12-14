@@ -9372,6 +9372,126 @@ function bboss_sanitize_text_keep_type( $value ) {
 }
 
 /**
+ * Prefix of the AJAX actions the plugin registers from a list of names.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string Prefix, an empty string when the actions keep the name the scripts send.
+ */
+function bboss_ajax_action_prefix() {
+
+	/**
+	 * Filters the prefix of the AJAX actions the plugin registers from a list of names.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $prefix Prefix placed before the action name in the hook name.
+	 */
+	return (string) apply_filters( 'bb_ajax_action_prefix', 'bboss_' );
+}
+
+/**
+ * Hook name of an AJAX action the plugin registers from a list of names.
+ *
+ * With a prefix the hook is `wp_ajax_{prefix}{action}`: the name is recorded so a request that
+ * sends the action without the prefix reaches it (see bboss_ajax_route_request_action()).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $action   Action name as the scripts send it.
+ * @param bool   $nopriv   Optional. True for the hook of logged-out requests. Default false.
+ * @param bool   $register Optional. False to look the hook name up only: an action that was not
+ *                         registered through this function keeps its own hook name. Default true.
+ *
+ * @return string Hook name.
+ */
+function bboss_ajax_action_hook( $action, $nopriv = false, $register = true ) {
+	static $registered = array();
+
+	$base   = $nopriv ? 'wp_ajax_nopriv_' : 'wp_ajax_';
+	$prefix = bboss_ajax_action_prefix();
+
+	if ( '' === $prefix ) {
+		return $base . $action;
+	}
+
+	if ( ! $register ) {
+		return isset( $registered[ $action ] ) ? $base . $prefix . $action : $base . $action;
+	}
+
+	if ( ! isset( $registered[ $action ][ $base ] ) ) {
+		$registered[ $action ][ $base ] = true;
+
+		// Before the handler runs, the request gets back the action name the scripts sent.
+		add_action( $base . $prefix . $action, 'bboss_ajax_restore_request_action', 0 );
+	}
+
+	return $base . $prefix . $action;
+}
+
+/**
+ * Sends a request for one of the plugin's listed AJAX actions to its prefixed hook.
+ *
+ * Runs last on `admin_init`, which admin-ajax.php fires right before it reads the action. Nothing
+ * is changed when the prefix is empty, when the action is not one registered through
+ * bboss_ajax_action_hook(), or when something else already answers the name as it was sent.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bboss_ajax_route_request_action() {
+	$prefix = bboss_ajax_action_prefix();
+
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only picks the hook; each handler checks its own nonce.
+	if ( '' === $prefix || ! wp_doing_ajax() || empty( $_REQUEST['action'] ) || ! is_string( $_REQUEST['action'] ) ) {
+		return;
+	}
+
+	$action = sanitize_text_field( wp_unslash( $_REQUEST['action'] ) );
+	$nopriv = ! is_user_logged_in();
+	$sent   = ( $nopriv ? 'wp_ajax_nopriv_' : 'wp_ajax_' ) . $action;
+
+	if ( bboss_ajax_action_hook( $action, $nopriv, false ) === $sent || has_action( $sent ) ) {
+		return;
+	}
+
+	$_REQUEST['action'] = $prefix . $action;
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+}
+add_action( 'admin_init', 'bboss_ajax_route_request_action', PHP_INT_MAX );
+
+/**
+ * Gives the request back the action name the scripts sent, before a prefixed handler runs.
+ *
+ * The handlers and the code they call compare the posted action with the names of the list, so
+ * they must not see the prefix.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bboss_ajax_restore_request_action() {
+	$prefix = bboss_ajax_action_prefix();
+	$hook   = current_action();
+	$base   = 0 === strpos( $hook, 'wp_ajax_nopriv_' ) ? 'wp_ajax_nopriv_' : 'wp_ajax_';
+
+	if ( '' === $prefix || 0 !== strpos( $hook, $base . $prefix ) ) {
+		return;
+	}
+
+	$action = substr( $hook, strlen( $base . $prefix ) );
+
+	// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- sets the name of the running action; each handler checks its own nonce.
+	$_REQUEST['action'] = $action;
+
+	if ( isset( $_POST['action'] ) ) {
+		$_POST['action'] = $action;
+	}
+
+	if ( isset( $_GET['action'] ) ) {
+		$_GET['action'] = $action;
+	}
+	// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+}
+
+/**
  * Decodes a JSON string that came from the request and sanitizes every decoded value.
  *
  * @since BuddyBoss [BBVERSION]
@@ -10628,7 +10748,7 @@ function bboss_validate_jwt( $token ) {
 	$valid_signature = ! empty( $token_parts[0] ) && ! empty( $token_parts[1] ) ? hash_hmac( 'sha256', $token_parts[0] . '.' . $token_parts[1], $secret_key, true ) : '';
 
 	if ( ! empty( $signature ) && ! empty( $valid_signature ) && hash_equals( $signature, $valid_signature ) ) {
-		$decoded_payload = bboss_sanitize_json_input( $payload, 'bb_sanitize_posted_content' );
+		$decoded_payload = bboss_sanitize_json_input( $payload, 'bboss_sanitize_posted_content' );
 		$currentTime     = time();
 
 		if (

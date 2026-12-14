@@ -691,7 +691,7 @@ function bboss_get_the_profile_field_edit_value() {
 	if ( isset( $_POST[ 'field_' . $field->id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
 
 		// This is sanitized via the filter below (based on the field type)
-		$field->data->value = map_deep( $_POST[ 'field_' . $field->id ], 'bb_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only redisplay after a failed save; sanitised by the bp_get_the_profile_field_edit_value filters below (xprofile_sanitize_data_value_before_display(), bp_xprofile_escape_field_data(), stripslashes).
+		$field->data->value = map_deep( $_POST[ 'field_' . $field->id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only redisplay after a failed save; sanitised by the bp_get_the_profile_field_edit_value filters below (xprofile_sanitize_data_value_before_display(), bp_xprofile_escape_field_data(), stripslashes).
 	}
 
 	/**
