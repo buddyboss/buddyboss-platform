@@ -4508,7 +4508,7 @@ JS;
 		 * @return object
 		 */
 		public function bb_rl_wp_login_errors( $errors ) {
-			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the flag is only tested for truthiness.
+			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the flag is only tested for truthiness.
 				$errors->remove( 'loggedout' );
 				$notice  = esc_html__( 'You are logged out', 'buddyboss' );
 				$notice .= ' <span class="bb-rl-updated-close"><i class="bb-icons-rl-x"></i></span>';

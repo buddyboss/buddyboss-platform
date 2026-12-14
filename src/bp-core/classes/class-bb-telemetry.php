@@ -234,7 +234,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'mysql_version' => self::$wpdb->db_version(),
 				'db_provider'   => self::$wpdb->dbhost,
 				'os'            => php_uname( 's' ),
-				'webserver'     => isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+				'webserver'     => isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '',
 				'plugins'       => $this->bb_get_plugins_data(),
 				'themes'        => $this->bb_get_themes_data(),
 				'is_multisite'  => is_multisite(),

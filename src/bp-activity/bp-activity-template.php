@@ -215,7 +215,7 @@ function bp_has_activities( $args = '' ) {
 		: (
 		( ! empty( bp_current_action() ) && ! is_numeric( bp_current_action() ) )
 			? bp_current_action()
-			: ( isset( $_REQUEST['scope'] ) ? bb_activity_get_request_scope( map_deep( wp_unslash( $_REQUEST['scope'] ), 'sanitize_text_field' ) ) : 'all' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only registered scope names pass.
+			: ( isset( $_REQUEST['scope'] ) ? bb_activity_get_request_scope( map_deep( wp_unslash( $_REQUEST['scope'] ), 'sanitize_text_field' ) ) : 'all' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only registered scope names pass.
 		);
 
 	// AJAX takes the URL from the Referer, so its segment can be anything. Outside a group,

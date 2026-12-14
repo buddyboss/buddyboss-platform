@@ -735,7 +735,7 @@ function bp_nouveau_ajax_send_group_invites() {
 	// For feedback.
 	$invited = array();
 
-	foreach ( array_map( 'intval', (array) wp_unslash( $_POST['users'] ) ) as $user_id ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is cast to int on the next line.
+	foreach ( array_map( 'intval', (array) wp_unslash( $_POST['users'] ) ) as $user_id ) {
 		$user_id = (int) $user_id;
 
 		// Check friends & settings component is active and all members can be invited.

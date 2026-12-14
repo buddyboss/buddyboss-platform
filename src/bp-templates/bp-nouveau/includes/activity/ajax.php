@@ -555,7 +555,7 @@ function bp_nouveau_ajax_get_single_activity_content() {
 	}
 
 	$args = array(
-		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are run through wp_parse_id_list() in BP_Activity_Activity::get().
+		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ),
 		'display_comments' => 'stream',
 	);
 
@@ -1042,7 +1042,7 @@ function bp_nouveau_ajax_post_update() {
 
 		$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
 		$existing_media = ( ! empty( $media_ids ) ) ? explode( ',', $media_ids ) : array();
-		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' );
 		$posted_media   = wp_parse_id_list( $posted_media );
 		$is_same_media  = ( count( $existing_media ) === count( $posted_media ) && ! array_diff( $existing_media, $posted_media ) );
 
@@ -1065,7 +1065,7 @@ function bp_nouveau_ajax_post_update() {
 
 		$document_ids      = $activity_metas['bp_document_ids'][0] ?? '';
 		$existing_document = ( ! empty( $document_ids ) ) ? explode( ',', $document_ids ) : array();
-		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' );
 		$posted_document   = wp_parse_id_list( $posted_document );
 		$is_same_document  = ( count( $existing_document ) === count( $posted_document ) && ! array_diff( $existing_document, $posted_document ) );
 

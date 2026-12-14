@@ -190,7 +190,7 @@ class BP_Core_Members_Switching {
 				// Switch user:
 				$user = bp_member_switch_to( $user_id, self::remember_original() );
 				if ( $user ) {
-					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? wp_sanitize_redirect( wp_unslash( $_GET['redirect_to'] ) ) : self::get_redirect( $user, $current_user ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised with wp_sanitize_redirect(), the function wp_safe_redirect() itself applies; esc_url_raw() would break relative targets.
+					$redirect_to = ( ! empty( $_GET['redirect_to'] ) ) ? wp_sanitize_redirect( wp_unslash( $_GET['redirect_to'] ) ) : self::get_redirect( $user, $current_user );
 
 					// Redirect to the dashboard or the home URL depending on capabilities:
 					$args = array(

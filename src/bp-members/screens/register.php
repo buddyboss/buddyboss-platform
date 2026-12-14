@@ -28,11 +28,11 @@ function bp_core_screen_signup() {
 		if ( bp_is_active( 'invites' ) && isset( $_GET ) && isset( $_GET['bp-invites'] ) && 'accept-member-invitation' === $_GET['bp-invites'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only redirects an invitation link to the custom registration page.
 			if ( wp_parse_url( bp_custom_register_page_url(), PHP_URL_QUERY ) ) {
 				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? bb_sanitize_posted_content( $_GET['email'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
-				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
 				$url = bp_custom_register_page_url() . '&bp-invites=accept-member-invitation&email=' . $email . '&inviter=' .$inviter . '&user_email=' . $email;
 			} else {
 				$email   = isset( $_GET ) && isset( $_GET['email'] ) ? bb_sanitize_posted_content( $_GET['email'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
-				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
+				$inviter = isset( $_GET ) && isset( $_GET['inviter'] ) ? sanitize_text_field( wp_unslash( $_GET['inviter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the value is only passed on in the redirect URL, which bp_core_redirect() sends through wp_safe_redirect().
 				$url = bp_custom_register_page_url() . '?bp-invites=accept-member-invitation&email=' . $email . '&inviter=' .$inviter . '&user_email=' . $email;
 			}
 			bp_core_redirect( $url );
@@ -293,7 +293,7 @@ function bp_core_screen_signup() {
 						}
 
 						if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$usermeta[ 'field_' . $field_id . '_visibility' ] = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the level is checked against the allowed levels in xprofile_set_field_visibility_level() when it is saved.
+							$usermeta[ 'field_' . $field_id . '_visibility' ] = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the level is checked against the allowed levels in xprofile_set_field_visibility_level() when it is saved.
 						}
 					}
 

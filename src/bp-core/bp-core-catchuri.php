@@ -1862,7 +1862,7 @@ function bb_private_network_guest_ajax_posted_id( $field ) {
 
 	if ( null === $id && isset( $_POST[ $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		// filter_input() reads the raw request, which tests and other callers may not populate.
-		$id = filter_var( wp_unslash( $_POST[ $field ] ), FILTER_VALIDATE_INT ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$id = filter_var( wp_unslash( $_POST[ $field ] ), FILTER_VALIDATE_INT ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	}
 
 	return ( is_int( $id ) && $id > 0 ) ? $id : 0;

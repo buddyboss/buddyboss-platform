@@ -66,11 +66,11 @@ class BP_Members_MS_List_Table extends WP_MS_Users_List_Table {
 		);
 
 		if ( isset( $_REQUEST['orderby'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; list table sorting.
-			$args['orderby'] = sanitize_key( wp_unslash( $_REQUEST['orderby'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the column is sanitised with sanitize_title() and a character whitelist in BP_Signup::get().
+			$args['orderby'] = sanitize_key( wp_unslash( $_REQUEST['orderby'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the column is sanitised with sanitize_title() and a character whitelist in BP_Signup::get().
 		}
 
 		if ( isset( $_REQUEST['order'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; list table sorting.
-			$args['order'] = sanitize_key( wp_unslash( $_REQUEST['order'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the direction is sanitised with bp_esc_sql_order() in BP_Signup::get().
+			$args['order'] = sanitize_key( wp_unslash( $_REQUEST['order'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the direction is sanitised with bp_esc_sql_order() in BP_Signup::get().
 		}
 
 		$mode    = empty( $_REQUEST['mode'] ) ? 'list' : sanitize_text_field( wp_unslash( $_REQUEST['mode'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; list table view mode.

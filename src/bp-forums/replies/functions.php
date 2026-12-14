@@ -289,7 +289,7 @@ function bbp_new_reply_handler( $action = '' ) {
 	// Filter and sanitize.
 	$reply_content = apply_filters( 'bbp_new_reply_pre_content', $reply_content );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes() and sanitised with map_deep( 'sanitize_text_field' ) after decoding; nonce checked by bbp_verify_nonce_request() at the top of this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes() and sanitised with map_deep( 'sanitize_text_field' ) after decoding; nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 	// No reply content.
 	if ( empty( trim( html_entity_decode( wp_strip_all_tags( $reply_content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) )
@@ -375,7 +375,7 @@ function bbp_new_reply_handler( $action = '' ) {
 
 	// Handle Reply To of the reply; $_REQUEST for non-JS submissions.
 	if ( isset( $_REQUEST['bbp_reply_to'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$reply_to = bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$reply_to = bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	/** Topic Closed */
@@ -705,7 +705,7 @@ function bbp_edit_reply_handler( $action = '' ) {
 	// Filter and sanitize.
 	$reply_content = apply_filters( 'bbp_edit_reply_pre_content', $reply_content, $reply_id );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes() and sanitised with map_deep( 'sanitize_text_field' ) after decoding; nonce checked by bbp_verify_nonce_request() earlier in this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes() and sanitised with map_deep( 'sanitize_text_field' ) after decoding; nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 	// No reply content.
 	if (
@@ -749,7 +749,7 @@ function bbp_edit_reply_handler( $action = '' ) {
 
 	// Handle Reply To of the reply; $_REQUEST for non-JS submissions.
 	if ( isset( $_REQUEST['bbp_reply_to'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$reply_to = bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$reply_to = bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	/** Topic Tags */

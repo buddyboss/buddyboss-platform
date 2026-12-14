@@ -59,7 +59,7 @@ function groups_action_create_group() {
 
 	// Fetch the currently completed steps variable.
 	if ( isset( $_COOKIE['bp_completed_create_steps'] ) && ! isset( $reset_steps ) ) {
-		$completed_create_steps             = json_decode( sanitize_text_field( base64_decode( sanitize_text_field( wp_unslash( $_COOKIE['bp_completed_create_steps'] ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded here, then every value is sanitised with map_deep() and sanitize_text_field() on the next line.
+		$completed_create_steps             = json_decode( sanitize_text_field( base64_decode( sanitize_text_field( wp_unslash( $_COOKIE['bp_completed_create_steps'] ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- decoded here, then every value is sanitised with map_deep() and sanitize_text_field() on the next line.
 		$bp->groups->completed_create_steps = is_array( $completed_create_steps ) ? map_deep( $completed_create_steps, 'sanitize_text_field' ) : array();
 	}
 

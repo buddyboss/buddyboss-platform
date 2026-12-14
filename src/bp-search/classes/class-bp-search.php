@@ -247,7 +247,7 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 				}
 
 				if ( ! empty( $_POST['list'] ) ) {
-					$_GET['list'] = intval( wp_unslash( $_POST['list'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- copied for prepare_search_page(), which casts it to int.
+					$_GET['list'] = intval( wp_unslash( $_POST['list'] ) );
 				}
 
 				$content = '';
@@ -261,7 +261,7 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 			}
 
 			$args = array(
-				'search_term'   => isset( $_REQUEST['search_term'] ) ? sanitize_text_field( $_REQUEST['search_term'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- search term; sanitised with sanitize_text_field() in BP_Search::sanitize_args() (called by do_search()).
+				'search_term'   => isset( $_REQUEST['search_term'] ) ? sanitize_text_field( $_REQUEST['search_term'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- search term; sanitised with sanitize_text_field() in BP_Search::sanitize_args() (called by do_search()).
 				// How many results should be displyed in autosuggest?
 				// @todo: give a settings field for this value.
 				'ajax_per_page' => isset( $_REQUEST['per_page'] ) ? absint( wp_unslash( $_REQUEST['per_page'] ) ) : 0,
@@ -811,7 +811,7 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 			}
 
 			if ( isset( $_GET['s'] ) && ! empty( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search request (the AJAX path is verified in ajax_search()).
-				$args['search_term'] = sanitize_text_field( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search request (the AJAX path is verified in ajax_search()); search term; sanitised with sanitize_text_field() in BP_Search::sanitize_args() (called by do_search()).
+				$args['search_term'] = sanitize_text_field( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search request (the AJAX path is verified in ajax_search()); search term; sanitised with sanitize_text_field() in BP_Search::sanitize_args() (called by do_search()).
 			}
 
 			if ( isset( $_GET['list'] ) && ! empty( $_GET['list'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search request (the AJAX path is verified in ajax_search()).

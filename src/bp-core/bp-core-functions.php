@@ -1564,11 +1564,11 @@ function bp_core_setup_message() {
 	$bp = buddypress();
 
 	if ( empty( $bp->template_message ) && isset( $_COOKIE['bp-message'] ) ) {
-		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message'] ), array() ) ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with wp_kses_post().
+		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message'] ), array() ) ) ) ) );
 	}
 
 	if ( empty( $bp->template_message_type ) && isset( $_COOKIE['bp-message-type'] ) ) {
-		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message-type'] ), array() ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with sanitize_text_field().
+		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message-type'] ), array() ) ) ) );
 	}
 
 	add_action( 'template_notices', 'bp_core_render_message' );
@@ -10168,7 +10168,7 @@ function bb_get_directory_layout_preference( $action ) {
 	if ( is_user_logged_in() ) {
 		$existing_layouts = get_user_meta( get_current_user_id(), 'bb_layout_view', true );
 	} else {
-		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded, then sanitised with map_deep( 'sanitize_text_field' ) on the next line.
+		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ), true ) : array();
 		$existing_layouts = is_array( $existing_layouts ) ? map_deep( $existing_layouts, 'sanitize_text_field' ) : array();
 	}
 	$default_value = '';
@@ -13563,7 +13563,7 @@ function bb_notification_ajax_mark_viewed() {
 
 	$user_id  = (int) bp_loggedin_user_id();
 	$contexts = bb_notification_get_view_mark_contexts();
-	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? map_deep( wp_unslash( $_POST['marks'] ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below.
+	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? map_deep( wp_unslash( $_POST['marks'] ), 'sanitize_text_field' ) : array();
 	$marked   = 0;
 
 	// A screen queues one or two marks; ignore anything beyond a small number.

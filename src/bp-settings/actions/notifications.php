@@ -37,7 +37,7 @@ function bp_settings_action_notifications() {
 
 	check_admin_referer( 'bp_settings_notifications' );
 
-	bp_settings_update_notification_settings( bp_displayed_user_id(), isset( $_POST['notifications'] ) ? map_deep( (array) $_POST['notifications'], 'sanitize_text_field' ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- bp_settings_update_notification_settings() runs the array through bp_settings_sanitize_notification_settings(), which only keeps registered keys.
+	bp_settings_update_notification_settings( bp_displayed_user_id(), isset( $_POST['notifications'] ) ? map_deep( (array) $_POST['notifications'], 'sanitize_text_field' ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- bp_settings_update_notification_settings() runs the array through bp_settings_sanitize_notification_settings(), which only keeps registered keys.
 
 	// Switch feedback for super admins.
 	if ( bp_is_my_profile() ) {

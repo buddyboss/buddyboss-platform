@@ -1917,7 +1917,7 @@ function bb_validate_custom_profile_group_avatar_ajax_reuqest() {
 		return false;
 	}
 
-	$bp_params = map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only check; the admitted actions are nonce-checked in bp_attachments_cover_image_ajax_upload() and bb_admin_cover_crop_validate_request(); only object (compared with fixed strings) and item_id (compared with 0) are read.
+	$bp_params = map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only check; the admitted actions are nonce-checked in bp_attachments_cover_image_ajax_upload() and bb_admin_cover_crop_validate_request(); only object (compared with fixed strings) and item_id (compared with 0) are read.
 
 	if ( ! is_admin() || ! isset( $bp_params['object'] ) || ! isset( $bp_params['item_id'] ) ) {
 		return false;
