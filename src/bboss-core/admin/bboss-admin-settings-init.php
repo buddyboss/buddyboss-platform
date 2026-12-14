@@ -762,7 +762,7 @@ function bboss_sanitize_access_control_fallback( $value ) {
 
 	// Handle JSON-encoded string from frontend.
 	if ( is_string( $value ) ) {
-		$value = bboss_sanitize_json_input( $value, 'bb_sanitize_text_keep_type' );
+		$value = bboss_sanitize_json_input( $value, 'bboss_sanitize_text_keep_type' );
 	}
 
 	if ( ! is_array( $value ) ) {

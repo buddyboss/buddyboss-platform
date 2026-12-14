@@ -1686,7 +1686,7 @@ class BBoss_Admin_Settings_Ajax {
 		// option => field => array-of-options shape (depth ~3). The default
 		// 512 leaves room for parser-DoS payloads against this admin endpoint.
 		try {
-			$settings = bboss_sanitize_json_input( $raw_json, 'bb_sanitize_posted_content', true, 8, JSON_THROW_ON_ERROR );
+			$settings = bboss_sanitize_json_input( $raw_json, 'bboss_sanitize_posted_content', true, 8, JSON_THROW_ON_ERROR );
 		} catch ( \JsonException $e ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid settings data.', 'buddyboss' ) ) );
 		}

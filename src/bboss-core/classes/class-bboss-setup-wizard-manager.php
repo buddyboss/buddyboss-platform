@@ -322,9 +322,9 @@ abstract class BBoss_Setup_Wizard_Manager {
 	 */
 	protected function setup_hooks() {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
-		add_action( 'wp_ajax_' . $this->wizard_id . '_should_show', array( $this, 'ajax_should_show' ) );
-		add_action( 'wp_ajax_' . $this->wizard_id . '_save_step', array( $this, 'ajax_save_step' ) );
-		add_action( 'wp_ajax_' . $this->wizard_id . '_complete', array( $this, 'ajax_complete' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_should_show' ), array( $this, 'ajax_should_show' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_save_step' ), array( $this, 'ajax_save_step' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_complete' ), array( $this, 'ajax_complete' ) );
 
 		// Initialise React frontend if enabled.
 		if ( $this->config['enable_react_frontend'] ) {
@@ -340,9 +340,9 @@ abstract class BBoss_Setup_Wizard_Manager {
 	 */
 	private function init_react_frontend() {
 		// Register additional AJAX handlers for React communication.
-		add_action( 'wp_ajax_' . $this->wizard_id . '_save_step_progress', array( $this, 'ajax_save_step_progress' ) );
-		add_action( 'wp_ajax_' . $this->wizard_id . '_save_preferences', array( $this, 'ajax_save_preferences' ) );
-		add_action( 'wp_ajax_' . $this->wizard_id . '_get_wizard_data', array( $this, 'ajax_get_wizard_data' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_save_step_progress' ), array( $this, 'ajax_save_step_progress' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_save_preferences' ), array( $this, 'ajax_save_preferences' ) );
+		add_action( bboss_ajax_action_hook( $this->wizard_id . '_get_wizard_data' ), array( $this, 'ajax_get_wizard_data' ) );
 	}
 
 	/**
@@ -1035,7 +1035,7 @@ abstract class BBoss_Setup_Wizard_Manager {
 		// Accept JSON strings coming from AJAX and decode them first.
 		if ( ! is_array( $preferences ) ) {
 			if ( is_string( $preferences ) ) {
-				$decoded = bboss_sanitize_json_input( $preferences, 'bb_sanitize_text_keep_type' );
+				$decoded = bboss_sanitize_json_input( $preferences, 'bboss_sanitize_text_keep_type' );
 				if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
 					$preferences = $decoded;
 				} else {

@@ -128,10 +128,10 @@ add_action(
 		foreach ( $ajax_actions as $ajax_action ) {
 			$action = key( $ajax_action );
 
-			add_action( 'wp_ajax_' . $action, $ajax_action[ $action ]['function'] );
+			add_action( bboss_ajax_action_hook( $action ), $ajax_action[ $action ]['function'] );
 
 			if ( ! empty( $ajax_action[ $action ]['nopriv'] ) ) {
-				add_action( 'wp_ajax_nopriv_' . $action, $ajax_action[ $action ]['function'] );
+				add_action( bboss_ajax_action_hook( $action, true ), $ajax_action[ $action ]['function'] );
 			}
 		}
 	},
@@ -724,7 +724,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 
 	// Check content empty or not for the media, document and gif.
 	// If content will empty then return true and allow empty content in DB for the media, document and gif.
-	$content = apply_filters( 'bb_is_activity_content_empty', map_deep( $_POST, 'bb_sanitize_posted_content' ) );
+	$content = apply_filters( 'bb_is_activity_content_empty', map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
 
 	if ( false === $content ) { // Check if $content will false then content would be empty.
 		wp_send_json_error(
@@ -1508,7 +1508,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 		// `path C:\temp\notes` survived the XHR and became
 		// `path C:tempnotes` through the beacon. Re-slash so both transports
 		// hand this handler one state (S4).
-		$draft_activity = wp_slash( bboss_sanitize_json_input( wp_unslash( $draft_activity ), 'bb_sanitize_posted_content' ) );
+		$draft_activity = wp_slash( bboss_sanitize_json_input( wp_unslash( $draft_activity ), 'bboss_sanitize_posted_content' ) );
 	}
 
 	$evicted_draft_keys = array();

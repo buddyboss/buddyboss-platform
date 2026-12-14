@@ -363,7 +363,7 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 		// BuddyBoss WordPress theme. Hook a side-effect handler at priority 5
 		// to flip the option before the parent runs.
 		add_action(
-			'wp_ajax_' . $this->wizard_id . '_save_step_progress',
+			bboss_ajax_action_hook( $this->wizard_id . '_save_step_progress' ),
 			array( $this, 'maybe_apply_splash_theme_choice' ),
 			5
 		);
@@ -923,7 +923,7 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 	 */
 	protected function sanitize_preferences( $preferences_json ) {
 		// Control characters only: the per-field sanitizers below need the values as sent (URLs, strict option keys).
-		$preferences = bboss_sanitize_json_input( $preferences_json, 'bb_sanitize_posted_content' );
+		$preferences = bboss_sanitize_json_input( $preferences_json, 'bboss_sanitize_posted_content' );
 
 		if ( ! is_array( $preferences ) ) {
 			return array();
