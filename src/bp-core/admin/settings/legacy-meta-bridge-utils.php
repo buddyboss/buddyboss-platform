@@ -2107,14 +2107,9 @@ function bb_legacy_persist_cpt_post_meta( $args, $item ) {
 						if ( ! isset( $_POST[ $name ] ) ) {
 							continue;
 						}
-						// Value is type-sanitized by $cb on the next lines; the
-						// raw read here is intentional so the sanitizer runs once.
-						// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-						$value = wp_unslash( $_POST[ $name ] );
+						// The value is type-sanitized by $cb as it is read, so the sanitizer runs once.
 						$cb    = bb_legacy_resolve_sanitize_callback( $input['type'] );
-						if ( is_callable( $cb ) ) {
-							$value = call_user_func( $cb, $value );
-						}
+						$value = is_callable( $cb ) ? call_user_func( $cb, wp_unslash( $_POST[ $name ] ) ) : sanitize_text_field( wp_unslash( $_POST[ $name ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by the callback resolved for the field type.
 						update_post_meta( $post_id, $name, $value );
 					}
 				}

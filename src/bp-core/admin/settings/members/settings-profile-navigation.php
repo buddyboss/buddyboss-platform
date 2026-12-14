@@ -523,7 +523,7 @@ function bb_member_navigation_save_settings( $feature_id, $settings, $saved ) {
 
 		// JSON-decode if string.
 		if ( is_string( $nav_order_data ) ) {
-			$nav_order_data = json_decode( $nav_order_data, true );
+			$nav_order_data = bb_sanitize_json_input( $nav_order_data, 'absint' );
 		}
 
 		if ( is_array( $nav_order_data ) ) {
@@ -623,7 +623,7 @@ add_action( 'bb_admin_save_feature_settings_after', 'bb_member_navigation_save_s
  */
 function bb_sanitize_member_nav_order( $value ) {
 	if ( is_string( $value ) ) {
-		$value = json_decode( $value, true );
+		$value = bb_sanitize_json_input( $value, 'absint' );
 	}
 
 	return bb_members_sanitize_toggle_list( $value );

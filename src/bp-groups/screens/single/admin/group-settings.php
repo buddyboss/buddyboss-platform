@@ -34,27 +34,27 @@ function groups_screen_group_admin_settings() {
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_status = apply_filters( 'groups_allowed_status', array( 'public', 'private', 'hidden' ) );
-		$status         = ( isset( $_POST['group-status'] ) && in_array( $_POST['group-status'], (array) $allowed_status ) ) ? sanitize_text_field( wp_unslash( $_POST['group-status'] ) ) : 'public';
+		$status         = ( isset( $_POST['group-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-status'] ) ),(array) $allowed_status ) ) ? sanitize_text_field( wp_unslash( $_POST['group-status'] ) ) : 'public';
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_invite_status = bb_groups_get_settings_status( 'invite' );
-		$invite_status         = isset( $_POST['group-invite-status'] ) && in_array( $_POST['group-invite-status'], (array) $allowed_invite_status ) ? sanitize_text_field( wp_unslash( $_POST['group-invite-status'] ) ) : bb_groups_settings_default_fallback( 'invite', current( $allowed_invite_status ) );
+		$invite_status         = isset( $_POST['group-invite-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-invite-status'] ) ),(array) $allowed_invite_status ) ? sanitize_text_field( wp_unslash( $_POST['group-invite-status'] ) ) : bb_groups_settings_default_fallback( 'invite', current( $allowed_invite_status ) );
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_activity_feed_status = bb_groups_get_settings_status( 'activity_feed' );
-		$activity_feed_status         = isset( $_POST['group-activity-feed-status'] ) && in_array( $_POST['group-activity-feed-status'], (array) $allowed_activity_feed_status ) ? sanitize_text_field( wp_unslash( $_POST['group-activity-feed-status'] ) ) : bb_groups_settings_default_fallback( 'activity_feed', current( $allowed_activity_feed_status ) );
+		$activity_feed_status         = isset( $_POST['group-activity-feed-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-activity-feed-status'] ) ),(array) $allowed_activity_feed_status ) ? sanitize_text_field( wp_unslash( $_POST['group-activity-feed-status'] ) ) : bb_groups_settings_default_fallback( 'activity_feed', current( $allowed_activity_feed_status ) );
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_media_status = bb_groups_get_settings_status( 'media' );
-		$media_status         = isset( $_POST['group-media-status'] ) && in_array( $_POST['group-media-status'], (array) $allowed_media_status ) ? sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ) : bb_groups_settings_default_fallback( 'media', current( $allowed_media_status ) );
+		$media_status         = isset( $_POST['group-media-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ),(array) $allowed_media_status ) ? sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ) : bb_groups_settings_default_fallback( 'media', current( $allowed_media_status ) );
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_document_status = bb_groups_get_settings_status( 'document' );
-		$document_status         = isset( $_POST['group-document-status'] ) && in_array( $_POST['group-document-status'], (array) $allowed_document_status ) ? sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ) : bb_groups_settings_default_fallback( 'document', current( $allowed_document_status ) );
+		$document_status         = isset( $_POST['group-document-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ),(array) $allowed_document_status ) ? sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ) : bb_groups_settings_default_fallback( 'document', current( $allowed_document_status ) );
 
 		// The Documents and Videos fields are not shown while the component is unavailable
 		// (e.g. BuddyBoss Add-ons is inactive). Keep the stored value instead of resetting it.
@@ -74,12 +74,12 @@ function groups_screen_group_admin_settings() {
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_album_status = bb_groups_get_settings_status( 'album' );
-		$album_status         = isset( $_POST['group-album-status'] ) && in_array( $_POST['group-album-status'], (array) $allowed_album_status ) ? sanitize_text_field( wp_unslash( $_POST['group-album-status'] ) ) : bb_groups_settings_default_fallback( 'album', current( $allowed_album_status ) );
+		$album_status         = isset( $_POST['group-album-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-album-status'] ) ),(array) $allowed_album_status ) ? sanitize_text_field( wp_unslash( $_POST['group-album-status'] ) ) : bb_groups_settings_default_fallback( 'album', current( $allowed_album_status ) );
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_message_status = bb_groups_get_settings_status( 'message' );
-		$message_status         = isset( $_POST['group-message-status'] ) && in_array( $_POST['group-message-status'], (array) $allowed_message_status ) ? sanitize_text_field( wp_unslash( $_POST['group-message-status'] ) ) : bb_groups_settings_default_fallback( 'message', current( $allowed_message_status ) );
+		$message_status         = isset( $_POST['group-message-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-message-status'] ) ),(array) $allowed_message_status ) ? sanitize_text_field( wp_unslash( $_POST['group-message-status'] ) ) : bb_groups_settings_default_fallback( 'message', current( $allowed_message_status ) );
 
 
 		// Check the nonce.

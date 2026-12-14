@@ -1275,7 +1275,7 @@ function bbp_sanitize_displayed_user_field( $value = '', $field = '', $context =
 function bbp_user_maybe_convert_pass() {
 
 	// Bail if no username
-	$username = ! empty( $_POST['log'] ) ? $_POST['log'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- login name; only used as a %s value in $wpdb->prepare() and handed to the converter callback_pass().
+	$username = ! empty( $_POST['log'] ) ? bb_sanitize_posted_content( $_POST['log'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- login name; only used as a %s value in $wpdb->prepare() and handed to the converter callback_pass().
 	if ( empty( $username ) ) {
 		return;
 	}

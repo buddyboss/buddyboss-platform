@@ -72,7 +72,7 @@ function bp_core_set_uri_globals() {
 	// Ajax or not?
 	if ( defined( 'DOING_AJAX' ) && DOING_AJAX || strpos( $request_uri, 'wp-load.php' ) ) {
 		$path = bp_get_referer_path();
-	} elseif ( ! empty( $_REQUEST['_wp_http_referer'] ) && ! empty( $_REQUEST['action'] ) && in_array( $_REQUEST['action'], array( 'bbp-edit-topic', 'bbp-new-topic' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only resolves the path used for routing.
+	} elseif ( ! empty( $_REQUEST['_wp_http_referer'] ) && ! empty( $_REQUEST['action'] ) && in_array( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), array( 'bbp-edit-topic', 'bbp-new-topic' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only resolves the path used for routing.
 		$path = esc_url( esc_url_raw( wp_unslash( $_REQUEST['_wp_http_referer'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only resolves the path used for routing.
 	} else {
 		$path = esc_url( $request_uri );
@@ -1643,8 +1643,7 @@ function bb_private_network_restrict_guest_ajax() {
 
 	if ( 'loader' === $components ) {
 		// Sanitized below once it is known to be a string; the handler checks the nonce.
-		$object     = isset( $_POST['object'] ) ? wp_unslash( $_POST['object'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$components = is_string( $object ) ? sanitize_title( $object ) : '';
+		$components = isset( $_POST['object'] ) && is_string( $_POST['object'] ) ? sanitize_title( wp_unslash( $_POST['object'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		/*
 		 * A public directory unlocks only its own list. The `template` parameter switches the

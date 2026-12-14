@@ -107,7 +107,7 @@ function messages_new_message( $args = '' ) {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $r['content'] ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $r['content'] ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $r['content'], $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $r['content'] ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $r['content'] ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $r['content'], map_deep( $_POST, 'bb_sanitize_posted_content' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
 
 	if ( ! $validated_content ) {
 		if ( 'wp_error' === $r['error_type'] ) {

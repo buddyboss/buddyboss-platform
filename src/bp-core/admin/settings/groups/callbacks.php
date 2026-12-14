@@ -229,7 +229,7 @@ function bb_groups_sanitize_cover_height( $value ) {
  */
 function bb_sanitize_group_nav_order( $value ) {
 	if ( is_string( $value ) ) {
-		$value = json_decode( $value, true );
+		$value = bb_sanitize_json_input( $value, 'absint' );
 	}
 
 	if ( ! is_array( $value ) ) {

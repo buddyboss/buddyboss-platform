@@ -284,7 +284,7 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 			// Disallow object instantiation to prevent PHP object injection from untrusted REST input.
 			$value = bb_xprofile_safe_unserialize( $value );
 
-			$value = json_decode( $value, true );
+			$value = bb_sanitize_json_input( is_scalar( $value ) ? (string) $value : $value, 'bb_sanitize_posted_content' );
 
 			if ( ! is_array( $value ) ) {
 				$value = (array) $value;
@@ -774,7 +774,7 @@ class BP_REST_XProfile_Data_Endpoint extends WP_REST_Controller {
 			return array();
 		}
 
-		$value    = json_decode( $value, true );
+		$value    = bb_sanitize_json_input( is_scalar( $value ) ? (string) $value : $value, 'bb_sanitize_posted_content' );
 		$networks = bp_xprofile_social_network_provider();
 		$networks = wp_list_pluck( $networks, 'value' );
 

@@ -152,7 +152,7 @@ function bbp_new_forum_handler( $action = '' ) {
 	/** Forum Title */
 
 	if ( ! empty( $_POST['bbp_forum_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$forum_title = esc_attr( wp_strip_all_tags( $_POST['bbp_forum_title'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$forum_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_forum_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
@@ -166,7 +166,7 @@ function bbp_new_forum_handler( $action = '' ) {
 	/** Forum Content */
 
 	if ( ! empty( $_POST['bbp_forum_content'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$forum_content = $_POST['bbp_forum_content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_new_forum_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_insert_post() expects slashed input; nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$forum_content = bb_sanitize_posted_content( $_POST['bbp_forum_content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_new_forum_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_insert_post() expects slashed input; nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
@@ -176,7 +176,7 @@ function bbp_new_forum_handler( $action = '' ) {
 
 	// Forum parent was passed (the norm).
 	if ( ! empty( $_POST['bbp_forum_parent_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$forum_parent_id = bbp_get_forum_id( $_POST['bbp_forum_parent_id'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$forum_parent_id = bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
@@ -438,7 +438,7 @@ function bbp_edit_forum_handler( $action = '' ) {
 
 	// Forum parent id was passed
 	if ( ! empty( $_POST['bbp_forum_parent_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$forum_parent_id = bbp_get_forum_id( $_POST['bbp_forum_parent_id'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$forum_parent_id = bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Current forum this forum is in
@@ -466,7 +466,7 @@ function bbp_edit_forum_handler( $action = '' ) {
 	/** Forum Title */
 
 	if ( ! empty( $_POST['bbp_forum_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$forum_title = esc_attr( wp_strip_all_tags( $_POST['bbp_forum_title'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$forum_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_forum_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Filter and sanitize
@@ -480,7 +480,7 @@ function bbp_edit_forum_handler( $action = '' ) {
 	/** Forum Content */
 
 	if ( ! empty( $_POST['bbp_forum_content'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$forum_content = $_POST['bbp_forum_content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_edit_forum_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_update_post() expects slashed input; nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$forum_content = bb_sanitize_posted_content( $_POST['bbp_forum_content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- filtered by bbp_edit_forum_pre_content (bbp_encode_bad(), bbp_filter_kses(), balanceTags()); wp_update_post() expects slashed input; nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Filter and sanitize
@@ -641,7 +641,7 @@ function bbp_save_forum_extras( $forum_id = 0 ) {
 
 	/** Forum Status */
 
-	if ( ! empty( $_POST['bbp_forum_status'] ) && in_array( $_POST['bbp_forum_status'], array( 'open', 'closed' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
+	if ( ! empty( $_POST['bbp_forum_status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_forum_status'] ) ), array( 'open', 'closed' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 		if ( 'closed' === $_POST['bbp_forum_status'] && ! bbp_is_forum_closed( $forum_id, false ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 			bbp_close_forum( $forum_id );
 		} elseif ( 'open' === $_POST['bbp_forum_status'] && bbp_is_forum_closed( $forum_id, false ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
@@ -651,7 +651,7 @@ function bbp_save_forum_extras( $forum_id = 0 ) {
 
 	/** Forum Type */
 
-	if ( empty( $group_ids ) && ! empty( $_POST['bbp_forum_type'] ) && in_array( $_POST['bbp_forum_type'], array( 'forum', 'category' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
+	if ( empty( $group_ids ) && ! empty( $_POST['bbp_forum_type'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_forum_type'] ) ), array( 'forum', 'category' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 		if ( 'category' === $_POST['bbp_forum_type'] && ! bbp_is_forum_category( $forum_id ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 			bbp_categorize_forum( $forum_id );
 		} elseif ( 'forum' === $_POST['bbp_forum_type'] && bbp_is_forum_category( $forum_id ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
@@ -660,13 +660,13 @@ function bbp_save_forum_extras( $forum_id = 0 ) {
 	}
 
 	/** Forum Visibility */
-	if ( empty( bb_get_child_forum_group_ids( $forum_id ) ) && ! empty( $_POST['bbp_forum_visibility'] ) && in_array( $_POST['bbp_forum_visibility'], array( bbp_get_public_status_id(), bbp_get_private_status_id(), bbp_get_hidden_status_id() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
+	if ( empty( bb_get_child_forum_group_ids( $forum_id ) ) && ! empty( $_POST['bbp_forum_visibility'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['bbp_forum_visibility'] ) ), array( bbp_get_public_status_id(), bbp_get_private_status_id(), bbp_get_hidden_status_id() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 
 		// Get forums current visibility.
 		$visibility = bbp_get_forum_visibility( $forum_id );
 
 		// What is the new forum visibility setting?
-		switch ( $_POST['bbp_forum_visibility'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
+		switch ( sanitize_text_field( wp_unslash( $_POST['bbp_forum_visibility'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_forum_post_extras / bbp_edit_forum_post_extras; bbp_new_forum_handler() and bbp_edit_forum_handler() verify the nonce before firing them.
 
 			// Hidden.
 			case bbp_get_hidden_status_id():

@@ -61,7 +61,7 @@ function bp_has_message_threads( $args = array() ) {
 	$user_id = bp_displayed_user_id() ?: bp_loggedin_user_id();
 
 	// Search Terms.
-	$search_terms = isset( $_REQUEST['s'] ) ? stripslashes( $_REQUEST['s'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Messages_Thread.
+	$search_terms = isset( $_REQUEST['s'] ) ? stripslashes( bb_sanitize_posted_content( $_REQUEST['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Messages_Thread.
 
 	// Parse the arguments.
 	$r = bp_parse_args(
@@ -964,7 +964,7 @@ function bp_get_messages_subject_value() {
 
 	// Sanitized in bp-messages-filters.php.
 	$subject = ! empty( $_POST['subject'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; re-displays the value of a failed submission in the compose form.
-		? $_POST['subject'] // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only; re-displays the value of a failed submission in the compose form. Filtered with wp_filter_kses() and stripslashes_deep() on bp_get_messages_subject_value (bp-messages-filters.php).
+		? wp_filter_kses( $_POST['subject'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only; re-displays the value of a failed submission in the compose form. Filtered with wp_filter_kses() and stripslashes_deep() on bp_get_messages_subject_value (bp-messages-filters.php).
 		: '';
 
 	/**
@@ -995,7 +995,7 @@ function bp_get_messages_content_value() {
 
 	// Sanitized in bp-messages-filters.php.
 	$content = ! empty( $_POST['content'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; re-displays the value of a failed submission in the compose form.
-		? $_POST['content'] // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only; re-displays the value of a failed submission in the compose form. Filtered with wp_filter_kses() and stripslashes_deep() on bp_get_messages_content_value (bp-messages-filters.php).
+		? wp_filter_kses( $_POST['content'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only; re-displays the value of a failed submission in the compose form. Filtered with wp_filter_kses() and stripslashes_deep() on bp_get_messages_content_value (bp-messages-filters.php).
 		: '';
 
 	/**
@@ -1584,7 +1584,7 @@ function bp_get_message_get_recipient_usernames() {
 
 	// Sanitized in bp-messages-filters.php.
 	$recipients = isset( $_GET['r'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; prefills the recipient field.
-		? $_GET['r'] // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; prefills the recipient field. Unslashed with stripslashes_deep() on bp_get_message_get_recipient_usernames (bp-messages-filters.php) and escaped with esc_attr() in bp_message_get_recipient_usernames().
+		? bb_sanitize_posted_content( $_GET['r'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; prefills the recipient field. Unslashed with stripslashes_deep() on bp_get_message_get_recipient_usernames (bp-messages-filters.php) and escaped with esc_attr() in bp_message_get_recipient_usernames().
 		: '';
 
 	/**

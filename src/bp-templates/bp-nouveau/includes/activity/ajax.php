@@ -555,7 +555,7 @@ function bp_nouveau_ajax_get_single_activity_content() {
 	}
 
 	$args = array(
-		'activity_ids'     => $_POST['id'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are run through wp_parse_id_list() in BP_Activity_Activity::get().
+		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are run through wp_parse_id_list() in BP_Activity_Activity::get().
 		'display_comments' => 'stream',
 	);
 
@@ -654,7 +654,7 @@ function bp_nouveau_ajax_new_activity_comment() {
 
 	// Check content empty or not for the media, document and gif.
 	// If content will empty then return true and allow empty content in DB for the media, document and gif.
-	$content = apply_filters( 'bb_is_activity_content_empty', $_POST );
+	$content = apply_filters( 'bb_is_activity_content_empty', map_deep( $_POST, 'bb_sanitize_posted_content' ) );
 
 	if ( false === $content ) { // Check if $content will false then content would be empty.
 		wp_send_json_error(
@@ -681,7 +681,7 @@ function bp_nouveau_ajax_new_activity_comment() {
 		array(
 			'id'          => $edit_comment_id,
 			'activity_id' => sanitize_text_field( wp_unslash( $_POST['form_id'] ) ),
-			'content'     => isset( $_POST['content'] ) ? $_POST['content'] : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
+			'content'     => isset( $_POST['content'] ) ? bb_sanitize_posted_content( $_POST['content'] ) : null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
 			'parent_id'   => sanitize_text_field( wp_unslash( $_POST['comment_id'] ) ),
 			'skip_error'  => false === $content ? false : true, // Pass true when $content will be not empty.
 		)
@@ -796,7 +796,7 @@ function bp_nouveau_ajax_get_activity_objects() {
 		$exclude_groups_args['fields']      = 'ids';
 		$exclude_groups_args['per_page']    = - 1;
 		if ( isset( $_POST['search'] ) ) {
-			$exclude_groups_args['search_terms'] = $_POST['search']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$exclude_groups_args['search_terms'] = bb_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 		}
 
 		$exclude_groups_query = groups_get_groups( $exclude_groups_args );
@@ -818,7 +818,7 @@ function bp_nouveau_ajax_get_activity_objects() {
 			$args['page'] = absint( $_POST['page'] );
 		}
 		if ( isset( $_POST['search'] ) ) {
-			$args['search_terms'] = $_POST['search']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$args['search_terms'] = bb_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 		}
 		if ( ! empty( $exclude_groups ) ) {
 			$args['exclude'] = $exclude_groups;
@@ -980,7 +980,7 @@ function bp_nouveau_ajax_post_update() {
 		);
 	}
 
-	if ( ! strlen( trim( html_entity_decode( wp_strip_all_tags( isset( $_POST['content'] ) ? wp_unslash( $_POST['content'] ) : '' ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
+	if ( ! strlen( trim( html_entity_decode( wp_strip_all_tags( isset( $_POST['content'] ) ? bb_sanitize_posted_content( wp_unslash( $_POST['content'] ) ) : '' ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
 
 		// check activity toolbar options if one of them is set, activity can be empty.
 		$toolbar_option = false;
@@ -1042,7 +1042,7 @@ function bp_nouveau_ajax_post_update() {
 
 		$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
 		$existing_media = ( ! empty( $media_ids ) ) ? explode( ',', $media_ids ) : array();
-		$posted_media   = array_column( $_POST['media'], 'media_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
 		$posted_media   = wp_parse_id_list( $posted_media );
 		$is_same_media  = ( count( $existing_media ) === count( $posted_media ) && ! array_diff( $existing_media, $posted_media ) );
 
@@ -1065,7 +1065,7 @@ function bp_nouveau_ajax_post_update() {
 
 		$document_ids      = $activity_metas['bp_document_ids'][0] ?? '';
 		$existing_document = ( ! empty( $document_ids ) ) ? explode( ',', $document_ids ) : array();
-		$posted_document   = array_column( $_POST['document'], 'document_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
 		$posted_document   = wp_parse_id_list( $posted_document );
 		$is_same_document  = ( count( $existing_document ) === count( $posted_document ) && ! array_diff( $existing_document, $posted_document ) );
 
@@ -1082,8 +1082,9 @@ function bp_nouveau_ajax_post_update() {
 	}
 
 	$privacy = 'public';
-	if ( ! empty( $_POST['privacy'] ) && in_array( $_POST['privacy'], array( 'public', 'onlyme', 'loggedin', 'friends' ), true ) ) {
-		$privacy = $_POST['privacy']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$posted_privacy = ! empty( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : '';
+	if ( in_array( $posted_privacy, array( 'public', 'onlyme', 'loggedin', 'friends' ), true ) ) {
+		$privacy = $posted_privacy; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 
 	// @bbwt-com-start paid-activity-features
@@ -1189,7 +1190,7 @@ function bp_nouveau_ajax_post_update() {
 		}
 		// @bbwt-com-end paid-activity-features
 
-		$content = $_POST['content']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
+		$content = bb_sanitize_posted_content( $_POST['content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
 
 		if ( ! empty( $_POST['user_id'] ) && bp_get_displayed_user() && $_POST['user_id'] != bp_get_displayed_user()->id ) {
 			$content = sprintf( '@%s %s', bp_get_displayed_user_mentionname(), $content );
@@ -1247,7 +1248,7 @@ function bp_nouveau_ajax_post_update() {
 			$post_array = array(
 				'id'         => $activity_id,
 				'post_title' => $post_title,
-				'content'    => $_POST['content'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
+				'content'    => bb_sanitize_posted_content( $_POST['content'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- filtered by bp_activity_filter_kses() on bp_activity_content_before_save in BP_Activity_Activity::save().
 				'group_id'   => $item_id,
 			);
 
@@ -1281,7 +1282,7 @@ function bp_nouveau_ajax_post_update() {
 		}
 	} else {
 		/** This filter is documented in bp-activity/bp-activity-actions.php */
-		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, $_POST['content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the raw (slashed) content is the documented argument of the bp_activity_custom_update filter.
+		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bb_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the raw (slashed) content is the documented argument of the bp_activity_custom_update filter.
 	}
 
 	if ( empty( $activity_id ) ) {
@@ -1395,7 +1396,7 @@ function bb_nouveau_ajax_post_draft_activity() {
 		// `path C:\temp\notes` survived the XHR and became
 		// `path C:tempnotes` through the beacon. Re-slash so both transports
 		// hand this handler one state (S4).
-		$draft_activity = wp_slash( json_decode( stripslashes( $draft_activity ), true ) );
+		$draft_activity = wp_slash( bb_sanitize_json_input( wp_unslash( $draft_activity ), 'bb_sanitize_posted_content' ) );
 	}
 
 	$evicted_draft_keys = array();
@@ -2175,7 +2176,7 @@ function bp_nouveau_ajax_activity_update_privacy() {
 		wp_send_json_error();
 	}
 
-	if ( ! in_array( $_POST['privacy'], array( 'public', 'loggedin', 'onlyme', 'friends' ) ) ) {
+	if ( ! in_array( sanitize_text_field( wp_unslash( $_POST['privacy'] ) ), array( 'public', 'loggedin', 'onlyme', 'friends' ) ) ) {
 		wp_send_json_error();
 	}
 
@@ -2242,7 +2243,7 @@ function bb_nouveau_ajax_activity_update_close_comments() {
 	if (
 		empty( $_POST['id'] ) ||
 		empty( $_POST['close_comments_action'] ) ||
-		! in_array( $_POST['close_comments_action'], array( 'close_comments', 'unclose_comments' ), true )
+		! in_array( sanitize_text_field( wp_unslash( $_POST['close_comments_action'] ) ), array( 'close_comments', 'unclose_comments' ), true )
 	) {
 		wp_send_json_error( $response );
 	}
@@ -2526,7 +2527,7 @@ function bb_nouveau_ajax_toggle_activity_notification_status() {
 		wp_send_json_error( $response );
 	}
 
-	if ( empty( $_POST['notification_toggle_action'] ) || ! in_array( $_POST['notification_toggle_action'], array( 'mute', 'unmute' ), true ) ) {
+	if ( empty( $_POST['notification_toggle_action'] ) || ! in_array( sanitize_text_field( wp_unslash( $_POST['notification_toggle_action'] ) ), array( 'mute', 'unmute' ), true ) ) {
 		wp_send_json_error( $response );
 	}
 

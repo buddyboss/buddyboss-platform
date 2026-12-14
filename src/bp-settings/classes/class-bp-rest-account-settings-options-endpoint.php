@@ -1520,7 +1520,7 @@ class BP_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 
 		// phpcs:disable
 		if ( isset( $_POST['notifications'] ) && ! empty( $_POST['notifications'] ) ) {
-			bp_settings_update_notification_settings( bp_displayed_user_id(), (array) $_POST['notifications'] );
+			bp_settings_update_notification_settings( bp_displayed_user_id(), map_deep( (array) $_POST['notifications'], 'sanitize_text_field' ) );
 		}
 		// phpcs:enable
 

@@ -379,9 +379,8 @@ class BB_Admin_Meta_Field_Registry {
 				if ( '' !== $cond_field ) {
 					$cond_post_key = 'registered_field_' . $cond_field;
 					if ( isset( $_POST[ $cond_post_key ] ) ) {
-						$cond_actual = is_array( $_POST[ $cond_post_key ] )
-							? array_map( 'strval', wp_unslash( $_POST[ $cond_post_key ] ) ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-							: (string) wp_unslash( $_POST[ $cond_post_key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+						$cond_actual = map_deep( wp_unslash( $_POST[ $cond_post_key ] ), 'sanitize_text_field' );
+						$cond_actual = is_array( $cond_actual ) ? array_map( 'strval', $cond_actual ) : (string) $cond_actual;
 						$allowed     = is_array( $cond_value )
 							? array_map( 'strval', $cond_value )
 							: array( (string) $cond_value );
@@ -402,20 +401,12 @@ class BB_Admin_Meta_Field_Registry {
 				continue;
 			}
 
-			$raw_value = wp_unslash( $_POST[ $post_key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			// phpcs:enable WordPress.Security.NonceVerification.Missing
-
 			// Sanitize using the field's registered callback.
 			// No default: array-type fields must register their own sanitize_callback to avoid
-			// sanitize_text_field() corrupting array values. Scalar fields without a callback
-			// fall back to sanitize_text_field(); array fields fall back to map_deep().
-			if ( is_callable( $args['sanitize_callback'] ) ) {
-				$raw_value = call_user_func( $args['sanitize_callback'], $raw_value );
-			} elseif ( is_array( $raw_value ) ) {
-				$raw_value = map_deep( $raw_value, 'sanitize_text_field' );
-			} else {
-				$raw_value = sanitize_text_field( $raw_value );
-			}
+			// sanitize_text_field() corrupting array values. Fields without a callback fall back
+			// to map_deep( ..., 'sanitize_text_field' ), which is sanitize_text_field() on a scalar.
+			$raw_value = is_callable( $args['sanitize_callback'] ) ? call_user_func( $args['sanitize_callback'], wp_unslash( $_POST[ $post_key ] ) ) : map_deep( wp_unslash( $_POST[ $post_key ] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by the registered callback.
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			// Save.
 			call_user_func( $args['save_value'], $item, $raw_value );

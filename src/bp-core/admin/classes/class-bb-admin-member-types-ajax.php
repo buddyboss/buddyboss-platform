@@ -627,26 +627,13 @@ class BB_Admin_Member_Types_Ajax {
 		$enable_profile_field = isset( $_POST['enable_profile_field'] ) ? absint( wp_unslash( $_POST['enable_profile_field'] ) ) : 0;
 
 		// Group type create permissions.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
-		$raw_group_type_create = isset( $_POST['group_type_create'] ) ? wp_unslash( $_POST['group_type_create'] ) : '';
-		if ( is_array( $raw_group_type_create ) ) {
-			$group_type_create = array_map( 'sanitize_text_field', $raw_group_type_create );
-		} else {
-			$group_type_create = '';
-		}
+		$group_type_create = isset( $_POST['group_type_create'] ) && is_array( $_POST['group_type_create'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['group_type_create'] ) ) : '';
 
 		// Group type auto join.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
-		$raw_group_type_auto_join = isset( $_POST['group_type_auto_join'] ) ? wp_unslash( $_POST['group_type_auto_join'] ) : '';
-		if ( is_array( $raw_group_type_auto_join ) ) {
-			$group_type_auto_join = array_map( 'sanitize_text_field', $raw_group_type_auto_join );
-		} else {
-			$group_type_auto_join = '';
-		}
+		$group_type_auto_join = isset( $_POST['group_type_auto_join'] ) && is_array( $_POST['group_type_auto_join'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['group_type_auto_join'] ) ) : '';
 
 		// WP Roles.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
-		$raw_wp_roles = isset( $_POST['wp_roles'] ) ? wp_unslash( $_POST['wp_roles'] ) : array();
+		$raw_wp_roles = isset( $_POST['wp_roles'] ) ? map_deep( wp_unslash( $_POST['wp_roles'] ), 'sanitize_text_field' ) : array();
 		if ( is_array( $raw_wp_roles ) ) {
 			$wp_roles = array_filter( array_map( 'sanitize_text_field', $raw_wp_roles ) );
 		} else {
@@ -660,8 +647,7 @@ class BB_Admin_Member_Types_Ajax {
 
 		// Label color.
 		$label_color = array();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below per field.
-		$raw_color = isset( $_POST['label_color'] ) && is_array( $_POST['label_color'] ) ? wp_unslash( $_POST['label_color'] ) : array();
+		$raw_color = isset( $_POST['label_color'] ) && is_array( $_POST['label_color'] ) ? map_deep( wp_unslash( $_POST['label_color'] ), 'sanitize_text_field' ) : array();
 		if ( ! empty( $raw_color ) ) {
 			$allowed_types = array( 'default', 'custom' );
 			$color_type    = isset( $raw_color['type'] ) && in_array( $raw_color['type'], $allowed_types, true )
@@ -696,13 +682,7 @@ class BB_Admin_Member_Types_Ajax {
 		$allow_messaging_without_connection = isset( $_POST['allow_messaging_without_connection'] ) ? absint( wp_unslash( $_POST['allow_messaging_without_connection'] ) ) : 0;
 
 		// Email Invites — allowed member types.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
-		$raw_invite_member_types = isset( $_POST['invite_member_types'] ) ? wp_unslash( $_POST['invite_member_types'] ) : '';
-		if ( is_array( $raw_invite_member_types ) ) {
-			$invite_member_types = array_map( 'absint', $raw_invite_member_types );
-		} else {
-			$invite_member_types = array();
-		}
+		$invite_member_types = isset( $_POST['invite_member_types'] ) && is_array( $_POST['invite_member_types'] ) ? array_map( 'absint', wp_unslash( $_POST['invite_member_types'] ) ) : array();
 
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 

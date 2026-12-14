@@ -1494,14 +1494,11 @@ function bbp_get_sanitize_val( $request = '', $input_type = 'text' ) {
 		return false;
 	}
 
-	// Set request varaible
-	$pre_ret_val = $_REQUEST[ $request ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed, sanitised and escaped in the switch below (sanitize_text_field() / sanitize_textarea_field(), esc_attr()); read-only; value is only re-displayed in a form field.
-
 	// Treat different kinds of fields in different ways
 	switch ( $input_type ) {
 		case 'text':
 		case 'textarea':
-			$retval = esc_attr( sanitize_textarea_field( wp_unslash( $pre_ret_val ) ) );
+			$retval = esc_attr( sanitize_textarea_field( wp_unslash( $_REQUEST[ $request ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; value is only re-displayed in a form field.
 			break;
 
 		case 'password':
@@ -1509,7 +1506,7 @@ function bbp_get_sanitize_val( $request = '', $input_type = 'text' ) {
 		case 'radio':
 		case 'checkbox':
 		default:
-			$retval = esc_attr( sanitize_text_field( wp_unslash( $pre_ret_val ) ) );
+			$retval = esc_attr( sanitize_text_field( wp_unslash( $_REQUEST[ $request ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; value is only re-displayed in a form field.
 			break;
 	}
 

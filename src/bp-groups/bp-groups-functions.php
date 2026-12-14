@@ -3612,7 +3612,7 @@ function bp_is_my_groups_view() {
 		$retval = true;
 
 		// Could be the "my groups" filter on the main directory?
-	} elseif ( bp_is_groups_directory() && ( isset( $_COOKIE['bp-groups-scope'] ) && 'personal' == $_COOKIE['bp-groups-scope'] ) ) {
+	} elseif ( bp_is_groups_directory() && ( isset( $_COOKIE['bp-groups-scope'] ) && 'personal' == sanitize_text_field( wp_unslash( $_COOKIE['bp-groups-scope'] ) ) ) ) {
 		$retval = true;
 	}
 

@@ -152,7 +152,7 @@ function bp_nouveau_ajax_joinleave_group() {
 	}
 
 	// Manage all button's possible actions here.
-	switch ( $_POST['action'] ) {
+	switch ( sanitize_text_field( wp_unslash( $_POST['action'] ) ) ) {
 
 		case 'groups_accept_invite':
 			if ( ! groups_check_user_has_invite( bp_loggedin_user_id(), $group_id ) ) {
@@ -349,7 +349,7 @@ function bp_nouveau_ajax_get_users_to_invite() {
 	}
 
 	$request = bp_parse_args(
-		$_POST,
+		map_deep( $_POST, 'bb_sanitize_posted_content' ),
 		array(
 			'scope' => 'members',
 		)
@@ -546,7 +546,7 @@ function bp_nouveau_ajax_get_users_to_invite() {
 	$potential_invites->users = array_filter( $potential_invites->users );
 
 	$total_page = (int) $potential_invites->meta['total_page'];
-	$page       = ( isset( $_POST['page'] ) && '' !== $_POST['page'] && ! is_null( $_POST['page'] ) ) ? (int) $_POST['page'] : 1;
+	$page       = ( isset( $_POST['page'] ) && '' !== $_POST['page'] && ! is_null( $_POST['page'] ) ) ? intval( wp_unslash( $_POST['page'] ) ) : 1;
 	$html       = '';
 	ob_start();
 
@@ -735,7 +735,7 @@ function bp_nouveau_ajax_send_group_invites() {
 	// For feedback.
 	$invited = array();
 
-	foreach ( (array) $_POST['users'] as $user_id ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is cast to int on the next line.
+	foreach ( array_map( 'intval', (array) wp_unslash( $_POST['users'] ) ) as $user_id ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is cast to int on the next line.
 		$user_id = (int) $user_id;
 
 		// Check friends & settings component is active and all members can be invited.
@@ -747,7 +747,7 @@ function bp_nouveau_ajax_send_group_invites() {
 			array(
 				'user_id'  => $user_id,
 				'group_id' => $group_id,
-				'content'  => isset( $_POST['message'] ) ? $_POST['message'] : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- BP_Invitation::save() runs it through wp_unslash() and wp_kses().
+				'content'  => isset( $_POST['message'] ) ? bb_sanitize_posted_content( $_POST['message'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- BP_Invitation::save() runs it through wp_unslash() and wp_kses().
 			)
 		);
 	}
@@ -901,7 +901,7 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 		$args = array(
 			'per_page'            => $search_per_page,
 			'group_id'            => isset( $_POST['group'] ) ? (int) $_POST['group'] : 0,
-			'search_terms'        => $_POST['term'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_User_Query (bp_esc_like()), which BP_Group_Member_Query extends.
+			'search_terms'        => bb_sanitize_posted_content( $_POST['term'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_User_Query (bp_esc_like()), which BP_Group_Member_Query extends.
 			'exclude'             => array( bp_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
 		);
@@ -1062,6 +1062,41 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 }
 
 /**
+ * Sanitizes one decoded value of a group message attachment (media, document, video or GIF data).
+ *
+ * URLs go through esc_url_raw(), other strings through sanitize_text_field();
+ * values that are not strings are returned unchanged.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $value Decoded JSON value.
+ *
+ * @return mixed Sanitized value.
+ */
+function bb_sanitize_group_message_value( $value ) {
+	if ( ! is_string( $value ) ) {
+		return $value;
+	}
+
+	return preg_match( '#^https?://#i', $value ) ? esc_url_raw( $value ) : sanitize_text_field( $value );
+}
+
+/**
+ * Decodes the JSON string of a group message attachment field and sanitizes every decoded value.
+ *
+ * Used as the callback that reads the `media`, `document`, `video` and `gif_data` request fields.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $json JSON string as it was posted.
+ *
+ * @return mixed Sanitized decoded value, null when the JSON cannot be decoded.
+ */
+function bb_sanitize_group_message_json( $json ) {
+	return bb_sanitize_json_input( $json, 'bb_sanitize_group_message_value' );
+}
+
+/**
  * Send group message to group members.
  *
  * @since BuddyBoss 1.2.9
@@ -1093,52 +1128,35 @@ function bp_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	// JSON strings: read as they were sent, decoded below and then every decoded value is sanitized.
-	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_UNSAFE_RAW );
-	$media    = filter_input( INPUT_POST, 'media', FILTER_UNSAFE_RAW );
-	$document = filter_input( INPUT_POST, 'document', FILTER_UNSAFE_RAW );
-	$video    = filter_input( INPUT_POST, 'video', FILTER_UNSAFE_RAW );
+	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
+	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
 	$message  = '';
 
-	// Sanitizes one decoded JSON value: URLs with esc_url_raw(), other strings with sanitize_text_field().
-	$sanitize_decoded = static function ( $value ) {
-		if ( ! is_string( $value ) ) {
-			return $value;
+	// Only a JSON string is accepted for these fields, as before: an array sent in its place is dropped.
+	foreach ( array(
+		'gif_data' => $gif_data,
+		'media'    => $media,
+		'document' => $document,
+		'video'    => $video,
+	) as $bb_json_field => $bb_json_decoded ) {
+		$bb_json_was_string = isset( $_POST[ $bb_json_field ] ) && is_string( $_POST[ $bb_json_field ] );
+
+		unset( $_POST[ $bb_json_field ] );
+
+		if ( $bb_json_was_string && is_array( $bb_json_decoded ) ) {
+			$_POST[ $bb_json_field ] = $bb_json_decoded;
 		}
-
-		return preg_match( '#^https?://#i', $value ) ? esc_url_raw( $value ) : sanitize_text_field( $value );
-	};
-
-	if ( isset( $_POST['gif_data'] ) ) {
-		unset( $_POST['gif_data'] );
-	}
-	if ( isset( $gif_data ) && '' !== $gif_data ) {
-		$_POST['gif_data'] = map_deep( json_decode( $gif_data, true ), $sanitize_decoded );
 	}
 
-	if ( isset( $_POST['media'] ) ) {
-		unset( $_POST['media'] );
+	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved. Only control characters are removed here.
+	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_posted_content' ) );
+	if ( is_array( $content ) ) {
+		// An array in place of the text is refused, as it was before.
+		$content = false;
 	}
-	if ( isset( $media ) && '' !== $media ) {
-		$_POST['media'] = map_deep( json_decode( $media, true ), $sanitize_decoded );
-	}
-
-	if ( isset( $_POST['document'] ) ) {
-		unset( $_POST['document'] );
-	}
-	if ( isset( $document ) && '' !== $document ) {
-		$_POST['document'] = map_deep( json_decode( $document, true ), $sanitize_decoded );
-	}
-
-	if ( isset( $_POST['video'] ) ) {
-		unset( $_POST['video'] );
-	}
-	if ( isset( $video ) && '' !== $video ) {
-		$_POST['video'] = map_deep( json_decode( $video, true ), $sanitize_decoded );
-	}
-
-	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved.
-	$content = filter_input( INPUT_POST, 'content', FILTER_UNSAFE_RAW );
 
 	/**
 	 * Filter to validate message content.
@@ -1149,7 +1167,7 @@ function bp_nouveau_ajax_groups_send_message() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, $_POST );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bb_sanitize_posted_content' ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Your message was not sent. Please enter some content.', 'buddyboss' );
@@ -1204,8 +1222,8 @@ function bp_nouveau_ajax_groups_send_message() {
 		// We get members array from $_POST['users_list'] because user already selected them.
 	} else {
 
-		$members = filter_input( INPUT_POST, 'users_list', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
-		$members = ! empty( $members ) ? array_map( 'absint', (array) $members ) : array();
+		$members = filter_input( INPUT_POST, 'users_list', FILTER_CALLBACK, array( 'options' => 'absint' ) );
+		$members = is_array( $members ) ? $members : array();
 
 		// Check Membership Access.
 		$not_access_list = array();

@@ -622,7 +622,7 @@ function bbp_favorites_handler( $action = '' ) {
 	}
 
 	// What action is taking place?.
-	$topic_id = bbp_get_topic_id( $_GET['topic_id'] ); // phpcs:ignore
+	$topic_id = bbp_get_topic_id( sanitize_text_field( wp_unslash( $_GET['topic_id'] ) ) ); // phpcs:ignore
 	$user_id  = bbp_get_user_id( 0, true, true );
 
 	// Check for empty topic.
@@ -664,7 +664,7 @@ function bbp_favorites_handler( $action = '' ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! empty( $_REQUEST['redirect_to'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-			$redirect = $_REQUEST['redirect_to']; // Validated later.
+			$redirect = wp_sanitize_redirect( wp_unslash( $_REQUEST['redirect_to'] ) ); // Validated later.
 		} elseif ( bbp_is_favorites() ) {
 			$redirect = bbp_get_favorites_permalink( $user_id, true );
 		} elseif ( bbp_is_single_user() ) {

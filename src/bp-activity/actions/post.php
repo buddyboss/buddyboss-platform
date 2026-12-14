@@ -32,7 +32,7 @@ function bp_activity_action_post_update() {
 	 *
 	 * @param string $value Activity message being posted.
 	 */
-	$content = apply_filters( 'bp_activity_post_update_content', $_POST['whats-new'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- activity content: an empty value is rejected below and it is kses-filtered on save by bp_activity_filter_kses() (bp_activity_content_before_save).
+	$content = apply_filters( 'bp_activity_post_update_content', bb_sanitize_posted_content( $_POST['whats-new'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- activity content: an empty value is rejected below and it is kses-filtered on save by bp_activity_filter_kses() (bp_activity_content_before_save).
 
 	if ( ! empty( $_POST['whats-new-post-object'] ) ) {
 

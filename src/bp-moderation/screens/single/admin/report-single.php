@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 $current_tab       = bb_filter_input_string( INPUT_GET, 'tab' );
 $is_content_screen = ! empty( $current_tab ) && 'reported-content' === $current_tab;
-$error             = isset( $_REQUEST['error'] ) ? $_REQUEST['error'] : false; // phpcs:ignore
+$error             = isset( $_REQUEST['error'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['error'] ) ) : false; // phpcs:ignore
 $user_id           = bp_moderation_get_content_owner_id( $moderation_request_data->item_id, $moderation_request_data->item_type );
 $admins            = array_map(
 	'intval',

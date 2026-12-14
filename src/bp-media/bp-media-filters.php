@@ -238,8 +238,8 @@ function bp_media_activity_comment_entry( $comment_id ) {
 function bp_media_update_activity_media_meta( $content, $user_id, $activity_id ) {
 	global $bp_activity_post_update, $bp_activity_post_update_id, $bp_activity_edit, $bb_activity_comment_edit;
 
-	$medias           = filter_input( INPUT_POST, 'media', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
-	$medias           = ! empty( $medias ) ? map_deep( $medias, 'sanitize_text_field' ) : array();
+	$medias           = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'sanitize_text_field' ) );
+	$medias           = is_array( $medias ) ? $medias : array();
 	$actions          = bb_filter_input_string( INPUT_POST, 'action' );
 	$moderated_medias = bp_activity_get_meta( $activity_id, 'bp_media_ids', true );
 
@@ -317,7 +317,7 @@ function bp_media_update_activity_media_meta( $content, $user_id, $activity_id )
 	remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 	remove_action( 'bp_activity_posted_update', 'bb_activity_at_name_send_emails', 12, 3 );
 
-	$media_ids = bp_media_add_handler( $medias, isset( $_POST['privacy'] ) ? $_POST['privacy'] : 'public' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()). bp_media_add_handler() only accepts a key of bp_media_get_visibility_levels() and falls back to public.
+	$media_ids = bp_media_add_handler( $medias, isset( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : 'public' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()). bp_media_add_handler() only accepts a key of bp_media_get_visibility_levels() and falls back to public.
 
 	add_action( 'bp_activity_posted_update', 'bp_media_update_activity_media_meta', 10, 3 );
 	add_action( 'bp_groups_posted_update', 'bp_media_groups_activity_update_media_meta', 10, 4 );
@@ -498,8 +498,8 @@ function bp_media_forums_new_post_media_save( $post_id ) {
 		$main_activity_id = get_post_meta( $post_id, '_bbp_activity_id', true );
 
 		// save media.
-		$medias = json_decode( wp_unslash( $_POST['bbp_media'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON is decoded first and every value is sanitized on the next line. Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
-		$medias = ! empty( $medias ) && is_array( $medias ) ? map_deep( $medias, 'sanitize_text_field' ) : array();
+		$medias = bb_sanitize_json_input( wp_unslash( $_POST['bbp_media'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON is decoded first and every value is sanitized on the next line. Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
+		$medias = ! empty( $medias ) && is_array( $medias ) ? $medias : array();
 
 		if ( ! empty( $medias ) ) {
 			$media_order = array_column( $medias, 'menu_order' );
@@ -699,9 +699,9 @@ function bp_media_attach_media_to_message( &$message ) {
 		$media_attachments = array();
 
 		if ( ! empty( $_POST['media'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply().
-			$media_attachments = $_POST['media']; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
+			$media_attachments = map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
 		} else if ( ! empty( $_POST['bp_media_ids'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply().
-			$media_attachments = $_POST['bp_media_ids']; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
+			$media_attachments = map_deep( wp_unslash( $_POST['bp_media_ids'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
 		}
 
 		$media_ids = array();

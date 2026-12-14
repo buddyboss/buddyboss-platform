@@ -664,7 +664,7 @@ function bb_sanitize_access_control_fallback( $value ) {
 
 	// Handle JSON-encoded string from frontend.
 	if ( is_string( $value ) ) {
-		$value = json_decode( $value, true );
+		$value = bb_sanitize_json_input( $value, 'bb_sanitize_text_keep_type' );
 	}
 
 	if ( ! is_array( $value ) ) {

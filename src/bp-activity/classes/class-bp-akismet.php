@@ -483,9 +483,9 @@ class BP_Akismet {
 		}
 
 		// Loop through _POST args and rekey strings.
-		foreach ( $_POST as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only copies the posted fields into the Akismet spam-check request; nothing is changed.
+		foreach ( map_deep( wp_unslash( $_POST ), 'bb_sanitize_text_keep_type' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only copies the posted fields into the Akismet spam-check request; nothing is changed.
 			if ( is_string( $value ) && 'cookie' != $key ) {
-				$activity_data[ 'POST_' . $key ] = sanitize_text_field( wp_unslash( $value ) );
+				$activity_data[ 'POST_' . $key ] = $value;
 			}
 		}
 
@@ -493,11 +493,11 @@ class BP_Akismet {
 		$ignore = array( 'HTTP_COOKIE', 'HTTP_COOKIE2', 'PHP_AUTH_PW' );
 
 		// Loop through _SERVER args and remove whitelisted keys.
-		foreach ( $_SERVER as $key => $value ) {
+		foreach ( map_deep( wp_unslash( $_SERVER ), 'bb_sanitize_text_keep_type' ) as $key => $value ) {
 
 			// Key should not be ignored.
 			if ( ! in_array( $key, $ignore ) && is_string( $value ) ) {
-				$activity_data[ $key ] = sanitize_text_field( wp_unslash( $value ) );
+				$activity_data[ $key ] = $value;
 
 				// Key should be ignored.
 			} else {
