@@ -1020,9 +1020,14 @@ window.bp = window.bp || {};
 
 					// A #following or #followers hash (widgets, emails) opens that tab, as in the legacy template.
 					// Only the members directory has a Followers tab; #following also opens the activity
-					// directory's Following scope.
+					// directory's Following scope. Either is used only when the directory shows that tab:
+					// objectRequest() swaps a scope with no tab for All and saves that, so the member's
+					// remembered tab would be lost.
 					var typeType  = window.location.hash.substr( 1 ),
 						hashScope = ( 'following' === typeType || ( 'followers' === typeType && 'members' === object ) ) ? typeType : '';
+					if ( '' !== hashScope && ! $( self.objectNavParent + ' [data-bp-scope="' + hashScope + '"]' ).length ) {
+						hashScope = '';
+					}
 					scope         = '' !== hashScope ? hashScope : ( undefined !== objectData.scope ? objectData.scope : '' );
 					filter        = ( undefined !== objectData.filter && null !== objectData.filter ) ? objectData.filter : ( !_.isNull( filter ) ? filter : 0 );
 
@@ -1046,7 +1051,10 @@ window.bp = window.bp || {};
 					// Prioritize query param.
 					if ( 'members' === object ) {
 						if ( self.querystring ) {
-							scope  = self.querystring['bb-rl-scope'] ? self.querystring['bb-rl-scope'] : scope;
+							// The same for ?bb-rl-scope=: only a scope the directory shows a tab for.
+							if ( self.querystring['bb-rl-scope'] && $( self.objectNavParent + ' [data-bp-scope="' + self.querystring['bb-rl-scope'] + '"]' ).length ) {
+								scope = self.querystring['bb-rl-scope'];
+							}
 							filter = self.querystring['bb-rl-order-by'] ? self.querystring['bb-rl-order-by'] : filter;
 
 							// Remove bb-rl-scope from URL after it's been processed.

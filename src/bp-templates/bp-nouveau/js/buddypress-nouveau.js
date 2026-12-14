@@ -1063,8 +1063,18 @@ window.bp = window.bp || {};
 						objectData = self.getStorage( 'bp-' + object );
 					}
 
+					// A #following or #followers hash opens that tab, but only when the directory shows it.
+					// objectRequest() swaps a scope with no tab for All and saves that, so the member's
+					// remembered tab would be lost.
 					var typeType = window.location.hash.substr( 1 );
-					if ( undefined !== typeType && ( 'following' === typeType || 'followers' === typeType ) ) {
+					if (
+						undefined !== typeType &&
+						( 'following' === typeType || 'followers' === typeType ) &&
+						(
+							! [ 'members', 'media', 'activity', 'document', 'video', 'groups' ].includes( object ) ||
+							$( self.objectNavParent + ' [data-bp-scope="' + typeType + '"]' ).length
+						)
+					) {
 						scope = typeType;
 					} else if ( undefined !== objectData.scope ) {
 						scope = objectData.scope;
@@ -1088,7 +1098,7 @@ window.bp = window.bp || {};
 					// hash, the query argument survives a login redirect. It is removed once read, as in
 					// ReadyLaunch, so a later reload keeps the tab the member picks. It is used only when
 					// the directory shows that tab: a visitor, or a member with no followers, has none,
-					// and the list would load with no tab selected.
+					// and objectRequest() would swap it for All and save that over the remembered tab.
 					if ( 'members' === object && self.querystring && self.querystring[ 'bb-rl-scope' ] ) {
 						var urlScope = self.querystring[ 'bb-rl-scope' ];
 						if (
