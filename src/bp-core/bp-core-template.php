@@ -319,8 +319,9 @@ function bp_avatar_to_crop_src() {
 	 */
 function bp_get_avatar_to_crop_src() {
 	$bp  = buddypress();
+	// The avatar upload path is already removed from this value where it is set, in bp_core_avatar_handle_upload().
 	$src = isset( $bp->avatar_admin->image->dir )
-		? str_replace( WP_CONTENT_DIR, '', $bp->avatar_admin->image->dir )
+		? $bp->avatar_admin->image->dir
 		: '';
 
 	/**
@@ -4514,6 +4515,7 @@ function bb_user_has_access_upload_gif( $group_id = 0, $user_id = 0, $forum_id =
 
 }
 
+// @bbwt-com-start addons-media
 /**
  * Whether the active Add-ons build is missing a player or picker library that moved into it.
  *
@@ -4532,22 +4534,27 @@ function bb_user_has_access_upload_gif( $group_id = 0, $user_id = 0, $forum_id =
 function bb_addons_lacks_moved_assets( $register_function ) {
 	return defined( 'BB_ADDONS_PLUGIN_VERSION' ) && ! function_exists( $register_function );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Whether the GIF picker can be shown on the front end.
  *
- * The GIPHY library ships with BuddyBoss Add-ons. An Add-ons build from before
- * the library moved still provides GIFs, but the picker would fail without the
- * library. This checks the running Add-ons code, so it also works in AJAX
- * requests where scripts are not registered. Saved GIFs, the REST API and the
- * settings are not affected.
+ * Works in AJAX requests too, where scripts are not registered.
  *
  * @since BuddyBoss 3.7.0
  *
  * @return bool True when the GIF picker can be shown.
  */
 function bb_media_gif_picker_available() {
-	return ! bb_addons_lacks_moved_assets( 'bb_addons_giphy_register_scripts' );
+	$available = false;
+	// @bbwt-com-start addons-media
+	// The GIPHY library ships with BuddyBoss Add-ons. An Add-ons build from before
+	// the library moved still provides GIFs, but the picker would fail without the
+	// library. This checks the running Add-ons code. Saved GIFs, the REST API and
+	// the settings are not affected.
+	$available = ! bb_addons_lacks_moved_assets( 'bb_addons_giphy_register_scripts' );
+	// @bbwt-com-end addons-media
+	return $available;
 }
 
 /**

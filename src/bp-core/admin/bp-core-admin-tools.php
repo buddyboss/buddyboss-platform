@@ -371,7 +371,6 @@ function repair_default_profiles_fields() {
 
 	$bp_prefix = bp_core_get_table_prefix();
 
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	require_once buddypress()->plugin_dir . '/bp-core/admin/bp-core-admin-schema.php';
 
 	bp_core_install_default_profiles_fields();
@@ -1380,7 +1379,6 @@ function bb_admin_tool_migration_reaction( $item_id, $user_ids = array() ) {
 function bp_admin_invitations_table() {
 	global $wpdb;
 
-	require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
 	require_once( buddypress()->plugin_dir . '/bp-core/admin/bp-core-admin-schema.php' );
 
 	/* translators: %s: the result of the action performed by the repair tool */

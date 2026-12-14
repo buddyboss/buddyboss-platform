@@ -594,7 +594,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bb_presence_interval_mu',
 					'bb_presence_time_span_mu',
 					'bb_profile_slug_format',
+					// @bbwt-com-start emotions
 					'bb_reaction_mode',
+					// @bbwt-com-end emotions
 					'_bb_enable_activity_schedule_posts',
 					'_bb_enable_activity_comment_threading',
 					'_bb_activity_comment_threading_depth',

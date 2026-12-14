@@ -104,7 +104,7 @@ $activity_popup_title = sprintf( esc_html__( '%s\'s post', 'buddyboss' ), bp_cor
 				<div class="group-avatar">
 					<a class="group-avatar-wrap mobile-center" href="<?php echo esc_url( $group_permalink ); ?>" <?php echo wp_kses_post( $hp_group_attr ); ?>>
 						<?php
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bp_core_fetch_avatar() returns HTML-escaped output
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bp_core_fetch_avatar(), which escapes the URL with esc_url() and every attribute value it builds with esc_attr().
 						echo bp_core_fetch_avatar(
 							array(
 								'item_id'    => $group->id,

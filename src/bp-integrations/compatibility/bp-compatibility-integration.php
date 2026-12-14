@@ -44,7 +44,7 @@ class BP_Compatibility_Integration extends BP_Integration {
 
 		// Return normal links if not BuddyBoss Platform plugin or it's does not have a setting links
 		if (
-			plugin_basename( 'buddyboss-platform/bp-loader.php' ) == $file
+			plugin_basename( buddypress()->file ) == $file
 			|| empty( $link['settings'] )
 		) {
 			return $link;

@@ -228,10 +228,6 @@ add_action(
 		}
 
 		if ( ! empty( $added ) ) {
-			// bp_core_add_page_mappings() uses post_exists(), which only loads in wp-admin.
-			if ( ! function_exists( 'post_exists' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/post.php';
-			}
 			bp_core_add_page_mappings( $added, 'keep', false );
 			add_action( 'shutdown', 'bb_flush_rewrite_rules_or_defer' );
 		}
@@ -656,7 +652,7 @@ add_filter( 'rest_request_before_callbacks', 'bb_restricate_rest_api_callback', 
 function bb_plugin_upgrade_function_callback( $upgrader_object, $options ) {
 	$show_display_popup = false;
 	// The path to our plugin's main file.
-	$our_plugin = 'buddyboss-platform/bp-loader.php';
+	$our_plugin = plugin_basename( buddypress()->file );
 
 	if (
 		empty( $options ) ||

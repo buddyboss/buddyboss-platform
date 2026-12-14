@@ -81,7 +81,7 @@ class BP_REST_Settings_Endpoint extends WP_REST_Controller {
 
 		$bp_plugin_file                 = 'buddypress/bp-loader.php';
 		$bb_plugin_file                 = 'bbpress/bbpress.php';
-		$buddyboss_platform_plugin_file = 'buddyboss-platform/bp-loader.php';
+		$buddyboss_platform_plugin_file = plugin_basename( buddypress()->file );
 
 		$results = array();
 
@@ -1435,7 +1435,10 @@ class BP_REST_Settings_Endpoint extends WP_REST_Controller {
 
 			// Animated GIFs.
 			if ( bp_loggedin_user_id() ) {
+				$results['bp_media_gif_api_key'] = '';
+				// @bbwt-com-start addons-media
 				$results['bp_media_gif_api_key'] = bp_media_get_gif_api_key();
+				// @bbwt-com-end addons-media
 			}
 			$results['bp_media_profiles_gif_support'] = bp_is_profiles_gif_support_enabled();
 			$results['bp_media_groups_gif_support']   = bp_is_groups_gif_support_enabled();

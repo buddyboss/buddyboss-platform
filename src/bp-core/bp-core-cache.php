@@ -638,6 +638,7 @@ function bb_reaction_clear_reactions_cache_on_update_settings( $old_value = '', 
 }
 
 add_action( 'update_option_bb_all_reactions', 'bb_reaction_clear_reactions_cache_on_update_settings', 10, 3 );
+// @bbwt-com-start emotions
 add_action( 'update_option_bb_reaction_mode', 'bb_reaction_clear_reactions_cache_on_update_settings', 10, 3 );
 
 /**
@@ -661,6 +662,7 @@ function bb_reaction_clear_reactions_cache_on_delete_emotion( $postid, $post ) {
 }
 
 add_action( 'deleted_post', 'bb_reaction_clear_reactions_cache_on_delete_emotion', 10, 2 );
+// @bbwt-com-end emotions
 
 /**
  * Common function to clear topic related caches.

@@ -324,9 +324,11 @@ class BB_BG_Process_Log {
 		$callback_key = is_string( $callback_function ) ? preg_replace( '/^(?:bboss|bb|bp)_/', '', $callback_function ) : $callback_function;
 
 		switch ( $callback_key ) {
+			// @bbwt-com-start emotions
 			case 'pro_migrate_reactions_callback':
 				$component = 'activity';
 				break;
+			// @bbwt-com-end emotions
 			case 'remove_duplicate_member_slug' :
 			case 'set_bulk_user_profile_slug' :
 			case 'core_update_repair_member_slug' :
@@ -410,7 +412,9 @@ class BB_BG_Process_Log {
 		switch ( $callback_function ) {
 			case 'zoom_groups_meeting_details' :
 			case 'zoom_groups_webinar_details' :
+			// @bbwt-com-start emotions
 			case 'bb_pro_migrate_reactions_callback' :
+			// @bbwt-com-end emotions
 				$platform = 'pro';
 				break;
 			default:
@@ -465,6 +469,9 @@ class BB_BG_Process_Log {
             KEY  process_start_date_gmt (process_start_date_gmt)
             ) $charset_collate";
 
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 		dbDelta( $sql );
 	}
 

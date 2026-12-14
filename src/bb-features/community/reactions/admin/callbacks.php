@@ -48,6 +48,7 @@ function bb_reactions_sanitize_content_types( $value ) {
 	return $sanitized;
 }
 
+// @bbwt-com-start emotions
 /**
  * Sanitize reactions button settings.
  *
@@ -97,6 +98,7 @@ function bb_reactions_sanitize_mode( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end emotions
 
 /**
  * Get all of the reactions settings fields.
@@ -114,6 +116,7 @@ function bb_reactions_get_settings_fields() {
 		'bb_all_reactions'     => array(
 			'title' => esc_html__( 'Enable Reactions', 'buddyboss' ),
 		),
+		// @bbwt-com-start emotions
 
 		'bb_reaction_mode'     => array(
 			'title'             => esc_html__( 'Reactions Mode', 'buddyboss' ),
@@ -125,6 +128,7 @@ function bb_reactions_get_settings_fields() {
 		'bb_reactions_button'  => array(
 			'title' => esc_html__( 'Reactions Button', 'buddyboss' ),
 		),
+		// @bbwt-com-end emotions
 	);
 
 	/**

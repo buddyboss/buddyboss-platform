@@ -327,7 +327,9 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 					'notification_text' => '',
 					'icon_path'         => '',
 					'mode'              => '',
+					// @bbwt-com-start emotions
 					'is_emotion_active' => false,
+					// @bbwt-com-end emotions
 					'menu_order'        => 0,
 				)
 			);
@@ -337,7 +339,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				return;
 			}
 
-			// Found the post if exists based on the emotions mode.
+			// Find the post if it already exists.
 			$args = array(
 				'name'        => $post_title,
 				'post_type'   => self::$post_type,
@@ -345,6 +347,12 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				'numberposts' => 1,
 			);
 
+			$existing_reaction = array();
+			if ( empty( $r['mode'] ) ) {
+				$existing_reaction = get_posts( $args );
+			}
+
+			// @bbwt-com-start emotions
 			if ( ! empty( $r['mode'] ) ) {
 				$args['meta_query'] = array(
 					array(
@@ -353,9 +361,11 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 						'compare' => 'bool',
 					),
 				);
-			}
 
-			$existing_reaction = get_posts( $args );
+				$existing_reaction = get_posts( $args );
+			}
+			// @bbwt-com-end emotions
+
 			if ( ! empty( $existing_reaction ) ) {
 				$existing_reaction = current( $existing_reaction );
 				if ( is_a( $existing_reaction, 'WP_Post' ) ) {
@@ -392,13 +402,17 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 			if ( ! is_wp_error( $reaction_id ) && ! empty( $reaction_id ) ) {
 
 				if ( ! empty( $r['mode'] ) ) {
+					// @bbwt-com-start emotions
 					if ( 'emotions' === $r['mode'] ) {
 						update_post_meta( $reaction_id, 'is_emotion', true );
 
 						if ( isset( $r['is_emotion_active'] ) ) {
 							update_post_meta( $reaction_id, 'is_emotion_active', (bool) $r['is_emotion_active'] );
 						}
-					} elseif ( 'likes' === $r['mode'] ) {
+					}
+					// @bbwt-com-end emotions
+
+					if ( 'likes' === $r['mode'] ) {
 						update_post_meta( $reaction_id, 'is_like', true );
 					}
 				}
@@ -433,7 +447,9 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 					'notification_text' => '',
 					'icon_path'         => '',
 					'mode'              => '',
+					// @bbwt-com-start emotions
 					'is_emotion_active' => false,
+					// @bbwt-com-end emotions
 					'menu_order'        => 0,
 				)
 			);
@@ -479,13 +495,17 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 			if ( ! is_wp_error( $reaction_id ) && ! empty( $reaction_id ) ) {
 
 				if ( ! empty( $r['mode'] ) ) {
+					// @bbwt-com-start emotions
 					if ( 'emotions' === $r['mode'] ) {
 						update_post_meta( $reaction_id, 'is_emotion', true );
 
 						if ( isset( $r['is_emotion_active'] ) ) {
 							update_post_meta( $reaction_id, 'is_emotion_active', (bool) $r['is_emotion_active'] );
 						}
-					} elseif ( 'likes' === $r['mode'] ) {
+					}
+					// @bbwt-com-end emotions
+
+					if ( 'likes' === $r['mode'] ) {
 						update_post_meta( $reaction_id, 'is_like', true );
 					}
 				}
@@ -529,7 +549,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 *
 		 * @since BuddyBoss 2.4.30
 		 *
-		 * @param string $mode      Reaction mode 'like', 'emotions'. Default is 'likes'.
+		 * @param string $mode      Reaction mode. Default is 'likes'.
 		 * @param bool   $is_active Fetch all active reactions. Default is true.
 		 *
 		 * @return array
@@ -550,19 +570,22 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 					array_filter(
 						$all_reactions,
 						function ( $reaction ) use ( $mode, $is_active ) {
+							if ( 'likes' === $mode && $reaction['is_like'] ) {
+								return $reaction;
+							}
+
+							// @bbwt-com-start emotions
 							if (
-								( 'likes' === $mode && $reaction['is_like'] ) ||
+								'emotions' === $mode &&
+								$reaction['is_emotion'] &&
 								(
-									'emotions' === $mode &&
-									$reaction['is_emotion'] &&
-									(
-										! $is_active ||
-										$reaction['is_emotion_active']
-									)
+									! $is_active ||
+									$reaction['is_emotion_active']
 								)
 							) {
 								return $reaction;
 							}
+							// @bbwt-com-end emotions
 						}
 					)
 				);
@@ -611,8 +634,10 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 							'notification_text' => $reaction_data['notification_text'],
 							'icon_path'         => $reaction_data['icon_path'],
 							'is_like'           => (bool) get_post_meta( $reaction->ID, 'is_like', true ),
+							// @bbwt-com-start emotions
 							'is_emotion'        => (bool) get_post_meta( $reaction->ID, 'is_emotion', true ),
 							'is_emotion_active' => (bool) get_post_meta( $reaction->ID, 'is_emotion_active', true ),
+							// @bbwt-com-end emotions
 						);
 					}
 				}
@@ -1261,8 +1286,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 *
 		 * @since BuddyBoss 3.8.3
 		 *
-		 * @param int|array $reaction_id Reaction ID(s). Empty for every active reaction: the
-		 *                               active emotions, or the like reaction in likes mode.
+		 * @param int|array $reaction_id Reaction ID(s). Empty for every active reaction.
 		 *
 		 * @return string SQL condition on `ur.reaction_id`.
 		 */
@@ -1276,6 +1300,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				return '1=0';
 			}
 
+			// @bbwt-com-start emotions
 			// If no reaction_id is specified, get all reactions having active emotions.
 			if ( bb_is_reaction_emotions_enabled() ) {
 				$reactions      = $this->bb_get_reactions( 'emotions' );
@@ -1286,6 +1311,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 
 				return '1=0';
 			}
+			// @bbwt-com-end emotions
 
 			$reaction_id_in = $this->bb_reactions_get_like_reaction_id();
 			if ( ! empty( $reaction_id_in ) ) {
@@ -2578,21 +2604,25 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		public function bb_reactions_reaction_id() {
 			static $reaction_id = array();
 
-			$reaction_mode = bb_get_reaction_mode();
+			$mode = bb_get_reaction_mode();
 
-			if ( ! empty( $reaction_id[ $reaction_mode ] ) ) {
-				return $reaction_id[ $reaction_mode ];
+			if ( ! empty( $reaction_id[ $mode ] ) ) {
+				return $reaction_id[ $mode ];
 			}
 
+			// @bbwt-com-start emotions
 			if ( bb_is_reaction_emotions_enabled() ) {
-				$reactions                     = $this->bb_get_reactions( 'emotions' );
-				$reaction                      = current( $reactions );
-				$reaction_id[ $reaction_mode ] = $reaction['id'];
-			} else {
-				$reaction_id[ $reaction_mode ] = $this->bb_reactions_get_like_reaction_id();
-			}
+				$reactions            = $this->bb_get_reactions( 'emotions' );
+				$reaction             = current( $reactions );
+				$reaction_id[ $mode ] = $reaction['id'];
 
-			return $reaction_id[ $reaction_mode ];
+				return $reaction_id[ $mode ];
+			}
+			// @bbwt-com-end emotions
+
+			$reaction_id[ $mode ] = $this->bb_reactions_get_like_reaction_id();
+
+			return $reaction_id[ $mode ];
 		}
 
 		/**
@@ -2618,13 +2648,20 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				}
 			}
 
+			$query_reaction_id = $this->bb_reactions_get_like_reaction_id();
+			// @bbwt-com-start emotions
+			if ( bb_is_reaction_emotions_enabled() ) {
+				$query_reaction_id = 0;
+			}
+			// @bbwt-com-end emotions
+
 			$user_reaction = $this->bb_get_user_reactions(
 				array(
 					'item_id'     => $args['item_id'],
 					'item_type'   => $args['item_type'],
 					'user_id'     => ! empty( $args['user_id'] ) ? $args['user_id'] : bp_loggedin_user_id(),
 					'fields'      => 'reaction_id',
-					'reaction_id' => bb_is_reaction_emotions_enabled() ? 0 : $this->bb_reactions_get_like_reaction_id(),
+					'reaction_id' => $query_reaction_id,
 				)
 			);
 

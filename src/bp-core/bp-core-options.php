@@ -176,6 +176,7 @@ function bp_get_default_options() {
 			'activity'         => true,
 			'activity_comment' => true,
 		),
+		// @bbwt-com-start emotions
 		'bb_reaction_mode'                           => 'likes',
 		'bb_reaction_button'                         => array(
 			array(
@@ -183,6 +184,7 @@ function bp_get_default_options() {
 				'icon' => 'thumbs-up',
 			),
 		),
+		// @bbwt-com-end emotions
 
 		// Performance Settings.
 		'bb_ajax_request_page_load'                  => 1,
@@ -2898,13 +2900,14 @@ function bb_is_reaction_activity_comments_enabled( $default = true ) {
  *
  * @since BuddyBoss 2.5.20
  *
- * @param string $default Optional. Fallback value if not found in the database.
- *                        Default: 'likes'
+ * @param string $default Optional. Fallback value. Default: 'likes'
  *
- * @return string The reaction mode, either 'likes' or 'emotions'.
+ * @return string The reaction mode.
  */
 function bb_get_reaction_mode( $default = 'likes' ) {
 
+	$mode = 'likes';
+	// @bbwt-com-start emotions
 	$mode = bp_get_option( 'bb_reaction_mode', $default );
 
 	if ( 'emotions' === $mode ) {
@@ -2947,10 +2950,12 @@ function bb_get_reaction_mode( $default = 'likes' ) {
 			$mode = 'likes';
 		}
 	}
+	// @bbwt-com-end emotions
 
 	return apply_filters( 'bb_get_reaction_mode', $mode );
 }
 
+// @bbwt-com-start emotions
 /**
  * Check whether emotions is enabled.
  *
@@ -2984,6 +2989,7 @@ function bb_reaction_button_options( $key = '' ) {
 
 	return $button_settings[ $key ];
 }
+// @bbwt-com-end emotions
 
 /**
  * Fetch the enabled reactions based on mode.
@@ -2998,13 +3004,16 @@ function bb_active_reactions() {
 		return array();
 	}
 
+	$mode = 'likes';
+	// @bbwt-com-start emotions
 	if ( bb_is_reaction_emotions_enabled() ) {
-		$all_emotions = $reaction->bb_get_reactions( 'emotions' );
-	} else {
-		$all_emotions = $reaction->bb_get_reactions();
+		$mode = 'emotions';
 	}
+	// @bbwt-com-end emotions
 
-	return ( ! empty( $all_emotions ) ? array_column( $all_emotions, null, 'id' ) : array() );
+	$active_reactions = $reaction->bb_get_reactions( $mode );
+
+	return ( ! empty( $active_reactions ) ? array_column( $active_reactions, null, 'id' ) : array() );
 }
 
 /**

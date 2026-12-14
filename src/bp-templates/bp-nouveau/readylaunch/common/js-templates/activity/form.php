@@ -33,8 +33,10 @@ $template_parts = apply_filters(
 		'parts/bp-activity-post-form-options',
 		'parts/bp-activity-header',
 		'parts/bp-activity-target-item',
+		// @bbwt-com-start addons-media
 		'parts/bp-gif-media-search-dropdown',
 		'parts/bp-gif-result-item',
+		// @bbwt-com-end addons-media
 		'parts/bp-whats-new-toolbar',
 		'parts/bp-editor-toolbar',
 		'parts/bp-activity-post-form-privacy',

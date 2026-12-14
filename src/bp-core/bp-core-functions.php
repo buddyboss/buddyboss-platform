@@ -749,7 +749,12 @@ function bp_core_add_page_mappings( $components, $existing = 'keep', $map_regist
 
 	// Create the pages.
 	foreach ( $pages_to_create as $component_name => $page_name ) {
-		$exists     = get_page_by_path( $component_name );
+		$exists = get_page_by_path( $component_name );
+
+		// WordPress loads post_exists() in wp-admin only, and this also runs from REST, WP-CLI and the front end.
+		if ( ! function_exists( 'post_exists' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/post.php';
+		}
 		$page_exist = post_exists( $page_name, '', '', 'page' );
 
 		// If page already exists, use it.
@@ -2586,6 +2591,7 @@ function bb_is_component_directory_available( $component ) {
 	 */
 	$is_available = (bool) apply_filters( 'bb_component_directory_available', $exists, $component );
 
+	// @bbwt-com-start addons-media
 	/*
 	 * Videos and Documents moved their template pack code, settings panels and
 	 * group screens from Platform into BuddyBoss Add-ons. An older Add-ons
@@ -2601,6 +2607,7 @@ function bb_is_component_directory_available( $component ) {
 	) {
 		$is_available = false;
 	}
+	// @bbwt-com-end addons-media
 
 	// Providers register their claims on `bp_loaded`, so only memoise once it
 	// has finished — an earlier call must not freeze a premature `false`.
@@ -2819,6 +2826,7 @@ function bp_core_get_components( $type = 'all' ) {
 		),
 	);
 
+	// @bbwt-com-start pro-gates
 	if ( class_exists( 'BB_Platform_Pro' ) && function_exists( 'is_plugin_active' ) && is_plugin_active( 'buddyboss-platform-pro/buddyboss-platform-pro.php' ) ) {
 		$plugin_data    = get_plugin_data( trailingslashit( WP_PLUGIN_DIR ) . 'buddyboss-platform-pro/buddyboss-platform-pro.php', false, false );
 		$plugin_version = ! empty( $plugin_data['Version'] ) ? $plugin_data['Version'] : 0;
@@ -2834,6 +2842,7 @@ function bp_core_get_components( $type = 'all' ) {
 			);
 		}
 	}
+	// @bbwt-com-end pro-gates
 
 	// Add blogs tracking if multisite.
 	if ( is_multisite() ) {
@@ -5895,8 +5904,12 @@ function bp_core_regenerate_attachment_thumbnails( $attachment_id ) {
 		$fullsizepath = get_attached_file( $attachment_id );
 	}
 
-	if ( ! function_exists( 'media_handle_upload' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/admin.php';
+	// wp_generate_attachment_metadata() calls wp_read_video_metadata() and wp_read_audio_metadata() for video and audio files.
+	if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+	}
+	if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
 	}
 	$new_metadata = wp_generate_attachment_metadata( $attachment_id, $fullsizepath );
 	wp_update_attachment_metadata( $attachment_id, $new_metadata );
@@ -6768,8 +6781,18 @@ function bb_restricate_rest_api( $response, $handler, $request ) {
  * @return bool true Return true if allow endpoint otherwise return false.
  */
 function bb_is_allowed_endpoint( $current_endpoint ) {
-	$current_endpoint  = trailingslashit( bp_get_root_domain() ) . 'wp-json' . $current_endpoint;
+	// The REST prefix is 'wp-json' unless the site changes it with the 'rest_url_prefix' filter.
+	$rest_prefix = trim( (string) rest_get_url_prefix(), '/' );
+	if ( '' === $rest_prefix ) {
+		$rest_prefix = 'wp-json';
+	}
+	$route             = $current_endpoint;
+	$current_endpoint  = trailingslashit( bp_get_root_domain() ) . $rest_prefix . $current_endpoint;
 	$exploded_endpoint = explode( 'wp-json', $current_endpoint );
+	if ( 'wp-json' !== $rest_prefix ) {
+		// A custom prefix can be a short word that also occurs inside a route, so the route is taken as passed in.
+		$exploded_endpoint = array( $route );
+	}
 	$exclude_endpoints = bb_enable_private_rest_apis_public_content();
 	if ( '' !== $exclude_endpoints ) {
 		$exclude_arr_endpoints = preg_split( "/\r\n|\n|\r/", $exclude_endpoints );
@@ -6783,6 +6806,11 @@ function bb_is_allowed_endpoint( $current_endpoint ) {
 						if ( strpos( $endpoints, bp_get_root_domain() ) !== false ) {
 							$endpoints = str_replace( trailingslashit( bp_get_root_domain() ), '', $endpoints );
 						}
+						if ( 'wp-json' !== $rest_prefix && 0 === strpos( ltrim( $endpoints, '/' ), $rest_prefix . '/' ) ) {
+							// Only a leading prefix segment is dropped, never the same letters inside a route.
+							$endpoints = substr( ltrim( $endpoints, '/' ), strlen( $rest_prefix ) );
+						}
+						// Entries saved with the default prefix keep working on a site that changed it later.
 						if ( strpos( $endpoints, 'wp-json' ) !== false ) {
 							$endpoints = str_replace( 'wp-json', '', $endpoints );
 						}
@@ -9207,7 +9235,7 @@ function bb_mention_remove_deleted_users_link( $content ) {
 			if ( ! empty( $content_matches ) ) {
 				foreach ( $content_matches as $match ) {
 					if ( false !== strpos( $match[0], '@' . $username ) ) {
-						$content = str_replace( $match[0], '@' . $username, $content );
+						$content = str_replace( $match[0], '@' . esc_html( $username ), $content );
 					}
 				}
 			}
@@ -9355,16 +9383,16 @@ function bb_media_sideload_attachment( $file ) {
 
 	$file_array['name'] = basename( $matches[0] );
 
+	// Download file to temp location.
+	$server_protocol = isset( $_SERVER['SERVER_PROTOCOL'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_PROTOCOL'] ) ) : 'HTTP/1.1';
+	$protocol        = strtolower( substr( $server_protocol, 0, strpos( $server_protocol, '/' ) ) );
+	$file            = preg_replace( '/^:*?\/\//', $protocol . '://', $file );
+	$file            = str_replace( '&amp;', '&', $file );
+
 	// Load function download_url if not exists.
 	if ( ! function_exists( 'download_url' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 	}
-
-	// Download file to temp location.
-	$server_protocol        = isset( $_SERVER['SERVER_PROTOCOL'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_PROTOCOL'] ) ) : 'HTTP/1.1';
-	$protocol               = strtolower( substr( $server_protocol, 0, strpos( $server_protocol, '/' ) ) );
-	$file                   = preg_replace( '/^:*?\/\//', $protocol . '://', $file );
-	$file                   = str_replace( '&amp;', '&', $file );
 	$file_array['tmp_name'] = download_url( $file );
 
 	// If error storing temporarily, return the error.
@@ -9404,6 +9432,9 @@ function bb_media_handle_sideload( $file_array, $post_data = array() ) {
 		}
 	}
 
+	if ( ! function_exists( 'wp_handle_sideload' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
 	$file = wp_handle_sideload( $file_array, $overrides, $time );
 	if ( isset( $file['error'] ) ) {
 		return new WP_Error( 'upload_error', $file['error'] );
@@ -9454,6 +9485,13 @@ function bb_media_handle_sideload( $file_array, $post_data = array() ) {
 	$id = wp_insert_attachment( $attachment, $file );
 
 	if ( ! is_wp_error( $id ) ) {
+		// wp_generate_attachment_metadata() calls wp_read_video_metadata() for the .mp4 files that bb_media_sideload_attachment() accepts.
+		if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
 		wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $file ) );
 	}
 
@@ -11419,10 +11457,6 @@ function bb_tools_register_panel_slot( $panel_slot_id = '' ) {
  *              expected to be registered; false otherwise.
  */
 function bb_tools_addon_active() {
-	if ( ! function_exists( 'is_plugin_active' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
 	/**
 	 * Filter whether the buddyboss-tools addon is active.
 	 *
@@ -11440,6 +11474,9 @@ function bb_tools_addon_active() {
 		return true;
 	}
 
+	if ( ! function_exists( 'is_plugin_active' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
 	return is_plugin_active( 'buddyboss-tools/buddyboss-tools.php' );
 }
 
@@ -12260,7 +12297,7 @@ function bb_core_get_name_fallback_label( $user_id ) {
  * loaded. It is NOT provided when only a deprecation shim is present — Platform/Pro keep the old
  * function names alive so un-updated callers degrade instead of fatalling, but the shims do no
  * real work (e.g. `bb_load_polls()` returns null). Detection keys on symbols the shims never
- * define: the moved classes (BB_Polls / BB_SSO / BB_Reactions), and for pinned posts the non-stub
+ * define: the moved classes (one per feature), and for pinned posts the non-stub
  * function (the stub advertises itself via `bb_activity_pin_unpin_post_is_stub()`).
  *
  * @since BuddyBoss 3.5.0
@@ -12272,8 +12309,10 @@ function bb_is_feature_provided( $feature ) {
 	switch ( $feature ) {
 		case 'polls':
 			return class_exists( 'BB_Polls' ) || function_exists( 'bb_register_poll' );
+		// @bbwt-com-start emotions
 		case 'reactions':
 			return class_exists( 'BB_Reactions' ) || function_exists( 'bp_register_reaction' );
+		// @bbwt-com-end emotions
 		case 'sso':
 			return class_exists( 'BB_SSO' ) || function_exists( 'bb_register_sso' );
 		case 'pinned_posts':

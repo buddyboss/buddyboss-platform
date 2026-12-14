@@ -282,6 +282,7 @@ function bb_admin_settings_init() {
 		}
 
 		// @bbwt-com-end remote-upsell-features
+		// @bbwt-com-start addons-media
 		// Platform 3.0 addon-compatibility admin notice. Loads
 		// unconditionally so the warning fires regardless of which
 		// admin screen the user is on — version mismatches break
@@ -303,6 +304,7 @@ function bb_admin_settings_init() {
 		if ( file_exists( buddypress()->plugin_dir . 'bp-core/admin/bb-admin-moved-media-features-notice.php' ) ) {
 			require_once buddypress()->plugin_dir . 'bp-core/admin/bb-admin-moved-media-features-notice.php';
 		}
+		// @bbwt-com-end addons-media
 
 		// @bbwt-com-start in-product-notifications
 		// LearnDash addon promotion IPN. Registers an in-product notification

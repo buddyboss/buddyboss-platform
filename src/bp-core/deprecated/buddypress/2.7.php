@@ -19,8 +19,12 @@ defined( 'ABSPATH' ) || exit;
 function bp_core_set_charset() {
 	global $wpdb;
 
+	// @bbwt-com-start legacy-fallbacks
+	// Old callers ran dbDelta() straight after this function without loading its file themselves.
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	// @bbwt-com-end legacy-fallbacks
+
 	_deprecated_function( __FUNCTION__, '2.7', 'wpdb::get_charset_collate()' );
 
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	return ! empty( $wpdb->charset ) ? "DEFAULT CHARACTER SET {$wpdb->charset}" : '';
 }

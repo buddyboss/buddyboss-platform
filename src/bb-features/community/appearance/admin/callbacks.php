@@ -281,7 +281,6 @@ function bb_appearance_apply_configuration( $settings ) {
 	// component. Both helpers are idempotent — running them when nothing
 	// changed is safe but wasteful, so gate on `$newly_activated`.
 	if ( ! empty( $newly_activated ) ) {
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		if ( defined( 'BP_PLUGIN_DIR' ) ) {
 			$schema_path = BP_PLUGIN_DIR . '/bp-core/admin/bp-core-admin-schema.php';
 			if ( file_exists( $schema_path ) ) {

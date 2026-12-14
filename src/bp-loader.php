@@ -157,7 +157,8 @@ $bp_plugin_file = 'buddypress/bp-loader.php';
 $is_bb_active   = false;
 $bb_plugin_file = 'bbpress/bbpress.php';
 
-$buddyboss_platform_plugin_file = 'buddyboss-platform/bp-loader.php';
+// Platform's own entry in the active plugins list, whatever its folder is called: this file in a release, the root bp-loader.php that includes it in a development checkout.
+$buddyboss_platform_plugin_file = plugin_basename( defined( 'BP_PLUGIN_DIR' ) ? trailingslashit( BP_PLUGIN_DIR ) . 'bp-loader.php' : __FILE__ );
 
 $bp_sitewide_plugins     = array();
 $bp_is_multisite         = is_multisite();
@@ -205,8 +206,10 @@ if ( ! function_exists( 'bp_core_active_plugin_is' ) ) {
 		if ( false === strpos( $lower, 'buddypress' ) && false === strpos( $lower, 'bbpress' ) && 'bp-loader.php' !== basename( $lower ) ) {
 			return false;
 		}
+		// An active_plugins entry is a path relative to the plugins directory; this is how WordPress resolves it (wp_get_active_and_valid_plugins()), and plugin_dir_path() only answers for our own files.
 		$file = WP_PLUGIN_DIR . '/' . $plugin;
-		$own  = dirname( __DIR__ ) . '/bp-loader.php';
+		// Platform's own main file: this file in a release, the root bp-loader.php that includes it in a development checkout.
+		$own = defined( 'BP_PLUGIN_DIR' ) ? trailingslashit( BP_PLUGIN_DIR ) . 'bp-loader.php' : __FILE__;
 		if ( ! is_file( $file ) || realpath( $file ) === realpath( $own ) ) {
 			return false;
 		}

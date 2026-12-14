@@ -1064,7 +1064,21 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				} else {
 					$status[ $media->id ] = bp_media_delete( array( 'id' => $media->id ) );
 				}
-			} elseif ( bp_is_active( 'video' ) ) {
+
+				continue;
+			}
+
+			// Not a photo: nothing on this site can delete it.
+			$status[ $media->id ] = new WP_Error(
+				'bp_rest_invalid_id',
+				__( 'Invalid media ID.', 'buddyboss' ),
+				array(
+					'status' => 404,
+				)
+			);
+			// @bbwt-com-start addons-media
+
+			if ( bp_is_active( 'video' ) ) {
 				if ( ! bp_video_user_can_delete( $media->id ) ) {
 					$status[ $media->id ] = new WP_Error(
 						'bp_rest_authorization_required',
@@ -1086,6 +1100,7 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 					)
 				);
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		// Build the response.

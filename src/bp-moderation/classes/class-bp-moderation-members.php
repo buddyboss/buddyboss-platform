@@ -267,7 +267,7 @@ class BP_Moderation_Members extends BP_Moderation_Abstract {
 		$username_visible = isset( $_GET['username_visible'] ) ? sanitize_text_field( wp_unslash( $_GET['username_visible'] ) ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; only decides whether the item is shown.
 
 		if ( empty( $username_visible ) && ( bp_moderation_is_user_blocked( $user_id ) || bb_moderation_is_user_blocked_by( $user_id ) ) ) {
-			return '<a>' . bp_core_get_user_displayname( $user_id ) . '</a>';
+			return '<a>' . esc_html( bp_core_get_user_displayname( $user_id ) ) . '</a>';
 		}
 
 		return $value;

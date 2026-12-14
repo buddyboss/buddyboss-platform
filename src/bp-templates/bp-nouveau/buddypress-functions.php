@@ -1076,7 +1076,8 @@ JS;
 			$vars = bp_parse_args( $uri['query'], array() );
 
 			if ( ! empty( $vars['url'] ) ) {
-				$path = str_replace( get_site_url(), '', urldecode( $vars['url'] ) );
+				// The previewed URL is a front-end URL, so it starts with the home URL.
+				$path = str_replace( home_url(), '', urldecode( $vars['url'] ) );
 			}
 		}
 

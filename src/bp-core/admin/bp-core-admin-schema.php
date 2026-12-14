@@ -10,6 +10,26 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Run dbDelta() on the given queries.
+ *
+ * WordPress declares dbDelta() in wp-admin/includes/upgrade.php, which it loads only while
+ * installing or updating itself, so the file is loaded here, directly before the call.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string|string[] $queries One or more CREATE TABLE or other queries, as dbDelta() accepts them.
+ *
+ * @return array Strings describing what dbDelta() did.
+ */
+function bb_core_db_delta( $queries ) {
+	if ( ! function_exists( 'dbDelta' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
+
+	return dbDelta( $queries );
+}
+
+/**
  * Main installer.
  *
  * Can be passed an optional array of components to explicitly run installation
@@ -206,7 +226,7 @@ function bp_core_install_notifications() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -267,7 +287,7 @@ function bp_core_install_activity_streams() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -292,7 +312,7 @@ function bp_core_install_friends() {
 				KEY friend_user_id (friend_user_id)
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -313,7 +333,7 @@ function bp_core_install_follow() {
 			KEY followers (leader_id, follower_id)
 		) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -384,7 +404,7 @@ function bp_core_install_groups() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -447,7 +467,7 @@ function bp_core_install_private_messaging() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -513,7 +533,7 @@ function bp_core_install_extended_profiles() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 
 	bb_core_install_xprofile_visibility();
 	bp_core_install_default_profiles_fields();
@@ -740,7 +760,7 @@ function bp_core_install_blog_tracking() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /** Discussion Forums *********************************************************/
@@ -820,7 +840,7 @@ function bp_core_install_media() {
 		KEY date_created (date_created)
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 function bp_core_install_document() {
@@ -892,7 +912,7 @@ function bp_core_install_document() {
 				KEY meta_key (meta_key(191))
 			) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /** Search *********************************************************/
@@ -910,13 +930,13 @@ function bp_core_install_signups() {
 	global $wpdb;
 
 	// Signups is not there and we need it so let's create it.
-	require_once buddypress()->plugin_dir . '/bp-core/admin/bp-core-admin-schema.php';
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-
 	// Never use bp_core_get_table_prefix() for any global users tables.
 	$wpdb->signups = $wpdb->base_prefix . 'signups';
 
-	// Use WP's core CREATE TABLE query.
+	// Use WP's core CREATE TABLE query. upgrade.php loads schema.php, where wp_get_db_schema() is declared.
+	if ( ! function_exists( 'wp_get_db_schema' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
 	$create_queries = wp_get_db_schema( 'ms_global' );
 	if ( ! is_array( $create_queries ) ) {
 		$create_queries = explode( ';', $create_queries );
@@ -934,7 +954,7 @@ function bp_core_install_signups() {
 
 	// Run WordPress's database upgrader.
 	if ( ! empty( $create_queries ) ) {
-		dbDelta( $create_queries );
+		bb_core_db_delta( $create_queries );
 	}
 }
 
@@ -1227,7 +1247,7 @@ function bp_core_install_invitations() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 
 	/**
 	 * Fires after BuddyPress adds the invitations table.
@@ -1292,7 +1312,7 @@ function bp_core_install_suspend() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /** Moderation *********************************************************/
@@ -1333,7 +1353,7 @@ function bp_core_install_moderation() {
 		KEY meta_key (meta_key(191))
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -1423,7 +1443,7 @@ function bb_core_install_subscription() {
 	   KEY date_recorded (date_recorded)
    	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -1466,7 +1486,7 @@ function bb_core_install_bookmarks() {
 		KEY type_item_status (type, item_id, status)
 	) {$charset_collate};";
 
-	dbDelta( $sql );
+	bb_core_db_delta( $sql );
 }
 
 /**
@@ -1501,7 +1521,7 @@ function bb_core_install_xprofile_visibility() {
 					UNIQUE KEY unique_field_id_user_id (field_id,user_id)
 				) {$charset_collate};";
 
-		dbDelta( $sql );
+		bb_core_db_delta( $sql );
 	}
 
 	/**

@@ -187,7 +187,10 @@ add_action( 'bp_setup_globals', 'bp_core_set_avatar_globals' );
  *     @type bool       $html        Whether to return an <img> HTML element, vs a raw URL
  *                                   to an avatar. If false, <img>-specific arguments (like 'css_id')
  *                                   will be ignored. Default: true.
- *     @type string     $extra_attr  HTML attributes to insert in the IMG element. Not sanitized. Default: ''.
+ *     @type string     $extra_attr  HTML attributes to insert in the IMG element. This is pre-escaped
+ *                                   attribute markup supplied by the caller (for example
+ *                                   'data-id="5"'): it is added to the element as given, so the caller
+ *                                   must escape every value in it with esc_attr(). Default: ''.
  *     @type string     $scheme      URL scheme to use. See set_url_scheme() for accepted values.
  *                                   Default null.
  *     @type string     $rating      What rating to display Gravatars for. Accepts 'G', 'PG', 'R', 'X'.
@@ -448,7 +451,7 @@ function bp_core_fetch_avatar( $args = '' ) {
 	$avatar_classes = array_map( 'sanitize_html_class', $avatar_classes );
 
 	// Populate the class attribute.
-	$html_class = ' class="' . join( ' ', $avatar_classes ) . ' photo"';
+	$html_class = ' class="' . esc_attr( join( ' ', $avatar_classes ) . ' photo' ) . '"';
 
 	// Set img URL and DIR based on prepopulated constants.
 	$avatar_loc       = new stdClass();
@@ -572,7 +575,7 @@ function bp_core_fetch_avatar( $args = '' ) {
 				 * @param string $avatar_folder_url Avatar URL path.
 				 * @param string $avatar_folder_dir Avatar DIR path.
 				 */
-				return apply_filters( 'bp_core_fetch_avatar', '<img src="' . $avatar_url . '"' . $html_class . $html_css_id . $html_width . $html_height . $html_alt . $html_title . $extra_attr . ' />', $params, $params['item_id'], $params['avatar_dir'], $html_css_id, $html_width, $html_height, $avatar_folder_url, $avatar_folder_dir );
+				return apply_filters( 'bp_core_fetch_avatar', '<img src="' . esc_url( $avatar_url, array_merge( wp_allowed_protocols(), array( 'data' ) ) ) . '"' . $html_class . $html_css_id . $html_width . $html_height . $html_alt . $html_title . $extra_attr . ' />', $params, $params['item_id'], $params['avatar_dir'], $html_css_id, $html_width, $html_height, $avatar_folder_url, $avatar_folder_dir );
 
 				// ...or only the URL
 			} else {
@@ -814,7 +817,7 @@ function bp_core_fetch_avatar( $args = '' ) {
 	if ( true === $params['html'] ) {
 
 		/** This filter is documented in bp-core/bp-core-avatars.php */
-		return apply_filters( 'bp_core_fetch_avatar', '<img src="' . $gravatar . '"' . $html_css_id . $html_class . $html_width . $html_height . $html_alt . $html_title . $extra_attr . ' />', $params, $params['item_id'], $params['avatar_dir'], $html_css_id, $html_width, $html_height, $avatar_folder_url, $avatar_folder_dir );
+		return apply_filters( 'bp_core_fetch_avatar', '<img src="' . esc_url( $gravatar, array_merge( wp_allowed_protocols(), array( 'data' ) ) ) . '"' . $html_css_id . $html_class . $html_width . $html_height . $html_alt . $html_title . $extra_attr . ' />', $params, $params['item_id'], $params['avatar_dir'], $html_css_id, $html_width, $html_height, $avatar_folder_url, $avatar_folder_dir );
 	} else {
 
 		/** This filter is documented in bp-core/bp-core-avatars.php */
@@ -1335,27 +1338,25 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 		return false;
 	}
 
-	if ( ! function_exists( 'wp_tempnam' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-	}
-
-	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
-	}
-
 	/*
 	 * The posted data only ever lives in a temporary file outside of the avatars
 	 * folder, readable by the server user only. It is checked there, then
 	 * re-encoded by the image editor, so only image data produced by the editor
 	 * is stored in the avatars folder.
 	 */
+	if ( ! function_exists( 'wp_tempnam' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
 	$temp_file = wp_tempnam( 'webcam-capture' );
 
 	if ( empty( $temp_file ) ) {
 		return false;
 	}
 
+	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+	}
 	$file_system_direct = new WP_Filesystem_Direct( false );
 
 	if ( ! $file_system_direct->put_contents( $temp_file, $data, 0600 ) ) {

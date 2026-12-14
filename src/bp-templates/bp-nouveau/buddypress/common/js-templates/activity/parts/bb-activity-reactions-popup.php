@@ -24,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
 </script>
 
 <script type="text/html" id="tmpl-activity-reacted-popup-tab">
+<?php // @bbwt-com-start emotions ?>
 	<#
 	if ( data.reaction_mode && 'emotions' === data.reaction_mode && 1 < data.reacted_tabs.length ) { #>
 		<ul>
@@ -53,6 +54,7 @@ defined( 'ABSPATH' ) || exit;
 			#>
 		</ul>
 	<# } #>
+<?php // @bbwt-com-end emotions ?>
 </script>
 
 <script type="text/html" id="tmpl-activity-reacted-popup-tab-content">

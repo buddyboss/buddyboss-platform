@@ -253,24 +253,22 @@ function bp_media_remove_default_image_sizes( $sizes ) {
  */
 function bp_media_upload_handler( $file_id = 'file' ) {
 
-	/**
-	 * Include required files
-	 */
-	if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-	}
-
-	if ( ! function_exists( 'media_handle_upload' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/admin.php';
-	}
-
 	// Add upload filters.
 	bp_media_add_upload_filters();
 
 	// Register image sizes.
 	bp_media_register_image_sizes();
+
+	// media_handle_upload() calls wp_handle_upload() and wp_generate_attachment_metadata() too.
+	if ( ! function_exists( 'wp_handle_upload' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
+	if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+	}
+	if ( ! function_exists( 'media_handle_upload' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+	}
 
 	$aid = media_handle_upload(
 		$file_id,
@@ -1600,9 +1598,7 @@ function bp_media_sideload_attachment( $file ) {
 	$file            = preg_replace( '/^:*?\/\//', $protocol . '://', $file );
 
 	if ( ! function_exists( 'download_url' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
 	}
 	$file_array['tmp_name'] = download_url( $file );
 
@@ -1642,6 +1638,9 @@ function bp_media_handle_sideload( $file_array, $post_data = array() ) {
 		}
 	}
 
+	if ( ! function_exists( 'wp_handle_sideload' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
 	$file = wp_handle_sideload( $file_array, $overrides, $time );
 	if ( isset( $file['error'] ) ) {
 		return new WP_Error( 'upload_error', $file['error'] );
@@ -1654,6 +1653,9 @@ function bp_media_handle_sideload( $file_array, $post_data = array() ) {
 	$content = '';
 
 	// Use image exif/iptc data for title and caption defaults if possible.
+	if ( ! function_exists( 'wp_read_image_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+	}
 	if ( $image_meta = @wp_read_image_metadata( $file ) ) {
 		if ( trim( $image_meta['title'] ) && ! is_numeric( sanitize_title( $image_meta['title'] ) ) ) {
 			$title = $image_meta['title'];
@@ -1687,6 +1689,13 @@ function bp_media_handle_sideload( $file_array, $post_data = array() ) {
 	$id = wp_insert_attachment( $attachment, $file );
 
 	if ( ! is_wp_error( $id ) ) {
+		// wp_generate_attachment_metadata() calls wp_read_video_metadata() for the .mp4 files that bp_media_sideload_attachment() accepts.
+		if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
 		wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $file ) );
 	}
 

@@ -327,7 +327,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 
 				// BuddyBoss
 				case 'bbp_settings_buddypress':
-					if ( ( is_plugin_active( 'buddyboss-platform/bp-loader.php' ) && defined( 'BP_PLATFORM_VERSION' ) && bp_is_root_blog() ) && is_super_admin() ) {
+					if ( ( is_plugin_active( plugin_basename( buddypress()->file ) ) && defined( 'BP_PLATFORM_VERSION' ) && bp_is_root_blog() ) && is_super_admin() ) {
 						$caps = array( bbpress()->admin->minimum_capability );
 					} else {
 						$caps = array( 'do_not_allow' );
@@ -381,9 +381,6 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 			if ( ! defined( 'WP_LOAD_IMPORTERS' ) ) {
 				return;
 			}
-
-			// Load Importer API
-			require_once ABSPATH . 'wp-admin/includes/import.php';
 
 			// Load our importers
 			$importers = apply_filters( 'bbp_importers', array( 'bbpress' ) );
@@ -730,7 +727,7 @@ if ( ! class_exists( 'BBP_Admin' ) ) :
 
 							// Get the response of the Forums update on this site
 							$response = wp_remote_get(
-								trailingslashit( $siteurl ) . 'wp-admin/index.php?page=bbp-update&action=bbp-update',
+								get_admin_url( $details['blog_id'], 'index.php?page=bbp-update&action=bbp-update' ),
 								array(
 									'timeout'     => 30,
 									'httpversion' => '1.1',

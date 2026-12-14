@@ -188,6 +188,7 @@ function bbp_locate_enqueueable( $file = '' ) {
 function bbp_urlize_enqueueable( $file = '' ) {
 
 	// Get DIR and URL.
+	// The file can be in a theme, a child theme, this plugin or any location a third party added to the template stack; content_url() and WP_CONTENT_DIR are the one pair that covers all of them.
 	$content_dir = constant( 'WP_CONTENT_DIR' );
 	$content_url = content_url();
 
@@ -466,6 +467,7 @@ function bbp_get_query_template( $type, $templates = array() ) {
 		wp_is_block_theme() &&
 		apply_filters( 'bbp_use_template_canvas', true, $type )
 	) {
+		// WordPress has no function for the path of its block template canvas; this is the expression core uses in locate_block_template(), and the file is included by core's template loader, not by this plugin.
 		$template = ABSPATH . WPINC . '/template-canvas.php';
 	}
 
@@ -673,16 +675,6 @@ function bbp_parse_query( $posts_query ) {
 
 			// We are editing a profile
 			$posts_query->bbp_is_single_user_edit = true;
-
-			// Load the edit_user functions
-			if ( ! function_exists( 'edit_user' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/user.php';
-			}
-
-			// Load the grant/revoke super admin functions
-			if ( is_multisite() && ! function_exists( 'revoke_super_admin' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/ms.php';
-			}
 
 			// Editing a user
 			$posts_query->bbp_is_edit = true;

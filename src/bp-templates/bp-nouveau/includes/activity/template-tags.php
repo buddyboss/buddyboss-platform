@@ -461,10 +461,12 @@ function bp_nouveau_activity_entry_buttons( $args = array() ) {
 
 	$has_content = trim( $output, ' ' );
 
+	// @bbwt-com-start emotions
 	// Added emotion list.
 	if ( function_exists( 'bb_get_activity_post_emotions_popup' ) ) {
 		$output .= bb_get_activity_post_emotions_popup();
 	}
+	// @bbwt-com-end emotions
 
 	if ( ! $has_content ) {
 		return;
@@ -562,9 +564,14 @@ function bp_nouveau_get_activity_entry_buttons( $args ) {
 			$reaction_data = bb_activity_get_user_reaction_by_item( $activity_id );
 			if ( ! empty( $reaction_data['id'] ) ) {
 				$reacted_id    = $reaction_data['id'];
-				$reaction_type = $reaction_data['type'];
 				$prepared_icon = bb_activity_get_reaction_button( $reaction_data['id'], true );
-				$link_classes  = empty( $reaction_type ) ? ' has-like has-reaction' : ' has-emotion has-reaction';
+				$link_classes  = ' has-like has-reaction';
+				// @bbwt-com-start emotions
+				$reaction_type = $reaction_data['type'];
+				if ( ! empty( $reaction_type ) ) {
+					$link_classes = ' has-emotion has-reaction';
+				}
+				// @bbwt-com-end emotions
 
 				$fav_args['link_class']   = str_replace( 'fav', 'unfav', $fav_args['link_class'] ) . $link_classes;
 				$fav_args['data-pressed'] = true;
@@ -597,6 +604,7 @@ function bp_nouveau_get_activity_entry_buttons( $args ) {
 			),
 		);
 
+		// @bbwt-com-start emotions
 		// If migration is in progress, add class and tooltip.
 		if (
 			function_exists( 'bb_pro_reaction_get_migration_status' ) &&
@@ -606,6 +614,7 @@ function bp_nouveau_get_activity_entry_buttons( $args ) {
 			$buttons['activity_favorite']['button_attr'] ['data-bp-tooltip']     = esc_html__( 'This feature is temporarily unavailable. Please try again later.', 'buddyboss' );
 			$buttons['activity_favorite']['button_attr'] ['data-bp-tooltip-pos'] = 'up';
 		}
+		// @bbwt-com-end emotions
 	}
 
 	/*
@@ -911,10 +920,12 @@ function bp_nouveau_activity_comment_buttons( $args = array() ) {
 	$output     .= ob_get_clean();
 	$has_content = trim( $output, ' ' );
 
+	// @bbwt-com-start emotions
 	// Added emotion list.
 	if ( function_exists( 'bb_get_activity_post_comment_emotions_popup' ) ) {
 		$output .= bb_get_activity_post_comment_emotions_popup();
 	}
+	// @bbwt-com-end emotions
 
 	if ( ! $has_content ) {
 		return;
@@ -1010,7 +1021,13 @@ function bp_nouveau_get_activity_comment_buttons( $args ) {
 			// Get user reacted reaction data and prepare the link.
 			$reaction_data = bb_activity_get_user_reaction_by_item( $activity_comment_id, 'activity_comment' );
 			if ( ! empty( $reaction_data ) && function_exists( 'bb_activity_get_reaction_button' ) ) {
-				$link_classes  = empty( $reaction_data['type'] ) ? 'has-like has-reaction' : 'has-emotion has-reaction';
+				$link_classes = 'has-like has-reaction';
+				// @bbwt-com-start emotions
+				if ( ! empty( $reaction_data['type'] ) ) {
+					$link_classes = 'has-emotion has-reaction';
+				}
+				// @bbwt-com-end emotions
+
 				$prepared_icon = bb_activity_get_reaction_button( $reaction_data['id'], true );
 
 				$fav_args['class']           = str_replace( 'fav', 'unfav', $fav_args['class'] ) . ' ' . $link_classes;
@@ -1026,6 +1043,7 @@ function bp_nouveau_get_activity_comment_buttons( $args ) {
 			}
 		}
 
+		// @bbwt-com-start emotions
 		// If migration is in progress, add class and tooltip.
 		if (
 			function_exists( 'bb_pro_reaction_get_migration_status' ) &&
@@ -1035,6 +1053,7 @@ function bp_nouveau_get_activity_comment_buttons( $args ) {
 			$fav_args['data-bp-tooltip']     = esc_html__( 'This feature is temporarily unavailable. Please try again later.', 'buddyboss' );
 			$fav_args['data-bp-tooltip-pos'] = 'up';
 		}
+		// @bbwt-com-end emotions
 
 		// Remove link text from button attributes.
 		$link_text = $fav_args['link_text'];

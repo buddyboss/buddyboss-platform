@@ -18,7 +18,7 @@ $show_overview = false;
 $cache_key         = 'bb_changelog_' . BP_PLATFORM_VERSION;
 $bb_changelog_data = wp_cache_get( $cache_key, 'bp' );
 if ( false === $bb_changelog_data ) {
-	$readme_file = trailingslashit( dirname( dirname( dirname( __DIR__ ) ) ) ) . 'readme.txt';
+	$readme_file = buddypress()->plugin_dir . 'readme.txt';
 
 	if ( file_exists( $readme_file ) ) {
 		$readme_content = file_get_contents( $readme_file );

@@ -112,8 +112,10 @@ function bp_nouveau_messages_enqueue_scripts() {
 			'parts/bp-messages-document',
 			'parts/bp-messages-video',
 			'parts/bp-messages-attached-gif',
+			// @bbwt-com-start addons-media
 			'parts/bp-messages-gif-media-search-dropdown',
 			'parts/bp-messages-gif-result-item',
+			// @bbwt-com-end addons-media
 			'parts/bp-messages-no-threads',
 			'parts/bp-messages-search-no-threads',
 			'parts/bp-messages-filter-loader',
