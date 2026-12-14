@@ -1536,6 +1536,16 @@ function bb_nouveau_ajax_post_draft_activity() {
 				}
 			}
 
+			// A draft only keeps the data keys this site can publish.
+			$bb_draft_keeps_extra_image = false;
+			// @bbwt-com-start paid-activity-features
+			$bb_draft_keeps_extra_image = true;
+			// @bbwt-com-end paid-activity-features
+			if ( ! $bb_draft_keeps_extra_image ) {
+				unset( $draft_activity['data']['bb_activity_post_feature_image'] );
+			}
+
+			// @bbwt-com-start paid-activity-features
 			// Owner-gate the feature image before the caps run, mirroring the
 			// BLOCKER-1 ordering the media/document/video lists use. When Pro is
 			// present its richer per-object check runs in the block below, which
@@ -1555,6 +1565,7 @@ function bb_nouveau_ajax_post_draft_activity() {
 					unset( $draft_activity['data']['bb_activity_post_feature_image'] );
 				}
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// Collected again during validation and re-applied after the caps.
 			// Idempotent, and it covers IDs the normalisation below resolves.
@@ -1633,6 +1644,7 @@ function bb_nouveau_ajax_post_draft_activity() {
 				$draft_activity['data']['video'] = array_values( $draft_activity['data']['video'] );
 			}
 
+			// @bbwt-com-start paid-activity-features
 			// Set feature image draft meta key to avoid delete from cron job 'bb_activity_post_feature_image_delete_orphaned_attachments_hook'.
 			if ( isset( $draft_activity['data']['bb_activity_post_feature_image'] ) && ! empty( $draft_activity['data']['bb_activity_post_feature_image'] ) ) {
 				$attachment_id = isset( $draft_activity['data']['bb_activity_post_feature_image']['id'] ) ? $draft_activity['data']['bb_activity_post_feature_image']['id'] : 0;
@@ -1683,6 +1695,7 @@ function bb_nouveau_ajax_post_draft_activity() {
 					}
 				}
 			}
+			// @bbwt-com-end paid-activity-features
 
 			/**
 			 * Filters which draft data members carry member-authored HTML content.

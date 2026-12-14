@@ -473,6 +473,16 @@ function bb_appearance_ajax_activate_buddyboss_theme() {
 		);
 	}
 
+	// On a network, a site can only use the themes the network has enabled for it.
+	if ( is_multisite() && get_template() !== $stylesheet && ! $theme->is_allowed( 'both', get_current_blog_id() ) ) {
+		wp_send_json_error(
+			array(
+				'error_code' => 'theme_not_allowed',
+				'message'    => __( 'BuddyBoss Theme is not enabled for this site. A network administrator can enable it under Network Admin > Themes.', 'buddyboss' ),
+			)
+		);
+	}
+
 	if ( get_template() === $stylesheet ) {
 		wp_send_json_success(
 			array(
