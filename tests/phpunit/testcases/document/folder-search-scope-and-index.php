@@ -242,6 +242,14 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 */
 	protected $saved_lock_wait_timeout;
 
+	/**
+	 * Users created by the test. ALTER TABLE commits the test transaction, so they are deleted in
+	 * tearDown() rather than left to the rollback.
+	 *
+	 * @var int[]
+	 */
+	protected $created_users = array();
+
 	public function setUp(): void {
 		global $wpdb;
 
@@ -269,6 +277,21 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 	public function tearDown(): void {
 		global $wpdb;
+
+		// Committed by the ALTER, so not rolled back: remove them here, even after a failed assertion.
+		if ( ! empty( $this->created_users ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			foreach ( $this->created_users as $user_id ) {
+				if ( is_multisite() ) {
+					revoke_super_admin( $user_id );
+					require_once ABSPATH . 'wp-admin/includes/ms.php';
+					wpmu_delete_user( $user_id );
+				} else {
+					wp_delete_user( $user_id );
+				}
+			}
+			$this->created_users = array();
+		}
 
 		parent::tearDown();
 
@@ -379,6 +402,56 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 */
 	protected function folder_alters( $queries ) {
 		return array_values( preg_grep( '/^\s*ALTER\s+TABLE\s+`?' . preg_quote( $this->table, '/' ) . '`?\s/i', $queries ) );
+	}
+
+	/**
+	 * Create a user, deleted again in tearDown(), and make them the current user.
+	 *
+	 * @param string $role Role of the user.
+	 * @return int User ID.
+	 */
+	protected function become_user( $role = 'subscriber' ) {
+		$user_id               = self::factory()->user->create( array( 'role' => $role ) );
+		$this->created_users[] = $user_id;
+
+		if ( 'administrator' === $role && is_multisite() ) {
+			grant_super_admin( $user_id );
+		}
+
+		self::set_current_user( $user_id );
+
+		return $user_id;
+	}
+
+	/**
+	 * Make the next ALTER of the folder table fail with the given MySQL error, as a busy table
+	 * (1205) or a missing privilege (1142) would.
+	 *
+	 * @param int $errno MySQL error number.
+	 * @return callable The `query` filter to remove afterwards.
+	 */
+	protected function fail_alter_with( $errno ) {
+		$table  = $this->table;
+		$filter = function ( $query ) use ( $table, $errno ) {
+			if ( 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
+				$message = 1205 === $errno ? 'Lock wait timeout exceeded; try restarting transaction' : 'ALTER command denied to user';
+				return "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = {$errno}, MESSAGE_TEXT = '{$message}'";
+			}
+			return $query;
+		};
+		// After queries_of()'s recorder, so it records the ALTER that was attempted.
+		add_filter( 'query', $filter, 20 );
+
+		return $filter;
+	}
+
+	/**
+	 * Store a pending retry that is already due.
+	 */
+	protected function make_retry_due() {
+		$pending         = (array) bp_get_option( 'bb_document_folder_parent_index_pending', array() );
+		$pending['next'] = time() - 1;
+		bp_update_option( 'bb_document_folder_parent_index_pending', $pending );
 	}
 
 	/**
@@ -525,7 +598,8 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 
 	/**
 	 * While another connection holds the table, the ALTER gives up after the lock wait instead of
-	 * queueing every folder read behind it, and the site is flagged for a later try.
+	 * queueing every folder read behind it, prints no database error, and the site is flagged for
+	 * a try an hour later.
 	 */
 	public function test_upgrade_step_gives_up_on_busy_table_and_flags_retry() {
 		global $wpdb;
@@ -545,111 +619,173 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		// Under the step's 10 s; without it the ALTER would wait 30 s.
 		$wpdb->query( 'SET SESSION lock_wait_timeout = 30' );
 
-		$started  = microtime( true );
-		$suppress = $wpdb->suppress_errors( true );
+		$show = $wpdb->show_errors( true );
+		ob_start();
+		$started = microtime( true );
 		bb_update_to_document_folder_parent_index();
-		$wpdb->suppress_errors( $suppress );
 		$elapsed = microtime( true ) - $started;
+		$output  = ob_get_clean();
+		$wpdb->show_errors( $show );
 
 		mysqli_query( $other, 'COMMIT' );
 		mysqli_close( $other );
 
+		$pending = bp_get_option( 'bb_document_folder_parent_index_pending' );
+
 		$this->assertLessThan( 20, $elapsed, 'gave up after the 10 s lock wait' );
+		$this->assertSame( '', $output, 'no database error printed' );
 		$this->assertFalse( $this->has_parent_index() );
 		$this->assertSame( '30', (string) $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' ), 'lock wait put back' );
-		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
+		$this->assertIsArray( $pending, 'retry flagged' );
+		$this->assertSame( 1, $pending['attempts'] );
+		$this->assertEqualsWithDelta( time() + HOUR_IN_SECONDS, $pending['next'], 60, 'next try an hour later' );
 	}
 
 	/**
-	 * A failed ALTER is tried again later, once an hour, by a user who can manage the site.
+	 * Each busy failure doubles the wait before the next try, up to a day.
 	 */
-	public function test_failed_step_is_retried_later() {
+	public function test_busy_failures_back_off_up_to_a_day() {
+		$this->drop_parent_index();
+
+		$filter = $this->fail_alter_with( 1205 );
+		$waits  = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			bb_update_to_document_folder_parent_index();
+			$pending = bp_get_option( 'bb_document_folder_parent_index_pending' );
+			$waits[] = (int) round( ( $pending['next'] - time() ) / HOUR_IN_SECONDS );
+		}
+		remove_filter( 'query', $filter, 20 );
+
+		$this->assertSame( array( 1, 2, 4, 8, 16, 24, 24 ), $waits );
+		$this->assertSame( 7, $pending['attempts'] );
+	}
+
+	/**
+	 * A failure a retry cannot fix (no ALTER privilege) schedules no retry and prints nothing.
+	 */
+	public function test_permanent_failure_is_not_retried() {
 		global $wpdb;
 
 		$this->drop_parent_index();
-		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
+		bp_update_option(
+			'bb_document_folder_parent_index_pending',
+			array(
+				'attempts' => 2,
+				'next'     => time() - 1,
+			)
+		);
 
-		$table = $this->table;
-		$break = function ( $query ) use ( $table ) {
-			if ( 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
-				return str_replace( 'ADD INDEX parent (parent)', 'ADD INDEX parent (bbt_no_such_column)', $query );
-			}
-			return $query;
-		};
-		add_filter( 'query', $break );
-		$suppress = $wpdb->suppress_errors( true );
+		$filter = $this->fail_alter_with( 1142 );
+		$show   = $wpdb->show_errors( true );
+		ob_start();
 		bb_update_to_document_folder_parent_index();
-		$wpdb->suppress_errors( $suppress );
-		remove_filter( 'query', $break );
+		$output = ob_get_clean();
+		$wpdb->show_errors( $show );
+		remove_filter( 'query', $filter, 20 );
+
+		$this->assertSame( '', $output, 'no database error printed' );
+		$this->assertFalse( $this->has_parent_index() );
+		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ), 'no retry scheduled' );
+
+		$this->become_user( 'administrator' );
+		$alters = $this->folder_alters( $this->queries_of( 'bb_maybe_retry_document_folder_parent_index' ) );
+		$this->assertSame( array(), $alters, 'the admin request does not try again' );
+	}
+
+	/**
+	 * An index on another column already called `parent` does not stop the step: the new index
+	 * gets another name.
+	 */
+	public function test_upgrade_step_uses_other_name_when_parent_is_taken() {
+		global $wpdb;
+
+		$this->drop_parent_index();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "ALTER TABLE `{$this->table}` ADD INDEX parent (user_id)" );
+
+		bb_update_to_document_folder_parent_index();
+
+		$this->assertSame( array( 'bb_folder_parent' ), $this->parent_indexes() );
+		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ) );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "ALTER TABLE `{$this->table}` DROP INDEX parent" );
+	}
+
+	/**
+	 * A busy failure is tried again once its time has come, in an admin page request by a user
+	 * who can manage the site; never by a member, never in admin-ajax or Heartbeat requests.
+	 */
+	public function test_failed_step_is_retried_later() {
+		$this->drop_parent_index();
+
+		$filter = $this->fail_alter_with( 1205 );
+		bb_update_to_document_folder_parent_index();
+		remove_filter( 'query', $filter, 20 );
 
 		$this->assertFalse( $this->has_parent_index() );
-		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
-		$this->assertNotFalse( get_transient( 'bb_document_folder_parent_index_retry_wait' ), 'the failed step waits an hour before the retry' );
+		$this->assertIsArray( bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged' );
 
-		// Let the hour pass.
-		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
+		// Before its time, even an administrator's request does not retry.
+		$this->become_user( 'administrator' );
+		bb_maybe_retry_document_folder_parent_index();
+		$this->assertFalse( $this->has_parent_index(), 'no retry within the hour' );
+
+		$this->make_retry_due();
 
 		// A member's request does not retry.
-		self::set_current_user( self::factory()->user->create() );
+		$this->become_user();
 		bb_maybe_retry_document_folder_parent_index();
 		$this->assertFalse( $this->has_parent_index(), 'no retry for a member' );
 
-		// An administrator's request does.
-		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		if ( is_multisite() ) {
-			grant_super_admin( get_current_user_id() );
-		}
+		// Nor does an administrator's admin-ajax or Heartbeat request.
+		$this->become_user( 'administrator' );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		bb_maybe_retry_document_folder_parent_index();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$this->assertFalse( $this->has_parent_index(), 'no retry in admin-ajax' );
+
+		// An administrator's page request does.
 		bb_maybe_retry_document_folder_parent_index();
 		$this->assertTrue( $this->has_parent_index(), 'retried for an administrator' );
-		$this->assertFalse( (bool) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'flag cleared' );
+		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ), 'flag cleared' );
+	}
 
-		// Within the hour, a new failure is not retried again.
+	/**
+	 * An index flag left by an earlier build (the value 1) is retried, not ignored.
+	 */
+	public function test_retry_accepts_flag_without_time() {
 		$this->drop_parent_index();
 		bp_update_option( 'bb_document_folder_parent_index_pending', 1 );
-		bb_maybe_retry_document_folder_parent_index();
-		$this->assertFalse( $this->has_parent_index(), 'at most one retry an hour' );
 
-		if ( is_multisite() ) {
-			revoke_super_admin( get_current_user_id() );
-		}
+		$this->become_user( 'administrator' );
+		bb_maybe_retry_document_folder_parent_index();
+
+		$this->assertTrue( $this->has_parent_index() );
+		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ) );
 	}
 
 	/**
 	 * An administrator's admin request runs the updater (bp_admin_init 1000) and then the retry
 	 * (1001). When the updater's ALTER fails, the retry in that same request does not ALTER again,
-	 * so the request waits for the table's lock once, not twice.
+	 * so the request waits for the table's lock once, not twice. The schema install the updater
+	 * runs does not try on its own either.
 	 */
 	public function test_failed_updater_step_is_not_retried_in_the_same_request() {
-		global $wpdb;
-
 		$components          = bp_get_option( 'bp-active-components', array() );
 		$components['media'] = 1;
 		bp_update_option( 'bp-active-components', $components );
 
 		$this->drop_parent_index();
-		delete_transient( 'bb_document_folder_parent_index_retry_wait' );
-
-		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		if ( is_multisite() ) {
-			grant_super_admin( get_current_user_id() );
-		}
-
-		$table = $this->table;
-		$break = function ( $query ) use ( $table ) {
-			if ( 0 === stripos( $query, 'ALTER TABLE `' . $table . '`' ) ) {
-				return str_replace( 'ADD INDEX parent (parent)', 'ADD INDEX parent (bbt_no_such_column)', $query );
-			}
-			return $query;
-		};
+		$this->become_user( 'administrator' );
 
 		$bp  = buddypress();
 		$raw = $bp->db_version_raw;
 		bp_update_option( '_bp_db_version', 23671 );
 		$bp->db_version_raw = 23671;
 
-		add_filter( 'query', $break );
-		$suppress = $wpdb->suppress_errors( true );
-		$alters   = $this->folder_alters(
+		$filter = $this->fail_alter_with( 1205 );
+		$alters = $this->folder_alters(
 			$this->queries_of(
 				function () {
 					bp_setup_updater();
@@ -657,18 +793,57 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 				}
 			)
 		);
-		$wpdb->suppress_errors( $suppress );
-		remove_filter( 'query', $break );
+		remove_filter( 'query', $filter, 20 );
 
 		$bp->db_version_raw = $raw;
 
-		if ( is_multisite() ) {
-			revoke_super_admin( get_current_user_id() );
-		}
-
 		$this->assertCount( 1, $alters, 'one ALTER in the request' );
 		$this->assertFalse( $this->has_parent_index() );
-		$this->assertSame( 1, (int) bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged for later' );
+		$this->assertIsArray( bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry flagged for later' );
+	}
+
+	/**
+	 * A folder table created after the upgrade step ran (by an Add-ons version older than the
+	 * index, when Documents is turned on or Add-ons is activated) gets the index.
+	 */
+	public function test_install_hooks_add_index_to_table_created_later() {
+		$this->drop_parent_index();
+
+		// No update pending, as on every request after the one that ran the updater.
+		$bp                 = buddypress();
+		$raw                = $bp->db_version_raw;
+		$bp->db_version_raw = $bp->db_version;
+
+		do_action( 'bp_core_install', array( 'activity' => 1 ) );
+		$this->assertFalse( $this->has_parent_index(), 'not for other components' );
+
+		do_action( 'bp_core_install', array( 'document' => 1 ) );
+		$this->assertTrue( $this->has_parent_index(), 'Documents turned on' );
+
+		$this->drop_parent_index();
+		do_action( 'activated_plugin', 'akismet/akismet.php', false );
+		$this->assertFalse( $this->has_parent_index(), 'not for other plugins' );
+
+		do_action( 'activated_plugin', 'buddyboss-addons/buddyboss-addons.php', false );
+		$bp->db_version_raw = $raw;
+		$this->assertTrue( $this->has_parent_index(), 'Add-ons activated' );
+	}
+
+	/**
+	 * While the updater runs (stored db version below the code's), the install hook leaves the
+	 * index to the updater's own step.
+	 */
+	public function test_install_hook_skips_during_update() {
+		$this->drop_parent_index();
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		$bp->db_version_raw = 23671;
+		do_action( 'bp_core_install', array( 'media' => 1 ) );
+		$bp->db_version_raw = $raw;
+
+		$this->assertFalse( $this->has_parent_index() );
 	}
 
 	/**
@@ -708,14 +883,18 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 * @param int $from Stored db version.
 	 */
 	protected function run_updater_from( $from ) {
-		$bp  = buddypress();
-		$raw = $bp->db_version_raw;
+		$bp      = buddypress();
+		$raw     = $bp->db_version_raw;
+		$current = $bp->db_version;
 
+		// The updater runs only when the code's db version is above the stored one.
 		bp_update_option( '_bp_db_version', $from );
 		$bp->db_version_raw = $from;
+		$bp->db_version     = max( (int) $current, (int) $from + 1 );
 
 		bp_version_updater();
 
 		$bp->db_version_raw = $raw;
+		$bp->db_version     = $current;
 	}
 }
