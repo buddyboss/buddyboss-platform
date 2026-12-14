@@ -426,20 +426,32 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 	}
 
 	/**
-	 * WP-Cron keeps the answer without a signed-in member, writes it only when it changes, and does
-	 * nothing for a signed-in user.
+	 * WP-Cron keeps the answer as a guest sees it, writes it only when it changes, and also keeps it
+	 * when it runs inside a signed-in request (ALTERNATE_WP_CRON, `wp cron event run --user=`).
 	 */
 	public function test_kept_answer_is_written_by_cron_only_when_it_changes() {
 		$this->load_pro_element_helpers();
 		$this->set_pro_elements( true, true );
 		delete_option( 'bb_presence_online_status_hidden_mu' );
 
+		// A Pro filter that hides the dot from guests only: the kept answer is the guest's.
+		$guests_only = function ( $enabled ) {
+			return get_current_user_id() ? $enabled : false;
+		};
+		add_filter( 'bb_pro_member_directory_element_online-status_enable', $guests_only );
+		add_filter( 'bb_pro_profile_headers_element_online-status_enable', $guests_only );
+
 		$this->set_current_user( self::$members[0] );
 		$this->assertSame(
-			0,
+			1,
 			$this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ),
-			'Nothing is kept for a signed-in user.'
+			'Kept when WP-Cron runs inside a signed-in request.'
 		);
+		$this->assertSame( '1', get_option( 'bb_presence_online_status_hidden_mu' ), 'Worked out as a guest.' );
+		$this->assertSame( self::$members[0], get_current_user_id(), 'The signed-in member is given back.' );
+
+		remove_filter( 'bb_pro_member_directory_element_online-status_enable', $guests_only );
+		remove_filter( 'bb_pro_profile_headers_element_online-status_enable', $guests_only );
 
 		$this->set_current_user( 0 );
 		$this->assertSame( 1, $this->count_kept_answer_writes( array( 'BB_Presence', 'bb_refresh_early_presence_settings' ) ) );
@@ -486,10 +498,15 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 		$this->load_pro_element_helpers();
 		switch_to_blog( $subsite_id );
 
-		// Pro active on the subsite with the online status on; the subsite's cron run keeps the answer.
+		// Pro active on both sites with the online status on.
 		$this->set_pro_elements( true, true );
+		update_blog_option( $root_blog_id, 'active_plugins', array_merge( (array) get_blog_option( $root_blog_id, 'active_plugins', array() ), array( self::PRO ) ) );
 		$this->set_current_user( 0 );
+
+		// A subsite's cron run leaves the one kept answer to the root blog, whose own run keeps it.
 		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'A subsite never writes the root copy.' );
+		$this->refresh_on_blog( $root_blog_id );
 		$this->assertSame( '0', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'Kept on the root blog.' );
 		$this->assertFalse( get_option( 'bb_presence_online_status_hidden_mu' ), 'Nothing kept on the subsite.' );
 		$this->assertFalse( $this->early_answer() );
@@ -506,25 +523,63 @@ class BB_Tests_Core_Presence_Online_Status_Setting extends BP_UnitTestCase {
 		$this->assertSame( $full, $early, 'Full and early answers agree on the subsite right after the change.' );
 		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'The reset removed the one kept copy.' );
 
-		// The queued refresh keeps the new answer on the root blog, whichever site runs it.
+		// The refresh queued on the root blog keeps the new answer there; a subsite run changes nothing.
+		$this->assertNotFalse( $this->next_refresh_on_blog( $root_blog_id ), 'Queued on the root blog.' );
 		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ) );
+		$this->refresh_on_blog( $root_blog_id );
 		$this->assertSame( '1', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ) );
 		$this->assertTrue( $this->early_answer() );
 
-		// A plugin activated on the subsite also removes the one kept copy.
+		// A plugin activated on the subsite also removes the one kept copy, and queues the root blog's refresh.
+		switch_to_blog( $root_blog_id );
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+		restore_current_blog();
 		update_option( 'active_plugins', array_merge( (array) get_option( 'active_plugins', array() ), array( 'some-plugin/some-plugin.php' ) ) );
 		$this->assertFalse( get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ), 'A subsite plugin change removes the root copy.' );
+		$this->assertNotFalse( $this->next_refresh_on_blog( $root_blog_id ), 'A subsite plugin change queues the root blog refresh.' );
 
 		// The subsite's early endpoints follow Pro's filters through the kept answer, not the raw lists.
 		add_filter( 'bb_pro_member_directory_element_online-status_enable', '__return_true' );
 		$this->reset();
-		BB_Presence::bb_refresh_early_presence_settings();
+		$this->refresh_on_blog( $root_blog_id );
 		remove_all_filters( 'bb_pro_member_directory_element_online-status_enable' );
 		$this->assertSame( '0', get_blog_option( $root_blog_id, 'bb_presence_online_status_hidden_mu' ) );
 		$this->assertFalse( $this->early_answer(), 'The subsite reads the kept answer from the root blog.' );
 
 		restore_current_blog();
 		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+		switch_to_blog( $root_blog_id );
+		wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+		restore_current_blog();
 		bp_delete_option( 'bb_presence_online_status_hidden_mu' );
+	}
+
+	/**
+	 * Run the WP-Cron refresh as a blog's own WP-Cron runs it.
+	 *
+	 * @param int $blog_id Blog ID.
+	 */
+	protected function refresh_on_blog( $blog_id ) {
+		switch_to_blog( $blog_id );
+		$this->reset();
+		BB_Presence::bb_refresh_early_presence_settings();
+		restore_current_blog();
+		$this->reset();
+	}
+
+	/**
+	 * When the one-off refresh is queued on a blog.
+	 *
+	 * @param int $blog_id Blog ID.
+	 *
+	 * @return int|false
+	 */
+	protected function next_refresh_on_blog( $blog_id ) {
+		switch_to_blog( $blog_id );
+		$next = wp_next_scheduled( 'bb_presence_refresh_early_settings_once' );
+		restore_current_blog();
+
+		return $next;
 	}
 }

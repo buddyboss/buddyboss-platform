@@ -383,6 +383,38 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Only the IDs that are answered are validated, so a long list costs no more than 100 IDs: an
+	 * invalid item after them no longer turns the answer into an error, and one among them still
+	 * does. The native file also reads a comma separated list the same way; the mu-plugin route
+	 * reads `ids` as an array only.
+	 *
+	 * @dataProvider entry_points
+	 *
+	 * @param string $entry Entry point.
+	 */
+	public function test_only_the_answered_ids_are_validated( $entry ) {
+		$member = self::factory()->user->create();
+		$ids    = range( 900000, 900199 );
+		$this->send_cookie( $member );
+
+		$lists = array( 'array' => array_merge( $ids, array( 'not-an-id' ) ) );
+		if ( 'native' === $entry ) {
+			$lists['string'] = implode( ',', $ids ) . ',not-an-id';
+		}
+
+		foreach ( $lists as $label => $list ) {
+			$answer = $this->request( $entry, $list );
+			$this->assertSame( 200, $answer->status, $label );
+			$this->assertCount( 100, $answer->body, $label );
+			$this->assertSame( range( 900000, 900099 ), array_map( 'intval', wp_list_pluck( $answer->body, 'id' ) ), $label );
+		}
+
+		$answer = $this->request( $entry, array_merge( array( 900000, 'not-an-id' ), $ids ) );
+		$this->assertSame( 400, $answer->status, 'An invalid ID among the answered ones is still refused.' );
+		$this->assertSame( 'rest_invalid_param', $answer->body['code'] );
+	}
+
+	/**
 	 * A genuine cookie with a failing nonce gets 403. Only the mu-plugin route marks it for the full
 	 * REST API, which it has behind it.
 	 *

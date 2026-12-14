@@ -6635,7 +6635,8 @@ function bb_rest_members_hide_online_status( $response ) {
  * Also removes the answer kept for the early presence endpoints, so they read the saved
  * settings until WP-Cron works the rule out again, and asks WP-Cron to do that soon. The
  * answer is kept on the blog that holds the BuddyBoss settings, so on a network every site
- * reads the saved settings again at once, whichever site the change was made on.
+ * reads the saved settings again at once, whichever site the change was made on. Only that
+ * blog's WP-Cron keeps the answer again, so the refresh is queued there too.
  *
  * @since BuddyBoss [BBVERSION]
  */
@@ -6643,6 +6644,12 @@ function bb_reset_presence_online_status_hidden() {
 	BB_Presence::bb_reset_online_status_hidden();
 	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
 	bb_queue_presence_early_settings_refresh();
+
+	if ( ! BB_Presence::bb_is_settings_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		bb_queue_presence_early_settings_refresh();
+		restore_current_blog();
+	}
 }
 
 /**
@@ -6655,6 +6662,11 @@ function bb_reset_presence_online_status_hidden() {
  * @since BuddyBoss [BBVERSION]
  */
 function bb_queue_presence_early_settings_refresh() {
+	// Platform is being deactivated: its events and kept values were just removed.
+	if ( did_action( 'bp_deactivation' ) ) {
+		return;
+	}
+
 	if ( ! wp_next_scheduled( 'bb_presence_refresh_early_settings_once' ) ) {
 		wp_schedule_single_event( time(), 'bb_presence_refresh_early_settings_once' );
 	}
@@ -6685,6 +6697,28 @@ function bb_schedule_presence_early_settings_refresh() {
  */
 function bb_refresh_presence_early_settings() {
 	BB_Presence::bb_refresh_early_presence_settings();
+}
+
+/**
+ * Remove the WP-Cron events and the values kept for the early presence endpoints when
+ * Platform is deactivated.
+ *
+ * Without Platform no callback handles the events, and the native presence file, which can
+ * still be requested directly, must not answer from values kept by an older setup. Once
+ * Platform is active again the endpoints use their fallbacks (the saved Pro settings, the
+ * default limit of 100 and the issuers built for the request) until WP-Cron keeps the values
+ * again; the daily event is added back on the next admin page. On a network this removes the
+ * current site's events and kept values, and the online status answer kept on the blog that
+ * holds the BuddyBoss settings.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_presence_remove_early_settings() {
+	wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings' );
+	wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+	delete_option( 'bb_presence_max_user_ids_mu' );
+	delete_option( 'bb_presence_app_token_issuers_mu' );
+	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
 }
 
 /**

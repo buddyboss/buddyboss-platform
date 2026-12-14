@@ -1020,8 +1020,8 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The issuer list is written only when it changes, never for a signed-in user, and not while
-	 * the app is inactive.
+	 * The issuer list is written only when it changes, also when WP-Cron runs inside a signed-in
+	 * request, and not while the app is inactive.
 	 */
 	public function test_kept_issuers_are_written_only_when_they_change() {
 		global $wpdb;
@@ -1037,13 +1037,13 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		};
 		add_filter( 'query', $count );
 
-		wp_set_current_user( self::factory()->user->create() );
+		$member = self::factory()->user->create();
+		wp_set_current_user( $member );
 		BB_Presence::bb_refresh_early_presence_settings();
-		$this->assertSame( 0, $writes, 'Nothing is kept for a signed-in user.' );
+		$this->assertSame( 1, $writes, 'Kept when WP-Cron runs inside a signed-in request.' );
+		$this->assertSame( $member, get_current_user_id(), 'The signed-in member is given back.' );
 
 		wp_set_current_user( 0 );
-		BB_Presence::bb_refresh_early_presence_settings();
-		$this->assertSame( 1, $writes );
 		BB_Presence::bb_refresh_early_presence_settings();
 		$this->assertSame( 1, $writes, 'Unchanged: no write.' );
 
@@ -1054,6 +1054,101 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		$this->assertSame( 0, $writes, 'App inactive: nothing kept.' );
 
 		remove_filter( 'query', $count );
+	}
+
+	/**
+	 * Values that a plugin works out per viewer are kept as a guest sees them, whoever's request
+	 * runs WP-Cron.
+	 */
+	public function test_cron_run_in_a_signed_in_request_keeps_the_guest_values() {
+		$member = self::factory()->user->create();
+		$limit  = function () {
+			return get_current_user_id() ? 500 : 40;
+		};
+		add_filter( 'bb_presence_max_user_ids', $limit );
+		delete_option( 'bb_presence_max_user_ids_mu' );
+
+		wp_set_current_user( $member );
+		BB_Presence::bb_refresh_early_presence_settings();
+		remove_filter( 'bb_presence_max_user_ids', $limit );
+
+		$this->assertSame( '40', get_option( 'bb_presence_max_user_ids_mu' ) );
+		$this->assertSame( $member, get_current_user_id() );
+	}
+
+	/**
+	 * Lists cut short before they are read keep the same answer as the whole list: the first
+	 * different member IDs up to the limit, in order, with zeros, repeats, other separators and
+	 * items that are not scalars skipped the way wp_parse_id_list() skips them.
+	 */
+	public function test_cut_short_lists_keep_the_same_answer() {
+		$reference = function ( $ids, $max ) {
+			return array_slice( array_values( array_filter( wp_parse_id_list( $ids ) ) ), 0, $max );
+		};
+		$limit     = function () {
+			return 3;
+		};
+		add_filter( 'bb_presence_max_user_ids', $limit );
+
+		$lists = array(
+			'5,5,0,7,,8 9',
+			" 5 ,\t5,\n0,  7\r\n8,9,10",
+			'0,0,0,4',
+			'abc,4,4,5,-6,7',
+			'',
+			'12',
+			array( 5, '5', 0, '7', array( 1 ), null, 8, 9 ),
+			array( 'a' => 3, 'b' => 3, 'c' => '4', 'd' => 5, 'e' => 6 ),
+			range( 1, 10 ),
+			array( 1, 2 ),
+		);
+		foreach ( $lists as $i => $ids ) {
+			$this->assertSame( $reference( $ids, 3 ), BB_Presence::bb_prepare_presence_user_ids( $ids ), 'List ' . $i );
+		}
+
+		$this->assertSame( array( '5', '5', '0', '7', '8' ), BB_Presence::bb_cap_presence_user_ids( '5,5,0,7,8,9,10', 3 ), 'A string is read only up to the third member.' );
+		$this->assertSame( array( 1, 2, 3 ), BB_Presence::bb_cap_presence_user_ids( range( 1, 1000000 ), 3 ) );
+
+		remove_filter( 'bb_presence_max_user_ids', $limit );
+	}
+
+	/**
+	 * Deactivating Platform removes its WP-Cron events and the values kept for the early
+	 * presence endpoints, and the plugin list change of that request queues nothing again.
+	 */
+	public function test_deactivation_removes_the_events_and_kept_values() {
+		global $wp_actions;
+
+		$this->assertSame( 10, has_action( 'bp_deactivation', 'bb_presence_remove_early_settings' ) );
+
+		bb_schedule_presence_early_settings_refresh();
+		bb_queue_presence_early_settings_refresh();
+		update_option( 'bb_presence_max_user_ids_mu', '100' );
+		update_option( 'bb_presence_app_token_issuers_mu', array( 'https://example.org:rest-api' ) );
+		bp_update_option( 'bb_presence_online_status_hidden_mu', '1' );
+		$this->assertNotFalse( wp_next_scheduled( 'bb_presence_refresh_early_settings' ) );
+
+		$saved = isset( $wp_actions['bp_deactivation'] ) ? $wp_actions['bp_deactivation'] : null;
+		$wp_actions['bp_deactivation'] = 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		bb_presence_remove_early_settings();
+
+		// WordPress saves the shorter plugin list after the deactivation hook.
+		update_option( 'active_plugins', (array) get_option( 'active_plugins', array() ) + array( 'x' => 'some-plugin/some-plugin.php' ) );
+
+		if ( null === $saved ) {
+			unset( $wp_actions['bp_deactivation'] );
+		} else {
+			$wp_actions['bp_deactivation'] = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
+
+		$this->assertFalse( wp_next_scheduled( 'bb_presence_refresh_early_settings' ) );
+		$this->assertFalse( wp_next_scheduled( 'bb_presence_refresh_early_settings_once' ), 'Not queued again by the plugin list change.' );
+		$this->assertFalse( get_option( 'bb_presence_max_user_ids_mu' ) );
+		$this->assertFalse( get_option( 'bb_presence_app_token_issuers_mu' ) );
+		$this->assertFalse( bp_get_option( 'bb_presence_online_status_hidden_mu', false ) );
+
+		// Without kept values the early endpoints use their fallbacks.
+		$this->assertSame( 100, BB_Presence::bb_get_presence_batch_size() );
 	}
 
 	/**

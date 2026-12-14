@@ -413,9 +413,69 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return array();
 			}
 
-			$user_ids = array_values( array_filter( wp_parse_id_list( $user_ids ) ) );
+			$max_user_ids = self::bb_get_presence_max_user_ids();
+			$user_ids     = array_values( array_filter( wp_parse_id_list( self::bb_cap_presence_user_ids( $user_ids, $max_user_ids ) ) ) );
 
-			return array_slice( $user_ids, 0, self::bb_get_presence_max_user_ids() );
+			return array_slice( $user_ids, 0, $max_user_ids );
+		}
+
+		/**
+		 * Drop the items of a presence request past the ones that can be answered.
+		 *
+		 * Reads the list only until it holds `$max` different member IDs and returns the items up
+		 * to there, so a request with a very long list costs no more than one with `$max` members.
+		 * The items are returned unchanged: wp_parse_id_list() and the `ids` validation then see
+		 * exactly the items whose members are answered, so the answer is the same as for the whole
+		 * list. An invalid item after them is no longer reported, because it is not answered.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array|string $user_ids Member IDs, as an array or a list separated by commas or spaces.
+		 * @param int          $max      Number of different member IDs to keep.
+		 *
+		 * @return mixed The kept items as an array, or `$user_ids` unchanged when it is neither an
+		 *               array nor a string, or already short enough.
+		 */
+		public static function bb_cap_presence_user_ids( $user_ids, $max ) {
+			$max = max( 1, (int) $max );
+
+			if ( is_array( $user_ids ) && count( $user_ids ) <= $max ) {
+				return $user_ids;
+			}
+
+			if ( ! is_array( $user_ids ) && ! is_string( $user_ids ) ) {
+				return $user_ids;
+			}
+
+			// Same separators as wp_parse_list(); a string is read one item at a time.
+			$separators = " ,\t\n\r\f\v";
+			$is_string  = is_string( $user_ids );
+			$item       = $is_string ? strtok( $user_ids, $separators ) : reset( $user_ids );
+			$key        = $is_string ? 0 : key( $user_ids );
+			$items      = array();
+			$seen       = array();
+
+			while ( $is_string ? false !== $item : null !== $key ) {
+				$items[ $key ] = $item;
+
+				// Counted the way wp_parse_id_list() reads the list: scalar items only.
+				if ( is_scalar( $item ) && absint( $item ) ) {
+					$seen[ absint( $item ) ] = true;
+					if ( count( $seen ) >= $max ) {
+						break;
+					}
+				}
+
+				if ( $is_string ) {
+					$item = strtok( $separators );
+					++$key;
+				} else {
+					$item = next( $user_ids );
+					$key  = key( $user_ids );
+				}
+			}
+
+			return $items;
 		}
 
 		/**
@@ -708,33 +768,66 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * - `bb_presence_app_token_issuers_mu`: the issuers BuddyBoss App tokens of this site carry,
 		 *   with `bbapp_jwt_rest_issuer` and plugins that filter the home URL.
 		 *
-		 * Runs on WP-Cron (`bb_presence_refresh_early_settings`), which has no signed-in member, so
-		 * the values are the same for every visitor. It does nothing for a signed-in user, and a
-		 * value is written only when it changed. Page loads never call it.
+		 * Runs on WP-Cron (`bb_presence_refresh_early_settings`). The values are the same for every
+		 * visitor, so they are worked out as a guest even when WP-Cron runs inside a signed-in
+		 * request (`ALTERNATE_WP_CRON`, or `wp cron event run --user=`): WordPress has already
+		 * taken the event off the schedule by then, so skipping it would leave the values stale
+		 * until the next daily run. A value is written only when it changed. Page loads never call
+		 * it.
+		 *
+		 * On a multisite network the online status answer is kept once, on the blog that holds the
+		 * BuddyBoss settings, so only that blog's WP-Cron writes it. Other sites would otherwise
+		 * replace it with an answer worked out with their own theme and plugins.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 */
 		public static function bb_refresh_early_presence_settings() {
-			if ( 0 !== get_current_user_id() ) {
-				return;
+			$user_id = get_current_user_id();
+
+			if ( 0 !== $user_id ) {
+				wp_set_current_user( 0 );
 			}
 
-			// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
-			if (
-				self::bb_is_platform_pro_active() &&
-				function_exists( 'bb_platform_pro_enable_member_directory_element' ) &&
-				function_exists( 'bb_platform_pro_profile_header_element_enable' )
-			) {
-				self::bb_save_online_status_hidden( self::bb_is_online_status_off_in_pro() );
+			try {
+				// Only an answer from Pro's own helpers includes Pro's filters, so only that one is kept.
+				if (
+					self::bb_is_platform_pro_active() &&
+					function_exists( 'bb_platform_pro_enable_member_directory_element' ) &&
+					function_exists( 'bb_platform_pro_profile_header_element_enable' ) &&
+					self::bb_is_settings_blog()
+				) {
+					self::bb_save_online_status_hidden( self::bb_is_online_status_off_in_pro() );
+				}
+
+				/** This filter is documented in bp-core/classes/class-bb-presence.php */
+				$max_user_ids = max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
+				self::bb_update_kept_option( 'bb_presence_max_user_ids_mu', (string) $max_user_ids );
+
+				if ( self::bb_is_app_active() ) {
+					self::bb_update_kept_option( 'bb_presence_app_token_issuers_mu', self::instance()->bb_build_app_token_issuers() );
+				}
+			} finally {
+				if ( 0 !== $user_id ) {
+					wp_set_current_user( $user_id );
+				}
+			}
+		}
+
+		/**
+		 * Whether the current blog is the one that holds the BuddyBoss settings.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return bool
+		 */
+		public static function bb_is_settings_blog() {
+			if ( ! is_multisite() ) {
+				return true;
 			}
 
-			/** This filter is documented in bp-core/classes/class-bb-presence.php */
-			$max_user_ids = max( 1, (int) apply_filters( 'bb_presence_max_user_ids', 100 ) );
-			self::bb_update_kept_option( 'bb_presence_max_user_ids_mu', (string) $max_user_ids );
+			$root_blog_id = function_exists( 'bp_get_root_blog_id' ) ? (int) bp_get_root_blog_id() : self::bb_get_root_blog_id();
 
-			if ( self::bb_is_app_active() ) {
-				self::bb_update_kept_option( 'bb_presence_app_token_issuers_mu', self::instance()->bb_build_app_token_issuers() );
-			}
+			return get_current_blog_id() === $root_blog_id;
 		}
 
 		/**
@@ -751,8 +844,13 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			 * Filters whether every member is shown as offline because the online status is
 			 * turned off.
 			 *
-			 * The early presence endpoints run before regular plugins and the theme load, so
-			 * only a must-use plugin can change the answer there.
+			 * Callbacks run on full requests: pages, Heartbeat and the full REST API. The early
+			 * presence endpoints answer before regular plugins and the theme load, and use the
+			 * answer WP-Cron kept for them (see bb_refresh_early_presence_settings()). That kept
+			 * answer is Pro's setting with Pro's element filters; it does not include this filter.
+			 * The native presence file loads WordPress with `SHORTINIT`, so no callback runs there,
+			 * not even one from a must-use plugin. On the presence API mu-plugin route only a
+			 * must-use plugin loaded before it can change the answer.
 			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
@@ -2205,6 +2303,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Follows the online status rule saved by the last full request.
 		 * @since BuddyBoss [BBVERSION] Sends every answer through bb_send_presence_response(), and builds no
 		 *                              translated string on a successful answer.
+		 * @since BuddyBoss [BBVERSION] Reads a JSON body only after the member check, and validates only the
+		 *                              IDs it answers.
 		 *
 		 * @param int|WP_Error $user_id User id, or the error to return.
 		 * @param array        $ids     Post user ids.
@@ -2223,16 +2323,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				return;
 			}
 
-			// Added support for row format in rest API.
-			if ( empty( $ids ) ) {
-				$json = file_get_contents( 'php://input' );
-				if ( ! empty( $json ) ) {
-					$json_data = json_decode( $json, true );
-					if ( ! empty( $json_data ) && ! empty( $json_data['ids'] ) ) {
-						$ids = $json_data['ids'];
-					}
-				}
-			}
 			// Security Check.
 			// When the cache generated to user is not matched with it's being delivered to output error.
 			// Here we avoid passing another user cached instead of logged in.
@@ -2252,6 +2342,17 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				$this->bb_send_presence_response( 401, array( 'Content-Type' => 'application/json' ), $error_data->get_data() );
 
 				return;
+			}
+
+			// Added support for row format in rest API. Read only for a known member.
+			if ( empty( $ids ) ) {
+				$json = file_get_contents( 'php://input' );
+				if ( ! empty( $json ) ) {
+					$json_data = json_decode( $json, true );
+					if ( ! empty( $json_data ) && ! empty( $json_data['ids'] ) ) {
+						$ids = $json_data['ids'];
+					}
+				}
 			}
 
 			if ( empty( $ids ) ) {
@@ -2288,6 +2389,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					),
 				),
 			);
+
+			// Only the IDs that are answered are validated, so a very long list costs no more than a short one.
+			$ids = self::bb_cap_presence_user_ids( $ids, self::bb_get_presence_max_user_ids() );
 
 			$object = new WP_REST_Request();
 			$object->set_param( 'ids', $ids );

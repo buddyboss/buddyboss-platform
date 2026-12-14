@@ -53,6 +53,7 @@ add_action( 'bb_presence_refresh_early_settings_once', 'bb_refresh_presence_earl
 add_action( 'admin_init', 'bb_schedule_presence_early_settings_refresh' );
 add_action( 'switch_theme', 'bb_queue_presence_early_settings_refresh' );
 add_action( 'upgrader_process_complete', 'bb_queue_presence_early_settings_refresh' );
+add_action( 'bp_deactivation', 'bb_presence_remove_early_settings' );
 add_filter( 'bb_show_online_users', 'bb_members_whos_online_hide_when_status_hidden' );
 
 // Replace plain member switching tokens left in session data whenever a user's sessions are written.
