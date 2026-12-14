@@ -475,6 +475,94 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 	}
 
 	/**
+	 * Delayed email for a group message sent privately ("private reply" / "individual members"):
+	 * the message itself is a group send, so it keeps the group rule of its immediate email. The
+	 * moderator who blocked the sender and the member the sender blocked still get it; the member
+	 * who blocked the sender does not. Covers a group send that starts its own thread and one
+	 * that lands in an existing one-to-one thread.
+	 */
+	public function test_delayed_private_group_send_uses_group_rule() {
+		$f = $this->group_thread_fixture();
+		$this->enable_group_message_email( array( $f['moderator'], $f['blocker'], $f['blocked'] ) );
+		$this->install_emails( array( 'messages-unread' ) );
+
+		// The fixture's message becomes a private group send that started its thread.
+		bp_messages_update_meta( $f['message_id'], 'group_message_users', 'individual' );
+		bp_messages_update_meta( $f['message_id'], 'group_message_type', 'private' );
+		bp_messages_update_meta( $f['message_id'], 'message_from', 'group' );
+
+		$rows = array();
+		foreach ( array( $f['moderator'], $f['blocker'], $f['blocked'] ) as $recipient ) {
+			$rows[ $recipient ] = array(
+				array(
+					'message_id'    => $f['message_id'],
+					'sender_id'     => $f['sender'],
+					'recipients_id' => $recipient,
+					'message'       => 'Hello group',
+					'subject'       => 'Group news',
+					'thread_id'     => (int) $f['thread_id'],
+				),
+			);
+		}
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		bb_render_digest_messages_template( $rows, (int) $f['thread_id'] );
+
+		$to = $this->sent_to();
+		$this->assertContains( $f['moderator'], $to, 'A group moderator who blocked the sender misses the delayed email for a private group send.' );
+		$this->assertContains( $f['blocked'], $to, 'A member the sender blocked misses the delayed email for a private group send.' );
+		$this->assertNotContains( $f['blocker'], $to, 'A member who blocked the sender gets the delayed email for a private group send.' );
+
+		// A private group send that lands in an existing one-to-one thread: not the thread's
+		// first message, marked by group_message_fresh.
+		$organizer_thread = messages_new_message(
+			array(
+				'sender_id'  => $f['moderator'],
+				'recipients' => array( $f['sender'] ),
+				'subject'    => 'Hi',
+				'content'    => 'A one-to-one message',
+			)
+		);
+		$this->assertNotEmpty( $organizer_thread );
+		// Saved directly: the fixture's blocks already stop messages_new_message() between them.
+		$send             = new BP_Messages_Message();
+		$send->thread_id  = (int) $organizer_thread;
+		$send->sender_id  = $f['sender'];
+		$send->subject    = 'Hi';
+		$send->message    = 'Hello group';
+		$send->date_sent  = bp_core_current_time();
+		$send->recipients = array( (object) array( 'user_id' => $f['moderator'] ) );
+		$send_id          = (int) $send->send();
+		$this->assertNotEmpty( $send_id );
+		$this->assertSame( $send_id, (int) BP_Messages_Thread::get_last_message( (int) $organizer_thread )->id );
+		bp_messages_update_meta( $send_id, 'group_id', $f['group_id'] );
+		bp_messages_update_meta( $send_id, 'group_message_users', 'individual' );
+		bp_messages_update_meta( $send_id, 'group_message_type', 'private' );
+		bp_messages_update_meta( $send_id, 'group_message_fresh', 'yes' );
+		bp_messages_update_meta( $send_id, 'message_from', 'group' );
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		bb_render_digest_messages_template(
+			array(
+				$f['moderator'] => array(
+					array(
+						'message_id'    => $send_id,
+						'sender_id'     => $f['sender'],
+						'recipients_id' => $f['moderator'],
+						'message'       => 'Hello group',
+						'subject'       => 'Hi',
+						'thread_id'     => (int) $organizer_thread,
+					),
+				),
+			),
+			(int) $organizer_thread
+		);
+		$this->assertSame( array( $f['moderator'] ), $this->sent_to(), 'A group moderator who blocked the sender misses the delayed email for a group send in a one-to-one thread.' );
+	}
+
+	/**
 	 * Queued group message email (email queue): checked against the sender, not user 0.
 	 */
 	public function test_queued_group_message_email_checks_sender() {
