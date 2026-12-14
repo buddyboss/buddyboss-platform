@@ -2273,7 +2273,7 @@ function bp_signup_with_blog_value() {
 function bp_get_signup_with_blog_value() {
 	$value = '';
 	if ( isset( $_POST['signup_with_blog'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( $_POST['signup_with_blog'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = sanitize_text_field( wp_unslash( $_POST['signup_with_blog'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**
@@ -2406,7 +2406,7 @@ function bp_signup_blog_privacy_value() {
 function bp_get_signup_blog_privacy_value() {
 	$value = '';
 	if ( isset( $_POST['signup_blog_privacy'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( $_POST['signup_blog_privacy'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = sanitize_text_field( wp_unslash( $_POST['signup_blog_privacy'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**

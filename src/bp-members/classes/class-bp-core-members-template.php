@@ -185,7 +185,7 @@ class BP_Core_Members_Template {
 		$this->type     = $r['type'];
 
 		if ( ! empty( $_REQUEST['letter'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; filters the members list by first letter.
-			$this->members = BP_Core_User::get_users_by_letter( sanitize_text_field( $_REQUEST['letter'] ),$this->pag_num, $this->pag_page, $r['populate_extras'], $r['exclude'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; the letter is checked and prepared in BP_Core_User::get_users_by_letter().
+			$this->members = BP_Core_User::get_users_by_letter( sanitize_text_field( wp_unslash( $_REQUEST['letter'] ) ),$this->pag_num, $this->pag_page, $r['populate_extras'], $r['exclude'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the letter is checked and prepared in BP_Core_User::get_users_by_letter().
 		} else {
 			$this->members = bp_core_get_users(
 				array(
