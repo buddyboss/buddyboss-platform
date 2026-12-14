@@ -263,6 +263,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		define( 'BP_VERSION', '4.3.0' );
 	}
 
+	// @bbwt-com-start active-plugins-spoof
 	/**
 	 * Action for removing the spoofing of BuddyPress and bbPress.
 	 *
@@ -505,6 +506,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		add_filter( 'pre_add_site_option_active_sitewide_plugins', 'bp_pre_update_option_active_plugins' );
 		add_filter( 'pre_update_site_option_active_sitewide_plugins', 'bp_pre_update_option_active_plugins' );
 	}
+	// @bbwt-com-end active-plugins-spoof
 
 
 	require dirname( __FILE__ ) . '/class-buddypress.php';

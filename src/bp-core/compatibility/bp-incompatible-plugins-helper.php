@@ -842,6 +842,7 @@ function bb_core_learndash_bbpress_dismiss_notice() {
 }
 add_action( 'wp_ajax_bb_dismiss_learndash_bbpress_notice', 'bb_core_learndash_bbpress_dismiss_notice' );
 
+// @bbwt-com-start active-plugins-spoof
 /**
  * Fix PHP notices in WooCommerce status Menu
  *
@@ -858,6 +859,7 @@ function bp_core_fix_notices_woocommerce_admin_status( $tabs ) {
 	return $tabs;
 }
 add_filter( 'woocommerce_admin_status_tabs', 'bp_core_fix_notices_woocommerce_admin_status' );
+// @bbwt-com-end active-plugins-spoof
 
 /**
  * Fix forums subscription tab in user's profile.
