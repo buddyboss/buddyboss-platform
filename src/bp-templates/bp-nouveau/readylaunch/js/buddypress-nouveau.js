@@ -1019,8 +1019,10 @@ window.bp = window.bp || {};
 					}
 
 					// A #following or #followers hash (widgets, emails) opens that tab, as in the legacy template.
+					// Only the members directory has a Followers tab; #following also opens the activity
+					// directory's Following scope.
 					var typeType  = window.location.hash.substr( 1 ),
-						hashScope = ( 'following' === typeType || 'followers' === typeType ) ? typeType : '';
+						hashScope = ( 'following' === typeType || ( 'followers' === typeType && 'members' === object ) ) ? typeType : '';
 					scope         = '' !== hashScope ? hashScope : ( undefined !== objectData.scope ? objectData.scope : '' );
 					filter        = ( undefined !== objectData.filter && null !== objectData.filter ) ? objectData.filter : ( !_.isNull( filter ) ? filter : 0 );
 

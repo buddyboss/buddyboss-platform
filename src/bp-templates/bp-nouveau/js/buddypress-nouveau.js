@@ -1086,10 +1086,16 @@ window.bp = window.bp || {};
 
 					// A ?bb-rl-scope=followers|following link (emails, widgets) opens that list. Unlike the
 					// hash, the query argument survives a login redirect. It is removed once read, as in
-					// ReadyLaunch, so a later reload keeps the tab the member picks.
+					// ReadyLaunch, so a later reload keeps the tab the member picks. It is used only when
+					// the directory shows that tab: a visitor, or a member with no followers, has none,
+					// and the list would load with no tab selected.
 					if ( 'members' === object && self.querystring && self.querystring[ 'bb-rl-scope' ] ) {
-						if ( 'followers' === self.querystring[ 'bb-rl-scope' ] || 'following' === self.querystring[ 'bb-rl-scope' ] ) {
-							scope = self.querystring[ 'bb-rl-scope' ];
+						var urlScope = self.querystring[ 'bb-rl-scope' ];
+						if (
+							( 'followers' === urlScope || 'following' === urlScope ) &&
+							$( self.objectNavParent + ' [data-bp-scope="' + urlScope + '"]' ).length
+						) {
+							scope = urlScope;
 						}
 
 						if ( window.URL && window.history && window.history.replaceState ) {
