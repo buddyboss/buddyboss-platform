@@ -498,7 +498,7 @@ function bp_media_forums_new_post_media_save( $post_id ) {
 		$main_activity_id = get_post_meta( $post_id, '_bbp_activity_id', true );
 
 		// save media.
-		$medias = bb_sanitize_json_input( wp_unslash( $_POST['bbp_media'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON is decoded first and every value is sanitized on the next line. Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
+		$medias = bb_sanitize_json_input( wp_unslash( $_POST['bbp_media'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON string, unslashed with wp_unslash(), decoded by bb_sanitize_json_input() and every value sanitised with sanitize_text_field(). Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
 		$medias = ! empty( $medias ) && is_array( $medias ) ? $medias : array();
 
 		if ( ! empty( $medias ) ) {

@@ -1282,7 +1282,7 @@ function bp_nouveau_ajax_post_update() {
 		}
 	} else {
 		/** This filter is documented in bp-activity/bp-activity-actions.php */
-		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bb_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the raw (slashed) content is the documented argument of the bp_activity_custom_update filter.
+		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bb_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the slashed content, with only control characters removed by bb_sanitize_posted_content(), is the documented argument of the bp_activity_custom_update filter.
 	}
 
 	if ( empty( $activity_id ) ) {

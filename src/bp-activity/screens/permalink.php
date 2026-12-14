@@ -79,7 +79,7 @@ function bp_activity_action_permalink_router() {
 	// If set, add the original query string back onto the redirect URL.
 	if ( ! empty( $_SERVER['QUERY_STRING'] ) ) {
 		$query_frags = array();
-		wp_parse_str( bb_sanitize_encoded_string( wp_unslash( $_SERVER['QUERY_STRING'] ) ), $query_frags ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parsed into pairs that are urlencode_deep()'d before they go back onto the redirect URL.
+		wp_parse_str( bb_sanitize_encoded_string( wp_unslash( $_SERVER['QUERY_STRING'] ) ), $query_frags ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleared of characters a query string cannot contain by bb_sanitize_encoded_string(), then parsed into pairs that are urlencode_deep()'d before they go back onto the redirect URL.
 		$redirect = add_query_arg( urlencode_deep( $query_frags ), $redirect );
 	}
 

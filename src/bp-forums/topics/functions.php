@@ -194,7 +194,7 @@ function bbp_new_topic_handler( $action = '' ) {
 	// Filter and sanitize.
 	$topic_content = apply_filters( 'bbp_new_topic_pre_content', $topic_content );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string, unslashed with wp_unslash(), decoded by bb_sanitize_json_input() and every value sanitised with sanitize_text_field(); only link_url is read. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 	// No topic content.
 	if (
@@ -679,7 +679,7 @@ function bbp_edit_topic_handler( $action = '' ) {
 	// Filter and sanitize.
 	$topic_content = apply_filters( 'bbp_edit_topic_pre_content', $topic_content, $topic_id );
 
-	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string decoded then sanitized with map_deep(); only link_url is read. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+	$link_preview_post_data = ! empty( $_POST['link_preview_data'] ) ? (array) bb_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- JSON string, unslashed with wp_unslash(), decoded by bb_sanitize_json_input() and every value sanitised with sanitize_text_field(); only link_url is read. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 	if (
 		empty( trim( html_entity_decode( wp_strip_all_tags( $topic_content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) )

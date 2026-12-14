@@ -170,7 +170,7 @@ function bp_nouveau_ajax_querystring( $query_string, $object ) {
 
 	$object_search_text = bp_get_search_default_text( $object );
 	if ( ! empty( $post_query['search_terms'] ) && $object_search_text != $post_query['search_terms'] && 'false' != $post_query['search_terms'] && 'undefined' != $post_query['search_terms'] ) {
-		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? bb_sanitize_posted_content( $_POST['search_terms'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term goes into the loop query string as is and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? bb_sanitize_posted_content( $_POST['search_terms'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term goes into the loop query string with only control characters removed (bb_sanitize_posted_content()), and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	if (

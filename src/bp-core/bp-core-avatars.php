@@ -1274,7 +1274,7 @@ function bp_avatar_ajax_upload() {
 	$uploaded_image = @getimagesize( $bp->avatar_admin->image->file );
 
 	// Set the name of the file.
-	$name       = bb_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by bp_core_avatar_handle_upload() above; only the display name is read.
+	$name       = bb_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by bp_core_avatar_handle_upload() above; only the display name is read, with control characters removed by bb_sanitize_posted_content().
 	$name_parts = pathinfo( $name );
 	$name       = trim( substr( $name, 0, - ( 1 + strlen( $name_parts['extension'] ) ) ) );
 

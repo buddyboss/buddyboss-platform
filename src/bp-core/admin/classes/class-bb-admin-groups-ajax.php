@@ -1235,7 +1235,7 @@ class BB_Admin_Groups_Ajax {
 		// Synthetic $_GET['gid'] so legacy extensions (BP_Group_Extension, LearnDash)
 		// that read $_GET['gid'] inside their metabox callbacks get the correct group ID.
 		// Save/restore original value in case a callback exits abnormally.
-		$original_gid = isset( $_GET['gid'] ) ? sanitize_text_field( wp_unslash( $_GET['gid'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Backing up raw value for restore; not used as input.
+		$original_gid = isset( $_GET['gid'] ) ? sanitize_text_field( wp_unslash( $_GET['gid'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- backup of the requested group id, restored after this request; not used as input.
 		$_GET['gid']  = $group_id;
 
 		// Set a synthetic screen so legacy extensions calling get_current_screen()->id

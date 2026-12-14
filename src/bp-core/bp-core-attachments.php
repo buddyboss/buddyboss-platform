@@ -1712,7 +1712,7 @@ function bp_attachments_cover_image_ajax_upload() {
 	}
 
 	// Set the name of the file.
-	$name       = bb_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read.
+	$name       = bb_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read, with control characters removed by bb_sanitize_posted_content().
 	$name_parts = pathinfo( $name );
 	// `pathinfo()` omits the `extension` key entirely for files with no
 	// dot (e.g. an upload named `backup`). On PHP 8.1+, `strlen( null )`
