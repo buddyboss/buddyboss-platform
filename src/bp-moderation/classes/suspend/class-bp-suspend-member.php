@@ -404,7 +404,8 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 		/*
 		 * Hiding a member can only raise the sitewide flags. A member block passes 0 here
 		 * (hidden for the blocker only); writing that 0 would lift an admin suspension or
-		 * an auto-suspension of the member. Lifting a suspension is done by unsuspend_user().
+		 * an auto-suspension of the member. Only an admin lifts a suspension: Unsuspend
+		 * (unsuspend_user()) or Unhide of the member (manage_unhidden_member()).
 		 */
 		if ( ! empty( $hide_sitewide ) ) {
 			$suspend_args['hide_sitewide']  = $hide_sitewide;
