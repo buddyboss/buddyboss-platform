@@ -854,11 +854,13 @@ window.bp = window.bp || {};
 
 				var emojiElement = $( '#bb-rl-whats-new-textarea' ).find( 'img.emojioneemoji' ),
 					contextKey   = context === 'groups' ? 'groups' : 'profile';
+				// @bbwt-com-start addons-media
 				if ( 'groups' === context ) {
 					bp.Nouveau.Activity.postForm.postGifGroup = new bp.Views.PostGifGroup( { model : this.model } );
 				} else {
 					bp.Nouveau.Activity.postForm.postGifProfile = new bp.Views.PostGifProfile( { model : this.model } );
 				}
+				// @bbwt-com-end addons-media
 
 				// Check if emoji is enabled for the current context.
 				if ( ! _.isUndefined( bbRlMedia ) && ! _.isUndefined( bbRlMedia.emoji ) && ! _.isUndefined( bbRlMedia.emoji[ contextKey ] ) && false === bbRlMedia.emoji[ contextKey ] ) {
@@ -4273,6 +4275,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-start addons-media
 	bp.Models.GifResults = Backbone.Model.extend(
 		{
 			defaults: {
@@ -4291,6 +4294,7 @@ window.bp = window.bp || {};
 			model: bp.Models.GifData
 		}
 	);
+	// @bbwt-com-end addons-media
 
 	// Object, the activity is attached to (group or blog or any other).
 	bp.Models.ActivityObject = Backbone.Model.extend(
@@ -4573,6 +4577,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-start addons-media
 	// Activity Document View.
 	bp.Views.ActivityDocument = bp.View.extend(
 		{
@@ -4763,6 +4768,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-end addons-media
 	// Activity link preview.
 	bp.Views.ActivityLinkPreview = bp.View.extend(
 		{
@@ -4914,6 +4920,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-start addons-media
 	// Activity gif selector.
 	bp.Views.ActivityAttachedGifPreview = bp.View.extend(
 		{
@@ -5321,6 +5328,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-end addons-media
 	// Regular input.
 	bp.Views.ActivityInput = bp.View.extend(
 		{
@@ -6366,9 +6374,11 @@ window.bp = window.bp || {};
 					}
 				);
 
+				// @bbwt-com-start addons-media
 				if ( ! _.isUndefined( bbRlMedia ) ) {
 					bp.Nouveau.Activity.postForm.postGifProfile = new bp.Views.PostGifProfile( { model: this.model } );
 				}
+				// @bbwt-com-end addons-media
 
 				var whats_new_form = $( '#bb-rl-whats-new-form' );
 				whats_new_form.removeClass( 'bb-rl-focus-in--privacy bb-rl-focus-in--group' );
@@ -6394,9 +6404,11 @@ window.bp = window.bp || {};
 						whats_new_form.find( '#bb-rl-activity-privacy-point span.group-bb-rl-privacy-point-icon img' ).remove();
 						whats_new_form.find( '#bb-rl-activity-privacy-point span.group-bb-rl-privacy-point-icon' ).removeClass( 'group-bb-rl-privacy-point-icon' ).addClass( 'bb-rl-privacy-point-icon' );
 					}
+					// @bbwt-com-start addons-media
 					if ( ! _.isUndefined( bbRlMedia ) ) {
 						bp.Nouveau.Activity.postForm.postGifGroup = new bp.Views.PostGifGroup( { model: this.model } );
 					}
+					// @bbwt-com-end addons-media
 
 					// Check schedule post is allowed in this group or not.
 					var schedule_allowed = whats_new_form.find( '#bb-rl-item-opt-' + group_item_id ).data( 'allow-schedule-post' );
@@ -7267,6 +7279,7 @@ window.bp = window.bp || {};
 					this.activityMedia = new bp.Views.ActivityMedia( { model: this.model } );
 					this.views.add( this.activityMedia );
 
+					// @bbwt-com-start addons-media
 					// The document and video templates ship with BuddyBoss Add-ons; skip their views without them.
 					if ( document.getElementById( 'tmpl-activity-document' ) ) {
 						this.activityDocument = new bp.Views.ActivityDocument( { model: this.model } );
@@ -7277,10 +7290,13 @@ window.bp = window.bp || {};
 						this.activityVideo = new bp.Views.ActivityVideo( { model: this.model } );
 						this.views.add( this.activityVideo );
 					}
+					// @bbwt-com-end addons-media
 				}
 
+				// @bbwt-com-start addons-media
 				this.activityAttachedGifPreview = new bp.Views.ActivityAttachedGifPreview( { model: this.model } );
 				this.views.add( this.activityAttachedGifPreview );
+				// @bbwt-com-end addons-media
 			},
 			onClose: function () {
 				if ( bp.draft_activity.data ) {
@@ -9025,6 +9041,7 @@ window.bp = window.bp || {};
 		}
 	);
 
+	// @bbwt-com-start addons-media
 	bp.Views.PostGifProfile = bp.View.extend(
 		{
 			initialize: function () {
@@ -9052,6 +9069,7 @@ window.bp = window.bp || {};
 			},
 		}
 	);
+	// @bbwt-com-end addons-media
 
 	bp.mediaUtilities                    = bp.mediaUtilities || {};
 	bp.mediaUtilities.handleMediaSupport = function ( options, model ) {
@@ -9101,11 +9119,13 @@ window.bp = window.bp || {};
 
 		var emojiElement = $( '#bb-rl-whats-new-textarea' ).find( 'img.emojioneemoji' ),
 			contextKey   = context === 'groups' ? 'groups' : 'profile';
+		// @bbwt-com-start addons-media
 		if ( 'groups' === context ) {
 			bp.Nouveau.Activity.postForm.postGifGroup = new bp.Views.PostGifGroup( { model : this.model } );
 		} else {
 			bp.Nouveau.Activity.postForm.postGifProfile = new bp.Views.PostGifProfile( { model : this.model } );
 		}
+		// @bbwt-com-end addons-media
 
 		// Check if emoji is enabled for the current context.
 		if ( ! _.isUndefined( bbRlMedia ) && ! _.isUndefined( bbRlMedia.emoji ) && ! _.isUndefined( bbRlMedia.emoji[ contextKey ] ) && false === bbRlMedia.emoji[ contextKey ] ) {
