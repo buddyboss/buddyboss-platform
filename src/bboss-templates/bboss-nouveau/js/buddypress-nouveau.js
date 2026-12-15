@@ -468,7 +468,11 @@ bp.template = bp.template || wp.template;
 		 */
 		ajax: function ( post_data, object, button ) {
 
-			if ( this.ajax_request && typeof button === 'undefined' && post_data.status !== 'scheduled') {
+			if ( this.ajax_request && typeof button === 'undefined'
+				// @bbwt-com-start paid-activity-features
+				&& post_data.status !== 'scheduled'
+				// @bbwt-com-end paid-activity-features
+			) {
 				this.ajax_request.abort();
 			}
 
@@ -614,7 +618,11 @@ bp.template = bp.template || wp.template;
 			}
 
 			// if object is members, media, document, video, groups and object nav does not exists fallback to scope = all.
-			if ( [ 'members', 'media', 'activity', 'document', 'video', 'groups' ].includes( data.object ) && ! $( this.objectNavParent + ' [data-bp-scope="' + data.scope + '"]' ).length ) {
+			if ( [ 'members', 'media', 'activity',
+				// @bbwt-com-start addons-media
+				'document', 'video',
+				// @bbwt-com-end addons-media
+				'groups' ].includes( data.object ) && ! $( this.objectNavParent + ' [data-bp-scope="' + data.scope + '"]' ).length ) {
 				data.scope = 'all';
 
 				if ( 'activity' === data.object ) {
@@ -706,16 +714,24 @@ bp.template = bp.template || wp.template;
 
 				var component_conditions = [
 					data.object === 'group_members' && $( 'body' ).hasClass( 'group-members' ),
+					// @bbwt-com-start addons-media
 					data.object === 'document' && $( 'body' ).hasClass( 'documents' ),
+					// @bbwt-com-end addons-media
 					data.object === 'manage_group_members' && $( 'body' ).hasClass( 'manage-members' ),
+					// @bbwt-com-start addons-media
 					data.object === 'document' && ( $( 'body' ).hasClass( 'document' ) || $( 'body' ).hasClass( 'documents' ) ),
+					// @bbwt-com-end addons-media
 				];
 
 				var component_targets = [
 					$( '.groups .group-search.members-search' ),
+					// @bbwt-com-start addons-media
 					$( '.documents .bp-document-listing .bb-title' ),
+					// @bbwt-com-end addons-media
 					$( '.groups .group-search.search-wrapper' ),
+					// @bbwt-com-start addons-media
 					$( '#bp-media-single-folder .bb-title' ),
+					// @bbwt-com-end addons-media
 				];
 
 				component_conditions.forEach( function ( condition, i ) {
@@ -810,6 +826,7 @@ bp.template = bp.template || wp.template;
 						$( '#buddypress [data-bp-list="' + listObject + '"]' ).data( 'bp-list-query', listQuery );
 					}
 
+					// @bbwt-com-start paid-activity-features
 					// Control the scheduled posts layout view.
 					if ( data.status === 'scheduled' ) {
 						if( $( response.data.contents ).hasClass( 'bp-feedback' ) ) {
@@ -818,6 +835,7 @@ bp.template = bp.template || wp.template;
 							$( data.target ).parent().addClass( 'has-content' );
 						}
 					}
+					// @bbwt-com-end paid-activity-features
 
 					if ( !_.isUndefined( response.data.layout ) ) {
 						// A layout picked on this page wins over the saved one the server answered
@@ -887,10 +905,17 @@ bp.template = bp.template || wp.template;
 								(
 									$( 'body.groups' ).hasClass( 'single-item' ) ||
 									$( 'body.bp-user' ).hasClass( 'single' ) ||
-									$( 'body.directory' ).hasClass( 'media' ) ||
+									$( 'body.directory' ).hasClass( 'media' )
+									// @bbwt-com-start addons-media
+									||
 									$( 'body.directory' ).hasClass( 'video' )
+									// @bbwt-com-end addons-media
 								) &&
-								( 'media' === data.object || 'video' === data.object ) &&
+								( 'media' === data.object
+									// @bbwt-com-start addons-media
+									|| 'video' === data.object
+									// @bbwt-com-end addons-media
+								) &&
 								! BP_Nouveau.media.current_album
 							) {
 								$( self.objectNavParent + ' .bb-item-count' ).html( '<span class="bb-count">' + response.data.scopes[ data.scope ] + '</span> ' + dir_label );
@@ -4401,6 +4426,7 @@ bp.template = bp.template || wp.template;
 					}
 				});
 
+				// @bbwt-com-start addons-media
 				// Also pause VideoJS players if they exist.
 				if ( typeof bp !== 'undefined' &&
 					 typeof bp.Nouveau !== 'undefined' &&
@@ -4419,6 +4445,7 @@ bp.template = bp.template || wp.template;
 						}
 					}
 				}
+				// @bbwt-com-end addons-media
 			},
 
 			/**
@@ -4577,6 +4604,7 @@ bp.template = bp.template || wp.template;
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		getVideoThumb: function ( file, target ) { // target = '.node'.
 
 			// Load Video Thumbnail.
@@ -4691,6 +4719,7 @@ bp.template = bp.template || wp.template;
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 *  Click event on more button of following or followers widget.
@@ -5487,7 +5516,15 @@ bp.template = bp.template || wp.template;
 				url        = $.trim( url );
 				if ( regexp.test( url ) ) {
 
-					if ( url.includes( window.location.hostname ) && ( url.includes( 'download_document_file' ) || url.includes( 'download_media_file' ) || url.includes( 'download_video_file' ) ) ) {
+					if ( url.includes( window.location.hostname ) && (
+						// @bbwt-com-start addons-media
+						url.includes( 'download_document_file' ) ||
+						// @bbwt-com-end addons-media
+						url.includes( 'download_media_file' )
+						// @bbwt-com-start addons-media
+						|| url.includes( 'download_video_file' )
+						// @bbwt-com-end addons-media
+					) ) {
 						return false;
 					}
 

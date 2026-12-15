@@ -453,7 +453,11 @@ bp.template = bp.template || wp.template;
 		 */
 		ajax: function ( post_data, object, button ) {
 
-			if ( this.ajax_request && typeof button === 'undefined' && post_data.status !== 'scheduled') {
+			if ( this.ajax_request && typeof button === 'undefined'
+				// @bbwt-com-start paid-activity-features
+				&& post_data.status !== 'scheduled'
+				// @bbwt-com-end paid-activity-features
+			) {
 				this.ajax_request.abort();
 			}
 
@@ -607,7 +611,11 @@ bp.template = bp.template || wp.template;
 			}
 
 			// if object is members, media, document and object nav does not exists fallback to scope = all.
-			if ( [ 'members', 'activity', 'media', 'document' ].includes( data.object ) && ! $( this.objectNavParent + ' [data-bp-scope="' + data.scope + '"]' ).length ) {
+			if ( [ 'members', 'activity', 'media',
+				// @bbwt-com-start addons-media
+				'document'
+				// @bbwt-com-end addons-media
+			].includes( data.object ) && ! $( this.objectNavParent + ' [data-bp-scope="' + data.scope + '"]' ).length ) {
 				data.scope = 'all';
 
 				if ( 'activity' === data.object ) {
@@ -699,15 +707,23 @@ bp.template = bp.template || wp.template;
 				var $body                = $( 'body' ),
 					component_conditions = [
 						data.object === 'group_members' && $body.hasClass( 'group-members' ),
+						// @bbwt-com-start addons-media
 						data.object === 'document' && $body.hasClass( 'documents' ),
+						// @bbwt-com-end addons-media
 						data.object === 'manage_group_members' && $body.hasClass( 'manage-members' ),
+						// @bbwt-com-start addons-media
 						data.object === 'document' && ( $body.hasClass( 'document' ) || $body.hasClass( 'documents' ) ),
+						// @bbwt-com-end addons-media
 					],
 					component_targets    = [
 						$( '.groups .group-search.members-search' ),
+						// @bbwt-com-start addons-media
 						$( '.documents .bp-document-listing .bb-title' ),
+						// @bbwt-com-end addons-media
 						$( '.groups .group-search.search-wrapper' ),
+						// @bbwt-com-start addons-media
 						$( '#bp-media-single-folder .bb-title' ),
+						// @bbwt-com-end addons-media
 					];
 
 				component_conditions.forEach(
@@ -802,6 +818,7 @@ bp.template = bp.template || wp.template;
 						$( '#buddypress [data-bp-list="' + listObject + '"]' ).data( 'bp-list-query', listQuery );
 					}
 
+					// @bbwt-com-start paid-activity-features
 					// Control the scheduled posts layout view.
 					if ( 'scheduled' === data.status ) {
 						if ( $( response.data.contents ).hasClass( 'bp-feedback' ) ) {
@@ -818,6 +835,7 @@ bp.template = bp.template || wp.template;
 							schedulePostCount.text( response.data.count );
 						}
 					}
+					// @bbwt-com-end paid-activity-features
 
 					if ( ! _.isUndefined( response.data.layout ) ) {
 						// A layout picked on this page wins over the saved one the server answered
@@ -3778,6 +3796,7 @@ bp.template = bp.template || wp.template;
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		getVideoThumb: function ( file, target ) {
 			// target = '.node'.
 
@@ -3875,6 +3894,7 @@ bp.template = bp.template || wp.template;
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 *  Click event on more button of following widget.
@@ -4775,7 +4795,15 @@ bp.template = bp.template || wp.template;
 				url        = $.trim( url );
 				if ( regexp.test( url ) ) {
 
-					if ( url.includes( window.location.hostname ) && ( url.includes( 'download_document_file' ) || url.includes( 'download_media_file' ) || url.includes( 'download_video_file' ) ) ) {
+					if ( url.includes( window.location.hostname ) && (
+						// @bbwt-com-start addons-media
+						url.includes( 'download_document_file' ) ||
+						// @bbwt-com-end addons-media
+						url.includes( 'download_media_file' )
+						// @bbwt-com-start addons-media
+						|| url.includes( 'download_video_file' )
+						// @bbwt-com-end addons-media
+					) ) {
 						return false;
 					}
 
@@ -6651,6 +6679,7 @@ bp.template = bp.template || wp.template;
 					}
 				});
 
+				// @bbwt-com-start addons-media
 				// Also pause VideoJS players if they exist.
 				if ( typeof bp !== 'undefined' &&
 					 typeof bp.Nouveau !== 'undefined' &&
@@ -6669,6 +6698,7 @@ bp.template = bp.template || wp.template;
 						}
 					}
 				}
+				// @bbwt-com-end addons-media
 			},
 
 			/**
