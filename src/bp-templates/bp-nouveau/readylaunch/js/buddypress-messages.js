@@ -2181,6 +2181,7 @@ window.bp = window.bp || {};
 			model: bp.Models.GifData
 		}
 	);
+	// @bbwt-com-end addons-media
 
 	// Extend wp.Backbone.View with .prepare() and .inject().
 	bp.Nouveau.Messages.View = bp.Backbone.View.extend(
@@ -2201,7 +2202,6 @@ window.bp = window.bp || {};
 		}
 	);
 
-	// @bbwt-com-end addons-media
 	// Feedback view.
 	bp.Views.Feedback = bp.Nouveau.Messages.View.extend(
 		{
