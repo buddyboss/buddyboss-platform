@@ -508,7 +508,9 @@ window.bp = window.bp || {};
 			if ( 0 < parseInt( activity_data.id ) ) {
 				self.postForm.$el.find( '#bb-rl-activity-id' ).val( activity_data.id );
 			} else {
+				// @bbwt-com-start addons-media
 				activity_data.gif          = activity_data.gif_data;
+				// @bbwt-com-end addons-media
 				activity_data.group_name   = activity_data.item_name;
 				activity_data.group_avatar = activity_data.group_image;
 
@@ -534,6 +536,7 @@ window.bp = window.bp || {};
 				}
 			);
 
+			// @bbwt-com-start paid-activity-features
 			if ( 'undefined' !== typeof bbRlIsActivitySchedule && bbRlIsActivitySchedule.strings.activity_schedule_enabled ) {
 				if ( 'scheduled' === activity_data.activity_action_type || 'scheduled' === activity_data.status ) {
 
@@ -563,9 +566,11 @@ window.bp = window.bp || {};
 					self.postForm.$el.addClass( 'hide-schedule-button' );
 				}
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// Display schedule button icon when privacy is not group for admin.
 			var $whatsNewForm = $( '#bb-rl-whats-new-form' );
+			// @bbwt-com-start paid-activity-features
 			if (
 				'group' !== activity_data.privacy &&
 				! _.isUndefined( bbRlIsActivitySchedule ) &&
@@ -574,7 +579,9 @@ window.bp = window.bp || {};
 			) {
 				$whatsNewForm.find( '.bb-schedule-post_dropdown_section' ).removeClass( 'bp-hide' );
 			}
+			// @bbwt-com-end paid-activity-features
 
+			// @bbwt-com-start paid-activity-features
 			// Display poll button icon when privacy is not group for admin.
 			if (
 				'group' !== activity_data.privacy &&
@@ -584,6 +591,7 @@ window.bp = window.bp || {};
 			) {
 				$whatsNewForm.find( '.bb-post-poll-button' ).removeClass( 'bp-hide' );
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// Show Hide Schedule post button according to group privacy.
 			if ( 'group' === activity_data.privacy ) {
@@ -652,6 +660,7 @@ window.bp = window.bp || {};
 				}
 			}
 
+			// @bbwt-com-start paid-activity-features
 			// Set poll data.
 			if ( ! _.isUndefined( activity_data.poll ) && ! $.isEmptyObject( activity_data.poll ) ) {
 				var pollObject = {
@@ -675,6 +684,7 @@ window.bp = window.bp || {};
 					}
 				);
 			}
+			// @bbwt-com-end paid-activity-features
 
 			var tool_box = $( '.bb-rl-activity-form.bb-rl-focus-in #bb-rl-whats-new-toolbar' );
 
@@ -683,6 +693,7 @@ window.bp = window.bp || {};
 				self.activityToolbar.closeSelectors( ['gif', 'media', 'document', 'video'] );
 			}
 
+			// @bbwt-com-start addons-media
 			// Inject GIF.
 			if ( ! _.isUndefined( activity_data.gif ) && Object.keys( activity_data.gif ).length ) {
 				// Open the GIF picker when it is available. The saved GIF goes on the form model either
@@ -702,6 +713,7 @@ window.bp = window.bp || {};
 				);
 				// END Toolbox Button.
 			}
+			// @bbwt-com-end addons-media
 
 			// Inject medias.
 			if ( ! _.isUndefined( activity_data.media ) && activity_data.media.length ) {
@@ -732,6 +744,7 @@ window.bp = window.bp || {};
 				);
 			}
 
+			// @bbwt-com-start addons-media
 			// Inject Documents.
 			if ( ! _.isUndefined( activity_data.document ) && activity_data.document.length ) {
 				// open document uploader for editing document.
@@ -789,6 +802,7 @@ window.bp = window.bp || {};
 					}
 				);
 			}
+			// @bbwt-com-end addons-media
 
 			self.postForm.$el.find( '#bb-rl-whats-new' ).trigger( 'keyup' );
 			self.postForm.$el.removeClass( 'loading' );
@@ -819,7 +833,11 @@ window.bp = window.bp || {};
 					context     = (
 						! _.isUndefined( activity_data.object ) && 'groups' === activity_data.object && 0 < parseInt( activity_data.item_id, 10 )
 					) ? 'group' : 'profile',
-					types       = ['media', 'document', 'video'];
+					types       = ['media',
+					// @bbwt-com-start addons-media
+					'document', 'video'
+					// @bbwt-com-end addons-media
+					];
 
 				types.forEach(
 					function ( type ) {
@@ -1324,7 +1342,9 @@ window.bp = window.bp || {};
 				} else if ( ! _.isUndefined( bbRlActivity.params.draft_activity.data_key ) ) {
 					bp.old_draft_data = bbRlActivity.params.draft_activity.data;
 					bp.draft_activity = bbRlActivity.params.draft_activity;
+					// @bbwt-com-start addons-media
 					bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bp.old_draft_data );
+					// @bbwt-com-end addons-media
 					// Route through the quota-safe helper, exactly as the Nouveau pack
 					// does at the equivalent spot. A raw localStorage.setItem() here
 					// would reintroduce the QuotaExceededError path the shedding helper
@@ -1447,8 +1467,10 @@ window.bp = window.bp || {};
 					bp.draft_base   = [ response.draft_activity._draft_rev || '' ];
 					bp.draft_shown_handback = String( response.draft_activity._draft_rev || '' );
 					bp.old_draft_data = response.draft_activity.data;
+					// @bbwt-com-start addons-media
 					// Restore video posters by ID (M20) - parity with the Nouveau pack.
 					bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bp.old_draft_data );
+					// @bbwt-com-end addons-media
 
 					// A held draft handed back with this response is the server's
 					// only copy, and the acknowledgement for it is already queued.
@@ -3247,6 +3269,7 @@ window.bp = window.bp || {};
 			this.showDraftFeedback( '' );
 		},
 
+		// @bbwt-com-start addons-media
 		// Splice a video's base64 js_preview poster back in by matching video IDs
 		// against a pre-overwrite backup. The server needs that frame to build the
 		// video's real thumbnail on publish (bp_video_base64_to_jpeg); a shed copy
@@ -3273,6 +3296,7 @@ window.bp = window.bp || {};
 			return draft_data;
 		},
 
+		// @bbwt-com-end addons-media
 		collectDraftActivity: function () {
 			var self = this,
 				meta = {};
@@ -3498,7 +3522,9 @@ window.bp = window.bp || {};
 			// posters back in by ID (M20) - parity with the Nouveau pack.
 			var bak_draft_activity_data = bp.draft_activity.data;
 			bp.draft_activity.data = data;
+			// @bbwt-com-start addons-media
 			bp.draft_activity.data = self.restoreVideoJsPreview( bp.draft_activity.data, bak_draft_activity_data );
+			// @bbwt-com-end addons-media
 			// Route through the shedding helper, not a raw setItem: a video-heavy
 			// draft can exceed the localStorage quota, and an uncaught QuotaExceededError
 			// here aborts the composer-close/modal handlers BEFORE postDraftActivity()
@@ -4053,6 +4079,7 @@ window.bp = window.bp || {};
 
 			// Check if user can schedule in feed after discard draft.
 			var $whatsNewForm = $( '#bb-rl-whats-new-form' );
+			// @bbwt-com-start paid-activity-features
 			if (
 				! _.isUndefined( bbRlIsActivitySchedule ) &&
 				! _.isUndefined( bbRlIsActivitySchedule.params.can_schedule_in_feed ) &&
@@ -4060,7 +4087,9 @@ window.bp = window.bp || {};
 			) {
 				$whatsNewForm.find( '.bb-schedule-post_dropdown_section' ).removeClass( 'bp-hide' );
 			}
+			// @bbwt-com-end paid-activity-features
 
+			// @bbwt-com-start paid-activity-features
 			// Check if user can create poll in feed after discard draft.
 			if (
 				! _.isUndefined( bbRlIsActivityPolls ) &&
@@ -4069,6 +4098,7 @@ window.bp = window.bp || {};
 			) {
 				$whatsNewForm.find( '.bb-post-poll-button' ).removeClass( 'bp-hide' );
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// Trigger custom event for reset draft.
 			$( 'body' ).trigger( 'bb_activity_event',
@@ -4142,9 +4172,11 @@ window.bp = window.bp || {};
 		bbMakeToolBoxButtonDisabled : function ( args ) {
 			var uploaderButtons = [
 				'#bb-rl-activity-media-button',
+				// @bbwt-com-start addons-media
 				'#bb-rl-activity-video-button',
 				'#bb-rl-activity-document-button',
 				'#bb-rl-activity-gif-button'
+				// @bbwt-com-end addons-media
 			];
 			uploaderButtons.forEach(
 				function ( buttonClass ) {
@@ -4181,6 +4213,7 @@ window.bp = window.bp || {};
 					! _.isUndefined( this.postForm.model.get( 'link_success' ) ) &&
 					true === this.postForm.model.get( 'link_success' )
 				) ||
+				// @bbwt-com-start addons-media
 				(
 					! _.isUndefined( this.postForm.model.get( 'video' ) ) &&
 					0 !== this.postForm.model.get( 'video' ).length
@@ -4189,18 +4222,23 @@ window.bp = window.bp || {};
 					! _.isUndefined( this.postForm.model.get( 'document' ) ) &&
 					0 !== this.postForm.model.get( 'document' ).length
 				) ||
+				// @bbwt-com-end addons-media
 				(
 					! _.isUndefined( this.postForm.model.get( 'media' ) ) &&
 					0 !== this.postForm.model.get( 'media' ).length
 				) ||
+				// @bbwt-com-start addons-media
 				(
 					! _.isUndefined( this.postForm.model.get( 'gif_data' ) ) &&
 					! _.isEmpty( this.postForm.model.get( 'gif_data' ) )
 				) ||
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start paid-activity-features
 				(
 					! _.isUndefined( this.postForm.model.get( 'poll' ) ) &&
 					! _.isEmpty( this.postForm.model.get( 'poll' ) )
 				) ||
+				// @bbwt-com-end paid-activity-features
 				(
 					$( '#bb-rl-whats-new-form' ).find( '.buddyboss-shared-activity-preview' ).length > 0
 				)
@@ -4375,6 +4413,7 @@ window.bp = window.bp || {};
 			render: function () {
 				this.$el.html( this.template( this.model.toJSON() ) );
 
+				// @bbwt-com-start paid-activity-features
 				if ( bp.Views.activitySchedulePost !== undefined ) {
 					// Check if template exists before adding the view.
 					if ( document.getElementById( 'tmpl-activity-schedule-post' ) ) {
@@ -4393,6 +4432,7 @@ window.bp = window.bp || {};
 						}
 					}
 				}
+				// @bbwt-com-end paid-activity-features
 
 				return this;
 			},
@@ -4566,9 +4606,11 @@ window.bp = window.bp || {};
 						nonceName                : 'media',
 						mediaType                : 'media',
 						otherButtonSelectors     : [
+							// @bbwt-com-start addons-media
 							'#bb-rl-activity-document-button',
 							'#bb-rl-activity-video-button',
 							'#bb-rl-activity-gif-button'
+							// @bbwt-com-end addons-media
 						],
 						errorMessage             : bbRlMedia.bb_rl_invalid_media_type,
 					}
@@ -5914,7 +5956,11 @@ window.bp = window.bp || {};
 				this.model.set( 'selected', true );
 
 				var typeSupport     = $( '#bb-rl-whats-new-toolbar' ),
-					types           = ['media', 'document', 'video'],
+					types           = ['media',
+					// @bbwt-com-start addons-media
+					'document', 'video'
+					// @bbwt-com-end addons-media
+					],
 					modelAttributes = this.model.attributes;
 				types.forEach(
 					function ( type ) {
@@ -7013,14 +7059,22 @@ window.bp = window.bp || {};
 			events: {
 				'click .bb-rl-post-elements-buttons-item.disable .bb-rl-toolbar-button': 'disabledButton',
 				'click #activity-link-preview-button': 'toggleURLInput',
+				// @bbwt-com-start addons-media
 				'click #bb-rl-activity-gif-button': 'toggleGifSelector',
+				// @bbwt-com-end addons-media
 				'click #bb-rl-activity-media-button': 'toggleMediaSelector',
+				// @bbwt-com-start addons-media
 				'click #bb-rl-activity-document-button': 'toggleDocumentSelector',
 				'click #bb-rl-activity-video-button': 'toggleVideoSelector',
+				// @bbwt-com-end addons-media
 				'click [class*="post-elements-buttons-item"]:not( .bb-rl-post-gif ):not( .bb-rl-post-media ):not( .bb-rl-post-video )': 'activeButton',
+				// @bbwt-com-start addons-media
 				'click .bb-rl-post-elements-buttons-item.bb-rl-post-gif:not(.disable)': 'activeMediaButton',
+				// @bbwt-com-end addons-media
 				'click .bb-rl-post-elements-buttons-item.bb-rl-post-media:not(.disable)': 'activeMediaButton',
+				// @bbwt-com-start addons-media
 				'click .bb-rl-post-elements-buttons-item.bb-rl-post-video:not(.disable)': 'activeVideoButton',
+				// @bbwt-com-end addons-media
 				'click .bb-rl-post-elements-buttons-item:not(.bb-rl-post-gif):not(.active)': 'scrollToMedia',
 				'click .bb-rl-show-toolbar': 'toggleToolbarSelector',
 			},
@@ -7049,17 +7103,23 @@ window.bp = window.bp || {};
 				medium_editor.toggleClass( 'medium-editor-toolbar-active active' );
 			},
 
+			// @bbwt-com-start addons-media
 			gifMediaSearchDropdownView: false,
 
+			// @bbwt-com-end addons-media
 			initialize: function () {
+				// @bbwt-com-start addons-media
 				document.addEventListener( 'keydown', _.bind( this.closePickersOnEsc, this ) );
 				$( document ).on( 'click', _.bind( this.closePickersOnClick, this ) );
+				// @bbwt-com-end addons-media
 			},
 
 			render: function () {
 				this.$el.html( this.template( this.model.attributes ) );
+				// @bbwt-com-start addons-media
 				this.$self        = this.$el.find( '#bb-rl-activity-gif-button' );
 				this.$gifPickerEl = this.$el.find( '.bb-rl-gif-media-search-dropdown' );
+				// @bbwt-com-end addons-media
 				this.$el.removeClass( 'hidden' );
 				setTimeout(
 					function () {
@@ -7096,6 +7156,7 @@ window.bp = window.bp || {};
 				document.dispatchEvent( event );
 			},
 
+			// @bbwt-com-start addons-media
 			toggleGifSelector: function ( e ) {
 				e.preventDefault();
 
@@ -7122,6 +7183,7 @@ window.bp = window.bp || {};
 				}
 			},
 
+			// @bbwt-com-end addons-media
 			toggleMediaSelector: function ( e ) {
 				e.preventDefault();
 				var parentElement = $( e.currentTarget ).closest( '.bb-rl-post-elements-buttons-item' );
@@ -7134,6 +7196,7 @@ window.bp = window.bp || {};
 				Backbone.trigger( 'activity_media_toggle' );
 			},
 
+			// @bbwt-com-start addons-media
 			toggleDocumentSelector: function ( e ) {
 				e.preventDefault();
 
@@ -7158,6 +7221,7 @@ window.bp = window.bp || {};
 				Backbone.trigger( 'activity_video_toggle' );
 			},
 
+			// @bbwt-com-end addons-media
 			closeSelectors : function ( args ) {
 				if ( ! args ) {
 					return false;
@@ -7169,6 +7233,7 @@ window.bp = window.bp || {};
 				);
 			},
 
+			// @bbwt-com-start addons-media
 			closePickersOnEsc: function ( event ) {
 				if ( event.key === 'Escape' || event.keyCode === 27 ) {
 					if ( ! _.isUndefined( bbRlMedia ) && ! _.isUndefined( bbRlMedia.gif_api_key ) ) {
@@ -7196,6 +7261,7 @@ window.bp = window.bp || {};
 
 			},
 
+			// @bbwt-com-end addons-media
 			activeButton: function ( event ) {
 				var $buttonItems = this.$el.find( '.bb-rl-post-elements-buttons-item:not( .bb-rl-post-gif ):not( .bb-rl-post-media ):not( .bb-rl-post-video ):not( .bb-rl-show-toolbar )' );
 
@@ -7205,11 +7271,13 @@ window.bp = window.bp || {};
 					$buttonItems.removeClass( 'active' );
 					event.currentTarget.classList.add( 'active' );
 				}
+				// @bbwt-com-start addons-media
 
 				var gif_box = $( event.currentTarget ).parents( '#bb-rl-whats-new-form' ).find( '#bb-rl-whats-new-attachments .bb-rl-activity-attached-gif-container' );
 				if ( gif_box.length && '' === $.trim( gif_box.html() ) ) {
 					this.$self.removeClass( 'open' );
 				}
+				// @bbwt-com-end addons-media
 			},
 
 			activeMediaButton: function ( event ) {
@@ -7223,6 +7291,7 @@ window.bp = window.bp || {};
 				}
 			},
 
+			// @bbwt-com-start addons-media
 			activeVideoButton: function ( event ) {
 				this.$el.find( '.bb-rl-post-elements-buttons-item.bb-rl-post-gif, .bb-rl-post-elements-buttons-item.bb-rl-post-media' ).removeClass( 'active' );
 
@@ -7233,6 +7302,7 @@ window.bp = window.bp || {};
 				}
 			},
 
+			// @bbwt-com-end addons-media
 			disabledButton: function () {
 				Backbone.trigger( 'onError', bbRlActivity.params.errors.media_fail, 'info noMediaError' );
 			},
@@ -7256,10 +7326,14 @@ window.bp = window.bp || {};
 			tagName: 'div',
 			id: 'bb-rl-whats-new-attachments',
 			activityLinkPreview: null,
+			// @bbwt-com-start addons-media
 			activityAttachedGifPreview: null,
+			// @bbwt-com-end addons-media
 			activityMedia: null,
+			// @bbwt-com-start addons-media
 			activityDocument: null,
 			activityVideo: null,
+			// @bbwt-com-end addons-media
 			className: 'empty',
 			initialize: function () {
 				if ( ! _.isUndefined( bbRlActivity.params.link_preview ) ) {
@@ -7267,6 +7341,7 @@ window.bp = window.bp || {};
 					this.views.add( this.activityLinkPreview );
 				}
 
+				// @bbwt-com-start paid-activity-features
 				if (!_.isUndefined(bp.Views.activityPollView)) {
 					var pollViewTemplate = document.getElementById( 'tmpl-bb-activity-poll-view' );
 					if ( pollViewTemplate ) {
@@ -7274,6 +7349,7 @@ window.bp = window.bp || {};
 						this.views.add(this.activityPollView);
 					}
 				}
+				// @bbwt-com-end paid-activity-features
 
 				if ( ! _.isUndefined( window.Dropzone ) ) {
 					this.activityMedia = new bp.Views.ActivityMedia( { model: this.model } );
@@ -7311,18 +7387,22 @@ window.bp = window.bp || {};
 				if ( ! _.isNull( this.activityLinkPreview ) ) {
 					this.activityLinkPreview.destroy();
 				}
+				// @bbwt-com-start addons-media
 				if ( ! _.isNull( this.activityAttachedGifPreview ) ) {
 					this.activityAttachedGifPreview.destroy();
 				}
+				// @bbwt-com-end addons-media
 				if ( ! _.isNull( this.activityMedia ) ) {
 					this.activityMedia.destroy();
 				}
+				// @bbwt-com-start addons-media
 				if ( ! _.isNull( this.activityDocument ) ) {
 					this.activityDocument.destroyDocument();
 				}
 				if ( ! _.isNull( this.activityVideo ) ) {
 					this.activityVideo.destroyVideo();
 				}
+				// @bbwt-com-end addons-media
 
 				// Destroy dropzone.
 				$( 'body' ).trigger( 'bb_activity_event',
@@ -7454,9 +7534,11 @@ window.bp = window.bp || {};
 					buttomText = bbRlActivity.strings.updatePostButton;
 				}
 
+				// @bbwt-com-start paid-activity-features
 				if ( 'scheduled' === this.model.get( 'activity_action_type' ) || 'scheduled' === this.model.get( 'activity_status' ) ) {
 					buttomText = bbRlActivity.strings.updatePostButton;
 				}
+				// @bbwt-com-end paid-activity-features
 
 				this.submit = new bp.Views.ActivityInput(
 					{
@@ -7561,6 +7643,7 @@ window.bp = window.bp || {};
 				// Show placeholder form.
 				$( '#bb-rl-activity-form-placeholder' ).show();
 
+				// @bbwt-com-start paid-activity-features
 				// Add BB Poll View with template check.
 				if ( !_.isUndefined( bp.Views.activityPollForm ) ) {
 					// Check if poll templates exist.
@@ -7569,6 +7652,7 @@ window.bp = window.bp || {};
 						this.views.add( new bp.Views.activityPollForm( { model: this.model } ) );
 					}
 				}
+				// @bbwt-com-end paid-activity-features
 
 				// Add BB Activity Post Feature Image View.
 				if ( ! _.isUndefined( bp.Views.activityPostFeatureImageForm ) ) {
@@ -7636,6 +7720,7 @@ window.bp = window.bp || {};
 					[ 'user_id', 'item_id', 'object' ]
 				);
 
+				// @bbwt-com-start paid-activity-features
 				// Pick parameters from bbRlIsActivitySchedule.params.
 				if ( ! _.isUndefined( bbRlIsActivitySchedule ) ) {
 					var scheduleParams = _.pick(
@@ -7645,7 +7730,9 @@ window.bp = window.bp || {};
 
 					activityParams = _.extend( activityParams, scheduleParams );
 				}
+				// @bbwt-com-end paid-activity-features
 
+				// @bbwt-com-start paid-activity-features
 				// Pick parameters from bbRlIsActivityPolls.params.
 				if ( ! _.isUndefined( bbRlIsActivityPolls ) ) {
 					var pollParams = _.pick(
@@ -7655,6 +7742,7 @@ window.bp = window.bp || {};
 
 					activityParams = _.extend( activityParams, pollParams );
 				}
+				// @bbwt-com-end paid-activity-features
 
 				// Pick parameters from bbRlActivity.params.post_feature_image.
 				if ( ! _.isUndefined( bbRlActivity.params.post_feature_image ) ) {
@@ -7890,6 +7978,7 @@ window.bp = window.bp || {};
 					$elem.find( '#bb-rl-whats-new-toolbar' ).appendTo( '.bb-rl-whats-new-form-footer' );
 					$elem.find( '#bb-rl-activity-form-submit-wrapper' ).appendTo( '.bb-rl-whats-new-form-footer' );
 
+					// @bbwt-com-start paid-activity-features
 					if (
 						! _.isUndefined( bbRlIsActivitySchedule ) &&
 						! _.isUndefined( typeof bbRlIsActivitySchedule.params.can_schedule_in_feed ) &&
@@ -7897,7 +7986,9 @@ window.bp = window.bp || {};
 					) {
 						$whatsNewForm.find( '.bb-schedule-post_dropdown_section' ).removeClass( 'bp-hide' );
 					}
+					// @bbwt-com-end paid-activity-features
 
+					// @bbwt-com-start paid-activity-features
 					// Add Poll button.
 					if (
 						! _.isUndefined( bbRlIsActivityPolls ) &&
@@ -7906,6 +7997,7 @@ window.bp = window.bp || {};
 					) {
 						$whatsNewForm.find( '.bb-post-poll-button' ).removeClass( 'bp-hide' );
 					}
+					// @bbwt-com-end paid-activity-features
 				}
 
 				if ( $( '.bb-rl-activity-update-form .bb-rl-whats-new-scroll-view' ).length ) {
@@ -8302,6 +8394,7 @@ window.bp = window.bp || {};
 					self.model.set( 'document', document );
 				}
 
+				// @bbwt-com-start addons-media
 				var video       = self.model.get( 'video' ),
 					videoLength = video && video.length;
 				if ( 'group' === modelObject && ! _.isUndefined( video ) && videoLength ) {
@@ -8311,6 +8404,7 @@ window.bp = window.bp || {};
 					self.model.set( 'video', video );
 				}
 
+				// @bbwt-com-end addons-media
 				// Trigger custom event for form preparation.
 				$( 'body' ).trigger( 'bb_activity_event',
 					{
@@ -8547,6 +8641,7 @@ window.bp = window.bp || {};
 							link_embed = true;
 						}
 
+						// @bbwt-com-start addons-media
 						var documents       = self.model.get( 'document' ),
 							documentsLength = documents && documents.length;
 						if ( ! _.isUndefined( documents ) && documentsLength ) {
@@ -8565,6 +8660,7 @@ window.bp = window.bp || {};
 							self.model.set( 'video', videos );
 						}
 
+						// @bbwt-com-end addons-media
 						// Trigger custom event for post-success handling.
 						$( 'body' ).trigger( 'bb_activity_event',
 							{
@@ -8588,6 +8684,7 @@ window.bp = window.bp || {};
 						// Reset the form.
 						self.resetForm();
 
+						// @bbwt-com-start paid-activity-features
 						// Trigger Toast message if it is a scheduled post.
 						if ( 'scheduled' === data.activity_action_type ) {
 							var title    = 'undefined' !== typeof bbRlIsActivitySchedule ? bbRlIsActivitySchedule.strings.EditSuccessScheduleTitle : '',
@@ -8615,6 +8712,7 @@ window.bp = window.bp || {};
 								);
 							}
 						}
+						// @bbwt-com-end paid-activity-features
 
 						// Prevent activity from being prepended if it doesn't belong to the current topic.
 						var currentTopicSlug = new URLSearchParams( window.location.search ).get( 'bb-topic' );
@@ -8680,6 +8778,7 @@ window.bp = window.bp || {};
 								).addClass( 'selected' );
 							}
 
+							// @bbwt-com-start addons-media
 							// Trigger GIF autoplay check for edited activity
 							// Use setTimeout to ensure DOM is updated and video elements are rendered
 							setTimeout( function() {
@@ -8687,6 +8786,7 @@ window.bp = window.bp || {};
 									bp.Nouveau.Media.autoPlayGifVideos();
 								}
 							}, 100 );
+							// @bbwt-com-end addons-media
 
 							// Inject the activity into the stream only if it hasn't been done already (HeartBeat).
 						} else if ( ! activityElemSel.length ) {
@@ -8712,6 +8812,7 @@ window.bp = window.bp || {};
 							// replace dummy image with original image by faking scroll event.
 							jQuery( window ).scroll();
 
+							// @bbwt-com-start addons-media
 							// Trigger GIF autoplay check for newly posted activity
 							// Use setTimeout to ensure DOM is updated and video elements are rendered
 							setTimeout( function() {
@@ -8719,6 +8820,7 @@ window.bp = window.bp || {};
 									bp.Nouveau.Media.autoPlayGifVideos();
 								}
 							}, 100 );
+							// @bbwt-com-end addons-media
 
 							if ( link_embed ) {
 								if ( ! _.isUndefined( window.instgrm ) ) {
