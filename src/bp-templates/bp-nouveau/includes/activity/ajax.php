@@ -980,7 +980,7 @@ function bp_nouveau_ajax_post_update() {
 		);
 	}
 
-	if ( ! strlen( trim( html_entity_decode( wp_strip_all_tags( isset( $_POST['content'] ) ? bb_sanitize_posted_content( wp_unslash( $_POST['content'] ) ) : '' ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
+	if ( ! strlen( trim( html_entity_decode( isset( $_POST['content'] ) ? bb_sanitize_posted_content( wp_strip_all_tags( wp_unslash( $_POST['content'] ) ) ) : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
 
 		// check activity toolbar options if one of them is set, activity can be empty.
 		$toolbar_option = false;

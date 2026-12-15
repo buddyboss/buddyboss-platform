@@ -610,9 +610,9 @@ function bp_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 
 	// JSON string (or array) of Customizer settings: decoded and sanitized in one step, strings with sanitize_text_field(), other decoded types are kept; nothing is saved.
 	if ( is_array( $_POST['customized'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised with sanitize_text_field() by bb_sanitize_text_keep_type(), other decoded types are kept.
 	} else {
-		$temporary_setting = bb_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = bb_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bb_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; bb_sanitize_json_input() decodes the JSON and sanitises every string with sanitize_text_field() (bb_sanitize_text_keep_type()), other decoded types are kept.
 	}
 
 	// This is used to transport the customizer settings into Ajax requests.
