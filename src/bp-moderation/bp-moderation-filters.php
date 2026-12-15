@@ -657,7 +657,8 @@ function bb_moderation_clear_cache_on_moderation_change( $moderation ) {
 
 	bb_moderation_clear_visibility_cache( $user_ids );
 
-	// Counts cached per group or per member that the item is counted in.
+	// Counts cached per group that the item is counted in. The group counts of a hidden group's
+	// members are cleared by the group's background job (BP_Suspend_Group::get_related_contents()).
 	bb_moderation_clear_item_count_cache( $moderation->item_type, $moderation->item_id );
 }
 
@@ -667,20 +668,75 @@ add_action( 'bp_moderation_after_hide', 'bb_moderation_clear_cache_on_moderation
 add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_cache_on_moderation_change' );
 
 /**
+ * Store a member's change of suspended status before their suspend record is written.
+ *
+ * A member's suspend record is written on every block, unblock, report, suspension and
+ * unsuspension, often twice per action. Only a suspension or unsuspension changes the friend
+ * lists and follow counts of the member's connections, so the stored value is compared with
+ * the new one: an auto-suspension, an admin hide or unhide and the repair tool all go through here.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $args Suspend record arguments.
+ */
+function bb_moderation_detect_member_suspension_change( $args ) {
+	global $wpdb;
+
+	if (
+		empty( $args['item_id'] ) ||
+		empty( $args['item_type'] ) ||
+		BP_Suspend_Member::$type !== $args['item_type'] ||
+		! array_key_exists( 'user_suspended', $args )
+	) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The cached record is what the write is about to replace.
+	$stored = $wpdb->get_var( $wpdb->prepare( "SELECT user_suspended FROM {$bp->table_prefix}bp_suspend WHERE item_id = %d AND item_type = %s LIMIT 1", $args['item_id'], BP_Suspend_Member::$type ) );
+
+	// BP_Core_Suspend::remove_suspend() writes nothing when the member has no suspend record.
+	if ( null === $stored && doing_action( 'bb_suspend_before_remove_suspend' ) ) {
+		return;
+	}
+
+	$suspended = ! empty( $args['user_suspended'] );
+
+	if ( (bool) $stored !== $suspended ) {
+		bb_moderation_member_suspension_change( $args['item_id'], $suspended );
+	}
+}
+
+add_action( 'bb_suspend_before_add_suspend', 'bb_moderation_detect_member_suspension_change', 5 );
+add_action( 'bb_suspend_before_remove_suspend', 'bb_moderation_detect_member_suspension_change', 5 );
+
+/**
  * Clear the cached lists and counts that a member's moderation status changes.
  *
  * Runs after the member's suspend record is written: when the member is blocked,
- * unblocked, suspended or unsuspended.
+ * unblocked, reported, suspended or unsuspended.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $user_id Member ID.
  */
 function bb_moderation_clear_cache_on_member_status_change( $user_id ) {
-	bb_moderation_clear_visibility_cache( $user_id );
 
-	// The member also leaves, or returns to, the follow counts of every member they follow or who follows them.
-	bb_moderation_clear_follow_cache( $user_id, true );
+	// A report or block being saved writes this record more than once; the save clears these when it ends.
+	if ( ! BP_Moderation::bb_is_saving() ) {
+		bb_moderation_clear_visibility_cache( $user_id );
+	}
+
+	if ( null === bb_moderation_member_suspension_change( $user_id ) ) {
+		return;
+	}
+
+	// A suspended member leaves the friend lists of their connections, and an unsuspended one returns to them.
+	bb_moderation_clear_friendship_cache( bb_moderation_get_friendship_user_ids( $user_id ) );
+
+	// They also leave, or return to, the follow counts of every member they follow or who follows them.
+	bb_moderation_queue_follow_cache_clear( $user_id );
 }
 
 add_action( 'bp_suspend_user_suspended', 'bb_moderation_clear_cache_on_member_status_change' );

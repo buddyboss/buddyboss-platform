@@ -175,8 +175,11 @@ class BP_Core_Suspend {
 
 		self::bb_reset_request_suspended_content();
 
-		// The item's cached suspend data was read before the write above.
-		bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $members, $suspend_id );
+		// The item's cached suspend data was read before the write above. The Moderation component
+		// defines the function, and this class also runs without it (Extended Profile suspend).
+		if ( function_exists( 'bb_moderation_clear_item_cache' ) ) {
+			bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $members, $suspend_id );
+		}
 
 		/**
 		 * Hook fire when item suspended
@@ -356,7 +359,9 @@ class BP_Core_Suspend {
 			// self::maybe_delete( $where['item_id'], $where['item_type'] );
 
 			// The item's cached suspend data was read before the write above.
-			bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $member, $recode->id );
+			if ( function_exists( 'bb_moderation_clear_item_cache' ) ) {
+				bb_moderation_clear_item_cache( $args['item_type'], $args['item_id'], $member, $recode->id );
+			}
 
 			/**
 			 * Hook fire when item unsuspended
@@ -790,7 +795,9 @@ class BP_Core_Suspend {
 
 			self::bb_reset_request_suspended_content();
 
-			bb_moderation_clear_item_cache( $item_type, $item_id, array(), $recode->id );
+			if ( function_exists( 'bb_moderation_clear_item_cache' ) ) {
+				bb_moderation_clear_item_cache( $item_type, $item_id, array(), $recode->id );
+			}
 
 			/**
 			 * Hook to fire after the suspend record delete.

@@ -566,7 +566,9 @@ abstract class BP_Suspend_Abstract {
 			}
 
 			// Clear the cached lists of this batch once, after every item in it is hidden.
-			bb_moderation_clear_related_content_cache( $related_contents );
+			if ( function_exists( 'bb_moderation_clear_related_content_cache' ) ) {
+				bb_moderation_clear_related_content_cache( $related_contents );
+			}
 
 			unset( $related_contents );
 
@@ -670,7 +672,9 @@ abstract class BP_Suspend_Abstract {
 			}
 
 			// Clear the cached lists of this batch once, after every item in it is unhidden.
-			bb_moderation_clear_related_content_cache( $related_contents );
+			if ( function_exists( 'bb_moderation_clear_related_content_cache' ) ) {
+				bb_moderation_clear_related_content_cache( $related_contents );
+			}
 
 			unset( $related_contents );
 

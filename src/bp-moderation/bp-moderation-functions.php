@@ -2548,7 +2548,8 @@ function bb_moderation_clear_friendship_cache( $user_ids ) {
  *
  * Follow lists and counts leave out blocked and suspended members. The lists are cached
  * with incremented keys, reset in bb_moderation_clear_visibility_cache(), but the counts
- * are cached per member.
+ * are cached per member. With `$include_related`, it runs as the background job that
+ * bb_moderation_queue_follow_cache_clear() queues, so it returns nothing.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2596,8 +2597,8 @@ function bb_moderation_clear_follow_cache( $user_ids, $include_related = false )
 /**
  * Delete the cached counts that moderated items are counted in.
  *
- * Group photo counts and the group counts of members leave out hidden and suspended
- * items, but they are cached per group and per member, not with incremented keys.
+ * Group photo and video counts leave out hidden and suspended items, but they are
+ * cached per group, not with incremented keys.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2629,25 +2630,157 @@ function bb_moderation_clear_item_count_cache( $item_type, $item_ids ) {
 		return;
 	}
 
-	if ( bp_is_active( 'groups' ) && BP_Suspend_Group::$type === $item_type ) {
-		$bp         = buddypress();
-		$member_ids = array();
+	// BuddyBoss Addons caches the group video count, and Platform's moderation filters its query.
+	if ( BP_Suspend_Video::$type === $item_type ) {
+		$bp = buddypress();
 
-		foreach ( $item_ids as $group_id ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose group counts include this group.
-			$member_ids = array_merge( $member_ids, (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$bp->groups->table_name_members} WHERE group_id = %d", $group_id ) ) );
-		}
+		// Videos are rows of the media table (see BP_Video::populate() in BuddyBoss Addons).
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the groups whose video counts include these videos.
+		$group_ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT group_id FROM {$bp->table_prefix}bp_media WHERE group_id > 0 AND id IN ( " . implode( ',', array_fill( 0, count( $item_ids ), '%d' ) ) . ' )', $item_ids ) );
 
-		$keys = array();
-		foreach ( wp_parse_id_list( $member_ids ) as $member_id ) {
-			$keys[] = 'bp_total_groups_for_user_' . $member_id; // Used in groups_total_groups_for_user().
-		}
-
-		// A group can have thousands of members, so the keys are deleted in batches.
-		foreach ( array_chunk( $keys, 500 ) as $chunk ) {
-			bb_core_cache_delete_multiple( $chunk, 'bp' );
+		foreach ( wp_parse_id_list( $group_ids ) as $group_id ) {
+			wp_cache_delete( 'bp_total_video_for_group_' . $group_id, 'bp' ); // Used in bp_video_get_total_group_video_count() in BuddyBoss Addons.
 		}
 	}
+}
+
+/**
+ * Delete the cached group counts of a group's members.
+ *
+ * A member's group count leaves out hidden groups, so it changes when a group is hidden or
+ * unhidden. Only confirmed members who are not banned are counted (see
+ * BP_Groups_Member::total_group_count()). Called from the background job that hides or
+ * unhides the group's related content, because a group can have thousands of members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id Group ID.
+ */
+function bb_moderation_clear_group_member_counts( $group_id ) {
+	global $wpdb;
+
+	$group_id = (int) $group_id;
+	if ( empty( $group_id ) || ! bp_is_active( 'groups' ) ) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose group counts include this group.
+	$member_ids = $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$bp->groups->table_name_members} WHERE group_id = %d AND is_confirmed = 1 AND is_banned = 0", $group_id ) );
+
+	$keys = array();
+	foreach ( wp_parse_id_list( $member_ids ) as $member_id ) {
+		$keys[] = 'bp_total_groups_for_user_' . $member_id; // Used in groups_total_groups_for_user().
+	}
+
+	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp' );
+	}
+}
+
+/**
+ * Store or take a member's pending change of suspended status.
+ *
+ * The change is stored by bb_moderation_detect_member_suspension_change() just before the
+ * member's suspend record is written, and taken by bb_moderation_clear_cache_on_member_status_change()
+ * just after, so the caches that only a suspension changes are cleared once per real change.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int       $user_id   Member ID.
+ * @param bool|null $suspended Optional. The member's new suspended status, to store it.
+ *                             Leave it out to take the stored change.
+ *
+ * @return bool|null The new suspended status when a stored change was taken, null otherwise.
+ */
+function bb_moderation_member_suspension_change( $user_id, $suspended = null ) {
+	static $changes = array();
+
+	$user_id = (int) $user_id;
+
+	if ( null !== $suspended ) {
+		$changes[ $user_id ] = (bool) $suspended;
+
+		return null;
+	}
+
+	if ( ! isset( $changes[ $user_id ] ) ) {
+		return null;
+	}
+
+	$suspended = $changes[ $user_id ];
+	unset( $changes[ $user_id ] );
+
+	return $suspended;
+}
+
+/**
+ * Get the members a member has a friendship or a friendship request with.
+ *
+ * Reads the friends table, not the cached lists: those lists are what is being cleared, and
+ * the moderation filters leave out suspended members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id Member ID.
+ *
+ * @return int[] Member IDs.
+ */
+function bb_moderation_get_friendship_user_ids( $user_id ) {
+	global $wpdb;
+
+	$user_id = (int) $user_id;
+	if ( empty( $user_id ) || ! bp_is_active( 'friends' ) ) {
+		return array();
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose cached friendship lists include this member.
+	$friend_ids = $wpdb->get_col( $wpdb->prepare( "SELECT friend_user_id FROM {$bp->friends->table_name} WHERE initiator_user_id = %d", $user_id ) );
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the members whose cached friendship lists include this member.
+	$initiator_ids = $wpdb->get_col( $wpdb->prepare( "SELECT initiator_user_id FROM {$bp->friends->table_name} WHERE friend_user_id = %d", $user_id ) );
+
+	return array_values( array_diff( wp_parse_id_list( array_merge( (array) $friend_ids, (array) $initiator_ids ) ), array( $user_id ) ) );
+}
+
+/**
+ * Queue a background job that clears the follow counts of the members related to a member.
+ *
+ * Follow counts leave out suspended members, so a member's suspension or unsuspension changes
+ * the counts of everyone who follows them or whom they follow. A member can have thousands of
+ * those, so the job reads and clears them outside the request.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id Member ID.
+ */
+function bb_moderation_queue_follow_cache_clear( $user_id ) {
+	global $bb_background_updater;
+
+	$user_id = (int) $user_id;
+	if ( empty( $user_id ) || ! bp_is_active( 'activity' ) ) {
+		return;
+	}
+
+	if ( ! $bb_background_updater instanceof BB_Background_Updater ) {
+		bb_moderation_clear_follow_cache( $user_id, true );
+
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'              => 'moderation_follow_count',
+			'group'             => 'bb_moderation_clear_follow_cache',
+			'data_id'           => $user_id,
+			'secondary_data_id' => $user_id,
+			'callback'          => 'bb_moderation_clear_follow_cache',
+			'args'              => array( $user_id, true ),
+		)
+	);
+	$bb_background_updater->save()->dispatch();
 }
 
 /**
