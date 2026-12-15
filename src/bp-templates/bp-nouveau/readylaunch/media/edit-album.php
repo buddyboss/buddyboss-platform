@@ -50,7 +50,12 @@ if ( bp_is_active( 'video' ) && bp_has_video_albums( array( 'include' => $album_
 							<div class="bb-rl-field-wrap bb-rl-privacy-field-wrap-hide-show bb-rl-filter">
 								<select id="bb-album-privacy">
 									<?php
-									foreach ( ( bp_is_active( 'video' ) ? bp_video_get_visibility_levels() : bp_media_get_visibility_levels() ) as $k => $option ) {
+									foreach ( (
+										// @bbwt-com-start addons-media
+										bp_is_active( 'video' ) ? bp_video_get_visibility_levels() :
+										// @bbwt-com-end addons-media
+										bp_media_get_visibility_levels()
+									) as $k => $option ) {
 										$selected = '';
 										$privacy  = bp_get_album_privacy();
 										if ( $k === $privacy ) {

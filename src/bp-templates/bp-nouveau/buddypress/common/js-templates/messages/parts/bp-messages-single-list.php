@@ -147,6 +147,7 @@ defined( 'ABSPATH' ) || exit;
 				</div>
 				<# } #>
 
+<?php // @bbwt-com-start addons-media ?>
 				<# if ( data.video ) { #>
 					<div class="bb-activity-video-wrap bb-video-length-{{data.video.length}}">
 						<# for ( i in data.video ) { #>
@@ -163,7 +164,9 @@ defined( 'ABSPATH' ) || exit;
 						<# } #>
 					</div>
 				<# } #>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 				<# if ( data.document ) { #>
 					<div class="bb-activity-media-wrap bb-media-length-{{data.document.length}}">
 						<# for ( i in data.document ) { #>
@@ -221,7 +224,9 @@ defined( 'ABSPATH' ) || exit;
 						<# } #>
 					</div>
 				<# } #>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 				<# if ( data.gif ) { #>
 					<div class="activity-attached-gif-container">
 						<div class="gif-image-container">
@@ -237,6 +242,7 @@ defined( 'ABSPATH' ) || exit;
 						</div>
 					</div>
 				<# } #>
+<?php // @bbwt-com-end addons-media ?>
 
 				<# if ( data.afterContent ) { #>
 					<div class="bp-messages-hook after-message-content">{{{data.afterContent}}}</div>

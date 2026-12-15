@@ -1052,7 +1052,12 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 			$is_photo   = empty( $media->type ) || 'photo' === $media->type;
 			$can_delete = $is_photo
 				? bp_media_user_can_delete( $media->id )
-				: ( bp_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
+				: (
+					false
+					// @bbwt-com-start addons-media
+					|| ( bp_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) )
+					// @bbwt-com-end addons-media
+				);
 
 			if (
 				// @bbwt-com-start legacy-fallbacks
