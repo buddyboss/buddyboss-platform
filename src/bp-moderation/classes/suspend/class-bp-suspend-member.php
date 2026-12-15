@@ -761,11 +761,9 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			wp_cache_delete( 'get_friendship_ids_for_user_' . $member_id, 'bp_friends_friendships_for_user' );
 
 			// Update friend count for the suspend users only not for the blocked users.
+			// Save the count even when it is zero, otherwise the old number stays.
 			$current_friend_ids = friends_get_friend_user_ids( $member_id );
-			if ( ! empty( $current_friend_ids ) ) {
-				$current_total_friend_count = count( $current_friend_ids );
-				bp_update_user_meta( $member_id, 'total_friend_count', (int) $current_total_friend_count );
-			}
+			bp_update_user_meta( $member_id, 'total_friend_count', count( (array) $current_friend_ids ) );
 		}
 
 		// Return the loop when the user is blocked/unblocked but not suspended/unsuspended.
@@ -1191,6 +1189,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Update member friend count.
 	 *
 	 * @since BuddyBoss 2.2.9
+	 * @since BuddyBoss [BBVERSION] Saves the count when a member is left with no connections.
 	 *
 	 * @param int    $user_id    User ID.
 	 * @param array  $member_ids Array member friend IDs.
@@ -1202,12 +1201,10 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			foreach ( $member_ids as $member_id ) {
 				$friend_ids = friends_get_friend_user_ids( $member_id );
 
-				if ( ! empty( $friend_ids ) ) {
-					$total_friend_count = count( $friend_ids );
-					bp_update_user_meta( $member_id, 'total_friend_count', (int) $total_friend_count );
-				}
+				// Save the count even when it is zero, otherwise the old number stays.
+				bp_update_user_meta( $member_id, 'total_friend_count', count( (array) $friend_ids ) );
 
-				unset( $friend_ids, $total_friend_count );
+				unset( $friend_ids );
 			}
 		}
 	}
