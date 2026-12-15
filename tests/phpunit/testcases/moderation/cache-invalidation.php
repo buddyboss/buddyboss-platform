@@ -715,4 +715,133 @@ class BP_Tests_Moderation_Cache_Invalidation extends BP_UnitTestCase {
 
 		$this->assertNull( bb_moderation_member_suspension_change( $this->other_id ) );
 	}
+
+	public function test_unblock_returns_the_blocked_member_to_the_blockers_cached_following_list_and_count() {
+		$this->follow( $this->member_id, $this->other_id );
+		$this->block( $this->member_id, $this->other_id );
+		$this->start_new_request();
+		$this->set_current_user( $this->member_id );
+
+		// Prime the blocker's cached list and count while the member is blocked.
+		$this->assertSame( array(), wp_parse_id_list( BP_Activity_Follow::get_following( $this->member_id ) ) );
+		$counts = BP_Activity_Follow::get_counts( $this->member_id );
+		$this->assertSame( 0, (int) $counts['following'] );
+
+		// Unblock, as the unblock button does (bb_moderation_after_delete).
+		bp_moderation_delete(
+			array(
+				'content_id'   => $this->other_id,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+		$this->set_current_user( $this->member_id );
+		$this->start_new_request();
+
+		$this->assertSame( array( $this->other_id ), wp_parse_id_list( BP_Activity_Follow::get_following( $this->member_id ) ) );
+		$counts = BP_Activity_Follow::get_counts( $this->member_id );
+		$this->assertSame( 1, (int) $counts['following'] );
+	}
+
+	public function test_deleting_a_blocked_members_comment_clears_its_cached_suspend_record() {
+		$this->block( $this->member_id, $this->other_id );
+		$this->start_new_request();
+
+		// A comment by the blocked member gets its own suspend record when it is saved.
+		$activity_id = self::factory()->activity->create( array( 'user_id' => self::factory()->user->create() ) );
+		$this->set_current_user( $this->other_id );
+		$comment_id = bp_activity_new_comment(
+			array(
+				'activity_id' => $activity_id,
+				'content'     => 'A reply',
+				'user_id'     => $this->other_id,
+			)
+		);
+		$this->assertNotEmpty( $comment_id );
+
+		// Prime the cached record.
+		$this->assertNotEmpty( BP_Core_Suspend::get_recode( $comment_id, BP_Suspend_Activity_Comment::$type ) );
+
+		// Deleting the comment deletes its suspend record (suspend_after_delete).
+		bp_activity_delete_comment( $activity_id, $comment_id );
+		$this->start_new_request();
+
+		$this->assertFalse( BP_Core_Suspend::get_recode( $comment_id, BP_Suspend_Activity_Comment::$type ) );
+	}
+
+	/**
+	 * Treat the Forums component as active, so the forum query cache is in play.
+	 *
+	 * @param bool   $retval    Whether the component is active.
+	 * @param string $component Component name.
+	 *
+	 * @return bool
+	 */
+	public function force_forums_active( $retval, $component ) {
+		return 'forums' === $component ? true : $retval;
+	}
+
+	/**
+	 * Set the site-wide post and comment query caches to a known value.
+	 */
+	protected function set_wp_query_last_changed() {
+		wp_cache_set( 'last_changed', 'before', 'posts' );
+		wp_cache_set( 'last_changed', 'before', 'comment' );
+	}
+
+	public function test_related_content_batch_without_forum_items_keeps_the_wp_query_caches() {
+		add_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10, 2 );
+		$activity_id = self::factory()->activity->create( array( 'user_id' => $this->other_id ) );
+		wp_cache_set( 'incrementor', 'before', 'bp_activity' );
+		$this->set_wp_query_last_changed();
+
+		bb_moderation_clear_related_content_cache( array( BP_Suspend_Activity::$type => array( $activity_id ) ) );
+		remove_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10 );
+
+		// BuddyBoss list caches are still reset; the site-wide WordPress query caches are kept.
+		$this->assertNotSame( 'before', wp_cache_get( 'incrementor', 'bp_activity' ) );
+		$this->assertSame( 'before', wp_cache_get( 'last_changed', 'posts' ) );
+		$this->assertSame( 'before', wp_cache_get( 'last_changed', 'comment' ) );
+	}
+
+	public function test_related_content_batch_with_forum_topics_clears_the_forum_query_cache() {
+		add_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10, 2 );
+		$this->set_wp_query_last_changed();
+
+		bb_moderation_clear_related_content_cache( array( BP_Suspend_Forum_Topic::$type => array( 123 ) ) );
+		remove_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10 );
+
+		$this->assertNotSame( 'before', wp_cache_get( 'last_changed', 'posts' ) );
+		$this->assertSame( 'before', wp_cache_get( 'last_changed', 'comment' ) );
+	}
+
+	public function test_related_content_batch_with_blog_comments_clears_the_comment_query_cache() {
+		add_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10, 2 );
+		$this->set_wp_query_last_changed();
+
+		bb_moderation_clear_related_content_cache( array( BP_Suspend_Comment::$type => array( 123 ) ) );
+		remove_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10 );
+
+		$this->assertSame( 'before', wp_cache_get( 'last_changed', 'posts' ) );
+		$this->assertNotSame( 'before', wp_cache_get( 'last_changed', 'comment' ) );
+	}
+
+	public function test_a_change_not_limited_to_item_types_clears_the_forum_and_comment_query_caches() {
+		add_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10, 2 );
+		$this->set_wp_query_last_changed();
+
+		// A block, report or suspension passes no item types.
+		bb_moderation_clear_visibility_cache( array( $this->member_id, $this->other_id ) );
+		remove_filter( 'bp_is_active', array( $this, 'force_forums_active' ), 10 );
+
+		$this->assertNotSame( 'before', wp_cache_get( 'last_changed', 'posts' ) );
+		$this->assertNotSame( 'before', wp_cache_get( 'last_changed', 'comment' ) );
+	}
+
+	public function test_block_still_clears_the_comment_query_cache() {
+		$this->set_wp_query_last_changed();
+
+		$this->block( $this->member_id, $this->other_id );
+
+		$this->assertNotSame( 'before', wp_cache_get( 'last_changed', 'comment' ) );
+	}
 }

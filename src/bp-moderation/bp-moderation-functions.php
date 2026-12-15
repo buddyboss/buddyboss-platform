@@ -2440,11 +2440,18 @@ function bb_moderation_clear_item_cache( $item_type, $item_id, $user_ids = array
  * own tables. This resets the incrementors of those query caches, which costs one cache
  * delete per group, and clears the per-member caches of the members involved.
  *
+ * The forum (WP_Query) and blog comment (WP_Comment_Query) caches are site-wide WordPress
+ * caches, so a batch of related content only invalidates them when it holds the item types
+ * that change their results.
+ *
  * @since BuddyBoss [BBVERSION]
  *
- * @param int|array $user_ids Optional. Members whose own lists and counts changed.
+ * @param int|array $user_ids   Optional. Members whose own lists and counts changed.
+ * @param array     $item_types Optional. Moderation item types whose records changed. Leave
+ *                              it empty when the change is not limited to known item types,
+ *                              for example a member's block, report or suspension.
  */
-function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
+function bb_moderation_clear_visibility_cache( $user_ids = array(), $item_types = array() ) {
 
 	/**
 	 * Filters the cache groups whose incremented query caches moderation filters.
@@ -2477,8 +2484,19 @@ function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
 		bp_core_reset_incrementor( $cache_group );
 	}
 
-	// Forum lists (WP_Query) and blog comment lists (WP_Comment_Query) are filtered by moderation too.
-	if ( bp_is_active( 'forums' ) ) {
+	$item_types = array_filter( (array) $item_types );
+
+	// Forum lists (WP_Query) are filtered by the suspend records of forums, topics and replies.
+	$forums_changed = bp_is_active( 'forums' ) && (
+		empty( $item_types ) ||
+		array_intersect( array( BP_Suspend_Forum::$type, BP_Suspend_Forum_Topic::$type, BP_Suspend_Forum_Reply::$type ), $item_types )
+	);
+
+	// Blog comment lists (WP_Comment_Query) are filtered by the suspend records of members, which
+	// a batch of related content does not change, so only a batch with blog comments clears them.
+	$comments_changed = empty( $item_types ) || in_array( BP_Suspend_Comment::$type, $item_types, true );
+
+	if ( $forums_changed ) {
 
 		// Forums live on the root blog, and the posts cache group is per blog.
 		$switched = ! bp_is_root_blog();
@@ -2497,10 +2515,12 @@ function bb_moderation_clear_visibility_cache( $user_ids = array() ) {
 		}
 	}
 
-	if ( function_exists( 'wp_cache_set_comments_last_changed' ) ) {
-		wp_cache_set_comments_last_changed();
-	} else {
-		wp_cache_set( 'last_changed', microtime(), 'comment' );
+	if ( $comments_changed ) {
+		if ( function_exists( 'wp_cache_set_comments_last_changed' ) ) {
+			wp_cache_set_comments_last_changed();
+		} else {
+			wp_cache_set( 'last_changed', microtime(), 'comment' );
+		}
 	}
 
 	$user_ids = array_filter( wp_parse_id_list( $user_ids ) );
@@ -2795,7 +2815,9 @@ function bb_moderation_clear_related_content_cache( $related_contents ) {
 		return;
 	}
 
-	bb_moderation_clear_visibility_cache();
+	// Pass the batch's item types so the site-wide forum and comment caches are only cleared
+	// when the batch holds items that change them.
+	bb_moderation_clear_visibility_cache( array(), array_keys( $related_contents ) );
 
 	foreach ( $related_contents as $content_type => $content_ids ) {
 		bb_moderation_clear_item_count_cache( $content_type, $content_ids );
