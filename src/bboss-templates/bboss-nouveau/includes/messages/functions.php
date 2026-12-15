@@ -109,7 +109,6 @@ function bboss_nouveau_messages_enqueue_scripts() {
 			'parts/bboss-messages-editor-toolbar',
 			'parts/bboss-messages-formatting-toolbar',
 			'parts/bboss-messages-media',
-			'parts/bboss-messages-attached-gif',
 			'parts/bboss-messages-no-threads',
 			'parts/bboss-messages-search-no-threads',
 			'parts/bboss-messages-filter-loader',
