@@ -87,9 +87,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_action( 'admin_enqueue_scripts', array( $this, 'bb_admin_enqueue_scripts' ), 1 );
 
 			$admin_enabled = $this->bb_is_readylaunch_admin_enabled();
-			if ( $admin_enabled ) {
-				add_filter( 'bb_document_icon_class', array( $this, 'bb_readylaunch_document_icon_class' ) );
-			}
 
 			$this->load_template_stack();
 
@@ -401,7 +398,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_filter( 'bp_core_avatar_thumb_width', array( $this, 'bb_rl_avatar_thumb_width' ) );
 			add_filter( 'bp_core_avatar_thumb_height', array( $this, 'bb_rl_avatar_thumb_height' ) );
 
-			add_filter( 'bp_document_svg_icon', array( $this, 'bb_rl_document_svg_icon' ), 10, 2 );
 			add_filter( 'heartbeat_received', array( $this, 'bb_heartbeat_unread_notifications' ), 12, 2 );
 			add_filter( 'heartbeat_nopriv_received', array( $this, 'bb_heartbeat_unread_notifications' ), 12, 2 );
 
@@ -426,9 +422,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_filter( 'bp_core_register_common_scripts', array( $this, 'bb_rl_register_common_scripts' ), 999, 1 );
 			add_filter( 'bp_core_register_common_styles', array( $this, 'bb_rl_register_common_styles' ), 999, 1 );
 
-			add_filter( 'bp_nouveau_get_document_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
-			add_filter( 'bp_nouveau_get_media_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
-			add_filter( 'bp_nouveau_get_video_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
 			add_filter( 'bp_core_get_js_strings', array( $this, 'bb_rl_modify_js_strings' ), 20, 1 );
 
 			// Update notification item action links.
@@ -444,9 +437,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			}
 
 			add_filter( 'bp_activity_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
-			add_filter( 'bp_document_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
 			add_filter( 'bp_media_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
-			add_filter( 'bp_video_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
 
 			if ( bboss_is_active( 'xprofile' ) ) {
 				add_filter( 'bp_xprofile_get_visibility_levels', array( $this, 'bb_rl_modify_xprofile_visibility_levels' ) );
@@ -469,7 +460,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			add_filter( 'bp_nouveau_get_submit_button', array( $this, 'bb_rl_modify_bp_nouveau_get_submit_button' ) );
 
-			add_action( 'wp_ajax_bb_rl_document_rename_and_privacy_update', array( $this, 'bb_rl_document_rename_and_privacy_update' ) );
 		}
 
 		/**
@@ -502,7 +492,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			// Remove page content actions.
 			remove_action( 'bp_before_directory_members_page', 'bboss_members_directory_page_content' );
 			remove_action( 'bp_before_directory_media', 'bboss_media_directory_page_content' );
-			remove_action( 'bp_before_directory_document', 'bb_document_directory_page_content' );
 
 			// Remove profile search form on members directory.
 			remove_action( 'bp_before_directory_members', 'bboss_profile_search_show_form' );
@@ -1012,9 +1001,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			$retval = (
 				bboss_is_members_directory() ||
-				bboss_is_video_directory() ||
 				bboss_is_media_directory() ||
-				bboss_is_document_directory() ||
 				bboss_is_activity_directory() ||
 				bboss_is_groups_directory() ||
 				bboss_is_group_single() ||
@@ -1024,7 +1011,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				bboss_is_single_activity() ||
 				bboss_is_user_activity() ||
 				bboss_is_messages_component() ||
-				bboss_is_current_component( 'video' ) ||
 				bboss_is_current_component( 'media' ) ||
 				is_admin() ||
 				wp_doing_ajax() ||
@@ -1138,12 +1124,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			$query_vars = array(
 				'bb-media-preview',
 				'media-attachment-id',
-				'bb-video-preview',
-				'bb-video-thumb-preview',
-				'video-attachment-id',
-				'bb-document-preview',
-				'bb-document-player',
-				'document-attachment-id',
 			);
 
 			/**
@@ -2025,247 +2005,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			wp_send_json_success( $response );
 		}
 
-		/**
-		 * Get the SVG icon for the document.
-		 *
-		 * @since BuddyBoss 2.9.00
-		 *
-		 * @param string $icons     The icons.
-		 * @param string $extension The extension.
-		 *
-		 * @return string The SVG icon.
-		 */
-		public function bb_rl_document_svg_icon( $icons, $extension ) {
-			$svg = array(
-				'font' => '',
-				'svg'  => '',
-			);
-
-			switch ( $extension ) {
-				case '7z':
-				case 'ace':
-				case 'tar':
-				case 'rar':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-archive',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H112V200h8a8,8,0,0,0,0-16h-8V168h8a8,8,0,0,0,0-16h-8V136h8a8,8,0,0,0,0-16h-8v-8a8,8,0,0,0-16,0v8H88a8,8,0,0,0,0,16h8v16H88a8,8,0,0,0,0,16h8v16H88a8,8,0,0,0,0,16h8v16H56V40h88V88a8,8,0,0,0,8,8h48V216Z"></path></svg>',
-					);
-					break;
-				case 'abw':
-				case 'rtf':
-				case 'txt':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-text',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"></path></svg>',
-					);
-					break;
-				case 'css':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-css',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M48,180c0,11,7.18,20,16,20a14.24,14.24,0,0,0,10.22-4.66A8,8,0,1,1,85.77,206.4,30,30,0,0,1,64,216c-17.65,0-32-16.15-32-36s14.35-36,32-36a30,30,0,0,1,21.77,9.6,8,8,0,1,1-11.55,11.06A14.24,14.24,0,0,0,64,160C55.18,160,48,169,48,180Zm79.6-8.69c-4-1.16-8.14-2.35-10.45-3.84-1.26-.81-1.23-1-1.12-1.9a4.54,4.54,0,0,1,2-3.67c4.6-3.12,15.34-1.73,19.83-.56a8,8,0,0,0,4.07-15.48c-2.12-.55-21-5.22-32.83,2.76a20.55,20.55,0,0,0-9,14.95c-2,15.88,13.64,20.41,23,23.11,12.07,3.49,13.13,4.92,12.78,7.59-.31,2.41-1.26,3.34-2.14,3.93-4.6,3.06-15.17,1.56-19.55.36a8,8,0,0,0-4.3,15.41,61.23,61.23,0,0,0,15.18,2c5.83,0,12.3-1,17.49-4.46a20.82,20.82,0,0,0,9.19-15.23C154,179,137.48,174.17,127.6,171.31Zm64,0c-4-1.16-8.14-2.35-10.45-3.84-1.25-.81-1.23-1-1.12-1.9a4.54,4.54,0,0,1,2-3.67c4.6-3.12,15.34-1.73,19.82-.56a8,8,0,0,0,4.07-15.48c-2.11-.55-21-5.22-32.83,2.76a20.58,20.58,0,0,0-8.95,14.95c-2,15.88,13.65,20.41,23,23.11,12.06,3.49,13.12,4.92,12.78,7.59-.31,2.41-1.26,3.34-2.15,3.93-4.6,3.06-15.16,1.56-19.54.36A8,8,0,0,0,173.93,214a61.34,61.34,0,0,0,15.19,2c5.82,0,12.3-1,17.49-4.46a20.81,20.81,0,0,0,9.18-15.23C218,179,201.48,174.17,191.59,171.31ZM40,112V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88v24a8,8,0,1,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,0,1-16,0ZM160,80h28.69L160,51.31Z"></path></svg>',
-					);
-					break;
-				case 'csv':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-csv',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M87.82,196.31a20.82,20.82,0,0,1-9.19,15.23C73.44,215,67,216,61.14,216A61.23,61.23,0,0,1,46,214a8,8,0,0,1,4.3-15.41c4.38,1.2,14.95,2.7,19.55-.36.88-.59,1.83-1.52,2.14-3.93.35-2.67-.71-4.1-12.78-7.59-9.35-2.7-25-7.23-23-23.11a20.55,20.55,0,0,1,9-14.95c11.84-8,30.72-3.31,32.83-2.76a8,8,0,0,1-4.07,15.48c-4.48-1.17-15.23-2.56-19.83.56a4.54,4.54,0,0,0-2,3.67c-.11.9-.14,1.09,1.12,1.9,2.31,1.49,6.44,2.68,10.45,3.84C73.5,174.17,90.06,179,87.82,196.31ZM216,88v24a8,8,0,0,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,1,1-16,0V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.65,2.34l56,56A8,8,0,0,1,216,88Zm-56-8h28.69L160,51.31Zm-13.3,64.47a8,8,0,0,0-10.23,4.84L124,184.21l-12.47-34.9a8,8,0,1,0-15.06,5.38l20,56a8,8,0,0,0,15.07,0l20-56A8,8,0,0,0,146.7,144.47ZM208,176h-8a8,8,0,0,0,0,16v5.29a13.38,13.38,0,0,1-8,2.71c-8.82,0-16-9-16-20s7.18-20,16-20a13.27,13.27,0,0,1,7.53,2.38,8,8,0,0,0,8.95-13.26A29.38,29.38,0,0,0,192,144c-17.64,0-32,16.15-32,36s14.36,36,32,36a30.06,30.06,0,0,0,21.78-9.6,8,8,0,0,0,2.22-5.53V184A8,8,0,0,0,208,176Z"></path></svg>',
-					);
-					break;
-				case 'doc':
-				case 'docm':
-				case 'docx':
-				case 'dotm':
-				case 'dotx':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-doc',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M52,144H36a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8H52a36,36,0,0,0,0-72Zm0,56H44V160h8a20,20,0,0,1,0,40Zm169.53-4.91a8,8,0,0,1,.25,11.31A30.06,30.06,0,0,1,200,216c-17.65,0-32-16.15-32-36s14.35-36,32-36a30.06,30.06,0,0,1,21.78,9.6,8,8,0,0,1-11.56,11.06A14.24,14.24,0,0,0,200,160c-8.82,0-16,9-16,20s7.18,20,16,20a14.24,14.24,0,0,0,10.22-4.66A8,8,0,0,1,221.53,195.09ZM128,144c-17.65,0-32,16.15-32,36s14.35,36,32,36,32-16.15,32-36S145.65,144,128,144Zm0,56c-8.82,0-16-9-16-20s7.18-20,16-20,16,9,16,20S136.82,200,128,200ZM48,120a8,8,0,0,0,8-8V40h88V88a8,8,0,0,0,8,8h48v16a8,8,0,0,0,16,0V88a8,8,0,0,0-2.34-5.66l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v72A8,8,0,0,0,48,120ZM160,51.31,188.69,80H160Z"></path></svg>',
-					);
-					break;
-				case 'svg':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-svg',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z"></path></svg>',
-					);
-					break;
-				case 'gif':
-				case 'ico':
-				case 'png':
-				case 'tif':
-				case 'tiff':
-				case 'jpg':
-				case 'jpeg':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-image',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M110.66,147.56a8,8,0,0,0-13.32,0L76.49,178.85l-9.76-15.18a8,8,0,0,0-13.46,0l-36,56A8,8,0,0,0,24,232H152a8,8,0,0,0,6.66-12.44ZM38.65,216,60,182.79l9.63,15a8,8,0,0,0,13.39.11l21-31.47L137.05,216Zm175-133.66-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v88a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216h-8a8,8,0,0,0,0,16h8a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Z"></path></svg>',
-					);
-					break;
-				case 'gz':
-				case 'gzip':
-				case 'zip':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-zip',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M184,144H168a8,8,0,0,0-8,8v56a8,8,0,0,0,16,0v-8h8a28,28,0,0,0,0-56Zm0,40h-8V160h8a12,12,0,0,1,0,24Zm-48-32v56a8,8,0,0,1-16,0V152a8,8,0,0,1,16,0ZM96,208a8,8,0,0,1-8,8H56a8,8,0,0,1-7-12l25.16-44H56a8,8,0,0,1,0-16H88a8,8,0,0,1,7,12L69.79,200H88A8,8,0,0,1,96,208ZM213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v72a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48v16a8,8,0,0,0,16,0V88A8,8,0,0,0,213.66,82.34ZM160,80V51.31L188.69,80Z"></path></svg>',
-					);
-					break;
-				case 'htm':
-				case 'html':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-html',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M216,120V88a8,8,0,0,0-2.34-5.66l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v80a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48v24a8,8,0,0,0,16,0ZM160,51.31,188.69,80H160ZM68,160v48a8,8,0,0,1-16,0V192H32v16a8,8,0,0,1-16,0V160a8,8,0,0,1,16,0v16H52V160a8,8,0,0,1,16,0Zm56,0a8,8,0,0,1-8,8h-8v40a8,8,0,0,1-16,0V168H84a8,8,0,0,1,0-16h32A8,8,0,0,1,124,160Zm72,0v48a8,8,0,0,1-16,0V184l-9.6,12.8a8,8,0,0,1-12.8,0L148,184v24a8,8,0,0,1-16,0V160a8,8,0,0,1,14.4-4.8L164,178.67l17.6-23.47A8,8,0,0,1,196,160Zm56,48a8,8,0,0,1-8,8H216a8,8,0,0,1-8-8V160a8,8,0,0,1,16,0v40h20A8,8,0,0,1,252,208Z"></path></svg>',
-					);
-					break;
-				case 'ics':
-				case 'jar':
-				case 'yaml':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-code',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M181.66,146.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L164.69,152l-18.35-18.34a8,8,0,0,1,11.32-11.32Zm-72-24a8,8,0,0,0-11.32,0l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L91.31,152l18.35-18.34A8,8,0,0,0,109.66,122.34ZM216,88V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88Zm-56-8h28.69L160,51.31Zm40,136V96H152a8,8,0,0,1-8-8V40H56V216H200Z"></path></svg>',
-					);
-					break;
-				case 'js':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-js',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v72a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216H176a8,8,0,0,0,0,16h24a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Zm-12.19,145a20.82,20.82,0,0,1-9.19,15.23C133.43,215,127,216,121.13,216a61.34,61.34,0,0,1-15.19-2,8,8,0,0,1,4.31-15.41c4.38,1.2,15,2.7,19.55-.36.88-.59,1.83-1.52,2.14-3.93.34-2.67-.71-4.1-12.78-7.59-9.35-2.7-25-7.23-23-23.11a20.56,20.56,0,0,1,9-14.95c11.84-8,30.71-3.31,32.83-2.76a8,8,0,0,1-4.07,15.48c-4.49-1.17-15.23-2.56-19.83.56a4.54,4.54,0,0,0-2,3.67c-.12.9-.14,1.09,1.11,1.9,2.31,1.49,6.45,2.68,10.45,3.84C133.49,174.17,150.05,179,147.81,196.31ZM80,152v38a26,26,0,0,1-52,0,8,8,0,0,1,16,0,10,10,0,0,0,20,0V152a8,8,0,0,1,16,0Z"></path></svg>',
-					);
-					break;
-				case 'mp3':
-				case 'wav':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-audio',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M99.06,128.61a8,8,0,0,0-8.72,1.73L68.69,152H48a8,8,0,0,0-8,8v40a8,8,0,0,0,8,8H68.69l21.65,21.66A8,8,0,0,0,104,224V136A8,8,0,0,0,99.06,128.61ZM88,204.69,77.66,194.34A8,8,0,0,0,72,192H56V168H72a8,8,0,0,0,5.66-2.34L88,155.31ZM152,180a40.55,40.55,0,0,1-20,34.91A8,8,0,0,1,124,201.09a24.49,24.49,0,0,0,0-42.18A8,8,0,0,1,132,145.09,40.55,40.55,0,0,1,152,180Zm61.66-97.66-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v80a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216H168a8,8,0,0,0,0,16h32a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Z"></path></svg>',
-					);
-					break;
-				case 'pdf':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-pdf',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M224,152a8,8,0,0,1-8,8H192v16h16a8,8,0,0,1,0,16H192v16a8,8,0,0,1-16,0V152a8,8,0,0,1,8-8h32A8,8,0,0,1,224,152ZM92,172a28,28,0,0,1-28,28H56v8a8,8,0,0,1-16,0V152a8,8,0,0,1,8-8H64A28,28,0,0,1,92,172Zm-16,0a12,12,0,0,0-12-12H56v24h8A12,12,0,0,0,76,172Zm88,8a36,36,0,0,1-36,36H112a8,8,0,0,1-8-8V152a8,8,0,0,1,8-8h16A36,36,0,0,1,164,180Zm-16,0a20,20,0,0,0-20-20h-8v40h8A20,20,0,0,0,148,180ZM40,112V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88v24a8,8,0,0,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,0,1-16,0ZM160,80h28.69L160,51.31Z"></path></svg>',
-					);
-					break;
-				case 'potm':
-				case 'pptm':
-				case 'potx':
-				case 'pptx':
-				case 'pps':
-				case 'ppsx':
-				case 'ppt':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-ppt',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M224,152a8,8,0,0,1-8,8H204v48a8,8,0,0,1-16,0V160H176a8,8,0,0,1,0-16h40A8,8,0,0,1,224,152ZM92,172a28,28,0,0,1-28,28H56v8a8,8,0,0,1-16,0V152a8,8,0,0,1,8-8H64A28,28,0,0,1,92,172Zm-16,0a12,12,0,0,0-12-12H56v24h8A12,12,0,0,0,76,172Zm84,0a28,28,0,0,1-28,28h-8v8a8,8,0,0,1-16,0V152a8,8,0,0,1,8-8h16A28,28,0,0,1,160,172Zm-16,0a12,12,0,0,0-12-12h-8v24h8A12,12,0,0,0,144,172ZM40,112V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88v24a8,8,0,0,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,0,1-16,0ZM160,80h28.69L160,51.31Z"></path></svg>',
-					);
-					break;
-				case 'xlam':
-				case 'xls':
-				case 'xlsb':
-				case 'xlsm':
-				case 'xlsx':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-xls',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M156,208a8,8,0,0,1-8,8H120a8,8,0,0,1-8-8V152a8,8,0,0,1,16,0v48h20A8,8,0,0,1,156,208ZM92.65,145.49a8,8,0,0,0-11.16,1.86L68,166.24,54.51,147.35a8,8,0,1,0-13,9.3L58.17,180,41.49,203.35a8,8,0,0,0,13,9.3L68,193.76l13.49,18.89a8,8,0,0,0,13-9.3L77.83,180l16.68-23.35A8,8,0,0,0,92.65,145.49Zm98.94,25.82c-4-1.16-8.14-2.35-10.45-3.84-1.25-.82-1.23-1-1.12-1.9a4.54,4.54,0,0,1,2-3.67c4.6-3.12,15.34-1.72,19.82-.56a8,8,0,0,0,4.07-15.48c-2.11-.55-21-5.22-32.83,2.76a20.58,20.58,0,0,0-8.95,14.95c-2,15.88,13.65,20.41,23,23.11,12.06,3.49,13.12,4.92,12.78,7.59-.31,2.41-1.26,3.33-2.15,3.93-4.6,3.06-15.16,1.55-19.54.35A8,8,0,0,0,173.93,214a60.63,60.63,0,0,0,15.19,2c5.82,0,12.3-1,17.49-4.46a20.81,20.81,0,0,0,9.18-15.23C218,179,201.48,174.17,191.59,171.31ZM40,112V40A16,16,0,0,1,56,24h96a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88v24a8,8,0,1,1-16,0V96H152a8,8,0,0,1-8-8V40H56v72a8,8,0,0,1-16,0ZM160,80h28.68L160,51.31Z"></path></svg>',
-					);
-					break;
-				case 'xltm':
-				case 'xltx':
-				case 'xml':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-x',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-42.34-82.34L139.31,152l18.35,18.34a8,8,0,0,1-11.32,11.32L128,163.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L116.69,152,98.34,133.66a8,8,0,0,1,11.32-11.32L128,140.69l18.34-18.35a8,8,0,0,1,11.32,11.32Z"></path></svg>',
-					);
-					break;
-				case 'mp4':
-				case 'webm':
-				case 'ogg':
-				case 'mov':
-					$svg = array(
-						'font' => 'bb-icons-rl-file-video',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v72a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216h-8a8,8,0,0,0,0,16h8a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM155.88,145a8,8,0,0,0-8.12.22l-19.95,12.46A16,16,0,0,0,112,144H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h64a16,16,0,0,0,15.81-13.68l19.95,12.46A8,8,0,0,0,160,216V152A8,8,0,0,0,155.88,145ZM112,208H48V160h64v48Zm32-6.43-16-10V176.43l16-10Z"></path></svg>',
-					);
-					break;
-				case 'folder':
-					$svg = array(
-						'font' => 'bb-icons-rl-folders',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M224,64H154.67L126.93,43.2a16.12,16.12,0,0,0-9.6-3.2H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H192.89A15.13,15.13,0,0,0,208,200.89V184h16.89A15.13,15.13,0,0,0,240,168.89V80A16,16,0,0,0,224,64ZM192,200H40V88H85.33l29.87,22.4A8,8,0,0,0,120,112h72Zm32-32H208V112a16,16,0,0,0-16-16H122.67L94.93,75.2a16.12,16.12,0,0,0-9.6-3.2H72V56h45.33L147.2,78.4A8,8,0,0,0,152,80h72Z"></path></svg>',
-					);
-					break;
-				case 'download':
-					$svg = array(
-						'font' => 'bb-icons-rl-download-simple',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"></path></svg>',
-					);
-					break;
-				default:
-					$svg = array(
-						'font' => 'bb-icons-rl-file',
-						'svg'  => '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z"></path></svg>',
-					);
-			}
-
-			return $svg['font'];
-		}
-
-		/**
-		 * Get the icon class for the document.
-		 *
-		 * @since BuddyBoss 2.9.00
-		 *
-		 * @param string $icon_class The icon class.
-		 *
-		 * @return string The icon class.
-		 */
-		public function bb_readylaunch_document_icon_class( $icon_class ) {
-			$mapped_icon = array(
-				'bb-icon-file'             => 'bb-icons-rl-file',
-				'bb-icon-file-zip'         => 'bb-icons-rl-file-archive',
-				'bb-icon-file-mp3'         => 'bb-icons-rl-file-audio',
-				'bb-icon-file-html'        => 'bb-icons-rl-file-html',
-				'bb-icon-file-psd'         => 'bb-icons-rl-file-dashed',
-				'bb-icon-file-png'         => 'bb-icons-rl-file-image',
-				'bb-icon-file-pptx'        => 'bb-icons-rl-file-ppt',
-				'bb-icon-file-xlsx'        => 'bb-icons-rl-file-xls',
-				'bb-icon-file-txt'         => 'bb-icons-rl-file-text',
-				'bb-icon-file-video'       => 'bb-icons-rl-file-video',
-				'bb-icon-file-abw'         => 'bb-icons-rl-file-text',
-				'bb-icon-file-ace'         => 'bb-icons-rl-file-archive',
-				'bb-icon-file-archive'     => 'bb-icons-rl-file-archive',
-				'bb-icon-file-ai'          => '', // ai.
-				'bb-icon-file-apk'         => '', // apk.
-				'bb-icon-file-css'         => 'bb-icons-rl-file-css',
-				'bb-icon-file-csv'         => 'bb-icons-rl-file-csv',
-				'bb-icon-file-doc'         => 'bb-icons-rl-file-doc',
-				'bb-icon-file-docm'        => 'bb-icons-rl-file-doc',
-				'bb-icon-file-docx'        => 'bb-icons-rl-file-doc',
-				'bb-icon-file-dotm'        => 'bb-icons-rl-file-doc',
-				'bb-icon-file-dotx'        => 'bb-icons-rl-file-doc',
-				'bb-icon-file-svg'         => 'bb-icons-rl-file-svg',
-				'bb-icon-file-gif'         => 'bb-icons-rl-file-image',
-				'bb-icon-file-excel'       => '', // hlam, hlsb, hlsm.
-				'bb-icon-file-code'        => 'bb-icons-rl-file-html',
-				'bb-icon-file-image'       => 'bb-icons-rl-file-image',
-				'bb-icon-file-mobile'      => '', // ipa.
-				'bb-icon-file-audio'       => 'bb-icons-rl-file-audio',
-				'bb-icon-file-spreadsheet' => '', // ods, odt.
-				'bb-icon-file-pdf'         => 'bb-icons-rl-file-pdf',
-				'bb-icon-file-vector'      => '', // psd.
-				'bb-icon-file-pptm'        => 'bb-icons-rl-file-ppt',
-				'bb-icon-file-pps'         => 'bb-icons-rl-file-ppt',
-				'bb-icon-file-ppsx'        => 'bb-icons-rl-file-ppt',
-				'bb-icon-file-ppt'         => 'bb-icons-rl-file-ppt',
-				'bb-icon-file-rar'         => 'bb-icons-rl-file-archive',
-				'bb-icon-file-rtf'         => 'bb-icons-rl-file-text',
-				'bb-icon-file-rss'         => '', // rss.
-				'bb-icon-file-sketch'      => '', // sketch.
-				'bb-icon-file-tar'         => 'bb-icons-rl-file-archive',
-				'bb-icon-file-vcf'         => '', // vcf.
-				'bb-icon-file-wav'         => 'bb-icons-rl-file-audio',
-				'bb-icon-file-xltm'        => 'bb-icons-rl-file-x',
-				'bb-icon-file-xltx'        => 'bb-icons-rl-file-x',
-				'bb-icon-file-xml'         => 'bb-icons-rl-file-x',
-				'bb-icon-file-yaml'        => 'bb-icons-rl-file-code',
-				'bb-icon-folder-stacked'   => 'bb-icons-rl-folders',
-				'bb-icon-download'         => 'bb-icons-rl-download-simple',
-			);
-
-			return ! empty( $mapped_icon[ $icon_class ] ) ? $mapped_icon[ $icon_class ] : $icon_class;
-		}
 
 		/**
 		 * Filters the label for BuddyPress Nouveau filters.
@@ -2755,31 +2494,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			return $styles;
 		}
 
-		/**
-		 * Modify document description HTML for ReadyLaunch.
-		 *
-		 * @since BuddyBoss 2.9.00
-		 *
-		 * @param string $html The original HTML content.
-		 */
-		public function bb_rl_modify_document_description_html( $html ) {
-			// Add ReadyLaunch specific classes to existing HTML structure.
-			$html = str_replace(
-				array(
-					'class="bp-activity-head"',
-					'class="activity-avatar item-avatar"',
-					'class="activity-header"',
-				),
-				array(
-					'class="bb-rl-activity-head"',
-					'class="bb-rl-activity-avatar bb-rl-item-avatar"',
-					'class="bb-rl-activity-header"',
-				),
-				$html
-			);
-
-			return $html;
-		}
 
 		/**
 		 * Filters the member profile buttons.
@@ -2847,10 +2561,11 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		public function bb_rl_modify_js_strings( $strings ) {
 			$translated_string = __( '\'s post', 'buddyboss-community-social-network-groups-forums' );
 
-			if ( bboss_is_active( 'media' ) || bboss_is_active( 'video' ) || bboss_is_active( 'document' ) ) {
+			if (
+				bboss_is_active( 'media' )
+			) {
 				$strings['media']['i18n_strings']['theater_title'] = $translated_string;
 				$strings['media']['create_album_title']            = esc_html__( 'Create new album', 'buddyboss-community-social-network-groups-forums' );
-				$strings['media']['create_folder']                 = esc_html__( 'Create new folder', 'buddyboss-community-social-network-groups-forums' );
 				$strings['media']['bb_rl_invalid_media_type']      = __( 'Different types of media cannot be uploaded to a post', 'buddyboss-community-social-network-groups-forums' );
 			}
 
@@ -3796,7 +3511,6 @@ JS;
 			wp_enqueue_style( 'bp-medium-editor' );
 			wp_enqueue_style( 'bp-medium-editor-beagle' );
 
-			wp_enqueue_script( 'giphy' );
 
 			// Enqueue Forum ReadyLaunch styles.
 			wp_enqueue_style(
@@ -4118,16 +3832,6 @@ JS;
 			if ( function_exists( 'bboss_media_forums_embed_attachments' ) && ! has_filter( 'bbp_get_reply_content', 'bboss_media_forums_embed_attachments' ) ) {
 				add_filter( 'bbp_get_reply_content', 'bboss_media_forums_embed_attachments', 999, 2 );
 			}
-			if ( function_exists( 'bp_video_forums_embed_attachments' ) && ! has_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments' ) ) {
-				add_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 999, 2 );
-			}
-			if ( function_exists( 'bp_document_forums_embed_attachments' ) && ! has_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments' ) ) {
-				add_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999, 2 );
-			}
-
-			if ( function_exists( 'bp_media_forums_embed_gif' ) && ! has_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif' ) ) {
-				add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 999, 2 );
-			}
 
 			bboss_bbp_reply_content_autoembed();
 
@@ -4165,12 +3869,6 @@ JS;
 				remove_filter( 'bbp_get_reply_content', 'bboss_media_forums_embed_attachments', 999, 2 );
 			}
 
-			if ( function_exists( 'bp_document_forums_embed_attachments' ) ) {
-				remove_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999, 2 );
-			}
-			if ( function_exists( 'bp_media_forums_embed_gif' ) ) {
-				remove_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 999, 2 );
-			}
 			return $reply_html;
 		}
 
@@ -4468,7 +4166,7 @@ JS;
 		 * @return object
 		 */
 		public function bb_rl_wp_login_errors( $errors ) {
-			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the flag is only tested for truthiness.
+			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the flag is only tested for truthiness.
 				$errors->remove( 'loggedout' );
 				$notice  = esc_html__( 'You are logged out', 'buddyboss-community-social-network-groups-forums' );
 				$notice .= ' <span class="bb-rl-updated-close"><i class="bb-icons-rl-x"></i></span>';
@@ -4708,179 +4406,5 @@ JS;
 			return $visibility_levels;
 		}
 
-		/**
-		 * Handle document/folder rename and privacy update in a single AJAX request.
-		 *
-		 * @since BuddyBoss 2.21.0
-		 */
-		public function bb_rl_document_rename_and_privacy_update() {
-			$response = array(
-				'feedback' => esc_html__( 'There was a problem performing this action. Please try again.', 'buddyboss-community-social-network-groups-forums' ),
-			);
-
-			// Bail if not a POST action.
-			if ( ! bboss_is_post_request() ) {
-				wp_send_json_error( $response );
-			}
-
-			// Check if document component is active.
-			if ( ! bboss_is_active( 'document' ) ) {
-				wp_send_json_error( $response );
-			}
-
-			if ( ! is_user_logged_in() ) {
-				$response['feedback'] = esc_html__( 'Please login to perform this action.', 'buddyboss-community-social-network-groups-forums' );
-				wp_send_json_error( $response );
-			}
-
-			// Nonce check.
-			$nonce = bboss_filter_input_string( INPUT_POST, '_wpnonce' );
-			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'bp_nouveau_media' ) ) {
-				wp_send_json_error( $response );
-			}
-
-			$document_id            = filter_input( INPUT_POST, 'document_id', FILTER_VALIDATE_INT );
-			$attachment_document_id = filter_input( INPUT_POST, 'attachment_document_id', FILTER_VALIDATE_INT );
-			$type                   = bboss_filter_input_string( INPUT_POST, 'document_type' );
-			$name                   = bboss_filter_input_string( INPUT_POST, 'name' );
-			$privacy                = bboss_filter_input_string( INPUT_POST, 'privacy' );
-			$update_name            = filter_input( INPUT_POST, 'update_name', FILTER_VALIDATE_BOOLEAN );
-			$update_privacy         = filter_input( INPUT_POST, 'update_privacy', FILTER_VALIDATE_BOOLEAN );
-
-			if ( empty( $document_id ) || empty( $type ) ) {
-				wp_send_json_error( $response );
-			}
-
-			// A rename needs a title; don't report success when nothing is renamed.
-			if ( $update_name && '' === trim( (string) $name ) ) {
-				$response['feedback'] = esc_html__( 'Please enter a title.', 'buddyboss-community-social-network-groups-forums' );
-				wp_send_json_error( $response );
-			}
-
-			$result = array(
-				'document_id' => $document_id,
-				'type'        => $type,
-			);
-
-			// Handle document type.
-			if ( 'document' === $type ) {
-				// Check permission.
-				if ( ! bp_document_user_can_edit( $document_id ) ) {
-					$response['feedback'] = esc_html__( 'You don\'t have permission to edit this document.', 'buddyboss-community-social-network-groups-forums' );
-					wp_send_json_error( $response );
-				}
-
-				// Update name if requested.
-				if ( $update_name ) {
-					$renamed = bp_document_rename_file( $document_id, $attachment_document_id, $name );
-					if ( isset( $renamed['document_id'] ) && $renamed['document_id'] > 0 ) {
-						$result['name']    = $name;
-						$result['renamed'] = true;
-					} else {
-						$response['feedback'] = is_string( $renamed ) && '' !== $renamed ? $renamed : esc_html__( 'Failed to rename document.', 'buddyboss-community-social-network-groups-forums' );
-						wp_send_json_error( $response );
-					}
-				}
-
-				// Update privacy if requested.
-				if ( $update_privacy && ! empty( $privacy ) ) {
-					$document_visibilities = bp_document_get_visibility_levels();
-					if ( ! array_key_exists( $privacy, $document_visibilities ) ) {
-						$response['feedback'] = esc_html__( 'Invalid privacy status.', 'buddyboss-community-social-network-groups-forums' );
-						wp_send_json_error( $response );
-					}
-
-					$document_object = new BP_Document( $document_id );
-					if (
-						'grouponly' !== $privacy &&
-						! empty( $document_object->id ) &&
-						0 === (int) $document_object->group_id &&
-						0 === (int) $document_object->folder_id &&
-						// Message, forum and comment items keep the privacy of where they were shared.
-						array_key_exists( $document_object->privacy, $document_visibilities ) &&
-						'grouponly' !== $document_object->privacy
-					) {
-						bp_document_update_privacy( $document_id, $privacy, 'document' );
-						$result['privacy']         = $privacy;
-						$result['privacy_label']   = isset( $document_visibilities[ $privacy ] ) ? $document_visibilities[ $privacy ] : '';
-						$result['privacy_updated'] = true;
-					}
-				}
-
-				// Only generate document HTML if name was updated (needed for updated file links).
-				// When only privacy changes, skip HTML generation for better performance and return URL same as core ajax method.
-				if ( $update_name ) {
-					ob_start();
-					if (
-						bp_has_document(
-							array(
-								'include'  => $document_id,
-								'per_page' => 0,
-							)
-						)
-					) {
-						while ( bp_document() ) {
-							bp_the_document();
-							bboss_get_template_part( 'document/document-entry' );
-						}
-					}
-					$result['document'] = ob_get_clean();
-				} else {
-					// For privacy only updates, return URL same as core ajax method.
-					$document_data = new BP_Document( $document_id );
-					if ( ! empty( $document_data->attachment_id ) ) {
-						$result['url'] = bp_document_download_link( $document_data->attachment_id, $document_id );
-					}
-				}
-			} else {
-				// Handle folder type.
-				// Check permission.
-				if ( ! bp_folder_user_can_edit( $document_id ) ) {
-					$response['feedback'] = esc_html__( 'You don\'t have permission to edit this folder.', 'buddyboss-community-social-network-groups-forums' );
-					wp_send_json_error( $response );
-				}
-
-				// Update name if requested.
-				if ( $update_name ) {
-					$renamed = bp_document_rename_folder( $document_id, $name );
-					if ( $renamed > 0 ) {
-						$result['name']    = $name;
-						$result['renamed'] = true;
-					} else {
-						$response['feedback'] = esc_html__( 'Failed to rename folder.', 'buddyboss-community-social-network-groups-forums' );
-						wp_send_json_error( $response );
-					}
-				}
-
-				// Update privacy if requested.
-				if ( $update_privacy && ! empty( $privacy ) ) {
-					$document_visibilities = bp_document_get_visibility_levels();
-					if ( ! array_key_exists( $privacy, $document_visibilities ) ) {
-						$response['feedback'] = esc_html__( 'Invalid privacy status.', 'buddyboss-community-social-network-groups-forums' );
-						wp_send_json_error( $response );
-					}
-
-					$folder_object = new BP_Document_Folder( $document_id );
-					if (
-						'grouponly' !== $privacy &&
-						! empty( $folder_object->id ) &&
-						0 === (int) $folder_object->group_id &&
-						0 === (int) $folder_object->parent
-					) {
-						bp_document_update_privacy( $document_id, $privacy, 'folder' );
-						$result['privacy']         = $privacy;
-						$result['privacy_label']   = isset( $document_visibilities[ $privacy ] ) ? $document_visibilities[ $privacy ] : '';
-						$result['privacy_updated'] = true;
-					}
-				}
-			}
-
-			wp_send_json_success(
-				array(
-					'message'  => 'success',
-					'response' => $result,
-				)
-			);
-		}
 	}
 }

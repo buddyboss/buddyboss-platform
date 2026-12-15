@@ -387,44 +387,6 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 				}
 			}
 
-			if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
-				$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_document ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_document',
-						__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( ! empty( $request['bp_videos'] ) && function_exists( 'bboss_user_has_access_upload_video' ) ) {
-				$can_send_video = bboss_user_has_access_upload_video( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_video ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_video',
-						__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( ! empty( $request['media_gif'] ) && function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-				$can_send_gif = bboss_user_has_access_upload_gif( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_gif ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_gif',
-						__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
 		}
 
 		if ( empty( $request['parent_id'] ) ) {
@@ -628,33 +590,17 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 			'error_type'        => 'wp_error',
 		);
 
-		if ( bboss_is_active( 'video' ) ) {
-			remove_action( 'bp_activity_comment_posted', 'bp_video_activity_comments_update_video_meta', 10, 3 );
-			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_video_activity_comments_update_video_meta', 10, 3 );
-		}
 		if ( bboss_is_active( 'media' ) ) {
 			remove_action( 'bp_activity_comment_posted', 'bboss_media_activity_comments_update_media_meta', 10, 3 );
 			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bboss_media_activity_comments_update_media_meta', 10, 3 );
-		}
-		if ( bboss_is_active( 'document' ) ) {
-			remove_action( 'bp_activity_comment_posted', 'bp_document_activity_comments_update_document_meta', 10, 3 );
-			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 		}
 		remove_action( 'bp_activity_after_save', 'bboss_activity_at_name_send_emails' );
 
 		$comment_id = bboss_activity_new_comment( $args );
 
-		if ( bboss_is_active( 'video' ) ) {
-			add_action( 'bp_activity_comment_posted', 'bp_video_activity_comments_update_video_meta', 10, 3 );
-			add_action( 'bp_activity_comment_posted_notification_skipped', 'bp_video_activity_comments_update_video_meta', 10, 3 );
-		}
 		if ( bboss_is_active( 'media' ) ) {
 			add_action( 'bp_activity_comment_posted', 'bboss_media_activity_comments_update_media_meta', 10, 3 );
 			add_action( 'bp_activity_comment_posted_notification_skipped', 'bboss_media_activity_comments_update_media_meta', 10, 3 );
-		}
-		if ( bboss_is_active( 'document' ) ) {
-			add_action( 'bp_activity_comment_posted', 'bp_document_activity_comments_update_document_meta', 10, 3 );
-			add_action( 'bp_activity_comment_posted_notification_skipped', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 		}
 		add_action( 'bp_activity_after_save', 'bboss_activity_at_name_send_emails' );
 
@@ -1128,44 +1074,6 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 				}
 			}
 
-			if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
-				$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_document ) {
-					$is_validate = new WP_Error(
-						'bp_rest_bp_activity_document',
-						__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( ! empty( $request['bp_videos'] ) && function_exists( 'bboss_user_has_access_upload_video' ) ) {
-				$can_send_video = bboss_user_has_access_upload_video( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_video ) {
-					$is_validate = new WP_Error(
-						'bp_rest_bp_activity_video',
-						__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( empty( $request['edit_comment'] ) && ! empty( $request['media_gif'] ) && function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-				$can_send_gif = bboss_user_has_access_upload_gif( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_gif ) {
-					$is_validate = new WP_Error(
-						'bp_rest_bp_activity_gif',
-						__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
 		}
 
 		return $is_validate;

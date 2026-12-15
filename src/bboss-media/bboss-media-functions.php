@@ -181,7 +181,6 @@ function bboss_media_allowed_mimes( $mime_types ) {
 	// Creating a new array will reset the allowed filetypes.
 	$mime_types = array(
 		'jpg|jpeg|jpe' => 'image/jpeg',
-		'gif'          => 'image/gif',
 		'png'          => 'image/png',
 		'bmp'          => 'image/bmp',
 	);
@@ -450,7 +449,6 @@ function bboss_media_get( $args = '' ) {
 			'exclude'          => false,        // Comma-separated list of IDs to exclude.
 			'in'               => false,        // Comma-separated list of IDs to include.
 			'moderation_query' => true,         // Filter to include moderation query.
-			'video'            => false,        // Whether to include videos.
 			'count_total'      => false,
 			'status'           => bboss_media_get_published_status(),
 		),
@@ -476,7 +474,6 @@ function bboss_media_get( $args = '' ) {
 			'count_total'      => $r['count_total'],
 			'fields'           => $r['fields'],
 			'moderation_query' => $r['moderation_query'],
-			'video'            => $r['video'],
 			'status'           => $r['status'],
 		)
 	);
@@ -1091,7 +1088,6 @@ function bboss_media_get_album_counts( $album_id = 0, $group_id = 0 ) {
 	$counts = array(
 		'album_total_count' => 0,
 		'album_media_count' => 0,
-		'album_video_count' => 0,
 	);
 
 	if ( empty( $album_id ) ) {
@@ -1102,7 +1098,6 @@ function bboss_media_get_album_counts( $album_id = 0, $group_id = 0 ) {
 	$media_args = array(
 		'album_id'    => $album_id,
 		'count_total' => true,
-		'video'       => bboss_is_active( 'video' ),
 		'per_page'    => 1,
 	);
 
@@ -1114,8 +1109,7 @@ function bboss_media_get_album_counts( $album_id = 0, $group_id = 0 ) {
 
 	if ( ! empty( $media_data ) ) {
 		$counts['album_media_count'] = isset( $media_data['total'] ) ? (int) $media_data['total'] : 0;
-		$counts['album_video_count'] = isset( $media_data['total_video'] ) ? (int) $media_data['total_video'] : 0;
-		$counts['album_total_count'] = $counts['album_media_count'] + $counts['album_video_count'];
+		$counts['album_total_count'] = $counts['album_media_count'];
 	}
 
 	/**
@@ -2841,7 +2835,9 @@ function bboss_media_download_url_file() {
 
 			// Videos share the media table; without the video component they must not
 			// be downloadable through the photo handler.
-			if ( $can_download_btn && ! bboss_is_active( 'video' ) ) {
+			if (
+				$can_download_btn
+			) {
 				global $wpdb;
 				$media_type       = $wpdb->get_var( $wpdb->prepare( 'SELECT type FROM ' . bboss()->media->table_name . ' WHERE id = %d', absint( $_GET['media_file'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 				$can_download_btn = 'video' !== $media_type;
@@ -3991,8 +3987,6 @@ function bboss_media_get_forum_post_id( $id, $type ) {
 
 	$meta_keys = array(
 		'photo'    => 'bp_media_ids',
-		'video'    => 'bp_video_ids',
-		'document' => 'bp_document_ids',
 	);
 
 	$id = (int) $id;
@@ -4135,8 +4129,9 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 	// active (e.g. the video/document components are not present in this build),
 	// since their classes and functions are not loaded.
 	if (
-		( 'video' === $type && ! bboss_is_active( 'video' ) ) ||
-		( in_array( $type, array( 'document', 'folder' ), true ) && ! bboss_is_active( 'document' ) )
+		(
+			in_array( $type, array( 'document', 'folder' ), true )
+		)
 	) {
 		$data = array(
 			'can_view'     => false,
@@ -4175,11 +4170,6 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$media_user_id  = (int) $album->user_id;
 		$media_privacy  = $album->privacy;
 		$media_group_id = (int) $album->group_id;
-	} elseif ( 'folder' === $type ) {
-		$folder         = new BP_Document_Folder( $id );
-		$media_user_id  = (int) $folder->user_id;
-		$media_privacy  = $folder->privacy;
-		$media_group_id = (int) $folder->group_id;
 	} elseif ( 'photo' === $type ) {
 		$photo          = new BBoss_Media( $id );
 		$media_user_id  = (int) $photo->user_id;
@@ -4193,32 +4183,6 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		}
 		$activity_id    = $photo->activity_id;
 		$attach_id      = $photo->attachment_id;
-	} elseif ( 'video' === $type ) {
-		$video          = new BP_Video( $id );
-		$media_user_id  = (int) $video->user_id;
-		$media_privacy  = $video->privacy;
-		$media_group_id = (int) $video->group_id;
-		if ( 'forums' === $media_privacy ) {
-			$forum_post_id = bboss_media_get_forum_post_id( $id, 'video' );
-		}
-		if ( 'message' === $media_privacy ) {
-			$thread_id = bp_video_get_thread_id( $id );
-		}
-		$activity_id    = $video->activity_id;
-		$attach_id      = $video->attachment_id;
-	} elseif ( 'document' === $type ) {
-		$document       = new BP_Document( $id );
-		$media_user_id  = (int) $document->user_id;
-		$media_privacy  = $document->privacy;
-		$media_group_id = (int) $document->group_id;
-		if ( 'forums' === $media_privacy ) {
-			$forum_post_id = bboss_media_get_forum_post_id( $id, 'document' );
-		}
-		if ( 'message' === $media_privacy ) {
-			$thread_id = bp_document_get_thread_id( $id );
-		}
-		$activity_id    = $document->activity_id;
-		$attach_id      = $document->attachment_id;
 	}
 
 	// Remember the comment before its privacy is swapped for the root post's below.
@@ -4290,12 +4254,6 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 					$can_delete   = true;
 					// Use can only do the thing if the user is admin OR status will be a members.
 					if ( 'photo' === $type && ( $is_admin || 'members' === bboss_group_get_media_status( $media_group_id ) ) ) {
-						$can_edit = true;
-					}
-					if ( ( 'document' === $type || 'folder' === $type ) && ( $is_admin || 'members' === bboss_group_get_document_status( $media_group_id ) ) ) {
-						$can_edit = true;
-					}
-					if ( 'video' === $type && ( $is_admin || 'members' === bboss_group_get_video_status( $media_group_id ) ) ) {
 						$can_edit = true;
 					}
 					if ( 'album' === $type && ( $is_admin || 'members' === bboss_group_get_album_status( $media_group_id ) ) ) {
@@ -4492,7 +4450,13 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 	if (
 		! empty( $attachment_id ) &&
 		(int) $attachment_id > 0 &&
-		in_array( $type, array( 'photo', 'video', 'document' ), true ) &&
+		in_array(
+			$type,
+			array(
+				'photo',
+			),
+			true
+		) &&
 		( (int) $attach_id <= 0 || (int) $attachment_id !== (int) $attach_id )
 	) {
 		$can_view     = false;
@@ -4503,11 +4467,15 @@ function bboss_media_user_can_access( $id, $type, $attachment_id = 0 ) {
 		$can_move     = false;
 	}
 
-	if ( ! bboss_is_profile_albums_support_enabled() && ( 'photo' === $type || 'video' === $type ) && 'grouponly' !== $media_privacy ) {
+	if ( ! bboss_is_profile_albums_support_enabled() && (
+		'photo' === $type
+	) && 'grouponly' !== $media_privacy ) {
 		$can_move = false;
 	}
 
-	if ( ! bboss_is_group_albums_support_enabled() && ( 'photo' === $type || 'video' === $type ) && 'grouponly' === $media_privacy ) {
+	if ( ! bboss_is_group_albums_support_enabled() && (
+		'photo' === $type
+	) && 'grouponly' === $media_privacy ) {
 		$can_move = false;
 	}
 
@@ -4568,8 +4536,6 @@ function bboss_media_delete_older_symlinks() {
 	$previews_dir = wp_upload_dir();
 	$previews_dir = $previews_dir['basedir'] . '/bb-platform-previews';
 	$unowned      = array(
-		'bb_document_delete_older_symlinks' => md5( 'bb-documents' ),
-		'bb_video_delete_older_symlinks'    => md5( 'bb-videos' ),
 	);
 
 	foreach ( $unowned as $addons_cleanup => $folder ) {

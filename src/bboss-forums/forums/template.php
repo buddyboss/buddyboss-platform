@@ -2449,7 +2449,7 @@ function bboss_bbp_get_form_forum_parent() {
 
 	// Get _POST data
 	if ( bboss_bbp_is_post_request() && isset( $_POST['bbp_forum_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-		$forum_parent = sanitize_text_field( wp_unslash( $_POST['bbp_forum_id'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
+		$forum_parent = sanitize_text_field( wp_unslash( $_POST['bbp_forum_id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 		// Get edit data
 	} elseif ( bboss_bbp_is_forum_edit() ) {
@@ -2488,7 +2488,7 @@ function bboss_bbp_get_form_forum_type() {
 
 	// Get _POST data
 	if ( bboss_bbp_is_post_request() && isset( $_POST['bbp_forum_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-		$forum_type = sanitize_text_field( wp_unslash( $_POST['bbp_forum_type'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
+		$forum_type = sanitize_text_field( wp_unslash( $_POST['bbp_forum_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 		// Get edit data
 	} elseif ( bboss_bbp_is_forum_edit() ) {
@@ -2527,7 +2527,7 @@ function bboss_bbp_get_form_forum_visibility() {
 
 	// Get _POST data
 	if ( bboss_bbp_is_post_request() && isset( $_POST['bbp_forum_visibility'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-		$forum_visibility = sanitize_text_field( wp_unslash( $_POST['bbp_forum_visibility'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
+		$forum_visibility = sanitize_text_field( wp_unslash( $_POST['bbp_forum_visibility'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only re-displayed; escaped with esc_attr() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 		// Get edit data
 	} elseif ( bboss_bbp_is_forum_edit() ) {
@@ -2647,7 +2647,7 @@ function bboss_bbp_get_form_forum_type_dropdown( $args = '' ) {
 
 		// Post value is passed
 		if ( bboss_bbp_is_post_request() && isset( $_POST[ $r['select_id'] ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
+			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 			// No Post value was passed
 		} else {
@@ -2738,7 +2738,7 @@ function bboss_bbp_get_form_forum_status_dropdown( $args = '' ) {
 
 		// Post value is passed
 		if ( bboss_bbp_is_post_request() && isset( $_POST[ $r['select_id'] ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
+			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 			// No Post value was passed
 		} else {
@@ -2828,7 +2828,7 @@ function bboss_bbp_get_form_forum_visibility_dropdown( $args = '' ) {
 
 		// Post value is passed
 		if ( bboss_bbp_is_post_request() && isset( $_POST[ $r['select_id'] ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
+			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 			// No Post value was passed
 		} else {

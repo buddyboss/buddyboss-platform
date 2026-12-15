@@ -292,7 +292,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				'medias'         => array(),
 				'total'          => 0,
 				'has_more_items' => false,
-				'total_video'    => null,
 			);
 		}
 
@@ -1027,7 +1026,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		$medias = BBoss_Media::get(
 			array(
 				'in'       => $media_ids,
-				'video'    => bboss_is_active( 'video' ),
 				'per_page' => 0,
 			)
 		);
@@ -1050,7 +1048,9 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				? bboss_media_user_can_delete( $media->id )
 				: ( bboss_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
 
-			if ( ! $can_delete ) {
+			if (
+				! $can_delete
+			) {
 				continue;
 			}
 
@@ -1462,8 +1462,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			return true;
 		}
 
-		// BP_Media objects built from an ID don't carry the type, so tell videos apart by their attachment.
-		$is_video = isset( $media->type ) ? 'video' === $media->type : ( ! empty( $media->attachment_id ) && wp_attachment_is( 'video', $media->attachment_id ) );
+		$is_video = false;
 		$access   = bboss_media_user_can_access( $media->id, $is_video ? 'video' : 'photo' );
 
 		if ( empty( $access['can_view'] ) ) {
@@ -1753,14 +1752,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( 'video' === $media->type && bboss_is_active( 'video' ) ) {
-			add_filter( 'bb_check_ios_device', array( $this, 'bb_rest_disable_symlink' ), 1 );
-			$data['url'] = bb_video_get_symlink( $media->id );
-			remove_filter( 'bb_check_ios_device', array( $this, 'bb_rest_disable_symlink' ), 1 );
-
-			// Update the download link for the video.
-			$data['download_url'] = bp_video_download_link( $media->attachment_id, $media->id );
-		}
 
 		$data = $this->add_additional_fields_to_object( $data, $request );
 
@@ -1814,17 +1805,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		// Video URL support.
-		if ( ! empty( $media->type ) && 'video' === $media->type ) {
-			$video_base = sprintf( '/%s/%s/', $this->namespace, 'video' );
-
-			$links['self']       = array(
-				'href' => rest_url( $video_base . $media->id ),
-			);
-			$links['collection'] = array(
-				'href' => rest_url( $video_base ),
-			);
-		}
 
 		/**
 		 * Filter links prepared for the REST response.
@@ -2287,7 +2267,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 						'privacy'     => $media_privacy,
 						'message_id'  => $message_id,
 						'activity_id' => $activity_id,
-						'folder_id'   => $album_id,
 						'group_id'    => $group_id,
 					);
 
@@ -2344,8 +2323,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	 */
 	public function bp_rest_media_support() {
 
-		// GIF fields: owned by the BuddyBoss Add-ons giphy module, registered here only for an older Platform.
-		$register_gif_fields = $this->bp_rest_media_should_register_gif_fields();
 
 		// Activity Media.
 		bboss_rest_register_field(
@@ -2362,22 +2339,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		if ( $register_gif_fields ) {
-			// Activity Gif.
-			bboss_rest_register_field(
-				'activity',      // Id of the BuddyPress component the REST field is about.
-				'media_gif', // Used into the REST response/request.
-				array(
-					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
-					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
-					'schema'          => array(
-						'description' => 'Activity Gifs.',
-						'type'        => 'object',
-						'context'     => array( 'embed', 'view', 'edit' ),
-					),
-				)
-			);
-		}
 
 		// Activity Comment Media.
 		register_rest_field(
@@ -2394,22 +2355,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		if ( $register_gif_fields ) {
-			// Activity Comment Gif.
-			register_rest_field(
-				'activity_comments',      // Id of the BuddyPress component the REST field is about.
-				'media_gif', // Used into the REST response/request.
-				array(
-					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback' ),
-					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback' ), // The function to use to update the value of the REST Field.
-					'schema'          => array(
-						'description' => 'Topic Gifs.',
-						'type'        => 'object',
-						'context'     => array( 'embed', 'view', 'edit' ),
-					),
-				)
-			);
-		}
 
 		// Added param to main activity to check the comment has access to upload media or not.
 		bboss_rest_register_field(
@@ -2471,37 +2416,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		if ( $register_gif_fields ) {
-			// Topic Media Gif Support.
-			register_rest_field(
-				'topics',
-				'bbp_media_gif',
-				array(
-					'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
-					'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
-					'schema'          => array(
-						'description' => 'Topic Gifs.',
-						'type'        => 'object',
-						'context'     => array( 'embed', 'view', 'edit' ),
-					),
-				)
-			);
-
-			// Reply Media Gif Support.
-			register_rest_field(
-				'reply',
-				'bbp_media_gif',
-				array(
-					'get_callback'    => array( $this, 'bbp_media_gif_get_rest_field_callback' ),
-					'update_callback' => array( $this, 'bbp_media_gif_update_rest_field_callback' ),
-					'schema'          => array(
-						'description' => 'Topic Gifs.',
-						'type'        => 'object',
-						'context'     => array( 'embed', 'view', 'edit' ),
-					),
-				)
-			);
-		}
 
 		// Messages Media Photo Support.
 		bboss_rest_register_field(
@@ -2520,53 +2434,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
-		if ( $register_gif_fields ) {
-			// Messages Media Gif Support.
-			bboss_rest_register_field(
-				'messages',      // Id of the BuddyPress component the REST field is about.
-				'media_gif', // Used into the REST response/request.
-				array(
-					'get_callback'    => array( $this, 'bp_gif_data_get_rest_field_callback_messages' ),
-					'update_callback' => array( $this, 'bp_gif_data_update_rest_field_callback_messages' ),
-					// The function to use to update the value of the REST Field.
-					'schema'          => array(                                // The example_field REST schema.
-						'description' => 'Message Gifs.',
-						'type'        => 'object',
-						'context'     => array( 'embed', 'view', 'edit' ),
-					),
-				)
-			);
-		}
-
-		// Added param to main activity to check the comment has access to upload gif or not.
-		bboss_rest_register_field(
-			'activity',
-			'comment_upload_gif',
-			array(
-				'get_callback' => array( $this, 'bp_rest_user_can_comment_upload_gif' ),
-				'schema'       => array(
-					'description' => 'Whether to check user can upload gif or not.',
-					'type'        => 'boolean',
-					'readonly'    => true,
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
-
-		// Added param to comment activity to check the child comment has access to upload gif or not.
-		register_rest_field(
-			'activity_comments',
-			'comment_upload_gif',
-			array(
-				'get_callback' => array( $this, 'bp_rest_user_can_comment_upload_gif' ),
-				'schema'       => array(
-					'description' => 'Whether to check user can upload gif or not.',
-					'type'        => 'boolean',
-					'readonly'    => true,
-					'context'     => array( 'embed', 'view', 'edit' ),
-				),
-			)
-		);
 
 		// Added param to main activity to check the comment has access to upload emoji or not.
 		bboss_rest_register_field(
@@ -2852,203 +2719,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 	}
 
-	/**
-	 * Whether this endpoint has to register the GIF REST fields itself.
-	 *
-	 * Animated GIFs moved from the BuddyBoss Community into the BuddyBoss Add-ons
-	 * giphy module, which registers the `media_gif` / `bbp_media_gif` REST fields
-	 * itself (`bb_addons_giphy_rest_field_support()`, on `bp_rest_api_init`). A
-	 * Platform build that still ships the GIF core keeps that module dormant, so
-	 * without this fallback nobody would register the fields there.
-	 *
-	 * - Older Platform (GIF core present): `bp_media_activity_embed_gif()` is defined
-	 *   by the Platform and the Add-ons module never loads its REST file, so the
-	 *   fields are registered here.
-	 * - Newer Platform with the Add-ons giphy module active: the module defines both
-	 *   functions and registers the fields itself, so they are not registered here.
-	 * - Newer Platform without the Add-ons giphy module: neither function exists and
-	 *   the GIF feature is unavailable, so nothing is registered.
-	 *
-	 * The giphy module boots on `bp_include`, long before any REST request, so the
-	 * check is final by the time the endpoint registers its fields.
-	 *
-	 * @since BuddyBoss 3.7.0
-	 *
-	 * @return bool True when the GIF REST fields must be registered by this endpoint.
-	 */
-	protected function bp_rest_media_should_register_gif_fields() {
-		return function_exists( 'bp_media_activity_embed_gif' ) && ! function_exists( 'bb_addons_giphy_rest_field_support' );
-	}
-
-	/**
-	 * The function to use to get gif data of the activity REST Field.
-	 *
-	 * @param BBoss_Activity_Activity $activity  Activity Array.
-	 * @param string               $attribute The REST Field key used into the REST response.
-	 *
-	 * @return string            The value of the REST Field to include into the REST response.
-	 */
-	protected function bp_gif_data_get_rest_field_callback( $activity, $attribute ) {
-		$activity_id = $activity['id'];
-
-		if ( empty( $activity_id ) ) {
-			return;
-		}
-
-		$value = new BBoss_Activity_Activity( $activity_id );
-
-		$group_id = 0;
-		if ( 'groups' === $value->component ) {
-			$group_id = $value->item_id;
-		}
-
-		if ( 'activity_comment' === $value->type && ! empty( $value->secondary_item_id ) && ! empty( $value->item_id ) ) {
-			$parent_activity = new BBoss_Activity_Activity( (int) $value->item_id );
-			if ( ! empty( $parent_activity->id ) ) {
-				$group_id = $parent_activity->item_id;
-			}
-			unset( $parent_activity );
-		}
-
-		if (
-			(
-				empty( $group_id ) &&
-				! bboss_is_profiles_gif_support_enabled()
-			) ||
-			(
-				bboss_is_active( 'groups' ) &&
-				! empty( $group_id ) &&
-				! bboss_is_groups_gif_support_enabled()
-			)
-		) {
-			return false;
-		}
-
-		$activity_metas = bboss_activity_get_metadata( $activity_id );
-
-		$gif_data = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
-		if ( empty( $gif_data ) ) {
-			return;
-		}
-
-		$preview_url   = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-		$video_url     = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-		$rendered_data = ( function_exists( 'bp_media_activity_embed_gif_content' ) ? bp_media_activity_embed_gif_content( $activity_id ) : '' );
-
-		$retval = array(
-			'preview_url' => $preview_url,
-			'video_url'   => $video_url,
-			'rendered'    => preg_replace( '/[\r\n]*[\t]+/', '', $rendered_data ),
-		);
-
-		return $retval;
-	}
-
-	/**
-	 * The function to use to update the Gif data's value of the activity REST Field.
-	 *
-	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
-	 *
-	 * @param object $object     The BuddyPress component's object that was just created/updated during the request.
-	 *                           (in this case the BBoss_Activity_Activity object).
-	 * @param object $value      The value of the REST Field to save.
-	 * @param string $attribute  The REST Field key used into the REST response.
-	 *
-	 * @return object
-	 */
-	protected function bp_gif_data_update_rest_field_callback( $object, $value, $attribute ) {
-		global $bp_activity_edit, $bb_activity_comment_edit, $bb_activity_comment_edit_id;
-
-		if ( 'media_gif' !== $attribute ) {
-			return $value;
-		}
-
-		$group_id = 0;
-		if ( 'groups' === $value->component ) {
-			$group_id = $value->item_id;
-		}
-
-		if ( 'activity_comment' === $value->type && ! empty( $value->secondary_item_id ) && ! empty( $value->item_id ) ) {
-			$parent_activity = new BBoss_Activity_Activity( (int) $value->item_id );
-			if ( ! empty( $parent_activity->id ) ) {
-				$group_id = $parent_activity->item_id;
-			}
-			unset( $parent_activity );
-		}
-
-		if (
-			function_exists( 'bboss_user_has_access_upload_gif' ) &&
-			! bboss_user_has_access_upload_gif( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' )
-		) {
-			return $value;
-		}
-
-		// Set variable if current action is edit activity comment.
-		$is_edit_activity_comment = $bb_activity_comment_edit && 'activity_comment' === $value->type && isset( $_POST['edit_comment'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only flag; the REST request is authenticated.
-
-		if ( $is_edit_activity_comment ) {
-			$bb_activity_comment_edit_id = $value->id;
-			if ( false === $bb_activity_comment_edit && empty( $object ) ) {
-				return $value;
-			}
-		} else {
-			$bp_activity_edit = ( isset( $value->edit ) ? true : false );
-			// phpcs:ignore
-			$_POST['edit'] = $bp_activity_edit;
-
-			if ( empty( $object ) && false === $bp_activity_edit ) {
-				return $value;
-			}
-		}
-
-		// GIF values are Giphy URLs; anything else is stored empty.
-		$still = ( isset( $object['url'] ) && is_string( $object['url'] ) && preg_match( '#^https?://#i', $object['url'] ) ) ? esc_url_raw( $object['url'], array( 'http', 'https' ) ) : '';
-		$mp4   = ( isset( $object['mp4'] ) && is_string( $object['mp4'] ) && preg_match( '#^https?://#i', $object['mp4'] ) ) ? esc_url_raw( $object['mp4'], array( 'http', 'https' ) ) : '';
-
-		if (
-			(
-				true === $bp_activity_edit ||
-				true === $bb_activity_comment_edit
-			) &&
-			empty( $still ) &&
-			empty( $mp4 )
-		) {
-			bboss_activity_delete_meta(
-				$value->id,
-				'_gif_data'
-			);
-
-			bboss_activity_delete_meta(
-				$value->id,
-				'_gif_raw_data'
-			);
-
-			return $value;
-		}
-
-		if ( ! empty( $still ) && ! empty( $mp4 ) ) {
-
-			bboss_activity_update_meta(
-				$value->id,
-				'_gif_data',
-				array(
-					'still' => $still,
-					'mp4'   => $mp4,
-				)
-			);
-
-			bboss_activity_update_meta(
-				$value->id,
-				'_gif_raw_data',
-				array(
-					'still' => $still,
-					'mp4'   => $mp4,
-				)
-			);
-		}
-
-		return $value;
-	}
 
 	/**
 	 * The function to use to set `comment_upload_media`
@@ -3124,27 +2794,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
-		$args['media_gif'] = array(
-			'description' => __( 'Save gif data into activity', 'buddyboss-community-social-network-groups-forums' ),
-			'type'        => 'object',
-			'items'       => array( 'type' => 'string' ),
-			'properties'  => array(
-				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
-					'type'              => 'string',
-					'required'          => true,
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
-					'required'          => true,
-					'type'              => 'string',
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-			),
-		);
 
 		return $args;
 	}
@@ -3166,27 +2815,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
-		$params['bbp_media_gif'] = array(
-			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums' ),
-			'type'        => 'object',
-			'items'       => array( 'type' => 'string' ),
-			'properties'  => array(
-				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
-					'type'              => 'string',
-					'required'          => true,
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
-					'required'          => true,
-					'type'              => 'string',
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-			),
-		);
 
 		return $params;
 	}
@@ -3208,27 +2836,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
-		$params['media_gif'] = array(
-			'description' => __( 'Save gif data into topic.', 'buddyboss-community-social-network-groups-forums' ),
-			'type'        => 'object',
-			'items'       => array( 'type' => 'string' ),
-			'properties'  => array(
-				'url' => array(
-					'description'       => __( 'URL for the gif media from object `480w_still->url`', 'buddyboss-community-social-network-groups-forums' ),
-					'type'              => 'string',
-					'required'          => true,
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-				'mp4' => array(
-					'description'       => __( 'Gif file URL from object `original_mp4->mp4`', 'buddyboss-community-social-network-groups-forums' ),
-					'required'          => true,
-					'type'              => 'string',
-					'sanitize_callback' => 'sanitize_key',
-					'validate_callback' => 'rest_validate_request_arg',
-				),
-			),
-		);
 
 		return $params;
 	}
@@ -3483,167 +3090,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 	}
 
-	/**
-	 * The function to use to get medias gif for the topic REST Field.
-	 *
-	 * @param array  $post      WP_Post object.
-	 * @param string $attribute The REST Field key used into the REST response.
-	 *
-	 * @return string            The value of the REST Field to include into the REST response.
-	 */
-	protected function bbp_media_gif_get_rest_field_callback( $post, $attribute ) {
-
-		$p_id = $post['id'];
-
-		if ( empty( $p_id ) ) {
-			return;
-		}
-
-		// Get current forum ID.
-		if ( bboss_bbp_get_reply_post_type() === get_post_type( $p_id ) ) {
-			$forum_id = bboss_bbp_get_reply_forum_id( $p_id );
-		} else {
-			$forum_id = bboss_bbp_get_topic_forum_id( $p_id );
-		}
-
-		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
-		$group_id  = ( ! empty( $group_ids ) ? current( $group_ids ) : 0 );
-
-		if (
-			(
-				(
-					empty( $group_id ) ||
-					(
-						! empty( $group_id ) &&
-						! bboss_is_active( 'groups' )
-					)
-				) &&
-				! bboss_is_forums_gif_support_enabled()
-			) ||
-			(
-				bboss_is_active( 'groups' ) &&
-				! empty( $group_id ) &&
-				! bboss_is_groups_gif_support_enabled()
-			)
-		) {
-			return;
-		}
-
-		$gif_data = get_post_meta( $p_id, '_gif_data', true );
-
-		if ( empty( $gif_data ) ) {
-			return;
-		}
-
-		$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-		$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-		$retval = array(
-			'preview_url' => $preview_url,
-			'video_url'   => $video_url,
-			'rendered'    => $this->bp_rest_media_forums_embed_gif( $p_id ),
-		);
-
-		return $retval;
-	}
-
-	/**
-	 * The function to use to update the medias's value of the activity REST Field.
-	 *
-	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
-	 *
-	 * @param object $object Topics as a object.
-	 * @param object $value  The value of the REST Field to save.
-	 */
-	protected function bbp_media_gif_update_rest_field_callback( $object, $value ) {
-
-		$still   = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
-		$mp4     = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
-		$post_id = $value->ID;
-
-		// GIF values are Giphy URLs; anything else is stored empty.
-		$still = ( is_string( $still ) && preg_match( '#^https?://#i', $still ) ) ? esc_url_raw( $still, array( 'http', 'https' ) ) : '';
-		$mp4   = ( is_string( $mp4 ) && preg_match( '#^https?://#i', $mp4 ) ) ? esc_url_raw( $mp4, array( 'http', 'https' ) ) : '';
-
-		// Get current forum ID.
-		if ( 'reply' === $value->post_type ) {
-			$forum_id = bboss_bbp_get_reply_forum_id( $post_id );
-		} else {
-			$forum_id = bboss_bbp_get_topic_forum_id( $post_id );
-		}
-
-		if ( function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-			$can_send_gif = bboss_user_has_access_upload_gif( 0, bboss_loggedin_user_id(), $forum_id, 0, 'forum' );
-			if ( ! $can_send_gif ) {
-				return;
-			}
-		}
-
-		if ( ! empty( $still ) && ! empty( $mp4 ) ) {
-
-			// save activity id if it is saved in forums and enabled in platform settings.
-			$main_activity_id = get_post_meta( $post_id, '_bbp_activity_id', true );
-
-			$gdata = array(
-				'still' => $still,
-				'mp4'   => $mp4,
-			);
-
-			update_post_meta( $post_id, '_gif_data', $gdata );
-			$gif_data          = $gdata;
-			$gif_data['saved'] = true;
-			update_post_meta( $post_id, '_gif_raw_data', $gif_data );
-
-			// save media meta for forum.
-			if ( ! empty( $main_activity_id ) && bboss_is_active( 'activity' ) ) {
-				bboss_activity_update_meta( $main_activity_id, '_gif_data', $gdata );
-				bboss_activity_update_meta( $main_activity_id, '_gif_raw_data', $gif_data );
-			}
-		} else {
-			delete_post_meta( $post_id, '_gif_data' );
-			delete_post_meta( $post_id, '_gif_raw_data' );
-
-			// Delete activity meta as well.
-			$main_activity_id = get_post_meta( $post_id, '_bbp_activity_id', true );
-			if ( ! empty( $main_activity_id ) && bboss_is_active( 'activity' ) ) {
-				bboss_activity_delete_meta( $main_activity_id, '_gif_data' );
-				bboss_activity_delete_meta( $main_activity_id, '_gif_raw_data' );
-			}
-		}
-	}
-
-	/**
-	 * Get Gif data.
-	 * - based on bp_media_forums_embed_gif().
-	 *
-	 * @param integer $id Forum/Topic/Reply Id.
-	 *
-	 * @return false|string|void
-	 */
-	protected function bp_rest_media_forums_embed_gif( $id ) {
-		$gif_data = get_post_meta( $id, '_gif_data', true );
-
-		if ( empty( $gif_data ) ) {
-			return;
-		}
-
-		$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-		$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-		return '<div class="activity-attached-gif-container">' .
-			'<div class="gif-image-container">' .
-				'<div class="gif-player">' .
-					'<video preload="auto" playsinline poster="' . esc_url( $preview_url ) . '" loop muted playsinline>' .
-						'<source src="' . esc_url( $video_url ) . '" type="video/mp4">' .
-					'</video>' .
-					'<a href="#" class="gif-play-button">' .
-						'<span class="dashicons dashicons-video-alt3"></span>' .
-					'</a>' .
-					'<span class="gif-icon"></span>' .
-				'</div>' .
-			'</div>' .
-		'</div>';
-	}
 
 	/**
 	 * The function to use to get medias of the messages REST Field.
@@ -3806,131 +3252,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		bboss_messages_update_meta( $message_id, 'bp_media_ids', implode( ',', $medias_ids ) );
 	}
 
-	/**
-	 * The function to use to get medias gif for the Messages REST Field.
-	 *
-	 * @param array $message The message value for the REST response.
-	 *
-	 * @return array|void The value of the REST Field to include into the REST response.
-	 */
-	protected function bp_gif_data_get_rest_field_callback_messages( $message ) {
-		$message_id = $message['id'];
-
-		if ( empty( $message_id ) ) {
-			return;
-		}
-
-		$thread_id = ! empty( $message['thread_id'] ) ? $message['thread_id'] : 0;
-		if ( empty( $thread_id ) ) {
-			return;
-		}
-
-		$group_name   = ! empty( $message['group_name'] ) ? $message['group_name'] : '';
-		$message_from = ! empty( $message['message_from'] ) ? $message['message_from'] : '';
-
-		if (
-			bboss_is_active( 'media' ) &&
-			(
-				(
-					! empty( $group_name ) &&
-					'group' === $message_from &&
-					bboss_is_groups_gif_support_enabled()
-				) ||
-				(
-					'group' !== $message_from &&
-					bboss_is_messages_gif_support_enabled()
-				)
-			)
-		) {
-			$gif_data = bboss_messages_get_meta( $message_id, '_gif_data', true );
-
-			if ( empty( $gif_data ) ) {
-				return;
-			}
-
-			$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-			$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-			return array(
-				'preview_url' => $preview_url,
-				'video_url'   => $video_url,
-				'rendered'    => $this->bp_rest_media_message_embed_gif( $message_id ),
-			);
-		}
-	}
-
-	/**
-	 * The function to use to update the medias's value of the activity REST Field.
-	 *
-	 * @since BuddyBoss 3.7.0 Stores the GIF still and mp4 values only when they are http(s) URLs.
-	 *
-	 * @param object $object Message as a object.
-	 * @param object $value  The value of the REST Field to save.
-	 */
-	protected function bp_gif_data_update_rest_field_callback_messages( $object, $value ) {
-
-		$still      = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
-		$mp4        = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
-		$message_id = $value->id;
-
-		// GIF values are Giphy URLs; anything else is stored empty.
-		$still = ( is_string( $still ) && preg_match( '#^https?://#i', $still ) ) ? esc_url_raw( $still, array( 'http', 'https' ) ) : '';
-		$mp4   = ( is_string( $mp4 ) && preg_match( '#^https?://#i', $mp4 ) ) ? esc_url_raw( $mp4, array( 'http', 'https' ) ) : '';
-
-		$thread_id = $value->thread_id;
-
-		if ( function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-			$can_send_gif = bboss_user_has_access_upload_gif( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' );
-			if ( ! $can_send_gif ) {
-				return;
-			}
-		}
-
-		if ( ! empty( $still ) && ! empty( $mp4 ) ) {
-
-			$gdata = array(
-				'still' => $still,
-				'mp4'   => $mp4,
-			);
-
-			bboss_messages_update_meta( $message_id, '_gif_data', $gdata );
-			$gif_data          = $gdata;
-			$gif_data['saved'] = true;
-			bboss_messages_update_meta( $message_id, '_gif_raw_data', $gif_data );
-		}
-	}
-
-	/**
-	 * Get Gif data for message.
-	 *
-	 * @param integer $id Message ID.
-	 *
-	 * @return false|string|void
-	 */
-	protected function bp_rest_media_message_embed_gif( $id ) {
-		$gif_data = bboss_messages_get_meta( $id, '_gif_data', true );
-
-		if ( empty( $gif_data ) ) {
-			return;
-		}
-
-		$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-		$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-		return '<div class="activity-attached-gif-container">' .
-			'<div class="gif-image-container">' .
-				'<div class="gif-player">' .
-					'<video preload="auto" playsinline poster="' . esc_url( $preview_url ) . '" loop muted playsinline>' .
-						'<source src="' . esc_url( $video_url ) . '" type="video/mp4">' .
-					'</video>' .
-					'<a href="#" class="gif-play-button">' .
-						'<span class="dashicons dashicons-video-alt3"></span>' .
-					'</a>' .
-					'<span class="gif-icon"></span>' .
-				'</div>' .
-			'</div>' .
-		'</div>';
-	}
 
 	/**
 	 * Get default scope for the media.
@@ -4061,11 +3382,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 				if ( 0 === (int) $media->group_id && 0 === (int) $media->album_id ) {
 					if ( ! empty( $media->attachment_id ) && bboss_is_active( 'activity' ) ) {
-						if ( ! empty( $media->type ) && 'video' === $media->type ) {
-							$parent_activity_id = get_post_meta( $media->attachment_id, 'bp_video_parent_activity_id', true );
-						} else {
 							$parent_activity_id = get_post_meta( $media->attachment_id, 'bp_media_parent_activity_id', true );
-						}
 						if ( ! empty( $parent_activity_id ) ) {
 							$retval['edit_post_privacy'] = $parent_activity_id;
 						} else {
@@ -4111,61 +3428,6 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		return true;
 	}
 
-	/**
-	 * The function to use to set `comment_upload_gif`
-	 *
-	 * @param BBoss_Activity_Activity $activity  Activity Array.
-	 * @param string               $attribute The REST Field key used into the REST response.
-	 *
-	 * @return string            The value of the REST Field to include into the REST response.
-	 */
-	protected function bp_rest_user_can_comment_upload_gif( $activity, $attribute ) {
-		$activity_id = $activity['id'];
-
-		if ( empty( $activity_id ) ) {
-			return false;
-		}
-
-		$component = $activity['component'];
-		$type      = 'activity_comment' === $activity['type'];
-		$item_id   = $activity['primary_item_id'];
-
-		if ( ! empty( $item_id ) ) {
-			$parent_activity = new BBoss_Activity_Activity( $item_id );
-			if ( true === $type ) {
-				if ( 'groups' === $parent_activity->component ) {
-					$item_id   = $parent_activity->item_id;
-					$component = 'groups';
-				}
-			}
-
-			if (
-				'blogs' === $parent_activity->component ||
-				(
-					! empty( $activity['component'] ) &&
-					'blogs' === $activity['component']
-				)
-			) {
-				return false;
-			}
-		}
-
-		$user_id = bboss_loggedin_user_id();
-		if ( empty( $user_id ) ) {
-			return false;
-		}
-
-		$group_id = 0;
-		if ( bboss_is_active( 'groups' ) && 'groups' === $component && ! empty( $item_id ) ) {
-			$group_id = $item_id;
-		}
-
-		if ( function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-			return bboss_user_has_access_upload_gif( $group_id, $user_id, 0, 0, 'profile' );
-		}
-
-		return false;
-	}
 
 	/**
 	 * The function to use to set `comment_upload_emoji`

@@ -199,9 +199,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 			$link      = ( ! empty( $thread_id ) ) ? bboss_get_message_thread_view_link( $thread_id ) : false;
 
 			$media_ids    = bboss_messages_get_meta( $item_id, 'bp_media_ids', true );
-			$document_ids = bboss_messages_get_meta( $item_id, 'bp_document_ids', true );
-			$video_ids    = bboss_messages_get_meta( $item_id, 'bp_video_ids', true );
-			$gif_data     = bboss_messages_get_meta( $item_id, '_gif_data', true );
 			$excerpt      = '';
 
 			if ( ! empty( $message->message ) ) {
@@ -242,22 +239,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Sent you a photo', 'buddyboss-community-social-network-groups-forums' );
 					}
-				} elseif ( $document_ids ) {
-					$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-					if ( count( $document_ids ) > 1 ) {
-						$text = __( 'Sent you some documents', 'buddyboss-community-social-network-groups-forums' );
-					} else {
-						$text = __( 'Sent you a document', 'buddyboss-community-social-network-groups-forums' );
-					}
-				} elseif ( $video_ids ) {
-					$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-					if ( count( $video_ids ) > 1 ) {
-						$text = __( 'Sent you some videos', 'buddyboss-community-social-network-groups-forums' );
-					} else {
-						$text = __( 'Sent you a video', 'buddyboss-community-social-network-groups-forums' );
-					}
-				} elseif ( ! empty( $gif_data ) ) {
-					$text = __( 'Sent you a gif', 'buddyboss-community-social-network-groups-forums' );
 				} else {
 					$text = __( 'Sent you a message', 'buddyboss-community-social-network-groups-forums' );
 				}
@@ -292,42 +273,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
-						} elseif ( $document_ids ) {
-							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-							if ( count( $document_ids ) > 1 ) {
-								$text = sprintf(
-									/* translators: user display name */
-									__( '%s sent some documents', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							} else {
-								$text = sprintf(
-									/* translators: user display name */
-									__( '%1$s sent a document', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							}
-						} elseif ( $video_ids ) {
-							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-							if ( count( $video_ids ) > 1 ) {
-								$text = sprintf(
-									/* translators: user display name */
-									__( '%1$s sent some videos', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							} else {
-								$text = sprintf(
-									/* translators: user display name */
-									__( '%s sent a video', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							}
-						} elseif ( ! empty( $gif_data ) ) {
-							$text = sprintf(
-								/* translators: user display name */
-								__( '%s sent a GIF', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $secondary_item_id )
-							);
 						} else {
 							$text = sprintf(
 								/* translators: user display name */
@@ -380,47 +325,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a photo', 'buddyboss-community-social-network-groups-forums' )
 										);
 									}
-								} elseif ( $document_ids ) {
-									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-									if ( count( $document_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. documents text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some documents', 'buddyboss-community-social-network-groups-forums' )
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. document text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a document', 'buddyboss-community-social-network-groups-forums' )
-										);
-									}
-								} elseif ( $video_ids ) {
-									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-									if ( count( $video_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. videos text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some videos', 'buddyboss-community-social-network-groups-forums' )
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. video text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a video', 'buddyboss-community-social-network-groups-forums' )
-										);
-									}
-								} elseif ( ! empty( $gif_data ) ) {
-									$text = sprintf(
-									/* translators: 1. user display name 2. gif text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'a gif', 'buddyboss-community-social-network-groups-forums' )
-									);
 								} else {
 									$text = sprintf(
 									/* translators: %1$s user display name */
@@ -456,52 +360,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											$group_name
 										);
 									}
-								} elseif ( $document_ids ) {
-									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-									if ( count( $document_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. documents text 3. group name */
-											__( '%1$s sent %2$s to %3$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some documents', 'buddyboss-community-social-network-groups-forums' ),
-											$group_name
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. document text 3. group name */
-											__( '%1$s sent %2$s to %3$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a document', 'buddyboss-community-social-network-groups-forums' ),
-											$group_name
-										);
-									}
-								} elseif ( $video_ids ) {
-									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-									if ( count( $video_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. videos text 3. group name */
-											__( '%1$s sent %2$s to %3$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some videos', 'buddyboss-community-social-network-groups-forums' ),
-											$group_name
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. video text 3. group name */
-											__( '%1$s sent %2$s to %3$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a video', 'buddyboss-community-social-network-groups-forums' ),
-											$group_name
-										);
-									}
-								} elseif ( ! empty( $gif_data ) ) {
-									$text = sprintf(
-									/* translators: 1. user display name 2. gif text 3. group name */
-										__( '%1$s sent %2$s to %3$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'a gif', 'buddyboss-community-social-network-groups-forums' ),
-										$group_name
-									);
 								} else {
 									$text = sprintf(
 									/* translators: 1. user display name 2. group name */
@@ -535,47 +393,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a photo', 'buddyboss-community-social-network-groups-forums' )
 										);
 									}
-								} elseif ( $document_ids ) {
-									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-									if ( count( $document_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. documents text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some documents', 'buddyboss-community-social-network-groups-forums' )
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. document text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a document', 'buddyboss-community-social-network-groups-forums' )
-										);
-									}
-								} elseif ( $video_ids ) {
-									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-									if ( count( $video_ids ) > 1 ) {
-										$text = sprintf(
-										/* translators: 1. user display name 2. videos text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'some videos', 'buddyboss-community-social-network-groups-forums' )
-										);
-									} else {
-										$text = sprintf(
-										/* translators: 1. user display name 2. video text */
-											esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-											bboss_core_get_user_displayname( $secondary_item_id ),
-											esc_html__( 'a video', 'buddyboss-community-social-network-groups-forums' )
-										);
-									}
-								} elseif ( ! empty( $gif_data ) ) {
-									$text = sprintf(
-									/* translators: 1. user display name 2. gif text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'a gif', 'buddyboss-community-social-network-groups-forums' )
-									);
 								} else {
 									$text = sprintf(
 									/* translators: %1$s user display name */
@@ -610,47 +427,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										esc_html__( 'a photo', 'buddyboss-community-social-network-groups-forums' )
 									);
 								}
-							} elseif ( $document_ids ) {
-								$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-								if ( count( $document_ids ) > 1 ) {
-									$text = sprintf(
-									/* translators: 1. user display name 2. documents text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'some documents', 'buddyboss-community-social-network-groups-forums' )
-									);
-								} else {
-									$text = sprintf(
-									/* translators: 1. user display name 2. document text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'a document', 'buddyboss-community-social-network-groups-forums' )
-									);
-								}
-							} elseif ( $video_ids ) {
-								$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-								if ( count( $video_ids ) > 1 ) {
-									$text = sprintf(
-									/* translators: 1. user display name 2. videos text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'some videos', 'buddyboss-community-social-network-groups-forums' )
-									);
-								} else {
-									$text = sprintf(
-									/* translators: 1. user display name 2. video text */
-										esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-										bboss_core_get_user_displayname( $secondary_item_id ),
-										esc_html__( 'a video', 'buddyboss-community-social-network-groups-forums' )
-									);
-								}
-							} elseif ( ! empty( $gif_data ) ) {
-								$text = sprintf(
-								/* translators: 1. user display name 2. gif text */
-									esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id ),
-									esc_html__( 'a gif', 'buddyboss-community-social-network-groups-forums' )
-								);
 							} else {
 								$text = sprintf(
 								/* translators: %1$s user display name */
@@ -685,47 +461,6 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									esc_html__( 'a photo', 'buddyboss-community-social-network-groups-forums' )
 								);
 							}
-						} elseif ( $document_ids ) {
-							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-							if ( count( $document_ids ) > 1 ) {
-								$text = sprintf(
-								/* translators: 1. user display name 2. documents text */
-									esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id ),
-									esc_html__( 'some documents', 'buddyboss-community-social-network-groups-forums' )
-								);
-							} else {
-								$text = sprintf(
-								/* translators: 1. user display name 2. document text */
-									esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id ),
-									esc_html__( 'a document', 'buddyboss-community-social-network-groups-forums' )
-								);
-							}
-						} elseif ( $video_ids ) {
-							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-							if ( count( $video_ids ) > 1 ) {
-								$text = sprintf(
-								/* translators: 1. user display name 2. videos text */
-									esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id ),
-									esc_html__( 'some videos', 'buddyboss-community-social-network-groups-forums' )
-								);
-							} else {
-								$text = sprintf(
-								/* translators: 1. user display name 2. video text */
-									esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id ),
-									esc_html__( 'a video', 'buddyboss-community-social-network-groups-forums' )
-								);
-							}
-						} elseif ( ! empty( $gif_data ) ) {
-							$text = sprintf(
-							/* translators: 1. user display name 2. gif text */
-								esc_html__( '%1$s sent you %2$s', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $secondary_item_id ),
-								esc_html__( 'a gif', 'buddyboss-community-social-network-groups-forums' )
-							);
 						} else {
 							$text = sprintf(
 							/* translators: %1$s user display name */

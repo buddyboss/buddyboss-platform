@@ -271,16 +271,6 @@ function bboss_core_activation_notice() {
 		if ( 'photos' === $component_id ) {
 			$component_id = 'media';
 		}
-		if ( 'documents' === $component_id ) {
-			if ( bboss_is_active( 'media' ) && ( bboss_is_group_document_support_enabled() || bboss_is_profile_document_support_enabled() ) ) {
-				$component_id = 'document';
-			}
-		}
-		if ( 'videos' === $component_id ) {
-			if ( bboss_is_active( 'media' ) && ( bboss_is_group_video_support_enabled() || bboss_is_profile_video_support_enabled() ) ) {
-				$component_id = 'video';
-			}
-		}
 		if ( ! empty( $bp->{$component_id}->has_directory ) ) {
 			$wp_page_components[] = array(
 				'id'   => $component_id,
@@ -2087,32 +2077,6 @@ function bboss_block_init_category_filter() {
 
 add_action( 'bp_init', 'bboss_block_init_category_filter' );
 
-function bboss_document_ajax_check_file_mime_type() {
-	// Verify nonce and capability.
-	check_ajax_referer( 'bb_admin_settings', 'nonce' );
-
-	if ( ! bboss_current_user_can( 'bp_moderate' ) ) {
-		wp_send_json_error( array( 'message' => __( 'Unauthorized.', 'buddyboss-community-social-network-groups-forums' ) ) );
-	}
-
-	$response = array();
-
-	if ( isset( $_POST ) && isset( $_POST['action'] ) && 'bp_document_check_file_mime_type' === $_POST['action'] && ! empty( $_FILES ) ) {
-		$files = $_FILES;
-		foreach ( $files as $input => $info_arr ) {
-
-			$finfo            = finfo_open( FILEINFO_MIME_TYPE );
-			$real_mime        = finfo_file( $finfo, $info_arr['tmp_name'] );
-			$info_arr['type'] = $real_mime;
-			foreach ( $info_arr as $key => $value_arr ) {
-				$response[ $key ] = $value_arr;
-			}
-		}
-	}
-	wp_send_json_success( $response );
-}
-
-add_action( 'wp_ajax_bp_document_check_file_mime_type', 'bboss_document_ajax_check_file_mime_type' );
 
 /**
  * Output the tabs in the admin area.

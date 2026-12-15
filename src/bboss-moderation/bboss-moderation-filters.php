@@ -32,19 +32,12 @@ function bboss_moderation_load() {
 		new BBoss_Moderation_Forum_Replies();
 	}
 
-	if ( bboss_is_active( 'document' ) ) {
-		new BBoss_Moderation_Folder();
-		new BBoss_Moderation_Document();
-	}
 
 	if ( bboss_is_active( 'media' ) ) {
 		new BBoss_Moderation_Album();
 		new BBoss_Moderation_Media();
 	}
 
-	if ( bboss_is_active( 'video' ) ) {
-		new BBoss_Moderation_Video();
-	}
 
 	if ( bboss_is_active( 'messages' ) ) {
 		new BBoss_Moderation_Message();

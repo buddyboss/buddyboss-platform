@@ -152,7 +152,7 @@ function bboss_bbp_new_forum_handler( $action = '' ) {
 	/** Forum Title */
 
 	if ( ! empty( $_POST['bbp_forum_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$forum_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_forum_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$forum_title = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_forum_title'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
@@ -176,7 +176,7 @@ function bboss_bbp_new_forum_handler( $action = '' ) {
 
 	// Forum parent was passed (the norm).
 	if ( ! empty( $_POST['bbp_forum_parent_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
-		$forum_parent_id = bboss_bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$forum_parent_id = bboss_bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() at the top of this handler.
 	}
 
 	// Filter and sanitize.
@@ -438,7 +438,7 @@ function bboss_bbp_edit_forum_handler( $action = '' ) {
 
 	// Forum parent id was passed
 	if ( ! empty( $_POST['bbp_forum_parent_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$forum_parent_id = bboss_bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$forum_parent_id = bboss_bbp_get_forum_id( sanitize_text_field( wp_unslash( $_POST['bbp_forum_parent_id'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- validated with is_numeric() and cast to an integer by bbp_get_forum_id(); nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Current forum this forum is in
@@ -466,7 +466,7 @@ function bboss_bbp_edit_forum_handler( $action = '' ) {
 	/** Forum Title */
 
 	if ( ! empty( $_POST['bbp_forum_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-		$forum_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_forum_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$forum_title = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_forum_title'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 	}
 
 	// Filter and sanitize
@@ -532,7 +532,7 @@ function bboss_bbp_edit_forum_handler( $action = '' ) {
 	 * @todo omitted for 2.1
 	// Revision Reason
 	if ( !empty( $_POST['bbp_forum_edit_reason'] ) )
-		$forum_edit_reason = esc_attr( strip_tags( $_POST['bbp_forum_edit_reason'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- bbPress stores this entity-encoded via esc_attr( strip_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format.
+		$forum_edit_reason = esc_attr( strip_tags( $_POST['bbp_forum_edit_reason'] ) );
 
 	// Update revision log
 	if ( !empty( $_POST['bbp_log_forum_edit'] ) && ( "1" === $_POST['bbp_log_forum_edit'] ) && ( $revision_id = wp_save_post_revision( $forum_id ) ) ) {

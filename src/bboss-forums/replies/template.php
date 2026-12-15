@@ -2755,7 +2755,7 @@ function bboss_bbp_get_form_reply_to() {
 
 	// Get $_REQUEST data
 	if ( isset( $_REQUEST['bbp_reply_to'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only re-fills the form after a failed submit, nothing is saved.
-		$reply_to = bboss_bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; read-only; only re-fills the form after a failed submit, nothing is saved.
+		$reply_to = bboss_bbp_validate_reply_to( sanitize_text_field( wp_unslash( $_REQUEST['bbp_reply_to'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- validated by bbp_validate_reply_to() (must be a reply) and returned as an integer; read-only; only re-fills the form after a failed submit, nothing is saved.
 	}
 
 	// If empty, get from meta
@@ -2790,7 +2790,7 @@ function bboss_bbp_get_form_reply_log_edit() {
 
 	// Get _POST data
 	if ( bboss_bbp_is_post_request() && isset( $_POST['bbp_log_reply_edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-		$reply_revision = sanitize_text_field( wp_unslash( $_POST['bbp_log_reply_edit'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with checked() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
+		$reply_revision = sanitize_text_field( wp_unslash( $_POST['bbp_log_reply_edit'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with checked() in the return below; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 		// No data
 	} else {

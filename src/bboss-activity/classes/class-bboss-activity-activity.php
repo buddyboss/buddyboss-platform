@@ -448,7 +448,13 @@ class BBoss_Activity_Activity {
 			bboss_get_activity_published_status() === $this->status
 		) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_true' );
-		} elseif ( ! in_array( $this->privacy, array( 'media', 'video', 'document' ), true ) ) {
+		} elseif ( ! in_array(
+			$this->privacy,
+			array(
+				'media',
+			),
+			true
+		) ) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
 		}
 
@@ -650,6 +656,14 @@ class BBoss_Activity_Activity {
 		if ( $r['search_terms'] ) {
 			$search_terms_like              = '%' . bboss_esc_like( $r['search_terms'] ) . '%';
 			$where_conditions['search_sql'] = $wpdb->prepare( 'ExtractValue( a.content, "//text()" ) LIKE %s OR a.post_title LIKE %s', $search_terms_like, $search_terms_like );
+
+			// Forum topic and reply activity is stored slashed (bbPress adds slashes to its excerpts so that the
+			// stripslashes_deep() on display gives the text back), while other activity is stored as typed.
+			// When the term has a quote or a backslash, match the slashed form too.
+			$search_terms_slashed = wp_slash( $r['search_terms'] );
+			if ( $search_terms_slashed !== $r['search_terms'] ) {
+				$where_conditions['search_sql'] .= $wpdb->prepare( ' OR ExtractValue( a.content, "//text()" ) LIKE %s', '%' . bboss_esc_like( $search_terms_slashed ) . '%' );
+			}
 
 			// Allow search CPT's post title in the activity feed.
 			$join_sql                       .= "LEFT JOIN {$bp->activity->table_name_meta} m ON ( m.activity_id = a.id )";
@@ -3718,7 +3732,13 @@ class BBoss_Activity_Activity {
 		} elseif (
 			'activity' === $activity->component &&
 			'activity_update' === $activity->type &&
-			in_array( $activity->privacy, array( 'media', 'video', 'document' ), true ) &&
+			in_array(
+				$activity->privacy,
+				array(
+					'media',
+				),
+				true
+			) &&
 			0 === $activity->item_id &&
 			0 !== $activity->secondary_item_id
 		) {

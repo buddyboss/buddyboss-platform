@@ -217,63 +217,8 @@ function bboss_search_register_network_search_fields() {
 			)
 		);
 
-		// Videos are provided by BuddyBoss Add-ons; the search only runs when the component is active.
-		if ( bboss_is_active( 'video' ) ) {
-			// =====================================================================
-			// Videos.
-			// =====================================================================
-			bboss_register_feature_field(
-				'search',
-				'network_search',
-				'network_search_components',
-				array(
-					'name'              => 'bp_search_videos',
-					'label'             => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
-					'description'       => __( 'Allow video searching', 'buddyboss-community-social-network-groups-forums' ),
-					'type'              => 'toggle',
-					'default'           => absint( bboss_get_option( 'bp_search_videos', 0 ) ),
-					'sanitize_callback' => 'absint',
-					'order'             => 400,
-				)
-			);
-		}
 	}
 
-	// =========================================================================
-	// Documents (conditional).
-	// =========================================================================
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_group_document_support_enabled' ) && ( bboss_is_group_document_support_enabled() || bboss_is_profile_document_support_enabled() ) ) {
-		bboss_register_feature_field(
-			'search',
-			'network_search',
-			'network_search_components',
-			array(
-				'name'              => 'bp_search_documents',
-				'label'             => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-				'description'       => __( 'Allow document searching', 'buddyboss-community-social-network-groups-forums' ),
-				'type'              => 'toggle',
-				'default'           => absint( bboss_get_option( 'bp_search_documents', 0 ) ),
-				'sanitize_callback' => 'absint',
-				'order'             => 500,
-			)
-		);
-
-		// FIELD: Folders (child of Documents).
-		bboss_register_feature_field(
-			'search',
-			'network_search',
-			'network_search_components',
-			array(
-				'name'              => 'bp_search_folders',
-				'label'             => __( 'Folders', 'buddyboss-community-social-network-groups-forums' ),
-				'type'              => 'checkbox',
-				'default'           => absint( bboss_get_option( 'bp_search_folders', 0 ) ),
-				'sanitize_callback' => 'absint',
-				'parent_field'      => 'bp_search_documents',
-				'order'             => 510,
-			)
-		);
-	}
 
 	// =========================================================================
 	// Activity (conditional).

@@ -666,7 +666,7 @@ function bboss_get_search_placeholder( $component = '' ) {
 	$query_arg = bboss_core_get_component_search_query_arg( $component );
 
 	if ( $query_arg && ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box.
-		$placeholder = bboss_sanitize_posted_content( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
+		$placeholder = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
 	} else {
 		$placeholder = bboss_get_search_default_text( $component );
 	}
@@ -2324,16 +2324,6 @@ function bboss_is_media_component() {
 	return (bool) bboss_is_current_component( 'media' );
 }
 
-/**
- * Check whether the current page is part of the Document component.
- *
- * @since BuddyBoss 1.0.0
- *
- * @return bool True if the current page is part of the Media component.
- */
-function bboss_is_document_component() {
-	return (bool) bboss_is_current_component( 'document' );
-}
 
 /**
  * Check whether the current page is part of the Moderation component.
@@ -2346,16 +2336,6 @@ function bboss_is_moderation_component() {
 	return (bool) bboss_is_current_component( 'moderation' );
 }
 
-/**
- * Check whether the current page is part of the Video component.
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is part of the Video component.
- */
-function bboss_is_video_component() {
-	return (bool) bboss_is_current_component( 'video' ) || (bool) bboss_is_current_component( 'media' );
-}
 
 /**
  * Is the current component an active core component?
@@ -2838,31 +2818,6 @@ function bboss_is_user_media() {
 	return (bool) ( bboss_is_user() && bboss_is_media_component() );
 }
 
-/**
- * Is this a user's video page?
- *
- * Eg http://example.com/members/joe/videos/ (or a subpage thereof).
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is a user's video page.
- */
-function bboss_is_user_video() {
-	return (bool) ( bboss_is_user() && bboss_is_video_component() );
-}
-
-/**
- * Is this a user's document page?
- *
- * Eg http://example.com/members/joe/documents/ (or a subpage thereof).
- *
- * @since BuddyBoss 1.0.0
- *
- * @return bool True if the current page is a user's media page.
- */
-function bboss_is_user_document() {
-	return (bool) ( bboss_is_user() && bboss_is_document_component() );
-}
 
 /**
  * Is this a user's moderation page?
@@ -2893,35 +2848,6 @@ function bboss_is_media_directory() {
 	return false;
 }
 
-/**
- * Is the current page the video directory?
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is the video directory.
- */
-function bboss_is_video_directory() {
-	if ( ! bboss_displayed_user_id() && bboss_is_video_component() && ! bboss_current_action() ) {
-		return true;
-	}
-
-	return false;
-}
-
-/**
- * Is the current page the media directory?
- *
- * @since BuddyBoss 1.0.0
- *
- * @return bool True if the current page is the media directory.
- */
-function bboss_is_document_directory() {
-	if ( ! bboss_displayed_user_id() && bboss_is_document_component() && ! bboss_current_action() ) {
-		return true;
-	}
-
-	return false;
-}
 
 /**
  * Is the current page a single album item permalink?
@@ -2939,54 +2865,6 @@ function bboss_is_single_album() {
 	return (bool) ( bboss_is_media_component() && 'albums' == bboss_current_action() && is_numeric( bboss_action_variable( 0 ) ) );
 }
 
-/**
- * Is the current page a single video album item permalink?
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is a single album item permalink.
- */
-function bboss_is_single_video_album() {
-
-	if ( bboss_is_active( 'groups' ) && bboss_is_group() && bboss_is_group_video_albums() && is_numeric( bboss_action_variable( 0 ) ) ) {
-		return true;
-	}
-
-	return (bool) ( bboss_is_video_component() && 'albums' === bboss_current_action() && is_numeric( bboss_action_variable( 0 ) ) );
-}
-
-/**
- * Is the current page a single folder item permalink?
- *
- * @since BuddyBoss 1.0.0
- *
- * @return bool True if the current page is a single album item permalink.
- */
-function bboss_is_single_folder() {
-
-	if ( bboss_is_active( 'groups' ) && bboss_is_group() && is_numeric( bboss_action_variable( 1 ) ) ) {
-		return true;
-	}
-
-	return (bool) ( bboss_is_document_component() && 'folders' == bboss_current_action() && is_numeric( bboss_action_variable( 0 ) ) );
-}
-
-
-/**
- * Is the current page a single document item permalink?
- *
- * @since BuddyBoss 1.0.0
- *
- * @return bool True if the current page is a single document item permalink.
- */
-function bboss_is_single_document() {
-
-	if ( bboss_is_active( 'groups' ) && bboss_is_group() && bboss_is_group_document() && is_numeric( bboss_action_variable( 0 ) ) ) {
-		return true;
-	}
-
-	return (bool) ( bboss_is_media_component() && 'my-document' == bboss_current_action() && is_numeric( bboss_action_variable( 0 ) ) );
-}
 
 
 /** Groups ********************************************************************/
@@ -3289,81 +3167,6 @@ function bboss_is_group_albums() {
 	return $retval;
 }
 
-/**
- * Is the current page a group's video albums page?
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is a group's video album page.
- */
-function bboss_is_group_video_albums() {
-	$retval = false;
-
-	if ( bboss_is_single_item() && bboss_is_groups_component() && bboss_is_current_action( 'albums' ) ) {
-		$retval = true;
-	}
-
-	return $retval;
-}
-
-/**
- * Is the current page a group's document page?
- *
- * @since BuddyPress 1.2.3
- *
- * @return bool True if the current page is a group's document page.
- */
-function bboss_is_group_document() {
-	$retval = false;
-
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_group_document_support_enabled' ) && ! bboss_is_group_document_support_enabled() ) {
-		return $retval;
-	}
-
-	if ( bboss_is_single_item() && bboss_is_groups_component() && bboss_is_current_action( 'documents' ) ) {
-		$retval = true;
-	}
-
-	return $retval;
-}
-
-/**
- * Is the current page a group's folder page?
- *
- * @since BuddyPress 1.2.1
- *
- * @return bool True if the current page is a group's folder page.
- */
-function bboss_is_group_folders() {
-	$retval = false;
-
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_group_document_support_enabled' ) && ! bboss_is_group_document_support_enabled() ) {
-		return $retval;
-	}
-
-	if ( bboss_is_single_item() && bboss_is_groups_component() && bboss_is_current_action( 'documents' ) ) {
-		$retval = true;
-	}
-
-	return $retval;
-}
-
-/**
- * Is the current page a user's folder page?
- *
- * @since BuddyPress 1.2.1
- *
- * @return bool True if the current page is a group's folder page.
- */
-function bboss_is_user_folders() {
-	$retval = false;
-
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_document_component' ) && bboss_is_document_component() && bboss_is_current_action( 'folders' ) ) {
-		$retval = true;
-	}
-
-	return $retval;
-}
 
 /** Messages ******************************************************************/
 
@@ -4311,15 +4114,6 @@ function bboss_is_user_albums() {
 	return $retval;
 }
 
-/**
- * Checks if user can create a document or not.
- *
- * @return bool Is user can create document or not.
- * @since BuddyBoss 1.5.7
- */
-function bboss_user_can_create_document() {
-	return (bool) apply_filters( 'bb_user_can_create_document', true );
-}
 
 /**
  * Checks if user can create a media or not.
@@ -4368,54 +4162,6 @@ function bboss_groups_user_can_send_membership_requests( $group_id ) {
 	return (bool) apply_filters( 'bb_groups_user_can_send_membership_requests', true, $group_id );
 }
 
-/**
- * Whether user has access to upload documents or not.
- *
- * @param int    $group_id  group id to be check if passed.
- * @param int    $user_id   user id to be check if passed.
- * @param int    $forum_id  forum id to be check if passed.
- * @param int    $thread_id thread id.
- * @param string $type      from where permission to follow.
- *
- * @since BuddyBoss 1.5.7
- *
- * @return mixed|void
- */
-function bboss_user_has_access_upload_document( $group_id = 0, $user_id = 0, $forum_id = 0, $thread_id = 0, $type = 'profile' ) {
-
-	if ( empty( $user_id ) || ! bboss_is_active( 'media' ) ) {
-		return false;
-	}
-
-	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return bboss_groups_can_user_manage_document( $user_id, $group_id );
-	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
-		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
-		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return bboss_groups_can_user_manage_document( $user_id, current( $group_ids ) );
-		} else {
-			return ( function_exists( 'bboss_is_forums_document_support_enabled' ) && bboss_is_forums_document_support_enabled() ) && bboss_user_can_create_document();
-		}
-	} elseif ( ! empty( $thread_id ) && bboss_is_active( 'messages' ) ) {
-		$is_group_message_thread = bboss_messages_is_group_thread( (int) $thread_id );
-		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
-		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
-		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return bboss_groups_can_user_manage_document( $user_id, $group_id );
-		} else {
-			return ( function_exists( 'bboss_is_messages_document_support_enabled' ) && bboss_is_messages_document_support_enabled() ) && bboss_user_can_create_document();
-		}
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'message' === $type && bboss_is_active( 'messages' ) ) {
-		return ( function_exists( 'bboss_is_messages_document_support_enabled' ) && bboss_is_messages_document_support_enabled() ) && bboss_user_can_create_document();
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'profile' === $type ) {
-		return ( function_exists( 'bboss_is_profile_document_support_enabled' ) && bboss_is_profile_document_support_enabled() && bboss_user_can_create_document() );
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'forum' === $type ) {
-		return ( function_exists( 'bboss_is_forums_document_support_enabled' ) && bboss_is_forums_document_support_enabled() ) && bboss_user_can_create_document();
-	}
-
-	return false;
-
-}
 
 /**
  * Whether user has access to upload media or not.
@@ -4466,69 +4212,8 @@ function bboss_user_has_access_upload_media( $group_id = 0, $user_id = 0, $forum
 
 }
 
-/**
- * Whether user has access to upload GIF or not.
- *
- * @param int    $group_id  group id to be check if passed.
- * @param int    $user_id   user id to be check if passed.
- * @param int    $forum_id  forum id to be check if passed.
- * @param int    $thread_id thread id.
- * @param string $type      from where permission to follow.
- *
- * @since BuddyBoss 1.5.7
- *
- * @return mixed|void
- */
-function bboss_user_has_access_upload_gif( $group_id = 0, $user_id = 0, $forum_id = 0, $thread_id = 0, $type = 'profile' ) {
-
-	if ( empty( $user_id ) || ! bboss_is_active( 'media' ) ) {
-		return false;
-	}
-
-	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return bboss_is_groups_gif_support_enabled();
-	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
-		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
-		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return bboss_is_groups_gif_support_enabled();
-		} else {
-			return ( function_exists( 'bboss_is_forums_gif_support_enabled' ) && bboss_is_forums_gif_support_enabled() );
-		}
-	} elseif ( ! empty( $thread_id ) && bboss_is_active( 'messages' ) ) {
-		$is_group_message_thread = bboss_messages_is_group_thread( (int) $thread_id );
-		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
-		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
-		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return bboss_is_groups_gif_support_enabled();
-		} else {
-			return ( function_exists( 'bboss_is_messages_gif_support_enabled' ) && bboss_is_messages_gif_support_enabled() );
-		}
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'message' === $type && bboss_is_active( 'messages' ) ) {
-		return ( function_exists( 'bboss_is_messages_gif_support_enabled' ) && bboss_is_messages_gif_support_enabled() );
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'profile' === $type ) {
-		return ( function_exists( 'bboss_is_profiles_gif_support_enabled' ) && bboss_is_profiles_gif_support_enabled() );
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'forum' === $type ) {
-		return ( function_exists( 'bboss_is_forums_gif_support_enabled' ) && bboss_is_forums_gif_support_enabled() );
-	}
-
-	return false;
-
-}
 
 
-/**
- * Whether the GIF picker can be shown on the front end.
- *
- * Works in AJAX requests too, where scripts are not registered.
- *
- * @since BuddyBoss 3.7.0
- *
- * @return bool True when the GIF picker can be shown.
- */
-function bboss_media_gif_picker_available() {
-	$available = false;
-	return $available;
-}
 
 /**
  * Whether user has access to upload Emoji or not.
@@ -4579,78 +4264,3 @@ function bboss_user_has_access_upload_emoji( $group_id = 0, $user_id = 0, $forum
 
 }
 
-/**
- * Is the current page a group's video page?
- *
- * @since BuddyBoss 1.7.0
- *
- * @return bool True if the current page is a group's video page.
- */
-function bboss_is_group_video() {
-	$retval = false;
-
-	if ( bboss_is_single_item() && bboss_is_groups_component() && bboss_is_current_action( 'videos' ) ) {
-		$retval = true;
-	}
-
-	return $retval;
-}
-
-/**
- * Checks if user can create a video or not.
- *
- * @return bool Is user can create video or not.
- * @since BuddyBoss 1.7.0
- */
-function bboss_user_can_create_video() {
-	return (bool) apply_filters( 'bb_user_can_create_video', true );
-}
-
-/**
- * Whether user has access to upload video or not.
- *
- * @param int    $group_id  group id to be check if passed.
- * @param int    $user_id   user id to be check if passed.
- * @param int    $forum_id  forum id to be check if passed.
- * @param int    $thread_id thread id.
- * @param string $type      from where permission to follow.
- *
- * @since BuddyBoss 1.7.0
- *
- * @return mixed|void
- */
-function bboss_user_has_access_upload_video( $group_id = 0, $user_id = 0, $forum_id = 0, $thread_id = 0, $type = 'profile' ) {
-
-	if ( empty( $user_id ) || ! bboss_is_active( 'media' ) ) {
-		return false;
-	}
-
-	if ( ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-		return bboss_groups_can_user_manage_video( $user_id, $group_id );
-	} elseif ( ! empty( $forum_id ) && function_exists( 'bboss_bbp_get_forum_group_ids' ) ) {
-		$group_ids = bboss_bbp_get_forum_group_ids( $forum_id );
-		if ( ! empty( $group_ids ) && bboss_is_active( 'groups' ) ) {
-			return bboss_groups_can_user_manage_video( $user_id, current( $group_ids ) );
-		} else {
-			return ( function_exists( 'bboss_is_forums_video_support_enabled' ) && bboss_is_forums_video_support_enabled() ) && bboss_user_can_create_video();
-		}
-	} elseif ( ! empty( $thread_id ) && bboss_is_active( 'messages' ) ) {
-		$is_group_message_thread = bboss_messages_is_group_thread( (int) $thread_id );
-		$first_message           = BBoss_Messages_Thread::get_first_message( $thread_id );
-		$group_id                = (int) bboss_messages_get_meta( $first_message->id, 'group_id', true );
-		if ( $is_group_message_thread && ! empty( $group_id ) && bboss_is_active( 'groups' ) ) {
-			return bboss_groups_can_user_manage_video( $user_id, $group_id );
-		} else {
-			return ( function_exists( 'bboss_is_messages_video_support_enabled' ) && bboss_is_messages_video_support_enabled() ) && bboss_user_can_create_video();
-		}
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'message' === $type && bboss_is_active( 'messages' ) ) {
-		return ( function_exists( 'bboss_is_messages_video_support_enabled' ) && bboss_is_messages_video_support_enabled() ) && bboss_user_can_create_video();
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'profile' === $type ) {
-		return ( function_exists( 'bboss_is_profile_video_support_enabled' ) && bboss_is_profile_video_support_enabled() && bboss_user_can_create_video() );
-	} elseif ( empty( $group_id ) && empty( $forum_id ) && empty( $thread_id ) && 'forum' === $type ) {
-		return ( function_exists( 'bboss_is_forums_video_support_enabled' ) && bboss_is_forums_video_support_enabled() ) && bboss_user_can_create_video();
-	}
-
-	return false;
-
-}

@@ -70,11 +70,6 @@ if ( bboss_is_user() && bboss_enable_content_counts() ) {
 <div class="bb-media-container member-media">
 	<?php
 	bboss_get_template_part( 'media/theatre' );
-	if ( bboss_is_active( 'video' ) && bboss_is_profile_video_support_enabled() ) {
-		bboss_get_template_part( 'video/theatre' );
-		bboss_get_template_part( 'video/add-video-thumbnail' );
-	}
-	bboss_get_template_part( 'document/theatre' );
 
 	switch ( $bp_current_action ) :
 

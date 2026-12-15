@@ -349,7 +349,6 @@ class BBoss_Media {
 				'album_id'         => false,           // Album ID.
 				'privacy'          => false,           // public, loggedin, onlyme, friends, grouponly, message.
 				'count_total'      => false,           // Whether to use count_total.
-				'video'            => false,           // Whether to include videos.
 				'user_id'          => false,           // Filter by user id.
 				'activity_id'      => false,           // Filter by activity id.
 				'group_id'         => false,           // Filter by group id.
@@ -469,9 +468,7 @@ class BBoss_Media {
 			$where_conditions['privacy'] = $wpdb->prepare( "m.privacy IN ({$privacy_placeholders})", $privacy_values );
 		}
 
-		if ( ! $r['video'] ) {
 			$where_conditions['type'] = "m.type = 'photo'";
-		}
 
 		// Check the status of media item.
 		if ( ! empty( $r['status'] ) ) {
@@ -534,9 +531,6 @@ class BBoss_Media {
 			'has_more_items' => null,
 		);
 
-		if ( $r['video'] ) {
-			$retval['total_video'] = null;
-		}
 
 		// Query first for media IDs.
 		$media_ids_sql = "{$select_sql} {$from_sql} {$join_sql} {$where_sql} ORDER BY {$order_by} {$sort}, m.id {$sort}";
@@ -621,39 +615,6 @@ class BBoss_Media {
 
 			$retval['total'] = $total_medias;
 
-			if ( $r['video'] ) {
-
-				$where_sql .= " AND m.type = 'video'";
-
-				/**
-				 * Filters the total video MySQL statement.
-				 *
-				 * @since BuddyBoss 1.5.8
-				 *
-				 * @param string $value     MySQL statement used to query for total medias.
-				 * @param string $where_sql MySQL WHERE statement portion.
-				 * @param string $sort      Sort direction for query.
-				 */
-				$total_videos_sql = apply_filters( 'bp_media_total_videos_sql', "SELECT count(DISTINCT m.id) FROM {$bp->media->table_name} m {$join_sql} {$where_sql}", $where_sql, $sort );
-				$cached           = bboss_core_get_incremented_cache( $total_videos_sql, $cache_group );
-				if ( false === $cached ) {
-					$total_videos = $wpdb->get_var( $total_videos_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- documented SQL filter bp_media_total_videos_sql (plus the where/join filters above); as built here: the count query above with the literal "AND m.type = 'video'" appended to $where_sql.
-					bboss_core_set_incremented_cache( $total_videos_sql, $cache_group, $total_videos );
-				} else {
-					$total_videos = $cached;
-				}
-
-				if ( ! empty( $r['max'] ) ) {
-					if ( (int) $total_videos > (int) $r['max'] ) {
-						$total_videos = $r['max'];
-					}
-				}
-
-				$retval['total_video'] = $total_videos;
-				$retval['total']       = $retval['total'] - $total_videos;
-			} else {
-				$retval['total_video'] = null;
-			}
 		}
 
 		return $retval;
@@ -731,61 +692,6 @@ class BBoss_Media {
 			$attachment_data->meta                        = self::attachment_meta( $media->attachment_id );
 			$media->attachment_data                       = $attachment_data;
 
-			if( $media->type == 'video' && function_exists( 'bb_video_get_thumb_url' ) ) {
-				$get_video_thumb_ids = get_post_meta( $media->attachment_id, 'video_preview_thumbnails', true );
-				$get_video_thumb_id  = get_post_meta( $media->attachment_id, 'bp_video_preview_thumbnail_id', true );
-
-				$attachment_data->mime_type        = get_post_mime_type( $media->attachment_id );
-				$length_formatted                  = wp_get_attachment_metadata( $media->attachment_id );
-				$attachment_data->length_formatted = isset( $length_formatted['length_formatted'] ) ? $length_formatted['length_formatted'] : '0:00';
-				$default_image                     = bb_get_video_default_placeholder_image();
-
-				if ( $get_video_thumb_id ) {
-					$video_user_profile_thumb                    = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-profile-album-add-thumbnail-directory-poster-image' );
-					$video_directory_page_thumb                  = $video_user_profile_thumb;
-					$video_album_cover_thumb                     = $video_user_profile_thumb;
-					$video_add_thumbnail_thumb                   = $video_album_cover_thumb;
-					$video_popup_thumb                           = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-poster-popup-image' );
-					$video_activity_thumb                        = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-activity-image' );
-					$attachment_data->full                       = $video_popup_thumb;
-					$attachment_data->thumb                      = $video_album_cover_thumb;
-					$attachment_data->activity_thumb             = $video_activity_thumb;
-					$attachment_data->video_user_profile_thumb   = $video_user_profile_thumb;
-					$attachment_data->video_directory_page_thumb = $video_directory_page_thumb;
-					$attachment_data->video_album_cover_thumb    = $video_album_cover_thumb;
-					$attachment_data->media_album_cover          = $video_album_cover_thumb;
-					$attachment_data->video_add_thumbnail_thumb  = $video_add_thumbnail_thumb;
-					$attachment_data->video_popup_thumb          = $video_popup_thumb;
-					$attachment_data->video_activity_thumb       = $video_activity_thumb;
-					$attachment_data->thumb_meta                 = wp_get_attachment_metadata( $get_video_thumb_id );
-				} elseif ( isset( $get_video_thumb_ids['default_images'] ) && ! empty( $get_video_thumb_ids['default_images'] ) ) {
-					$get_video_thumb_id                          = current( $get_video_thumb_ids['default_images'] );
-					$video_user_profile_thumb                    = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-profile-album-add-thumbnail-directory-poster-image' );
-					$video_directory_page_thumb                  = $video_user_profile_thumb;
-					$video_album_cover_thumb                     = $video_user_profile_thumb;
-					$video_add_thumbnail_thumb                   = $video_album_cover_thumb;
-					$video_popup_thumb                           = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-poster-popup-image' );
-					$video_activity_thumb                        = bb_video_get_thumb_url( $media->id, $get_video_thumb_id, 'bb-video-activity-image' );
-					$attachment_data->full                       = $video_popup_thumb;
-					$attachment_data->thumb                      = $video_album_cover_thumb;
-					$attachment_data->activity_thumb             = $video_activity_thumb;
-					$attachment_data->video_user_profile_thumb   = $video_user_profile_thumb;
-					$attachment_data->video_directory_page_thumb = $video_directory_page_thumb;
-					$attachment_data->media_album_cover          = $video_album_cover_thumb;
-					$attachment_data->video_album_cover_thumb    = $video_album_cover_thumb;
-					$attachment_data->video_add_thumbnail_thumb  = $video_add_thumbnail_thumb;
-					$attachment_data->video_popup_thumb          = $video_popup_thumb;
-					$attachment_data->video_activity_thumb       = $video_activity_thumb;
-					$attachment_data->thumb_meta                 = wp_get_attachment_metadata( $get_video_thumb_id );
-				} else {
-					$attachment_data->full           = $default_image;
-					$attachment_data->thumb          = $default_image;
-					$attachment_data->activity_thumb = $default_image;
-					$attachment_data->thumb_meta     = $default_image;
-				}
-
-				$media->attachment_data = $attachment_data;
-			}
 			$group_name = '';
 			if ( bboss_is_active( 'groups' ) && $media->group_id > 0 ) {
 				$group      = bboss_groups_get_group( $media->group_id );

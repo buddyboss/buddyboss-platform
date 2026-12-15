@@ -134,7 +134,7 @@ function bboss_has_media( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'media' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; unslashed and sanitised with sanitize_text_field() here, and escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
 	}
 
 	// Album filtering.
@@ -144,9 +144,6 @@ function bboss_has_media( $args = '' ) {
 		$album_id = ( isset( $args['album_id'] ) ? $args['album_id'] : false );
 	}
 
-	if ( $album_id && ( bboss_is_profile_albums_support_enabled() || bboss_is_group_albums_support_enabled() ) && ( bboss_is_active( 'video' ) && ( bboss_is_profile_video_support_enabled() || bboss_is_group_video_support_enabled() ) ) ) {
-		$args['video'] = true;
-	}
 
 	$group_id = false;
 	$privacy  = false;
@@ -204,7 +201,6 @@ function bboss_has_media( $args = '' ) {
 			'album_id'     => $album_id,       // album_id to filter on.
 			'group_id'     => $group_id,       // group_id to filter on.
 			'privacy'      => $privacy,        // privacy to filter on - public, onlyme, loggedin, friends, grouponly, message.
-			'video'        => false,            // Whether to include videos.
 
 		// Searching.
 			'search_terms' => $search_terms_default,
@@ -215,7 +211,7 @@ function bboss_has_media( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
 	}
 
 	// Do not exceed the maximum per page.
@@ -1146,7 +1142,7 @@ function bboss_has_albums( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'album' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; unslashed here and escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; unslashed and sanitised with sanitize_text_field() here, and escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
 	}
 
 	$privacy = array( 'public' );
@@ -1217,7 +1213,7 @@ function bboss_has_albums( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
 	}
 
 	// Do not exceed the maximum per page.

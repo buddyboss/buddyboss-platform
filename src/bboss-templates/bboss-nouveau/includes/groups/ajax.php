@@ -732,7 +732,7 @@ function bboss_nouveau_ajax_send_group_invites() {
 	// For feedback.
 	$invited = array();
 
-	foreach ( array_map( 'intval', (array) wp_unslash( $_POST['users'] ) ) as $user_id ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is cast to int on the next line.
+	foreach ( array_map( 'intval', (array) wp_unslash( $_POST['users'] ) ) as $user_id ) {
 		$user_id = (int) $user_id;
 
 		// Check friends & settings component is active and all members can be invited.
@@ -898,7 +898,7 @@ function bboss_nouveau_ajax_groups_get_group_members_listing() {
 		$args = array(
 			'per_page'            => $search_per_page,
 			'group_id'            => isset( $_POST['group'] ) ? (int) $_POST['group'] : 0,
-			'search_terms'        => bboss_sanitize_posted_content( $_POST['term'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_User_Query (bp_esc_like()), which BP_Group_Member_Query extends.
+			'search_terms'        => wp_slash( sanitize_text_field( wp_unslash( $_POST['term'] ) ) ),
 			'exclude'             => array( bboss_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
 		);
@@ -1125,19 +1125,12 @@ function bboss_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
-	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
 	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
-	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
-	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
 	$message  = '';
 
 	// Only a JSON string is accepted for these fields, as before: an array sent in its place is dropped.
 	foreach ( array(
-		'gif_data' => $gif_data,
 		'media'    => $media,
-		'document' => $document,
-		'video'    => $video,
 	) as $bb_json_field => $bb_json_decoded ) {
 		$bb_json_was_string = isset( $_POST[ $bb_json_field ] ) && is_string( $_POST[ $bb_json_field ] );
 

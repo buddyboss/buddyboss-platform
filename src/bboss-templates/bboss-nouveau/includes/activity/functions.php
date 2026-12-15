@@ -55,7 +55,15 @@ function bboss_nouveau_activity_register_scripts( $scripts = array() ) {
  * @since BuddyPress 3.0.0
  */
 function bboss_nouveau_activity_enqueue_scripts() {
-	if ( ! bboss_is_activity_component() && ! bboss_is_group_activity() && ! bboss_is_media_component() && ! bboss_is_video_component() && ! bboss_is_document_component() && ! bboss_is_media_directory() && ! bboss_is_document_directory() && ! bboss_is_video_directory() && ! bboss_is_group_media() && ! bboss_is_group_document() && ! bboss_is_group_video() && ! bboss_is_group_albums() && ! bboss_is_group_folders() && ! bboss_is_messages_component() ) { // media popup overlay needs activity scripts.
+	if (
+		! bboss_is_activity_component()
+		&& ! bboss_is_group_activity()
+		&& ! bboss_is_media_component()
+		&& ! bboss_is_media_directory()
+		&& ! bboss_is_group_media()
+		&& ! bboss_is_group_albums()
+		&& ! bboss_is_messages_component()
+	) { // media popup overlay needs activity scripts.
 		return;
 	}
 
@@ -90,7 +98,15 @@ function bboss_nouveau_activity_enqueue_scripts() {
  */
 function bboss_nouveau_activity_localize_scripts( $params = array() ) {
 	static $group_query_cache = array();
-	if ( ! bboss_is_activity_component() && ! bboss_is_group_activity() && ! bboss_is_media_component() && ! bboss_is_document_component() && ! bboss_is_media_directory() && ! bboss_is_document_directory() && ! bboss_is_group_media() && ! bboss_is_group_document() && ! bboss_is_group_albums() && ! bboss_is_group_folders() && ( ! isset( $_REQUEST ) && ! isset( $_REQUEST['bp_search'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only decides whether the script strings are needed.
+	if (
+		! bboss_is_activity_component() &&
+		! bboss_is_group_activity() &&
+		! bboss_is_media_component() &&
+		! bboss_is_media_directory() &&
+		! bboss_is_group_media() &&
+		! bboss_is_group_albums() &&
+		( ! isset( $_REQUEST ) && ! isset( $_REQUEST['bp_search'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only decides whether the script strings are needed.
+	) {
 		// media popup overlay needs activity scripts.
 		return $params;
 	}
@@ -375,7 +391,6 @@ function bboss_nouveau_activity_localize_scripts( $params = array() ) {
 	$activity_params['access_control_settings'] = array(
 		'can_create_activity'          => bboss_user_can_create_activity(),
 		'can_create_activity_media'    => bboss_user_can_create_media(),
-		'can_create_activity_document' => bboss_user_can_create_document(),
 	);
 
 	// Comment threading settings for JavaScript.

@@ -54,14 +54,7 @@ class BBoss_AS3CF_Plugin_Compatibility {
 	public function compatibility_init() {
 
 		add_filter( 'bb_media_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
-		add_filter( 'bb_document_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
-		add_filter( 'bb_video_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
-		add_filter( 'bb_video_create_thumb_symlinks', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
-
-		add_filter( 'bp_document_get_preview_url', array( $this, 'bp_document_offload_get_preview_url' ), PHP_INT_MAX, 6 );
 		add_filter( 'bp_media_get_preview_image_url', array( $this, 'bp_media_offload_get_preview_url' ), PHP_INT_MAX, 5 );
-		add_filter( 'bb_video_get_thumb_url', array( $this, 'bp_video_offload_get_thumb_preview_url' ), PHP_INT_MAX, 5 );
-		add_filter( 'bb_video_get_symlink', array( $this, 'bp_video_offload_get_video_url' ), PHP_INT_MAX, 4 );
 		add_filter( 'bb_media_settings_callback_symlink_direct_access', array( $this, 'bb_media_directory_callback_check_access' ), PHP_INT_MAX, 2 );
 		add_filter( 'bb_media_check_default_access', array( $this, 'bb_media_check_default_access_access' ), PHP_INT_MAX, 1 );
 		add_filter( 'bbp_get_topic_content', array( $this, 'bb_offload_get_content' ), 10, 1 );
@@ -156,52 +149,6 @@ class BBoss_AS3CF_Plugin_Compatibility {
 		return $can;
 	}
 
-	/**
-	 * Return the offload media plugin attachment url.
-	 *
-	 * @param string $attachment_url attachment url.
-	 * @param int    $document_id    media id.
-	 * @param string $extension      extension.
-	 * @param string $size           size of the media.
-	 * @param int    $attachment_id  attachment id.
-	 * @param bool   $symlink        display symlink or not.
-	 *
-	 * @return false|mixed|string return the original document URL.
-	 *
-	 * @since BuddyBoss 1.7.0
-	 */
-	public function bp_document_offload_get_preview_url( $attachment_url, $document_id, $extension, $size, $attachment_id, $symlink ) {
-
-		if ( ! $symlink && in_array( $extension, bp_get_document_preview_doc_extensions(), true ) ) {
-			$get_metadata = wp_get_attachment_metadata( $attachment_id );
-			if ( ! empty( $get_metadata ) && isset( $get_metadata['sizes'] ) && isset( $get_metadata['sizes'][ $size ] ) ) {
-				$attachment_url = wp_get_attachment_image_url( $attachment_id, $size );
-			} else {
-				$attachment_url = wp_get_attachment_image_url( $attachment_id, 'full' );
-			}
-
-			$image_array = ( false !== $attachment_url ? @getimagesize( $attachment_url ) : array() );
-
-			if ( ! $attachment_url || empty( $image_array ) ) {
-
-				bp_document_generate_document_previews( $attachment_id );
-
-				if ( ! empty( $get_metadata ) && isset( $get_metadata['sizes'] ) && isset( $get_metadata['sizes'][ $size ] ) ) {
-					$attachment_url = wp_get_attachment_image_url( $attachment_id, $size );
-				} else {
-					$attachment_url = wp_get_attachment_image_url( $attachment_id, 'full' );
-				}
-			}
-		}
-
-		if ( ! $symlink && in_array( $extension, bp_get_document_preview_music_extensions(), true ) ) {
-			if ( ! empty( $attachment_id ) && ! empty( $document_id ) ) {
-				$attachment_url = wp_get_attachment_url( $attachment_id );
-			}
-		}
-
-		return $attachment_url;
-	}
 
 	/**
 	 * Return the offload media plugin attachment url.
@@ -231,51 +178,6 @@ class BBoss_AS3CF_Plugin_Compatibility {
 		return $attachment_url;
 	}
 
-	/**
-	 * Return the offload media plugin attachment url.
-	 *
-	 * @param string $attachment_url Attachment url.
-	 * @param int    $video_id       Video id.
-	 * @param string $size           size of the media.
-	 * @param int    $attachment_id  Attachment id.
-	 * @param bool   $symlink        display symlink or not.
-	 *
-	 * @return false|mixed|string return the original document URL.
-	 *
-	 * @since BuddyBoss 1.7.0
-	 */
-	public function bp_video_offload_get_thumb_preview_url( $attachment_url, $video_id, $size, $attachment_id, $symlink ) {
-
-		if ( ! $symlink ) {
-			$get_metadata = wp_get_attachment_metadata( $attachment_id );
-			if ( ! empty( $get_metadata ) && isset( $get_metadata['sizes'] ) && isset( $get_metadata['sizes'][ $size ] ) ) {
-				$attachment_url = wp_get_attachment_image_url( $attachment_id, $size );
-			} else {
-				$attachment_url = wp_get_attachment_url( $attachment_id );
-			}
-		}
-
-		return $attachment_url;
-	}
-
-	/**
-	 * Return the offload media plugin attachment url.
-	 *
-	 * @param string $attachment_url Attachment url.
-	 * @param int    $video_id       Video id.
-	 * @param int    $attachment_id  Attachment id.
-	 * @param bool   $symlink        display symlink or not.
-	 *
-	 * @return string $attachment_url Attachment URL.
-	 */
-	public function bp_video_offload_get_video_url( $attachment_url, $video_id, $attachment_id, $symlink ) {
-
-		if ( ! $symlink ) {
-			$attachment_url = wp_get_attachment_url( $attachment_id );
-		}
-
-		return $attachment_url;
-	}
 
 	/**
 	 * Copy file to local when thumbnail is not available.

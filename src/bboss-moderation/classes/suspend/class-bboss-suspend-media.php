@@ -520,9 +520,7 @@ class BBoss_Suspend_Media extends BBoss_Suspend_Abstract {
 					$all_activity_ids = $related_contents[ BBoss_Suspend_Activity::$type ];
 				}
 
-				$document_ids = array();
 				$media_ids    = array();
-				$video_ids    = array();
 
 				foreach ( $all_activity_ids as $activity_id ) {
 					$child_comments = BBoss_Suspend_Activity::fetch_all_child_activity( $activity_id, $page );
@@ -535,14 +533,8 @@ class BBoss_Suspend_Media extends BBoss_Suspend_Abstract {
 								$related_contents[ BBoss_Suspend_Activity::$type ][] = $child_comment->id;
 							}
 
-							if ( bboss_is_active( 'document' ) ) {
-								$document_ids = array_merge( $document_ids, BBoss_Suspend_Document::get_document_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
-							}
 							if ( bboss_is_active( 'media' ) ) {
 								$media_ids = array_merge( $media_ids, self::get_media_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
-							}
-							if ( bboss_is_active( 'video' ) ) {
-								$video_ids = array_merge( $video_ids, BBoss_Suspend_Video::get_video_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 							}
 						}
 
@@ -562,20 +554,12 @@ class BBoss_Suspend_Media extends BBoss_Suspend_Abstract {
 					}
 				}
 
-				if ( bboss_is_active( 'document' ) && ! empty( $document_ids ) ) {
-					$related_contents[ BBoss_Suspend_Document::$type ] = array_unique( ( ! empty( $related_contents[ BBoss_Suspend_Document::$type ] ) ? array_merge( $related_contents[ BBoss_Suspend_Document::$type ], $document_ids ) : $document_ids ) );
-					unset( $document_ids );
-				}
 
 				if ( bboss_is_active( 'media' ) && ! empty( $media_ids ) ) {
 					$related_contents[ self::$type ] = array_unique( ( ! empty( $related_contents[ self::$type ] ) ? array_merge( $related_contents[ self::$type ], $media_ids ) : $media_ids ) );
 					unset( $media_ids );
 				}
 
-				if ( bboss_is_active( 'video' ) && ! empty( $video_ids ) ) {
-					$related_contents[ BBoss_Suspend_Video::$type ] = array_unique( ( ! empty( $related_contents[ BBoss_Suspend_Video::$type ] ) ? array_merge( $related_contents[ BBoss_Suspend_Video::$type ], $video_ids ) : $video_ids ) );
-					unset( $video_ids );
-				}
 
 				unset( $all_activity_ids );
 			}

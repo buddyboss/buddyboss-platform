@@ -139,13 +139,6 @@ add_action( 'bp_media_add', 'bboss_activity_media_add', 9 );
 add_filter( 'bp_media_add_handler', 'bboss_activity_create_parent_media_activity', 9 );
 add_filter( 'bp_media_add_handler', 'bboss_activity_edit_update_media', 10 );
 
-add_action( 'bp_video_add', 'bboss_activity_video_add', 9 );
-add_filter( 'bp_video_add_handler', 'bboss_activity_create_parent_video_activity', 9 );
-add_filter( 'bp_video_add_handler', 'bboss_activity_edit_update_video', 10 );
-
-add_action( 'bp_document_add', 'bboss_activity_document_add', 9 );
-add_filter( 'bp_document_add_handler', 'bboss_activity_create_parent_document_activity', 9 );
-add_filter( 'bp_document_add_handler', 'bboss_activity_edit_update_document', 10 );
 
 // Temporary filter to remove edit button on popup until we fully make compatible on edit everywhere in popup/reply/comment.
 add_filter( 'bb_nouveau_get_activity_entry_bubble_buttons', 'bboss_nouveau_remove_edit_activity_entry_buttons', 999, 2 );
@@ -443,8 +436,6 @@ function bboss_activity_update_comment_privacy( $activity ) {
  * @param string               $privacy Parent Activity privacy.
  */
 function bboss_activity_comment_privacy_update( $comment, $privacy ) {
-	// Remove this action because when update the activity with GIF then this GIF also attach to comment who have GIF.
-	remove_action( 'bp_activity_after_save', 'bp_media_activity_save_gif_data', 2, 1 );
 
 	$comment_activity          = new BBoss_Activity_Activity( $comment->id );
 	$comment_activity->privacy = $privacy;
@@ -456,10 +447,6 @@ function bboss_activity_comment_privacy_update( $comment, $privacy ) {
 		}
 	}
 
-	// The GIF feature ships in the BuddyBoss Add-ons plugin; only re-add when it is loaded.
-	if ( function_exists( 'bp_media_activity_save_gif_data' ) ) {
-		add_action( 'bp_activity_after_save', 'bp_media_activity_save_gif_data', 2, 1 );
-	}
 }
 
 /**
@@ -1609,8 +1596,6 @@ function bboss_activity_limit_sub_activity_scope_to_ids( $retval = array(), $fil
 
 	return $retval;
 }
-add_filter( 'bp_activity_set_video_scope_args', 'bboss_activity_limit_sub_activity_scope_to_ids', 20, 2 );
-add_filter( 'bp_activity_set_document_scope_args', 'bboss_activity_limit_sub_activity_scope_to_ids', 20, 2 );
 
 /**
  * Filter the members loop on a follow page.
@@ -1882,7 +1867,13 @@ function bboss_activity_has_media_activity_filter( $has_activities, $activities 
 
 	if ( ! empty( $activities->activities ) ) {
 		foreach ( $activities->activities as $key => $activity ) {
-			if ( in_array( $activity->privacy, array( 'media', 'document' ), true ) ) {
+			if ( in_array(
+				$activity->privacy,
+				array(
+					'media',
+				),
+				true
+			) ) {
 				$parent_activity_id = false;
 				if ( ! empty( $activity->secondary_item_id ) ) {
 					$parent_activity_id = $activity->secondary_item_id;
@@ -1890,11 +1881,6 @@ function bboss_activity_has_media_activity_filter( $has_activities, $activities 
 					$attachment_id = BBoss_Media::get_activity_attachment_id( $activity->id );
 					if ( ! empty( $attachment_id ) ) {
 						$parent_activity_id = get_post_meta( $attachment_id, 'bp_media_parent_activity_id', true );
-					} elseif ( bboss_is_active( 'video' ) ) {
-						$attachment_id = BP_Video::get_activity_attachment_id( $activity->id );
-						if ( ! empty( $attachment_id ) ) {
-							$parent_activity_id = get_post_meta( $attachment_id, 'bp_video_parent_activity_id', true );
-						}
 					}
 				}
 
@@ -2056,7 +2042,7 @@ function bboss_activity_media_add( $media ) {
 					if ( empty( $bp_new_activity_comment ) ) {
 						$media_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$media_activity->secondary_item_id = $parent_activity_id;
-						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$media_activity->title_required    = false;
 						$media_activity->save();
 					}
@@ -2273,7 +2259,7 @@ function bboss_activity_edit_update_media( $media_ids ) {
 
 						$media_activity                    = new BBoss_Activity_Activity( $activity_id );
 						$media_activity->secondary_item_id = $bp_activity_post_update_id;
-						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+						$media_activity->status            = 'comment' !== $media_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 						$media_activity->title_required    = false;
 						$media_activity->save();
 
@@ -2383,401 +2369,6 @@ function bboss_activity_new_at_mention_permalink( $link, $item_id, $secondary_it
 	return $link;
 }
 
-/**
- * Create document activity for each document uploaded
- *
- * @param $document
- *
- * @since BuddyBoss 1.2.0
- */
-function bboss_activity_document_add( $document ) {
-	global $bp_document_upload_count, $bp_new_activity_comment, $bp_activity_post_update_id, $bp_activity_post_update, $bb_activity_comment_edit, $bb_activity_comment_edit_id;
-
-	// The document component code may be absent entirely (it ships from the
-	// BuddyBoss Addons plugin) - bail before any bb_document_* call fatals.
-	if ( ! bboss_is_active( 'document' ) || ! function_exists( 'bb_document_get_published_status' ) ) {
-		return;
-	}
-
-	// Check the current action is edit activity comment.
-	if (
-		$bb_activity_comment_edit &&
-		isset( $_POST['edit_comment'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-		! empty( $bb_activity_comment_edit_id ) &&
-		! empty( $document ) &&
-		empty( $document->activity_id )
-	) {
-
-		if ( bboss_is_active( 'groups' ) && empty( $document->group_id ) ) {
-			$comment = new BBoss_Activity_Activity( $bb_activity_comment_edit_id );
-			if ( ! empty( $comment->item_id ) ) {
-				$comment_activity = new BBoss_Activity_Activity( $comment->item_id );
-				if ( ! empty( $comment_activity->component ) && bboss()->groups->id === $comment_activity->component ) {
-					$document->group_id = $comment_activity->item_id;
-				}
-			}
-		}
-
-		$document->activity_id = $bb_activity_comment_edit_id;
-		$document->privacy     = 'comment';
-		$document->folder_id   = 0;
-		$document->save();
-
-		// update activity meta.
-		bboss_activity_update_meta( $bb_activity_comment_edit_id, 'bp_document_activity', '1' );
-		bboss_activity_update_meta( $bb_activity_comment_edit_id, 'bp_document_id', $document->id );
-
-		// save attachment meta for activity.
-		update_post_meta( $document->attachment_id, 'bp_document_activity_id', $bb_activity_comment_edit_id );
-
-		// This is for create new activity or comment or edit activity.
-	} elseif ( ! empty( $document ) && empty( $document->activity_id ) ) {
-		$parent_activity_id = false;
-		if ( ! empty( $bp_activity_post_update ) && ! empty( $bp_activity_post_update_id ) ) {
-			$parent_activity_id = (int) $bp_activity_post_update_id;
-		}
-
-		if ( $bp_document_upload_count > 1 || ! empty( $bp_new_activity_comment ) ) {
-
-			if ( bboss_is_active( 'groups' ) && ! empty( $bp_new_activity_comment ) && empty( $document->group_id ) ) {
-				$comment = new BBoss_Activity_Activity( $bp_new_activity_comment );
-
-				if ( ! empty( $comment->item_id ) ) {
-					$comment_activity = new BBoss_Activity_Activity( $comment->item_id );
-					if ( ! empty( $comment_activity->component ) && bboss()->groups->id === $comment_activity->component ) {
-						$document->group_id  = $comment_activity->item_id;
-						$document->privacy   = 'comment';
-						$document->folder_id = 0;
-					}
-				}
-			}
-
-			// Check when new activity coment is empty then set privacy comment - 2121.
-			if ( ! empty( $bp_new_activity_comment ) ) {
-				$activity_id         = $bp_new_activity_comment;
-				$document->privacy   = 'comment';
-				$document->folder_id = 0;
-			} else {
-
-				$args = array(
-					'hide_sitewide'  => true,
-					'privacy'        => 'document',
-					'title_required' => false,
-				);
-
-				// Create activity only if not created previously.
-				if ( ! empty( $document->group_id ) && bboss_is_active( 'groups' ) ) {
-					$args['item_id'] = $document->group_id;
-					$args['type']    = 'activity_update';
-					$activity_id     = bboss_groups_record_activity( $args );
-				} else {
-					$activity_id = bboss_activity_post_update( $args );
-				}
-			}
-
-			if ( $activity_id ) {
-
-				// Support for schedule activity documents only on activity.
-				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-
-				// save document activity id in document.
-				$document->activity_id = $activity_id;
-				$document->save();
-
-				// update activity meta.
-				bboss_activity_update_meta( $activity_id, 'bp_document_activity', '1' );
-				bboss_activity_update_meta( $activity_id, 'bp_document_id', $document->id );
-
-				// save attachment meta for activity.
-				update_post_meta( $document->attachment_id, 'bp_document_activity_id', $activity_id );
-
-				if ( $parent_activity_id ) {
-
-					// If new activity comment is empty - 2121.
-					if ( empty( $bp_new_activity_comment ) ) {
-						$document_activity                    = new BBoss_Activity_Activity( $activity_id );
-						$document_activity->secondary_item_id = $parent_activity_id;
-						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-						$document_activity->title_required    = false;
-						$document_activity->save();
-					}
-
-					// save parent activity id in attachment meta.
-					update_post_meta( $document->attachment_id, 'bp_document_parent_activity_id', $parent_activity_id );
-				}
-			}
-		} else {
-
-			if ( $parent_activity_id ) {
-
-				// If the document posted in activity comment then set the activity id to comment id.- 2121.
-				if ( ! empty( $bp_new_activity_comment ) ) {
-					$parent_activity_id = $bp_new_activity_comment;
-					$document->privacy  = 'comment';
-				}
-
-				// save document activity id in document.
-				$document->activity_id = $parent_activity_id;
-
-				// Support for schedule activity documents only on activity.
-				$document->status = 'comment' !== $document->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_document_get_scheduled_status() : bb_document_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-				$document->save();
-
-				// save parent activity id in attachment meta.
-				update_post_meta( $document->attachment_id, 'bp_document_parent_activity_id', $parent_activity_id );
-			}
-		}
-	}
-}
-
-/**
- * Create main activity for the media uploaded and saved.
- *
- * @param $document_ids
- *
- * @return mixed
- * @since BuddyBoss 1.2.0
- */
-function bboss_activity_create_parent_document_activity( $document_ids ) {
-	global $bp_document_upload_count, $bp_activity_post_update, $bp_document_upload_activity_content, $bb_activity_comment_edit, $bb_activity_comment_edit_id;
-
-	// Return when current action is edit activity comment.
-	if ( $bb_activity_comment_edit && isset( $_POST['edit_comment'] ) && ! empty( $bb_activity_comment_edit_id ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-		return $document_ids;
-	}
-
-	if ( ! empty( $document_ids ) && empty( $bp_activity_post_update ) && ! isset( $_POST['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-
-		$added_document_ids = $document_ids;
-		$content            = false;
-
-		if ( ! empty( $bp_document_upload_activity_content ) ) {
-
-			/**
-			 * Filters the content provided in the activity input field.
-			 *
-			 * @param string $value Activity message being posted.
-			 *
-			 * @since BuddyPress 1.2.0
-			 */
-			$content = apply_filters( 'bp_activity_post_update_content', $bp_document_upload_activity_content );
-		}
-
-		$group_id  = FILTER_INPUT( INPUT_POST, 'group_id', FILTER_SANITIZE_NUMBER_INT );
-		$folder_id = false;
-
-		// added fall back to get group_id from document.
-		if ( empty( $group_id ) && ! empty( $added_document_ids ) ) {
-			$document_object = new BP_Document( current( (array) $added_document_ids ) );
-			if ( ! empty( $document_object->group_id ) ) {
-				$group_id = $document_object->group_id;
-			}
-		}
-
-		if ( bboss_is_active( 'groups' ) && ! empty( $group_id ) && $group_id > 0 ) {
-			// Group subscribers are notified once the media is attached (BuddyBoss Add-ons), not on this post.
-			$had_group_subscription_hook = remove_action( 'bp_groups_posted_update', 'bboss_subscription_send_subscribe_group_notifications', 11 );
-
-			$activity_id = bboss_groups_post_update(
-				array(
-					'content'        => $content,
-					'group_id'       => $group_id,
-					'title_required' => false,
-				)
-			);
-			if ( $had_group_subscription_hook ) {
-				add_action( 'bp_groups_posted_update', 'bboss_subscription_send_subscribe_group_notifications', 11, 4 );
-			}
-		} else {
-			remove_action( 'bp_activity_posted_update', 'bboss_activity_send_email_to_following_post', 10, 3 );
-			$activity_id = bboss_activity_post_update(
-				array(
-					'content'        => $content,
-					'title_required' => false,
-				)
-			);
-			add_action( 'bp_activity_posted_update', 'bboss_activity_send_email_to_following_post', 10, 3 );
-		}
-
-		// save document meta for activity.
-		if ( ! empty( $activity_id ) ) {
-			$privacy = 'public';
-
-			foreach ( (array) $added_document_ids as $document_id ) {
-				$document = new BP_Document( $document_id );
-
-				// get one of the media's privacy for the activity privacy.
-				$privacy = $document->privacy;
-
-				// get document folder id.
-				if ( ! empty( $document->folder_id ) ) {
-					$folder_id = $document->folder_id;
-				}
-
-				if ( 1 === $bp_document_upload_count ) {
-					// save media activity id in media.
-					$document->activity_id = $activity_id;
-					$document->group_id    = $group_id;
-					$document->save();
-				}
-
-				// save parent activity id in attachment meta.
-				update_post_meta( $document->attachment_id, 'bp_document_parent_activity_id', $activity_id );
-			}
-
-			bboss_activity_update_meta( $activity_id, 'bp_document_ids', implode( ',', $added_document_ids ) );
-
-			// if document is from folder then save folder id in activity meta.
-			if ( ! empty( $folder_id ) ) {
-				bboss_activity_update_meta( $activity_id, 'bp_document_folder_activity', $folder_id );
-			}
-
-			$main_activity = new BBoss_Activity_Activity( $activity_id );
-			if ( empty( $group_id ) ) {
-				if ( ! empty( $main_activity ) ) {
-					$main_activity->privacy        = $privacy;
-					$main_activity->title_required = false;
-					$main_activity->save();
-				}
-			}
-
-			if ( bboss_is_active( 'document' ) && ! empty( $main_activity->id ) && count( $document_ids ) > 1 ) {
-				foreach ( $document_ids as $id ) {
-					$document = new BP_Document( $id );
-					if ( ! empty( $document->activity_id ) ) {
-						$document_activity = new BBoss_Activity_Activity( $document->activity_id );
-						if ( ! empty( $document_activity->id ) ) {
-							$document_activity->secondary_item_id = $main_activity->id;
-							$document_activity->title_required    = false;
-							$document_activity->save();
-						}
-					}
-				}
-			}
-
-			if ( ! empty( $main_activity->id ) ) {
-				do_action( 'bb_document_after_create_parent_activity', $main_activity->content, $main_activity->user_id, $main_activity->id );
-			}
-		}
-	}
-
-	return $document_ids;
-}
-
-/**
- * Update document and activity for document updation and deletion while editing the activity.
- *
- * @param $document_ids
- *
- * @return mixed
- * @since BuddyBoss 1.5.0
- */
-function bboss_activity_edit_update_document( $document_ids ) {
-	global $bp_activity_edit, $bp_activity_post_update_id;
-
-	if ( ( true === $bp_activity_edit || isset( $_POST['edit'] ) ) && ! empty( $bp_activity_post_update_id ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-		$activity_metas = bboss_activity_get_metadata( $bp_activity_post_update_id );
-
-		$old_document_ids = $activity_metas['bp_document_ids'][0] ?? '';
-		if ( ! empty( $old_document_ids ) ) {
-			$old_document_ids = explode( ',', $old_document_ids );
-			$old_document_ids = wp_parse_id_list( $old_document_ids );
-			$document_ids     = wp_parse_id_list( $document_ids );
-
-			// old document count 1 and new document uploaded count is greater than 1.
-			if ( 1 === count( $old_document_ids ) && 1 < count( $document_ids ) ) {
-				$old_document_id = (int) $old_document_ids[0];
-
-				// check if old document id is in new document uploaded.
-				if ( in_array( $old_document_id, $document_ids, true ) ) {
-
-					// Create new document activity for old document because it has only parent activity to show right now.
-					$old_document = new BP_Document( $old_document_id );
-					$args         = array(
-						'hide_sitewide'  => true,
-						'privacy'        => 'document',
-						'title_required' => false,
-					);
-
-					if ( ! empty( $old_document->group_id ) && bboss_is_active( 'groups' ) ) {
-						$args['item_id'] = $old_document->group_id;
-						$args['type']    = 'activity_update';
-						$activity_id     = bboss_groups_record_activity( $args );
-					} else {
-						$activity_id = bboss_activity_post_update( $args );
-					}
-
-					// document activity for old document is created and it is being assigned to the old document.
-					// And document activity is being saved with needed data to figure out everything for it.
-					if ( $activity_id ) {
-						$old_document->activity_id = $activity_id;
-						$old_document->save();
-
-						$document_activity                    = new BBoss_Activity_Activity( $activity_id );
-						$document_activity->secondary_item_id = $bp_activity_post_update_id;
-						$document_activity->status            = 'comment' !== $document_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-						$document_activity->title_required    = false;
-						$document_activity->save();
-
-						// update activity meta to tell it is document activity.
-						bboss_activity_update_meta( $activity_id, 'bp_document_activity', '1' );
-						bboss_activity_update_meta( $activity_id, 'bp_document_id', $old_document->id );
-
-						// save attachment meta for activity.
-						update_post_meta( $old_document->attachment_id, 'bp_document_activity_id', $activity_id );
-
-						// save parent activity id in attachment meta.
-						update_post_meta( $old_document->attachment_id, 'bp_document_parent_activity_id', $bp_activity_post_update_id );
-					}
-				}
-
-				// old document count is greater than 1 and new document uploaded count is only 1 now.
-			} elseif ( 1 < count( $old_document_ids ) && 1 === count( $document_ids ) ) {
-				$new_document_id = (int) $document_ids[0];
-
-				// check if new document is in old document uploaded, if yes then delete that document's document activity first.
-				if ( in_array( $new_document_id, $old_document_ids, true ) ) {
-					$new_document         = new BP_Document( $new_document_id );
-					$document_activity_id = $new_document->activity_id;
-
-					// delete document's assigned document activity.
-					remove_action( 'bp_activity_after_delete', 'bp_document_delete_activity_document' );
-					bboss_activity_delete( array( 'id' => $document_activity_id ) );
-					add_action( 'bp_activity_after_delete', 'bp_document_delete_activity_document' );
-
-					// save parent activity id in document.
-					$new_document->activity_id = $bp_activity_post_update_id;
-					$new_document->save();
-
-					// save parent activity id in attachment meta.
-					update_post_meta( $new_document->attachment_id, 'bp_document_parent_activity_id', $bp_activity_post_update_id );
-				}
-
-				// old document and new document count is same and old document and new document are different.
-			} elseif ( 1 === count( $old_document_ids ) && 1 === count( $document_ids ) ) {
-				$new_document_id = (int) $document_ids[0];
-
-				// check if new document is not in old document uploaded and.
-				if ( ! in_array( $new_document_id, $old_document_ids, true ) ) {
-					$old_document_id = $old_document_ids[0];
-					$old_document    = new BP_Document( $old_document_id );
-
-					// unset the activity id for old document and save it to save activity from deleting after.
-					if ( ! empty( $old_document->id ) ) {
-						$old_document->activity_id = false;
-						$old_document->save();
-
-						// delete attachment activity id meta.
-						delete_post_meta( $old_document->attachment_id, 'bp_document_parent_activity_id' );
-					}
-				}
-			}
-		}
-
-	}
-
-	return $document_ids;
-}
 
 /**
  * We removing the Edit Button on Document/Media/Video Activity popup until we fully support on popup.
@@ -2790,12 +2381,21 @@ function bboss_activity_edit_update_document( $document_ids ) {
  */
 function bboss_nouveau_remove_edit_activity_entry_buttons( $buttons, $activity_id ) {
 
-	$exclude_action_arr = array( 'media_get_media_description', 'media_get_activity', 'document_get_document_description', 'document_get_activity', 'video_get_video_description', 'video_get_activity' );
+	$exclude_action_arr = array(
+		'media_get_media_description',
+		'media_get_activity',
+	);
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( bboss_is_activity_edit_enabled() && isset( $_REQUEST ) && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), $exclude_action_arr, true ) ) {
 		$activity = new BBoss_Activity_Activity( $activity_id );
-		if ( in_array( $activity->privacy, array( 'document', 'media', 'video' ), true ) ) {
+		if ( in_array(
+			$activity->privacy,
+			array(
+				'media',
+			),
+			true
+		) ) {
 			unset( $buttons['activity_edit'] );
 		}
 	}
@@ -3121,9 +2721,13 @@ function bboss_remove_discussion_comment_reply_button( $buttons, $activity_comme
  * @return bool
  */
 function bboss_check_is_activity_content_empty( $data ) {
-	if ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && ( isset( $data['gif_data'] ) || isset( $data['media'] ) || isset( $data['document'] ) ) ) {
+	if ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && (
+		isset( $data['media'] )
+	) ) {
 		return true;
-	} elseif ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && ( isset( $data['media_gif'] ) || isset( $data['bp_media_ids'] ) || isset( $data['bp_documents'] ) ) ) {
+	} elseif ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && (
+		isset( $data['bp_media_ids'] )
+	) ) {
 		return true;
 	} elseif ( ! empty( trim( wp_strip_all_tags( $data['content'] ) ) ) ) {
 		return true;
@@ -3151,402 +2755,6 @@ function bboss_add_feature_image_blog_post_as_activity_content_callback( $conten
 }
 add_filter( 'bb_add_feature_image_blog_post_as_activity_content', 'bboss_add_feature_image_blog_post_as_activity_content_callback', 10, 2 );
 
-/**
- * Create video activity for each video uploaded
- *
- * @since BuddyBoss 1.7.0
- *
- * @param object $video Video object.
- */
-function bboss_activity_video_add( $video ) {
-	global $bp_video_upload_count, $bp_new_activity_comment, $bp_activity_post_update_id, $bp_activity_post_update, $bb_activity_comment_edit, $bb_activity_comment_edit_id;
-
-	// The video component code may be absent entirely (it ships from the
-	// BuddyBoss Addons plugin) - bail before any bb_video_* call fatals.
-	if ( ! bboss_is_active( 'video' ) || ! function_exists( 'bb_video_get_published_status' ) ) {
-		return;
-	}
-
-	// Check the current action is edit activity comment.
-	if (
-		$bb_activity_comment_edit &&
-		isset( $_POST['edit_comment'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-		! empty( $bb_activity_comment_edit_id ) &&
-		! empty( $video ) &&
-		empty( $video->activity_id )
-	) {
-		if ( bboss_is_active( 'groups' ) && empty( $video->group_id ) ) {
-			$comment = new BBoss_Activity_Activity( $bb_activity_comment_edit_id );
-
-			if ( ! empty( $comment->item_id ) ) {
-				$comment_activity = new BBoss_Activity_Activity( $comment->item_id );
-				if ( ! empty( $comment_activity->component ) && bboss()->groups->id === $comment_activity->component ) {
-					$video->group_id = $comment_activity->item_id;
-				}
-			}
-		}
-
-		$video->activity_id = $bb_activity_comment_edit_id;
-		$video->privacy     = 'comment';
-		$video->album_id    = 0;
-		$video->save();
-
-		// update activity meta.
-		bboss_activity_update_meta( $bb_activity_comment_edit_id, 'bp_video_activity', '1' );
-		bboss_activity_update_meta( $bb_activity_comment_edit_id, 'bp_video_id', $video->id );
-
-		// save attachment meta for activity.
-		update_post_meta( $video->attachment_id, 'bp_video_activity_id', $bb_activity_comment_edit_id );
-
-		// This is for create new activity or comment or edit activity.
-	} elseif ( ! empty( $video ) && empty( $video->activity_id ) ) {
-		$parent_activity_id = false;
-		if ( ! empty( $bp_activity_post_update ) && ! empty( $bp_activity_post_update_id ) ) {
-			$parent_activity_id = (int) $bp_activity_post_update_id;
-		}
-
-		if ( $bp_video_upload_count > 1 || ! empty( $bp_new_activity_comment ) ) {
-
-			if ( bboss_is_active( 'groups' ) && ! empty( $bp_new_activity_comment ) && empty( $video->group_id ) ) {
-				$comment = new BBoss_Activity_Activity( $bp_new_activity_comment );
-
-				if ( ! empty( $comment->item_id ) ) {
-					$comment_activity = new BBoss_Activity_Activity( $comment->item_id );
-					if ( ! empty( $comment_activity->component ) && bboss()->groups->id === $comment_activity->component ) {
-						$video->group_id = $comment_activity->item_id;
-						$video->privacy  = 'comment';
-						$video->album_id = 0;
-					}
-				}
-			}
-
-			// Check when new activity coment is empty then set privacy comment - 2121.
-			if ( ! empty( $bp_new_activity_comment ) ) {
-				$activity_id     = $bp_new_activity_comment;
-				$video->privacy  = 'comment';
-				$video->album_id = 0;
-			} else {
-
-				$args = array(
-					'hide_sitewide'  => true,
-					'privacy'        => 'video',
-					'title_required' => false,
-				);
-
-				// Create activity only if not created previously.
-				if ( ! empty( $video->group_id ) && bboss_is_active( 'groups' ) ) {
-					$args['item_id'] = $video->group_id;
-					$args['type']    = 'activity_update';
-					$activity_id     = bboss_groups_record_activity( $args );
-				} else {
-					$activity_id = bboss_activity_post_update( $args );
-				}
-			}
-
-			if ( $activity_id ) {
-
-				// Support for schedule activity videos only on activity.
-				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-
-				// save video activity id in video.
-				$video->activity_id = $activity_id;
-				$video->save();
-
-				// update activity meta.
-				bboss_activity_update_meta( $activity_id, 'bp_video_activity', '1' );
-				bboss_activity_update_meta( $activity_id, 'bp_video_id', $video->id );
-
-				// save attachment meta for activity.
-				update_post_meta( $video->attachment_id, 'bp_video_activity_id', $activity_id );
-
-				if ( $parent_activity_id ) {
-
-					// If new activity comment is empty - 2121.
-					if ( empty( $bp_new_activity_comment ) ) {
-						$video_activity                    = new BBoss_Activity_Activity( $activity_id );
-						$video_activity->secondary_item_id = $parent_activity_id;
-						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-						$video_activity->title_required    = false;
-						$video_activity->save();
-					}
-
-					// save parent activity id in attachment meta.
-					update_post_meta( $video->attachment_id, 'bp_video_parent_activity_id', $parent_activity_id );
-				}
-			}
-		} else {
-
-			if ( $parent_activity_id ) {
-
-				// If the video posted in activity comment then set the activity id to comment id.- 2121.
-				if ( ! empty( $bp_new_activity_comment ) ) {
-					$parent_activity_id = $bp_new_activity_comment;
-					$video->privacy     = 'comment';
-				}
-
-				// save video activity id in video.
-				$video->activity_id = $parent_activity_id;
-
-				// Support for schedule activity videos only on activity.
-				$video->status = 'comment' !== $video->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ?bb_video_get_scheduled_status() : bb_video_get_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-				$video->save();
-
-				// save parent activity id in attachment meta.
-				update_post_meta( $video->attachment_id, 'bp_video_parent_activity_id', $parent_activity_id );
-			}
-		}
-	}
-}
-
-/**
- * Create main activity for the video uploaded and saved.
- *
- * @since BuddyBoss 1.7.0
- *
- * @param array $video_ids Video ids.
- *
- * @return mixed
- */
-function bboss_activity_create_parent_video_activity( $video_ids ) {
-	global $bp_video_upload_count, $bp_activity_post_update, $bp_video_upload_activity_content, $bb_activity_comment_edit, $bb_activity_comment_edit_id;
-
-	// Return when current action is edit activity comment.
-	if ( $bb_activity_comment_edit && isset( $_POST['edit_comment'] ) && ! empty( $bb_activity_comment_edit_id ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-		return $video_ids;
-	}
-
-	if ( ! empty( $video_ids ) && empty( $bp_activity_post_update ) && ! isset( $_POST['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-
-		$added_video_ids = $video_ids;
-		$content         = false;
-
-		if ( ! empty( $bp_video_upload_activity_content ) ) {
-
-			/**
-			 * Filters the content provided in the activity input field.
-			 *
-			 * @param string $bp_video_upload_activity_content Activity message being posted.
-			 *
-			 * @since BuddyPress 1.2.0
-			 */
-			$content = apply_filters( 'bp_activity_post_update_content', $bp_video_upload_activity_content );
-		}
-
-		$group_id = FILTER_INPUT( INPUT_POST, 'group_id', FILTER_SANITIZE_NUMBER_INT );
-		$album_id = false;
-
-		// added fall back to get group_id from video.
-		if ( empty( $group_id ) && ! empty( $added_video_ids ) ) {
-			$video_object = new BP_Video( current( (array) $added_video_ids ) );
-			if ( ! empty( $video_object->group_id ) ) {
-				$group_id = $video_object->group_id;
-			}
-		}
-
-		if ( bboss_is_active( 'groups' ) && ! empty( $group_id ) && $group_id > 0 ) {
-			// Group subscribers are notified once the media is attached (BuddyBoss Add-ons), not on this post.
-			$had_group_subscription_hook = remove_action( 'bp_groups_posted_update', 'bboss_subscription_send_subscribe_group_notifications', 11 );
-
-			$activity_id = bboss_groups_post_update(
-				array(
-					'content'        => $content,
-					'group_id'       => $group_id,
-					'title_required' => false,
-				)
-			);
-			if ( $had_group_subscription_hook ) {
-				add_action( 'bp_groups_posted_update', 'bboss_subscription_send_subscribe_group_notifications', 11, 4 );
-			}
-		} else {
-			remove_action( 'bp_activity_posted_update', 'bboss_activity_send_email_to_following_post', 10, 3 );
-			$activity_id = bboss_activity_post_update(
-				array(
-					'content'        => $content,
-					'title_required' => false,
-				)
-			);
-			add_action( 'bp_activity_posted_update', 'bboss_activity_send_email_to_following_post', 10, 3 );
-		}
-
-		// save video meta for activity.
-		if ( ! empty( $activity_id ) ) {
-			$privacy = 'public';
-
-			foreach ( (array) $added_video_ids as $video_id ) {
-				$video = new BP_Video( $video_id );
-
-				// get one of the video's privacy for the activity privacy.
-				$privacy = $video->privacy;
-
-				// get video album id.
-				if ( ! empty( $video->album_id ) ) {
-					$album_id = $video->album_id;
-				}
-
-				if ( 1 === $bp_video_upload_count ) {
-					// save video activity id in video.
-					$video->activity_id = $activity_id;
-					$video->save();
-				}
-
-				// save parent activity id in attachment meta.
-				update_post_meta( $video->attachment_id, 'bp_video_parent_activity_id', $activity_id );
-			}
-
-			bboss_activity_update_meta( $activity_id, 'bp_video_ids', implode( ',', $added_video_ids ) );
-
-			// if video is from album then save album id in activity video.
-			if ( ! empty( $album_id ) ) {
-				bboss_activity_update_meta( $activity_id, 'bp_video_album_activity', $album_id );
-			}
-
-			$main_activity = new BBoss_Activity_Activity( $activity_id );
-			if ( empty( $group_id ) ) {
-				if ( ! empty( $main_activity ) ) {
-					$main_activity->privacy        = $privacy;
-					$main_activity->title_required = false;
-					$main_activity->save();
-				}
-			}
-
-			if ( bboss_is_active( 'video' ) && ! empty( $main_activity->id ) && count( $video_ids ) > 1 ) {
-				foreach ( $video_ids as $id ) {
-					$video = new BP_Video( $id );
-					if ( ! empty( $video->activity_id ) ) {
-						$video_activity = new BBoss_Activity_Activity( $video->activity_id );
-						if ( ! empty( $video_activity->id ) ) {
-							$video_activity->secondary_item_id = $main_activity->id;
-							$video_activity->title_required    = false;
-							$video_activity->save();
-						}
-					}
-				}
-			}
-
-			if ( ! empty( $main_activity->id ) ) {
-				do_action( 'bb_video_after_create_parent_activity', $main_activity->content, $main_activity->user_id, $main_activity->id );
-			}
-		}
-	}
-
-	return $video_ids;
-}
-
-/**
- * Update video and activity for video updation and deletion while editing the activity.
- *
- * @param array $video_ids Video ids.
- *
- * @return mixed
- * @since BuddyBoss 1.7.0
- */
-function bboss_activity_edit_update_video( $video_ids ) {
-	global $bp_activity_edit, $bp_activity_post_update_id;
-
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing
-	if ( ( true === $bp_activity_edit || isset( $_POST['edit'] ) ) && ! empty( $bp_activity_post_update_id ) ) {
-		$activity_metas = bboss_activity_get_metadata( $bp_activity_post_update_id );
-
-		$old_video_ids = $activity_metas['bp_video_ids'][0] ?? '';
-		if ( ! empty( $old_video_ids ) ) {
-			$old_video_ids = explode( ',', $old_video_ids );
-			$old_video_ids = wp_parse_id_list( $old_video_ids );
-			$video_ids     = wp_parse_id_list( $video_ids );
-
-			// old video count 1 and new video uploaded count is greater than 1.
-			if ( 1 === count( $old_video_ids ) && 1 < count( $video_ids ) ) {
-				$old_video_id = (int) $old_video_ids[0];
-
-				// check if old video id is in new video uploaded.
-				if ( in_array( $old_video_id, $video_ids, true ) ) {
-
-					// Create new video activity for old video because it has only parent activity to show right now.
-					$old_video = new BP_Video( $old_video_id );
-					$args      = array(
-						'hide_sitewide'  => true,
-						'privacy'        => 'video',
-						'title_required' => false,
-					);
-
-					if ( ! empty( $old_video->group_id ) && bboss_is_active( 'groups' ) ) {
-						$args['item_id'] = $old_video->group_id;
-						$args['type']    = 'activity_update';
-						$activity_id     = bboss_groups_record_activity( $args );
-					} else {
-						$activity_id = bboss_activity_post_update( $args );
-					}
-
-					// video activity for old video is created and it is being assigned to the old video.
-					// And video activity is being saved with needed data to figure out everything for it.
-					if ( $activity_id ) {
-						$old_video->activity_id = $activity_id;
-						$old_video->save();
-
-						$video_activity                    = new BBoss_Activity_Activity( $activity_id );
-						$video_activity->secondary_item_id = $bp_activity_post_update_id;
-						$video_activity->status            = 'comment' !== $video_activity->privacy && isset( $_POST['activity_action_type'] ) && bboss_get_activity_scheduled_status() === sanitize_text_field( wp_unslash( $_POST['activity_action_type'] ) ) ? bboss_get_activity_scheduled_status() :bboss_get_activity_published_status(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only used when it strictly equals bb_get_activity_scheduled_status(); hook callback; the nonce is checked by the AJAX handler that posts the activity or comment (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
-						$video_activity->title_required    = false;
-						$video_activity->save();
-
-						// update activity meta to tell it is video activity.
-						bboss_activity_update_meta( $activity_id, 'bp_video_activity', '1' );
-						bboss_activity_update_meta( $activity_id, 'bp_video_id', $old_video->id );
-
-						// save attachment meta for activity.
-						update_post_meta( $old_video->attachment_id, 'bp_video_activity_id', $activity_id );
-
-						// save parent activity id in attachment meta.
-						update_post_meta( $old_video->attachment_id, 'bp_video_parent_activity_id', $bp_activity_post_update_id );
-					}
-				}
-
-				// old video count is greater than 1 and new video uploaded count is only 1 now.
-			} elseif ( 1 < count( $old_video_ids ) && 1 === count( $video_ids ) ) {
-				$new_video_id = (int) $video_ids[0];
-
-				// check if new video is in old video uploaded, if yes then delete that video's video activity first.
-				if ( in_array( $new_video_id, $old_video_ids, true ) ) {
-					$new_video         = new BP_Video( $new_video_id );
-					$video_activity_id = $new_video->activity_id;
-
-					// delete video's assigned video activity.
-					remove_action( 'bp_activity_after_delete', 'bp_video_delete_activity_video' );
-					bboss_activity_delete( array( 'id' => $video_activity_id ) );
-					add_action( 'bp_activity_after_delete', 'bp_video_delete_activity_video' );
-
-					// save parent activity id in video.
-					$new_video->activity_id = $bp_activity_post_update_id;
-					$new_video->save();
-
-					// save parent activity id in attachment meta.
-					update_post_meta( $new_video->attachment_id, 'bp_video_parent_activity_id', $bp_activity_post_update_id );
-				}
-
-				// old video and new video count is same and old video and new video are different.
-			} elseif ( 1 === count( $old_video_ids ) && 1 === count( $video_ids ) ) {
-				$new_video_id = (int) $video_ids[0];
-
-				// check if new video is not in old video uploaded and.
-				if ( ! in_array( $new_video_id, $old_video_ids, true ) ) {
-					$old_video_id = $old_video_ids[0];
-					$old_video    = new BP_Video( $old_video_id );
-
-					// unset the activity id for old video and save it to save activity from deleting after.
-					if ( ! empty( $old_video->id ) ) {
-						$old_video->activity_id = false;
-						$old_video->save();
-
-						// delete attachment activity id meta.
-						delete_post_meta( $old_video->attachment_id, 'bp_video_parent_activity_id' );
-					}
-				}
-			}
-		}
-
-	}
-
-	return $video_ids;
-}
 
 /**
  * Function will remove like and comment button for the media/document activity.
@@ -3744,7 +2952,14 @@ function bboss_activity_send_email_to_following_post( $content, $user_id, $activ
 	if (
 		empty( $activity ) ||
 		'activity' !== $activity->component ||
-		in_array( $activity->privacy, array( 'document', 'media', 'video', 'onlyme' ), true ) ||
+		in_array(
+			$activity->privacy,
+			array(
+				'media',
+				'onlyme',
+			),
+			true
+		) ||
 		bboss_get_activity_published_status() !== $activity->status
 	) {
 		return;
@@ -3763,8 +2978,6 @@ function bboss_activity_send_email_to_following_post( $content, $user_id, $activ
 
 add_action( 'bp_activity_posted_update', 'bboss_activity_send_email_to_following_post', 10, 3 );
 add_action( 'bb_media_after_create_parent_activity', 'bboss_activity_send_email_to_following_post', 10, 3 );
-add_action( 'bb_document_after_create_parent_activity', 'bboss_activity_send_email_to_following_post', 10, 3 );
-add_action( 'bb_video_after_create_parent_activity', 'bboss_activity_send_email_to_following_post', 10, 3 );
 add_action( 'bp_activity_post_type_published', 'bboss_activity_send_notification_for_post_type', 10, 3 );
 
 /**

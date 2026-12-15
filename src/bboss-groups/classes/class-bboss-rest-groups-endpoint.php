@@ -764,8 +764,6 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 			'can_post'           => $this->bp_rest_user_can_post( $item ),
 			'create_media'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $item->id ) ),
 			'create_album'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), $item->id ) ),
-			'create_video'       => ( bboss_is_active( 'video' ) && bboss_groups_can_user_manage_video( bboss_loggedin_user_id(), $item->id ) ),
-			'create_document'    => ( bboss_is_active( 'document' ) && bboss_groups_can_user_manage_document( bboss_loggedin_user_id(), $item->id ) ),
 		);
 
 		// BuddyBoss Community support.
@@ -1532,18 +1530,6 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 				'create_album'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user has permission to create an album to the group or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'create_video'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user has permission to upload video to the group or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'create_document'    => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user has permission to upload document to the group or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),

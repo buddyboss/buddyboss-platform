@@ -28,35 +28,11 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 
 		<?php
-		$video_extensions = ( bboss_is_active( 'video' ) && function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : array();
-		if ( ! empty( $video_extensions ) ) :
-			?>
-            <div class="post-elements-buttons-item post-video post-media-video-support">
-                <a href="#" id="messages-video-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>">
-                    <i class="bb-icon-l bb-icon-video"></i>
-                </a>
-            </div>
-		<?php endif; ?>
+		?>
 
 		<?php
-		$extensions = ( bboss_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ) ? bp_document_get_allowed_extension() : array();
-		if ( ! empty( $extensions ) ) :
-			?>
-			<div class="post-elements-buttons-item post-media post-media-document-support">
-				<a href="#" id="messages-document-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>">
-					<i class="bb-icon-l bb-icon-attach"></i>
-				</a>
-			</div>
-		<?php endif; ?>
+		?>
 
-		<div class="post-elements-buttons-item post-gif post-media-gif-support">
-			<div class="gif-media-search">
-				<a href="#" id="messages-gif-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>">
-					<i class="bb-icon-l bb-icon-gif"></i>
-				</a>
-				<div class="gif-media-search-dropdown"></div>
-			</div>
-		</div>
 
 	<?php endif; ?>
 

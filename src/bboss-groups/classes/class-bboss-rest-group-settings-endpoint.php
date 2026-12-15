@@ -214,7 +214,12 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 						'status' => 404,
 					)
 				);
-			} elseif ( ! $this->groups_endpoint->can_see( $group ) || ! $this->groups_endpoint->can_user_delete_or_update( $group ) ) {
+			} elseif (
+				! $this->groups_endpoint->can_see( $group ) ||
+				(
+					! $this->groups_endpoint->can_user_delete_or_update( $group )
+				)
+			) {
 				// The Manage screen values are for those who can change them, like update_item_permissions_check().
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
@@ -768,65 +773,6 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
-			$fields[] = array(
-				'label'       => esc_html__( 'Group Documents', 'buddyboss-community-social-network-groups-forums' ),
-				'name'        => 'group-document-status',
-				'description' => esc_html__( 'Which members of this group are allowed to upload documents?', 'buddyboss-community-social-network-groups-forums' ),
-				'field'       => 'radio',
-				'value'       => bboss_group_get_document_status( $group_id ),
-				'options'     => array(
-					array(
-						'label'             => esc_html__( 'All group members', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'members',
-						'description'       => '',
-						'is_default_option' => 'members' === bboss_group_get_document_status( $group_id ),
-					),
-					array(
-						'label'             => esc_html__( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'mods',
-						'description'       => '',
-						'is_default_option' => 'mods' === bboss_group_get_document_status( $group_id ),
-					),
-					array(
-						'label'             => esc_html__( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'admins',
-						'description'       => '',
-						'is_default_option' => 'admins' === bboss_group_get_document_status( $group_id ),
-					),
-				),
-			);
-		}
-
-		if ( bboss_is_active( 'media' ) && bboss_is_group_video_support_enabled() ) {
-			$fields[] = array(
-				'label'       => esc_html__( 'Group Videos', 'buddyboss-community-social-network-groups-forums' ),
-				'name'        => 'group-video-status',
-				'description' => esc_html__( 'Which members of this group are allowed to upload videos?', 'buddyboss-community-social-network-groups-forums' ),
-				'field'       => 'radio',
-				'value'       => bboss_group_get_video_status( $group_id ),
-				'options'     => array(
-					array(
-						'label'             => esc_html__( 'All group members', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'members',
-						'description'       => '',
-						'is_default_option' => 'members' === bboss_group_get_video_status( $group_id ),
-					),
-					array(
-						'label'             => esc_html__( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'mods',
-						'description'       => '',
-						'is_default_option' => 'mods' === bboss_group_get_video_status( $group_id ),
-					),
-					array(
-						'label'             => esc_html__( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ),
-						'value'             => 'admins',
-						'description'       => '',
-						'is_default_option' => 'admins' === bboss_group_get_video_status( $group_id ),
-					),
-				),
-			);
-		}
 
 		if ( bboss_is_active( 'messages' ) && function_exists( 'bboss_disable_group_messages' ) && true === bboss_disable_group_messages() ) {
 			$fields[] = array(
@@ -1120,14 +1066,8 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			$validate_error = true;
 		}
 
-		// Checked against a whitelist for security.
-		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
-		$allowed_document_status = bboss_groups_get_settings_status( 'document' );
-		$document_status         = ( array_key_exists( 'group-document-status', (array) $post_fields ) && ! empty( $post_fields['group-document-status'] ) ) ? $post_fields['group-document-status'] : bboss_group_get_document_status( $group->id );
+		$document_status = false;
 
-		if ( ! in_array( $document_status, $allowed_document_status, true ) ) {
-			$validate_error = true;
-		}
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
@@ -1138,14 +1078,8 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			$validate_error = true;
 		}
 
-		// Checked against a whitelist for security.
-		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
-		$allowed_video_status = bboss_groups_get_settings_status( 'video' );
-		$video_status         = ( array_key_exists( 'group-video-status', (array) $post_fields ) && ! empty( $post_fields['group-video-status'] ) ) ? $post_fields['group-video-status'] : bboss_group_get_video_status( $group->id );
+		$video_status = false;
 
-		if ( ! in_array( $video_status, $allowed_video_status, true ) ) {
-			$validate_error = true;
-		}
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */

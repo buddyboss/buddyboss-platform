@@ -1245,26 +1245,6 @@ class BBoss_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 			$items[] = $item_media;
 		}
 
-		if ( bboss_is_active( 'media' ) && bboss_is_active( 'document' ) && function_exists( 'bboss_is_profile_document_support_enabled' ) && bboss_is_profile_document_support_enabled() ) {
-			// Setup the logged in user variables.
-			$document_link = trailingslashit( bboss_loggedin_user_domain() . bp_get_document_slug() );
-
-			$item_documents = array(
-				'ID'       => 'documents',
-				'title'    => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-				'url'      => esc_url( $document_link ),
-				'count'    => '',
-				'children' => array(
-					array(
-						'ID'    => 'my-document',
-						'title' => __( 'My Documents', 'buddyboss-community-social-network-groups-forums' ),
-						'url'   => esc_url( $document_link ),
-						'count' => '',
-					),
-				),
-			);
-			$items[]        = $item_documents;
-		}
 
 		if ( bboss_is_active( 'invites' ) && function_exists( 'bboss_allow_user_to_send_invites' ) && true === bboss_allow_user_to_send_invites() ) {
 			// Setup the logged in user variables.

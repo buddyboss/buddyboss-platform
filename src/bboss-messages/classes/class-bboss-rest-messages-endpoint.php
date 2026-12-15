@@ -547,44 +547,6 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
-			$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' );
-			if ( ! $can_send_document ) {
-				return new WP_Error(
-					'bp_rest_bp_message_document',
-					__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
-
-		if ( ! empty( $request['bp_videos'] ) && function_exists( 'bboss_user_has_access_upload_video' ) ) {
-			$can_send_video = bboss_user_has_access_upload_video( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' );
-			if ( ! $can_send_video ) {
-				return new WP_Error(
-					'bp_rest_bp_message_video',
-					__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
-
-		if ( ! empty( $request['media_gif'] ) && function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-			$can_send_gif = bboss_user_has_access_upload_gif( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' );
-			if ( ! $can_send_gif ) {
-				return new WP_Error(
-					'bp_rest_bp_message_gif',
-					__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
 
 		if (
 			empty( $request['message'] )
@@ -593,22 +555,6 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 					function_exists( 'bboss_user_has_access_upload_media' )
 					&& false !== bboss_user_has_access_upload_media( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' )
 					&& ! empty( $request['bp_media_ids'] )
-				)
-				|| (
-					function_exists( 'bboss_user_has_access_upload_gif' )
-					&& false !== bboss_user_has_access_upload_gif( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' )
-					&& ! empty( $request['media_gif']['url'] )
-					&& ! empty( $request['media_gif']['mp4'] )
-				)
-				|| (
-					function_exists( 'bboss_user_has_access_upload_document' )
-					&& false !== bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' )
-					&& ! empty( $request['bp_documents'] )
-				)
-				|| (
-					function_exists( 'bboss_user_has_access_upload_video' )
-					&& false !== bboss_user_has_access_upload_video( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' )
-					&& ! empty( $request['bp_videos'] )
 				)
 			)
 		) {
@@ -1476,7 +1422,9 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		 */
 		$attachment_cleanup_callbacks = array();
 		if ( ! function_exists( 'bboss_messages_get_attachment_ids_used_elsewhere' ) ) {
-			$attachment_cleanup_callbacks = array( 'bp_media_messages_delete_attached_media', 'bp_video_messages_delete_attached_video', 'bp_document_messages_delete_attached_document' );
+			$attachment_cleanup_callbacks = array(
+				'bp_media_messages_delete_attached_media',
+			);
 			foreach ( $attachment_cleanup_callbacks as $key => $callback ) {
 				if ( 10 !== has_action( 'bp_messages_thread_after_delete', $callback ) ) {
 					unset( $attachment_cleanup_callbacks[ $key ] );
@@ -2854,8 +2802,6 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			'delete_messages'     => false,
 			'delete_thread'       => false,
 			'can_manage_media'    => false,
-			'can_manage_video'    => false,
-			'can_manage_document' => false,
 			'hide_thread'         => false,
 		);
 
@@ -2900,21 +2846,6 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			$retval['can_manage_media'] = apply_filters( 'bp_user_can_create_message_media', true, $thread, $recipient->user_id );
 		}
 
-		if (
-			bboss_is_active( 'video' ) &&
-			function_exists( 'bboss_user_has_access_upload_video' ) &&
-			bboss_user_has_access_upload_video( $group_id, $recipient->user_id, 0, $thread->thread_id )
-		) {
-			$retval['can_manage_video'] = apply_filters( 'bp_user_can_create_message_video', true, $thread, $recipient->user_id );
-		}
-
-		if (
-			bboss_is_active( 'document' ) &&
-			function_exists( 'bboss_user_has_access_upload_document' ) &&
-			bboss_user_has_access_upload_document( $group_id, $recipient->user_id, 0, $thread->thread_id )
-		) {
-			$retval['can_manage_document'] = apply_filters( 'bp_user_can_create_message_document', true, $thread, $recipient->user_id );
-		}
 
 		if ( isset( $recipient->is_hidden ) ) {
 			$retval['hide_thread'] = true;

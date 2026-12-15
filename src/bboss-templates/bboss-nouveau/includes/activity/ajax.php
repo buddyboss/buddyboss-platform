@@ -336,24 +336,20 @@ function bboss_nouveau_ajax_delete_activity() {
 	$activity_album_id     = 0;
 	$activity_album_group  = 0;
 	$deleted_media_ids     = array();
-	$deleted_video_ids     = array();
 	if ( empty( $_POST['is_comment'] ) && function_exists( 'bboss_nouveau_media_get_album_empty_state' ) ) {
 		$attached_media_meta = bboss_is_active( 'media' ) ? bboss_activity_get_meta( $activity->id, 'bp_media_ids', true ) : '';
-		$attached_video_meta = bboss_is_active( 'video' ) ? bboss_activity_get_meta( $activity->id, 'bp_video_ids', true ) : '';
 
 		// Batch uploads attach each item to its own child activity, which carries
 		// only the bp_media_activity/bp_video_activity marker - never the plural
 		// ids meta - so the marker must also open the capture path.
 		$is_media_activity = '' !== (string) $attached_media_meta
 			|| ( bboss_is_active( 'media' ) && '1' === (string) bboss_activity_get_meta( $activity->id, 'bp_media_activity', true ) );
-		$is_video_activity = '' !== (string) $attached_video_meta
-			|| ( bboss_is_active( 'video' ) && '1' === (string) bboss_activity_get_meta( $activity->id, 'bp_video_activity', true ) );
 
 		// The row lookups below serve two consumers: the album context (only used
 		// by the two single-album screens) and the fallback ids for marker-only
 		// child activities. Skip them when neither applies - i.e. the common feed
 		// delete, whose ids already came from the plural meta.
-		$in_single_album_view = bboss_is_single_album() || bboss_is_single_video_album();
+		$in_single_album_view = bboss_is_single_album();
 
 		if ( $is_media_activity && class_exists( 'BBoss_Media' ) ) {
 			if ( '' !== (string) $attached_media_meta ) {
@@ -379,33 +375,6 @@ function bboss_nouveau_ajax_delete_activity() {
 			}
 		}
 
-		// Photos and videos live in separate tables; a video-only activity finds
-		// no BP_Media rows, so fall back to the video table for the album context.
-		if ( $is_video_activity && class_exists( 'BP_Video' ) ) {
-			if ( '' !== (string) $attached_video_meta ) {
-				$deleted_video_ids = array_map( 'intval', array_filter( explode( ',', $attached_video_meta ) ) );
-			}
-			if ( ( $in_single_album_view && empty( $activity_album_id ) ) || empty( $deleted_video_ids ) ) {
-				$activity_video = BP_Video::get(
-					array(
-						'activity_id' => $activity->id,
-						'per_page'    => 1,
-					)
-				);
-				if ( ! empty( $activity_video['videos'] ) ) {
-					$first_video = current( $activity_video['videos'] );
-					if ( empty( $activity_album_id ) ) {
-						$activity_album_id    = (int) $first_video->album_id;
-						$activity_album_group = (int) $first_video->group_id;
-					}
-
-					// A marker-only child activity owns exactly one video row.
-					if ( empty( $deleted_video_ids ) ) {
-						$deleted_video_ids = array( (int) $first_video->id );
-					}
-				}
-			}
-		}
 	}
 
 	/** This action is documented in bboss-activity/bp-activity-actions.php */
@@ -468,38 +437,30 @@ function bboss_nouveau_ajax_delete_activity() {
 	// empty-state (the media/video delete handlers cannot see this path). The
 	// deleted ids let the client clear every tile of a multi-item activity -
 	// the server cascade-deletes them all, not just the one open in the theater.
-	if ( ! empty( $deleted_media_ids ) || ! empty( $deleted_video_ids ) ) {
+	if (
+		! empty( $deleted_media_ids )
+	) {
 		// Always returned: directory and other non-album grids use these to clear
 		// every tile of a multi-item activity, whatever page the delete came from.
 		$response['deleted_media_ids'] = $deleted_media_ids;
-		$response['deleted_video_ids'] = $deleted_video_ids;
 	}
 
 	if ( ! empty( $activity_album_id ) && function_exists( 'bboss_media_get_album_counts' ) ) {
-		// Counts and empty-state markup are only consumed by the two single-album
-		// screens, so skip their queries/render when the delete came from anywhere
-		// else (feed, directories) - under admin-ajax these route checks resolve
-		// from the referer, i.e. the page the delete request originated on.
-		// bp_is_single_video_album() is also true on the media album screen
-		// (bp_is_video_component() returns true for the media component), so the
-		// video-album branch must additionally rule out the media album route.
-		$in_video_album = bboss_is_single_video_album() && ! bboss_is_single_album();
-		if ( $in_video_album || bboss_is_single_album() ) {
+		if (
+			bboss_is_single_album()
+		) {
 			$album_counts                  = bboss_media_get_album_counts( $activity_album_id, $activity_album_group );
 			$response['album_id']          = $activity_album_id;
 			$response['album_total_count'] = (int) $album_counts['album_total_count'];
 			$response['album_media_count'] = (int) $album_counts['album_media_count'];
-			$response['album_video_count'] = (int) $album_counts['album_video_count'];
 
 			// The standalone video album screen only lists videos, so it is "empty"
 			// when no videos remain even if the mixed album still holds photos; the
 			// unified media album screen is empty only when everything is gone.
 			$response['album_empty_html'] = '';
-			if ( $in_video_album ) {
-				if ( 0 === (int) $album_counts['album_video_count'] && function_exists( 'bb_nouveau_video_get_album_empty_state' ) ) {
-					$response['album_empty_html'] = bb_nouveau_video_get_album_empty_state();
-				}
-			} elseif ( 0 === (int) $album_counts['album_total_count'] ) {
+			if (
+				0 === (int) $album_counts['album_total_count']
+			) {
 				$response['album_empty_html'] = bboss_nouveau_media_get_album_empty_state();
 			}
 		}
@@ -542,7 +503,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 	}
 
 	$args = array(
-		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are run through wp_parse_id_list() in BP_Activity_Activity::get().
+		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ),
 		'display_comments' => 'stream',
 	);
 
@@ -586,17 +547,6 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 
 	if ( bboss_is_active( 'media' ) ) {
 		add_filter( 'bp_get_activity_content_body', 'bboss_media_activity_append_media', 20, 2 );
-		// Video and Document ship in the BuddyBoss Add-ons plugin; only re-add when loaded.
-		if ( function_exists( 'bp_video_activity_append_video' ) ) {
-			add_filter( 'bp_get_activity_content_body', 'bp_video_activity_append_video', 20, 2 );
-		}
-		if ( function_exists( 'bp_document_activity_append_document' ) ) {
-			add_filter( 'bp_get_activity_content_body', 'bp_document_activity_append_document', 20, 2 );
-		}
-		// The GIF feature ships in the BuddyBoss Add-ons plugin; only re-add when it is loaded.
-		if ( function_exists( 'bp_media_activity_append_gif' ) ) {
-			add_filter( 'bp_get_activity_content_body', 'bp_media_activity_append_gif', 20, 2 );
-		}
 	}
 
 	/** This filter is documented in bboss-activity/bboss-activity-template.php */
@@ -783,7 +733,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 		$exclude_groups_args['fields']      = 'ids';
 		$exclude_groups_args['per_page']    = - 1;
 		if ( isset( $_POST['search'] ) ) {
-			$exclude_groups_args['search_terms'] = bboss_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$exclude_groups_args['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_POST['search'] ) ) );
 		}
 
 		$exclude_groups_query = bboss_groups_get_groups( $exclude_groups_args );
@@ -805,7 +755,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 			$args['page'] = absint( $_POST['page'] );
 		}
 		if ( isset( $_POST['search'] ) ) {
-			$args['search_terms'] = bboss_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$args['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_POST['search'] ) ) );
 		}
 		if ( ! empty( $exclude_groups ) ) {
 			$args['exclude'] = $exclude_groups;
@@ -915,19 +865,14 @@ function bboss_nouveau_ajax_post_update() {
 		);
 	}
 
-	if ( ! strlen( trim( html_entity_decode( wp_strip_all_tags( isset( $_POST['content'] ) ? bboss_sanitize_posted_content( wp_unslash( $_POST['content'] ) ) : '' ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
+	// A non-breaking space (from &nbsp;, which the editor inserts for typed spaces) counts as empty, like any other space.
+	if ( ! strlen( trim( str_replace( "\xC2\xA0", ' ', html_entity_decode( isset( $_POST['content'] ) ? bboss_sanitize_posted_content( wp_strip_all_tags( wp_unslash( $_POST['content'] ) ) ) : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8' ) ) ) ) ) {
 
 		// check activity toolbar options if one of them is set, activity can be empty.
 		$toolbar_option = false;
-		if ( bboss_is_active( 'media' ) && ! empty( $_POST['document'] ) ) {
-			$toolbar_option = true;
-		} elseif ( bboss_is_active( 'media' ) && ! empty( $_POST['media'] ) ) {
+		if ( bboss_is_active( 'media' ) && ! empty( $_POST['media'] ) ) {
 			$toolbar_option = true;
 		} elseif ( bboss_is_activity_link_preview_active() && ! empty( $_POST['link_url'] ) ) {
-			$toolbar_option = true;
-		} elseif ( bboss_is_active( 'media' ) && ! empty( $_POST['gif_data'] ) ) {
-			$toolbar_option = true;
-		} elseif ( bboss_is_active( 'video' ) && ! empty( $_POST['video'] ) ) {
 			$toolbar_option = true;
 		}
 
@@ -973,7 +918,7 @@ function bboss_nouveau_ajax_post_update() {
 
 		$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
 		$existing_media = ( ! empty( $media_ids ) ) ? explode( ',', $media_ids ) : array();
-		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' );
 		$posted_media   = wp_parse_id_list( $posted_media );
 		$is_same_media  = ( count( $existing_media ) === count( $posted_media ) && ! array_diff( $existing_media, $posted_media ) );
 
@@ -988,29 +933,6 @@ function bboss_nouveau_ajax_post_update() {
 		}
 	}
 
-	if (
-		bboss_is_active( 'document' ) &&
-		! empty( $_POST['document'] )
-	) {
-		$group_id = ( 'group' === $object ) ? $item_id : 0;
-
-		$document_ids      = $activity_metas['bp_document_ids'][0] ?? '';
-		$existing_document = ( ! empty( $document_ids ) ) ? explode( ',', $document_ids ) : array();
-		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
-		$posted_document   = wp_parse_id_list( $posted_document );
-		$is_same_document  = ( count( $existing_document ) === count( $posted_document ) && ! array_diff( $existing_document, $posted_document ) );
-
-		if ( ! bb_document_user_can_upload( bboss_loggedin_user_id(), $group_id ) && ! $is_same_document ) {
-			$message = sprintf(
-			/* translators: 1: string or media and medias. 2: group text. */
-				__( 'You don\'t have access to upload %1$s%2$s.', 'buddyboss-community-social-network-groups-forums' ),
-				_n( 'document', 'documents', count( $_POST['document'] ), 'buddyboss-community-social-network-groups-forums' ),
-				( ! empty( $group_id ) ? __( ' inside group', 'buddyboss-community-social-network-groups-forums' ) : '' )
-			);
-
-			wp_send_json_error( array( 'message' => $message ) );
-		}
-	}
 
 	$privacy = 'public';
 	$posted_privacy = ! empty( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : '';
@@ -1089,7 +1011,7 @@ function bboss_nouveau_ajax_post_update() {
 		}
 	} else {
 		/** This filter is documented in bboss-activity/bp-activity-actions.php */
-		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bboss_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the raw (slashed) content is the documented argument of the bp_activity_custom_update filter.
+		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bboss_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the slashed content, with only control characters removed by bb_sanitize_posted_content(), is the documented argument of the bp_activity_custom_update filter.
 	}
 
 	if ( empty( $activity_id ) ) {
@@ -1266,8 +1188,6 @@ function bboss_nouveau_ajax_post_draft_activity() {
 			bboss_draft_protect_payload_attachments(
 				array(
 					'media'    => $draft_activity['data']['media'] ?? array(),
-					'document' => $draft_activity['data']['document'] ?? array(),
-					'video'    => $draft_activity['data']['video'] ?? array(),
 				),
 				$draft_user_id
 			);
@@ -1330,7 +1250,9 @@ function bboss_nouveau_ajax_post_draft_activity() {
 			// Ordered AFTER the protection pass on purpose: a refusal must not
 			// decide whether files the member already uploaded survive the
 			// orphan cron (BLOCKER-1).
-			foreach ( array( 'media', 'document', 'video' ) as $bounded_type ) {
+			foreach ( array(
+				'media',
+			) as $bounded_type ) {
 				if (
 					isset( $draft_activity['data'][ $bounded_type ] ) &&
 					is_array( $draft_activity['data'][ $bounded_type ] ) &&
@@ -1380,53 +1302,6 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				$draft_activity['data']['media'] = array_values( $draft_activity['data']['media'] );
 			}
 
-			// Set media draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
-			if ( isset( $draft_activity['data']['document'] ) && ! empty( $draft_activity['data']['document'] ) ) {
-				foreach ( $draft_activity['data']['document'] as $document_key => $new_document_attachment ) {
-					// Attachment IDs arrive as client JSON - only the owner may stamp them.
-					if ( empty( $new_document_attachment['id'] ) || ! bboss_user_can_manage_draft_attachment( $new_document_attachment['id'], false, $draft_user_id ) ) {
-						unset( $draft_activity['data']['document'][ $document_key ] );
-						continue;
-					}
-					// Stamp EVERY owned attachment the draft keeps, not only the
-					// ones whose payload lacks the flag: a restored draft echoes
-					// the stored JSON back with bb_media_draft already set, so a
-					// flag-gated queue stays empty and the post-write cache
-					// invalidation never fires, while the attachment is still
-					// referenced - the orphan-stamp sweep then releases it and the
-					// cron reaps a file the draft points at (F7, matching forums).
-					if ( ! isset( $new_document_attachment['bb_media_draft'] ) ) {
-						$draft_activity['data']['document'][ $document_key ]['bb_media_draft'] = 1;
-					}
-
-					$stamp_attachment_ids[] = (int) $new_document_attachment['id'];
-				}
-				$draft_activity['data']['document'] = array_values( $draft_activity['data']['document'] );
-			}
-
-			// Set video draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
-			if ( isset( $draft_activity['data']['video'] ) && ! empty( $draft_activity['data']['video'] ) ) {
-				foreach ( $draft_activity['data']['video'] as $video_key => $new_video_attachment ) {
-					// Attachment IDs arrive as client JSON - only the owner may stamp them.
-					if ( empty( $new_video_attachment['id'] ) || ! bboss_user_can_manage_draft_attachment( $new_video_attachment['id'], false, $draft_user_id ) ) {
-						unset( $draft_activity['data']['video'][ $video_key ] );
-						continue;
-					}
-					// Stamp EVERY owned attachment the draft keeps, not only the
-					// ones whose payload lacks the flag: a restored draft echoes
-					// the stored JSON back with bb_media_draft already set, so a
-					// flag-gated queue stays empty and the post-write cache
-					// invalidation never fires, while the attachment is still
-					// referenced - the orphan-stamp sweep then releases it and the
-					// cron reaps a file the draft points at (F7, matching forums).
-					if ( ! isset( $new_video_attachment['bb_media_draft'] ) ) {
-						$draft_activity['data']['video'][ $video_key ]['bb_media_draft'] = 1;
-					}
-
-					$stamp_attachment_ids[] = (int) $new_video_attachment['id'];
-				}
-				$draft_activity['data']['video'] = array_values( $draft_activity['data']['video'] );
-			}
 
 
 			/**
@@ -1471,7 +1346,6 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 			// Document preview text is never restored; it must not count
 			// toward the cap or be stored.
-			$draft_activity = bboss_draft_strip_document_render_fields( $draft_activity );
 
 			// Measured unslashed: this handler keeps the payload slashed, but
 			// update_metadata() stores it unslashed, and the forum handler
@@ -1694,7 +1568,9 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 				// Delete media when discard the activity.
 				if ( isset( $draft_activity['delete_media'] ) && 'true' === $draft_activity['delete_media'] ) {
-					foreach ( array( 'media', 'document', 'video' ) as $stored_type ) {
+					foreach ( array(
+						'media',
+					) as $stored_type ) {
 						if ( empty( $stored_draft['data'][ $stored_type ] ) || ! is_array( $stored_draft['data'][ $stored_type ] ) ) {
 							continue;
 						}

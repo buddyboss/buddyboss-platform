@@ -934,10 +934,6 @@ function bboss_nouveau_member_template_part() {
 			$template = 'invites';
 		} elseif ( bboss_is_user_media() ) {
 			$template = 'media';
-		} elseif ( bboss_is_active( 'document' ) && bboss_is_user_document() ) {
-			$template = 'document';
-		} elseif ( bboss_is_active( 'video' ) && bboss_is_user_video() ) {
-			$template = 'video';
 		}
 
 		bboss_nouveau_member_get_template_part( $template );

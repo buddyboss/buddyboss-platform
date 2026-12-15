@@ -126,49 +126,6 @@ if ( bboss_is_group_create() ) : ?>
 		<?php
 	endif;
 
-	if ( $bp_is_media_active && bboss_is_group_document_support_enabled() ) :
-		?>
-		<fieldset class="radio group-document">
-			<legend><?php esc_html_e( 'Group Documents', 'buddyboss-community-social-network-groups-forums' ); ?></legend>
-
-			<p class="group-setting-label" tabindex="0"><?php esc_html_e( 'Which members of this group are allowed to upload documents?', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-
-			<?php
-			$document_status = bboss_group_get_document_status( bboss_get_current_group_id() );
-			?>
-
-			<div class="bb-rl-filter">
-				<select id="group-document-status-members" name="group-document-status" autocomplete="off">
-					<option value="members" <?php echo ( 'members' === $document_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'All group members', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-					<option value="mods" <?php echo( 'mods' === $document_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-					<option value="admins" <?php echo( 'admins' === $document_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-				</select>
-			</div>
-		</fieldset>
-		<?php
-	endif;
-
-	if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) :
-		?>
-		<fieldset class="radio group-video">
-			<legend><?php esc_html_e( 'Group Videos', 'buddyboss-community-social-network-groups-forums' ); ?></legend>
-
-			<p class="group-setting-label" tabindex="0"><?php esc_html_e( 'Which members of this group are allowed to upload videos?', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-
-			<?php
-			$video_status = bboss_group_get_video_status( bboss_get_current_group_id() );
-			?>
-
-			<div class="bb-rl-filter">
-				<select id="group-video-status-members" name="group-video-status" autocomplete="off">
-					<option value="members" <?php echo ( 'members' === $video_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'All group members', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-					<option value="mods" <?php echo( 'mods' === $video_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-					<option value="admins" <?php echo( 'admins' === $video_status ? ' selected="selected"' : '' ); ?>><?php esc_html_e( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ); ?></option>
-				</select>
-			</div>
-		</fieldset>
-		<?php
-	endif;
 
 	if ( bboss_is_active( 'messages' ) && true === bboss_disable_group_messages() ) :
 		?>

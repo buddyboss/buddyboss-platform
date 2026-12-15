@@ -139,7 +139,7 @@ function bboss_get_invite_post_type_supports() {
 function bboss_invites_member_invite_invitation_page() {
 	$retval = false;
 
-	if ( bboss_is_register_page() && ! empty( $_GET['bp-invites'] ) && 'accept-member-invitation' === sanitize_text_field( urldecode( wp_unslash( $_GET['bp-invites'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only request; the value is only compared with a fixed string.
+	if ( bboss_is_register_page() && ! empty( $_GET['bp-invites'] ) && 'accept-member-invitation' === sanitize_text_field( urldecode( wp_unslash( $_GET['bp-invites'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the value is only compared with a fixed string.
 		$retval = true;
 	}
 

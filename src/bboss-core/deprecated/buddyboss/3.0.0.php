@@ -663,45 +663,6 @@ function bboss_media_fire_deprecated_save_hooks( $feature_id, $settings, $saved 
 		'bb_admin_save_feature_settings_after'
 	);
 
-	// Fire for video tab.
-	if ( bboss_is_active( 'video' ) ) {
-
-		/** This action is documented above. */
-		do_action_deprecated(
-			'bp_admin_tab_setting_save',
-			array( 'bp-video' ),
-			'BuddyBoss 3.0.0',
-			'bb_admin_save_feature_settings_after'
-		);
-
-		/** This action is documented above. */
-		do_action_deprecated(
-			'bp_admin_tab_setting_saved',
-			array( 'bp-video' ),
-			'BuddyBoss 3.0.0',
-			'bb_admin_save_feature_settings_after'
-		);
-	}
-
-	// Fire for document tab.
-	if ( bboss_is_active( 'document' ) ) {
-
-		/** This action is documented above. */
-		do_action_deprecated(
-			'bp_admin_tab_setting_save',
-			array( 'bp-document' ),
-			'BuddyBoss 3.0.0',
-			'bb_admin_save_feature_settings_after'
-		);
-
-		/** This action is documented above. */
-		do_action_deprecated(
-			'bp_admin_tab_setting_saved',
-			array( 'bp-document' ),
-			'BuddyBoss 3.0.0',
-			'bb_admin_save_feature_settings_after'
-		);
-	}
 }
 
 add_action( 'bb_admin_save_feature_settings_after', 'bboss_media_fire_deprecated_save_hooks', 99, 3 );

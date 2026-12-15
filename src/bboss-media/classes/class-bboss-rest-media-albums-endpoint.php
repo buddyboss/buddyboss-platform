@@ -362,7 +362,6 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		$media_args = array(
 			'album_id'    => $request['id'],
 			'count_total' => true,
-			'video'       => bboss_is_active( 'video' ),
 		);
 
 		if ( ! empty( $request['media_page'] ) ) {
@@ -1071,11 +1070,10 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 		$medias = array(
 			'medias'         => array(),
 			'total_media'    => ( isset( $album->media['total'] ) ? $album->media['total'] : 0 ),
-			'total_video'    => ( isset( $album->media['total_video'] ) ? $album->media['total_video'] : 0 ),
 			'has_more_items' => ( isset( $album->media['has_more_items'] ) ? $album->media['has_more_items'] : false ),
 		);
 
-		$medias['total'] = ( (int) $medias['total_media'] + (int) $medias['total_video'] );
+		$medias['total'] = (int) $medias['total_media'];
 
 		if ( ! empty( $album->media['medias'] ) ) {
 			foreach ( $album->media['medias'] as $media ) {

@@ -181,66 +181,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
-							if ( $is_media_active ) :
-								?>
-								<div class="dropzone closed video-dropzone" id="bp-group-messages-post-video-uploader"></div>
-								<input name="bp_group_messages_video" id="bp_group_messages_video" type="hidden" value=""/>
-								<div class="forum-post-video-template" style="display:none;">
-									<div class="dz-preview dz-file-preview well" id="dz-preview-template">
-										<div class="dz-image">
-											<img data-dz-thumbnail />
-										</div>
-										<div class="dz-details">
-											<div class="dz-progress"><span data-dz-progress></span> <?php esc_html_e( 'Complete', 'buddyboss-community-social-network-groups-forums' ); ?></div>
-											<div class="dz-filename" data-dz-name></div>
-										</div>
-										<div class="dz-error-title"><?php esc_html_e( 'Upload Failed', 'buddyboss-community-social-network-groups-forums' ); ?></div>
-										<div class="dz-progress-ring-wrap">
-											<i class="bb-icons-rl-fill bb-icons-rl-video-camera"></i>
-											<svg class="dz-progress-ring" width="48" height="48">
-											<circle class="progress-ring__circle" stroke="#4946FE" stroke-width="3" fill="transparent" r="21.5" cx="24" cy="24" stroke-dasharray="185.354, 185.354" stroke-dashoffset="185" />
-											</svg>
-										</div>
-										<div class="dz-error-message"><span data-dz-errormessage></span></div>
-									</div>
-								</div>
-								<?php
-							endif;
-							if ( $is_media_active ) :
-								?>
-								<div class="dropzone closed document-dropzone" id="bp-group-messages-post-document-uploader"></div>
-								<input name="bp_group_messages_document" id="bp_group_messages_document" type="hidden" value=""/>
-								<div class="forum-post-document-template" style="display:none;">
-									<div class="dz-preview dz-file-preview">
-										<div class="dz-error-title"><?php esc_html_e( 'Upload Failed', 'buddyboss-community-social-network-groups-forums' ); ?></div>
-										<div class="dz-details">
-											<div class="dz-progress"><span data-dz-progress></span> <?php esc_html_e( 'Complete', 'buddyboss-community-social-network-groups-forums' ); ?></div>
-											<div class="dz-icon"><span class="bb-icons-rl bb-icons-rl-file"></span></div>
-											<div class="dz-filename"><span data-dz-name></span></div>
-										</div>
-										<div class="dz-progress-ring-wrap">
-											<i class="bb-icons-rl-fill bb-icons-rl-link"></i>
-											<svg class="dz-progress-ring" width="48" height="48">
-												<circle class="progress-ring__circle" stroke="#4946FE" stroke-width="3" fill="transparent" r="21.5" cx="24" cy="24" stroke-dasharray="185.354, 185.354" stroke-dashoffset="185" />
-											</svg>
-										</div>
-										<div class="dz-error-message"><span data-dz-errormessage></span></div>
-									</div>
-								</div>
-								<?php
-							endif;
-							if ( $is_media_active ) :
-								?>
-								<div class="bp-group-messages-attached-gif-container closed">
-									<div class="gif-image-container">
-										<img src="" alt="">
-									</div>
-									<div class="gif-image-remove gif-image-overlay">
-										<span class="bb-icons-rl-x"></span>
-									</div>
-								</div>
-								<input name="bp_group_messages_gif" id="bp_group_messages_gif" type="hidden" value=""/>
-							<?php endif; ?>
+							?>
 						</div>
 						<div id="whats-new-toolbar" class="
 						<?php
@@ -261,61 +202,6 @@ if ( 0 === $total_count ) {
 								<?php
 							endif;
 
-							$video_extensions = ( function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : '';
-							if ( $is_media_active && ! empty( $video_extensions ) && bboss_user_has_access_upload_video( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
-								?>
-								<div class="post-elements-buttons-item post-video video-support">
-									<a href="#" id="bp-group-messages-video-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down-left" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>">
-										<i class="bb-icons-rl-video-camera"></i>
-									</a>
-								</div>
-								<?php
-							endif;
-
-							if ( $is_media_active && bboss_user_has_access_upload_document( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
-								?>
-								<div class="post-elements-buttons-item post-media document-support group-message-document-support">
-									<a href="#" id="bp-group-messages-document-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down-left" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>">
-										<span class="bb-icons-rl-paperclip-horizontal"></span>
-									</a>
-								</div>
-								<?php
-							endif;
-
-							if ( $is_media_active && bboss_media_gif_picker_available() && bboss_user_has_access_upload_gif( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
-								?>
-								<div class="post-elements-buttons-item post-gif">
-									<div class="gif-media-search">
-										<a href="#" id="bp-group-messages-gif-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down-left" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>">
-											<span class="bb-icons-rl-gif"></span>
-										</a>
-										<div class="bb-rl-gif-media-search-dropdown">
-											<div class="bp-group-messages-attached-gif-container">
-												<div class="gif-search-content">
-													<div class="gif-search-query">
-														<input type="search" placeholder="<?php esc_html_e( 'Search GIPHY...', 'buddyboss-community-social-network-groups-forums' ); ?>" class="search-query-input"/>
-														<span class="search-icon"></span>
-													</div>
-													<div class="gif-search-results" id="gif-search-results">
-														<ul class="gif-search-results-list">
-														</ul>
-														<div class="gif-alert gif-no-results">
-															<i class="bb-icon-l bb-icon-image-slash"></i>
-															<p><?php esc_html_e( 'No results found', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-														</div>
-
-														<div class="gif-alert gif-no-connection">
-															<i class="bb-icon-l bb-icon-cloud-slash"></i>
-															<p><?php esc_html_e( 'Could not connect to GIPHY', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-								<?php
-							endif;
 
 							if ( $is_media_active && bboss_user_has_access_upload_emoji( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
 								?>

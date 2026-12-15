@@ -61,20 +61,6 @@ $albums_link = bboss_get_album_link();
 					?>
 				</span>
 				<?php
-				if ( bboss_is_active( 'video' ) && ( bboss_is_profile_video_support_enabled() || bboss_is_group_video_support_enabled() ) ) {
-					?>
-					<span class="middot">&middot;</span>
-					<span class="media-photo_count">
-						<?php
-						printf(
-						// translators: Photos count.
-							esc_html( _n( '%s video', '%s videos', $bboss_media_album_template->album->media['total_video'], 'buddyboss-community-social-network-groups-forums' ) ),
-							esc_attr( bboss_core_number_format( $bboss_media_album_template->album->media['total_video'] ) )
-						);
-						?>
-					</span> <!-- Get the count of photos on that album -->
-					<?php
-				}
 				?>
 
 				<div class="media-album_visibility">

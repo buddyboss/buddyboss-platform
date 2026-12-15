@@ -1375,9 +1375,6 @@ function bboss_get_notification_conditional_icon( $notification ) {
 			// Get message thread ID.
 			$message      = new BBoss_Messages_Message( $item_id );
 			$media_ids    = bboss_messages_get_meta( $item_id, 'bp_media_ids', true );
-			$document_ids = bboss_messages_get_meta( $item_id, 'bp_document_ids', true );
-			$video_ids    = bboss_messages_get_meta( $item_id, 'bp_video_ids', true );
-			$gif_data     = bboss_messages_get_meta( $item_id, '_gif_data', true );
 			$excerpt      = wp_strip_all_tags( $message->message );
 
 			if ( '&nbsp;' === $excerpt ) {
@@ -1399,12 +1396,6 @@ function bboss_get_notification_conditional_icon( $notification ) {
 				$icon_class = 'bb-icon-f bb-icon-comment-square';
 			} elseif ( $media_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-image';
-			} elseif ( $document_ids ) {
-				$icon_class = 'bb-icon-f bb-icon-file-doc';
-			} elseif ( $video_ids ) {
-				$icon_class = 'bb-icon-f bb-icon-video';
-			} elseif ( ! empty( $gif_data ) ) {
-				$icon_class = 'bb-icon-f bb-icon-gif';
 			} else {
 				$icon_class = 'bb-icon-f bb-icon-comment-square';
 			}
@@ -1423,9 +1414,6 @@ function bboss_get_notification_conditional_icon( $notification ) {
 			$activity       = new BBoss_Activity_Activity( $item_id );
 			$activity_metas = bboss_activity_get_metadata( $item_id );
 			$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
-			$document_ids   = $activity_metas['bp_document_ids'][0] ?? '';
-			$video_ids      = $activity_metas['bp_video_ids'][0] ?? '';
-			$gif_data       = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
 			$excerpt        = wp_strip_all_tags( $activity->content );
 			$bb_poll_id     = $activity_metas['bb_poll_id'][0] ?? '';
 
@@ -1448,12 +1436,6 @@ function bboss_get_notification_conditional_icon( $notification ) {
 				$icon_class = 'bb-icon-f bb-icon-activity';
 			} elseif ( $media_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-image';
-			} elseif ( $document_ids ) {
-				$icon_class = 'bb-icon-f bb-icon-file-doc';
-			} elseif ( $video_ids ) {
-				$icon_class = 'bb-icon-f bb-icon-video';
-			} elseif ( ! empty( $gif_data ) ) {
-				$icon_class = 'bb-icon-f bb-icon-activity';
 			} elseif ( ! empty( $bb_poll_id ) ) {
 				$icon_class = 'bb-icon-f bb-icon-poll';
 			} else {

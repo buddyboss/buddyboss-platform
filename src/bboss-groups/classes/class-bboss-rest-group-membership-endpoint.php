@@ -261,7 +261,9 @@ class BBoss_REST_Group_Membership_Endpoint extends WP_REST_Controller {
 		$retval = $this->groups_endpoint->get_item_permissions_check( $request );
 
 		// The member list of a private group is for its members and site moderators, like the group's Members screen.
-		if ( true === $retval ) {
+		if (
+			true === $retval
+		) {
 			$group = $this->groups_endpoint->get_group_object( $request['group_id'] );
 
 			if ( ! empty( $group->id ) && ! bboss_current_user_can( 'bp_moderate' ) && ! bboss_current_user_can( 'groups_access_group', array( 'group_id' => $group->id ) ) ) {

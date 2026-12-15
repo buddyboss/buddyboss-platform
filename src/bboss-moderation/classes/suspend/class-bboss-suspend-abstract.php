@@ -80,16 +80,9 @@ abstract class BBoss_Suspend_Abstract {
 			'activity',
 			'activity_comment',
 		),
-		'document' => array(
-			'document_folder',
-			'document',
-		),
 		'media'    => array(
 			'media_album',
 			'media',
-		),
-		'video'    => array(
-			'video',
 		),
 	);
 

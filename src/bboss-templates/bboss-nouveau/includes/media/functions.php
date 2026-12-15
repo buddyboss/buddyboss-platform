@@ -41,27 +41,18 @@ function bboss_nouveau_media_register_scripts( $scripts = array() ) {
  */
 function bboss_nouveau_media_enqueue_scripts() {
 
-	if ( bboss_is_user_media() ||
-		 bboss_is_single_album() ||
-		 bboss_is_media_directory() ||
-		 bboss_is_document_directory() ||
-		 bboss_is_video_directory() ||
-		 bboss_is_activity_component() ||
-		 bboss_is_group_activity() ||
-		 bboss_is_group_media() ||
-		 bboss_is_group_albums() ||
-		 bboss_is_group_document() ||
-		 bboss_is_group_video() ||
-		 bboss_is_group_folders() ||
-		 bboss_is_group_messages() ||
-		 bboss_is_messages_component()
+	if (
+		bboss_is_user_media()
+		|| bboss_is_single_album()
+		|| bboss_is_media_directory()
+		|| bboss_is_activity_component()
+		|| bboss_is_group_activity()
+		|| bboss_is_group_media()
+		|| bboss_is_group_albums()
+		|| bboss_is_group_messages()
+		|| bboss_is_messages_component()
 	) {
 
-		$gif = false;
-		if ( bboss_is_profiles_gif_support_enabled() || bboss_is_groups_gif_support_enabled() || bboss_is_messages_gif_support_enabled() ) {
-			wp_enqueue_script( 'giphy' );
-			$gif = true;
-		}
 
 		$emoji = false;
 		if ( bboss_is_profiles_emoji_support_enabled() || bboss_is_groups_emoji_support_enabled() || bboss_is_messages_emoji_support_enabled() ) {
@@ -70,7 +61,14 @@ function bboss_nouveau_media_enqueue_scripts() {
 			$emoji = true;
 		}
 
-		if ( bboss_is_profile_media_support_enabled() || bboss_is_group_document_support_enabled() || bboss_is_group_media_support_enabled() || bboss_is_group_albums_support_enabled() || bboss_is_messages_media_support_enabled() || $gif || $emoji || bboss_is_group_messages() ) {
+		if (
+			bboss_is_profile_media_support_enabled()
+			|| bboss_is_group_media_support_enabled()
+			|| bboss_is_group_albums_support_enabled()
+			|| bboss_is_messages_media_support_enabled()
+			|| $emoji
+			|| bboss_is_group_messages()
+		) {
 			wp_enqueue_script( 'bp-media-dropzone' );
 			wp_enqueue_script( 'bb-heic-converter' );
 			wp_enqueue_script( 'bp-nouveau-codemirror' );
@@ -159,9 +157,6 @@ function bboss_nouveau_media_localize_scripts( $params = array() ) {
 		$params['media']['album_id'] = (int) bboss_action_variable( 0 );
 	}
 
-	if ( bboss_is_single_folder() ) {
-		$params['document']['folder_id'] = (int) bboss_action_variable( 0 );
-	}
 
 	if ( bboss_is_active( 'groups' ) && bboss_is_group() ) {
 		$params['media']['group_id'] = bboss_get_current_group_id();
@@ -172,29 +167,17 @@ function bboss_nouveau_media_localize_scripts( $params = array() ) {
 		'groups'   => bboss_is_groups_emoji_support_enabled(),
 		'messages' => bboss_is_messages_emoji_support_enabled(),
 		'forums'   => bboss_is_forums_emoji_support_enabled(),
-		'document' => bboss_is_forums_document_support_enabled(),
 	);
 	$params['media']['emoji_filter_url'] = bboss()->plugin_url . 'bboss-core/images/emojifilter/';
 
-	$params['media']['gif']         = array(
-		'profile'  => bboss_is_profiles_gif_support_enabled(),
-		'groups'   => bboss_is_groups_gif_support_enabled(),
-		'messages' => bboss_is_messages_gif_support_enabled(),
-		'forums'   => bboss_is_forums_gif_support_enabled(),
-		'document' => bboss_is_forums_document_support_enabled(),
-	);
-	$params['media']['gif_api_key'] = '';
 
-	$params['media']['gif_search_placeholder'] = __( 'Search GIPHY...', 'buddyboss-community-social-network-groups-forums' );
-	$params['media']['gif_no_results']         = __( 'No results found', 'buddyboss-community-social-network-groups-forums' );
-	$params['media']['gif_no_connection']      = __( 'Could not connect to GIPHY', 'buddyboss-community-social-network-groups-forums' );
 
 	$params['media']['i18n_strings'] = array(
 		'select'               => __( 'Select', 'buddyboss-community-social-network-groups-forums' ),
 		'unselect'             => __( 'Unselect', 'buddyboss-community-social-network-groups-forums' ),
 		'selectall'            => __( 'Select All', 'buddyboss-community-social-network-groups-forums' ),
 		'unselectall'          => __( 'Unselect All', 'buddyboss-community-social-network-groups-forums' ),
-		'no_photos_found'      => ( bboss_is_active( 'video' ) && ( ( bboss_is_profile_video_support_enabled() && bboss_is_user_albums() ) || ( bboss_is_group_video_support_enabled() && bboss_is_group_albums() ) ) ) ? __( 'Sorry, no photos & videos were found', 'buddyboss-community-social-network-groups-forums' ) : __( 'Sorry, no photos were found', 'buddyboss-community-social-network-groups-forums' ),
+		'no_photos_found'      => __( 'Sorry, no photos were found', 'buddyboss-community-social-network-groups-forums' ),
 		'upload'               => __( 'Upload', 'buddyboss-community-social-network-groups-forums' ),
 		'uploading'            => __( 'Uploading', 'buddyboss-community-social-network-groups-forums' ),
 		/* translators: 1: number of uploaded files, 2: total number of files. */
@@ -204,18 +187,12 @@ function bboss_nouveau_media_localize_scripts( $params = array() ) {
 		'media_delete_confirm' => __( 'Are you sure you want to delete this media?', 'buddyboss-community-social-network-groups-forums' ),
 		'photo'                => __( 'photo', 'buddyboss-community-social-network-groups-forums' ),
 		'photos'               => __( 'photos', 'buddyboss-community-social-network-groups-forums' ),
-		'video'                => __( 'video', 'buddyboss-community-social-network-groups-forums' ),
-		'videos'               => __( 'videos', 'buddyboss-community-social-network-groups-forums' ),
 		'title_required'       => __( 'Please enter a title.', 'buddyboss-community-social-network-groups-forums' ),
 	);
 
 	$params['dir_labels'] = array_merge(
 		$params['dir_labels'],
 		array(
-			'video' => array(
-				'singular' => esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums' ),
-				'plural'   => esc_html__( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
-			),
 			'album' => array(
 				'singular' => esc_html__( 'Album', 'buddyboss-community-social-network-groups-forums' ),
 				'plural'   => esc_html__( 'Albums', 'buddyboss-community-social-network-groups-forums' ),
@@ -344,8 +321,6 @@ function bboss_nouveau_media_get_album_empty_state() {
 	ob_start();
 	if ( function_exists( 'bboss_is_readylaunch_enabled' ) && bboss_is_readylaunch_enabled() ) {
 		bboss_get_template_part( 'media/no-media' );
-	} elseif ( bboss_is_active( 'video' ) && ( ( bboss_is_profile_video_support_enabled() && bboss_is_user_albums() ) || ( bboss_is_group_video_support_enabled() && bboss_is_group_albums() ) ) ) {
-		bboss_nouveau_user_feedback( 'media-video-loop-none' );
 	} else {
 		bboss_nouveau_user_feedback( 'media-loop-none' );
 	}

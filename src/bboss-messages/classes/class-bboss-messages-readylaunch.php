@@ -188,19 +188,9 @@ class BBoss_Messages_Readylaunch {
 				bboss_is_messages_media_support_enabled()
 			)
 		);
-		$video_component = bboss_is_active( 'video' ) &&
-		(
-			(
-				$group_id &&
-				'group' === $message_from &&
-				bboss_is_group_video_support_enabled()
-			) ||
-			(
-				'group' !== $message_from &&
-				bboss_is_messages_video_support_enabled()
-			)
-		);
-		if ( 'media' === $type && ( $media_component || $video_component ) ) {
+		if ( 'media' === $type && (
+			$media_component
+		) ) {
 			global $wpdb, $bp;
 
 			$media_per_page = 20; // Number of media items per page.
@@ -210,9 +200,6 @@ class BBoss_Messages_Readylaunch {
 			$media_types = array();
 			if ( $media_component ) {
 				$media_types[] = 'photo';
-			}
-			if ( $video_component ) {
-				$media_types[] = 'video';
 			}
 
 			$prepare_args   = array( $thread_id );
@@ -268,15 +255,9 @@ class BBoss_Messages_Readylaunch {
 						'attachment_id' => $media->attachment_id,
 						'privacy'       => $media->privacy,
 					);
-					if ( $video_component && 'video' === $media->type ) {
-						$poster_id     = bb_get_video_thumb_id( $media->attachment_id );
-						$thumbnail_url = bb_get_video_default_placeholder_image();
-						if ( $poster_id ) {
-							$thumbnail_url = bb_video_get_thumb_url( $media->id, $poster_id, 'bb-video-profile-album-add-thumbnail-directory-poster-image' );
-						}
-						$args['thumbnail'] = $thumbnail_url;
-						$args['full']      = $poster_id ? bb_video_get_thumb_url( $media->id, $poster_id, 'bb-video-poster-popup-image' ) : '';
-					} elseif ( $media_component && 'photo' === $media->type ) {
+					if (
+						$media_component && 'photo' === $media->type
+					) {
 						$args['thumbnail'] = bboss_media_get_preview_image_url( $media->id, $media->attachment_id );
 						$args['full']      = bboss_media_get_preview_image_url( $media->id, $media->attachment_id, 'full' );
 					}
@@ -285,84 +266,6 @@ class BBoss_Messages_Readylaunch {
 			}
 		}
 
-		$document_component = bboss_is_active( 'document' ) &&
-		(
-			(
-				$group_id &&
-				'group' === $message_from &&
-				bboss_is_group_document_support_enabled()
-			) ||
-			(
-				'group' !== $message_from &&
-				bboss_is_messages_document_support_enabled()
-			)
-		);
-		// Get document files with pagination.
-		if ( 'files' === $type && $document_component ) {
-			global $wpdb, $bp;
-
-			$files_per_page = 20; // Number of files per page.
-			$offset         = ( $page - 1 ) * $files_per_page;
-
-			// Build table names safely.
-			$document_table = $bp->document->table_name;
-			$messages_table = $bp->messages->table_name_messages;
-
-			// Prepare document query safely.
-			$sql_query = sprintf(
-				'SELECT SQL_CALC_FOUND_ROWS d.*
-				FROM %s d
-				INNER JOIN %s msg ON d.message_id = msg.id
-				WHERE msg.thread_id = %%d
-				ORDER BY d.date_created DESC
-				LIMIT %%d OFFSET %%d',
-				$document_table,
-				$messages_table
-			);
-			$query     = $wpdb->prepare( $sql_query, $thread_id, $files_per_page, $offset ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-
-			$document_items = $wpdb->get_results( $query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			$total_count    = $wpdb->get_var( 'SELECT FOUND_ROWS()' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-			$response['has_more'] = ( $page * $files_per_page ) < (int) $total_count;
-
-			if ( ! empty( $document_items ) ) {
-				foreach ( $document_items as $document ) {
-					$attachment_id = $document->attachment_id;
-					$extension     = bp_document_extension( $attachment_id );
-					// Truncate title for display if it's too long.
-					$title = $document->title;
-					if ( strlen( $title ) > 15 ) {
-						$title = substr( $title, 0, 12 ) . '...';
-					}
-
-					$attached_file       = get_attached_file( $attachment_id );
-					$filename            = basename( $attached_file );
-					$text_attachment_url = wp_get_attachment_url( $attachment_id );
-					$audio_url           = in_array( $extension, bp_get_document_preview_music_extensions(), true ) ? bp_document_get_preview_url( bp_get_document_id(), $attachment_id ) : '';
-					$video_url           = in_array( $extension, bp_get_document_preview_video_extensions(), true ) ? bb_document_video_get_symlink( bp_get_document_id() ) : '';
-
-					$response['files'][] = array(
-						'url'            => bp_document_get_preview_url( $document->id, $attachment_id ),
-						'full_title'     => $document->title,
-						'id'             => $document->id,
-						'svg_icon'       => class_exists( 'BBoss_Readylaunch' ) ? bboss_load_readylaunch()->bb_rl_document_svg_icon( '', $extension ) : '',
-						'attachment_id'  => $attachment_id,
-						'privacy'        => $document->privacy,
-						'extension'      => $extension,
-						'author'         => $document->user_id,
-						'preview'        => bp_document_get_preview_url( $document->id, $attachment_id ),
-						'full_preview'   => bp_document_get_preview_url( $document->id, $attachment_id ),
-						'text_preview'   => ! empty( $text_attachment_url ) ? esc_url( $text_attachment_url ) : '',
-						'mp3_preview'    => $audio_url ?: '',
-						'document_title' => $filename,
-						'mirror_text'    => bp_document_mirror_text( $attachment_id ),
-						'video'          => $video_url ?: '',
-						'title'          => $title,
-					);
-				}
-			}
-		}
 
 		wp_send_json_success( $response );
 	}

@@ -398,11 +398,11 @@ function bboss_has_groups( $args = '' ) {
 	// Default search string (too soon to escape here).
 	$search_query_arg = bboss_core_get_component_search_query_arg( 'groups' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['group-filter-box'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = bboss_sanitize_posted_content( $_REQUEST['group-filter-box'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['group-filter-box'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$group_type__not_in = array();
@@ -2772,43 +2772,6 @@ function bboss_group_show_media_status_setting( $setting, $group = false ) {
 	}
 }
 
-/**
- * Output the 'checked' value, if needed, for a given document_status on the group create/admin screens
- *
- * @since BuddyBoss 1.0.0
- *
- * @param string      $setting The setting you want to check against ('members',
- *                             'mods', or 'admins').
- * @param object|bool $group   Optional. Group object. Default: current group in loop.
- */
-function bboss_group_show_document_status_setting( $setting, $group = false ) {
-	$group_id = isset( $group->id ) ? $group->id : false;
-
-	$document_status = bboss_group_get_document_status( $group_id );
-
-	if ( $setting === $document_status ) {
-		echo ' checked="checked"';
-	}
-}
-
-/**
- * Output the 'checked' value, if needed, for a given video_status on the group create/admin screens
- *
- * @since BuddyBoss 1.7.0
- *
- * @param string      $setting The setting you want to check against ('members',
- *                             'mods', or 'admins').
- * @param object|bool $group   Optional. Group object. Default: current group in loop.
- */
-function bboss_group_show_video_status_setting( $setting, $group = false ) {
-	$group_id = isset( $group->id ) ? $group->id : false;
-
-	$video_status = bboss_group_get_video_status( $group_id );
-
-	if ( $setting === $video_status ) {
-		echo ' checked="checked"';
-	}
-}
 
 /**
  * Get the media status of a group.
@@ -2862,57 +2825,6 @@ function bboss_group_get_media_status( $group_id = false ) {
 	return apply_filters( 'bp_group_get_media_status', $media_status, $group_id );
 }
 
-/**
- * Get the media status of a group.
- *
- * This function can be used either in or out of the loop.
- *
- * @since BuddyBoss 1.0.0
- *
- * @param int|bool $group_id Optional. The ID of the group whose status you want to
- *                           check. Default: the displayed group, or the current group
- *                           in the loop.
- * @return bool|string Returns false when no group can be found. Otherwise
- *                     returns the group album status, from among 'members',
- *                     'mods', and 'admins'.
- */
-function bboss_group_get_document_status( $group_id = false ) {
-	global $bboss_groups_template;
-
-	if ( ! $group_id ) {
-		$bp = bboss();
-
-		if ( isset( $bp->groups->current_group->id ) ) {
-			// Default to the current group first.
-			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $bboss_groups_template->group->id ) ) {
-			// Then see if we're in the loop.
-			$group_id = $bboss_groups_template->group->id;
-		} else {
-			return false;
-		}
-	}
-
-	$document_status = bboss_groups_get_groupmeta( $group_id, 'document_status' );
-
-	// Backward compatibility. When 'media_status' is not set, fall back to a default value.
-	if ( ! $document_status ) {
-		$allowed_document_status = bboss_groups_get_settings_status( 'document' );
-		$document_status         = bboss_groups_settings_default_fallback( 'document', current( $allowed_document_status ) );
-	}
-
-	/**
-	 * Filters the album status of a group.
-	 *
-	 * Invite status in this case means who from the group can send invites.
-	 *
-	 * @since BuddyBoss 1.0.0
-	 *
-	 * @param string $media_status Membership level needed to manage albums.
-	 * @param int    $group_id      ID of the group whose status is being checked.
-	 */
-	return apply_filters( 'bp_group_get_document_status', $document_status, $group_id );
-}
 
 /**
  * Get the parent group ID for a specific group.
@@ -4803,7 +4715,7 @@ function bboss_group_has_members( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'members' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$r = bboss_parse_args(
@@ -4831,7 +4743,7 @@ function bboss_group_has_members( $args = '' ) {
 		// Set the search_terms to false for BP_User_Query efficiency.
 		$r['search_terms'] = false;
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$bboss_members_template = new BBoss_Groups_Group_Members_Template( $r );
@@ -6437,7 +6349,7 @@ function bboss_directory_groups_search_form() {
 	$query_arg = bboss_core_get_component_search_query_arg( 'groups' );
 
 	if ( ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_value = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; unslashed here and escaped with esc_attr() where it is printed.
+		$search_value = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; unslashed and sanitised with sanitize_text_field() here, and escaped with esc_attr() where it is printed.
 	} else {
 		$search_value = bboss_get_search_default_text( 'groups' );
 	}
@@ -7912,108 +7824,6 @@ function bboss_bb_get_group_current_messages_tab() {
 	return apply_filters( 'bb_get_group_current_messages_tab', $tab );
 }
 
-/**
- * Get the video status of a group.
- *
- * This function can be used either in or out of the loop.
- *
- * @since BuddyBoss 1.7.0
- *
- * @param int|bool $group_id Optional. The ID of the group whose status you want to
- *                           check. Default: the displayed group, or the current group
- *                           in the loop.
- * @return bool|string Returns false when no group can be found. Otherwise
- *                     returns the group album status, from among 'members',
- *                     'mods', and 'admins'.
- */
-function bboss_group_get_video_status( $group_id = false ) {
-	global $bboss_groups_template;
-
-	if ( ! $group_id ) {
-		$bp = bboss();
-
-		if ( isset( $bp->groups->current_group->id ) ) {
-			// Default to the current group first.
-			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $bboss_groups_template->group->id ) ) {
-			// Then see if we're in the loop.
-			$group_id = $bboss_groups_template->group->id;
-		} else {
-			return false;
-		}
-	}
-
-	$video_status = bboss_groups_get_groupmeta( $group_id, 'video_status' );
-
-	// Backward compatibility. When 'video_status' is not set, fall back to a default value.
-	if ( ! $video_status ) {
-		$allowed_video_status = bboss_groups_get_settings_status( 'video' );
-		$video_status         = bboss_groups_settings_default_fallback( 'video', current( $allowed_video_status ) );
-	}
-
-	/**
-	 * Filters the video status of a group.
-	 *
-	 * Video status in this case means who can manage the videos.
-	 *
-	 * @since BuddyBoss 1.7.0
-	 *
-	 * @param string $video_status Membership level needed to manage video.
-	 * @param int    $group_id      ID of the group whose status is being checked.
-	 */
-	return apply_filters( 'bp_group_get_video_status', $video_status, $group_id );
-}
-
-/**
- * Get the video album status of a group.
- *
- * This function can be used either in or out of the loop.
- *
- * @since BuddyBoss 1.7.0
- *
- * @param int|bool $group_id Optional. The ID of the group whose status you want to
- *                           check. Default: the displayed group, or the current group
- *                           in the loop.
- * @return bool|string Returns false when no group can be found. Otherwise
- *                     returns the group album status, from among 'members',
- *                     'mods', and 'admins'.
- */
-function bboss_group_get_video_album_status( $group_id = false ) {
-	global $bboss_groups_template;
-
-	if ( ! $group_id ) {
-		$bp = bboss();
-
-		if ( isset( $bp->groups->current_group->id ) ) {
-			// Default to the current group first.
-			$group_id = $bp->groups->current_group->id;
-		} elseif ( isset( $bboss_groups_template->group->id ) ) {
-			// Then see if we're in the loop.
-			$group_id = $bboss_groups_template->group->id;
-		} else {
-			return false;
-		}
-	}
-
-	$album_status = bboss_groups_get_groupmeta( $group_id, 'video_album_status' );
-
-	// Backward compatibility. When 'album_status' is not set, fall back to a default value.
-	if ( ! $album_status ) {
-		$album_status = apply_filters( 'bp_group_video_album_status_fallback', 'members' );
-	}
-
-	/**
-	 * Filters the album status of a group.
-	 *
-	 * Invite status in this case means who from the group can send invites.
-	 *
-	 * @since BuddyBoss 1.7.0
-	 *
-	 * @param string $album_status Membership level needed to manage albums.
-	 * @param int    $group_id      ID of the group whose status is being checked.
-	 */
-	return apply_filters( 'bp_group_get_video_album_status', $album_status, $group_id );
-}
 
 /**
  * Checks if default platform group element is enabled.

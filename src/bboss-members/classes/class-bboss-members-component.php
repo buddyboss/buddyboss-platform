@@ -263,13 +263,6 @@ class BBoss_Members_Component extends BBoss_Component {
 			$default_tab = 'photos';
 		}
 
-		if ( 'document' === $default_tab ) {
-			$default_tab = 'documents';
-		}
-
-		if ( 'video' === $default_tab ) {
-			$default_tab = 'videos';
-		}
 
 		// Check if the default tab is hidden by admin in Navigation Order settings.
 		if ( function_exists( 'bboss_nouveau_get_appearance_settings' ) ) {

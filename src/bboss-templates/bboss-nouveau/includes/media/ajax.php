@@ -421,7 +421,6 @@ function bboss_nouveau_ajax_media_save() {
 	$album_counts         = array(
 		'album_total_count' => 0,
 		'album_media_count' => 0,
-		'album_video_count' => 0,
 	);
 
 	if ( bboss_is_user_media() ) {
@@ -467,7 +466,6 @@ function bboss_nouveau_ajax_media_save() {
 			'media_all_count'      => $media_all_count,
 			'album_total_count'    => (int) $album_counts['album_total_count'],
 			'album_media_count'    => (int) $album_counts['album_media_count'],
-			'album_video_count'    => (int) $album_counts['album_video_count'],
 		)
 	);
 
@@ -667,7 +665,6 @@ function bboss_nouveau_ajax_media_delete() {
 	$album_counts = array(
 		'album_total_count' => 0,
 		'album_media_count' => 0,
-		'album_video_count' => 0,
 	);
 	if ( ! empty( $album_id ) ) {
 		$album_counts = bboss_media_get_album_counts( $album_id, $group_id );
@@ -695,7 +692,6 @@ function bboss_nouveau_ajax_media_delete() {
 			'group_media_html_content' => $group_media_html_content,
 			'album_total_count'        => (int) $album_counts['album_total_count'],
 			'album_media_count'        => (int) $album_counts['album_media_count'],
-			'album_video_count'        => (int) $album_counts['album_video_count'],
 			'album_id'                 => (int) $album_id,
 			'album_empty_html'         => $album_empty_html,
 		)
@@ -800,20 +796,6 @@ function bboss_nouveau_ajax_media_move_to_album() {
 			}
 		}
 
-		if (
-			bboss_is_active( 'video' ) &&
-			bp_has_video(
-				array(
-					'include'  => implode( ',', $media_ids ),
-					'per_page' => 0,
-				)
-			)
-		) {
-			while ( bp_video() ) {
-				bp_the_video();
-				bboss_get_template_part( 'video/entry' );
-			}
-		}
 		$media = ob_get_contents();
 		ob_end_clean();
 	}
@@ -822,7 +804,6 @@ function bboss_nouveau_ajax_media_move_to_album() {
 	$source_album_counts = array(
 		'album_total_count' => 0,
 		'album_media_count' => 0,
-		'album_video_count' => 0,
 	);
 	if ( ! empty( $source_album_id ) ) {
 		$source_album_counts = bboss_media_get_album_counts( $source_album_id, $group_id );
@@ -832,7 +813,6 @@ function bboss_nouveau_ajax_media_move_to_album() {
 	$dest_album_counts = array(
 		'album_total_count' => 0,
 		'album_media_count' => 0,
-		'album_video_count' => 0,
 	);
 	if ( ! empty( $album_id ) ) {
 		$dest_album_counts = bboss_media_get_album_counts( $album_id, $group_id );
@@ -844,11 +824,9 @@ function bboss_nouveau_ajax_media_move_to_album() {
 			'source_album_id'            => (int) $source_album_id,
 			'source_album_total_count'   => (int) $source_album_counts['album_total_count'],
 			'source_album_media_count'   => (int) $source_album_counts['album_media_count'],
-			'source_album_video_count'   => (int) $source_album_counts['album_video_count'],
 			'dest_album_id'              => (int) $album_id,
 			'dest_album_total_count'     => (int) $dest_album_counts['album_total_count'],
 			'dest_album_media_count'     => (int) $dest_album_counts['album_media_count'],
-			'dest_album_video_count'     => (int) $dest_album_counts['album_video_count'],
 		)
 	);
 }
@@ -1353,28 +1331,21 @@ function bboss_nouveau_ajax_media_description_save() {
 
 	// Check permissions before any updates.
 	$media_id    = get_post_meta( $attachment_id, 'bp_media_id', true );
-	$video_id    = get_post_meta( $attachment_id, 'bp_video_id', true );
-	$document_id = get_post_meta( $attachment_id, 'bp_document_id', true );
 
 	// Items created before the attachment meta existed: resolve the owning item from its table.
-	if ( empty( $media_id ) && empty( $video_id ) && empty( $document_id ) ) {
+	if (
+		empty( $media_id )
+	) {
 		global $wpdb;
 		$bp = bboss();
 
 		if ( ! empty( $bp->media->table_name ) ) {
 			$owner_row = $wpdb->get_row( $wpdb->prepare( "SELECT id, type FROM {$bp->media->table_name} WHERE attachment_id = %d LIMIT 1", $attachment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			if ( ! empty( $owner_row->id ) ) {
-				if ( 'video' === $owner_row->type ) {
-					$video_id = (int) $owner_row->id;
-				} else {
 					$media_id = (int) $owner_row->id;
-				}
 			}
 		}
 
-		if ( empty( $media_id ) && empty( $video_id ) && bboss_is_active( 'document' ) && ! empty( $bp->document->table_name ) ) {
-			$document_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$bp->document->table_name} WHERE attachment_id = %d LIMIT 1", $attachment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		}
 	}
 
 	// Deny by default: the attachment must belong to an existing media, video or document
@@ -1386,14 +1357,6 @@ function bboss_nouveau_ajax_media_description_save() {
 	if ( ! empty( $media_id ) ) {
 		$media    = new BBoss_Media( $media_id );
 		$can_edit = ! empty( $media->id ) && (int) $media->attachment_id === (int) $attachment_id && bboss_media_user_can_edit( $media );
-	} elseif ( ! empty( $video_id ) && bboss_is_active( 'video' ) && class_exists( 'BP_Video' ) && function_exists( 'bp_video_user_can_edit' ) ) {
-		$video              = new BP_Video( $video_id );
-		$can_edit           = ! empty( $video->id ) && (int) $video->attachment_id === (int) $attachment_id && bp_video_user_can_edit( $video );
-		$permission_message = esc_html__( 'You do not have permission to update this video\'s description.', 'buddyboss-community-social-network-groups-forums' );
-	} elseif ( ! empty( $document_id ) && bboss_is_active( 'document' ) && class_exists( 'BP_Document' ) && function_exists( 'bp_document_user_can_edit' ) ) {
-		$document           = new BP_Document( $document_id );
-		$can_edit           = ! empty( $document->id ) && (int) $document->attachment_id === (int) $attachment_id && bp_document_user_can_edit( $document );
-		$permission_message = esc_html__( 'You do not have permission to update this document\'s description.', 'buddyboss-community-social-network-groups-forums' );
 	}
 
 	if ( ! $can_edit ) {
@@ -1418,21 +1381,6 @@ function bboss_nouveau_ajax_media_description_save() {
 		wp_send_json_success( $response );
 	}
 
-	if ( ! empty( $video_id ) && ! empty( $video->id ) ) {
-		$video->description = $description;
-		$video->save();
-
-		$response['description'] = $description;
-		wp_send_json_success( $response );
-	}
-
-	if ( ! empty( $document_id ) && ! empty( $document->id ) ) {
-		$document->description = $description;
-		$document->save();
-
-		$response['description'] = $description;
-		wp_send_json_success( $response );
-	}
 
 	wp_send_json_error( $response );
 }
@@ -1844,7 +1792,6 @@ function bboss_nouveau_ajax_media_move() {
 		$source_album_counts = array(
 			'album_total_count' => 0,
 			'album_media_count' => 0,
-			'album_video_count' => 0,
 		);
 		if ( ! empty( $source_album_id ) ) {
 			$source_album_counts = bboss_media_get_album_counts( $source_album_id, $group_id );
@@ -1854,7 +1801,6 @@ function bboss_nouveau_ajax_media_move() {
 		$dest_album_counts = array(
 			'album_total_count' => 0,
 			'album_media_count' => 0,
-			'album_video_count' => 0,
 		);
 		if ( ! empty( $album_id ) ) {
 			$dest_album_counts = bboss_media_get_album_counts( $album_id, $group_id );
@@ -1870,11 +1816,9 @@ function bboss_nouveau_ajax_media_move() {
 				'source_album_id'            => (int) $source_album_id,
 				'source_album_total_count'   => (int) $source_album_counts['album_total_count'],
 				'source_album_media_count'   => (int) $source_album_counts['album_media_count'],
-				'source_album_video_count'   => (int) $source_album_counts['album_video_count'],
 				'dest_album_id'              => (int) $album_id,
 				'dest_album_total_count'     => (int) $dest_album_counts['album_total_count'],
 				'dest_album_media_count'     => (int) $dest_album_counts['album_media_count'],
-				'dest_album_video_count'     => (int) $dest_album_counts['album_video_count'],
 			)
 		);
 	} else {

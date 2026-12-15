@@ -248,11 +248,6 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 
 			if ( bboss_is_active( 'media' ) ) {
 
-				$gif = false;
-				if ( bboss_is_forums_gif_support_enabled() || bboss_is_groups_gif_support_enabled() ) {
-					wp_enqueue_script( 'giphy' );
-					$gif = true;
-				}
 
 				$emoji = false;
 				if ( bboss_is_forums_emoji_support_enabled() || bboss_is_groups_emoji_support_enabled() ) {
@@ -261,7 +256,10 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 					$emoji = true;
 				}
 
-				if ( bboss_is_forums_media_support_enabled() || $gif || $emoji ) {
+				if (
+					bboss_is_forums_media_support_enabled()
+					|| $emoji
+				) {
 					wp_enqueue_script( 'bp-media-dropzone' );
 					wp_enqueue_script( 'bp-nouveau-media' );
 					wp_enqueue_script( 'isInViewport' );
@@ -352,74 +350,6 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 				if ( bboss_bbp_is_topic_edit() ) {
 					$params['bbp_is_topic_edit'] = true;
 
-					$document_ids = get_post_meta( bboss_bbp_get_topic_id(), 'bp_document_ids', true );
-
-					if ( bboss_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
-						array(
-							'include'  => $document_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['topic_edit_document'] = array();
-						$index                         = 0;
-						while ( bp_document() ) {
-							bp_the_document();
-
-							$size                            = filesize( get_attached_file( bp_get_document_attachment_id() ) );
-							$params['topic_edit_document'][] = array(
-								'id'            => bp_get_document_id(),
-								'attachment_id' => bp_get_document_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_document_attachment_id() ) ),
-								'type'          => 'document',
-								'thumb'         => '',
-								'url'           => wp_get_attachment_url( bp_get_document_attachment_id() ),
-								'size'          => $size,
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
-
-					$video_ids = get_post_meta( bboss_bbp_get_topic_id(), 'bp_video_ids', true );
-
-					if ( bboss_is_active( 'video' ) && ! empty( $video_ids ) && bp_has_video(
-						array(
-							'include'  => $video_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['topic_edit_video'] = array();
-						$index                      = 0;
-						while ( bp_video() ) {
-							bp_the_video();
-
-							$get_existing = get_post_meta( bp_get_video_attachment_id(), 'bp_video_preview_thumbnail_id', true );
-							$thumb        = '';
-							if ( $get_existing ) {
-								$file  = get_attached_file( $get_existing );
-								$type  = pathinfo( $file, PATHINFO_EXTENSION );
-								$data  = file_get_contents( $file ); // phpcs:ignore
-								$thumb = 'data:image/' . $type . ';base64,' . base64_encode( $data ); // phpcs:ignore
-							}
-
-							$size                         = filesize( get_attached_file( bp_get_video_attachment_id() ) );
-							$params['topic_edit_video'][] = array(
-								'id'            => bp_get_video_id(),
-								'attachment_id' => bp_get_video_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_video_attachment_id() ) ),
-								'type'          => 'video',
-								'thumb'         => $thumb,
-								'url'           => wp_get_attachment_url( bp_get_video_attachment_id() ),
-								'size'          => $size,
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
 
 					$media_ids = get_post_meta( bboss_bbp_get_topic_id(), 'bp_media_ids', true );
 
@@ -448,92 +378,12 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 						}
 					}
 
-					$gif_data = get_post_meta( bboss_bbp_get_topic_id(), '_gif_data', true );
-
-					if ( ! empty( $gif_data ) ) {
-						$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-						$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-						$params['topic_edit_gif_data'] = array(
-							'preview_url'  => $preview_url,
-							'video_url'    => $video_url,
-							'gif_raw_data' => get_post_meta( bboss_bbp_get_topic_id(), '_gif_raw_data', true ),
-						);
-					}
 				}
 
 				// check if reply edit.
 				if ( bboss_bbp_is_reply_edit() ) {
 					$params['bbp_is_reply_edit'] = true;
 
-					$document_ids = get_post_meta( bboss_bbp_get_reply_id(), 'bp_document_ids', true );
-
-					if ( bboss_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
-						array(
-							'include'  => $document_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['reply_edit_document'] = array();
-						$index                         = 0;
-						while ( bp_document() ) {
-							bp_the_document();
-
-							$size                            = filesize( get_attached_file( bp_get_document_attachment_id() ) );
-							$params['reply_edit_document'][] = array(
-								'id'            => bp_get_document_id(),
-								'attachment_id' => bp_get_document_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_document_attachment_id() ) ),
-								'type'          => 'document',
-								'thumb'         => '',
-								'size'          => $size,
-								'url'           => wp_get_attachment_url( bp_get_document_attachment_id() ),
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
-
-					$video_ids = get_post_meta( bboss_bbp_get_reply_id(), 'bp_video_ids', true );
-
-					if ( bboss_is_active( 'video' ) && ! empty( $video_ids ) && bp_has_video(
-						array(
-							'include'  => $video_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['reply_edit_video'] = array();
-						$index                      = 0;
-						while ( bp_video() ) {
-							bp_the_video();
-
-							$get_existing = get_post_meta( bp_get_video_attachment_id(), 'bp_video_preview_thumbnail_id', true );
-							$thumb        = '';
-							if ( $get_existing ) {
-								$file  = get_attached_file( $get_existing );
-								$type  = pathinfo( $file, PATHINFO_EXTENSION );
-								$data  = file_get_contents( $file ); // phpcs:ignore
-								$thumb = 'data:image/' . $type . ';base64,' . base64_encode( $data ); // phpcs:ignore
-							}
-
-							$size                         = filesize( get_attached_file( bp_get_video_attachment_id() ) );
-							$params['reply_edit_video'][] = array(
-								'id'            => bp_get_video_id(),
-								'attachment_id' => bp_get_video_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_video_attachment_id() ) ),
-								'type'          => 'video',
-								'thumb'         => $thumb,
-								'size'          => $size,
-								'url'           => wp_get_attachment_url( bp_get_video_attachment_id() ),
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
 
 					$media_ids = get_post_meta( bboss_bbp_get_reply_id(), 'bp_media_ids', true );
 
@@ -562,92 +412,12 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 						}
 					}
 
-					$gif_data = get_post_meta( bboss_bbp_get_reply_id(), '_gif_data', true );
-
-					if ( ! empty( $gif_data ) ) {
-						$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-						$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-						$params['reply_edit_gif_data'] = array(
-							'preview_url'  => $preview_url,
-							'video_url'    => $video_url,
-							'gif_raw_data' => get_post_meta( bboss_bbp_get_reply_id(), '_gif_raw_data', true ),
-						);
-					}
 				}
 
 				// check if forum edit.
 				if ( bboss_bbp_is_forum_edit() ) {
 					$params['bbp_is_forum_edit'] = true;
 
-					$document_ids = get_post_meta( bboss_bbp_get_forum_id(), 'bp_document_ids', true );
-
-					if ( bboss_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
-						array(
-							'include'  => $document_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['forum_edit_document'] = array();
-						$index                         = 0;
-						while ( bp_document() ) {
-							bp_the_document();
-
-							$size                            = filesize( get_attached_file( bp_get_document_attachment_id() ) );
-							$params['forum_edit_document'][] = array(
-								'id'            => bp_get_document_id(),
-								'attachment_id' => bp_get_document_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_document_attachment_id() ) ),
-								'type'          => 'document',
-								'thumb'         => '',
-								'size'          => $size,
-								'url'           => wp_get_attachment_url( bp_get_document_attachment_id() ),
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
-
-					$video_ids = get_post_meta( bboss_bbp_get_forum_id(), 'bp_video_ids', true );
-
-					if ( bboss_is_active( 'video' ) && ! empty( $video_ids ) && bp_has_video(
-						array(
-							'include'  => $video_ids,
-							'order_by' => 'menu_order',
-							'sort'     => 'ASC',
-							'per_page' => 0,
-						)
-					) ) {
-						$params['forum_edit_video'] = array();
-						$index                      = 0;
-						while ( bp_video() ) {
-							bp_the_video();
-
-							$get_existing = get_post_meta( bp_get_video_attachment_id(), 'bp_video_preview_thumbnail_id', true );
-							$thumb        = '';
-							if ( $get_existing ) {
-								$file  = get_attached_file( $get_existing );
-								$type  = pathinfo( $file, PATHINFO_EXTENSION );
-								$data  = file_get_contents( $file ); // phpcs:ignore
-								$thumb = 'data:image/' . $type . ';base64,' . base64_encode( $data ); // phpcs:ignore
-							}
-
-							$size                         = filesize( get_attached_file( bp_get_video_attachment_id() ) );
-							$params['forum_edit_video'][] = array(
-								'id'            => bp_get_video_id(),
-								'attachment_id' => bp_get_video_attachment_id(),
-								'name'          => basename( get_attached_file( bp_get_video_attachment_id() ) ),
-								'type'          => 'video',
-								'thumb'         => $thumb,
-								'size'          => $size,
-								'url'           => wp_get_attachment_url( bp_get_video_attachment_id() ),
-								'menu_order'    => $index,
-							);
-							$index ++;
-						}
-					}
 
 					$media_ids = get_post_meta( bboss_bbp_get_forum_id(), 'bp_media_ids', true );
 
@@ -676,18 +446,6 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 						}
 					}
 
-					$gif_data = get_post_meta( bboss_bbp_get_forum_id(), '_gif_data', true );
-
-					if ( ! empty( $gif_data ) ) {
-						$preview_url = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-						$video_url   = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-
-						$params['forum_edit_gif_data'] = array(
-							'preview_url'  => $preview_url,
-							'video_url'    => $video_url,
-							'gif_raw_data' => get_post_meta( bboss_bbp_get_forum_id(), '_gif_raw_data', true ),
-						);
-					}
 				}
 			}
 

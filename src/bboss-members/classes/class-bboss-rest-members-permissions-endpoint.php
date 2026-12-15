@@ -102,41 +102,6 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 			: bboss_is_active( 'media' ) && bboss_is_messages_media_support_enabled() && ( ! function_exists( 'bboss_user_can_create_media' ) || bboss_user_can_create_media() )
 		);
 
-		$data['can_create_document'] = (
-			function_exists( 'bboss_user_has_access_upload_document' )
-			? bboss_user_has_access_upload_document( 0, $user_id, 0, 0, 'profile' )
-			: bboss_is_active( 'document' ) && bboss_is_profile_document_support_enabled() && ( ! function_exists( 'bboss_user_can_create_document' ) || bboss_user_can_create_document() )
-		);
-
-		$data['can_create_forum_document'] = (
-			function_exists( 'bboss_user_has_access_upload_document' )
-			? bboss_user_has_access_upload_document( 0, $user_id, 0, 0, 'forum' )
-			: bboss_is_active( 'document' ) && bboss_is_forums_document_support_enabled() && ( ! function_exists( 'bboss_user_can_create_document' ) || bboss_user_can_create_document() )
-		);
-
-		$data['can_create_message_document'] = (
-			function_exists( 'bboss_user_has_access_upload_document' )
-			? bboss_user_has_access_upload_document( 0, $user_id, 0, 0, 'message' )
-			: bboss_is_active( 'document' ) && bboss_is_messages_document_support_enabled() && ( ! function_exists( 'bboss_user_can_create_document' ) || bboss_user_can_create_document() )
-		);
-
-		$data['can_create_video'] = (
-			function_exists( 'bboss_user_has_access_upload_video' )
-			? bboss_user_has_access_upload_video( 0, $user_id, 0, 0, 'profile' )
-			: bboss_is_active( 'video' ) && bboss_is_profile_video_support_enabled() && ( ! function_exists( 'bboss_user_can_create_video' ) || bboss_user_can_create_video() )
-		);
-
-		$data['can_create_forum_video'] = (
-			function_exists( 'bboss_user_has_access_upload_video' )
-			? bboss_user_has_access_upload_video( 0, $user_id, 0, 0, 'forum' )
-			: bboss_is_active( 'video' ) && bboss_is_forums_video_support_enabled() && ( ! function_exists( 'bboss_user_can_create_video' ) || bboss_user_can_create_video() )
-		);
-
-		$data['can_create_message_video'] = (
-			function_exists( 'bboss_user_has_access_upload_video' )
-			? bboss_user_has_access_upload_video( 0, $user_id, 0, 0, 'message' )
-			: bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() && ( ! function_exists( 'bboss_user_can_create_video' ) || bboss_user_can_create_video() )
-		);
 
 
 		$data     = $this->add_additional_fields_to_object( $data, $request );
@@ -232,42 +197,6 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 				'can_create_message_media'    => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user can create the media into messages or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_document'         => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the document or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_forum_document'   => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the document into forums or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_message_document' => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the document into messages or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_video'            => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the video or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_forum_video'      => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the video into forums or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-				'can_create_message_video'    => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the user can create the video into messages or not.', 'buddyboss-community-social-network-groups-forums' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),

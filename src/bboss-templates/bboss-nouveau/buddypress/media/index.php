@@ -91,11 +91,6 @@ bboss_nouveau_template_notices();
 
 	<?php
 	bboss_get_template_part( 'media/theatre' );
-	if ( bboss_is_active( 'video' ) && bboss_is_profile_video_support_enabled() ) {
-		bboss_get_template_part( 'video/theatre' );
-		bboss_get_template_part( 'video/add-video-thumbnail' );
-	}
-	bboss_get_template_part( 'document/theatre' );
 	?>
 
 	<div id="media-stream" class="media" data-bp-list="media" data-ajax="<?php echo esc_attr( $is_send_ajax_request ? 'true' : 'false' ); ?>">

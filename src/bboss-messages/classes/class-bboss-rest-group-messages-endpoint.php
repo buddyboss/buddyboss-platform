@@ -251,44 +251,6 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
-			$can_send_document = bboss_user_has_access_upload_document( $group, bboss_loggedin_user_id(), 0, 0, 'message' );
-			if ( ! $can_send_document ) {
-				return new WP_Error(
-					'bp_rest_bp_message_document',
-					__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
-
-		if ( ! empty( $request['bp_videos'] ) && function_exists( 'bboss_user_has_access_upload_video' ) ) {
-			$can_send_video = bboss_user_has_access_upload_video( $group, bboss_loggedin_user_id(), 0, 0, 'message' );
-			if ( ! $can_send_video ) {
-				return new WP_Error(
-					'bp_rest_bp_message_document',
-					__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
-
-		if ( ! empty( $request['media_gif'] ) && function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-			$can_send_gif = bboss_user_has_access_upload_gif( $group, bboss_loggedin_user_id(), 0, 0, 'message' );
-			if ( ! $can_send_gif ) {
-				return new WP_Error(
-					'bp_rest_bp_message_document',
-					__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => 400,
-					)
-				);
-			}
-		}
 
 		// Filter to validate message content if media, video, document and gif are available without any content.
 		if ( empty( $message ) ) {
@@ -316,44 +278,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( ! empty( $request->get_param( 'media_gif' ) ) ) {
-			$object = $request->get_param( 'media_gif' );
-			$still  = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
-			$mp4    = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
 
-			$_POST['gif_data']['images']['480w_still']['url']   = $still;
-			$_POST['gif_data']['images']['original_mp4']['mp4'] = $mp4;
-		}
-
-		if ( ! empty( $request->get_param( 'bp_documents' ) ) ) {
-			$documents = $request->get_param( 'bp_documents' );
-			if ( ! is_array( $documents ) ) {
-				$documents = wp_parse_id_list( explode( ',', $documents ) );
-			}
-
-			foreach ( $documents as $document_attachment_id ) {
-				$_POST['document'][] = array(
-					'id'      => $document_attachment_id,
-					'name'    => get_the_title( $document_attachment_id ),
-					'privacy' => 'message',
-				);
-			}
-		}
-
-		if ( ! empty( $request->get_param( 'bp_videos' ) ) ) {
-			$videos = $request->get_param( 'bp_videos' );
-			if ( ! is_array( $videos ) ) {
-				$videos = wp_parse_id_list( explode( ',', $videos ) );
-			}
-
-			foreach ( $videos as $video_attachment_id ) {
-				$_POST['video'][] = array(
-					'id'      => $video_attachment_id,
-					'name'    => get_the_title( $video_attachment_id ),
-					'privacy' => 'message',
-				);
-			}
-		}
 
 		// If "Group Thread" selected.
 		if ( 'open' === $message_type ) {

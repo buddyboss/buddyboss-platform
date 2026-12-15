@@ -187,44 +187,6 @@ function bboss_is_search_albums_enable( $default = 0 ) {
 	return (bool) apply_filters( 'bp_is_search_albums_enable', (bool) get_option( 'bp_search_albums', $default ) );
 }
 
-/**
- * Checks if video search is enabled.
- *
- * @since BuddyBoss 1.7.0
- *
- * @param int $default whether video search enabled or not.
- *
- * @return bool Is video media search enabled or not.
- */
-function bboss_is_search_videos_enable( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_search_videos_enable', (bool) get_option( 'bp_search_videos', $default ) );
-}
-
-/**
- * Checks if document search is enabled.
- *
- * @since BuddyBoss 1.4.0
- *
- * @param $default integer
- *
- * @return bool Is documents search enabled or not
- */
-function bboss_is_search_documents_enable( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_search_documents_enable', (bool) get_option( 'bp_search_documents', $default ) );
-}
-
-/**
- * Checks if folder search is enabled.
- *
- * @since BuddyBoss 1.4.0
- *
- * @param $default integer
- *
- * @return bool Is documents search enabled or not
- */
-function bboss_is_search_folders_enable( $default = 0 ) {
-	return (bool) apply_filters( 'bp_is_search_folders_enable', (bool) get_option( 'bp_search_folders', $default ) );
-}
 
 /**
  * Checks if Activity search is enabled.

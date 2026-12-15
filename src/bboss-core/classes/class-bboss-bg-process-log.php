@@ -358,14 +358,10 @@ class BBoss_BG_Process_Log {
 			case 'email_queue_cron_cb' :
 				$component = 'notifications';
 				break;
-			case 'migrate_message_media_document' :
 			case 'render_digest_messages_template' :
 			case 'render_messages_recipients' :
 			case 'send_group_message_background' :
 				$component = 'messages';
-				break;
-			case 'video_background_create_thumbnail' :
-				$component = 'video';
 				break;
 			case 'xprofile_mapping_simple_to_repeater_fields_data' :
 			case 'remove_google_plus_fields' :

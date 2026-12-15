@@ -18,8 +18,6 @@ defined( 'ABSPATH' ) || exit;
  */
 function bboss_media_clear_cache_for_media( $media ) {
 	wp_cache_delete( $media->id, 'bp_media' );
-	// Photos and videos share one table, so the same row is also cached as a video.
-	wp_cache_delete( $media->id, 'bp_video' );
 	wp_cache_delete( 'bp_attachment_media_id_' . $media->attachment_id, 'bp_media' );
 	wp_cache_delete( 'bb_media_activity_' . $media->id, 'bp_media' ); // Used in bb_moderation_get_media_record_by_id().
 
@@ -53,7 +51,6 @@ add_action( 'bp_media_after_save', 'bboss_media_clear_cache_for_media' );
 function bboss_media_clear_cache_for_deleted_media( $deleted_ids ) {
 	foreach ( (array) $deleted_ids as $deleted_id ) {
 		wp_cache_delete( $deleted_id, 'bp_media' );
-		wp_cache_delete( $deleted_id, 'bp_video' );
 		wp_cache_delete( 'bb_media_activity_' . $deleted_id, 'bp_media' ); // Used in bb_moderation_get_media_record_by_id().
 	}
 }
@@ -82,7 +79,6 @@ function bboss_media_reset_cache_incrementor() {
 }
 add_action( 'bp_media_delete', 'bboss_media_reset_cache_incrementor' );
 add_action( 'bp_media_add', 'bboss_media_reset_cache_incrementor' );
-add_action( 'bp_video_add', 'bboss_media_reset_cache_incrementor' );
 add_action( 'bp_media_after_save', 'bboss_media_reset_cache_incrementor' );
 
 /**
@@ -214,38 +210,6 @@ function bboss_media_clear_media_group_object_cache_on_delete( $medias ) {
 }
 add_action( 'bp_media_before_delete', 'bboss_media_clear_media_group_object_cache_on_delete', 10 );
 
-/**
- * Clear the video caches for video rows deleted through the media path.
- *
- * Deleting an album or a selection of items calls bboss_media_delete(), which
- * also removes video rows from the shared table. Only bp_media_before_delete
- * fires for them, so the video user and group counts are cleared here.
- *
- * @since BuddyBoss 3.8.3
- *
- * @param array $medias DB results of media items.
- */
-function bboss_media_clear_video_object_cache_on_delete( $medias ) {
-	$videos = array();
-	foreach ( (array) $medias as $deleted_media ) {
-		if ( ! empty( $deleted_media->type ) && 'video' === $deleted_media->type ) {
-			$videos[] = $deleted_media;
-		}
-	}
-
-	if ( empty( $videos ) ) {
-		return;
-	}
-
-	if ( function_exists( 'bp_video_clear_video_user_object_cache_on_delete' ) ) {
-		bp_video_clear_video_user_object_cache_on_delete( $videos );
-	}
-
-	if ( function_exists( 'bp_video_clear_video_group_object_cache_on_delete' ) ) {
-		bp_video_clear_video_group_object_cache_on_delete( $videos );
-	}
-}
-add_action( 'bp_media_before_delete', 'bboss_media_clear_video_object_cache_on_delete', 10 );
 
 /**
  * Clear a cached album item when that item is updated.
@@ -258,8 +222,6 @@ add_action( 'bp_media_before_delete', 'bboss_media_clear_video_object_cache_on_d
 function bboss_media_clear_cache_for_album( $album ) {
 	wp_cache_delete( $album->id, 'bp_media_album' );
 
-	// Photo and video albums share one table, so the same row is also cached as a video album.
-	wp_cache_delete( $album->id, 'bp_video_album' );
 }
 add_action( 'bp_media_album_after_save', 'bboss_media_clear_cache_for_album' );
 
@@ -274,7 +236,6 @@ add_action( 'bp_media_album_after_save', 'bboss_media_clear_cache_for_album' );
 function bboss_media_clear_cache_for_deleted_album( $deleted_ids ) {
 	foreach ( (array) $deleted_ids as $deleted_id ) {
 		wp_cache_delete( $deleted_id, 'bp_media_album' );
-		wp_cache_delete( $deleted_id, 'bp_video_album' );
 	}
 }
 add_action( 'bp_albums_deleted_albums', 'bboss_media_clear_cache_for_deleted_album' );

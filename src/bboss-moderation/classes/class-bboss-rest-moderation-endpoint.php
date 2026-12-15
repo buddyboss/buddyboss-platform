@@ -51,15 +51,6 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			$this->bp_rest_moderation_media_support();
 		}
 
-		// Moderation support for video.
-		if ( bboss_is_active( 'video' ) ) {
-			$this->bp_rest_moderation_video_support();
-		}
-
-		if ( bboss_is_active( 'document' ) ) {
-			// Moderation support for document.
-			$this->bp_rest_moderation_document_support();
-		}
 
 		if ( bboss_is_active( 'messages' ) ) {
 			// Moderation support for messages.
@@ -695,7 +686,9 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		$args = array( 'in' => array( $moderation_id ) );
 
 		// Members only get their own member blocks, like the collection; site moderators get any record.
-		if ( ! bboss_current_user_can( 'bp_moderate' ) ) {
+		if (
+			! bboss_current_user_can( 'bp_moderate' )
+		) {
 			$args['user_id']  = bboss_loggedin_user_id();
 			$args['in_types'] = array( 'user' );
 		}
@@ -1323,10 +1316,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			}
 		}
 		if ( true === $hide_objects ) {
-			$data['media_gif']    = null;
 			$data['bp_media_ids'] = null;
-			$data['bp_documents'] = null;
-			$data['bp_videos']    = null;
 		}
 
 		$old_can_delete       = $data['can_delete'];
@@ -2022,9 +2012,6 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		}
 		if ( true === $hide_objects ) {
 			$data['bbp_media']     = null;
-			$data['bbp_media_gif'] = null;
-			$data['bbp_documents'] = null;
-			$data['bbp_videos']    = null;
 		}
 
 		if ( isset( $data['short_content'] ) ) {
@@ -2314,67 +2301,6 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		);
 	}
 
-	/**
-	 * Added support for blocked Video.
-	 */
-	protected function bp_rest_moderation_video_support() {
-
-		bboss_rest_register_field(
-			'video',
-			'can_report',
-			array(
-				'get_callback' => array( $this, 'bp_rest_media_can_report' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether or not user can report or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'video',
-			'reported',
-			array(
-				'get_callback' => array( $this, 'bp_rest_media_is_reported' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the Video is reported or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'video',
-			'report_button_text',
-			array(
-				'get_callback' => array( $this, 'bp_rest_media_report_button_text' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Video report button text.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'string',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'video',
-			'report_type',
-			array(
-				'get_callback' => array( $this, 'bp_rest_media_report_type' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Video report type.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'string',
-					'readonly'    => true,
-				),
-			)
-		);
-	}
 
 	/**
 	 * The function to use to get can_report of the media REST Field.
@@ -2390,11 +2316,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
-			$type = BBoss_Suspend_Video::$type;
-		} else {
 			$type = BBoss_Suspend_Media::$type;
-		}
 
 		if ( ! empty( $media['user_id'] ) && ( bboss_moderation_is_user_suspended( $media['user_id'] ) || bboss_moderation_is_user_blocked( $media['user_id'] ) ) ) {
 			return false;
@@ -2421,11 +2343,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
-			$type = BBoss_Suspend_Video::$type;
-		} else {
 			$type = BBoss_Suspend_Media::$type;
-		}
 
 		if ( is_user_logged_in() && $this->bp_rest_moderation_report_exist( $media_id, $type ) ) {
 			return true;
@@ -2448,11 +2366,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
-			$type = BBoss_Suspend_Video::$type;
-		} else {
 			$type = BBoss_Suspend_Media::$type;
-		}
 
 		return bboss_moderation_get_report_button_text( $type, $media_id );
 	}
@@ -2471,196 +2385,13 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
-			$type = BBoss_Suspend_Video::$type;
-		} else {
 			$type = BBoss_Suspend_Media::$type;
-		}
 
 		return bboss_moderation_get_report_type( $type, $media_id );
 	}
 
 	/********************** Document Support *****************************************/
 
-	/**
-	 * Added support for blocked Document.
-	 */
-	protected function bp_rest_moderation_document_support() {
-
-		bboss_rest_register_field(
-			'document',
-			'can_report',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_can_report' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether or not user can report or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		register_rest_field(
-			'bp_document_folder',
-			'can_report',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_can_report' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether or not user can report or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'document',
-			'report_button_text',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_report_button_text' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Document report button text.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'string',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'document',
-			'report_type',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_report_type' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Document report type.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'string',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		bboss_rest_register_field(
-			'document',
-			'reported',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_is_reported' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the document is reported or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-
-		register_rest_field(
-			'bp_document_folder',
-			'reported',
-			array(
-				'get_callback' => array( $this, 'bp_rest_document_is_reported' ),
-				'schema'       => array(
-					'context'     => array( 'embed', 'view', 'edit' ),
-					'description' => __( 'Whether the document is reported or not.', 'buddyboss-community-social-network-groups-forums' ),
-					'type'        => 'boolean',
-					'readonly'    => true,
-				),
-			)
-		);
-	}
-
-	/**
-	 * The function to use to get can_report of the document REST Field.
-	 *
-	 * @param BP_Document $document The Document object.
-	 *
-	 * @return string The value of the REST Field to include into the REST response.
-	 */
-	public function bp_rest_document_can_report( $document ) {
-		$document_id = $document['id'];
-
-		if ( empty( $document ) ) {
-			return false;
-		}
-
-		$type = BBoss_Suspend_Document::$type;
-		if ( 'folder' === $document['type'] ) {
-			return false;
-		}
-
-		if ( ! empty( $document['user_id'] ) && ( bboss_moderation_is_user_suspended( $document['user_id'] ) || bboss_moderation_is_user_blocked( $document['user_id'] ) ) ) {
-			return false;
-		}
-
-		if ( is_user_logged_in() && bboss_moderation_user_can( $document_id, $type ) ) {
-			return true;
-		}
-
-		return false;
-	}
-
-	/**
-	 * The function to use to get reported of the document REST Field.
-	 *
-	 * @param BP_Document $document The Document object.
-	 *
-	 * @return string The value of the REST Field to include into the REST response.
-	 */
-	public function bp_rest_document_is_reported( $document ) {
-		$document_id = $document['id'];
-
-		if ( empty( $document ) ) {
-			return false;
-		}
-
-		$type = BBoss_Suspend_Document::$type;
-		if ( 'folder' === $document['type'] ) {
-			return false;
-		}
-
-		if ( is_user_logged_in() && $this->bp_rest_moderation_report_exist( $document_id, $type ) ) {
-			return true;
-		}
-
-		return false;
-	}
-
-	/**
-	 * Function to get document report button text.
-	 *
-	 * @param BP_Document $document The Document object.
-	 *
-	 * @return false|mixed|void
-	 */
-	public function bp_rest_document_report_button_text( $document ) {
-		$document_id = $document['id'];
-
-		if ( empty( $document ) ) {
-			return false;
-		}
-
-		return bboss_moderation_get_report_button_text( BBoss_Suspend_Document::$type, $document_id );
-	}
-
-	/**
-	 * Function to get document report type.
-	 *
-	 * @param BP_Document $document The Document object.
-	 *
-	 * @return false|mixed|void
-	 */
-	public function bp_rest_document_report_type( $document ) {
-		$document_id = $document['id'];
-
-		if ( empty( $document ) ) {
-			return false;
-		}
-
-		return bboss_moderation_get_report_type( BBoss_Suspend_Document::$type, $document_id );
-	}
 
 	/********************** Messages Support *****************************************/
 
@@ -2756,17 +2487,8 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( ! empty( $content ) && $message->message !== $content ) {
-			if ( ! empty( $data['media_gif'] ) ) {
-				$data['media_gif'] = null;
-			}
 			if ( ! empty( $data['bp_media_ids'] ) ) {
 				$data['bp_media_ids'] = null;
-			}
-			if ( ! empty( $data['bp_documents'] ) ) {
-				$data['bp_documents'] = null;
-			}
-			if ( ! empty( $data['bp_videos'] ) ) {
-				$data['bp_videos'] = null;
 			}
 		}
 

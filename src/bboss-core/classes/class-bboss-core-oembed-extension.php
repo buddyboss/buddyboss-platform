@@ -399,7 +399,9 @@ abstract class BBoss_Core_oEmbed_Extension {
 		$data['height'] = absint( $height );
 
 		// Set 'html' parameter.
-		if ( 'video' === $data['type'] || 'rich' === $data['type'] ) {
+		if (
+			'rich' === $data['type']
+		) {
 			// Fake a WP post so we can use get_post_embed_html().
 			$post               = new stdClass();
 			$post->post_content = $data['content'];

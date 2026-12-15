@@ -436,16 +436,6 @@ class BBoss_REST_Moderation_Report_Endpoint extends WP_REST_Controller {
 			if ( ! empty( $media->activity_id ) ) {
 				$report_links = $this->prepare_report_link( $media->activity_id, BBoss_Suspend_Activity::$type );
 			}
-		} elseif ( 'document' === $request['item_type'] && bboss_is_active( 'document' ) && bboss_is_active( 'activity' ) ) {
-			$document = new BP_Document( $request['item_id'] );
-			if ( ! empty( $document->activity_id ) ) {
-				$report_links = $this->prepare_report_link( $document->activity_id, BBoss_Suspend_Activity::$type );
-			}
-		} elseif ( 'video' === $request['item_type'] && bboss_is_active( 'video' ) && bboss_is_active( 'activity' ) ) {
-			$video = new BP_Video( $request['item_id'] );
-			if ( ! empty( $video->activity_id ) ) {
-				$report_links = $this->prepare_report_link( $video->activity_id, BBoss_Suspend_Activity::$type );
-			}
 		} elseif ( BBoss_Moderation_Members::$moderation_type_report === $request['item_type'] ) {
 			$report_links = $this->prepare_report_link( $request['item_id'], $request['item_type'] );
 		}
@@ -519,24 +509,6 @@ class BBoss_REST_Moderation_Report_Endpoint extends WP_REST_Controller {
 			case BBoss_Suspend_Album::$type:
 				$links['albums'] = array(
 					'href'       => rest_url( '/' . $this->namespace . '/media/albums/' . $item_id ),
-					'embeddable' => true,
-				);
-				break;
-			case BBoss_Suspend_Document::$type:
-				$links['document'] = array(
-					'href'       => rest_url( '/' . $this->namespace . '/document/' . $item_id ),
-					'embeddable' => true,
-				);
-				break;
-			case BBoss_Suspend_Folder::$type:
-				$links['folder'] = array(
-					'href'       => rest_url( '/' . $this->namespace . '/document/folder/' . $item_id ),
-					'embeddable' => true,
-				);
-				break;
-			case BBoss_Suspend_Video::$type:
-				$links['video'] = array(
-					'href'       => rest_url( '/' . $this->namespace . '/video/' . $item_id ),
 					'embeddable' => true,
 				);
 				break;

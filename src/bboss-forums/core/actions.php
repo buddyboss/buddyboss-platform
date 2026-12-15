@@ -478,7 +478,7 @@ function bboss_post_topic_reply_draft() {
 	}
 
 	if ( ! empty( $_REQUEST['all_data'] ) && ! is_array( $_REQUEST['all_data'] ) ) {
-		$decoded_all_data = bboss_sanitize_json_input( wp_unslash( $_REQUEST['all_data'] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes(); the decoded entries are re-authorised and sanitised by bb_forums_sanitize_draft_entry() in the sibling merge below.
+		$decoded_all_data = bboss_sanitize_json_input( wp_unslash( $_REQUEST['all_data'] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed with wp_unslash() and decoded by bb_sanitize_json_input(), which removes control characters from every value (bb_sanitize_posted_content()); the decoded entries are re-authorised and sanitised by bb_forums_sanitize_draft_entry() in the sibling merge below.
 
 		// Narrowed at the boundary, where the rest of this handler's slash and
 		// shape normalisation already happens. json_decode() returns a SCALAR
@@ -498,7 +498,7 @@ function bboss_post_topic_reply_draft() {
 	$all_rev  = array();
 	foreach ( array( 'all_base' => &$all_base, 'all_rev' => &$all_rev ) as $all_field => &$all_target ) {
 		if ( ! empty( $_REQUEST[ $all_field ] ) && is_string( $_REQUEST[ $all_field ] ) ) {
-			$decoded_all_field = bboss_sanitize_json_input( wp_unslash( $_REQUEST[ $all_field ] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed by stripslashes(); the decoded values are validated by bb_draft_parse_base() / bb_draft_sanitize_rev().
+			$decoded_all_field = bboss_sanitize_json_input( wp_unslash( $_REQUEST[ $all_field ] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON string, unslashed with wp_unslash() and decoded by bb_sanitize_json_input(), which removes control characters from every value (bb_sanitize_posted_content()); the decoded values are validated by bb_draft_parse_base() / bb_draft_sanitize_rev().
 			$all_target        = is_array( $decoded_all_field ) ? $decoded_all_field : array();
 		}
 	}
@@ -638,8 +638,6 @@ function bboss_post_topic_reply_draft() {
 			$protect_lists = array();
 			foreach ( array(
 				'media'    => 'bbp_media',
-				'document' => 'bbp_document',
-				'video'    => 'bbp_video',
 			) as $protect_type => $list_key ) {
 				if ( empty( $draft_topic_reply['data'][ $list_key ] ) ) {
 					$protect_lists[ $protect_type ] = array();
@@ -703,7 +701,6 @@ function bboss_post_topic_reply_draft() {
 			// payload is the expensive step, and it used to run before any cap
 			// could refuse the request (M4).
 			$draft_topic_reply = bboss_forums_strip_draft_data_urls( $draft_topic_reply );
-			$draft_topic_reply = bboss_draft_strip_document_render_fields( $draft_topic_reply );
 			$raw_entry_size    = strlen( maybe_serialize( $draft_topic_reply ) );
 
 			if ( $raw_entry_size > bboss_draft_max_size() ) {
@@ -886,119 +883,6 @@ function bboss_post_topic_reply_draft() {
 				$draft_topic_reply['data']['bbp_media'] = wp_json_encode( $new_media_data );
 			}
 
-			// Set document draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
-			if ( isset( $draft_topic_reply['data']['bbp_document'] ) && ! empty( $draft_topic_reply['data']['bbp_document'] ) ) {
-				// The list is client JSON; an array here (a crafted request) would
-				// fatal json_decode() on PHP 8 (V25).
-				$new_document_data = is_string( $draft_topic_reply['data']['bbp_document'] ) ? bboss_sanitize_json_input( $draft_topic_reply['data']['bbp_document'], 'bboss_sanitize_posted_content' ) : ( is_array( $draft_topic_reply['data']['bbp_document'] ) ? $draft_topic_reply['data']['bbp_document'] : array() );
-
-				// REFUSED rather than truncated. The slice this replaces mutated
-				// the array that is re-encoded and STORED just below, so entries
-				// past the bound were dropped from the draft the member would
-				// restore AND left unstamped - which is exactly what
-				// bp_media_delete_orphaned_attachments() hard-deletes. The bound
-				// was a hard 50 while the media Upload Limit accepts up to 100,
-				// so this was reachable from an ordinary admin setting
-				// (H4). The refusal is safe here because
-				// bb_draft_protect_payload_attachments() has already stamped the
-				// member's uploads (BLOCKER-1).
-				if ( is_array( $new_document_data ) && bboss_draft_max_attachments_per_type( 'document' ) < count( $new_document_data ) ) {
-					// Recorded, not thrown: falling through preserves any sibling
-					// update the same beacon carried (GH1). The member's uploads
-					// were already protected above (BLOCKER-1), so refusing the
-					// primary write here is safe.
-					$primary_rejected  = true;
-					$primary_rejection = array(
-						'message' => __( 'Your draft has too many attachments to save. Please remove some and try again.', 'buddyboss-community-social-network-groups-forums' ),
-					);
-				}
-
-				if ( ! empty( $new_document_data ) ) {
-					foreach ( $new_document_data as $document_key => $new_document_attachment ) {
-						// Attachment IDs arrive as client JSON - only the owner may stamp them.
-						if ( empty( $new_document_attachment['id'] ) || ! bboss_user_can_manage_draft_attachment( $new_document_attachment['id'], false, $user_id ) ) {
-							unset( $new_document_data[ $document_key ] );
-							continue;
-						}
-						// Stamp EVERY owned attachment the entry keeps, not only the
-						// ones whose payload lacks the flag. A restored draft sends
-						// the stored JSON back with `bb_media_draft` already set, so
-						// a flag-gated stamp queues nothing while the replaced-entry
-						// unstamp below still fires - the attachment then loses its
-						// protection for good and the orphan cron reaps a file the
-						// draft still references.
-						if ( ! isset( $new_document_attachment['bb_media_draft'] ) ) {
-							$new_document_data[ $document_key ]['bb_media_draft'] = 1;
-						}
-
-						$stamp_attachment_ids[] = (int) $new_document_attachment['id'];
-					}
-					$new_document_data = array_values( $new_document_data );
-				}
-
-				// Stored raw: the whole handler is unslashed in memory now, and
-				// the single row write below applies the one wp_slash() that
-				// update_metadata() undoes - so these escapes reach storage
-				// verbatim (R2, S5).
-				$draft_topic_reply['data']['bbp_document'] = wp_json_encode( $new_document_data );
-			}
-
-			// Set video draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
-			if ( isset( $draft_topic_reply['data']['bbp_video'] ) && ! empty( $draft_topic_reply['data']['bbp_video'] ) ) {
-				// The list is client JSON; an array here (a crafted request) would
-				// fatal json_decode() on PHP 8 (V25).
-				$new_video_data = is_string( $draft_topic_reply['data']['bbp_video'] ) ? bboss_sanitize_json_input( $draft_topic_reply['data']['bbp_video'], 'bboss_sanitize_posted_content' ) : ( is_array( $draft_topic_reply['data']['bbp_video'] ) ? $draft_topic_reply['data']['bbp_video'] : array() );
-
-				// REFUSED rather than truncated. The slice this replaces mutated
-				// the array that is re-encoded and STORED just below, so entries
-				// past the bound were dropped from the draft the member would
-				// restore AND left unstamped - which is exactly what
-				// bp_media_delete_orphaned_attachments() hard-deletes. The bound
-				// was a hard 50 while the media Upload Limit accepts up to 100,
-				// so this was reachable from an ordinary admin setting
-				// (H4). The refusal is safe here because
-				// bb_draft_protect_payload_attachments() has already stamped the
-				// member's uploads (BLOCKER-1).
-				if ( is_array( $new_video_data ) && bboss_draft_max_attachments_per_type( 'video' ) < count( $new_video_data ) ) {
-					// Recorded, not thrown: falling through preserves any sibling
-					// update the same beacon carried (GH1). The member's uploads
-					// were already protected above (BLOCKER-1), so refusing the
-					// primary write here is safe.
-					$primary_rejected  = true;
-					$primary_rejection = array(
-						'message' => __( 'Your draft has too many attachments to save. Please remove some and try again.', 'buddyboss-community-social-network-groups-forums' ),
-					);
-				}
-
-				if ( ! empty( $new_video_data ) ) {
-					foreach ( $new_video_data as $video_key => $new_video_attachment ) {
-						// Attachment IDs arrive as client JSON - only the owner may stamp them.
-						if ( empty( $new_video_attachment['id'] ) || ! bboss_user_can_manage_draft_attachment( $new_video_attachment['id'], false, $user_id ) ) {
-							unset( $new_video_data[ $video_key ] );
-							continue;
-						}
-						// Stamp EVERY owned attachment the entry keeps, not only the
-						// ones whose payload lacks the flag. A restored draft sends
-						// the stored JSON back with `bb_media_draft` already set, so
-						// a flag-gated stamp queues nothing while the replaced-entry
-						// unstamp below still fires - the attachment then loses its
-						// protection for good and the orphan cron reaps a file the
-						// draft still references.
-						if ( ! isset( $new_video_attachment['bb_media_draft'] ) ) {
-							$new_video_data[ $video_key ]['bb_media_draft'] = 1;
-						}
-
-						$stamp_attachment_ids[] = (int) $new_video_attachment['id'];
-					}
-					$new_video_data = array_values( $new_video_data );
-				}
-
-				// Stored raw: the whole handler is unslashed in memory now, and
-				// the single row write below applies the one wp_slash() that
-				// update_metadata() undoes - so these escapes reach storage
-				// verbatim (R2, S5).
-				$draft_topic_reply['data']['bbp_video'] = wp_json_encode( $new_video_data );
-			}
 
 			// Re-check the cap on the FINAL entry. The check above bounds the
 			// work before any per-ID attachment lookup runs, but normalisation
@@ -1064,7 +948,6 @@ function bboss_post_topic_reply_draft() {
 					// Shed document preview text first, as the primary entry
 					// does, so neither the size caps below nor the unchanged-entry
 					// check compare it - the stored copy never carries it.
-					$d_data = bboss_draft_strip_document_render_fields( array( 'data' => $d_data ) );
 					$d_data = $d_data['data'];
 
 					// Re-authorize per sibling key. The unload beacon replays
@@ -1137,8 +1020,6 @@ function bboss_post_topic_reply_draft() {
 					$sibling_protect_lists = array();
 					foreach ( array(
 						'media'    => 'bbp_media',
-						'document' => 'bbp_document',
-						'video'    => 'bbp_video',
 					) as $sibling_protect_type => $sibling_list_key ) {
 						if ( empty( $merged_entry['data'][ $sibling_list_key ] ) ) {
 							$sibling_protect_lists[ $sibling_protect_type ] = array();
@@ -1244,7 +1125,9 @@ function bboss_post_topic_reply_draft() {
 					// the pending-reference ledger, whose overflow makes the sweep
 					// abstain network-wide. Runs after the per-type count cap, so a
 					// crafted list cannot force unbounded get_post() lookups here.
-					foreach ( array( 'bbp_media', 'bbp_document', 'bbp_video' ) as $sibling_owned_key ) {
+					foreach ( array(
+						'bbp_media',
+					) as $sibling_owned_key ) {
 						if ( empty( $merged_entry['data'][ $sibling_owned_key ] ) ) {
 							continue;
 						}
@@ -1825,7 +1708,7 @@ function bboss_forums_save_link_preview_data( $post_id ) {
 	}
 
 	if ( ! empty( $_POST['link_preview_data'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_topic / bbp_new_reply / bbp_edit_topic / bbp_edit_reply; the topic and reply handlers verify the nonce before firing them.
-		$link_preview_data = (array) bboss_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- JSON string, unslashed by stripslashes(); every key read below is validated individually (filter_var() URL/boolean, sanitize_text_field()). Runs on bbp_new_topic / bbp_new_reply / bbp_edit_topic / bbp_edit_reply; the topic and reply handlers verify the nonce before firing them.
+		$link_preview_data = (array) bboss_sanitize_json_input( wp_unslash( $_POST['link_preview_data'] ), 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON string, unslashed with wp_unslash() and decoded by bb_sanitize_json_input(), which removes control characters from every value (bb_sanitize_posted_content()); every key read below is validated individually (filter_var() URL/boolean, sanitize_text_field()). Runs on bbp_new_topic / bbp_new_reply / bbp_edit_topic / bbp_edit_reply; the topic and reply handlers verify the nonce before firing them.
 	} else {
 
 		// Allow Link preview related keys.

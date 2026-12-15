@@ -1001,7 +1001,7 @@ function bboss_bbp_forum_topic_reply_ajax_form_search_tags() {
 	// WP_Term_Query arguments.
 	$args = array(
 		'taxonomy'   => array( 'topic-tag' ),
-		'search'     => bboss_sanitize_posted_content( $_GET['term'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term for WP_Term_Query, which escapes it for the LIKE query itself.
+		'search'     => wp_slash( sanitize_text_field( wp_unslash( $_GET['term'] ) ) ),
 		'hide_empty' => false,
 	);
 

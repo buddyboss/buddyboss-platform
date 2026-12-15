@@ -119,8 +119,6 @@ class BBoss_Admin_Reported_Content_Ajax {
 			'activity'         => 'bb-icons-rl bb-icons-rl-activity',
 			'activity_comment' => 'bb-icons-rl bb-icons-rl-chat-dots',
 			'media'            => 'bb-icons-rl bb-icons-rl-image',
-			'video'            => 'bb-icons-rl bb-icons-rl-video-camera',
-			'document'         => 'bb-icons-rl bb-icons-rl-file-text',
 			'forum_topic'      => 'bb-icons-rl bb-icons-rl-chats-circle',
 			'forum_reply'      => 'bb-icons-rl bb-icons-rl-chat-circle',
 			'groups'           => 'bb-icons-rl bb-icons-rl-users-four',

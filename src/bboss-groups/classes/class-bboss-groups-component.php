@@ -494,7 +494,14 @@ class BBoss_Groups_Component extends BBoss_Component {
 			$default_tab = bboss_nouveau_get_temporary_setting( $customizer_option, bboss_nouveau_get_appearance_settings( $customizer_option ) );
 		}
 
-		if ( in_array( $default_tab, array( 'photos', 'albums', 'documents', 'videos' ), true ) ) {
+		if ( in_array(
+			$default_tab,
+			array(
+				'photos',
+				'albums',
+			),
+			true
+		) ) {
 			$default_tab = $this->bb_is_media_default_tab_available( $default_tab ) ? $default_tab : 'members';
 		} else {
 			$default_tab = bboss_is_active( $default_tab ) ? $default_tab : 'members';
@@ -511,7 +518,14 @@ class BBoss_Groups_Component extends BBoss_Component {
 					foreach ( $nav_order as $slug ) {
 						// Skip media tabs whose component or group support is unavailable.
 						if (
-							in_array( $slug, array( 'photos', 'albums', 'documents', 'videos' ), true ) &&
+							in_array(
+								$slug,
+								array(
+									'photos',
+									'albums',
+								),
+								true
+							) &&
 							! $this->bb_is_media_default_tab_available( $slug )
 						) {
 							continue;
@@ -593,10 +607,6 @@ class BBoss_Groups_Component extends BBoss_Component {
 				return bboss_is_group_media_support_enabled();
 			case 'albums':
 				return bboss_is_group_media_support_enabled() && bboss_is_group_albums_support_enabled();
-			case 'documents':
-				return bboss_is_active( 'document' ) && bboss_is_group_document_support_enabled();
-			case 'videos':
-				return bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled();
 		}
 
 		return false;
@@ -841,39 +851,6 @@ class BBoss_Groups_Component extends BBoss_Component {
 				}
 			}
 
-			if ( bboss_is_active( 'media' ) && bboss_is_active( 'document' ) && bboss_is_group_document_support_enabled() ) {
-				$sub_nav[] = array(
-					'name'            => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-					'slug'            => 'documents',
-					'parent_url'      => $group_link,
-					'parent_slug'     => $this->current_group->slug,
-					'screen_function' => 'groups_screen_group_document',
-					'position'        => 24,
-					'user_has_access' => $this->current_group->user_has_access,
-					'item_css_id'     => 'documents',
-					'no_access_url'   => $group_link,
-				);
-			}
-
-			if ( bboss_is_active( 'media' ) && bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) {
-				// Checked if order already set before, New menu(video) will be added at last
-				$video_menu_position = 22;
-				$orders              = get_option( 'bp_nouveau_appearance' );
-				if ( isset( $orders['group_nav_order'] ) && ! empty( $orders['group_nav_order'] ) && ! in_array( 'vide', $orders['group_nav_order'] ) ) {
-					$video_menu_position = 1001;
-				}
-				$sub_nav[] = array(
-					'name'            => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
-					'slug'            => 'videos',
-					'parent_url'      => $group_link,
-					'parent_slug'     => $this->current_group->slug,
-					'screen_function' => 'groups_screen_group_video',
-					'position'        => $video_menu_position,
-					'user_has_access' => $this->current_group->user_has_access,
-					'item_css_id'     => 'videos',
-					'no_access_url'   => $group_link,
-				);
-			}
 
 			$message_status = bboss_group_get_message_status( $this->current_group->id );
 			$show           = false;

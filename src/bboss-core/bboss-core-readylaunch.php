@@ -358,7 +358,6 @@ if ( ! function_exists( 'bboss_rl_get_normalized_file_type' ) ) {
 			'jpeg' => 'jpeg',
 			'jpg'  => 'jpeg',
 			'png'  => 'png',
-			'gif'  => 'gif',
 			'bmp'  => 'bmp',
 			'webp' => 'webp',
 			'svg'  => 'svg',

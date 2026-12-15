@@ -1275,12 +1275,7 @@ function bboss_private_network_template_redirect() {
 
 			$media_preview_urls = array(
 				'bb-media-preview'               => 'bb-media-preview',
-				'bb-document-preview'            => 'bb-document-preview',
-				'bb-video-preview'               => 'bb-video-preview',
-				'bb-video-thumb-preview'         => 'bb-video-thumb-preview',
 				'bb-attachment-media-preview'    => 'media-attachment-id',
-				'bb-attachment-document-preview' => 'document-attachment-id',
-				'bb-attachment-video-preview'    => 'video-attachment-id',
 			);
 
 			foreach ( $media_preview_urls as $preview_slug => $preview_query_var ) {
@@ -1498,14 +1493,18 @@ function bboss_private_network_guest_ajax_actions() {
 		'members_filter'                        => 'loader',
 		'groups_filter'                         => 'loader',
 		'media_filter'                          => 'loader',
-		'document_filter'                       => 'loader',
-		'video_filter'                          => 'loader',
 		'blogs_filter'                          => 'loader',
 
 		// Activity.
 		'get_single_activity_content'           => 'activity',
-		'activity_loadmore_comments'            => array( 'activity', 'media', 'document', 'video' ),
-		'bb_rl_activity_loadmore_comments'      => array( 'activity', 'media', 'document', 'video' ),
+		'activity_loadmore_comments'            => array(
+			'activity',
+			'media',
+		),
+		'bb_rl_activity_loadmore_comments'      => array(
+			'activity',
+			'media',
+		),
 		'activity_sync_from_modal'              => 'activity',
 		'bb_get_reactions'                      => 'activity',
 
@@ -1514,14 +1513,6 @@ function bboss_private_network_guest_ajax_actions() {
 		'media_get_media_description'           => array( 'media', 'activity' ),
 		'media_get_activity'                    => array( 'media', 'activity' ),
 
-		// Documents.
-		'document_get_activity'                 => array( 'document', 'activity' ),
-		'document_get_document_description'     => array( 'document', 'activity' ),
-
-		// Videos.
-		'video_albums_loader'                   => 'video',
-		'video_get_video_description'           => array( 'video', 'activity' ),
-		'video_get_activity'                    => array( 'video', 'activity' ),
 
 		// Widgets.
 		'bboss_widget_members'                  => 'members',
@@ -1552,33 +1543,6 @@ function bboss_private_network_guest_ajax_actions() {
 		'media_update_privacy'                  => '',
 		'media_description_save'                => '',
 		'media_move'                            => '',
-		'document_document_upload'              => '',
-		'document_document_save'                => '',
-		'document_folder_save'                  => '',
-		'document_child_folder_save'            => '',
-		'document_move'                         => '',
-		'document_update_file_name'             => '',
-		'document_edit_folder'                  => '',
-		'document_delete'                       => '',
-		'document_folder_move'                  => '',
-		'document_save_privacy'                 => '',
-		'document_activity_delete'              => '',
-		'document_folder_delete'                => '',
-		'video_upload'                          => '',
-		'video_thumbnail_upload'                => '',
-		'video_save'                            => '',
-		'video_delete'                          => '',
-		'video_move'                            => '',
-		'video_move_to_album'                   => '',
-		'video_album_save'                      => '',
-		'video_album_delete'                    => '',
-		'video_delete_attachment'               => '',
-		'video_update_privacy'                  => '',
-		'video_description_save'                => '',
-		'video_thumbnail_delete_attachment'     => '',
-		'video_get_edit_thumbnail_data'         => '',
-		'video_thumbnail_save'                  => '',
-		'video_thumbnail_delete'                => '',
 	);
 
 	/**
@@ -1737,7 +1701,13 @@ function bboss_private_network_is_guest_ajax_component_public( $component, $acti
 	}
 
 	$activity_param = bboss_private_network_guest_ajax_activity_param( $action );
-	if ( $activity_param && in_array( $component, array( 'media', 'document', 'video' ), true ) ) {
+	if ( $activity_param && in_array(
+		$component,
+		array(
+			'media',
+		),
+		true
+	) ) {
 		$activity_id = bboss_private_network_guest_ajax_posted_id( $activity_param );
 		if (
 			! $activity_id ||
@@ -1750,7 +1720,9 @@ function bboss_private_network_is_guest_ajax_component_public( $component, $acti
 		}
 
 		// The video handler also renders the posted `video_id`; it must belong to that activity.
-		if ( 'video_get_activity' === $action && ! bboss_private_network_guest_ajax_video_belongs_to_activity( $activity_id ) ) {
+		if (
+			'video_get_activity' === $action
+		) {
 			return false;
 		}
 	}
@@ -1826,7 +1798,13 @@ function bboss_private_network_is_guest_ajax_context_public() {
  * @return string Field name, or '' when the action does not take an activity ID.
  */
 function bboss_private_network_guest_ajax_activity_param( $action ) {
-	if ( in_array( $action, array( 'media_get_activity', 'document_get_activity', 'video_get_activity' ), true ) ) {
+	if ( in_array(
+		$action,
+		array(
+			'media_get_activity',
+		),
+		true
+	) ) {
 		return 'id';
 	}
 
@@ -1855,7 +1833,7 @@ function bboss_private_network_guest_ajax_posted_id( $field ) {
 
 	if ( null === $id && isset( $_POST[ $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		// filter_input() reads the raw request, which tests and other callers may not populate.
-		$id = filter_var( wp_unslash( $_POST[ $field ] ), FILTER_VALIDATE_INT ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$id = filter_var( wp_unslash( $_POST[ $field ] ), FILTER_VALIDATE_INT ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	}
 
 	return ( is_int( $id ) && $id > 0 ) ? $id : 0;
@@ -1888,42 +1866,6 @@ function bboss_private_network_guest_ajax_comment_belongs_to_activity() {
 	return ! empty( $parent->id ) && 'activity_comment' === $parent->type && (int) $parent->item_id === $activity_id;
 }
 
-/**
- * Check that the `video_id` posted to the video theatre belongs to the posted activity.
- *
- * @since BuddyBoss 3.8.2
- *
- * @param int $activity_id Activity ID already checked to be a video activity.
- *
- * @return bool True when no video is requested or the video belongs to the activity.
- */
-function bboss_private_network_guest_ajax_video_belongs_to_activity( $activity_id ) {
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	$requested = isset( $_POST['video_id'] ) ? wp_unslash( $_POST['video_id'] ) : '';
-
-	// The theatre sends 0 when it has no video to render.
-	if ( '' === $requested || '0' === $requested || 0 === $requested ) {
-		return true;
-	}
-
-	$video_id = bboss_private_network_guest_ajax_posted_id( 'video_id' );
-	if ( ! $video_id ) {
-		return false;
-	}
-
-	$video_ids = array_map( 'absint', explode( ',', (string) bboss_activity_get_meta( $activity_id, 'bp_video_ids', true ) ) );
-	if ( in_array( $video_id, $video_ids, true ) ) {
-		return true;
-	}
-
-	if ( class_exists( 'BP_Video' ) ) {
-		$video = new BP_Video( $video_id );
-
-		return ! empty( $video->id ) && (int) $video->activity_id === (int) $activity_id;
-	}
-
-	return false;
-}
 
 /**
  * Remove community content from guest Heartbeat responses when Private Website is on.

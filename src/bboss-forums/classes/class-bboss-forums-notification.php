@@ -239,9 +239,6 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 			$except = str_replace( '""', '', $except );
 
 			$media_ids    = get_post_meta( $item_id, 'bp_media_ids', true );
-			$document_ids = get_post_meta( $item_id, 'bp_document_ids', true );
-			$video_ids    = get_post_meta( $item_id, 'bp_video_ids', true );
-			$gif_data     = get_post_meta( $item_id, '_gif_data', true );
 
 			$title = bboss_get_site_name();
 
@@ -269,42 +266,6 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 								bboss_core_get_user_displayname( $notification->secondary_item_id )
 							);
 						}
-					} elseif ( ! empty( $document_ids ) ) {
-						$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-						if ( count( $document_ids ) > 1 ) {
-							$text = sprintf(
-							/* translators: Member display name. */
-								esc_html__( '%s replied to a discussion: some documents', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $notification->secondary_item_id )
-							);
-						} else {
-							$text = sprintf(
-							/* translators: Member display name. */
-								esc_html__( '%s replied to a discussion: a document', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $notification->secondary_item_id )
-							);
-						}
-					} elseif ( ! empty( $video_ids ) ) {
-						$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-						if ( count( $video_ids ) > 1 ) {
-							$text = sprintf(
-							/* translators: Member display name. */
-								esc_html__( '%s replied to a discussion: some videos', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $notification->secondary_item_id )
-							);
-						} else {
-							$text = sprintf(
-							/* translators: Member display name. */
-								esc_html__( '%s replied to a discussion: a video', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $notification->secondary_item_id )
-							);
-						}
-					} elseif ( ! empty( $gif_data ) ) {
-						$text = sprintf(
-						/* translators: Member display name. */
-							esc_html__( '%s replied to a discussion: a gif', 'buddyboss-community-social-network-groups-forums' ),
-							bboss_core_get_user_displayname( $notification->secondary_item_id )
-						);
 					} else {
 						$text = sprintf(
 						/* translators: Member display name. */
@@ -357,42 +318,6 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
-						} elseif ( $document_ids ) {
-							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
-							if ( count( $document_ids ) > 1 ) {
-								$text = sprintf(
-								/* translators: Member display name. */
-									esc_html__( '%s replied to a discussion: some documents', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							} else {
-								$text = sprintf(
-								/* translators: Member display name. */
-									esc_html__( '%s replied to a discussion: a document', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							}
-						} elseif ( $video_ids ) {
-							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
-							if ( count( $video_ids ) > 1 ) {
-								$text = sprintf(
-								/* translators: Member display name. */
-									esc_html__( '%s replied to a discussion: some videos', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							} else {
-								$text = sprintf(
-								/* translators: Member display name. */
-									esc_html__( '%s replied to a discussion: a video', 'buddyboss-community-social-network-groups-forums' ),
-									bboss_core_get_user_displayname( $secondary_item_id )
-								);
-							}
-						} elseif ( ! empty( $gif_data ) ) {
-							$text = sprintf(
-							/* translators: Member display name. */
-								esc_html__( '%s replied to a discussion: a gif', 'buddyboss-community-social-network-groups-forums' ),
-								bboss_core_get_user_displayname( $secondary_item_id )
-							);
 						} else {
 							$text = sprintf(
 							/* translators: Member display name. */

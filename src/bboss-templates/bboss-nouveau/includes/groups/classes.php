@@ -486,20 +486,6 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 				'position'    => 21,
 			);
 
-			if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) {
-				// Checked if order already set before, New menu(video) will be added at last
-				$video_menu_position = 22;
-				$orders              = get_option( 'bp_nouveau_appearance' );
-				if ( isset( $orders['group_nav_order'] ) && ! empty( $orders['group_nav_order'] ) && ! in_array( 'vide', $orders['group_nav_order'] ) ) {
-					$video_menu_position = 1001;
-				}
-				$nav_items['videos'] = array(
-					'name'        => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
-					'slug'        => 'videos',
-					'parent_slug' => $this->group->slug,
-					'position'    => $video_menu_position,
-				);
-			}
 
 			if ( bboss_is_group_albums_support_enabled() ) {
 				$nav_items['albums'] = array(
@@ -555,14 +541,6 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 			);
 		}
 
-		if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
-			$nav_items['documents'] = array(
-				'name'        => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-				'slug'        => 'documents',
-				'parent_slug' => $this->group->slug,
-				'position'    => 24,
-			);
-		}
 
 		// Required params
 		$required_params = array(

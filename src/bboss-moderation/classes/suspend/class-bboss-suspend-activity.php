@@ -463,35 +463,25 @@ class BBoss_Suspend_Activity extends BBoss_Suspend_Abstract {
 				BBoss_Suspend_Activity_Comment::$type => BBoss_Suspend_Activity_Comment::get_activity_comment_ids( $activity_id ),
 			);
 
-			if ( bboss_is_active( 'document' ) ) {
-				$related_contents[ BBoss_Suspend_Document::$type ] = BBoss_Suspend_Document::get_document_ids_meta( $activity_id, 'bp_activity_get_meta', $action );
-			}
 
 			if ( bboss_is_active( 'media' ) ) {
 				$related_contents[ BBoss_Suspend_Media::$type ] = BBoss_Suspend_Media::get_media_ids_meta( $activity_id, 'bp_activity_get_meta', $action );
 			}
 
-			if ( bboss_is_active( 'video' ) ) {
-				$related_contents[ BBoss_Suspend_Video::$type ] = BBoss_Suspend_Video::get_video_ids_meta( $activity_id, 'bp_activity_get_meta', $action );
-			}
 		}
 
 		if (
 			! empty( $args['parent_id'] ) &&
 			(
 				self::$type . '_' . $activity_id === $args['parent_id'] ||
-				strpos( $args['parent_id'], BBoss_Suspend_Document::$type . '_' ) !== 0 ||
-				strpos( $args['parent_id'], BBoss_Suspend_Media::$type . '_' ) !== 0 ||
-				strpos( $args['parent_id'], BBoss_Suspend_Video::$type . '_' ) !== 0
+				strpos( $args['parent_id'], BBoss_Suspend_Media::$type . '_' ) !== 0
 			) &&
 			! empty( $args['action'] ) &&
 			in_array( $args['action'], array( 'hide', 'unhide' ), true )
 		) {
 			$page           = $args['page'] ?? 1;
 			$child_comments = self::fetch_all_child_activity( $activity_id, $page );
-			$document_ids   = array();
 			$media_ids      = array();
-			$video_ids      = array();
 
 			if ( ! empty( $child_comments['comments'] ) ) {
 				foreach ( $child_comments['comments'] as $child_comment ) {
@@ -501,14 +491,8 @@ class BBoss_Suspend_Activity extends BBoss_Suspend_Abstract {
 						$related_contents[ self::$type ][] = $child_comment->id;
 					}
 
-					if ( bboss_is_active( 'document' ) ) {
-						$document_ids = array_merge( $document_ids, BBoss_Suspend_Document::get_document_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
-					}
 					if ( bboss_is_active( 'media' ) ) {
 						$media_ids = array_merge( $media_ids, BBoss_Suspend_Media::get_media_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
-					}
-					if ( bboss_is_active( 'video' ) ) {
-						$video_ids = array_merge( $video_ids, BBoss_Suspend_Video::get_video_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 					}
 				}
 
@@ -525,20 +509,12 @@ class BBoss_Suspend_Activity extends BBoss_Suspend_Abstract {
 				unset( $child_comments );
 			}
 
-			if ( bboss_is_active( 'document' ) && ! empty( $document_ids ) ) {
-				$related_contents[ BBoss_Suspend_Document::$type ] = array_unique( ( ! empty( $related_contents[ BBoss_Suspend_Document::$type ] ) ? array_merge( $related_contents[ BBoss_Suspend_Document::$type ], $document_ids ) : $document_ids ) );
-				unset( $document_ids );
-			}
 
 			if ( bboss_is_active( 'media' ) && ! empty( $media_ids ) ) {
 				$related_contents[ BBoss_Suspend_Media::$type ] = array_unique( ( ! empty( $related_contents[ BBoss_Suspend_Media::$type ] ) ? array_merge( $related_contents[ BBoss_Suspend_Media::$type ], $media_ids ) : $media_ids ) );
 				unset( $media_ids );
 			}
 
-			if ( bboss_is_active( 'video' ) && ! empty( $video_ids ) ) {
-				$related_contents[ BBoss_Suspend_Video::$type ] = array_unique( ( ! empty( $related_contents[ BBoss_Suspend_Video::$type ] ) ? array_merge( $related_contents[ BBoss_Suspend_Video::$type ], $video_ids ) : $video_ids ) );
-				unset( $video_ids );
-			}
 
 			$hide_sitewide = $args['hide_sitewide'] ?? 0;
 

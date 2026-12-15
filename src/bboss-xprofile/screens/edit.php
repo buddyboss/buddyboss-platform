@@ -205,7 +205,7 @@ function bboss_xprofile_screen_edit_profile() {
 				);
 
 				$new_values[ $field_id ] = array(
-					'value'      => map_deep( $_POST[ 'field_' . $field_id ] ?? '', 'bboss_sanitize_posted_content' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- not saved here: the submitted value is only handed to the bb_xprofile_error_on_updated_profile hook, in the same raw form xprofile_updated_profile receives.
+					'value'      => map_deep( $_POST[ 'field_' . $field_id ] ?? '', 'bboss_sanitize_posted_content' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- not saved here: the submitted value is only handed to the bb_xprofile_error_on_updated_profile hook, in the same slashed form xprofile_updated_profile receives, with only control characters removed (bb_sanitize_posted_content()).
 					'visibility' => $field_visibility,
 				);
 			}

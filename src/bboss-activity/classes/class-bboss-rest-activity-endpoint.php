@@ -357,7 +357,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		$scopes = array_filter( explode( ',', (string) $args['scope'] ) );
 
 		foreach ( array( 'friends', 'groups' ) as $component_scope ) {
-			if ( in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" ) ) {
+			if (
+				in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" )
+			) {
 				$scopes = array_diff( $scopes, array( $component_scope ) );
 			}
 		}
@@ -641,44 +643,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				}
 			}
 
-			if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
-				$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_document ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_document',
-						__( 'You don\'t have access to send the document.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( ! empty( $request['bp_videos'] ) && function_exists( 'bboss_user_has_access_upload_video' ) ) {
-				$can_send_video = bboss_user_has_access_upload_video( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_video ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_video',
-						__( 'You don\'t have access to send the video.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
-
-			if ( ! empty( $request['media_gif'] ) && function_exists( 'bboss_user_has_access_upload_gif' ) ) {
-				$can_send_gif = bboss_user_has_access_upload_gif( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
-				if ( ! $can_send_gif ) {
-					return new WP_Error(
-						'bp_rest_bp_activity_gif',
-						__( 'You don\'t have access to send the gif.', 'buddyboss-community-social-network-groups-forums' ),
-						array(
-							'status' => 400,
-						)
-					);
-				}
-			}
 		}
 
 
@@ -929,9 +893,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		$activity_metas = bboss_activity_get_metadata( $activity_object->id );
 
 		$old_media_ids    = $activity_metas['bp_media_ids'][0] ?? '';
-		$old_document_ids = $activity_metas['bp_document_ids'][0] ?? '';
-		$old_video_ids    = $activity_metas['bp_video_ids'][0] ?? '';
-		$old_gif_data     = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
 
 		if ( $is_privacy_only ) {
 			// The title is not being edited, so a post saved before titles became required stays updatable,
@@ -959,9 +920,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			(
 				empty( $activity_object->content )
 				&& empty( $old_media_ids )
-				&& empty( $old_gif_data )
-				&& empty( $old_document_ids )
-				&& empty( $old_video_ids )
 			) && true === $this->bp_rest_activity_content_validate( $request )
 		) {
 			return new WP_Error(
@@ -1057,20 +1015,12 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			return $fields_update;
 		}
 
-		if ( function_exists( 'bp_document_activity_update_document_privacy' ) ) {
-			// Update privacy for the documents which are uploaded in root of the documents.
-			bp_document_activity_update_document_privacy( $activity );
-		}
 
 		if ( function_exists( 'bboss_media_activity_update_media_privacy' ) ) {
 			// Update privacy for the media which are uploaded in the activity.
 			bboss_media_activity_update_media_privacy( $activity );
 		}
 
-		if ( function_exists( 'bp_video_activity_update_video_privacy' ) ) {
-			// Update privacy for the videos which are uploaded in root of the documents.
-			bp_video_activity_update_video_privacy( $activity );
-		}
 
 		if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
 			bboss_activity_update_meta( $activity_id, '_is_edited', bboss_core_current_time() );
@@ -1852,10 +1802,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			// Set up activity oEmbed cache.
 			bboss_activity_embed();
 
-			// removed combined gif data with content.
-			if ( function_exists( 'bp_media_activity_embed_gif' ) ) {
-				remove_filter( 'bp_get_activity_content_body', 'bp_media_activity_embed_gif', 20, 2 );
-			}
 
 			// Removed link preview from content.
 			remove_filter( 'bp_get_activity_content_body', 'bboss_activity_link_preview', 20, 2 );
@@ -1887,10 +1833,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			// Restore the link preview.
 			add_filter( 'bp_get_activity_content_body', 'bboss_activity_link_preview', 20, 2 );
 
-			// removed combined gif data with content.
-			if ( function_exists( 'bp_media_activity_embed_gif' ) ) {
-				add_filter( 'bp_get_activity_content_body', 'bp_media_activity_embed_gif', 20, 2 );
-			}
 
 			// Restore the `activities_template` global.
 			$GLOBALS['bboss_activities_template'] = $activities_template;
@@ -1951,7 +1893,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				&& bboss_activity_user_can_edit( $activity )
 			) && (
 				isset( $activity->privacy ) &&
-				! in_array( $activity->privacy, array( 'document', 'media', 'video' ), true )
+				! in_array(
+					$activity->privacy,
+					array(
+						'media',
+					),
+					true
+				)
 			);
 
 			$date_recorded = bboss_rest_prepare_date_response( $activity->date_recorded );
@@ -2063,7 +2011,13 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			! empty( $activity->item_id ) &&
 			! empty( $activity->secondary_item_id ) &&
 			! empty( $activity->privacy ) &&
-			in_array( $activity->privacy, array( 'media', 'document', 'video' ), true ) &&
+			in_array(
+				$activity->privacy,
+				array(
+					'media',
+				),
+				true
+			) &&
 			'activity_comment' === $activity->type
 		) {
 			$item_activity = new BBoss_Activity_Activity( $activity->item_id );
@@ -2071,13 +2025,25 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				empty( $item_activity->item_id ) &&
 				! empty( $item_activity->secondary_item_id ) &&
 				! empty( $item_activity->privacy ) &&
-				in_array( $item_activity->privacy, array( 'media', 'document', 'video' ), true )
+				in_array(
+					$item_activity->privacy,
+					array(
+						'media',
+					),
+					true
+				)
 			) {
 
 				$secondary_activity = new BBoss_Activity_Activity( $item_activity->secondary_item_id );
 				if (
 					! empty( $secondary_activity->privacy ) &&
-					in_array( $secondary_activity->privacy, array( 'media', 'document', 'video' ), true )
+					in_array(
+						$secondary_activity->privacy,
+						array(
+							'media',
+						),
+						true
+					)
 				) {
 					$data['can_comment']  = false;
 					$data['can_edit']     = false;
@@ -2558,7 +2524,9 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 				$parent_id = (int) $current->item_id;
 			} elseif (
 				isset( $current->privacy ) &&
-				in_array( $current->privacy, array( 'media', 'video', 'document' ), true ) &&
+				in_array( $current->privacy, array(
+					'media',
+				), true ) &&
 				! empty( $current->secondary_item_id ) &&
 				(int) $current->secondary_item_id !== (int) $current->id
 			) {
@@ -3358,15 +3326,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			bboss_is_active( 'media' )
 			&& (
 				empty( $request['bp_media_ids'] )
-				&& (
-					empty( $request['media_gif'] )
-					&& (
-						empty( $request['media_gif']['url'] )
-						|| empty( $request['media_gif']['mp4'] )
-					)
-				)
-				&& empty( $request['bp_documents'] )
-				&& empty( $request['bp_videos'] )
 			)
 		);
 
@@ -3430,7 +3389,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 				if ( bboss_is_single_activity() && bboss_is_active( 'media' ) ) {
 					$new_scope[] = 'media';
-					$new_scope[] = 'document';
 				}
 			}
 		} elseif ( ! bboss_loggedin_user_id() && ( 'all' === $scope || empty( $scope ) ) ) {
@@ -3506,7 +3464,14 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		if ( ! empty( $edit_activity_data ) ) {
 			// Removed unwanted data.
-			$unset_keys = array( 'id', 'content', 'item_id', 'object', 'privacy', 'media', 'gif', 'document', 'video' );
+			$unset_keys = array(
+				'id',
+				'content',
+				'item_id',
+				'object',
+				'privacy',
+				'media',
+			);
 			foreach ( $unset_keys as $key ) {
 				if ( array_key_exists( $key, $edit_activity_data ) ) {
 					unset( $edit_activity_data[ $key ] );
@@ -3520,11 +3485,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			}
 		}
 
-		if ( isset( $edit_activity_data['group_document'] ) && 'activity_comment' === $activity->type && ! empty( $activity->item_id ) && ! empty( $parent_activity ) ) {
-			if ( ! empty( $parent_activity->id ) && 'groups' === $parent_activity->component && ! empty( $parent_activity->item_id ) ) {
-				$edit_activity_data['group_document'] = bboss_is_group_document_support_enabled() && ( ! function_exists( 'bb_document_user_can_upload' ) || bb_document_user_can_upload( bboss_loggedin_user_id(), ( bboss_is_active( 'groups' ) ? $parent_activity->item_id : 0 ) ) );
-			}
-		}
 
 		$bboss_activities_template->activity = $activity_temp;
 

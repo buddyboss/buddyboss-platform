@@ -26,10 +26,6 @@ global $bboss_media_album_template;
 				<span class="bb-album_date"><?php echo esc_html( bboss_core_format_date( $bboss_media_album_template->album->date_created ) ); ?></span>
 				<div class="bb-album_stats">
 					<span class="bb-album_stats_photos"> <i class="bb-icon-l bb-icon-image"></i> <?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total'] ) ); ?></span>
-					<?php if ( ( bboss_is_profile_albums_support_enabled() || bboss_is_group_albums_support_enabled() ) && ( bboss_is_active( 'video' ) && ( bboss_is_profile_video_support_enabled() || bboss_is_group_video_support_enabled() ) ) ) { ?>
-						<span class="bb-album_stats_spacer">&middot;</span>
-						<span class="bb-album_stats_videos"><i class="bb-icon-l bb-icon-video"></i> <?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total_video'] ) ); ?></span>
-					<?php } ?>
 				</div>
 			</div>
 		</a>

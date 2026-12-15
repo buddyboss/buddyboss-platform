@@ -1433,34 +1433,6 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 			$results['bp_media_messages_emoji_support'] = bboss_is_messages_emoji_support_enabled();
 			$results['bp_media_forums_emoji_support']   = bboss_is_forums_emoji_support_enabled();
 
-			// Animated GIFs.
-			if ( bboss_loggedin_user_id() ) {
-				$results['bp_media_gif_api_key'] = '';
-			}
-			$results['bp_media_profiles_gif_support'] = bboss_is_profiles_gif_support_enabled();
-			$results['bp_media_groups_gif_support']   = bboss_is_groups_gif_support_enabled();
-			$results['bp_media_messages_gif_support'] = bboss_is_messages_gif_support_enabled();
-			$results['bp_media_forums_gif_support']   = bboss_is_forums_gif_support_enabled();
-
-			// Documents settings.
-			if ( bboss_is_active( 'document' ) ) {
-				$results['bp_media_profile_document_support']     = bboss_is_profile_document_support_enabled();
-				$results['bp_media_group_document_support']       = bboss_is_group_document_support_enabled();
-				$results['bp_media_messages_document_support']    = bboss_is_messages_document_support_enabled();
-				$results['bp_is_forums_document_support_enabled'] = bboss_is_forums_document_support_enabled();
-				$results['bp_document_allowed_size']              = bboss_media_allowed_upload_document_size();
-				$results['bp_document_allowed_per_batch']         = bboss_media_allowed_upload_document_per_batch();
-			}
-
-			// Video settings.
-			if ( bboss_is_active( 'video' ) ) {
-				$results['bp_video_profile_video_support']  = bboss_is_profile_video_support_enabled();
-				$results['bp_video_group_video_support']    = bboss_is_group_video_support_enabled();
-				$results['bp_video_messages_video_support'] = bboss_is_messages_video_support_enabled();
-				$results['bp_video_forums_video_support']   = bboss_is_forums_video_support_enabled();
-				$results['bp_video_allowed_size']           = bp_video_allowed_upload_video_size();
-				$results['bp_video_allowed_per_batch']      = bp_video_allowed_upload_video_per_batch();
-			}
 		}
 
 		// Connection Settings.
@@ -1507,9 +1479,7 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 
 		$component_pages = array(
 			'members'  => 'xprofile',
-			'video'    => 'video',
 			'media'    => 'media',
-			'document' => 'document',
 			'groups'   => 'groups',
 			'activity' => 'activity',
 			'register' => 'xprofile',

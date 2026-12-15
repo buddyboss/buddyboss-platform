@@ -728,12 +728,6 @@ function bboss_version_updater() {
 			bboss_purge_activity_api_cache_for_comment_access();
 		}
 
-		// DB version 23651 — restore the default document extensions on sites whose
-		// list was stored as an empty array by bb_update_to_2_4_10() or an earlier
-		// toggle-only save, so Manage File Extensions lists them again (PROD-10342).
-		if ( $raw_db_version < 23651 ) {
-			bboss_repair_empty_document_extensions_on_upgrade();
-		}
 
 		// DB version 23661 — member switching stored the original user's plain session token
 		// in the switched-to member's session data. Replace the values already stored with a
@@ -778,10 +772,6 @@ function bboss_version_updater() {
 				bboss_media_migration();
 			}
 
-			// Run migration about document description.
-			if ( function_exists( 'bb_document_migration' ) ) {
-				bb_document_migration();
-			}
 
 			// Run migration about group.
 			if ( function_exists( 'bboss_group_migration' ) ) {
@@ -1138,7 +1128,6 @@ function bboss_update_to_1_2_4() {
 }
 
 function bboss_update_to_1_4_0() {
-	bboss_core_install_document();
 }
 
 /**
@@ -1220,8 +1209,6 @@ function bboss_update_to_1_7_5() {
 function bboss_update_to_1_7_7() {
 	$upload_dir        = wp_get_upload_dir();
 	$media_htaccess    = $upload_dir['basedir'] . '/bb_medias/.htaccess';
-	$document_htaccess = $upload_dir['basedir'] . '/bb_documents/.htaccess';
-	$video_htaccess    = $upload_dir['basedir'] . '/bb_videos/.htaccess';
 
 	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
@@ -1234,13 +1221,6 @@ function bboss_update_to_1_7_7() {
 		$wp_files_system->delete( $media_htaccess, false, 'f' );
 	}
 
-	if ( file_exists( $document_htaccess ) ) {
-		$wp_files_system->delete( $document_htaccess, false, 'f' );
-	}
-
-	if ( file_exists( $video_htaccess ) ) {
-		$wp_files_system->delete( $video_htaccess, false, 'f' );
-	}
 }
 
 function bboss_update_default_doc_extensions() {
@@ -1706,54 +1686,6 @@ function bboss_update_to_1_5_6() {
 	bboss_core_install_moderation_emails();
 }
 
-/**
- * Add new video support to document extensions.
- *
- * @since BuddyBoss 1.7.0
- */
-add_filter(
-	'bp_media_allowed_document_type',
-	function ( $extensions ) {
-		$changed_array = array(
-			'bb_doc_77' => array(
-				'extension'   => '.mp4',
-				'mime_type'   => 'video/mp4',
-				'description' => __( 'MP4', 'buddyboss-community-social-network-groups-forums' ),
-				'is_default'  => 1,
-				'is_active'   => 1,
-				'icon'        => '',
-			),
-			'bb_doc_78' => array(
-				'extension'   => '.webm',
-				'mime_type'   => 'video/webm',
-				'description' => __( 'WebM', 'buddyboss-community-social-network-groups-forums' ),
-				'is_default'  => 1,
-				'is_active'   => 1,
-				'icon'        => '',
-			),
-			'bb_doc_79' => array(
-				'extension'   => '.ogg',
-				'mime_type'   => 'video/ogg',
-				'description' => __( 'Ogg', 'buddyboss-community-social-network-groups-forums' ),
-				'is_default'  => 1,
-				'is_active'   => 1,
-				'icon'        => '',
-			),
-			'bb_doc_80' => array(
-				'extension'   => '.mov',
-				'mime_type'   => 'video/quicktime',
-				'description' => __( 'Quicktime', 'buddyboss-community-social-network-groups-forums' ),
-				'is_default'  => 1,
-				'is_active'   => 1,
-				'icon'        => '',
-			),
-		);
-
-		$extensions = array_merge( $extensions, $changed_array );
-
-		return $extensions;
-	}
-);
 
 /**
  * Migration for activity setting feed comments.
@@ -2171,8 +2103,6 @@ function bboss_to_1_8_6_image_upload_dir( $args ) {
  * @return void
  */
 function bboss_update_to_1_9_0_1() {
-	wp_clear_scheduled_hook( 'bb_bb_video_deleter_older_symlink_hook' );
-	wp_clear_scheduled_hook( 'bb_bb_document_deleter_older_symlink_hook' );
 	wp_clear_scheduled_hook( 'bb_bb_media_deleter_older_symlink_hook' );
 }
 
@@ -3213,8 +3143,6 @@ function bboss_update_to_2_3_60() {
 		}
 	}
 
-	// Update older data.
-	bboss_create_background_message_media_document_update( $table_exists );
 }
 
 /**
@@ -3256,94 +3184,6 @@ function bboss_background_update_group_member_count() {
 	}
 }
 
-/**
- * Schedule event for message media and document migration.
- *
- * @since BuddyBoss 2.3.60
- *
- * @param array $table_exists List of tables.
- * @param int   $paged        Page number.
- */
-function bboss_create_background_message_media_document_update( $table_exists, $paged = 1 ) {
-	global $wpdb, $bp_background_updater;
-
-	if ( empty( $paged ) ) {
-		$paged = 1;
-	}
-
-	$per_page = 50;
-	$offset   = ( ( $paged - 1 ) * $per_page );
-	$results  = array();
-
-	$message_meta_table_name = $wpdb->base_prefix . 'bp_messages_meta';
-	if ( $wpdb->query( $wpdb->prepare( 'SHOW TABLES LIKE %s', bboss_esc_like( $message_meta_table_name ) ) ) ) {
-		$results = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT message_id, meta_key, meta_value FROM {$message_meta_table_name} WHERE meta_key IN
-				('bp_media_ids', 'bp_video_ids', 'bp_document_ids') AND meta_value !=''
-				ORDER BY message_id LIMIT %d offset %d",
-				$per_page,
-				$offset
-			)
-		);
-	}
-
-	if ( empty( $results ) ) {
-		return;
-	}
-
-	$bp_background_updater->data(
-		array(
-			array(
-				'callback' => 'bboss_migrate_message_media_document',
-				'args'     => array( $table_exists, $results, $paged ),
-			),
-		)
-	);
-	$bp_background_updater->save()->schedule_event();
-}
-
-/**
- * Message media and document migration callback.
- *
- * @since BuddyBoss 2.3.60
- *
- * @param array $table_exists List of tables.
- * @param array $results      Results from message meta table.
- * @param int   $paged        Page number.
- */
-function bboss_migrate_message_media_document( $table_exists, $results, $paged ) {
-	global $wpdb;
-
-	if ( empty( $results ) ) {
-		return;
-	}
-
-	foreach ( $results as $result ) {
-		$table_name = $wpdb->base_prefix . 'bp_media';
-		if ( 'bp_document_ids' === $result->meta_key ) {
-			$table_name = $wpdb->base_prefix . 'bp_document';
-		}
-
-		// Check valid ids & update message_id column.
-		if (
-			! empty( $table_exists ) &&
-			array_key_exists( $table_name, $table_exists ) &&
-			isset( $result->message_id ) &&
-			isset( $result->meta_value ) &&
-			preg_match( '/^\d+(?:,\d+)*$/', $result->meta_value )
-		) {
-			$ids   = wp_parse_id_list( explode( ',', $result->meta_value ) );
-			$query = $wpdb->prepare( "UPDATE {$table_name} SET message_id = %d WHERE id IN ( " . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ' )', array_merge( array( $result->message_id ), $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table name from $wpdb->base_prefix; one %d per stored media/document id.
-
-			$wpdb->query( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- $query is $wpdb->prepare()'d above.
-		}
-	}
-
-	// Call recursive to finish update for all records.
-	$paged++;
-	bboss_create_background_message_media_document_update( $table_exists, $paged );
-}
 
 /**
  * Migrate data when plugin update.
@@ -3410,32 +3250,6 @@ function bboss_core_update_repair_duplicate_following_notification() {
 function bboss_update_to_2_4_10() {
 	global $wpdb;
 
-	if ( bboss_is_active( 'document' ) ) {
-		$saved_extensions = bboss_get_option( 'bp_document_extensions_support', array() );
-
-		// Only touch the option when something was actually saved. Writing
-		// array() back here when nothing existed used to permanently poison
-		// the option: get_option() would then keep returning that stored
-		// empty value forever, indistinguishable from an admin's later
-		// deliberate "delete all extensions" save (see
-		// bb_media_get_saved_extensions() in
-		// bboss-core/admin/settings/media/callbacks.php).
-		//
-		// @since BuddyBoss 3.8.2.
-		if ( ! empty( $saved_extensions ) ) {
-			$default = bp_media_allowed_document_type();
-
-			foreach ( $default as $key => $value ) {
-				if ( isset( $saved_extensions[ $key ] ) ) {
-					$document_file_extension          = substr( strrchr( $value['extension'], '.' ), 1 );
-					$new_icon                         = bp_document_svg_icon( $document_file_extension );
-					$saved_extensions[ $key ]['icon'] = $new_icon;
-				}
-			}
-
-			bboss_update_option( 'bp_document_extensions_support', $saved_extensions );
-		}
-	}
 
 	if ( ! bboss_is_active( 'groups' ) ) {
 		return;
@@ -3567,12 +3381,7 @@ function bboss_update_to_2_4_50() {
 		$wpdb->query( "ALTER TABLE {$bp->media->table_name} ADD `description` text AFTER `title`" ); //phpcs:ignore
 	}
 
-	// Add 'description' column in 'bp_document' table.
-	$document_row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name = '{$bp->document->table_name}' AND column_name = 'description'" ); //phpcs:ignore
 
-	if ( empty( $document_row ) ) {
-		$wpdb->query( "ALTER TABLE {$bp->document->table_name} ADD `description` text AFTER `title`" ); //phpcs:ignore
-	}
 
 	// Purge all the cache.
 	wp_cache_flush();
@@ -3819,15 +3628,6 @@ function bboss_update_to_2_6_10() {
 		bboss_remove_symlinks( $media_symlinks_path );
 	}
 
-	if ( function_exists( 'bp_document_symlink_path' ) ) {
-		$document_symlinks_path = bp_document_symlink_path();
-		bboss_remove_symlinks( $document_symlinks_path );
-	}
-
-	if ( function_exists( 'bb_video_symlink_path' ) ) {
-		$video_symlinks_path = bb_video_symlink_path();
-		bboss_remove_symlinks( $video_symlinks_path );
-	}
 
 	$bp_prefix = function_exists( 'bboss_core_get_table_prefix' ) ? bboss_core_get_table_prefix() : $wpdb->base_prefix;
 
@@ -4496,10 +4296,7 @@ function bboss_rl_migrate_settings() {
 function bboss_seed_media_section_toggle_defaults() {
 	$media_section_toggles = array(
 		'bb_media_photos_support',
-		'bb_media_videos_support',
-		'bb_media_documents_support',
 		'bb_media_emoji_support',
-		'bb_media_gif_support',
 	);
 
 	foreach ( $media_section_toggles as $toggle ) {
@@ -4803,51 +4600,6 @@ function bboss_purge_activity_api_cache_for_comment_access() {
 	}
 }
 
-/**
- * Restore the default document extensions when the saved list is empty.
- *
- * Before this release, bboss_update_to_2_4_10() and the toggle-only save of the
- * Settings 2.0 extensions field wrote an empty array to
- * `bp_document_extensions_support` on sites that had never saved the list.
- * The Manage File Extensions modal then showed no extensions, and the
- * seed that saves the default list skips the
- * option because the row exists. Uploads are not affected:
- * bboss_document_extensions_list() merges the defaults into the saved list, so
- * an empty, missing or default list allows the same types.
- *
- * Only an option that is exactly an empty array is changed. When the
- * defaults are loaded, they are saved now.
- * Otherwise the empty row is deleted, so the seed saves the defaults
- * on the first admin request where they are available. An admin who empties
- * the list after this upgrade keeps an empty list. The video list is left
- * alone: an empty video list blocks every video upload, so restoring the
- * defaults there would change which files members can upload.
- *
- * @since BuddyBoss 3.8.2
- *
- * @param array|null $defaults Optional. Default document list to save. Default null reads
- *                             bp_media_allowed_document_type() when it is loaded.
- *
- * @return void
- */
-function bboss_repair_empty_document_extensions_on_upgrade( $defaults = null ) {
-	$saved = bboss_get_option( 'bp_document_extensions_support', false );
-
-	if ( array() !== $saved ) {
-		return;
-	}
-
-	if ( null === $defaults ) {
-		$defaults = function_exists( 'bp_media_allowed_document_type' ) ? bp_media_allowed_document_type() : array();
-	}
-
-	if ( ! empty( $defaults ) && is_array( $defaults ) ) {
-		bboss_update_option( 'bp_document_extensions_support', $defaults );
-		return;
-	}
-
-	bboss_delete_option( 'bp_document_extensions_support' );
-}
 
 /**
  * Queue the removal of plain session tokens stored by member switching.

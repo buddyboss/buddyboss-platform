@@ -53,15 +53,8 @@ defined( 'ABSPATH' ) || exit;
 if ( bboss_is_active( 'media' ) && bboss_is_messages_media_support_enabled() ) {
 	bboss_get_template_part( 'media/theatre' );
 }
-if ( bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() ) {
-	bboss_get_template_part( 'video/theatre' );
-}
-if ( bboss_is_active( 'media' ) && bboss_is_messages_document_support_enabled() ) {
-	bboss_get_template_part( 'document/theatre' );
-}
 if (
-	( bboss_is_active( 'media' ) && bboss_is_messages_media_support_enabled() ) ||
-	( bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() )
+	( bboss_is_active( 'media' ) && bboss_is_messages_media_support_enabled() )
 ) {
 	bboss_get_template_part( 'common/js-templates/messages/theatre' );
 }

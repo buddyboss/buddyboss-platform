@@ -42,16 +42,6 @@ if ( bboss_enable_content_counts() && 'albums' === bboss_current_action() && ! b
 	<?php
 	bboss_get_template_part( 'media/theatre' );
 
-	if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) {
-		bboss_get_template_part( 'video/theatre' );
-	}
-
-	if ( bboss_is_group_document_support_enabled() ) {
-		bboss_get_template_part( 'document/theatre' );
-	}
-	if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) {
-		bboss_get_template_part( 'video/add-video-thumbnail' );
-	}
 
 	switch ( bboss_current_action() ) :
 

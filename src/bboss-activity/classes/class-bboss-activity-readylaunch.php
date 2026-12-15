@@ -42,9 +42,7 @@ class BBoss_Activity_Readylaunch {
 		add_filter( 'bb_ajax_activity_sync_from_modal_args', array( $this, 'bb_rl_activity_sync_from_modal_args' ) );
 
 		add_filter( 'bp_core_get_js_strings', array( $this, 'bb_rl_activity_localize_scripts' ), 11 );
-		add_filter( 'bb_document_get_image_sizes', array( $this, 'bb_rl_modify_document_image_sizes' ), 20 );
 		add_filter( 'bb_media_get_activity_max_thumb_length', array( $this, 'bb_rl_modify_activity_max_thumb_length' ) );
-		add_filter( 'bb_video_get_activity_max_thumb_length', array( $this, 'bb_rl_modify_activity_max_thumb_length' ) );
 		add_filter( 'bb_activity_get_reacted_users_data', array( $this, 'bb_rl_modify_user_data_to_reactions' ), 10, 1 );
 		add_filter( 'bb_get_activity_comment_threading_depth', array( $this, 'bb_rl_modify_activity_comment_threading_depth' ), 10 );
 		add_filter( 'bp_nouveau_get_submit_button', array( $this, 'bb_rl_modify_submit_button' ), 10 );
@@ -54,9 +52,6 @@ class BBoss_Activity_Readylaunch {
 		remove_action( 'bp_before_directory_activity', 'bboss_activity_directory_page_content' );
 
 		add_filter( 'bp_nouveau_media_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
-		add_filter( 'bp_nouveau_document_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
-		add_filter( 'bp_nouveau_video_activity_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
-		add_filter( 'bp_nouveau_video_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
 
 		add_filter( 'bp_nouveau_activity_widget_query', array( $this, 'bb_rl_modify_activity_widget_query' ), 10 );
 
@@ -483,7 +478,6 @@ class BBoss_Activity_Readylaunch {
 			'replyLabel'         => __( '%d Reply', 'buddyboss-community-social-network-groups-forums' ),
 			/* Translators: %d: reply count */
 			'repliesLabel'       => __( '%d Replies', 'buddyboss-community-social-network-groups-forums' ),
-			'video_default_url'  => ( function_exists( 'bb_get_video_default_placeholder_image' ) && ! empty( bb_get_video_default_placeholder_image() ) ? bb_get_video_default_placeholder_image() : '' ),
 			'replyButtonText'    => __( 'Reply', 'buddyboss-community-social-network-groups-forums' ),
 			'commentButtonText'  => __( 'Comment', 'buddyboss-community-social-network-groups-forums' ),
 			'replyPlaceholder'   => __( 'Write a reply...', 'buddyboss-community-social-network-groups-forums' ),
@@ -495,25 +489,6 @@ class BBoss_Activity_Readylaunch {
 		return $params;
 	}
 
-	/**
-	 * Modify document image sizes.
-	 *
-	 * @since BuddyBoss 2.9.00
-	 *
-	 * @param array $sizes The image sizes.
-	 *
-	 * @return array
-	 */
-	public function bb_rl_modify_document_image_sizes( $sizes ) {
-		if ( isset( $sizes['bb-document-image-preview-activity-image'] ) ) {
-			$sizes['bb-document-image-preview-activity-image'] = array(
-				'width'  => 700,
-				'height' => 'auto',
-			);
-		}
-
-		return $sizes;
-	}
 
 	/**
 	 * Modify activity max thumb length.
@@ -908,14 +883,8 @@ class BBoss_Activity_Readylaunch {
 		}
 
 		$replace_text = array();
-		if ( ! empty( $buttons['activity_document_download'] ) ) {
-			$replace_text['activity_document_download'] = esc_html__( 'Download document', 'buddyboss-community-social-network-groups-forums' );
-		}
 		if ( ! empty( $buttons['activity_media_download'] ) ) {
 			$replace_text['activity_media_download'] = esc_html__( 'Download photo', 'buddyboss-community-social-network-groups-forums' );
-		}
-		if ( ! empty( $buttons['activity_video_download'] ) ) {
-			$replace_text['activity_video_download'] = esc_html__( 'Download video', 'buddyboss-community-social-network-groups-forums' );
 		}
 
 		if ( ! empty( $replace_text ) ) {

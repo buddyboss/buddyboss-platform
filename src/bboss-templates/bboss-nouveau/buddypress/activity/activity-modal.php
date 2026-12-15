@@ -41,30 +41,8 @@ defined( 'ABSPATH' ) || exit;
 										</a>
 									</div>
 
-									<?php if ( bboss_is_active( 'video' ) ) : ?>
-									<div class="post-elements-buttons-item post-video video-support">
-										<a href="#" class="toolbar-button bp-tooltip ac-reply-video-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>" data-ac-id="536" aria-label="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>">
-											<i class="bb-icon-l bb-icon-video"></i>
-										</a>
-									</div>
-									<?php endif; ?>
 
-									<?php if ( bboss_is_active( 'document' ) ) : ?>
-									<div class="post-elements-buttons-item post-media document-support">
-										<a href="#" class="toolbar-button bp-tooltip ac-reply-document-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>" data-ac-id="536" aria-label="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>">
-											<i class="bb-icon-l bb-icon-attach"></i>
-										</a>
-									</div>
-									<?php endif; ?>
 
-									<div class="post-elements-buttons-item post-gif">
-										<div class="gif-media-search">
-											<a href="#" class="toolbar-button bp-tooltip ac-reply-gif-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>">
-												<i class="bb-icon-l bb-icon-gif"></i>
-											</a>
-											<div class="gif-media-search-dropdown"></div>
-										</div>
-									</div>
 
 									<div class="post-elements-buttons-item post-emoji bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Emoji', 'buddyboss-community-social-network-groups-forums' ); ?>" id="ac-reply-emoji-button-536" data-nth-child="5">
 										<div class="emojionearea emojionearea-standalone ac-input bp-suggestions medium-editor-element" role="application">

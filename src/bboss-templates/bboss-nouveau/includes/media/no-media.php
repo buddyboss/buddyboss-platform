@@ -12,22 +12,7 @@ defined( 'ABSPATH' ) || exit;
     <span class="bp-icon" aria-hidden="true"></span>
     <p>
 		<?php
-		echo (
-			(
-				bboss_is_active( 'video' ) &&
-				(
-					(
-						bboss_is_profile_video_support_enabled() &&
-						bboss_is_user_albums()
-					) ||
-					(
-						bboss_is_group_video_support_enabled() &&
-						bboss_is_group_albums()
-					)
-				)
-			) ? esc_html__( 'Sorry, no photos or videos were found.', 'buddyboss-community-social-network-groups-forums' )
-			: esc_html__( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums' )
-		);
+			esc_html_e( 'Sorry, no photos were found.', 'buddyboss-community-social-network-groups-forums' );
 		?>
 	</p>
 </aside>

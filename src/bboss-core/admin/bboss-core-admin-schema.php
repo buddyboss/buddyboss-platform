@@ -148,7 +148,6 @@ function bboss_core_install( $active_components = false ) {
 	// Media.
 	if ( ! empty( $active_components['media'] ) ) {
 		bboss_core_install_media();
-		bboss_core_install_document();
 		if ( false === bboss_get_option( 'bp_media_symlink_support', false ) ) {
 			bboss_update_option( 'bp_media_symlink_support', 1 );
 		}
@@ -841,77 +840,6 @@ function bboss_core_install_media() {
 	bboss_core_db_delta( $sql );
 }
 
-function bboss_core_install_document() {
-	$sql             = array();
-	$charset_collate = $GLOBALS['wpdb']->get_charset_collate();
-	$bp_prefix       = bboss_core_get_table_prefix();
-
-	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_folder (
-	   id bigint(20) NOT NULL AUTO_INCREMENT,
-	   blog_id bigint(20) NULL DEFAULT NULL,
-	   user_id bigint(20) NOT NULL,
-	   group_id bigint(20) NULL,
-	   parent bigint(20) NULL DEFAULT 0,
-	   title text NOT NULL,
-	   privacy varchar(50) NULL DEFAULT 'public',
-	   date_created datetime NULL DEFAULT '0000-00-00 00:00:00',
-	   date_modified datetime NULL DEFAULT '0000-00-00 00:00:00',
-	   PRIMARY KEY  (id)
-   ) {$charset_collate};";
-
-	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_folder_meta (
-				id bigint(20) NOT NULL AUTO_INCREMENT,
-				folder_id bigint(20) NOT NULL,
-				meta_key varchar(255) DEFAULT NULL,
-				meta_value longtext DEFAULT NULL,
-				PRIMARY KEY  (id),
-				KEY folder_id (folder_id),
-				KEY meta_key (meta_key(191))
-			) {$charset_collate};";
-
-	$sql[] = "CREATE TABLE {$bp_prefix}bp_document (
-		id bigint(20) NOT NULL AUTO_INCREMENT ,
-		blog_id bigint(20) NULL DEFAULT NULL,
-		attachment_id bigint(20) NOT NULL ,
-		user_id bigint(20) NOT NULL,
-		title text,
-		description text,
-		folder_id bigint(20),
-		group_id bigint(20),
-		activity_id bigint(20) NULL DEFAULT NULL ,
-		message_id bigint(20) NULL DEFAULT 0 ,
-		privacy varchar(50) NULL DEFAULT 'public',
-		menu_order bigint(20) NULL DEFAULT 0 ,
-		status varchar(20) NOT NULL DEFAULT 'published',
-		date_created datetime DEFAULT '0000-00-00 00:00:00',
-		date_modified datetime NULL DEFAULT '0000-00-00 00:00:00',
-		PRIMARY KEY  (id),
-		KEY attachment_id (attachment_id),
-		KEY user_id (user_id),
-		KEY folder_id (folder_id),
-		KEY document_author_id (folder_id,user_id),
-		KEY activity_id (activity_id),
-		KEY blog_id (blog_id),
-		KEY message_id (message_id),
-		KEY group_id (group_id),
-		KEY privacy (privacy),
-		KEY menu_order (menu_order),
-		KEY date_created (date_created),
-		KEY date_modified (date_modified)
-	) {$charset_collate};";
-
-	$sql[] = "CREATE TABLE {$bp_prefix}bp_document_meta (
-				id bigint(20) NOT NULL AUTO_INCREMENT,
-				document_id bigint(20) NOT NULL,
-				meta_key varchar(255) DEFAULT NULL,
-				meta_value longtext DEFAULT NULL,
-				PRIMARY KEY  (id),
-				KEY document_id (document_id),
-				KEY meta_key (meta_key(191))
-			) {$charset_collate};";
-
-	bboss_core_db_delta( $sql );
-}
 
 /** Search *********************************************************/
 

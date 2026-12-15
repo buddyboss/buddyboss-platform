@@ -128,32 +128,6 @@ function bboss_messages_new_message( $args = '' ) {
 		}
 	}
 
-	if ( ! empty( $_POST['document'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
-		$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, $r['thread_id'], 'message' );
-		if ( ! $can_send_document ) {
-			$error_code = 'messages_empty_content';
-			$feedback   = __( 'You don\'t have access to send the document. ', 'buddyboss-community-social-network-groups-forums' );
-			return new WP_Error( $error_code, $feedback );
-		}
-	}
-
-	if ( ! empty( $_POST['video'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
-		$can_send_video = bboss_user_has_access_upload_video( $group_id, bboss_loggedin_user_id(), 0, $r['thread_id'], 'message' );
-		if ( ! $can_send_video ) {
-			$error_code = 'messages_empty_content';
-			$feedback   = __( 'You don\'t have access to send the video. ', 'buddyboss-community-social-network-groups-forums' );
-			return new WP_Error( $error_code, $feedback );
-		}
-	}
-
-	if ( ! empty( $_POST['gif_data'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
-		$can_send_gif = bboss_user_has_access_upload_gif( $group_id, bboss_loggedin_user_id(), 0, $r['thread_id'], 'message' );
-		if ( ! $can_send_gif ) {
-			$error_code = 'messages_empty_content';
-			$feedback   = __( 'You don\'t have access to send the gif. ', 'buddyboss-community-social-network-groups-forums' );
-			return new WP_Error( $error_code, $feedback );
-		}
-	}
 
 	// Create a new message object.
 	$message               = new BBoss_Messages_Message();
@@ -2623,9 +2597,6 @@ function bboss_get_message_response_object( $message ) {
 
 	// Check message media, document, video, GIF access.
 	$has_message_media_access    = bboss_user_has_access_upload_media( 0, $sender_id, 0, $thread_id, 'message' );
-	$has_message_document_access = bboss_user_has_access_upload_document( 0, $sender_id, 0, $thread_id, 'message' );
-	$has_message_video_access    = bboss_user_has_access_upload_video( 0, $sender_id, 0, $thread_id, 'message' );
-	$has_message_gif_access      = bboss_user_has_access_upload_gif( 0, $sender_id, 0, $thread_id, 'message' );
 
 	$has_media = false;
 	if ( empty( $excerpt ) ) {
@@ -2643,42 +2614,6 @@ function bboss_get_message_response_object( $message ) {
 			}
 		}
 
-		if ( bboss_is_active( 'media' ) && $has_message_video_access ) {
-			$video_ids = bboss_messages_get_meta( $message_id, 'bp_video_ids', true );
-
-			if ( ! empty( $video_ids ) ) {
-				$has_media = true;
-				$video_ids = explode( ',', $video_ids );
-				if ( count( $video_ids ) < 2 ) {
-					$excerpt = __( 'Sent a video', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$excerpt = __( 'Sent some videos', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
-
-		if ( bboss_is_active( 'media' ) && $has_message_document_access ) {
-			$document_ids = bboss_messages_get_meta( $message_id, 'bp_document_ids', true );
-
-			if ( ! empty( $document_ids ) ) {
-				$has_media    = true;
-				$document_ids = explode( ',', $document_ids );
-				if ( count( $document_ids ) < 2 ) {
-					$excerpt = __( 'Sent a document', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$excerpt = __( 'Sent some documents', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
-
-		if ( bboss_is_active( 'media' ) && $has_message_gif_access ) {
-			$gif_data = bboss_messages_get_meta( $message_id, '_gif_data', true );
-
-			if ( ! empty( $gif_data ) ) {
-				$has_media = true;
-				$excerpt   = __( 'Sent a gif', 'buddyboss-community-social-network-groups-forums' );
-			}
-		}
 	}
 
 	$sent_date_formatted = $message->date_sent;
@@ -2771,219 +2706,6 @@ function bboss_get_message_response_object( $message ) {
 		}
 	}
 
-	if ( bboss_is_active( 'video' ) && $has_message_video_access ) {
-		$video_ids = bboss_messages_get_meta( $message_id, 'bp_video_ids', true );
-
-		if (
-			! empty( $video_ids ) &&
-			bp_has_video(
-				array(
-					'include'  => $video_ids,
-					'privacy'  => array( 'message' ),
-					'order_by' => 'menu_order',
-					'sort'     => 'ASC',
-					'per_page' => 0,
-				)
-			)
-		) {
-			$reply['video'] = array();
-			while ( bp_video() ) {
-				bp_the_video();
-
-				$video_html = '';
-				if ( 1 === $bboss_video_template->video_count ) {
-					ob_start();
-					bboss_get_template_part( 'video/single-video' );
-					?>
-					<p class="bb-video-loader"></p>
-					<?php
-					if ( ! empty( bp_get_video_length() ) ) {
-						?>
-						<p class="bb-video-duration"><?php bp_video_length(); ?></p>
-						<?php
-					}
-
-					$poster_id     = bb_get_video_thumb_id( bp_get_video_attachment_id() );
-					$thumbnail_url = bb_get_video_default_placeholder_image();
-					if ( $poster_id ) {
-						$thumbnail_url = bb_video_get_thumb_url( bp_get_video_id(), $poster_id, 'bb-video-profile-album-add-thumbnail-directory-poster-image' );
-					}
-					?>
-					<a class="bb-open-video-theatre bb-video-cover-wrap bb-item-cover-wrap hide" data-id="<?php bp_video_id(); ?>" data-attachment-full="<?php bp_video_popup_thumb(); ?>" data-privacy="<?php bp_video_privacy(); ?>"  data-attachment-id="<?php bp_video_attachment_id(); ?>" href="#">
-						<img src="<?php echo esc_url( $thumbnail_url ); ?>" alt="<?php bp_video_title(); ?>" />
-					</a>
-					<?php
-					$video_html = ob_get_clean();
-					$video_html = str_replace( 'video-js', 'video-js single-activity-video', $video_html );
-					$video_html = str_replace( 'id="theatre-video', 'id="video', $video_html );
-				}
-
-				$reply['video'][] = array(
-					'id'            => bp_get_video_id(),
-					'title'         => bp_get_video_title(),
-					'message_id'    => bboss_get_the_thread_message_id(),
-					'thread_id'     => $thread_id,
-					'attachment_id' => bp_get_video_attachment_id(),
-					'thumbnail'     => bp_get_video_attachment_image_thumbnail(),
-					'full'          => bp_get_video_attachment_image(),
-					'meta'          => $bboss_video_template->video->attachment_data->meta,
-					'privacy'       => bp_get_video_privacy(),
-					'video_html'    => $video_html,
-				);
-			}
-		}
-	}
-
-	if ( bboss_is_active( 'document' ) && $has_message_document_access ) {
-		$document_ids = bboss_messages_get_meta( $message_id, 'bp_document_ids', true );
-
-		if ( ! empty( $document_ids ) && bp_has_document(
-				array(
-					'include'  => $document_ids,
-					'order_by' => 'menu_order',
-					'sort'     => 'ASC',
-					'per_page' => 0,
-				)
-			) ) {
-			$reply['document'] = array();
-			while ( bp_document() ) {
-				bp_the_document();
-
-				$attachment_id         = bp_get_document_attachment_id();
-				$extension             = bp_document_extension( $attachment_id );
-				$svg_icon              = bp_document_svg_icon( $extension, $attachment_id );
-				$svg_icon_download     = bp_document_svg_icon( 'download' );
-				$download_url          = bp_document_download_link( $attachment_id, bp_get_document_id() );
-				$filename              = basename( get_attached_file( $attachment_id ) );
-				$size                  = bp_document_size_format( filesize( get_attached_file( $attachment_id ) ) );
-				$extension_description = '';
-				$extension_lists       = bboss_document_extensions_list();
-				$text_attachment_url   = wp_get_attachment_url( $attachment_id );
-				$mirror_text           = bp_document_mirror_text( $attachment_id );
-				$audio_url             = '';
-				$video_url             = '';
-
-				if ( ! empty( $extension_lists ) ) {
-					$extension_lists = array_column( $extension_lists, 'description', 'extension' );
-					$extension_name  = '.' . $extension;
-					if ( ! empty( $extension_lists ) && ! empty( $extension ) && array_key_exists( $extension_name, $extension_lists ) ) {
-						$extension_description = '<span class="document-extension-description">' . esc_html( $extension_lists[ $extension_name ] ) . '</span>';
-					}
-				}
-
-				if ( in_array( $extension, bp_get_document_preview_video_extensions(), true ) ) {
-					$video_url = bb_document_video_get_symlink( bp_get_document_id(), true );
-				}
-
-				if ( in_array( $extension, bp_get_document_preview_music_extensions(), true ) ) {
-					$audio_url = bp_document_get_preview_url( bp_get_document_id(), $attachment_id );
-				}
-
-				$output = '';
-				ob_start();
-
-				if ( in_array( $extension, bp_get_document_preview_music_extensions(), true ) ) {
-					$audio_url = bp_document_get_preview_url( bp_get_document_id(), $attachment_id );
-					?>
-					<div class="document-audio-wrap">
-						<audio controls controlsList="nodownload">
-							<source src="<?php echo esc_url( $audio_url ); ?>" type="audio/mpeg">
-							<?php esc_html_e( 'Your browser does not support the audio element.', 'buddyboss-community-social-network-groups-forums' ); ?>
-						</audio>
-					</div>
-					<?php
-				}
-
-				$attachment_url      = bp_document_get_preview_url( bp_get_document_id(), bp_get_document_attachment_id(), 'bb-document-pdf-preview-activity-image' );
-				$full_attachment_url = bp_document_get_preview_url( bp_get_document_id(), bp_get_document_attachment_id(), 'bb-document-pdf-image-popup-image' );
-
-				if ( $attachment_url && ! in_array( $extension, bp_get_document_preview_music_extensions(), true ) ) {
-					?>
-					<div class="document-preview-wrap">
-						<img src="<?php echo esc_url( $attachment_url ); ?>" alt=""/>
-					</div><!-- .document-preview-wrap -->
-					<?php
-				}
-				$sizes = is_file( get_attached_file( $attachment_id ) ) ? get_attached_file( $attachment_id ) : 0;
-				if ( $sizes && filesize( $sizes ) / 1e+6 < 2 ) {
-					if ( in_array( $extension, bp_get_document_preview_code_extensions(), true ) ) {
-						$data      = bp_document_get_preview_text_from_attachment( $attachment_id );
-						$file_data = $data['text'];
-						$more_text = $data['more_text']
-						?>
-						<div class="document-text-wrap">
-							<div class="document-text" data-extension="<?php echo esc_attr( $extension ); ?>">
-								<textarea class="document-text-file-data-hidden" style="display: none;"><?php echo wp_kses_post( $file_data ); ?></textarea>
-							</div>
-							<div class="document-expand">
-								<a href="#" class="document-expand-anchor">
-									<i class="bb-icon-l bb-icon-expand document-icon-plus"></i> <?php esc_html_e( 'Expand', 'buddyboss-community-social-network-groups-forums' ); ?>
-								</a>
-							</div>
-						</div> <!-- .document-text-wrap -->
-						<?php
-						if ( true === $more_text ) {
-
-							printf(
-							/* translators: %s: download string */
-								'<div class="more_text_view">%s</div>',
-								sprintf(
-								/* translators: %s: download url */
-									wp_kses_post( __( 'This file was truncated for preview. Please <a href="%s">download</a> to view the full file.', 'buddyboss-community-social-network-groups-forums' ) ),
-									esc_url( $download_url )
-								)
-							);
-						}
-					}
-				}
-
-				$output .= ob_get_clean();
-
-				$reply['document'][] = array(
-					'id'                    => bp_get_document_id(),
-					'title'                 => bp_get_document_title(),
-					'attachment_id'         => bp_get_document_attachment_id(),
-					'url'                   => $download_url,
-					'extension'             => $extension,
-					'svg_icon'              => $svg_icon,
-					'svg_icon_download'     => $svg_icon_download,
-					'filename'              => $filename,
-					'size'                  => $size,
-					'meta'                  => $bboss_document_template->document->attachment_data->meta,
-					'download_text'         => __( 'Click to view', 'buddyboss-community-social-network-groups-forums' ),
-					'extension_description' => $extension_description,
-					'download'              => __( 'Download', 'buddyboss-community-social-network-groups-forums' ),
-					'collapse'              => __( 'Collapse', 'buddyboss-community-social-network-groups-forums' ),
-					'expand'                => __( 'Expand', 'buddyboss-community-social-network-groups-forums' ),
-					'copy_download_link'    => __( 'Copy Download Link', 'buddyboss-community-social-network-groups-forums' ),
-					'more_action'           => __( 'More actions', 'buddyboss-community-social-network-groups-forums' ),
-					'privacy'               => bp_get_db_document_privacy(),
-					'author'                => bp_get_document_user_id(),
-					'preview'               => $attachment_url,
-					'full_preview'          => ( '' !== $full_attachment_url ) ? $full_attachment_url : $attachment_url,
-					'msg_preview'           => $output,
-					'text_preview'          => $text_attachment_url ? esc_url( $text_attachment_url ) : '',
-					'mp3_preview'           => $audio_url ? $audio_url : '',
-					'document_title'        => $filename ? $filename : '',
-					'mirror_text'           => $mirror_text ? $mirror_text : '',
-					'video'                 => $video_url ? $video_url : '',
-				);
-			}
-		}
-	}
-
-	if ( bboss_is_active( 'media' ) && $has_message_gif_access ) {
-		$gif_data = bboss_messages_get_meta( $message_id, '_gif_data', true );
-
-		if ( ! empty( $gif_data ) ) {
-			$preview_url  = ( is_int( $gif_data['still'] ) ) ? wp_get_attachment_url( $gif_data['still'] ) : $gif_data['still'];
-			$video_url    = ( is_int( $gif_data['mp4'] ) ) ? wp_get_attachment_url( $gif_data['mp4'] ) : $gif_data['mp4'];
-			$reply['gif'] = array(
-				'preview_url' => $preview_url,
-				'video_url'   => $video_url,
-			);
-		}
-	}
 
 	$extra_content = bboss_nouveau_messages_catch_hook_content(
 		array(
@@ -3483,7 +3205,13 @@ function bboss_messages_get_attachment_ids_used_elsewhere( $meta_key, $item_ids,
 
 	$item_ids = wp_parse_id_list( $item_ids );
 
-	if ( empty( $item_ids ) || ! in_array( $meta_key, array( 'bp_media_ids', 'bp_video_ids', 'bp_document_ids' ), true ) ) {
+	if ( empty( $item_ids ) || ! in_array(
+		$meta_key,
+		array(
+			'bp_media_ids',
+		),
+		true
+	) ) {
 		return array();
 	}
 

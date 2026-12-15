@@ -79,8 +79,6 @@ class BBoss_Core extends BBoss_Component {
 				'forums',
 				'activity',
 				'media',
-				'document',
-				'video',
 				'messages',
 				'friends',
 				'invites',
@@ -321,15 +319,6 @@ class BBoss_Core extends BBoss_Component {
 			}
 		}
 
-		/*
-		 * Video and Document need Media. When Media is off, keep them out of the
-		 * runtime list so a provider plugin never boots them without
-		 * bp-media loaded. The stored option is cleaned up by the `bp_init` media
-		 * sync in bboss-core-actions.php; nothing is written here.
-		 */
-		if ( empty( $bp->active_components['media'] ) ) {
-			unset( $bp->active_components['video'], $bp->active_components['document'] );
-		}
 
 		if ( empty( $unavailable_components ) ) {
 			return;

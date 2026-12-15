@@ -51,25 +51,8 @@ function bboss_groups_screen_group_admin_settings() {
 		$allowed_media_status = bboss_groups_get_settings_status( 'media' );
 		$media_status         = isset( $_POST['group-media-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ),(array) $allowed_media_status ) ? sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ) : bboss_groups_settings_default_fallback( 'media', current( $allowed_media_status ) );
 
-		// Checked against a whitelist for security.
-		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
-		$allowed_document_status = bboss_groups_get_settings_status( 'document' );
-		$document_status         = isset( $_POST['group-document-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ),(array) $allowed_document_status ) ? sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ) : bboss_groups_settings_default_fallback( 'document', current( $allowed_document_status ) );
-
-		// The Documents and Videos fields are not shown while the component is unavailable
-		// (e.g. BuddyBoss Add-ons is inactive). Keep the stored value instead of resetting it.
-		if ( ! isset( $_POST['group-document-status'] ) ) {
-			$document_status = false;
-		}
-
-		// Checked against a whitelist for security.
-		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
-		$allowed_video_status    = bboss_groups_get_settings_status( 'video' );
-		$post_group_video_status = bboss_filter_input_string( INPUT_POST, 'group-video-status' );
-		$video_status            = ! empty( $post_group_video_status ) && in_array( $post_group_video_status, (array) $allowed_video_status, true ) ? $post_group_video_status : bboss_groups_settings_default_fallback( 'video', current( $allowed_video_status ) );
-		if ( empty( $post_group_video_status ) ) {
-			$video_status = false;
-		}
+		$document_status = false;
+		$video_status     = false;
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */

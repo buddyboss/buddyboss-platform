@@ -509,7 +509,6 @@ class BBoss_Media_Album {
 				array(
 					'album_id'    => $album->id,
 					'count_total' => true,
-					'video'       => bboss_is_active( 'video' ),
 				)
 			);
 
@@ -743,12 +742,6 @@ class BBoss_Media_Album {
 			}
 		}
 
-		// delete the video associated with album.
-		if ( ! empty( $album_ids ) && function_exists( 'bp_video_delete' ) ) {
-			foreach ( $album_ids as $album_id ) {
-				bp_video_delete( array( 'album_id' => $album_id ) );
-			}
-		}
 
 		return $album_ids;
 	}

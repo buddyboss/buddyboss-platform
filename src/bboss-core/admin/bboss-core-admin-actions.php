@@ -124,14 +124,6 @@ function bboss_get_legacy_settings_tabs_mapping() {
 		),
 		'bp-notifications' => 'notifications',
 		'bp-media'         => 'media',
-		'bp-video'         => array(
-			'tab'   => 'media',
-			'panel' => 'videos',
-		),
-		'bp-document'      => array(
-			'tab'   => 'media',
-			'panel' => 'documents',
-		),
 		'bp-messages'      => 'messages',
 		'bp-search'        => 'search',
 		'bp-invites'       => 'invites',

@@ -423,12 +423,6 @@ function bboss_draft_max_attachments_per_type( $type = 'media' ) {
 	// left lower - a member attaching 60 videos to a draft on a Video-limit-100
 	// site was silently cut to 50, and the dropped 10 lost to the orphan cron.
 	switch ( $type ) {
-		case 'document':
-			$configured = function_exists( 'bboss_media_allowed_upload_document_per_batch' ) ? (int) bboss_media_allowed_upload_document_per_batch() : 0;
-			break;
-		case 'video':
-			$configured = function_exists( 'bp_video_allowed_upload_video_per_batch' ) ? (int) bp_video_allowed_upload_video_per_batch() : 0;
-			break;
 		case 'media':
 		default:
 			$configured = function_exists( 'bboss_media_allowed_upload_media_per_batch' ) ? (int) bboss_media_allowed_upload_media_per_batch() : 0;
@@ -710,7 +704,9 @@ function bboss_draft_collect_attachment_ids( $draft ) {
 
 	$data = $draft['data'];
 
-	foreach ( array( 'media', 'document', 'video' ) as $type ) {
+	foreach ( array(
+		'media',
+	) as $type ) {
 		if ( ! empty( $data[ $type ] ) && is_array( $data[ $type ] ) ) {
 			foreach ( $data[ $type ] as $entry ) {
 				if ( ! empty( $entry['id'] ) ) {
@@ -720,7 +716,9 @@ function bboss_draft_collect_attachment_ids( $draft ) {
 		}
 	}
 
-	foreach ( array( 'bbp_media', 'bbp_document', 'bbp_video' ) as $type ) {
+	foreach ( array(
+		'bbp_media',
+	) as $type ) {
 		if ( ! empty( $data[ $type ] ) && is_string( $data[ $type ] ) ) {
 			$entries = json_decode( $data[ $type ], true );
 			if ( ! empty( $entries ) && is_array( $entries ) ) {
@@ -802,99 +800,11 @@ function bboss_draft_shed_preview_frames( $draft ) {
 		}
 	}
 
-	$draft = bboss_draft_strip_document_render_fields( $draft );
 
-	if ( ! empty( $draft['data']['video'] ) && is_array( $draft['data']['video'] ) ) {
-		foreach ( $draft['data']['video'] as $index => $entry ) {
-			if ( is_array( $entry ) && isset( $entry['js_preview'] ) ) {
-				unset( $draft['data']['video'][ $index ]['js_preview'] );
-			}
-		}
-	}
-
-	if ( ! empty( $draft['data']['bbp_video'] ) && is_string( $draft['data']['bbp_video'] ) ) {
-		$entries = json_decode( $draft['data']['bbp_video'], true );
-
-		if ( ! empty( $entries ) && is_array( $entries ) ) {
-			$shed = false;
-
-			foreach ( $entries as $index => $entry ) {
-				if ( is_array( $entry ) && isset( $entry['js_preview'] ) ) {
-					unset( $entries[ $index ]['js_preview'] );
-					$shed = true;
-				}
-			}
-
-			// Re-encoded only when something was actually removed: a
-			// no-op re-encode would still change the stored string
-			// (escaping, key order) and make the caller's before/after
-			// size comparison report a reclaim that did not happen.
-			if ( $shed ) {
-				$draft['data']['bbp_video'] = wp_json_encode( $entries );
-			}
-		}
-	}
 
 	return $draft;
 }
 
-/**
- * Remove render-only fields from a draft's document attachments.
- *
- * The document upload response carries `text` - up to 10 KB of preview text
- * for css, csv, htm, html, js and txt files - and the `svg_icon_download`
- * markup. The composer stores the response whole in the draft, but a restore
- * never reads either field. Kept, ten text-like attachments filled the
- * per-draft cap on their own and the member was told to remove content they
- * never typed.
- *
- * @since BuddyBoss 3.7.1
- *
- * @param array $draft Draft entry, activity (`document`) or forum (`bbp_document` JSON).
- * @return array The draft without those fields.
- */
-function bboss_draft_strip_document_render_fields( $draft ) {
-	if ( empty( $draft['data'] ) || ! is_array( $draft['data'] ) ) {
-		return $draft;
-	}
-
-	$fields = array( 'text', 'svg_icon_download' );
-
-	if ( ! empty( $draft['data']['document'] ) && is_array( $draft['data']['document'] ) ) {
-		foreach ( $draft['data']['document'] as $index => $entry ) {
-			if ( is_array( $entry ) ) {
-				foreach ( $fields as $field ) {
-					unset( $draft['data']['document'][ $index ][ $field ] );
-				}
-			}
-		}
-	}
-
-	if ( ! empty( $draft['data']['bbp_document'] ) && is_string( $draft['data']['bbp_document'] ) ) {
-		$entries = json_decode( $draft['data']['bbp_document'], true );
-
-		if ( ! empty( $entries ) && is_array( $entries ) ) {
-			$shed = false;
-
-			foreach ( $entries as $index => $entry ) {
-				foreach ( $fields as $field ) {
-					if ( is_array( $entry ) && array_key_exists( $field, $entry ) ) {
-						unset( $entries[ $index ][ $field ] );
-						$shed = true;
-					}
-				}
-			}
-
-			// Re-encoded only when something was removed (see the video
-			// entries in bb_draft_shed_preview_frames()).
-			if ( $shed ) {
-				$draft['data']['bbp_document'] = wp_json_encode( $entries );
-			}
-		}
-	}
-
-	return $draft;
-}
 
 /**
  * Whether a draft row still holds what a healing pass read from it.
@@ -3489,7 +3399,10 @@ function bboss_draft_topic_reply_entry_has_payload( $entry ) {
 	// (appendReplyDraftData(), both packs) - the two must agree on what counts
 	// as content or a link-only draft would be offered and then refused, or
 	// masked while the composer still wanted it.
-	foreach ( array( 'bbp_media_gif', 'link_preview_data', 'bb_link_url' ) as $key ) {
+	foreach ( array(
+		'link_preview_data',
+		'bb_link_url',
+	) as $key ) {
 		if ( ! empty( $data[ $key ] ) && '[]' !== $data[ $key ] ) {
 			return true;
 		}

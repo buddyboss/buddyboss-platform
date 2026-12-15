@@ -279,10 +279,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		$media_id     = bboss_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bboss_activity_get_meta( $activity->id, 'bp_media_ids', true );
-		$document_id  = bboss_activity_get_meta( $activity->id, 'bp_document_id', true );
-		$document_ids = bboss_activity_get_meta( $activity->id, 'bp_document_ids', true );
-		$video_id     = bboss_activity_get_meta( $activity->id, 'bp_video_id', true );
-		$video_ids    = bboss_activity_get_meta( $activity->id, 'bp_video_ids', true );
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( bboss_is_active( 'media' ) && ! empty( $media_id ) ) {
@@ -299,56 +295,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 					$sub_items['id']   = current( $explode_medias );
 					$sub_items['type'] = BBoss_Moderation_Media::$moderation_type;
 				} elseif ( 1 < count( $explode_medias ) ) {
-					$sub_items['id']   = $activity->id;
-					$sub_items['type'] = self::$moderation_type;
-				} else {
-					$sub_items['id']   = false;
-					$sub_items['type'] = false;
-				}
-			} else {
-				$sub_items['id']   = false;
-				$sub_items['type'] = false;
-			}
-		} elseif ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
-			if ( bboss_is_active( 'document' ) && ! empty( $document_id ) ) {
-				if ( ! bboss_is_moderation_content_reporting_enable( 0, BBoss_Moderation_Document::$moderation_type ) ) {
-					$sub_items['id']   = false;
-					$sub_items['type'] = false;
-				} else {
-					$sub_items['id']   = $document_id;
-					$sub_items['type'] = BBoss_Moderation_Document::$moderation_type;
-				}
-			} elseif ( bboss_is_active( 'document' ) && ! empty( $document_ids ) ) {
-				$explode_documents = explode( ',', $document_ids );
-				if ( 1 === count( $explode_documents ) && ! empty( current( $explode_documents ) ) && bboss_is_moderation_content_reporting_enable( 0, BBoss_Moderation_Document::$moderation_type ) ) {
-					$sub_items['id']   = current( $explode_documents );
-					$sub_items['type'] = BBoss_Moderation_Document::$moderation_type;
-				} elseif ( 1 < count( $explode_documents ) ) {
-					$sub_items['id']   = $activity->id;
-					$sub_items['type'] = self::$moderation_type;
-				} else {
-					$sub_items['id']   = false;
-					$sub_items['type'] = false;
-				}
-			} else {
-				$sub_items['id']   = false;
-				$sub_items['type'] = false;
-			}
-		} elseif ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
-			if ( bboss_is_active( 'video' ) && ! empty( $video_id ) ) {
-				if ( ! bboss_is_moderation_content_reporting_enable( 0, BBoss_Moderation_Video::$moderation_type ) ) {
-					$sub_items['id']   = false;
-					$sub_items['type'] = false;
-				} else {
-					$sub_items['id']   = $video_id;
-					$sub_items['type'] = BBoss_Moderation_Video::$moderation_type;
-				}
-			} elseif ( bboss_is_active( 'video' ) && ! empty( $video_ids ) ) {
-				$explode_videos = explode( ',', $video_ids );
-				if ( 1 === count( $explode_videos ) && ! empty( current( $explode_videos ) ) && bboss_is_moderation_content_reporting_enable( 0, BBoss_Moderation_Video::$moderation_type ) ) {
-					$sub_items['id']   = current( $explode_videos );
-					$sub_items['type'] = BBoss_Moderation_Video::$moderation_type;
-				} elseif ( 1 < count( $explode_videos ) ) {
 					$sub_items['id']   = $activity->id;
 					$sub_items['type'] = self::$moderation_type;
 				} else {
@@ -446,10 +392,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		$media_id     = bboss_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bboss_activity_get_meta( $activity->id, 'bp_media_ids', true );
-		$document_id  = bboss_activity_get_meta( $activity->id, 'bp_document_id', true );
-		$document_ids = bboss_activity_get_meta( $activity->id, 'bp_document_ids', true );
-		$video_id     = bboss_activity_get_meta( $activity->id, 'bp_video_id', true );
-		$video_ids    = bboss_activity_get_meta( $activity->id, 'bp_video_ids', true );
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
@@ -465,33 +407,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 			}
 		}
 
-		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
-			if ( ! empty( $document_id ) ) {
-				$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums' );
-			}
-			if ( ! empty( $document_ids ) ) {
-				$exploded_document = explode( ',', $document_ids );
-				if ( 1 < count( $exploded_document ) ) {
-					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$button_text = esc_html__( 'Report Document', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
-
-		if ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
-			if ( ! empty( $video_id ) ) {
-				$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums' );
-			}
-			if ( ! empty( $video_ids ) ) {
-				$exploded_video = explode( ',', $video_ids );
-				if ( 1 < count( $exploded_video ) ) {
-					$button_text = esc_html__( 'Report Post', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$button_text = esc_html__( 'Report Video', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
 
 		return $button_text;
 	}
@@ -535,10 +450,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 
 		$media_id     = bboss_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bboss_activity_get_meta( $activity->id, 'bp_media_ids', true );
-		$document_id  = bboss_activity_get_meta( $activity->id, 'bp_document_id', true );
-		$document_ids = bboss_activity_get_meta( $activity->id, 'bp_document_ids', true );
-		$video_id     = bboss_activity_get_meta( $activity->id, 'bp_video_id', true );
-		$video_ids    = bboss_activity_get_meta( $activity->id, 'bp_video_ids', true );
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
@@ -554,33 +465,6 @@ class BBoss_Moderation_Activity extends BBoss_Moderation_Abstract {
 			}
 		}
 
-		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
-			if ( ! empty( $document_id ) ) {
-				$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums' );
-			}
-			if ( ! empty( $document_ids ) ) {
-				$exploded_document = explode( ',', $document_ids );
-				if ( 1 < count( $exploded_document ) ) {
-					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$content_type = esc_html__( 'Document', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
-
-		if ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
-			if ( ! empty( $video_id ) ) {
-				$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums' );
-			}
-			if ( ! empty( $video_ids ) ) {
-				$exploded_video = explode( ',', $video_ids );
-				if ( 1 < count( $exploded_video ) ) {
-					$content_type = esc_html__( 'Post', 'buddyboss-community-social-network-groups-forums' );
-				} else {
-					$content_type = esc_html__( 'Video', 'buddyboss-community-social-network-groups-forums' );
-				}
-			}
-		}
 
 		return $content_type;
 	}

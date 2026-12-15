@@ -1446,16 +1446,8 @@ function bboss_nouveau_group_template_part() {
 			$template = 'photos';
 		} elseif ( bboss_is_group_albums() ) {
 			$template = 'albums';
-		} elseif ( bboss_is_active( 'document' ) && bboss_is_group_folders() ) {
-			$template = 'documents';
-		} elseif ( bboss_is_active( 'document' ) && bboss_is_group_document() ) {
-			$template = 'documents';
 		} elseif ( true === bboss_disable_group_messages() && bboss_is_group_messages() ) {
 			$template = 'messages';
-		} elseif ( bboss_is_active( 'video' ) && bboss_is_group_video() ) {
-			$template = 'videos';
-		} elseif ( bboss_is_group_video_albums() ) {
-			$template = 'albums';
 		}
 
 		bboss_nouveau_group_get_template_part( $template );

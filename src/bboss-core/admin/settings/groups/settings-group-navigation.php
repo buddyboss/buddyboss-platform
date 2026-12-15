@@ -125,7 +125,7 @@ function bboss_get_group_default_tab_options() {
 	// Base options — same logic as the removed legacy Customizer controls.
 	if ( bboss_is_active( 'activity' ) ) {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members'  => __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
 				'activity' => __( 'Feed', 'buddyboss-community-social-network-groups-forums' ),
@@ -133,7 +133,7 @@ function bboss_get_group_default_tab_options() {
 		);
 	} else {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members' => __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
 			)
@@ -148,13 +148,6 @@ function bboss_get_group_default_tab_options() {
 		$options['albums'] = __( 'Albums', 'buddyboss-community-social-network-groups-forums' );
 	}
 
-	if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
-		$options['documents'] = __( 'Documents', 'buddyboss-community-social-network-groups-forums' );
-	}
-
-	if ( bboss_is_active( 'video' ) && function_exists( 'bboss_is_group_video_support_enabled' ) && bboss_is_group_video_support_enabled() ) {
-		$options['videos'] = __( 'Videos', 'buddyboss-community-social-network-groups-forums' );
-	}
 
 	// Convert to Settings 2.0 select format.
 	// Note: Hidden nav items are NOT filtered here — the React UI handles
@@ -307,17 +300,13 @@ function bboss_get_inactive_group_nav_slugs() {
 		$inactive[] = 'photos';
 	}
 
-	if ( ! bboss_is_active( 'video' ) || ! function_exists( 'bboss_is_group_video_support_enabled' ) || ! bboss_is_group_video_support_enabled() ) {
 		$inactive[] = 'videos';
-	}
 
 	if ( ! bboss_is_active( 'media' ) || ! bboss_is_group_albums_support_enabled() ) {
 		$inactive[] = 'albums';
 	}
 
-	if ( ! bboss_is_active( 'media' ) || ! bboss_is_group_document_support_enabled() ) {
 		$inactive[] = 'documents';
-	}
 
 	if ( ! bboss_is_active( 'forums' ) || ! function_exists( 'bboss_bbp_is_group_forums_active' ) || ! bboss_bbp_is_group_forums_active() ) {
 		$inactive[] = get_option( '_bbp_forum_slug', 'forum' );

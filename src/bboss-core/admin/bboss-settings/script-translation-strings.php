@@ -929,7 +929,10 @@ return array(
 		array( 'Unlimited Members, Admins & Moderators', '', '' ),
 		array( 'LearnDash, MemberPress Courses, TutorLMS, LifterLMS Integration', '', '' ),
 		array( 'Zoom Integration for Meetings', '', '' ),
-		array( 'Image, Video & Document Uploads', '', '' ),
+		array(
+			'',
+			'',
+		),
 		array( 'Social Login & Access Controls', '', '' ),
 		array( 'Polls, Custom Reactions & Topics', '', '' ),
 		array( 'Upgrade Launch', '', '' ),

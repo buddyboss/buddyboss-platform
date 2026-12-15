@@ -2132,7 +2132,13 @@ class BBoss_Email_Tokens {
 
 		if (
 			empty( $activity ) ||
-			in_array( $activity->privacy, array( 'document', 'media', 'video' ), true )
+			in_array(
+				$activity->privacy,
+				array(
+					'media',
+				),
+				true
+			)
 		) {
 			return $output;
 		}
@@ -2797,14 +2803,9 @@ class BBoss_Email_Tokens {
 		if ( ! empty( $object_id ) && bboss_is_active( 'media' ) ) {
 
 			$media_ids           = '';
-			$video_ids           = '';
-			$document_ids        = '';
-			$gif_data            = array();
 			$image_url           = '';
 			$media_args          = array();
 			$media_wrap_style    = 'padding: 15px 0; width:100%; max-width: 250px; height: 200px;';
-			$video_wrap_style    = 'padding: 15px 0; width: 250px;';
-			$document_wrap_style = 'padding: 15px 0 15px 0;';
 			$media_elem_style    = 'width: 100%; max-width: 250px; vertical-align: top; height: 200px; overflow: hidden;padding:0;';
 
 			$is_mentioned = false;
@@ -2821,29 +2822,16 @@ class BBoss_Email_Tokens {
 
 			if ( 'activity' === $type || 'activity_reply' === $type ) {
 				$media_ids    = bboss_activity_get_meta( $object_id, 'bp_media_ids', true );
-				$video_ids    = bboss_activity_get_meta( $object_id, 'bp_video_ids', true );
-				$document_ids = bboss_activity_get_meta( $object_id, 'bp_document_ids', true );
-				$gif_data     = bboss_activity_get_meta( $object_id, '_gif_data', true );
 				$image_url    = ( $is_mentioned ) ? $tokens['mentioned.url'] : ( ( 'activity' === $type ) ? $tokens['activity.url'] : bboss_activity_get_permalink( $object_id ) );
 			} elseif ( 'message' === $type ) {
 				$media_ids           = bboss_messages_get_meta( $object_id, 'bp_media_ids', true );
-				$video_ids           = bboss_messages_get_meta( $object_id, 'bp_video_ids', true );
-				$document_ids        = bboss_messages_get_meta( $object_id, 'bp_document_ids', true );
-				$gif_data            = bboss_messages_get_meta( $object_id, '_gif_data', true );
 				$image_url           = $tokens['message.url'];
 				$media_wrap_style    = 'padding: 10px 0;';
-				$video_wrap_style    = 'padding: 10px 0;';
-				$document_wrap_style = 'padding: 10px 0;';
 				$media_elem_style    = 'width: 250px; vertical-align: top; height: 200px; overflow: hidden;';
 			} elseif ( 'discussion' === $type || 'reply' === $type ) {
 				$media_ids           = get_post_meta( $object_id, 'bp_media_ids', true );
-				$video_ids           = get_post_meta( $object_id, 'bp_video_ids', true );
-				$document_ids        = get_post_meta( $object_id, 'bp_document_ids', true );
-				$gif_data            = get_post_meta( $object_id, '_gif_data', true );
 				$image_url           = ( $is_mentioned ) ? $tokens['mentioned.url'] : ( ( 'reply' === $type ) ? $tokens['reply.url'] : $tokens['discussion.url'] );
 				$media_wrap_style    = 'padding: 5px 0 10px;';
-				$video_wrap_style    = 'padding: 5px 0 10px';
-				$document_wrap_style = 'padding: 5px 0 10px;';
 				$media_elem_style    = 'width: 250px; vertical-align: top; overflow: hidden;';
 			}
 
@@ -2895,133 +2883,6 @@ class BBoss_Email_Tokens {
 				}
 			}
 
-			if ( ! empty( $video_ids ) && bboss_is_active( 'video' ) ) {
-				$video_ids       = explode( ',', $video_ids );
-				$total_video_ids = count( $video_ids );
-				$video_ids       = implode( ',', array_slice( $video_ids, 0, 5 ) );
-
-				if (
-					! empty( $video_ids ) &&
-					bp_has_video(
-						bboss_parse_args(
-							array(
-								'include'  => $video_ids,
-								'order_by' => 'menu_order',
-								'sort'     => 'ASC',
-								'per_page' => 5,
-								'user_id'  => false,
-								'privacy'  => false,
-							),
-							$media_args
-						)
-					)
-				) {
-					?>
-					<div class="bb-activity-media-wrap" style="<?php echo esc_attr( $video_wrap_style ); ?>">
-						<?php
-						while ( bp_video() ) {
-							bp_the_video();
-
-							global $bboss_video_template;
-
-							$attachment_thumb_id = bb_get_video_thumb_id( $bboss_video_template->video->attachment_id );
-
-							if ( ! empty( $attachment_thumb_id ) ) {
-								$poster_thumb = bb_video_get_thumb_url( $bboss_video_template->video->id, $attachment_thumb_id, 'bb-video-activity-image', true, $receiver_user_id );
-
-								if ( empty( $poster_thumb ) ) {
-									$poster_thumb = bb_video_get_thumb_url( $bboss_video_template->video->id, $attachment_thumb_id, 'bb-video-poster-popup-image', true, $receiver_user_id );
-								}
-							}
-
-							if ( empty( $poster_thumb ) ) {
-								$poster_thumb = bb_get_video_default_placeholder_image();
-							}
-							?>
-							<div class="bb-activity-media-elem" style="background-image: url('<?php echo esc_url( $poster_thumb ); ?>'); background-size:cover; display: block; width: 250px; vertical-align: top; height: 145px; overflow: hidden; padding: 0; border-radius: 4px;">
-								<a href="<?php echo esc_url( $image_url ); ?>">
-									<img style="display: block; height: 60px;width: 60px; background-color: #fff; border-radius: 50%; margin: 42.5px 0 0 95px" src="<?php echo esc_url( bboss()->plugin_url ); ?>bboss-templates/bboss-nouveau/images/video-play.png" alt="<?php echo esc_attr( bp_get_video_title() ); ?>"/>
-								</a>
-							</div>
-							<?php if ( $total_video_ids > 1 ) : ?>
-								<p style="height: 6px;border-radius: 0px 0px 4px 4px;max-width: 240px;margin: 0;margin-left: 5px;width:100%;background-color: #b5b7bb;padding:0;"></p>
-								<p style="height: 6px;border-radius: 0px 0px 4px 4px;max-width: 222px;margin: 0;margin-left: 14px;width:100%;background-color: #e1e4e8;padding:0;"></p>
-								<?php
-							endif;
-
-							break;
-						}
-						?>
-					</div>
-					<?php
-				}
-			}
-
-			if ( ! empty( $document_ids ) && bboss_is_active( 'document' ) ) {
-				$document_ids       = explode( ',', $document_ids );
-				$total_document_ids = count( $document_ids );
-				$document_ids       = implode( ',', array_slice( $document_ids, 0, 5 ) );
-
-				if (
-					! empty( $document_ids ) &&
-					bp_has_document(
-						bboss_parse_args(
-							array(
-								'include'  => $document_ids,
-								'order_by' => 'menu_order',
-								'sort'     => 'ASC',
-								'per_page' => 5,
-								'user_id'  => false,
-								'privacy'  => false,
-							),
-							$media_args
-						)
-					)
-				) {
-					?>
-					<div class="bb-activity-media-wrap" style="<?php echo esc_attr( $document_wrap_style ); ?>">
-						<?php
-						while ( bp_document() ) {
-							bp_the_document();
-							$attachment_id = bp_get_document_attachment_id();
-							$filename      = basename( get_attached_file( $attachment_id ) );
-							$size          = is_file( get_attached_file( $attachment_id ) ) ? bp_document_size_format( filesize( get_attached_file( $attachment_id ) ) ) : 0;
-							$extension     = bp_get_document_extension();
-							?>
-							<div class="bb-activity-media-elem" style="width:100%">
-								<a href="<?php echo esc_url( $image_url ); ?>" style="font-size:14px; text-decoration:none;">
-									<span style="font-weight:500;"><?php echo esc_html( $filename ); ?></span>
-									<span style="font-size: 13px; margin-left:5px; color: <?php echo esc_attr( $settings['body_text_color'] ); ?>;"><?php echo esc_html( strtolower( $size ) ); ?></span>
-									<span style="font-size: 13px; margin-left:3px; text-transform: uppercase; color: <?php echo esc_attr( $settings['body_text_color'] ); ?>;"><?php echo $extension ? esc_attr( $extension ) : ''; ?></span>
-								</a>
-							</div>
-							<?php
-						}
-						?>
-						<?php if ( $total_document_ids > 5 ) : ?>
-							<?php /* translators: %d: number of additional documents beyond the first five shown. */ ?>
-						<a href="<?php echo esc_url( $image_url ); ?>"><?php echo esc_html( sprintf( __( 'and %d more', 'buddyboss-community-social-network-groups-forums' ), $total_document_ids - 5 ) ); ?></a>
-						<?php endif; ?>
-					</div>
-					<?php
-				}
-			}
-
-			if ( ! empty( $gif_data ) ) {
-				?>
-				<div class="activity-attached-gif-container" style="padding: 15px 0;">
-					<div class="gif-image-container">
-						<a href="<?php echo esc_url( $image_url ); ?>" class="gif-play-button">
-							<?php if ( is_int( $gif_data['still'] ) ) { ?>
-								<img style="max-width: 250px;max-height: 185px;object-fit: cover;border-radius: 4px;" alt="" src="<?php echo esc_url( wp_get_attachment_url( $gif_data['still'] ) ); ?>"/>
-							<?php } else { ?>
-								<img style="max-width: 250px;max-height: 185px;object-fit: cover;border-radius: 4px;" alt="" src="<?php echo esc_url( $gif_data['still'] ); ?>"/>
-							<?php } ?>
-						</a>
-					</div>
-				</div>
-				<?php
-			}
 		}
 
 		// Get the output buffer contents.

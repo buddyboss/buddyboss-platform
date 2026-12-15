@@ -1192,15 +1192,11 @@ function bboss_nouveau_activity_privacy() {
 
 		$privacy                   = bboss_get_activity_privacy();
 		$media_activity            = ( 'media' === $privacy || ( isset( $_REQUEST['action'] ) && ( 'media_get_activity' === $_REQUEST['action'] || 'media_get_media_description' === $_REQUEST['action'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$document_activity         = ( 'document' === $privacy || ( isset( $_REQUEST['action'] ) && ( 'document_get_activity' === $_REQUEST['action'] || 'document_get_document_description' === $_REQUEST['action'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$video_activity            = ( 'video' === $privacy || ( isset( $_REQUEST['action'] ) && 'video_get_activity' === $_REQUEST['action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$parent_activity_id        = false;
 		$parent_activity_permalink = false;
 		$group_id                  = false;
 		$album_id                  = false;
 		$album_url                 = '';
-		$folder_id                 = false;
-		$folder_url                = '';
 
 		// Get media privacy to show.
 		if ( bboss_is_active( 'media' ) ) {
@@ -1224,45 +1220,6 @@ function bboss_nouveau_activity_privacy() {
 				}
 			}
 
-			if ( $document_activity && bboss_is_active( 'document' ) ) {
-				$document_id = BP_Document::get_activity_document_id( bboss_get_activity_id() );
-				$document    = new BP_Document( $document_id );
-				if ( ! empty( $document ) ) {
-					$privacy   = $document->privacy;
-					$group_id  = $document->group_id;
-					$folder_id = $document->folder_id;
-
-					if ( ! empty( $folder_id ) ) {
-						$folder_id  = bp_document_get_root_parent_id( $folder_id );
-						$folder     = new BP_Document_Folder( $folder_id );
-						$privacy    = $folder->privacy;
-						$folder_url = trailingslashit( bboss_core_get_user_domain( $folder->user_id ) . bp_get_document_slug() . '/folders/' . $folder_id );
-					} else {
-						$parent_activity_id        = get_post_meta( $document->attachment_id, 'bp_document_parent_activity_id', true );
-						$parent_activity_permalink = bboss_activity_get_permalink( $parent_activity_id );
-					}
-				}
-			}
-
-			if ( $video_activity && bboss_is_active( 'video' ) ) {
-				$video_id = BP_Video::get_activity_video_id( bboss_get_activity_id() );
-				$video    = new BP_Video( $video_id );
-
-				if ( ! empty( $video ) ) {
-					$privacy  = $video->privacy;
-					$group_id = $video->group_id;
-					$album_id = $video->album_id;
-
-					if ( ! empty( $album_id ) ) {
-						$album     = new BP_Video_Album( $album_id );
-						$privacy   = $album->privacy;
-						$album_url = trailingslashit( bboss_core_get_user_domain( $album->user_id ) . bboss_get_media_slug() . '/albums/' . $album_id );
-					} else {
-						$parent_activity_id        = get_post_meta( $video->attachment_id, 'bp_video_parent_activity_id', true );
-						$parent_activity_permalink = bboss_activity_get_permalink( $parent_activity_id );
-					}
-				}
-			}
 
 			$activity_metas = bboss_activity_get_metadata( bboss_get_activity_id() );
 
@@ -1291,64 +1248,11 @@ function bboss_nouveau_activity_privacy() {
 				}
 			}
 
-			if ( bboss_is_active( 'video' ) ) {
-				$activity_video_album_id = $activity_metas['bp_video_album_activity'][0] ?? '';
-				if ( ! empty( $activity_video_album_id ) ) {
-					$album_id       = $activity_video_album_id;
-					$album          = new BP_Video_Album( $album_id );
-					$privacy        = $album->privacy;
-					$album_url      = trailingslashit( bboss_core_get_user_domain( $album->user_id ) . bboss_get_media_slug() . '/albums/' . $album_id );
-					$media_activity = true;
-				} else {
-					$video_ids = $activity_metas['bp_video_ids'][0] ?? '';
-					if ( ! empty( $video_ids ) ) {
-						$video_ids = explode( ',', $video_ids );
-						$video_id  = ! empty( $video_ids ) ? $video_ids[0] : false;
-						$video     = new BP_Video( $video_id );
-
-						if ( ! empty( $video->album_id ) ) {
-							$album_id       = $video->album_id;
-							$album          = new BP_Video_Album( $album_id );
-							$privacy        = $album->privacy;
-							$album_url      = trailingslashit( bboss_core_get_user_domain( $album->user_id ) . bboss_get_media_slug() . '/albums/' . $album_id );
-							$media_activity = true;
-							bboss_activity_update_meta( bboss_get_activity_id(), 'bp_video_album_activity', $album_id );
-						}
-					}
-				}
-			}
-
-			if ( bboss_is_active( 'document' ) ) {
-				$activity_folder_id = $activity_metas['bp_document_folder_activity'][0] ?? '';
-				if ( ! empty( $activity_folder_id ) ) {
-					$folder_id         = $activity_folder_id;
-					$folder_id         = bp_document_get_root_parent_id( $folder_id );
-					$folder            = new BP_Document_Folder( $folder_id );
-					$privacy           = $folder->privacy;
-					$folder_url        = trailingslashit( bboss_core_get_user_domain( $folder->user_id ) . bp_get_document_slug() . '/folders/' . $folder_id );
-					$document_activity = true;
-				} else {
-					$document_ids = $activity_metas['bp_document_ids'][0] ?? '';
-					if ( ! empty( $document_ids ) ) {
-						$document_ids = explode( ',', $document_ids );
-						$document_id  = ! empty( $document_ids ) ? $document_ids[0] : false;
-						$document     = new BP_Document( $document_id );
-
-						if ( ! empty( $document->folder_id ) ) {
-							$folder_id         = $document->folder_id;
-							$folder_id         = bp_document_get_root_parent_id( $folder_id );
-							$folder            = new BP_Document_Folder( $folder_id );
-							$privacy           = $folder->privacy;
-							$folder_url        = trailingslashit( bboss_core_get_user_domain( $folder->user_id ) . bp_get_document_slug() . '/folders/' . $folder_id );
-							$document_activity = true;
-							bboss_activity_update_meta( bboss_get_activity_id(), 'bp_document_folder_activity', $folder_id );
-						}
-					}
-				}
-			}
 		}
 
-		if ( ( $media_activity || $document_activity || $video_activity ) && empty( $group_id ) && $parent_activity_id ) {
+		if ( (
+			$media_activity
+		) && empty( $group_id ) && $parent_activity_id ) {
 			$parent_activity = new BBoss_Activity_Activity( $parent_activity_id );
 
 			if ( ! empty( $parent_activity->id ) ) {
@@ -1362,7 +1266,9 @@ function bboss_nouveau_activity_privacy() {
 
 		$privacy_items = bboss_activity_get_visibility_levels();
 
-		if ( ( $media_activity || $video_activity ) && ( ( $parent_activity_id && $parent_activity_permalink && bboss_user_can_create_activity() ) || ( $album_id && ! empty( $album_url ) ) ) ) {
+		if ( (
+			$media_activity
+		) && ( ( $parent_activity_id && $parent_activity_permalink && bboss_user_can_create_activity() ) || ( $album_id && ! empty( $album_url ) ) ) ) {
 			?>
 			<div class="bb-media-privacy-wrap">
 				<span class="bp-tooltip privacy-wrap" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo ! empty( $privacy_items[ $privacy ] ) ? esc_attr( $privacy_items[ $privacy ] ) : esc_attr( $privacy ); ?>">
@@ -1381,28 +1287,6 @@ function bboss_nouveau_activity_privacy() {
 				</ul>
 			</div>
 			<?php
-		} elseif ( $document_activity && ( ( $parent_activity_id && $parent_activity_permalink && bboss_user_can_create_activity() ) || ( $folder_id && ! empty( $folder_url ) ) ) ) {
-			?>
-			<div class="bb-media-privacy-wrap">
-				<span class="bp-tooltip privacy-wrap" data-bp-tooltip-pos="up" data-bp-tooltip="<?php echo ! empty( $privacy_items[ $privacy ] ) ? esc_attr( $privacy_items[ $privacy ] ) : esc_attr( $privacy ); ?>">
-					<span class="privacy selected <?php echo esc_attr( $privacy ); ?>"></span>
-				</span>
-				<ul class="activity-privacy">
-					<?php
-					if ( $folder_id && ! empty( $folder_url ) ) :
-						$folder_url = $folder_url . '#openEditFolder';
-						?>
-						<li data-value="<?php echo esc_url( $folder_url ); ?>" class="bb-edit-privacy <?php echo esc_attr( $privacy ); ?>">
-							<a data-value="<?php echo esc_url( $folder_url ); ?>" href="<?php echo esc_url( $folder_url ); ?>"><?php esc_html_e( 'Edit Folder Privacy', 'buddyboss-community-social-network-groups-forums' ); ?></a>
-						</li>
-					<?php elseif ( $parent_activity_id && $parent_activity_permalink ) : ?>
-						<li data-value="<?php echo esc_url( $parent_activity_permalink ); ?>" class="bb-edit-privacy <?php echo esc_attr( $privacy ); ?>">
-							<a data-value="<?php echo esc_url( $parent_activity_permalink ); ?>" href="<?php echo esc_url( $parent_activity_permalink ); ?>"><?php esc_html_e( 'Edit Post Privacy', 'buddyboss-community-social-network-groups-forums' ); ?></a>
-						</li>
-					<?php endif; ?>
-				</ul>
-			</div>
-			<?php
 		} elseif ( bboss_user_can_create_activity() ) {
 			?>
 			<div class="bb-media-privacy-wrap">
@@ -1413,8 +1297,6 @@ function bboss_nouveau_activity_privacy() {
 				$class = 'activity-privacy';
 				if ( $media_activity ) {
 					$class = 'media-privacy';
-				} elseif ( $document_activity ) {
-					$class = 'document-privacy';
 				}
 				?>
 				<ul class="<?php echo esc_attr( $class ); ?>">
@@ -1470,65 +1352,6 @@ function bboss_nouveau_activity_is_edited( $activity_id = 0, $echo = true ) {
 	}
 }
 
-/**
- * Fetch and update the video description.
- *
- * @since BuddyBoss 1.5.7
- *
- * @param int $activity_id The current activity ID.
- */
-function bboss_nouveau_video_activity_description( $activity_id = 0 ) {
-	if ( empty( $activity_id ) ) {
-		$activity_id = bboss_get_activity_id();
-	}
-
-	if ( empty( $activity_id ) ) {
-		return;
-	}
-
-	$attachment_id = BP_Video::get_activity_attachment_id( $activity_id );
-	$video_id      = BP_Video::get_activity_video_id( $activity_id );
-
-	if ( empty( $attachment_id ) ) {
-		return;
-	}
-
-	$video = new BP_Video( $video_id );
-
-	echo '<div class="activity-media-description">' .
-		'<div class="bp-media-activity-description">' . wp_kses_post( $video->description ) . '</div>';
-
-	if ( bboss_activity_user_can_edit( false, true ) ) {
-		?>
-
-		<a class="bp-add-media-activity-description <?php echo( ! empty( $video->description ) ? 'show-edit' : 'show-add' ); ?>" href="#">
-			<span class="bb-icon-l bb-icon-edit "></span>
-			<span class="add"><?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?></span>
-			<span class="edit"><?php esc_html_e( 'Edit', 'buddyboss-community-social-network-groups-forums' ); ?></span>
-		</a>
-
-		<?php
-	}
-
-	if ( bboss_activity_user_can_edit( false, true ) ) {
-		?>
-
-		<div class="bp-edit-media-activity-description" style="display: none;">
-			<div class="innerWrap">
-				<textarea id="add-activity-description" title="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" class="textInput" name="caption_text" placeholder="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" role="textbox"><?php echo wp_kses_post( $video->description ); ?></textarea>
-			</div>
-			<div class="in-profile description-new-submit">
-				<input type="hidden" id="bp-attachment-id" value="<?php echo esc_attr( $attachment_id ); ?>">
-				<input type="submit" id="bp-activity-description-new-submit" class="button small" name="description-new-submit" value="<?php esc_html_e( 'Done Editing', 'buddyboss-community-social-network-groups-forums' ); ?>">
-				<input type="reset" id="bp-activity-description-new-reset" class="text-button small" value="<?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?>">
-			</div>
-		</div>
-
-		<?php
-	}
-
-	echo '</div>';
-}
 
 /**
  * Fetch and update the media description.
@@ -1583,58 +1406,6 @@ function bboss_nouveau_activity_description( $activity_id = 0 ) {
 	echo '</div>';
 }
 
-/**
- * Fetch and update the document description.
- *
- * @since BuddyBoss 1.3.5
- *
- * @param int $activity_id The current activity ID.
- */
-function bboss_nouveau_document_activity_description( $activity_id = 0 ) {
-	if ( empty( $activity_id ) ) {
-		$activity_id = bboss_get_activity_id();
-	}
-
-	if ( empty( $activity_id ) ) {
-		return;
-	}
-
-	$attachment_id = BP_Document::get_activity_attachment_id( $activity_id );
-	$document_id   = BP_Document::get_activity_document_id( $activity_id );
-
-	if ( empty( $attachment_id ) ) {
-		return;
-	}
-
-	$document = new BP_Document( $document_id );
-
-	echo '<div class="activity-media-description">' .
-		 '<div class="bp-media-activity-description">' . esc_html( $document->description ) . '</div>';
-
-	if ( bboss_activity_user_can_edit( false, true ) ) {
-		?>
-
-		<a class="bp-add-media-activity-description <?php echo( ! empty( $document->description ) ? 'show-edit' : 'show-add' ); ?>" href="#">
-			<span class="bb-icon-l bb-icon-edit"></span>
-			<span class="add"><?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?></span>
-			<span class="edit"><?php esc_html_e( 'Edit', 'buddyboss-community-social-network-groups-forums' ); ?></span>
-		</a>
-		<div class="bp-edit-media-activity-description" style="display: none;">
-			<div class="innerWrap">
-				<textarea id="add-activity-description" title="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" class="textInput" name="caption_text" placeholder="<?php esc_html_e( 'Add a description', 'buddyboss-community-social-network-groups-forums' ); ?>" role="textbox"><?php echo esc_textarea( $document->description ); ?></textarea>
-			</div>
-			<div class="in-profile description-new-submit">
-				<input type="hidden" id="bp-attachment-id" value="<?php echo esc_attr( $attachment_id ); ?>">
-				<input type="submit" id="bp-activity-description-new-submit" class="button small" name="description-new-submit" value="<?php esc_html_e( 'Done Editing', 'buddyboss-community-social-network-groups-forums' ); ?>">
-				<input type="reset" id="bp-activity-description-new-reset" class="text-button small" value="<?php esc_html_e( 'Cancel', 'buddyboss-community-social-network-groups-forums' ); ?>">
-			</div>
-		</div>
-
-		<?php
-	}
-
-	echo '</div>';
-}
 
 /**
  * Clear activity body content
@@ -1803,43 +1574,6 @@ function bboss_nouveau_get_activity_entry_bubble_buttons( $args ) {
 		);
 	}
 
-	if ( bboss_is_active( 'video' ) && $activity_type !== 'activity_comment' && ! empty( $_REQUEST['action'] ) && ( 'video_get_activity' === $_REQUEST['action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only checks which AJAX action is rendering the entry.
-		$video_id       = BP_Video::get_activity_video_id( $activity_id );
-		$video_group_id = bp_get_video_group_id();
-		if ( ! empty( $video_id ) ) {
-			$attachment_id = BP_Video::get_activity_attachment_id( $activity_id );
-			if ( ! empty( $attachment_id ) ) {
-				$video_privacy = bboss_media_user_can_access( $video_id, 'video' );
-				$can_edit      = true === (bool) $video_privacy['can_edit'];
-				if ( $can_edit && ( bboss_user_can_create_video() || $video_group_id > 0 ) ) {
-					$parent_activity_id          = get_post_meta( $attachment_id, 'bp_video_parent_activity_id', true );
-					$attachment_urls             = bb_video_get_attachments_symlinks( $attachment_id, $video_id );
-					$buttons['change_thumbnail'] = array(
-						'id'                => 'change_thumbnail',
-						'component'         => 'video',
-						'position'          => 10,
-						'must_be_logged_in' => true,
-						'parent_element'    => $parent_element,
-						'parent_attr'       => $parent_attr,
-						'button_element'    => $button_element,
-						'link_text'         => sprintf(
-							'<span class="bp-screen-reader-text">%1$s</span><span class="change-label">%2$s</span>',
-							esc_html__( 'Change Thumbnail', 'buddyboss-community-social-network-groups-forums' ),
-							esc_html__( 'Change Thumbnail', 'buddyboss-community-social-network-groups-forums' )
-						),
-						'button_attr'       => array(
-							'data-action'              => 'video',
-							'data-parent-activity-id'  => $parent_activity_id,
-							'data-video-attachments'   => wp_json_encode( $attachment_urls ),
-							'data-video-attachment-id' => $attachment_id,
-							'data-video-id'            => $video_id,
-							'class'                    => 'ac-video-thumbnail-edit'
-						),
-					);
-				}
-			}
-		}
-	}
 
 	if ( bboss_activity_user_can_delete() ) {
 		$delete_args = array();
@@ -2002,73 +1736,6 @@ function bboss_nouveau_get_activity_entry_bubble_buttons( $args ) {
 		}
 	}
 
-	$video_id = bboss_is_active( 'video' ) ? BP_Video::get_activity_video_id( $activity_id ) : 0;
-	if ( ! empty( $video_id ) ) {
-		$attachment_id = BP_Video::get_activity_attachment_id( $activity_id );
-		if ( ! empty( $attachment_id ) ) {
-			$video_privacy    = bboss_media_user_can_access( $video_id, 'video' );
-			$can_download_btn = true === (bool) $video_privacy['can_download'];
-			if ( $can_download_btn ) {
-				$download_url = bp_video_download_link( $attachment_id, $video_id );
-				if ( $download_url ) {
-					// Button for video download.
-					$buttons['activity_video_download'] = array(
-						'id'                => 'activity_video_download',
-						'component'         => 'activity',
-						'parent_element'    => $parent_element,
-						'parent_attr'       => $parent_attr,
-						'must_be_logged_in' => true,
-						'button_element'    => $button_element,
-						'button_attr'       => array(
-							'id'            => 'activity-video-download-' . $attachment_id,
-							'href'          => esc_url( $download_url ),
-							'class'         => 'button item-button bp-secondary-action activity-video-download cloud-download',
-							'data-bp-nonce' => '',
-						),
-						'link_text'         => sprintf(
-							'<span class="bp-screen-reader-text">%s</span><span class="delete-label">%s</span>',
-							esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' ),
-							esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' )
-						),
-					);
-				}
-			}
-		}
-	}
-
-	$document_id = bboss_is_active( 'document' ) ? BP_Document::get_activity_document_id( $activity_id ) : 0;
-	if ( ! empty( $document_id ) ) {
-		$attachment_id = BP_Document::get_activity_attachment_id( $activity_id );
-		if ( ! empty( $attachment_id ) ) {
-			$document_privacy = bboss_media_user_can_access( $document_id, 'document' );
-			$can_download_btn = true === (bool) $document_privacy['can_download'];
-			if ( $can_download_btn ) {
-				$download_url = bp_document_download_link( $attachment_id, $document_id );
-				if ( $download_url ) {
-					// Button for document download.
-					$buttons['activity_document_download'] = array(
-						'id'                => 'activity_document_download',
-						'component'         => 'activity',
-						'parent_element'    => $parent_element,
-						'parent_attr'       => $parent_attr,
-						'must_be_logged_in' => true,
-						'button_element'    => $button_element,
-						'button_attr'       => array(
-							'id'            => 'activity-document-download-' . $attachment_id,
-							'href'          => esc_url( $download_url ),
-							'class'         => 'button item-button bp-secondary-action activity-document-download cloud-download',
-							'data-bp-nonce' => '',
-						),
-						'link_text'         => sprintf(
-							'<span class="bp-screen-reader-text">%s</span><span class="delete-label">%s</span>',
-							esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' ),
-							esc_html__( 'Download', 'buddyboss-community-social-network-groups-forums' )
-						),
-					);
-				}
-			}
-		}
-	}
 
 	$notification_type = bboss_activity_enabled_notification( 'bb_activity_comment', bboss_loggedin_user_id() );
 	if ( ! empty( $notification_type ) && ! empty( array_filter( $notification_type ) ) && ( bboss_get_activity_user_id() === bboss_loggedin_user_id() || in_array( bboss_loggedin_user_id(), bboss_activity_get_comments_user_ids(), true ) ) ) {

@@ -64,7 +64,7 @@ function bboss_nouveau_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = sanitize_text_field( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term is only handed to the search script as is (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax where BP_Search::sanitize_args() runs sanitize_text_field() on it; unslashing it here would change the term the script sends.
+		$data['search_term'] = wp_slash( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again, so the search script (JSON-encoded by wp_localize_script()) posts back the same term as before; bp_search_ajax sanitises it again in BP_Search::sanitize_args().
 	}
 
 	if ( bboss_is_active( 'forums' ) ) {
@@ -215,7 +215,7 @@ function bboss_rl_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = sanitize_text_field( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term is only handed to the search script as is (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax where BP_Search::sanitize_args() runs sanitize_text_field() on it; unslashing it here would change the term the script sends.
+		$data['search_term'] = wp_slash( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again, so the search script (JSON-encoded by wp_localize_script()) posts back the same term as before; bp_search_ajax sanitises it again in BP_Search::sanitize_args().
 	}
 
 	$min = bboss_core_get_minified_asset_suffix();

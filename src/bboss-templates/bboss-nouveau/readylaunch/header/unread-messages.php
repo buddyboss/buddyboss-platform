@@ -548,46 +548,6 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 							endif;
 						endif;
 
-						if ( function_exists( 'bboss_is_messages_video_support_enabled' ) && bboss_is_messages_video_support_enabled() ) :
-							$video_ids = bboss_messages_get_meta( $last_message_id, 'bp_video_ids', true );
-
-							if ( ! empty( $video_ids ) ) :
-								$video_ids = explode( ',', $video_ids );
-
-								if ( count( $video_ids ) < 2 ) :
-									$send_media = true;
-									$exerpt     = esc_html__( 'Sent a video', 'buddyboss-community-social-network-groups-forums' );
-								else :
-									$send_media = true;
-									$exerpt     = esc_html__( 'Sent some videos', 'buddyboss-community-social-network-groups-forums' );
-								endif;
-							endif;
-						endif;
-
-						if ( function_exists( 'bboss_is_messages_document_support_enabled' ) && bboss_is_messages_document_support_enabled() ) :
-							$document_ids = bboss_messages_get_meta( $last_message_id, 'bp_document_ids', true );
-
-							if ( ! empty( $document_ids ) ) :
-								$document_ids = explode( ',', $document_ids );
-
-								if ( count( $document_ids ) < 2 ) :
-									$send_media = true;
-									$exerpt     = esc_html__( 'Sent a document', 'buddyboss-community-social-network-groups-forums' );
-								else :
-									$send_media = true;
-									$exerpt     = esc_html__( 'Sent some documents', 'buddyboss-community-social-network-groups-forums' );
-								endif;
-							endif;
-						endif;
-
-						if ( bboss_is_messages_gif_support_enabled() ) :
-							$gif_data = bboss_messages_get_meta( $last_message_id, '_gif_data', true );
-
-							if ( ! empty( $gif_data ) ) :
-								$send_media = true;
-								$exerpt     = esc_html__( 'Sent a gif', 'buddyboss-community-social-network-groups-forums' );
-							endif;
-						endif;
 					endif;
 
 					if ( bboss_is_active( 'moderation' ) ) {

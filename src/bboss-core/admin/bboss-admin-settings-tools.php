@@ -333,11 +333,8 @@ function bboss_admin_repair_categorize_item( $item_id ) {
 		'bp-group-courses-migrate',
 	);
 	$media              = array(
-		'bp-repair-video',
 		'bp-repair-media',
-		'bp-repair-document',
 		'bp-media-message-repair',
-		'bp-video-forum-privacy-repair',
 		'bp-media-forum-privacy-repair',
 	);
 	$messages           = array(

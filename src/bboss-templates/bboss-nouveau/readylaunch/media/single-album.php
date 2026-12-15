@@ -29,11 +29,6 @@ $bp_is_user_media                    = bboss_is_user_media();
 $bp_is_group_active                  = bboss_is_active( 'groups' );
 $bp_get_current_group_id             = ( $bp_is_group_active ) ? bboss_get_current_group_id() : 0;
 $bp_loggedin_user_id                 = bboss_loggedin_user_id();
-$bp_is_profile_video_support_enabled = function_exists( 'bboss_is_profile_video_support_enabled' ) && bboss_is_profile_video_support_enabled();
-$bp_is_group_video_support_enabled   = function_exists( 'bboss_is_group_video_support_enabled' ) && bboss_is_group_video_support_enabled();
-
-// Videos belong in this album only when the video component is available and enabled for this context.
-$bp_album_shows_videos = bboss_is_active( 'video' ) && ( $bp_is_group ? $bp_is_group_video_support_enabled : $bp_is_profile_video_support_enabled );
 
 $album = new BBoss_Media_Album( $album_id );
 
@@ -97,26 +92,6 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 													<?php
 											}
 
-											if (
-													(
-														( $bp_is_my_profile || $bp_is_user_media ) &&
-														$bp_is_profile_video_support_enabled &&
-														$can_edit &&
-														bboss_user_can_create_video()
-													) ||
-													(
-														$bp_is_group_active &&
-														$bp_is_group &&
-														$bp_is_group_video_support_enabled &&
-														bboss_groups_can_user_manage_video( $bp_loggedin_user_id, $bp_get_current_group_id )
-													)
-												) {
-												?>
-													<li class="album-add-videos">
-														<a href="#" id="bp-add-video" class="bb-album-add-videos"><?php esc_html_e( 'Add Videos', 'buddyboss-community-social-network-groups-forums' ); ?></a>
-													</li>
-													<?php
-											}
 
 											if (
 													$bp_is_my_profile ||
@@ -198,19 +173,12 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 						?>
 
 						<span class="bb-album-photo-count"><i class="bb-icons-rl-images"></i><?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total'] ) ); ?></span>
-						<?php if ( $bp_album_shows_videos ) : ?>
-						<span class="bb-sep"></span>
-						<span class="bb-album-video-count"><i class="bb-icons-rl-video"></i><?php echo esc_html( bboss_core_number_format( $bboss_media_album_template->album->media['total_video'] ) ); ?></span>
-						<?php endif; ?>
 					</p>
 				</div>
 
 				<?php
 				if ( ( $bp_is_my_profile || $bp_is_user_media ) || ( $bp_is_group ) ) :
 					bboss_get_template_part( 'media/uploader' );
-					if ( bboss_is_active( 'video' ) ) {
-						bboss_get_template_part( 'video/uploader' );
-					}
 					bboss_get_template_part( 'media/edit-album' );
 				endif;
 				?>
@@ -218,26 +186,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 				<div id="media-stream" class="media" data-bp-list="media" data-ajax="<?php echo esc_attr( $is_send_ajax_request ? 'true' : 'false' ); ?>">
 					<div id="bp-ajax-loader">
 					<?php
-					if (
-						(
-							(
-								$bp_is_my_profile ||
-								$bp_is_user_media
-							) &&
-							$bp_is_profile_video_support_enabled &&
-							$can_edit
-						) ||
-						(
-							$bp_is_group_active &&
-							$bp_is_group &&
-							$can_edit &&
-							$bp_is_group_video_support_enabled
-						)
-					) {
-						$feedback_id = 'album-media-video-loading';
-					} else {
-						$feedback_id = 'album-media-loading';
-					}
+					$feedback_id = 'album-media-loading';
 
 					if ( $is_send_ajax_request ) {
 						bboss_nouveau_user_feedback( $feedback_id );

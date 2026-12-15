@@ -1021,9 +1021,6 @@ function bboss_nouveau_get_nav_classes() {
 			$classes = array_merge( $classes, array( 'current', 'selected' ) );
 		}
 
-		if ( 'document' === $nav_item->css_id && 'folders' === bboss_current_action() && 'document' === bboss_current_component() && (int) bboss_action_variable( 0 ) > 0 ) {
-			$classes = array_merge( $classes, array( 'current', 'selected' ) );
-		}
 	}
 
 	if ( ! empty( $classes ) ) {
@@ -1314,14 +1311,6 @@ function bboss_nouveau_nav_has_count() {
 					} elseif ( 'groups' === $nav_item->slug ) {
 						$count = bboss_media_get_user_total_group_media_count();
 					}
-				} elseif ( bboss_is_active( 'video' ) && bboss_is_video_directory() ) {
-					if ( 'all' === $nav_item->slug ) {
-						$count = bp_get_total_video_count();
-					} elseif ( 'personal' === $nav_item->slug ) {
-						$count = bp_video_get_total_video_count();
-					} elseif ( 'groups' === $nav_item->slug ) {
-						$count = bp_video_get_user_total_group_video_count();
-					}
 				}
 			}
 
@@ -1329,8 +1318,6 @@ function bboss_nouveau_nav_has_count() {
 			$count = 0 !== (int) bboss_groups_get_current_group()->total_member_count;
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && bboss_is_active( 'media' ) && bboss_is_group_media_support_enabled() && 'photos' === $nav_item->slug ) {
 			$count = 0 !== (int) bboss_media_get_total_group_media_count();
-		} elseif ( 'groups' === $bp_nouveau->displayed_nav && bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() && 'videos' === $nav_item->slug ) {
-			$count = 0 !== (int) bp_video_get_total_group_video_count();
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && bboss_is_active( 'media' ) && bboss_is_group_albums_support_enabled() && 'albums' === $nav_item->slug ) {
 			$count = 0 !== (int) bboss_media_get_total_group_album_count();
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && 'subgroups' === $nav_item->slug ) {
@@ -1404,14 +1391,6 @@ function bboss_nouveau_get_nav_count() {
 					} elseif ( 'groups' === $nav_item->slug ) {
 						$count = bboss_media_get_user_total_group_media_count();
 					}
-				} elseif ( bboss_is_active( 'video' ) && bboss_is_video_directory() ) {
-					if ( 'all' === $nav_item->slug ) {
-						$count = bp_get_total_video_count();
-					} elseif ( 'personal' === $nav_item->slug ) {
-						$count = bp_video_get_total_video_count();
-					} elseif ( 'groups' === $nav_item->slug ) {
-						$count = bp_video_get_user_total_group_video_count();
-					}
 				}
 			}
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && ( 'members' === $nav_item->slug || 'all-members' === $nav_item->slug ) ) {
@@ -1424,8 +1403,6 @@ function bboss_nouveau_get_nav_count() {
 			$count = bboss_media_get_total_group_media_count();
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && bboss_is_active( 'media' ) && bboss_is_group_albums_support_enabled() && 'albums' === $nav_item->slug ) {
 			$count = bboss_media_get_total_group_album_count();
-		} elseif ( 'groups' === $bp_nouveau->displayed_nav && bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() && 'videos' === $nav_item->slug ) {
-			$count = bp_video_get_total_group_video_count();
 		} elseif ( 'groups' === $bp_nouveau->displayed_nav && 'leaders' === $nav_item->slug ) {
 			$group  = bboss_groups_get_current_group();
 			$admins = bboss_groups_get_group_admins( $group->id );

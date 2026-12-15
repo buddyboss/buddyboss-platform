@@ -255,7 +255,7 @@ function bboss_bbp_get_unique_array_values( $array = array() ) {
  * @return string The URL to redirect to, if set
  */
 function bboss_bbp_get_redirect_to() {
-	$retval = ! empty( $_REQUEST['redirect_to'] ) ? bboss_sanitize_posted_content( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- returned raw by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
+	$retval = ! empty( $_REQUEST['redirect_to'] ) ? bboss_sanitize_posted_content( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- control characters removed by bb_sanitize_posted_content(), otherwise returned as sent by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
 
 	return apply_filters( 'bbp_get_redirect_to', $retval );
 }
@@ -2691,112 +2691,4 @@ function bboss_forums_delete_topic_reply_media_attachments( $post_id = 0, $post 
 		unset( $media_ids, $media_ids_array );
 	}
 
-	// Process Video attachments.
-	$video_ids = get_post_meta( $post_id, 'bp_video_ids', true );
-	if ( ! empty( $video_ids ) ) {
-		$video_ids_array = explode( ',', $video_ids );
-		$video_ids_array = array_map( 'intval', $video_ids_array );
-
-		if ( ! empty( $video_ids_array ) ) {
-			if ( bboss_is_active( 'video' ) ) {
-				foreach ( $video_ids_array as $video_id ) {
-					bp_video_delete( array( 'id' => $video_id ) );
-				}
-			} else {
-
-				// Get the video rows before deleting them, to validate stored thumbnail IDs.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$video_rows = $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT id, user_id, attachment_id FROM {$wpdb->base_prefix}bp_media WHERE id IN (" . implode( ',', array_fill( 0, count( $video_ids_array ), '%d' ) ) . ') AND attachment_id > 0',
-						$video_ids_array
-					)
-				);
-
-				// Execute delete query on media table as fallback and delete related attachments.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query(
-					$wpdb->prepare(
-						"DELETE FROM {$wpdb->base_prefix}bp_media WHERE id IN (" . implode( ',', array_fill( 0, count( $video_ids_array ), '%d' ) ) . ')',
-						$video_ids_array
-					)
-				);
-
-				// Delete attachments.
-				if ( ! empty( $video_rows ) ) {
-					foreach ( $video_rows as $video_row ) {
-						$attachment_id = (int) $video_row->attachment_id;
-						if ( ! empty( $attachment_id ) ) {
-							// Delete poster images.
-							$get_auto_generated_thumbnails = get_post_meta( $attachment_id, 'video_preview_thumbnails', true );
-							if ( ! empty( $get_auto_generated_thumbnails ) && is_array( $get_auto_generated_thumbnails ) ) {
-								foreach ( $get_auto_generated_thumbnails as $key => $attachment ) {
-									if ( is_array( $attachment ) && ! empty( $attachment ) ) {
-										foreach ( $attachment as $thumb_id ) {
-											wp_delete_attachment( (int) $thumb_id, true );
-										}
-									} elseif ( ! empty( $attachment ) && bboss_video_can_delete_stored_thumbnail( $video_row, $attachment ) ) {
-										wp_delete_attachment( (int) $attachment, true );
-									}
-								}
-							}
-							$preview_thumbnail = get_post_meta( $attachment_id, 'bp_video_preview_thumbnail_id', true );
-							if ( ! empty( $preview_thumbnail ) && bboss_video_can_delete_stored_thumbnail( $video_row, $preview_thumbnail ) ) {
-								wp_delete_attachment( (int) $preview_thumbnail, true );
-							}
-
-							wp_delete_attachment( (int) $attachment_id, true );
-						}
-					}
-				}
-			}
-		}
-
-		unset( $video_ids, $video_ids_array );
-	}
-
-	// Process Document attachments.
-	$document_ids = get_post_meta( $post_id, 'bp_document_ids', true );
-	if ( ! empty( $document_ids ) ) {
-		$document_ids_array = explode( ',', $document_ids );
-		$document_ids_array = array_map( 'intval', $document_ids_array );
-
-		if ( ! empty( $document_ids_array ) ) {
-			if ( bboss_is_active( 'document' ) ) {
-				foreach ( $document_ids_array as $document_id ) {
-					bp_document_delete( array( 'id' => $document_id ) );
-				}
-			} else {
-
-				// Get attachment IDs before deleting document records.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$attachment_ids = $wpdb->get_col(
-					$wpdb->prepare(
-						"SELECT attachment_id FROM {$wpdb->base_prefix}bp_document WHERE id IN (" . implode( ',', array_fill( 0, count( $document_ids_array ), '%d' ) ) . ') AND attachment_id > 0',
-						$document_ids_array
-					)
-				);
-
-				// Execute delete query on document table as fallback and delete related attachments.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query(
-					$wpdb->prepare(
-						"DELETE FROM {$wpdb->base_prefix}bp_document WHERE id IN (" . implode( ',', array_fill( 0, count( $document_ids_array ), '%d' ) ) . ')',
-						$document_ids_array
-					)
-				);
-
-				// Delete attachments.
-				if ( ! empty( $attachment_ids ) ) {
-					foreach ( $attachment_ids as $attachment_id ) {
-						if ( ! empty( $attachment_id ) ) {
-							wp_delete_attachment( (int) $attachment_id, true );
-						}
-					}
-				}
-			}
-		}
-
-		unset( $document_ids, $document_ids_array );
-	}
 }

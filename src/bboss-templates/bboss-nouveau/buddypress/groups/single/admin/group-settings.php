@@ -163,55 +163,6 @@ if ( bboss_is_group_create() ) : ?>
 		<?php
 	endif;
 
-	if ( $bp_is_media_active && bboss_is_group_document_support_enabled() ) :
-		?>
-		<fieldset class="radio group-document">
-			<legend><?php esc_html_e( 'Group Documents', 'buddyboss-community-social-network-groups-forums' ); ?></legend>
-
-			<p class="group-setting-label" tabindex="0"><?php esc_html_e( 'Which members of this group are allowed to upload documents?', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-document-status" id="group-document-status-members" class="bs-styled-radio" value="members"<?php bboss_group_show_document_status_setting( 'members' ); ?> />
-				<label for="group-document-status-members"><?php esc_html_e( 'All group members', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-document-status" id="group-document-status-mods" class="bs-styled-radio" value="mods"<?php bboss_group_show_document_status_setting( 'mods' ); ?> />
-				<label for="group-document-status-mods"><?php esc_html_e( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-document-status" id="group-document-status-admins" class="bs-styled-radio" value="admins"<?php bboss_group_show_document_status_setting( 'admins' ); ?> />
-				<label for="group-document-status-admins"><?php esc_html_e( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-		</fieldset>
-		<?php
-	endif;
-
-	if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) :
-		?>
-		<fieldset class="radio group-video">
-			<legend><?php esc_html_e( 'Group Videos', 'buddyboss-community-social-network-groups-forums' ); ?></legend>
-
-			<p class="group-setting-label" tabindex="0"><?php esc_html_e( 'Which members of this group are allowed to upload videos?', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-video-status" id="group-video-status-members" class="bs-styled-radio" value="members"<?php bboss_group_show_video_status_setting( 'members' ); ?> />
-				<label for="group-video-status-members"><?php esc_html_e( 'All group members', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-video-status" id="group-video-status-mods" class="bs-styled-radio" value="mods"<?php bboss_group_show_video_status_setting( 'mods' ); ?> />
-				<label for="group-video-status-mods"><?php esc_html_e( 'Organizers and Moderators only', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-
-			<div class="bp-radio-wrap">
-				<input type="radio" name="group-video-status" id="group-video-status-admins" class="bs-styled-radio" value="admins"<?php bboss_group_show_video_status_setting( 'admins' ); ?> />
-				<label for="group-video-status-admins"><?php esc_html_e( 'Organizers only', 'buddyboss-community-social-network-groups-forums' ); ?></label>
-			</div>
-		</fieldset>
-		<?php
-	endif;
 
 	if ( bboss_is_active( 'messages' ) && true === bboss_disable_group_messages() ) :
 		?>

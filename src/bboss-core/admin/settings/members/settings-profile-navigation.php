@@ -151,13 +151,6 @@ function bboss_get_member_default_tab_options() {
 		$options['media'] = __( 'Photos', 'buddyboss-community-social-network-groups-forums' );
 	}
 
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_profile_document_support_enabled' ) && bboss_is_profile_document_support_enabled() ) {
-		$options['document'] = __( 'Documents', 'buddyboss-community-social-network-groups-forums' );
-	}
-
-	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_profile_video_support_enabled' ) && bboss_is_profile_video_support_enabled() ) {
-		$options['video'] = __( 'Videos', 'buddyboss-community-social-network-groups-forums' );
-	}
 
 	/**
 	 * Filters the list of available default tab options for member profiles.
@@ -233,14 +226,6 @@ function bboss_get_member_profile_nav_items_for_settings() {
 		'photos'    => array(
 			'label'     => __( 'Photos', 'buddyboss-community-social-network-groups-forums' ),
 			'component' => 'media',
-		),
-		'documents' => array(
-			'label'     => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-			'component' => 'media',
-		),
-		'videos'    => array(
-			'label'     => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
-			'component' => 'video',
 		),
 	);
 
@@ -324,13 +309,9 @@ function bboss_get_inactive_member_nav_slugs() {
 		$inactive[] = 'photos';
 	}
 
-	if ( ! bboss_is_active( 'media' ) || ! function_exists( 'bboss_is_profile_document_support_enabled' ) || ! bboss_is_profile_document_support_enabled() ) {
 		$inactive[] = 'documents';
-	}
 
-	if ( ! bboss_is_active( 'video' ) || ! function_exists( 'bboss_is_profile_video_support_enabled' ) || ! bboss_is_profile_video_support_enabled() ) {
 		$inactive[] = 'videos';
-	}
 
 	/**
 	 * Filters the list of inactive member profile nav slugs.
@@ -564,8 +545,6 @@ function bboss_member_navigation_save_settings( $feature_id, $settings, $saved )
 	// nav order uses display slugs ('photos', 'documents', 'videos').
 	$default_tab_to_nav_slug = array(
 		'media'    => 'photos',
-		'document' => 'documents',
-		'video'    => 'videos',
 	);
 
 	$nav_slug_for_check = isset( $default_tab_to_nav_slug[ $default_tab ] ) ? $default_tab_to_nav_slug[ $default_tab ] : $default_tab;

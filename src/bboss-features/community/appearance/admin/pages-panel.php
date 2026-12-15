@@ -474,10 +474,6 @@ function bboss_appearance_get_directory_page_description( $name ) {
 			return __( 'This directory shows all sitewide activity.', 'buddyboss-community-social-network-groups-forums' );
 		case 'media':
 			return __( 'This directory shows all photos uploaded by members.', 'buddyboss-community-social-network-groups-forums' );
-		case 'document':
-			return __( 'This directory shows all documents uploaded by members.', 'buddyboss-community-social-network-groups-forums' );
-		case 'video':
-			return __( 'This directory shows all video uploaded by members.', 'buddyboss-community-social-network-groups-forums' );
 	}
 	return '';
 }

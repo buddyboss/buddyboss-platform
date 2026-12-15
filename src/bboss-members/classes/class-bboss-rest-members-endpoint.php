@@ -372,7 +372,9 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 		}
 
 		// The edit context adds roles, capabilities and the registration date: same rule as the single member.
-		if ( true === $retval && 'edit' === $request['context'] && ! current_user_can( 'list_users' ) ) {
+		if (
+			true === $retval && 'edit' === $request['context'] && ! current_user_can( 'list_users' )
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to view members.', 'buddyboss-community-social-network-groups-forums' ),

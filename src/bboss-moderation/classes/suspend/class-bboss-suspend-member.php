@@ -918,31 +918,6 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 			}
 		}
 
-		if ( bboss_is_active( 'document' ) && BBoss_Suspend_Folder::$type === $current_process ) {
-			$related_contents[ BBoss_Suspend_Folder::$type ] = BBoss_Suspend_Folder::get_member_folder_ids( $member_id, $action, $page );
-			if ( empty( $related_contents[ BBoss_Suspend_Folder::$type ] ) ) {
-				$current_process = self::find_active_component( $components, $current_process );
-				if ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) {
-					$meta_value[] = $current_process;
-				}
-				bboss_suspend_update_meta( $suspend_id, $meta_key, $meta_value );
-				$page = 1;
-				bboss_suspend_update_meta( $suspend_id, $page_meta_key, 1 );
-			}
-		}
-
-		if ( bboss_is_active( 'document' ) && BBoss_Suspend_Document::$type === $current_process ) {
-			$related_contents[ BBoss_Suspend_Document::$type ] = BBoss_Suspend_Document::get_member_document_ids( $member_id, $action, $page );
-			if ( empty( $related_contents[ BBoss_Suspend_Document::$type ] ) ) {
-				$current_process = self::find_active_component( $components, $current_process );
-				if ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) {
-					$meta_value[] = $current_process;
-				}
-				bboss_suspend_update_meta( $suspend_id, $meta_key, $meta_value );
-				$page = 1;
-				bboss_suspend_update_meta( $suspend_id, $page_meta_key, 1 );
-			}
-		}
 
 		if ( bboss_is_active( 'media' ) && BBoss_Suspend_Album::$type === $current_process ) {
 			$related_contents[ BBoss_Suspend_Album::$type ] = BBoss_Suspend_Album::get_member_album_ids( $member_id, $action, $page );
@@ -970,9 +945,6 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 			}
 		}
 
-		if ( bboss_is_active( 'video' ) && BBoss_Suspend_Video::$type === $current_process ) {
-			$related_contents[ BBoss_Suspend_Video::$type ] = BBoss_Suspend_Video::get_member_video_ids( $member_id, $action, $page );
-		}
 
 		$related_contents = array_filter( $related_contents );
 

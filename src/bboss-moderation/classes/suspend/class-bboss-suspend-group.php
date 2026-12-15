@@ -380,19 +380,12 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 			$related_contents[ BBoss_Suspend_Message::$type ] = BBoss_Suspend_Message::get_group_message_thread_ids( $group_id );
 		}
 
-		if ( bboss_is_active( 'document' ) ) {
-			$related_contents[ BBoss_Suspend_Folder::$type ]   = BBoss_Suspend_Folder::get_group_folder_ids( $group_id, $page );
-			$related_contents[ BBoss_Suspend_Document::$type ] = BBoss_Suspend_Document::get_group_document_ids( $group_id, $page );
-		}
 
 		if ( bboss_is_active( 'media' ) ) {
 			$related_contents[ BBoss_Suspend_Album::$type ] = BBoss_Suspend_Album::get_group_album_ids( $group_id, $page );
 			$related_contents[ BBoss_Suspend_Media::$type ] = BBoss_Suspend_Media::get_group_media_ids( $group_id, $page );
 		}
 
-		if ( bboss_is_active( 'video' ) ) {
-			$related_contents[ BBoss_Suspend_Video::$type ] = BBoss_Suspend_Video::get_group_video_ids( $group_id, $page );
-		}
 
 		return $related_contents;
 	}

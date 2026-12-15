@@ -80,10 +80,8 @@ defined( 'ABSPATH' ) || exit;
 	}
 
 	if (
-		'media' === $bp_current_component ||
-		'document' === $bp_current_component ||
-		'video' === $bp_current_component
-	) {
+			'media' === $bp_current_component
+		) {
 		bboss_get_template_part( 'common/filters/common-filters' );
 	}
 	?>

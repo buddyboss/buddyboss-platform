@@ -49,30 +49,8 @@ defined( 'ABSPATH' ) || exit;
 										</a>
 									</div>
 
-									<?php if ( bboss_is_active( 'video' ) ) : ?>
-									<div class="bb-rl-post-elements-buttons-item bb-rl-post-video bb-rl-video-support">
-										<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-video-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss-community-social-network-groups-forums' ); ?>" data-ac-id="536">
-											<i class="bb-icons-rl-video-camera"></i>
-										</a>
-									</div>
-									<?php endif; ?>
 
-									<?php if ( bboss_is_active( 'document' ) ) : ?>
-									<div class="bb-rl-post-elements-buttons-item bb-rl-post-media bb-rl-document-support">
-										<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-document-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss-community-social-network-groups-forums' ); ?>" data-ac-id="536">
-											<i class="bb-icons-rl-paperclip-horizontal"></i>
-										</a>
-									</div>
-									<?php endif; ?>
 
-									<div class="bb-rl-post-elements-buttons-item bb-rl-post-gif">
-										<div class="bb-rl-gif-media-search">
-											<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-gif-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss-community-social-network-groups-forums' ); ?>">
-												<i class="bb-icons-rl-gif"></i>
-											</a>
-											<div class="bb-rl-gif-media-search-dropdown"></div>
-										</div>
-									</div>
 
 									<span class="bb-rl-separator"></span>
 

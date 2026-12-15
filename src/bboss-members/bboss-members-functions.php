@@ -4159,7 +4159,7 @@ function bboss_member_switching_get_auth_cookie() {
 	}
 
 	if ( isset( $_COOKIE[ $auth_cookie_name ] ) && is_string( $_COOKIE[ $auth_cookie_name ] ) ) {
-		$cookie = json_decode( sanitize_text_field( wp_unslash( $_COOKIE[ $auth_cookie_name ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON decoded here, then sanitised with map_deep( $cookie, 'sanitize_text_field' ) below.
+		$cookie = bboss_sanitize_json_input( sanitize_text_field( wp_unslash( $_COOKIE[ $auth_cookie_name ] ) ), 'sanitize_text_field', false );
 	}
 	if ( ! isset( $cookie ) || ! is_array( $cookie ) ) {
 		$cookie = array();
@@ -4722,7 +4722,7 @@ function bboss_member_switching_end_sessions_on_auth_change() {
 		return;
 	}
 
-	$parts = wp_parse_auth_cookie( sanitize_text_field( wp_unslash( $_COOKIE[ LOGGED_IN_COOKIE ] ) ), 'logged_in' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$parts = wp_parse_auth_cookie( sanitize_text_field( wp_unslash( $_COOKIE[ LOGGED_IN_COOKIE ] ) ), 'logged_in' );
 
 	if ( empty( $parts['username'] ) || empty( $parts['token'] ) ) {
 		return;

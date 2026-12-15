@@ -483,8 +483,6 @@ function bboss_core_get_packaged_component_ids() {
 		'xprofile',
 		'friends',
 		'media',
-		'document',
-		'video',
 		'messages',
 		'settings',
 		'notifications',
@@ -799,8 +797,6 @@ function bboss_core_get_directory_page_default_titles() {
 		'blogs'           => __( 'Sites', 'buddyboss-community-social-network-groups-forums' ),
 		'members'         => __( 'Members', 'buddyboss-community-social-network-groups-forums' ),
 		'media'           => __( 'Photos', 'buddyboss-community-social-network-groups-forums' ),
-		'document'        => __( 'Documents', 'buddyboss-community-social-network-groups-forums' ),
-		'video'           => __( 'Videos', 'buddyboss-community-social-network-groups-forums' ),
 		'activate'        => __( 'Activate', 'buddyboss-community-social-network-groups-forums' ),
 		'register'        => __( 'Register', 'buddyboss-community-social-network-groups-forums' ),
 		'new_forums_page' => __( 'Forums', 'buddyboss-community-social-network-groups-forums' ),
@@ -1564,11 +1560,11 @@ function bboss_core_setup_message() {
 	$bp = bboss();
 
 	if ( empty( $bp->template_message ) && isset( $_COOKIE['bp-message'] ) ) {
-		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message'] ), array() ) ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with wp_kses_post().
+		$bp->template_message = strip_shortcodes( wp_kses_post( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message'] ), array() ) ) ) ) );
 	}
 
 	if ( empty( $bp->template_message_type ) && isset( $_COOKIE['bp-message-type'] ) ) {
-		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message-type'] ), array() ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed with stripslashes() after rawurldecode() and sanitised with sanitize_text_field().
+		$bp->template_message_type = sanitize_text_field( stripslashes( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bp-message-type'] ), array() ) ) ) );
 	}
 
 	add_action( 'template_notices', 'bboss_core_render_message' );
@@ -2419,7 +2415,7 @@ function bboss_core_action_search_site( $slug = '' ) {
 		return;
 	}
 
-	$search_terms = stripslashes( bboss_sanitize_posted_content( $_POST['search-terms'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; redirects to the search results URL; the term is unslashed with stripslashes() and urlencode()d.
+	$search_terms = sanitize_text_field( wp_unslash( $_POST['search-terms'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request; redirects to the search results URL; the term is unslashed, sanitised with sanitize_text_field() and urlencode()d.
 	$search_which = ! empty( $_POST['search-which'] ) ? sanitize_text_field( wp_unslash( $_POST['search-which'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request; redirects to the search results URL.
 	$query_string = '/?s=';
 
@@ -2592,40 +2588,6 @@ function bboss_is_component_directory_available( $component ) {
 	return $is_available;
 }
 
-/**
- * Record that Videos or Documents are not available on this site.
- *
- * Their cleanup and moderation hooks load with the components, so members,
- * posts and messages deleted, and members suspended, while they are off leave
- * their files behind. The record is read when the components are back, so the
- * data can be repaired.
- *
- * @since BuddyBoss 3.7.0
- *
- * @return void
- */
-function bboss_media_record_unavailable_components() {
-	// The record lives on the root blog, like the active components option.
-	if ( is_multisite() && ! bboss_is_root_blog() ) {
-		return;
-	}
-
-	$pending = bboss_get_option( 'bb_media_reconcile_pending', false );
-	$changed = false === $pending;
-	$pending = $changed ? array() : (array) $pending;
-
-	foreach ( array( 'video', 'document' ) as $component ) {
-		if ( ! bboss_is_active( $component ) && empty( $pending[ $component ] ) ) {
-			$pending[ $component ] = time();
-			$changed               = true;
-		}
-	}
-
-	if ( $changed ) {
-		bboss_update_option( 'bb_media_reconcile_pending', $pending );
-	}
-}
-add_action( 'bp_init', 'bboss_media_record_unavailable_components', 20 );
 
 /**
  * Return a list of component information.
@@ -2707,19 +2669,7 @@ function bboss_core_get_components( $type = 'all' ) {
 		'media'         => array(
 			'title'       => __( 'Media Uploading', 'buddyboss-community-social-network-groups-forums' ),
 			'settings'    => bboss_get_feature_settings_url( 'media' ),
-			'description' => __( 'Allow members to upload photos, documents, videos, emojis and animated GIFs, and to organize photos and videos into albums and documents into folders.', 'buddyboss-community-social-network-groups-forums' ),
-			'default'     => false,
-		),
-		'document'      => array(
-			'title'       => __( 'Document Uploading', 'buddyboss-community-social-network-groups-forums' ),
-			'settings'    => bboss_get_feature_settings_url( 'media', 'documents' ),
-			'description' => __( 'Allow members to upload documents, and to organize documents into folders.', 'buddyboss-community-social-network-groups-forums' ),
-			'default'     => false,
-		),
-		'video'         => array(
-			'title'       => __( 'Video Uploading', 'buddyboss-community-social-network-groups-forums' ),
-			'settings'    => bboss_get_feature_settings_url( 'media', 'videos' ),
-			'description' => __( 'Allow members to upload videos, and to organize videos into albums.', 'buddyboss-community-social-network-groups-forums' ),
+			'description' => __( 'Allow members to upload photos and to organize them into albums.', 'buddyboss-community-social-network-groups-forums' ),
 			'default'     => false,
 		),
 		'messages'      => array(
@@ -2799,6 +2749,7 @@ function bboss_core_get_components( $type = 'all' ) {
 			'default'     => false,
 		),
 	);
+
 
 
 	// Add blogs tracking if multisite.
@@ -3061,17 +3012,11 @@ function bboss_nav_menu_get_loggedin_pages() {
 					$sub_name = __( 'My Connections', 'buddyboss-community-social-network-groups-forums' );
 				}
 
-				if ( 'my-document' === $s_nav['slug'] ) {
-					$sub_name = __( 'My Documents', 'buddyboss-community-social-network-groups-forums' );
-				}
 
 				if ( 'my-media' === $s_nav['slug'] ) {
 					$sub_name = __( 'My Photos', 'buddyboss-community-social-network-groups-forums' );
 				}
 
-				if ( 'my-video' === $s_nav['slug'] ) {
-					$sub_name = __( 'My Videos', 'buddyboss-community-social-network-groups-forums' );
-				}
 
 				if ( 'my-courses' === $s_nav['slug'] ) {
 					/**
@@ -5945,46 +5890,6 @@ function bboss_core_symlink_generator( $type, $item, $size, $file, $output_file_
 				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
 			}
 			break;
-		case 'document':
-			$key      = 'bb_document_symlink_type';
-			$sym_path = bp_document_symlink_path();
-			$filename = md5( $item->id . $attachment_id . $item->privacy . $size );
-			if ( $item->group_id > 0 && bboss_is_active( 'groups' ) ) {
-				$group_object = bboss_groups_get_group( $item->group_id );
-				$group_status = bboss_get_group_status( $group_object );
-				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
-			}
-			break;
-		case 'document_video':
-			$key      = 'bb_document_video_symlink_type';
-			$sym_path = bp_document_symlink_path();
-			$filename = md5( $item->id . $attachment_id . $item->privacy );
-			if ( $item->group_id > 0 && bboss_is_active( 'groups' ) ) {
-				$group_object = bboss_groups_get_group( $item->group_id );
-				$group_status = bboss_get_group_status( $group_object );
-				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy );
-			}
-			break;
-		case 'video':
-			$key      = 'bb_video_symlink_type';
-			$sym_path = bb_video_symlink_path();
-			$filename = md5( $item->id . $attachment_id . $item->privacy . $size );
-			if ( $item->group_id > 0 && bboss_is_active( 'groups' ) ) {
-				$group_object = bboss_groups_get_group( $item->group_id );
-				$group_status = bboss_get_group_status( $group_object );
-				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
-			}
-			break;
-		case 'video_thumb':
-			$key      = 'bb_video_thumb_symlink_type';
-			$sym_path = bb_video_symlink_path();
-			$filename = md5( $item->id . $attachment_id . $item->privacy . $size );
-			if ( $item->group_id > 0 && bboss_is_active( 'groups' ) ) {
-				$group_object = bboss_groups_get_group( $item->group_id );
-				$group_status = bboss_get_group_status( $group_object );
-				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
-			}
-			break;
 	}
 
 	if ( file_exists( $output_file_src ) && is_file( $output_file_src ) && ! is_dir( $output_file_src ) && ! file_exists( $attachment_path ) ) {
@@ -6018,22 +5923,6 @@ function bboss_core_symlink_generator( $type, $item, $size, $file, $output_file_
 
 					if ( empty( $file['path'] ) ) {
 						$file['path'] = get_post_meta( $attachment_id, '_wp_attached_file', true );
-						if ( 'document' === $type ) {
-							$is_image         = wp_attachment_is_image( $attachment_id );
-							$img_url          = get_attached_file( $attachment_id );
-							$meta             = wp_get_attachment_metadata( $attachment_id );
-							$img_url_basename = wp_basename( $img_url );
-							$upl_dir          = wp_get_upload_dir();
-
-							if ( ! $is_image ) {
-								if ( ! empty( $meta['sizes'][ $size ] ) ) {
-									$img_url = str_replace( $img_url_basename, $meta['sizes'][ $size ]['file'], $img_url );
-								} elseif ( ! empty( $meta['sizes']['full']['file'] ) ) {
-									$img_url = str_replace( $img_url_basename, $meta['sizes']['full']['file'], $img_url );
-								}
-							}
-							$file['path'] = str_replace( trailingslashit( $upl_dir['basedir'] ), '', $img_url );
-						}
 					}
 					$output_file_src = '../../' . $file['path'];
 
@@ -6279,9 +6168,10 @@ function bboss_moderation_get_media_record_by_id( $id, $type ) {
 
 	$record         = array();
 	$media_table    = "{$wpdb->base_prefix}bp_media";
-	$document_table = "{$wpdb->base_prefix}bp_document";
 
-	if ( in_array( $type, array( 'media', 'video' ) ) ) {
+	if ( in_array( $type, array(
+		'media',
+	) ) ) {
 		$cache_key   = 'bb_' . $type . '_activity_' . $id;
 		$cache_group = 'bp_' . $type;
 		$record      = wp_cache_get( $cache_key, $cache_group );
@@ -6295,18 +6185,6 @@ function bboss_moderation_get_media_record_by_id( $id, $type ) {
 		}
 	}
 
-	if ( 'document' === $type ) {
-		$cache_key = 'bb_document_activity_' . $id;
-		$record    = wp_cache_get( $cache_key, 'bp_document' );
-
-		if ( false === $record ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$document_sql = $wpdb->prepare( "SELECT activity_id FROM {$document_table} WHERE id=%d", $id );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, Generic.Formatting.MultipleStatementAlignment.IncorrectWarning
-			$record       = $wpdb->get_row( $document_sql );
-			wp_cache_set( $cache_key, $record, 'bp_document' );
-		}
-	}
 
 	return $record;
 }
@@ -6362,7 +6240,9 @@ function bboss_moderation_update_suspend_data( $moderated_activities, $offset = 
 
 	if ( ! empty( $moderated_activities ) ) {
 		foreach ( $moderated_activities as $moderated_activity ) {
-			if ( in_array( $moderated_activity->item_type, array( 'media', 'video' ) ) ) {
+			if ( in_array( $moderated_activity->item_type, array(
+				'media',
+			) ) ) {
 				$media_results = bboss_moderation_get_media_record_by_id( $moderated_activity->item_id, $moderated_activity->item_type );
 				if ( ! empty( $media_results ) ) {
 					$suspend_record = bboss_moderation_suspend_record_exist( $media_results->activity_id );
@@ -6388,31 +6268,6 @@ function bboss_moderation_update_suspend_data( $moderated_activities, $offset = 
 				}
 			}
 
-			if ( 'document' === $moderated_activity->item_type ) {
-				$document_results = bboss_moderation_get_media_record_by_id( $moderated_activity->item_id, 'document' );
-				if ( ! empty( $document_results ) ) {
-					$suspend_record = bboss_moderation_suspend_record_exist( $document_results->activity_id );
-					if ( ! empty( $suspend_record ) && 1 === (int) $suspend_record->reported ) {
-						$wpdb->update(
-							$suspend_table,
-							array(
-								'item_id'   => $suspend_record->item_id,
-								'item_type' => $suspend_record->item_type,
-							),
-							array( 'id' => $moderated_activity->id )
-						);
-
-						$wpdb->update(
-							$suspend_table,
-							array(
-								'item_id'   => $moderated_activity->item_id,
-								'item_type' => $moderated_activity->item_type,
-							),
-							array( 'id' => $suspend_record->id )
-						);
-					}
-				}
-			}
 			++$offset;
 		}
 	}
@@ -8511,17 +8366,8 @@ function bboss_admin_icons( $id ) {
 		case 'bp_media_settings_photos':
 			$meta_icon = $bb_icon_bf . ' bb-icon-camera';
 			break;
-		case 'bp_media_settings_documents':
-			$meta_icon = $bb_icon_bf . ' bb-icon-folder-open';
-			break;
-		case 'bp_media_settings_videos':
-			$meta_icon = $bb_icon_bf . ' bb-icon-video';
-			break;
 		case 'bp_media_settings_emoji':
 			$meta_icon = $bb_icon_bf . ' bb-icon-emoticon-smile';
-			break;
-		case 'bp_media_settings_gifs':
-			$meta_icon = $bb_icon_bf . ' bb-icon-gif';
 			break;
 		case 'bp_media_settings_symlinks':
 			$meta_icon = $bb_icon_bf . ' bb-icon-server';
@@ -10108,7 +9954,7 @@ function bboss_get_directory_layout_preference( $action ) {
 	if ( is_user_logged_in() ) {
 		$existing_layouts = get_user_meta( get_current_user_id(), 'bb_layout_view', true );
 	} else {
-		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded, then sanitised with map_deep( 'sanitize_text_field' ) on the next line.
+		$existing_layouts = ! empty( $_COOKIE['bb_layout_view'] ) ? bboss_sanitize_json_input( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE['bb_layout_view'] ), array() ) ) ) ) : array();
 		$existing_layouts = is_array( $existing_layouts ) ? map_deep( $existing_layouts, 'sanitize_text_field' ) : array();
 	}
 	$default_value = '';
@@ -12163,263 +12009,6 @@ function bboss_media_preview_receiver_signature( $receiver_id, $item_id, $attach
 	return substr( hash_hmac( 'sha256', 'bb_media_preview_receiver|' . absint( $receiver_id ) . '|' . $item_id . '|' . $attachment_id, wp_salt( 'auth' ) ), 0, 32 );
 }
 
-if ( ! function_exists( 'bboss_video_get_thumbnail_editable_video' ) ) {
-	/**
-	 * Get a video the current user may change the thumbnail of.
-	 *
-	 * The video must exist, belong to the given video attachment, and the current user
-	 * must have the requested permission on it.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param int    $video_id            Video ID.
-	 * @param int    $video_attachment_id Attachment ID of the video file.
-	 * @param string $permission          'edit' or 'delete'. Default 'edit'.
-	 *
-	 * @return BP_Video|false Video object on success, false otherwise.
-	 */
-	function bboss_video_get_thumbnail_editable_video( $video_id, $video_attachment_id, $permission = 'edit' ) {
-		$video_id            = absint( $video_id );
-		$video_attachment_id = absint( $video_attachment_id );
-
-		if ( ! is_user_logged_in() || empty( $video_id ) || empty( $video_attachment_id ) || ! class_exists( 'BP_Video' ) ) {
-			return false;
-		}
-
-		$video = new BP_Video( $video_id );
-
-		if ( empty( $video->id ) || (int) $video->attachment_id !== $video_attachment_id ) {
-			return false;
-		}
-
-		$allowed = ( 'delete' === $permission ) ? bp_video_user_can_delete( $video ) : bp_video_user_can_edit( $video );
-
-		return $allowed ? $video : false;
-	}
-}
-
-if ( ! function_exists( 'bboss_video_is_trusted_thumbnail' ) ) {
-	/**
-	 * Whether an attachment may be served as a thumbnail (poster) of a video.
-	 *
-	 * An attachment is trusted only when it is the video's own file, one of the video's
-	 * auto-generated previews, a thumbnail stored on this video (current poster, custom
-	 * image or default images), or came through the video thumbnail uploader. Any other
-	 * attachment, including other attachments of the video owner, is never served.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param BP_Video $video         Video object.
-	 * @param int      $attachment_id Thumbnail attachment ID.
-	 *
-	 * @return bool
-	 */
-	function bboss_video_is_trusted_thumbnail( $video, $attachment_id ) {
-		$attachment_id = absint( $attachment_id );
-
-		if ( empty( $video->id ) || empty( $attachment_id ) || 'attachment' !== get_post_type( $attachment_id ) ) {
-			return false;
-		}
-
-		$video_attachment_id = ! empty( $video->attachment_id ) ? absint( $video->attachment_id ) : 0;
-
-		// The video's own file.
-		if ( $video_attachment_id === $attachment_id ) {
-			return true;
-		}
-
-		// Thumbnails that came through the video thumbnail uploader.
-		if ( get_post_meta( $attachment_id, 'bp_video_thumbnail_upload', true ) ) {
-			return true;
-		}
-
-		if ( empty( $video_attachment_id ) ) {
-			return false;
-		}
-
-		// Auto-generated previews of this video.
-		$auto_ids   = function_exists( 'bb_video_get_auto_generated_preview_ids' ) ? (array) bb_video_get_auto_generated_preview_ids( $video_attachment_id ) : array();
-		$thumbnails = get_post_meta( $video_attachment_id, 'video_preview_thumbnails', true );
-
-		if ( is_array( $thumbnails ) && ! empty( $thumbnails['default_images'] ) ) {
-			$auto_ids = array_merge( $auto_ids, (array) $thumbnails['default_images'] );
-		}
-
-		if ( in_array( $attachment_id, array_map( 'absint', $auto_ids ), true ) ) {
-			return true;
-		}
-
-		// A poster or custom image stored on this video is trusted only when the video owner uploaded it.
-		$stored_ids = array( get_post_meta( $video_attachment_id, 'bp_video_preview_thumbnail_id', true ) );
-		if ( is_array( $thumbnails ) && ! empty( $thumbnails['custom_image'] ) ) {
-			$stored_ids[] = $thumbnails['custom_image'];
-		}
-
-		return in_array( $attachment_id, array_map( 'absint', $stored_ids ), true ) &&
-			(int) get_post_field( 'post_author', $attachment_id ) === (int) $video->user_id;
-	}
-}
-
-if ( ! function_exists( 'bboss_video_can_delete_stored_thumbnail' ) ) {
-	/**
-	 * Whether a thumbnail ID stored on a video may be deleted together with the video.
-	 *
-	 * The stored poster / custom image IDs may come from meta saved before thumbnail
-	 * validation existed, so only a trusted thumbnail attachment uploaded by the video
-	 * owner is deleted, or a custom thumbnail that someone else who can edit the video
-	 * (a group organizer or a moderator) uploaded through the video thumbnail uploader,
-	 * that is stored on this video and that no other video uses. The video's own file
-	 * is never deleted through this path.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param BP_Video|object $video        Video object or row with `id`, `user_id` and `attachment_id`.
-	 * @param int             $thumbnail_id Stored thumbnail attachment ID.
-	 *
-	 * @return bool
-	 */
-	function bboss_video_can_delete_stored_thumbnail( $video, $thumbnail_id ) {
-		$thumbnail_id = absint( $thumbnail_id );
-
-		if (
-			empty( $video->id ) ||
-			empty( $video->user_id ) ||
-			empty( $thumbnail_id ) ||
-			( ! empty( $video->attachment_id ) && absint( $video->attachment_id ) === $thumbnail_id )
-		) {
-			return false;
-		}
-
-		if ( ! bboss_video_is_trusted_thumbnail( $video, $thumbnail_id ) ) {
-			return false;
-		}
-
-		// Uploaded by the video owner.
-		if ( (int) get_post_field( 'post_author', $thumbnail_id ) === (int) $video->user_id ) {
-			return true;
-		}
-
-		/*
-		 * Uploaded by someone else: only a flagged custom thumbnail stored on this video that
-		 * no other video uses. A stale pointer to another member's thumbnail that their own
-		 * video still uses is never deleted.
-		 */
-		$video_attachment_id = ! empty( $video->attachment_id ) ? absint( $video->attachment_id ) : 0;
-
-		if ( empty( $video_attachment_id ) || ! get_post_meta( $thumbnail_id, 'bp_video_thumbnail_upload', true ) ) {
-			return false;
-		}
-
-		$thumbnails = get_post_meta( $video_attachment_id, 'video_preview_thumbnails', true );
-		$stored_ids = array( absint( get_post_meta( $video_attachment_id, 'bp_video_preview_thumbnail_id', true ) ) );
-
-		if ( is_array( $thumbnails ) && ! empty( $thumbnails['custom_image'] ) ) {
-			$stored_ids[] = absint( $thumbnails['custom_image'] );
-		}
-
-		if ( ! in_array( $thumbnail_id, $stored_ids, true ) ) {
-			return false;
-		}
-
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$used_elsewhere = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id != %d AND ( ( meta_key = 'bp_video_preview_thumbnail_id' AND meta_value = %s ) OR ( meta_key = 'video_preview_thumbnails' AND ( meta_value LIKE %s OR meta_value LIKE %s ) ) ) LIMIT 1",
-				$video_attachment_id,
-				(string) $thumbnail_id,
-				'%' . $wpdb->esc_like( '"custom_image";i:' . $thumbnail_id . ';' ) . '%',
-				'%' . $wpdb->esc_like( '"custom_image";s:' . strlen( (string) $thumbnail_id ) . ':"' . $thumbnail_id . '";' ) . '%'
-			)
-		);
-
-		return empty( $used_elsewhere );
-	}
-}
-
-if ( ! function_exists( 'bboss_video_is_valid_thumbnail_for_video' ) ) {
-	/**
-	 * Check whether an attachment may be used, or deleted, as a thumbnail of a video.
-	 *
-	 * Accepts the video's own auto-generated previews (when `$allow_auto_generated` is true)
-	 * and custom thumbnails uploaded through the video thumbnail uploader that are already
-	 * this video's custom thumbnail / poster, or belong to the current user. On delete paths
-	 * (`$allow_auto_generated` false) the current user's upload is accepted only while it is
-	 * not yet saved as a thumbnail of any video, and this video's stored custom thumbnail /
-	 * poster only when bboss_video_can_delete_stored_thumbnail() allows deleting it.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param BP_Video $video                Video object.
-	 * @param int      $thumbnail_id         Attachment ID of the thumbnail.
-	 * @param bool     $allow_auto_generated Whether auto-generated previews are accepted. Default true.
-	 *
-	 * @return bool
-	 */
-	function bboss_video_is_valid_thumbnail_for_video( $video, $thumbnail_id, $allow_auto_generated = true ) {
-		$thumbnail_id = absint( $thumbnail_id );
-
-		if ( empty( $video->id ) || empty( $thumbnail_id ) || 'attachment' !== get_post_type( $thumbnail_id ) ) {
-			return false;
-		}
-
-		$auto_generated = function_exists( 'bb_video_get_auto_generated_preview_ids' ) ? array_map( 'absint', (array) bb_video_get_auto_generated_preview_ids( $video->attachment_id ) ) : array();
-
-		if ( in_array( $thumbnail_id, $auto_generated, true ) ) {
-			return $allow_auto_generated;
-		}
-
-		if ( ! get_post_meta( $thumbnail_id, 'bp_video_thumbnail_upload', true ) ) {
-			return false;
-		}
-
-		$thumbnails = get_post_meta( $video->attachment_id, 'video_preview_thumbnails', true );
-		$current_id = absint( get_post_meta( $video->attachment_id, 'bp_video_preview_thumbnail_id', true ) );
-
-		// This video's own custom thumbnail, or its current poster.
-		if (
-			( ! empty( $thumbnails['custom_image'] ) && absint( $thumbnails['custom_image'] ) === $thumbnail_id ) ||
-			$current_id === $thumbnail_id
-		) {
-			// Stored meta is not trusted on delete paths: it may point at another member's thumbnail.
-			if ( ! $allow_auto_generated ) {
-				return function_exists( 'bboss_video_can_delete_stored_thumbnail' ) && bboss_video_can_delete_stored_thumbnail( $video, $thumbnail_id );
-			}
-
-			return true;
-		}
-
-		if ( (int) get_post_field( 'post_author', $thumbnail_id ) !== bboss_loggedin_user_id() ) {
-			return false;
-		}
-
-		// Selecting the user's own upload is fine; on delete paths it must still be unsaved.
-		if ( $allow_auto_generated ) {
-			return true;
-		}
-
-		// `bp_video_thumbnail_saved` is never flipped after upload, so detect use directly:
-		// a saved thumbnail is flagged `bp_video_upload` (legacy save) or referenced by a video.
-		if ( get_post_meta( $thumbnail_id, 'bp_video_upload', true ) ) {
-			return false;
-		}
-
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$in_use = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT meta_id FROM {$wpdb->postmeta} WHERE ( meta_key = 'bp_video_preview_thumbnail_id' AND meta_value = %s ) OR ( meta_key = 'video_preview_thumbnails' AND ( meta_value LIKE %s OR meta_value LIKE %s ) ) LIMIT 1",
-				(string) $thumbnail_id,
-				'%' . $wpdb->esc_like( '"custom_image";i:' . $thumbnail_id . ';' ) . '%',
-				'%' . $wpdb->esc_like( '"custom_image";s:' . strlen( (string) $thumbnail_id ) . ':"' . $thumbnail_id . '";' ) . '%'
-			)
-		);
-
-		return empty( $in_use );
-	}
-}
 
 /**
  * Check whether a user may flag or delete an attachment referenced by a composer draft.
@@ -12450,7 +12039,10 @@ function bboss_user_can_manage_draft_attachment( $attachment_id, $for_delete = f
 	$can_manage = ( (int) get_post_field( 'post_author', $attachment_id ) === $user_id );
 
 	if ( $can_manage && $for_delete ) {
-		foreach ( array( 'bp_media_id', 'bp_document_id', 'bp_video_id', 'bb_activity_id' ) as $meta_key ) {
+		foreach ( array(
+			'bp_media_id',
+			'bb_activity_id',
+		) as $meta_key ) {
 			if ( get_post_meta( $attachment_id, $meta_key, true ) ) {
 				$can_manage = false;
 				break;
@@ -12507,7 +12099,9 @@ if ( ! function_exists( 'bboss_user_can_adopt_attachment' ) ) {
 		) {
 			$can_adopt = true;
 
-			foreach ( array( 'bp_media_id', 'bp_video_id', 'bp_document_id' ) as $meta_key ) {
+			foreach ( array(
+				'bp_media_id',
+			) as $meta_key ) {
 				if ( get_post_meta( $attachment_id, $meta_key, true ) ) {
 					$can_adopt = false;
 					break;
@@ -12528,59 +12122,6 @@ if ( ! function_exists( 'bboss_user_can_adopt_attachment' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bboss_media_sanitize_gif_url' ) ) {
-	/**
-	 * Sanitize a GIF still or mp4 value before it is stored.
-	 *
-	 * GIF values come from Giphy and are always http(s) URLs. Anything else, such as an
-	 * integer that the delete-time handlers would treat as an attachment ID, is dropped.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param mixed $value GIF value from the request.
-	 *
-	 * @return string Sanitized URL, or an empty string when the value is not an http(s) URL.
-	 */
-	function bboss_media_sanitize_gif_url( $value ) {
-		if ( ! is_string( $value ) || ! preg_match( '#^https?://#i', $value ) ) {
-			return '';
-		}
-
-		return esc_url_raw( $value, array( 'http', 'https' ) );
-	}
-}
-
-if ( ! function_exists( 'bboss_media_delete_legacy_gif_attachment' ) ) {
-	/**
-	 * Delete a legacy GIF attachment stored as an integer in `_gif_data`.
-	 *
-	 * Old releases downloaded GIFs into the media library and stored the attachment ID.
-	 * Only such an integer ID is deleted, and only when the attachment was uploaded by the
-	 * author of the activity or post that holds the GIF.
-	 *
-	 * @since BuddyBoss 3.6.2
-	 *
-	 * @param mixed $value     The `still` or `mp4` value from `_gif_data`.
-	 * @param int   $author_id User ID of the activity or post author.
-	 *
-	 * @return bool True when the attachment was deleted.
-	 */
-	function bboss_media_delete_legacy_gif_attachment( $value, $author_id ) {
-		$author_id = absint( $author_id );
-
-		if (
-			! is_int( $value ) ||
-			$value <= 0 ||
-			empty( $author_id ) ||
-			'attachment' !== get_post_type( $value ) ||
-			(int) get_post_field( 'post_author', $value ) !== $author_id
-		) {
-			return false;
-		}
-
-		return (bool) wp_delete_attachment( $value, true );
-	}
-}
 
 
 /**
@@ -13031,7 +12572,7 @@ function bboss_notification_ajax_mark_viewed() {
 
 	$user_id  = (int) bboss_loggedin_user_id();
 	$contexts = bboss_notification_get_view_mark_contexts();
-	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? map_deep( wp_unslash( $_POST['marks'] ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below.
+	$marks    = isset( $_POST['marks'] ) && is_array( $_POST['marks'] ) ? map_deep( wp_unslash( $_POST['marks'] ), 'sanitize_text_field' ) : array();
 	$marked   = 0;
 
 	// A screen queues one or two marks; ignore anything beyond a small number.
@@ -13266,3 +12807,4 @@ function bboss_maybe_flush_rewrite_rules() {
 		wp_cache_set( 'bb_rewrite_rules_version', $version, 'options' );
 	}
 }
+
