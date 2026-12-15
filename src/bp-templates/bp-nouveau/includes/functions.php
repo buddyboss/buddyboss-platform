@@ -1755,7 +1755,6 @@ function bp_nouveau_get_user_profile_actions() {
  * @return array Localized data with safe video/document fallbacks.
  */
 function bb_nouveau_inactive_media_localize_fallback( $params = array() ) {
-	// @bbwt-com-start addons-media
 	if ( ! bp_is_active( 'video' ) && ! isset( $params['video'] ) ) {
 		$params['video'] = array(
 			'profile_video'         => false,
@@ -1779,7 +1778,21 @@ function bb_nouveau_inactive_media_localize_fallback( $params = array() ) {
 			'maxFiles'          => 0,
 		);
 	}
-	// @bbwt-com-end addons-media
+
+	// The same scripts read the GIF switches of the media data; without them every one is off.
+	if ( isset( $params['media'] ) && is_array( $params['media'] ) && ! isset( $params['media']['gif'] ) ) {
+		$params['media']['gif'] = array(
+			'profile'  => false,
+			'groups'   => false,
+			'messages' => false,
+			'forums'   => false,
+			'document' => false,
+		);
+
+		if ( ! isset( $params['media']['gif_api_key'] ) ) {
+			$params['media']['gif_api_key'] = '';
+		}
+	}
 
 	return $params;
 }
