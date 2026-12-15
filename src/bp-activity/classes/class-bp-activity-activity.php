@@ -651,6 +651,14 @@ class BP_Activity_Activity {
 			$search_terms_like              = '%' . bp_esc_like( $r['search_terms'] ) . '%';
 			$where_conditions['search_sql'] = $wpdb->prepare( 'ExtractValue( a.content, "//text()" ) LIKE %s OR a.post_title LIKE %s', $search_terms_like, $search_terms_like );
 
+			// Forum topic and reply activity is stored slashed (bbPress adds slashes to its excerpts so that the
+			// stripslashes_deep() on display gives the text back), while other activity is stored as typed.
+			// When the term has a quote or a backslash, match the slashed form too.
+			$search_terms_slashed = wp_slash( $r['search_terms'] );
+			if ( $search_terms_slashed !== $r['search_terms'] ) {
+				$where_conditions['search_sql'] .= $wpdb->prepare( ' OR ExtractValue( a.content, "//text()" ) LIKE %s', '%' . bp_esc_like( $search_terms_slashed ) . '%' );
+			}
+
 			// Allow search CPT's post title in the activity feed.
 			$join_sql                       .= "LEFT JOIN {$bp->activity->table_name_meta} m ON ( m.activity_id = a.id )";
 			$where_conditions['search_sql'] .= $wpdb->prepare( ' OR ( m.meta_key = %s AND m.meta_value LIKE %s ) ', 'post_title', $search_terms_like );

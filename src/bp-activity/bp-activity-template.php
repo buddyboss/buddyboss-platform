@@ -326,7 +326,7 @@ function bp_has_activities( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed because activity content is stored unslashed; escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	// Do not exceed the maximum per page.

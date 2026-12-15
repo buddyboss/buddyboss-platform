@@ -170,7 +170,12 @@ function bp_nouveau_ajax_querystring( $query_string, $object ) {
 
 	$object_search_text = bp_get_search_default_text( $object );
 	if ( ! empty( $post_query['search_terms'] ) && $object_search_text != $post_query['search_terms'] && 'false' != $post_query['search_terms'] && 'undefined' != $post_query['search_terms'] ) {
-		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? wp_slash( sanitize_text_field( wp_unslash( $_POST['search_terms'] ) ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again (group names and messages are stored slashed, so the loops search the slashed term as before), and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		// Activity content is stored unslashed, so the activity loop searches the term as typed. Group names, profile fields
+		// and messages are stored slashed, so the other loops keep the slashed term they have always received.
+		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? sanitize_text_field( wp_unslash( $_POST['search_terms'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again below for every loop except activity, and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		if ( null !== $qs['search_terms'] && 'activity' !== $object ) {
+			$qs['search_terms'] = wp_slash( $qs['search_terms'] );
+		}
 	}
 
 	if (
