@@ -44,7 +44,9 @@ $bp_is_user_video = false;
 							<div class="bb-rl-field-wrap bb-rl-privacy-field-wrap-hide-show bb-rl-filter">
 								<select id="bb-album-privacy">
 									<?php
-									foreach ( ( bboss_is_active( 'video' ) ? bp_video_get_visibility_levels() : bboss_media_get_visibility_levels() ) as $k => $option ) {
+									foreach ( (
+										bboss_media_get_visibility_levels()
+									) as $k => $option ) {
 										$selected = '';
 										$privacy  = bboss_get_album_privacy();
 										if ( $k === $privacy ) {

@@ -1046,7 +1046,9 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			$is_photo   = empty( $media->type ) || 'photo' === $media->type;
 			$can_delete = $is_photo
 				? bboss_media_user_can_delete( $media->id )
-				: ( bboss_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
+				: (
+					false
+				);
 
 			if (
 				! $can_delete
@@ -2532,7 +2534,8 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				'media_ids' => $media_ids,
 				'sort'      => 'ASC',
 				'order_by'  => 'menu_order',
-				'status'    => function_exists( 'bboss_get_activity_scheduled_status' ) && bboss_get_activity_scheduled_status() === $value->status ? bboss_media_get_scheduled_status() : bboss_media_get_published_status(),
+				'status'    =>
+					bboss_media_get_published_status(),
 			)
 		);
 

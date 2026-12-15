@@ -504,9 +504,7 @@ function bboss_groups_record_activity( $args = '' ) {
 
 		if ( ! empty( $activity->id ) ) {
 
-			if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
 				$bp_activity_edit = true;
-			}
 
 			if ( ! bboss_activity_user_can_edit( $activity ) ) {
 				if ( 'wp_error' === $args['error_type'] ) {
@@ -551,14 +549,12 @@ function bboss_groups_record_activity( $args = '' ) {
 				'status'            => ! empty( $args['status'] ) ? $args['status'] : bboss_get_activity_published_status(),
 			);
 
-			if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
 
 				/**
 				 * Addition from the BuddyBoss
 				 * Add meta to ensure that this activity has been edited.
 				 */
 				bboss_activity_update_meta( $activity->id, '_is_edited', bboss_core_current_time() );
-			}
 
 		}
 	}

@@ -726,9 +726,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			remove_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
 		}
 
-		if ( bboss_get_activity_scheduled_status() !== $prepared_activity->status ) {
 			bboss_activity_at_name_send_emails( $activity );
-		}
 
 		if ( empty( $prepared_activity->id ) ) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
@@ -977,9 +975,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$prev_activity_status = BBoss_Activity_Activity::bb_get_activity_status( $activity_object->id );
 
-		if ( empty( $activity->status ) || bboss_get_activity_scheduled_status() !== $activity->status ) {
 			$activity_object->recorded_time = bboss_core_current_time();
-		}
 
 		if ( empty( $activity->action ) ) {
 			$activity_object->action = '';
@@ -1022,34 +1018,8 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 
-		if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
 			bboss_activity_update_meta( $activity_id, '_is_edited', bboss_core_current_time() );
-		}
 
-		if (
-			'activity_update' === $activity->type &&
-			bboss_get_activity_published_status() === $activity->status &&
-			bboss_get_activity_scheduled_status() === $prev_activity_status
-		) {
-
-			add_filter( 'bp_activity_at_name_do_notifications', '__return_true' );
-
-			bboss_activity_at_name_send_emails( $activity );
-
-			if ( bboss_is_active( 'groups' ) && 'groups' === $activity->component ) {
-				$group_id = ! empty( $activity->item_id ) ? $activity->item_id : 0;
-				if ( function_exists( 'bboss_subscription_send_subscribe_group_notifications' ) ) {
-					bboss_subscription_send_subscribe_group_notifications(
-						$activity->content,
-						$activity->user_id,
-						$group_id,
-						$activity_id
-					);
-				}
-			} else {
-				bboss_activity_send_email_to_following_post( $activity->content, $activity->user_id, $activity->id );
-			}
-		}
 
 		$retval = $this->prepare_response_for_collection(
 			$this->prepare_item_for_response( $activity, $request )
@@ -2475,17 +2445,6 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
-		// A scheduled (unpublished) activity is only readable by its author or a site moderator.
-		// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
-		if (
-			function_exists( 'bboss_get_activity_scheduled_status' ) &&
-			isset( $activity->status ) &&
-			bboss_get_activity_scheduled_status() === $activity->status &&
-			bboss_loggedin_user_id() !== (int) $activity->user_id &&
-			! bboss_current_user_can( 'bp_moderate' )
-		) {
-			return false;
-		}
 
 		return $this->user_can_read_activity( $activity );
 	}

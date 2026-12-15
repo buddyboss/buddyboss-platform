@@ -25,7 +25,6 @@ $args                = array(
 $group_members   = bboss_groups_get_group_members( $args );
 $group_id        = 0;
 $is_media_active = bboss_is_active( 'media' );
-$extensions      = ( $is_media_active && bboss_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ) ? bp_document_get_allowed_extension() : false;
 if ( bboss_is_active( 'groups' ) && bboss_is_group_single() ) {
 	$group_id = bboss_get_current_group_id();
 }

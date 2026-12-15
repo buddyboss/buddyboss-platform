@@ -186,7 +186,6 @@ class BBoss_Activity_Component extends BBoss_Component {
 		$this->visibility_levels['onlyme'] = __( 'Only Me', 'buddyboss-community-social-network-groups-forums' );
 
 		$this->published_status = 'published';
-		$this->scheduled_status = 'scheduled';
 
 		// Global tables for activity component.
 		$global_tables = array(

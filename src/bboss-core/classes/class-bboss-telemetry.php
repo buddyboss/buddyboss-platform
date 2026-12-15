@@ -549,7 +549,6 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'bb_presence_interval_mu',
 					'bb_presence_time_span_mu',
 					'bb_profile_slug_format',
-					'_bb_enable_activity_schedule_posts',
 					'_bb_enable_activity_comment_threading',
 					'_bb_activity_comment_threading_depth',
 					'_bb_enable_activity_comments',

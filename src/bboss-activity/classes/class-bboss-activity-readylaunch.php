@@ -907,46 +907,10 @@ class BBoss_Activity_Readylaunch {
 	 * @return array The modified result.
 	 */
 	public function bb_rl_modify_object_template_result( $result, $template_object ) {
-		if ( 'activity' === $template_object ) {
-			// phpcs:disable WordPress.Security.NonceVerification.Missing
-			$status   = isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
-			$template = isset( $_POST['template'] ) ? sanitize_text_field( wp_unslash( $_POST['template'] ) ) : '';
-
-			if ( 'scheduled' === $status && 'activity_schedule' === $template ) {
-				add_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
-				bboss_has_activities( bboss_ajax_querystring( 'activity' ) );
-				$result['count'] = bboss_core_number_format( $GLOBALS['bboss_activities_template']->activity_count );
-				remove_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
-			}
-		}
 
 		return $result;
 	}
 
-	/**
-	 * Get the activity schedule count query.
-	 *
-	 * @since BuddyBoss 2.9.30
-	 *
-	 * @param array $querystring The querystring.
-	 *
-	 * @return string The modified querystring.
-	 */
-	public function bb_rl_get_activity_schedule_count_query( $querystring ) {
-		$querystring = bboss_parse_args( $querystring );
-
-		$querystring['status'] = 'scheduled';
-
-		$querystring['user_id'] = bboss_loggedin_user_id();
-		if ( bboss_is_active( 'groups' ) && bboss_is_group() ) {
-			$querystring['object'] = 'groups';
-		} else {
-			$querystring['object'] = 'activity';
-		}
-		$querystring['scope'] = '';
-
-		return http_build_query( $querystring );
-	}
 
 	/**
 	 * Modify the close activity comments notice.

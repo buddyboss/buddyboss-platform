@@ -21,7 +21,6 @@ if ( function_exists( 'bboss_is_single_album' ) && bboss_is_single_album() ) {
 	$single_album = true;
 }
 
-$single_album_videos = false;
 ?>
 <div class="bb-rl-media-none">
 	<div class="bb-rl-media-none-figure"><i class="bb-icons-rl-file-image"></i></div>
@@ -29,9 +28,7 @@ $single_album_videos = false;
 		<span class="bp-icon" aria-hidden="true"></span>
 		<p>
 			<?php
-			if ( $single_album_videos ) {
-				esc_html_e( 'No photos or videos found', 'buddyboss-community-social-network-groups-forums' );
-			} elseif ( $single_album ) {
+			if ( $single_album ) {
 				esc_html_e( 'No photos found', 'buddyboss-community-social-network-groups-forums' );
 			} elseif ( $album_dir ) {
 				esc_html_e( 'No albums found', 'buddyboss-community-social-network-groups-forums' );
@@ -43,9 +40,7 @@ $single_album_videos = false;
 	</aside>
 	<p class="bb-rl-media-none-description">
 		<?php
-		if ( $single_album_videos ) {
-			esc_html_e( 'It looks like there aren\'t any photos or videos in this album.', 'buddyboss-community-social-network-groups-forums' );
-		} elseif ( $single_album ) {
+		if ( $single_album ) {
 			esc_html_e( 'It looks like there aren\'t any photos in this album.', 'buddyboss-community-social-network-groups-forums' );
 		} elseif ( $album_dir ) {
 			esc_html_e( 'It looks like there aren\'t any albums in this directory.', 'buddyboss-community-social-network-groups-forums' );

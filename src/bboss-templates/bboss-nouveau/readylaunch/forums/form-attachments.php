@@ -26,7 +26,6 @@ if ( bboss_bbp_is_single_forum() ) {
 	$topic_id = bboss_bbp_get_reply_topic_id( bboss_bbp_get_reply_id() );
 	$forum_id = bboss_bbp_get_topic_forum_id( $topic_id );
 }
-$extensions       = bboss_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ? bp_document_get_allowed_extension() : false;
 ?>
 
 <?php do_action( 'bbp_theme_before_forums_form_attachments' ); ?>
