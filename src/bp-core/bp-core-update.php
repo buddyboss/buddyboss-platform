@@ -773,6 +773,15 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23701 — the members REST endpoints no longer return roles and capabilities
+		// in `context=edit` to callers who may not edit the member, and the App API cache no
+		// longer stores that context (PROD-11073). The cache is read before the REST permission
+		// check, so purge the members API cache once to drop edit-context responses cached
+		// before the update.
+		if ( $raw_db_version < 23701 ) {
+			bb_purge_members_api_cache_for_edit_context();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5002,6 +5011,28 @@ function bb_drafts_cleanup_on_upgrade() {
 function bb_purge_activity_api_cache_for_comment_access() {
 	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-activity' );
+	}
+}
+
+/**
+ * Purge the App API cache of members.
+ *
+ * The members REST endpoints now refuse `context=edit` to guests and members who may not list
+ * users, and return roles and capabilities only for members the caller may edit. Responses
+ * cached before the update, guest responses included, still hold them for up to 30 days, and
+ * the cache is read before the REST permission check, so clear them once on the upgrade
+ * (PROD-11073).
+ *
+ * `bp-members` also matches the per-item `bp-members_<id>` groups. One DELETE statement, no
+ * per-row work, and safe to run again.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_purge_members_api_cache_for_edit_context() {
+	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-members' );
 	}
 }
 
