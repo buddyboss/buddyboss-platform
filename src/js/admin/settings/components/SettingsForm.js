@@ -15,16 +15,6 @@ import {
 	CheckboxControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import {
-	ReactionModeField,
-	useReactionCallbacks,
-	ReactionMigration,
-	ReactionNotice,
-	ReactionInfo,
-	MigrationModal,
-	MigrationWizardModal,
-	ReactionButtonField,
-} from './reaction';
 import { decodeEntities } from '@wordpress/html-entities';
 import { sanitizeHtml, safeUrl } from '../utils/sanitize';
 import { ajaxFetch } from '../utils/ajax';
@@ -184,8 +174,6 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  * @returns {JSX.Element} Settings form component
  */
 export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgradeClick, disabled: formDisabled = false }) {
-	// Use reaction callbacks hook for jQuery emotion picker integration
-	const { defaultEmotionsRef } = useReactionCallbacks(onChange, values);
 
 	// Fetch-on-change: watches fields and triggers AJAX to refresh select options dynamically.
 	const fetchOnChange = useFetchOnChange( fields, values );
@@ -240,8 +228,6 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 	}, [ fetchOnChange, values, fields, onChange ] );
 
 	// Track migration modal state
-	const [isMigrationModalOpen, setIsMigrationModalOpen] = useState(false);
-	const [currentMigrationData, setCurrentMigrationData] = useState(null);
 
 	// Track confirm toggle modal state (for fields with confirm_message).
 	const [confirmModalState, setConfirmModalState] = useState({
@@ -868,31 +854,6 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 					/>
 				);
 
-			case 'reaction_mode':
-				// Delegate to ReactionModeField component. The pro-badge click
-				// handler is plumbed through so the per-option PRO play button
-				// can open UpgradeModal in-page when a catalog match exists,
-				// matching the behavior of the generic field-level badge.
-				return (
-					<ReactionModeField
-						field={field}
-						value={value}
-						values={values}
-						onChange={onChange}
-						defaultEmotionsRef={defaultEmotionsRef}
-						onProBadgeClick={onProBadgeClick}
-					/>
-				);
-
-			case 'reaction_button':
-				return (
-					<ReactionButtonField
-						field={field}
-						value={value}
-						onChange={onChange}
-					/>
-				);
-
 			case 'notice':
 				// Notice field: displays an informational/warning/error notice banner.
 				// Uses notice_type (info, warning, error, success) for styling.
@@ -1009,78 +970,6 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 							</a>
 						) : null }
 					</div>
-				);
-
-			case 'reaction_migration': {
-				// Reaction migration: warning notice for pending migration with "Start Conversion" button.
-				// Check conditions here to avoid rendering empty wrapper div.
-				const migrationData = field.migration_data || {};
-				const migrationStatus = field.migration_status || '';
-				// Don't show pending notice if migration is running or completed
-				const isMigrationRunning = 'inprogress' === migrationStatus || 'running' === migrationData.status;
-				const isMigrationCompleted = 'completed' === migrationStatus;
-				const hasPendingMigration =
-					migrationData.action &&
-					migrationData.total_reactions > 0 &&
-					!isMigrationRunning &&
-					!isMigrationCompleted;
-
-				if ( ! hasPendingMigration ) {
-					return null;
-				}
-
-				return (
-					<ReactionMigration
-						key={field.name}
-						field={field}
-						onStartConversion={(migrationData) => {
-							// Notice "Start Conversion" goes through the switch wizard
-							// endpoint (`bb_pro_reaction_migration_start_conversion`),
-							// matching legacy Settings 1.0 behaviour where the notice
-							// fires the migration-specific AJAX (simple "Convert Likes"
-							// / "Convert Reactions" modal) rather than the broader
-							// footer wizard. The inline "migration wizard" link below
-							// keeps using `wizardType: 'footer'`.
-							setCurrentMigrationData({ ...migrationData, wizardType: 'switch' });
-							setIsMigrationModalOpen(true);
-						}}
-					/>
-				);
-			}
-
-			case 'reaction_notice': {
-				// Reaction notice: status display for in-progress or completed migrations.
-				// Check conditions here to avoid rendering empty wrapper div.
-				const noticeStatus = field.migration_status || '';
-				const noticeMigrationData = field.migration_data || {};
-				// Also check migration_data.status === 'running' as fallback for in-progress
-				const isNoticeInProgress = 'inprogress' === noticeStatus || 'running' === noticeMigrationData.status;
-				const isNoticeCompleted = 'completed' === noticeStatus;
-
-				if ( !isNoticeInProgress && !isNoticeCompleted ) {
-					return null;
-				}
-
-				return (
-					<ReactionNotice
-						key={field.name}
-						field={field}
-					/>
-				);
-			}
-
-			case 'reaction_info':
-				// Reaction info: informational text with inline link
-				// Opens migration modal on click instead of navigating to separate page
-				return (
-					<ReactionInfo
-						key={field.name}
-						field={field}
-						onOpenMigrationWizard={() => {
-							setCurrentMigrationData({ wizardType: 'footer' });
-							setIsMigrationModalOpen(true);
-						}}
-					/>
 				);
 
 			case 'topic_list':
@@ -1735,29 +1624,6 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 			<div className="bb-admin-settings-form">
 				{topLevelFields.map((field) => renderField(field))}
 			</div>
-			{isMigrationModalOpen && (
-				// Pro-side flag (localized via `bbReactionAdminVars.use_react_wizard`)
-				// decides which migration UI to mount. New Pro sets the flag to
-				// true and gets the React-driven `MigrationWizardModal`; older
-				// Pro versions (release branch without the flag) fall through
-				// to the legacy `MigrationModal` (sanitized via `sanitizeHtml`).
-				// @todo: Remove after 3 release — drop the legacy branch and
-				//        the conditional once the flag is everywhere.
-				( window.bbReactionAdminVars && window.bbReactionAdminVars.use_react_wizard )
-					? (
-						<MigrationWizardModal
-							isOpen={isMigrationModalOpen}
-							onClose={() => setIsMigrationModalOpen(false)}
-							migrationData={currentMigrationData}
-						/>
-					) : (
-						<MigrationModal
-							isOpen={isMigrationModalOpen}
-							onClose={() => setIsMigrationModalOpen(false)}
-							migrationData={currentMigrationData}
-						/>
-					)
-			)}
 			<ConfirmToggleModal
 				isOpen={confirmModalState.isOpen}
 				message={confirmModalState.message}

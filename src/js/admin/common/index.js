@@ -16,6 +16,7 @@ export { BBAdminHeader } from './components/BBAdminHeader';
 // useKb() to open it, and mount <KnowledgeBaseModal />.
 export { KbProvider, useKb } from './context/KbContext';
 export { default as KnowledgeBaseModal } from './components/knowledge-base/KnowledgeBaseModal';
+export { useHelpConsent, hasHelpConsent, HelpConsentNotice } from './components/knowledge-base/HelpConsent';
 export { sanitizeKbArticle, safeImageUrl } from './utils/sanitizeKbArticle';
 // KB taxonomy + curated-overrides helpers — consumed by the Settings Help/KB
 // search screen (HelpScreen), which lives in the settings bundle and reads

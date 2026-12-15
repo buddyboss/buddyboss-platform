@@ -33,7 +33,7 @@ import { sanitizeHtml, safeUrl } from '../utils/sanitize';
 // unknown tags instead of removing them, so future KB blocks degrade
 // gracefully. `safeImageUrl` mirrors the same scheme/HTTPS-coercion
 // rules used inside the body for the standalone hero image.
-import { sanitizeKbArticle, safeImageUrl } from '@bb/admin-common';
+import { sanitizeKbArticle, safeImageUrl, hasHelpConsent, HelpConsentNotice } from '@bb/admin-common';
 import { useGroupNavSync } from '../components/groups/GroupNavSync';
 import { useProfileNavSync } from '../components/members/ProfileNavSync';
 import { WelcomeBanner } from '../components/appearance/WelcomeBanner';
@@ -201,6 +201,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 	const [helpContent, setHelpContent] = useState(null);
 	const [isHelpLoading, setHelpLoading] = useState(false);
 	const [helpError, setHelpError] = useState(null);
+	const [helpPendingId, setHelpPendingId] = useState(null);
 
 	// Section status overrides (updated via custom events from input_button fields).
 	const [sectionStatusOverrides, setSectionStatusOverrides] = useState({});
@@ -1251,6 +1252,12 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 	// Help modal handlers.
 	const handleHelpClick = async (contentId) => {
 		setHelpOpen(true);
+		if ( ! hasHelpConsent() ) {
+			// Nothing is requested until the administrator chooses to load Help.
+			setHelpPendingId(contentId);
+			return;
+		}
+		setHelpPendingId(null);
 		setHelpLoading(true);
 		setHelpError(null);
 
@@ -1267,6 +1274,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 
 	const handleHelpClose = () => {
 		setHelpOpen(false);
+		setHelpPendingId(null);
 		setHelpContent(null);
 		setHelpError(null);
 	};
@@ -1657,7 +1665,9 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 				onClose={handleHelpClose}
 				title={( helpContent && helpContent.title ) || __('Help', 'buddyboss-community-social-network-groups-forums')}
 			>
-				{isHelpLoading ? (
+				{null !== helpPendingId ? (
+					<HelpConsentNotice onAllow={() => handleHelpClick(helpPendingId)} />
+				) : isHelpLoading ? (
 					<div className="help-content-loading">
 						<Spinner />
 						<p>{__('Loading help content...', 'buddyboss-community-social-network-groups-forums')}</p>
