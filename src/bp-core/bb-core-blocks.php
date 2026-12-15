@@ -265,7 +265,7 @@ function bb_block_render_readylaunch_header_block( $attributes = array() ) {
 					} else {
 						?>
 						<div class="bb-rl-header-buttons">
-							<a href="<?php echo esc_url( wp_login_url() ); ?>" class="bb-rl-button bb-rl-button--tertiaryLink bb-rl-button--small signin-button"><?php esc_html_e( 'Sign in', 'buddyboss' ); ?></a>
+							<a href="<?php echo esc_url( wp_login_url( bp_get_requested_url() ) ); ?>" class="bb-rl-button bb-rl-button--tertiaryLink bb-rl-button--small signin-button"><?php esc_html_e( 'Sign in', 'buddyboss' ); ?></a>
 
 							<?php if ( get_option( 'users_can_register' ) ) { ?>
 								<a href="<?php echo esc_url( wp_registration_url() ); ?>" class="bb-rl-button bb-rl-button--secondaryFill bb-rl-button--small signup"><?php esc_html_e( 'Sign up', 'buddyboss' ); ?></a>
