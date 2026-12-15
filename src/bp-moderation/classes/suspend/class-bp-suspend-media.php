@@ -520,9 +520,13 @@ class BP_Suspend_Media extends BP_Suspend_Abstract {
 					$all_activity_ids = $related_contents[ BP_Suspend_Activity::$type ];
 				}
 
+				// @bbwt-com-start addons-media
 				$document_ids = array();
+				// @bbwt-com-end addons-media
 				$media_ids    = array();
+				// @bbwt-com-start addons-media
 				$video_ids    = array();
+				// @bbwt-com-end addons-media
 
 				foreach ( $all_activity_ids as $activity_id ) {
 					$child_comments = BP_Suspend_Activity::fetch_all_child_activity( $activity_id, $page );
@@ -535,15 +539,19 @@ class BP_Suspend_Media extends BP_Suspend_Abstract {
 								$related_contents[ BP_Suspend_Activity::$type ][] = $child_comment->id;
 							}
 
+							// @bbwt-com-start addons-media
 							if ( bp_is_active( 'document' ) ) {
 								$document_ids = array_merge( $document_ids, BP_Suspend_Document::get_document_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 							}
+							// @bbwt-com-end addons-media
 							if ( bp_is_active( 'media' ) ) {
 								$media_ids = array_merge( $media_ids, self::get_media_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 							}
+							// @bbwt-com-start addons-media
 							if ( bp_is_active( 'video' ) ) {
 								$video_ids = array_merge( $video_ids, BP_Suspend_Video::get_video_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 							}
+							// @bbwt-com-end addons-media
 						}
 
 						if ( empty( $args['next_page'] ) ) {
@@ -562,20 +570,24 @@ class BP_Suspend_Media extends BP_Suspend_Abstract {
 					}
 				}
 
+				// @bbwt-com-start addons-media
 				if ( bp_is_active( 'document' ) && ! empty( $document_ids ) ) {
 					$related_contents[ BP_Suspend_Document::$type ] = array_unique( ( ! empty( $related_contents[ BP_Suspend_Document::$type ] ) ? array_merge( $related_contents[ BP_Suspend_Document::$type ], $document_ids ) : $document_ids ) );
 					unset( $document_ids );
 				}
+				// @bbwt-com-end addons-media
 
 				if ( bp_is_active( 'media' ) && ! empty( $media_ids ) ) {
 					$related_contents[ self::$type ] = array_unique( ( ! empty( $related_contents[ self::$type ] ) ? array_merge( $related_contents[ self::$type ], $media_ids ) : $media_ids ) );
 					unset( $media_ids );
 				}
 
+				// @bbwt-com-start addons-media
 				if ( bp_is_active( 'video' ) && ! empty( $video_ids ) ) {
 					$related_contents[ BP_Suspend_Video::$type ] = array_unique( ( ! empty( $related_contents[ BP_Suspend_Video::$type ] ) ? array_merge( $related_contents[ BP_Suspend_Video::$type ], $video_ids ) : $video_ids ) );
 					unset( $video_ids );
 				}
+				// @bbwt-com-end addons-media
 
 				unset( $all_activity_ids );
 			}

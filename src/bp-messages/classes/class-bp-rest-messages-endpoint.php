@@ -547,6 +547,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bp_documents'] ) && function_exists( 'bb_user_has_access_upload_document' ) ) {
 			$can_send_document = bb_user_has_access_upload_document( 0, bp_loggedin_user_id(), 0, $thread_id, 'message' );
 			if ( ! $can_send_document ) {
@@ -585,6 +586,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		if (
 			empty( $request['message'] )
@@ -594,6 +596,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 					&& false !== bb_user_has_access_upload_media( 0, bp_loggedin_user_id(), 0, $thread_id, 'message' )
 					&& ! empty( $request['bp_media_ids'] )
 				)
+				// @bbwt-com-start addons-media
 				|| (
 					function_exists( 'bb_user_has_access_upload_gif' )
 					&& false !== bb_user_has_access_upload_gif( 0, bp_loggedin_user_id(), 0, $thread_id, 'message' )
@@ -610,6 +613,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 					&& false !== bb_user_has_access_upload_video( 0, bp_loggedin_user_id(), 0, $thread_id, 'message' )
 					&& ! empty( $request['bp_videos'] )
 				)
+				// @bbwt-com-end addons-media
 			)
 		) {
 			return new WP_Error(
@@ -1476,7 +1480,13 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		 */
 		$attachment_cleanup_callbacks = array();
 		if ( ! function_exists( 'bb_messages_get_attachment_ids_used_elsewhere' ) ) {
-			$attachment_cleanup_callbacks = array( 'bp_media_messages_delete_attached_media', 'bp_video_messages_delete_attached_video', 'bp_document_messages_delete_attached_document' );
+			$attachment_cleanup_callbacks = array(
+				'bp_media_messages_delete_attached_media',
+				// @bbwt-com-start addons-media
+				'bp_video_messages_delete_attached_video',
+				'bp_document_messages_delete_attached_document',
+				// @bbwt-com-end addons-media
+			);
 			foreach ( $attachment_cleanup_callbacks as $key => $callback ) {
 				if ( 10 !== has_action( 'bp_messages_thread_after_delete', $callback ) ) {
 					unset( $attachment_cleanup_callbacks[ $key ] );
@@ -2854,8 +2864,10 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			'delete_messages'     => false,
 			'delete_thread'       => false,
 			'can_manage_media'    => false,
+			// @bbwt-com-start addons-media
 			'can_manage_video'    => false,
 			'can_manage_document' => false,
+			// @bbwt-com-end addons-media
 			'hide_thread'         => false,
 		);
 
@@ -2900,6 +2912,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 			$retval['can_manage_media'] = apply_filters( 'bp_user_can_create_message_media', true, $thread, $recipient->user_id );
 		}
 
+		// @bbwt-com-start addons-media
 		if (
 			bp_is_active( 'video' ) &&
 			function_exists( 'bb_user_has_access_upload_video' ) &&
@@ -2915,6 +2928,7 @@ class BP_REST_Messages_Endpoint extends WP_REST_Controller {
 		) {
 			$retval['can_manage_document'] = apply_filters( 'bp_user_can_create_message_document', true, $thread, $recipient->user_id );
 		}
+		// @bbwt-com-end addons-media
 
 		if ( isset( $recipient->is_hidden ) ) {
 			$retval['hide_thread'] = true;

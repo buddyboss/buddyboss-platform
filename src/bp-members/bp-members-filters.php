@@ -266,6 +266,7 @@ function bp_members_filter_media_personal_scope( $retval = array(), $filter = ar
 }
 add_filter( 'bp_media_set_personal_scope_args', 'bp_members_filter_media_personal_scope', 10, 2 );
 
+// @bbwt-com-start addons-media
 /**
  * Set up video arguments for use with the 'personal' scope.
  *
@@ -557,6 +558,7 @@ function bp_members_filter_folder_personal_scope( $retval = array(), $filter = a
 	return $args;
 }
 add_filter( 'bp_document_set_folder_personal_scope_args', 'bp_members_filter_folder_personal_scope', 10, 2 );
+// @bbwt-com-end addons-media
 
 /**
  * Used by the Activity component's @mentions to print a JSON list of the latest 10 users.

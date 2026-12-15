@@ -9,6 +9,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+// @bbwt-com-start addons-media
 /**
  * Database interaction class for the BuddyBoss moderation Video.
  *
@@ -299,3 +300,4 @@ class BP_Moderation_Video extends BP_Moderation_Abstract {
 		return $where;
 	}
 }
+// @bbwt-com-end addons-media

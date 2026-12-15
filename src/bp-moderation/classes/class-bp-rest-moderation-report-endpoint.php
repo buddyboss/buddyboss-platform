@@ -436,16 +436,20 @@ class BP_REST_Moderation_Report_Endpoint extends WP_REST_Controller {
 			if ( ! empty( $media->activity_id ) ) {
 				$report_links = $this->prepare_report_link( $media->activity_id, BP_Suspend_Activity::$type );
 			}
+			// @bbwt-com-start addons-media
 		} elseif ( 'document' === $request['item_type'] && bp_is_active( 'document' ) && bp_is_active( 'activity' ) ) {
 			$document = new BP_Document( $request['item_id'] );
 			if ( ! empty( $document->activity_id ) ) {
 				$report_links = $this->prepare_report_link( $document->activity_id, BP_Suspend_Activity::$type );
 			}
+			// @bbwt-com-end addons-media
+			// @bbwt-com-start addons-media
 		} elseif ( 'video' === $request['item_type'] && bp_is_active( 'video' ) && bp_is_active( 'activity' ) ) {
 			$video = new BP_Video( $request['item_id'] );
 			if ( ! empty( $video->activity_id ) ) {
 				$report_links = $this->prepare_report_link( $video->activity_id, BP_Suspend_Activity::$type );
 			}
+			// @bbwt-com-end addons-media
 		} elseif ( BP_Moderation_Members::$moderation_type_report === $request['item_type'] ) {
 			$report_links = $this->prepare_report_link( $request['item_id'], $request['item_type'] );
 		}
@@ -522,24 +526,36 @@ class BP_REST_Moderation_Report_Endpoint extends WP_REST_Controller {
 					'embeddable' => true,
 				);
 				break;
+			// @bbwt-com-start addons-media
 			case BP_Suspend_Document::$type:
+				// @bbwt-com-start addons-media
 				$links['document'] = array(
 					'href'       => rest_url( '/' . $this->namespace . '/document/' . $item_id ),
 					'embeddable' => true,
 				);
+				// @bbwt-com-end addons-media
 				break;
+			// @bbwt-com-end addons-media
+			// @bbwt-com-start addons-media
 			case BP_Suspend_Folder::$type:
+				// @bbwt-com-start addons-media
 				$links['folder'] = array(
 					'href'       => rest_url( '/' . $this->namespace . '/document/folder/' . $item_id ),
 					'embeddable' => true,
 				);
+				// @bbwt-com-end addons-media
 				break;
+			// @bbwt-com-end addons-media
+			// @bbwt-com-start addons-media
 			case BP_Suspend_Video::$type:
+				// @bbwt-com-start addons-media
 				$links['video'] = array(
 					'href'       => rest_url( '/' . $this->namespace . '/video/' . $item_id ),
 					'embeddable' => true,
 				);
+				// @bbwt-com-end addons-media
 				break;
+			// @bbwt-com-end addons-media
 			case BP_Moderation_Members::$moderation_type_report:
 				$links['member'] = array(
 					'href'       => add_query_arg(

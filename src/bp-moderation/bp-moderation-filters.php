@@ -32,19 +32,23 @@ function bb_moderation_load() {
 		new BP_Moderation_Forum_Replies();
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'document' ) ) {
 		new BP_Moderation_Folder();
 		new BP_Moderation_Document();
 	}
+	// @bbwt-com-end addons-media
 
 	if ( bp_is_active( 'media' ) ) {
 		new BP_Moderation_Album();
 		new BP_Moderation_Media();
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'video' ) ) {
 		new BP_Moderation_Video();
 	}
+	// @bbwt-com-end addons-media
 
 	if ( bp_is_active( 'messages' ) ) {
 		new BP_Moderation_Message();

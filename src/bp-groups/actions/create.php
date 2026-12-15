@@ -178,6 +178,7 @@ function groups_action_create_group() {
 
 			groups_update_groupmeta( $bp->groups->new_group_id, 'media_status', $media_status );
 
+			// @bbwt-com-start addons-media
 			/**
 			 * Filters the allowed document statuses.
 			 *
@@ -189,9 +190,13 @@ function groups_action_create_group() {
 			 */
 			$allowed_document_status = bb_groups_get_settings_status( 'document' );
 			$document_status         = ! empty( $_POST['group-document-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ),(array) $allowed_document_status ) ? sanitize_text_field( wp_unslash( $_POST['group-document-status'] ) ) : bb_groups_settings_default_fallback( 'document_status', current( $allowed_document_status ) );
+			// @bbwt-com-end addons-media
 
+			// @bbwt-com-start addons-media
 			groups_update_groupmeta( $bp->groups->new_group_id, 'document_status', $document_status );
+			// @bbwt-com-end addons-media
 
+			// @bbwt-com-start addons-media
 			/**
 			 * Filters the allowed video statuses.
 			 *
@@ -204,8 +209,11 @@ function groups_action_create_group() {
 			$allowed_video_status    = bb_groups_get_settings_status( 'video' );
 			$post_group_video_status = bb_filter_input_string( INPUT_POST, 'group-video-status' );
 			$video_status            = ! empty( $post_group_video_status ) && in_array( $post_group_video_status, (array) $allowed_video_status, true ) ? $post_group_video_status : bb_groups_settings_default_fallback( 'video_status', current( $allowed_video_status ) );
+			// @bbwt-com-end addons-media
 
+			// @bbwt-com-start addons-media
 			groups_update_groupmeta( $bp->groups->new_group_id, 'video_status', $video_status );
+			// @bbwt-com-end addons-media
 
 			/**
 			 * Filters the allowed album statuses.

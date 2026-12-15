@@ -9,6 +9,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+// @bbwt-com-start addons-media
 /**
  * Database interaction class for the BuddyBoss Suspend Document.
  *
@@ -689,3 +690,4 @@ class BP_Suspend_Document extends BP_Suspend_Abstract {
 		}
 	}
 }
+// @bbwt-com-end addons-media

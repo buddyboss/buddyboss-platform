@@ -1375,9 +1375,11 @@ function bb_get_notification_conditional_icon( $notification ) {
 			// Get message thread ID.
 			$message      = new BP_Messages_Message( $item_id );
 			$media_ids    = bp_messages_get_meta( $item_id, 'bp_media_ids', true );
+			// @bbwt-com-start addons-media
 			$document_ids = bp_messages_get_meta( $item_id, 'bp_document_ids', true );
 			$video_ids    = bp_messages_get_meta( $item_id, 'bp_video_ids', true );
 			$gif_data     = bp_messages_get_meta( $item_id, '_gif_data', true );
+			// @bbwt-com-end addons-media
 			$excerpt      = wp_strip_all_tags( $message->message );
 
 			if ( '&nbsp;' === $excerpt ) {
@@ -1399,12 +1401,18 @@ function bb_get_notification_conditional_icon( $notification ) {
 				$icon_class = 'bb-icon-f bb-icon-comment-square';
 			} elseif ( $media_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-image';
+				// @bbwt-com-start addons-media
 			} elseif ( $document_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-file-doc';
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 			} elseif ( $video_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-video';
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 			} elseif ( ! empty( $gif_data ) ) {
 				$icon_class = 'bb-icon-f bb-icon-gif';
+				// @bbwt-com-end addons-media
 			} else {
 				$icon_class = 'bb-icon-f bb-icon-comment-square';
 			}
@@ -1423,9 +1431,11 @@ function bb_get_notification_conditional_icon( $notification ) {
 			$activity       = new BP_Activity_Activity( $item_id );
 			$activity_metas = bb_activity_get_metadata( $item_id );
 			$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
+			// @bbwt-com-start addons-media
 			$document_ids   = $activity_metas['bp_document_ids'][0] ?? '';
 			$video_ids      = $activity_metas['bp_video_ids'][0] ?? '';
 			$gif_data       = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
+			// @bbwt-com-end addons-media
 			$excerpt        = wp_strip_all_tags( $activity->content );
 			$bb_poll_id     = $activity_metas['bb_poll_id'][0] ?? '';
 
@@ -1448,12 +1458,18 @@ function bb_get_notification_conditional_icon( $notification ) {
 				$icon_class = 'bb-icon-f bb-icon-activity';
 			} elseif ( $media_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-image';
+				// @bbwt-com-start addons-media
 			} elseif ( $document_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-file-doc';
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 			} elseif ( $video_ids ) {
 				$icon_class = 'bb-icon-f bb-icon-video';
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 			} elseif ( ! empty( $gif_data ) ) {
 				$icon_class = 'bb-icon-f bb-icon-activity';
+				// @bbwt-com-end addons-media
 			} elseif ( ! empty( $bb_poll_id ) ) {
 				$icon_class = 'bb-icon-f bb-icon-poll';
 			} else {

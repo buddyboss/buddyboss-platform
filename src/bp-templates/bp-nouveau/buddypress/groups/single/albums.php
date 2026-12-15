@@ -42,6 +42,7 @@ if ( bb_enable_content_counts() && 'albums' === bp_current_action() && ! bp_is_s
 	<?php
 	bp_get_template_part( 'media/theatre' );
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'video' ) && bp_is_group_video_support_enabled() ) {
 		bp_get_template_part( 'video/theatre' );
 	}
@@ -52,6 +53,7 @@ if ( bb_enable_content_counts() && 'albums' === bp_current_action() && ! bp_is_s
 	if ( bp_is_active( 'video' ) && bp_is_group_video_support_enabled() ) {
 		bp_get_template_part( 'video/add-video-thumbnail' );
 	}
+	// @bbwt-com-end addons-media
 
 	switch ( bp_current_action() ) :
 

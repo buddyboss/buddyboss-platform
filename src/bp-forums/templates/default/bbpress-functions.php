@@ -248,11 +248,13 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 
 			if ( bp_is_active( 'media' ) ) {
 
+				// @bbwt-com-start addons-media
 				$gif = false;
 				if ( bp_is_forums_gif_support_enabled() || bp_is_groups_gif_support_enabled() ) {
 					wp_enqueue_script( 'giphy' );
 					$gif = true;
 				}
+				// @bbwt-com-end addons-media
 
 				$emoji = false;
 				if ( bp_is_forums_emoji_support_enabled() || bp_is_groups_emoji_support_enabled() ) {
@@ -261,7 +263,13 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 					$emoji = true;
 				}
 
-				if ( bp_is_forums_media_support_enabled() || $gif || $emoji ) {
+				if (
+					bp_is_forums_media_support_enabled()
+					// @bbwt-com-start addons-media
+					|| $gif
+					// @bbwt-com-end addons-media
+					|| $emoji
+				) {
 					wp_enqueue_script( 'bp-media-dropzone' );
 					wp_enqueue_script( 'bp-nouveau-media' );
 					wp_enqueue_script( 'isInViewport' );
@@ -352,6 +360,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 				if ( bbp_is_topic_edit() ) {
 					$params['bbp_is_topic_edit'] = true;
 
+					// @bbwt-com-start addons-media
 					$document_ids = get_post_meta( bbp_get_topic_id(), 'bp_document_ids', true );
 
 					if ( bp_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
@@ -420,6 +429,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							$index ++;
 						}
 					}
+					// @bbwt-com-end addons-media
 
 					$media_ids = get_post_meta( bbp_get_topic_id(), 'bp_media_ids', true );
 
@@ -448,6 +458,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 						}
 					}
 
+					// @bbwt-com-start addons-media
 					$gif_data = get_post_meta( bbp_get_topic_id(), '_gif_data', true );
 
 					if ( ! empty( $gif_data ) ) {
@@ -460,12 +471,14 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							'gif_raw_data' => get_post_meta( bbp_get_topic_id(), '_gif_raw_data', true ),
 						);
 					}
+					// @bbwt-com-end addons-media
 				}
 
 				// check if reply edit.
 				if ( bbp_is_reply_edit() ) {
 					$params['bbp_is_reply_edit'] = true;
 
+					// @bbwt-com-start addons-media
 					$document_ids = get_post_meta( bbp_get_reply_id(), 'bp_document_ids', true );
 
 					if ( bp_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
@@ -534,6 +547,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							$index ++;
 						}
 					}
+					// @bbwt-com-end addons-media
 
 					$media_ids = get_post_meta( bbp_get_reply_id(), 'bp_media_ids', true );
 
@@ -562,6 +576,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 						}
 					}
 
+					// @bbwt-com-start addons-media
 					$gif_data = get_post_meta( bbp_get_reply_id(), '_gif_data', true );
 
 					if ( ! empty( $gif_data ) ) {
@@ -574,12 +589,14 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							'gif_raw_data' => get_post_meta( bbp_get_reply_id(), '_gif_raw_data', true ),
 						);
 					}
+					// @bbwt-com-end addons-media
 				}
 
 				// check if forum edit.
 				if ( bbp_is_forum_edit() ) {
 					$params['bbp_is_forum_edit'] = true;
 
+					// @bbwt-com-start addons-media
 					$document_ids = get_post_meta( bbp_get_forum_id(), 'bp_document_ids', true );
 
 					if ( bp_is_active( 'document' ) && ! empty( $document_ids ) && bp_has_document(
@@ -648,6 +665,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							$index ++;
 						}
 					}
+					// @bbwt-com-end addons-media
 
 					$media_ids = get_post_meta( bbp_get_forum_id(), 'bp_media_ids', true );
 
@@ -676,6 +694,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 						}
 					}
 
+					// @bbwt-com-start addons-media
 					$gif_data = get_post_meta( bbp_get_forum_id(), '_gif_data', true );
 
 					if ( ! empty( $gif_data ) ) {
@@ -688,6 +707,7 @@ if ( ! class_exists( 'BBP_Default' ) ) :
 							'gif_raw_data' => get_post_meta( bbp_get_forum_id(), '_gif_raw_data', true ),
 						);
 					}
+					// @bbwt-com-end addons-media
 				}
 			}
 

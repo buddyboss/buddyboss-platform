@@ -1105,6 +1105,7 @@ function bb_wp_stateless_do_symlink( $can, $id, $attachment_id, $size ) {
 }
 
 add_filter( 'bb_media_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
+// @bbwt-com-start addons-media
 add_filter( 'bb_document_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
 add_filter( 'bb_video_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
 add_filter( 'bb_video_create_thumb_symlinks', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
@@ -1157,6 +1158,7 @@ function bp_video_wp_stateless_get_thumb_preview_url( $attachment_url, $video_id
 }
 
 add_filter( 'bb_video_get_thumb_url', 'bp_video_wp_stateless_get_thumb_preview_url', PHP_INT_MAX, 4 );
+// @bbwt-com-end addons-media
 
 /**
  * Return the WP Stateless media plugin attachment url.
@@ -1181,6 +1183,7 @@ function bp_media_wp_stateless_get_preview_url( $attachment_url, $media_id, $att
 
 add_filter( 'bp_media_get_preview_image_url', 'bp_media_wp_stateless_get_preview_url', PHP_INT_MAX, 4 );
 
+// @bbwt-com-start addons-media
 /**
  * Return the WP Stateless media plugin attachment url.
  *
@@ -1227,6 +1230,7 @@ function bp_document_wp_stateless_get_preview_url( $attachment_url, $document_id
 }
 
 add_filter( 'bp_document_get_preview_url', 'bp_document_wp_stateless_get_preview_url', PHP_INT_MAX, 5 );
+// @bbwt-com-end addons-media
 
 /**
  * Fix Elementor conflict for forum parent field.
@@ -1522,6 +1526,7 @@ function bb_get_active_buddyboss_theme_version() {
 	return (string) ( $parent ? $parent->get( 'Version' ) : $theme->get( 'Version' ) );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Activity meta keys that older BuddyBoss Theme builds turn into `BP_Document` objects.
  *
@@ -1630,6 +1635,7 @@ function bb_theme_document_activity_cached_meta_compat( $meta_data, $activity_id
 	return array_diff_key( $meta_data, array_flip( bb_theme_document_activity_meta_keys() ) );
 }
 add_action( 'after_setup_theme', 'bb_register_theme_document_meta_compat', 1 );
+// @bbwt-com-end addons-media
 
 /**
  * Define a no-op group subscription sender when nothing else provides one.

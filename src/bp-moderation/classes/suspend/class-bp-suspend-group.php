@@ -380,19 +380,23 @@ class BP_Suspend_Group extends BP_Suspend_Abstract {
 			$related_contents[ BP_Suspend_Message::$type ] = BP_Suspend_Message::get_group_message_thread_ids( $group_id );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'document' ) ) {
 			$related_contents[ BP_Suspend_Folder::$type ]   = BP_Suspend_Folder::get_group_folder_ids( $group_id, $page );
 			$related_contents[ BP_Suspend_Document::$type ] = BP_Suspend_Document::get_group_document_ids( $group_id, $page );
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bp_is_active( 'media' ) ) {
 			$related_contents[ BP_Suspend_Album::$type ] = BP_Suspend_Album::get_group_album_ids( $group_id, $page );
 			$related_contents[ BP_Suspend_Media::$type ] = BP_Suspend_Media::get_group_media_ids( $group_id, $page );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'video' ) ) {
 			$related_contents[ BP_Suspend_Video::$type ] = BP_Suspend_Video::get_group_video_ids( $group_id, $page );
 		}
+		// @bbwt-com-end addons-media
 
 		return $related_contents;
 	}

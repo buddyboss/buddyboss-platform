@@ -3792,17 +3792,21 @@ function bb_activity_comment_has_remaining_content( $comment ) {
 	$media_table = '';
 	if ( bp_is_active( 'media' ) && ! empty( $bp->media->table_name ) ) {
 		$media_table = $bp->media->table_name;
+		// @bbwt-com-start addons-media
 	} elseif ( bp_is_active( 'video' ) && ! empty( $bp->video->table_name ) ) {
 		$media_table = $bp->video->table_name;
+		// @bbwt-com-end addons-media
 	}
 
 	if ( ! $has_content && ! empty( $media_table ) ) {
 		$has_content = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$media_table} WHERE activity_id = %d LIMIT 1", $comment_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! $has_content && bp_is_active( 'document' ) && ! empty( $bp->document->table_name ) ) {
 		$has_content = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$bp->document->table_name} WHERE activity_id = %d LIMIT 1", $comment_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Filters whether an activity comment still has content after one of its
@@ -3838,7 +3842,17 @@ function bb_activity_comment_remove_deleted_attachment_meta( $comment_id, $type,
 	$comment_id  = (int) $comment_id;
 	$deleted_ids = wp_parse_id_list( $deleted_ids );
 
-	if ( empty( $comment_id ) || empty( $deleted_ids ) || ! in_array( $type, array( 'media', 'video', 'document' ), true ) ) {
+	if ( empty( $comment_id ) || empty( $deleted_ids ) || ! in_array(
+		$type,
+		array(
+			'media',
+			// @bbwt-com-start addons-media
+			'video',
+			'document',
+			// @bbwt-com-end addons-media
+		),
+		true
+	) ) {
 		return;
 	}
 
@@ -5779,8 +5793,10 @@ function bp_activity_default_scope( $scope = 'all' ) {
 
 			if ( bp_is_single_activity() && bp_is_active( 'media' ) ) {
 				$new_scope[] = 'media';
+				// @bbwt-com-start addons-media
 				$new_scope[] = 'video';
 				$new_scope[] = 'document';
+				// @bbwt-com-end addons-media
 			}
 		} elseif ( bp_is_user_activity() ) {
 			if ( empty( bp_current_action() ) ) {
@@ -5889,24 +5905,40 @@ function bp_activity_get_edit_data( $activity_id = 0 ) {
 		$activity_metas = bb_activity_get_metadata( $activity_id );
 		$can_edit_privacy        = true;
 		$album_id                = 0;
+		// @bbwt-com-start addons-media
 		$folder_id               = 0;
+		// @bbwt-com-end addons-media
 		$group_id                = bp_is_active( 'groups' ) && buddypress()->groups->id === $activity->component ? $activity->item_id : 0;
 		$group_name              = '';
 		$album_activity_id       = $activity_metas['bp_media_album_activity'][0] ?? '';
+		// @bbwt-com-start addons-media
 		$album_video_activity_id = $activity_metas['bp_video_album_activity'][0] ?? '';
+		// @bbwt-com-end addons-media
 		$link_image_index_save   = '';
 
-		if ( ! empty( $album_activity_id ) || ! empty( $album_video_activity_id ) ) {
+		if (
+			! empty( $album_activity_id )
+			// @bbwt-com-start addons-media
+			|| ! empty( $album_video_activity_id )
+			// @bbwt-com-end addons-media
+		) {
 			$album_id = $album_activity_id;
 		}
 
+		// @bbwt-com-start addons-media
 		$folder_activity_id = $activity_metas['bp_document_folder_activity'][0] ?? '';
 		if ( ! empty( $folder_activity_id ) ) {
 			$folder_id = $folder_activity_id;
 		}
+		// @bbwt-com-end addons-media
 
 		// if album or folder activity then set privacy edit to always false.
-		if ( $album_id || $folder_id ) {
+		if (
+			$album_id
+			// @bbwt-com-start addons-media
+			|| $folder_id
+			// @bbwt-com-end addons-media
+		) {
 			$can_edit_privacy = false;
 		}
 
@@ -5930,7 +5962,9 @@ function bp_activity_get_edit_data( $activity_id = 0 ) {
 			'album_id'              => $album_id,
 			'group_id'              => $group_id,
 			'group_name'            => $group_name,
+			// @bbwt-com-start addons-media
 			'folder_id'             => $folder_id,
+			// @bbwt-com-end addons-media
 			'post_title'            => $activity->post_title,
 			'content'               => stripslashes( $activity->content ),
 			'item_id'               => $activity->item_id,
@@ -6276,8 +6310,10 @@ function bb_activity_following_post_notification( $args ) {
 	$activity_link    = bp_activity_get_permalink( $activity_id );
 	$activity_metas   = bb_activity_get_metadata( $activity_id );
 	$media_ids        = $activity_metas['bp_media_ids'][0] ?? '';
+	// @bbwt-com-start addons-media
 	$document_ids     = $activity_metas['bp_document_ids'][0] ?? '';
 	$video_ids        = $activity_metas['bp_video_ids'][0] ?? '';
+	// @bbwt-com-end addons-media
 	// @bbwt-com-start paid-activity-features
 	$poll_id          = $activity_metas['bb_poll_id'][0] ?? 0;
 	// @bbwt-com-end paid-activity-features
@@ -6289,6 +6325,7 @@ function bb_activity_following_post_notification( $args ) {
 		} else {
 			$text = __( 'a photo', 'buddyboss' );
 		}
+		// @bbwt-com-start addons-media
 	} elseif ( $document_ids ) {
 		$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 		if ( count( $document_ids ) > 1 ) {
@@ -6303,6 +6340,7 @@ function bb_activity_following_post_notification( $args ) {
 		} else {
 			$text = __( 'a video', 'buddyboss' );
 		}
+		// @bbwt-com-end addons-media
 	// @bbwt-com-start paid-activity-features
 	} elseif ( ! empty( $poll_id ) ) {
 		$text = __( 'a new poll', 'buddyboss' );
@@ -6779,21 +6817,37 @@ function bb_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
 
 		$can_edit_privacy                = true;
 		$album_id                        = 0;
+		// @bbwt-com-start addons-media
 		$folder_id                       = 0;
+		// @bbwt-com-end addons-media
 		$album_activity_comment__id      = $activity_comment_metas['bp_media_album_activity'][0] ?? '';
+		// @bbwt-com-start addons-media
 		$album_video_activity_comment_id = $activity_comment_metas['bp_video_album_activity'][0] ?? '';
+		// @bbwt-com-end addons-media
 
-		if ( ! empty( $album_activity_comment__id ) || ! empty( $album_video_activity_comment_id ) ) {
+		if (
+			! empty( $album_activity_comment__id )
+			// @bbwt-com-start addons-media
+			|| ! empty( $album_video_activity_comment_id )
+			// @bbwt-com-end addons-media
+		) {
 			$album_id = $album_activity_comment__id;
 		}
 
+		// @bbwt-com-start addons-media
 		$folder_activity_comment_id = $activity_comment_metas['bp_document_folder_activity'][0] ?? '';
 		if ( ! empty( $folder_activity_comment_id ) ) {
 			$folder_id = $folder_activity_comment_id;
 		}
+		// @bbwt-com-end addons-media
 
 		// if album or folder activity comment, then set privacy edit to always false.
-		if ( $album_id || $folder_id ) {
+		if (
+			$album_id
+			// @bbwt-com-start addons-media
+			|| $folder_id
+			// @bbwt-com-end addons-media
+		) {
 			$can_edit_privacy = false;
 		}
 
@@ -6801,7 +6855,9 @@ function bb_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
 			'id'               => $activity_comment_id,
 			'can_edit_privacy' => $can_edit_privacy,
 			'album_id'         => $album_id,
+			// @bbwt-com-start addons-media
 			'folder_id'        => $folder_id,
+			// @bbwt-com-end addons-media
 			'content'          => stripslashes( $activity_comment->content ),
 			'item_id'          => $activity_comment->item_id,
 			'object'           => $activity_comment->component,
@@ -7810,7 +7866,17 @@ if ( ! function_exists( 'bb_activity_user_can_view' ) ) {
 			if ( 'activity_comment' === $current->type ) {
 				$parent_id = (int) $current->item_id;
 			} elseif (
-				in_array( $current->privacy, array( 'media', 'video', 'document' ), true ) &&
+				in_array(
+					$current->privacy,
+					array(
+						'media',
+						// @bbwt-com-start addons-media
+						'video',
+						'document',
+						// @bbwt-com-end addons-media
+					),
+					true
+				) &&
 				! empty( $current->secondary_item_id ) &&
 				(int) $current->secondary_item_id !== (int) $current->id
 			) {
@@ -8178,7 +8244,17 @@ function bb_activity_update_date_updated( $activity_id, $time ) {
  */
 function bb_activity_get_comment_parent_activity_object( $activity ) {
 	global $wpdb, $bp;
-	$is_media = in_array( $activity->privacy, array( 'media', 'document', 'video' ), true );
+	$is_media = in_array(
+		$activity->privacy,
+		array(
+			'media',
+			// @bbwt-com-start addons-media
+			'document',
+			'video',
+			// @bbwt-com-end addons-media
+		),
+		true
+	);
 
 	// Loop until the item_id and secondary_item_id are the same.
 	while (
@@ -8337,7 +8413,17 @@ function bb_activity_update_date_updated_and_clear_cache( $activity, $date_updat
 	}
 
 	$date_updated     = empty( $date_updated ) ? bp_core_current_time() : $date_updated;
-	$is_media_related = in_array( $activity->privacy, array( 'media', 'document', 'video' ), true );
+	$is_media_related = in_array(
+		$activity->privacy,
+		array(
+			'media',
+			// @bbwt-com-start addons-media
+			'document',
+			'video',
+			// @bbwt-com-end addons-media
+		),
+		true
+	);
 
 	// Process for both reaction and non-reaction updates.
 	if ( 'activity_comment' === $activity->type || $is_media_related ) {

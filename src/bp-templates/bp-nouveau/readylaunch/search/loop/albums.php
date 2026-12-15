@@ -67,6 +67,7 @@ $albums_link = bp_get_album_link();
 						?>
 					</span>
 					<?php
+					// @bbwt-com-start addons-media
 					if ( bp_is_active( 'video' ) && ( bp_is_profile_video_support_enabled() || bp_is_group_video_support_enabled() ) ) {
 						?>
 						<span class="middot">&middot;</span>
@@ -81,6 +82,7 @@ $albums_link = bp_get_album_link();
 						</span> <!-- Get the count of photos on that album -->
 						<?php
 					}
+					// @bbwt-com-end addons-media
 					?>
 
 					<div class="media-album_visibility">

@@ -187,6 +187,7 @@ function bp_is_search_albums_enable( $default = 0 ) {
 	return (bool) apply_filters( 'bp_is_search_albums_enable', (bool) get_option( 'bp_search_albums', $default ) );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Checks if video search is enabled.
  *
@@ -225,6 +226,7 @@ function bp_is_search_documents_enable( $default = 0 ) {
 function bp_is_search_folders_enable( $default = 0 ) {
 	return (bool) apply_filters( 'bp_is_search_folders_enable', (bool) get_option( 'bp_search_folders', $default ) );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Checks if Activity search is enabled.

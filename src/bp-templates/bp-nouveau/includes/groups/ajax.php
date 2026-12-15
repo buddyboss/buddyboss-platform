@@ -1128,19 +1128,27 @@ function bp_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
+	// @bbwt-com-start addons-media
 	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
 	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	// @bbwt-com-end addons-media
 	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	// @bbwt-com-start addons-media
 	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
 	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bb_sanitize_group_message_json' ) );
+	// @bbwt-com-end addons-media
 	$message  = '';
 
 	// Only a JSON string is accepted for these fields, as before: an array sent in its place is dropped.
 	foreach ( array(
+		// @bbwt-com-start addons-media
 		'gif_data' => $gif_data,
+		// @bbwt-com-end addons-media
 		'media'    => $media,
+		// @bbwt-com-start addons-media
 		'document' => $document,
 		'video'    => $video,
+		// @bbwt-com-end addons-media
 	) as $bb_json_field => $bb_json_decoded ) {
 		$bb_json_was_string = isset( $_POST[ $bb_json_field ] ) && is_string( $_POST[ $bb_json_field ] );
 

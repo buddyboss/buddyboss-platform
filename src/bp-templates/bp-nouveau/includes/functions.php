@@ -131,7 +131,12 @@ function bp_nouveau_ajax_querystring( $query_string, $object ) {
 		$qs['sort_order'] = $post_query['extras'];
 	}
 
-	if ( 'personal' === $post_query['scope'] && 'document' !== $object ) {
+	if (
+		'personal' === $post_query['scope']
+		// @bbwt-com-start addons-media
+		&& 'document' !== $object
+		// @bbwt-com-end addons-media
+	) {
 		$user_id       = ( bp_displayed_user_id() ) ? bp_displayed_user_id() : bp_loggedin_user_id();
 		$qs['user_id'] = $user_id;
 	}
@@ -959,6 +964,7 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group photos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'group-video-loading'               => array(
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group videos. Please wait.', 'buddyboss' ),
@@ -967,6 +973,7 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group documents. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'group-members-none'                => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no group members were found.', 'buddyboss' ),
@@ -1072,6 +1079,7 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s photos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'member-document-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s documents. Please wait.', 'buddyboss' ),
@@ -1080,10 +1088,12 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s videos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'media-loop-none'                   => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'media-video-loop-none'             => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos or videos were found.', 'buddyboss' ),
@@ -1100,10 +1110,12 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'info',
 				'message' => __( 'Sorry, no documents were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'member-media-none'                 => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'member-video-none'                 => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no videos were found.', 'buddyboss' ),
@@ -1112,18 +1124,22 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'info',
 				'message' => __( 'Sorry, no documents were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'media-album-none'                  => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no albums were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'video-album-none'                  => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no albums were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'album-media-loading'               => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos from the album. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'album-media-video-loading'         => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos and videos from the album. Please wait.', 'buddyboss' ),
@@ -1132,10 +1148,12 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading videos from the album. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'directory-media-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos from the community. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'directory-video-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading videos from the community. Please wait.', 'buddyboss' ),
@@ -1144,6 +1162,7 @@ function bp_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading documents from the community. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'moderation-block-member-loading'   => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading blocked members. Please wait.', 'buddyboss' ),
@@ -1736,6 +1755,7 @@ function bp_nouveau_get_user_profile_actions() {
  * @return array Localized data with safe video/document fallbacks.
  */
 function bb_nouveau_inactive_media_localize_fallback( $params = array() ) {
+	// @bbwt-com-start addons-media
 	if ( ! bp_is_active( 'video' ) && ! isset( $params['video'] ) ) {
 		$params['video'] = array(
 			'profile_video'         => false,
@@ -1759,6 +1779,7 @@ function bb_nouveau_inactive_media_localize_fallback( $params = array() ) {
 			'maxFiles'          => 0,
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	return $params;
 }

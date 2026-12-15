@@ -187,6 +187,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-start addons-media
 							if ( $is_media_active ) : ?>
 								<div class="dropzone closed video-dropzone" id="bp-group-messages-post-video-uploader"></div>
 								<input name="bp_group_messages_video" id="bp_group_messages_video" type="hidden" value=""/>
@@ -228,6 +229,8 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 							if ( $is_media_active ) : ?>
 								<div class="dropzone closed document-dropzone" id="bp-group-messages-post-document-uploader"></div>
 								<input name="bp_group_messages_document" id="bp_group_messages_document" type="hidden" value=""/>
@@ -260,6 +263,10 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
+							?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 							if ( $is_media_active ) : ?>
 								<div class="bp-group-messages-attached-gif-container closed">
 									<div class="gif-image-container">
@@ -271,6 +278,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<input name="bp_group_messages_gif" id="bp_group_messages_gif" type="hidden" value=""/>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 						</div>
 						<div id="whats-new-toolbar" class="
 						<?php
@@ -297,6 +305,7 @@ if ( 0 === $total_count ) {
 								<?php
 							endif;
 
+							// @bbwt-com-start addons-media
 							$video_extensions = ( function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : '';
 							if ( $is_media_active && ! empty( $video_extensions ) && bb_user_has_access_upload_video( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
 								?>
@@ -307,7 +316,9 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
 
+							// @bbwt-com-start addons-media
 							if ( $is_media_active && bb_user_has_access_upload_document( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) : ?>
 								<div class="post-elements-buttons-item post-media document-support group-message-document-support">
 									<a href="#" id="bp-group-messages-document-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down-left" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>" aria-label="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>">
@@ -316,7 +327,9 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
 
+							// @bbwt-com-start addons-media
 							if ( $is_media_active && bb_media_gif_picker_available() && bb_user_has_access_upload_gif( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) : ?>
 								<div class="post-elements-buttons-item post-gif">
 									<div class="gif-media-search">
@@ -350,6 +363,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
 
 							if ( $is_media_active && bb_user_has_access_upload_emoji( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) : ?>
 								<div class="post-elements-buttons-item post-emoji bp-tooltip" data-bp-tooltip-pos="down-left" data-bp-tooltip="<?php esc_attr_e( 'Emoji', 'buddyboss' ); ?>"></div>

@@ -271,6 +271,7 @@ function bp_core_activation_notice() {
 		if ( 'photos' === $component_id ) {
 			$component_id = 'media';
 		}
+		// @bbwt-com-start addons-media
 		if ( 'documents' === $component_id ) {
 			if ( bp_is_active( 'media' ) && ( bp_is_group_document_support_enabled() || bp_is_profile_document_support_enabled() ) ) {
 				$component_id = 'document';
@@ -281,6 +282,7 @@ function bp_core_activation_notice() {
 				$component_id = 'video';
 			}
 		}
+		// @bbwt-com-end addons-media
 		if ( ! empty( $bp->{$component_id}->has_directory ) ) {
 			$wp_page_components[] = array(
 				'id'   => $component_id,
@@ -2102,6 +2104,7 @@ function bb_block_init_category_filter() {
 
 add_action( 'bp_init', 'bb_block_init_category_filter' );
 
+// @bbwt-com-start addons-media
 function bp_document_ajax_check_file_mime_type() {
 	// Verify nonce and capability.
 	check_ajax_referer( 'bb_admin_settings', 'nonce' );
@@ -2128,6 +2131,7 @@ function bp_document_ajax_check_file_mime_type() {
 }
 
 add_action( 'wp_ajax_bp_document_check_file_mime_type', 'bp_document_ajax_check_file_mime_type' );
+// @bbwt-com-end addons-media
 
 /**
  * Output the tabs in the admin area.

@@ -20,9 +20,11 @@ $is_send_ajax_request = bb_is_send_ajax_request();
 <div class="bb-media-container group-media bb-rl-media-container">
 	<?php
 	bp_get_template_part( 'media/theatre' );
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'video' ) && bp_is_profile_video_support_enabled() ) {
 		bp_get_template_part( 'video/theatre' );
 	}
+	// @bbwt-com-end addons-media
 
 	switch ( bp_current_action() ) :
 

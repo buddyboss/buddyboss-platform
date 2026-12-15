@@ -163,8 +163,10 @@ function bb_media_get_default_extensions( $option_name ) {
 
 	if ( 'bp_video_extensions_support' === $option_name && function_exists( 'bp_video_allowed_video_type' ) ) {
 		$defaults = bp_video_allowed_video_type();
+		// @bbwt-com-start addons-media
 	} elseif ( 'bp_document_extensions_support' === $option_name && function_exists( 'bp_media_allowed_document_type' ) ) {
 		$defaults = bp_media_allowed_document_type();
+		// @bbwt-com-end addons-media
 	}
 
 	/**
@@ -398,6 +400,7 @@ function bb_media_sanitize_extensions( $value, $option_name = '' ) {
 	return $sanitized;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Sanitize video extension data.
  *
@@ -429,6 +432,7 @@ function bb_media_sanitize_video_extensions( $value ) {
 function bb_media_sanitize_document_extensions( $value ) {
 	return bb_media_sanitize_extensions( $value, 'bp_document_extensions_support' );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Sanitize symbolic links support toggle.
@@ -702,8 +706,11 @@ function bb_media_ajax_check_direct_access() {
 	}
 
 	$get_sample_local_urls  = array();
+	// @bbwt-com-start addons-media
 	$video_attachment_id    = 0;
+	// @bbwt-com-end addons-media
 	$media_attachment_id    = 0;
+	// @bbwt-com-start addons-media
 	$document_attachment_id = 0;
 
 	// Upload test files to video directory.
@@ -716,6 +723,7 @@ function bb_media_ajax_check_direct_access() {
 		}
 		remove_filter( 'upload_dir', 'bp_video_upload_dir_script' );
 	}
+	// @bbwt-com-end addons-media
 
 	// Upload test files to media directory.
 	if ( function_exists( 'bp_media_upload_dir_script' ) ) {
@@ -728,6 +736,7 @@ function bb_media_ajax_check_direct_access() {
 		remove_filter( 'upload_dir', 'bp_media_upload_dir_script' );
 	}
 
+	// @bbwt-com-start addons-media
 	// Upload test files to document directory.
 	if ( function_exists( 'bp_document_upload_dir_script' ) ) {
 		add_filter( 'upload_dir', 'bp_document_upload_dir_script' );
@@ -738,6 +747,7 @@ function bb_media_ajax_check_direct_access() {
 		}
 		remove_filter( 'upload_dir', 'bp_document_upload_dir_script' );
 	}
+	// @bbwt-com-end addons-media
 
 	// Check each uploaded file for direct HTTP access.
 	$accessible_directories = array();
@@ -748,16 +758,20 @@ function bb_media_ajax_check_direct_access() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	// Clean up test attachments.
 	if ( 0 !== $video_attachment_id && ! is_wp_error( $video_attachment_id ) ) {
 		wp_delete_attachment( $video_attachment_id, true );
 	}
+	// @bbwt-com-end addons-media
 	if ( 0 !== $media_attachment_id && ! is_wp_error( $media_attachment_id ) ) {
 		wp_delete_attachment( $media_attachment_id, true );
 	}
+	// @bbwt-com-start addons-media
 	if ( 0 !== $document_attachment_id && ! is_wp_error( $document_attachment_id ) ) {
 		wp_delete_attachment( $document_attachment_id, true );
 	}
+	// @bbwt-com-end addons-media
 
 	if ( ! empty( $accessible_directories ) ) {
 		wp_send_json_success(

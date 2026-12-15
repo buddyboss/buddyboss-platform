@@ -63,19 +63,23 @@ class BP_Core_Suspend {
 			$moderation_suspend['forum_reply'] = new BP_Suspend_Forum_Reply();
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'document' ) ) {
 			$moderation_suspend['document_folder'] = new BP_Suspend_Folder();
 			$moderation_suspend['document']        = new BP_Suspend_Document();
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bp_is_active( 'media' ) ) {
 			$moderation_suspend['media_album'] = new BP_Suspend_Album();
 			$moderation_suspend['media']       = new BP_Suspend_Media();
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'video' ) ) {
 			$moderation_suspend['video'] = new BP_Suspend_Video();
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bp_is_active( 'messages' ) ) {
 			$moderation_suspend['message_thread'] = new BP_Suspend_Message();

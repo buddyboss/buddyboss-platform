@@ -188,6 +188,7 @@ class BB_Messages_Readylaunch {
 				bp_is_messages_media_support_enabled()
 			)
 		);
+		// @bbwt-com-start addons-media
 		$video_component = bp_is_active( 'video' ) &&
 		(
 			(
@@ -200,7 +201,13 @@ class BB_Messages_Readylaunch {
 				bp_is_messages_video_support_enabled()
 			)
 		);
-		if ( 'media' === $type && ( $media_component || $video_component ) ) {
+		// @bbwt-com-end addons-media
+		if ( 'media' === $type && (
+			$media_component
+			// @bbwt-com-start addons-media
+			|| $video_component
+			// @bbwt-com-end addons-media
+		) ) {
 			global $wpdb, $bp;
 
 			$media_per_page = 20; // Number of media items per page.
@@ -211,9 +218,11 @@ class BB_Messages_Readylaunch {
 			if ( $media_component ) {
 				$media_types[] = 'photo';
 			}
+			// @bbwt-com-start addons-media
 			if ( $video_component ) {
 				$media_types[] = 'video';
 			}
+			// @bbwt-com-end addons-media
 
 			$prepare_args   = array( $thread_id );
 			$prepare_args   = array_merge( $prepare_args, $media_types );
@@ -268,6 +277,7 @@ class BB_Messages_Readylaunch {
 						'attachment_id' => $media->attachment_id,
 						'privacy'       => $media->privacy,
 					);
+					// @bbwt-com-start addons-media
 					if ( $video_component && 'video' === $media->type ) {
 						$poster_id     = bb_get_video_thumb_id( $media->attachment_id );
 						$thumbnail_url = bb_get_video_default_placeholder_image();
@@ -276,7 +286,14 @@ class BB_Messages_Readylaunch {
 						}
 						$args['thumbnail'] = $thumbnail_url;
 						$args['full']      = $poster_id ? bb_video_get_thumb_url( $media->id, $poster_id, 'bb-video-poster-popup-image' ) : '';
-					} elseif ( $media_component && 'photo' === $media->type ) {
+					}
+					// @bbwt-com-end addons-media
+					if (
+						// @bbwt-com-start addons-media
+						! ( $video_component && 'video' === $media->type ) &&
+						// @bbwt-com-end addons-media
+						$media_component && 'photo' === $media->type
+					) {
 						$args['thumbnail'] = bp_media_get_preview_image_url( $media->id, $media->attachment_id );
 						$args['full']      = bp_media_get_preview_image_url( $media->id, $media->attachment_id, 'full' );
 					}
@@ -285,6 +302,7 @@ class BB_Messages_Readylaunch {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		$document_component = bp_is_active( 'document' ) &&
 		(
 			(
@@ -363,6 +381,7 @@ class BB_Messages_Readylaunch {
 				}
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		wp_send_json_success( $response );
 	}

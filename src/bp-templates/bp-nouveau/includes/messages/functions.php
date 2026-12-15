@@ -109,9 +109,11 @@ function bp_nouveau_messages_enqueue_scripts() {
 			'parts/bp-messages-editor-toolbar',
 			'parts/bp-messages-formatting-toolbar',
 			'parts/bp-messages-media',
+			// @bbwt-com-start addons-media
 			'parts/bp-messages-document',
 			'parts/bp-messages-video',
 			'parts/bp-messages-attached-gif',
+			// @bbwt-com-end addons-media
 			// @bbwt-com-start addons-media
 			'parts/bp-messages-gif-media-search-dropdown',
 			'parts/bp-messages-gif-result-item',
@@ -193,19 +195,25 @@ function bp_nouveau_messages_localize_scripts( $params = array() ) {
 		'rootUrl'                    => urldecode( wp_parse_url( trailingslashit( bp_displayed_user_domain() . bp_get_messages_slug() ), PHP_URL_PATH ) ),
 		'hasThreads'                 => bp_has_message_threads( bp_ajax_querystring( 'messages' ) ),
 		'today'                      => __( 'Today', 'buddyboss' ),
+		// @bbwt-com-start addons-media
 		'video_default_url'          => ( function_exists( 'bb_get_video_default_placeholder_image' ) && ! empty( bb_get_video_default_placeholder_image() ) ? bb_get_video_default_placeholder_image() : '' ),
+		// @bbwt-com-end addons-media
 		'message_url'                => trailingslashit( bp_loggedin_user_domain() . bp_get_messages_slug() ),
 		'message_archived_url'       => trailingslashit( bb_get_messages_archived_url() ),
 		'current_thread_id'          => (int) bp_action_variable( 0 ),
 		'is_blocked_by_members'      => function_exists( 'bb_moderation_get_blocked_by_user_ids' ) ? bb_moderation_get_blocked_by_user_ids( get_current_user_id() ) : array(),
 		'current_thread_type'        => $current_thread_type,
+		// @bbwt-com-start addons-media
 		'gif_media'                  => __( 'Sent a gif', 'buddyboss' ),
+		// @bbwt-com-end addons-media
 		'single_media'               => __( 'Sent a photo', 'buddyboss' ),
 		'multiple_media'             => __( 'Sent some photos', 'buddyboss' ),
+		// @bbwt-com-start addons-media
 		'single_video'               => __( 'Sent a video', 'buddyboss' ),
 		'multiple_video'             => __( 'Sent some videos', 'buddyboss' ),
 		'single_document'            => __( 'Sent a document', 'buddyboss' ),
 		'multiple_document'          => __( 'Sent some documents', 'buddyboss' ),
+		// @bbwt-com-end addons-media
 	);
 
 	// Star private messages.

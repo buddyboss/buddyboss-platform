@@ -764,8 +764,10 @@ class BP_REST_Groups_Endpoint extends WP_REST_Controller {
 			'can_post'           => $this->bp_rest_user_can_post( $item ),
 			'create_media'       => ( bp_is_active( 'media' ) && groups_can_user_manage_media( bp_loggedin_user_id(), $item->id ) ),
 			'create_album'       => ( bp_is_active( 'media' ) && groups_can_user_manage_albums( bp_loggedin_user_id(), $item->id ) ),
+			// @bbwt-com-start addons-media
 			'create_video'       => ( bp_is_active( 'video' ) && groups_can_user_manage_video( bp_loggedin_user_id(), $item->id ) ),
 			'create_document'    => ( bp_is_active( 'document' ) && groups_can_user_manage_document( bp_loggedin_user_id(), $item->id ) ),
+			// @bbwt-com-end addons-media
 			// @bbwt-com-start paid-activity-features
 			'can_schedule'       => function_exists( 'bb_is_enabled_activity_schedule_posts' ) &&
 									bb_is_enabled_activity_schedule_posts() &&
@@ -1557,6 +1559,7 @@ class BP_REST_Groups_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-start addons-media
 				'create_video'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user has permission to upload video to the group or not.', 'buddyboss' ),
@@ -1569,6 +1572,7 @@ class BP_REST_Groups_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-end addons-media
 				'group_type'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the group type details will pass.', 'buddyboss' ),

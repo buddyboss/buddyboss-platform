@@ -2772,6 +2772,7 @@ function bp_group_show_media_status_setting( $setting, $group = false ) {
 	}
 }
 
+// @bbwt-com-start addons-media
 /**
  * Output the 'checked' value, if needed, for a given document_status on the group create/admin screens
  *
@@ -2809,6 +2810,7 @@ function bp_group_show_video_status_setting( $setting, $group = false ) {
 		echo ' checked="checked"';
 	}
 }
+// @bbwt-com-end addons-media
 
 /**
  * Get the media status of a group.
@@ -2862,6 +2864,7 @@ function bp_group_get_media_status( $group_id = false ) {
 	return apply_filters( 'bp_group_get_media_status', $media_status, $group_id );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Get the media status of a group.
  *
@@ -2913,6 +2916,7 @@ function bp_group_get_document_status( $group_id = false ) {
 	 */
 	return apply_filters( 'bp_group_get_document_status', $document_status, $group_id );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Get the parent group ID for a specific group.
@@ -7912,6 +7916,7 @@ function bb_get_group_current_messages_tab() {
 	return apply_filters( 'bb_get_group_current_messages_tab', $tab );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Get the video status of a group.
  *
@@ -8014,6 +8019,7 @@ function bp_group_get_video_album_status( $group_id = false ) {
 	 */
 	return apply_filters( 'bp_group_get_video_album_status', $album_status, $group_id );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Checks if default platform group element is enabled.

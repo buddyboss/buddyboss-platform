@@ -250,11 +250,15 @@ function bp_restrict_single_attachment() {
 		global $post;
 		if ( ! empty( $post ) ) {
 			$media_meta    = get_post_meta( $post->ID, 'bp_media_upload', true );
+			// @bbwt-com-start addons-media
 			$document_meta = get_post_meta( $post->ID, 'bp_document_upload', true );
+			// @bbwt-com-end addons-media
 			if (
-				! empty( $media_meta ) ||
-				! empty( $document_meta )
-			) {
+					! empty( $media_meta )
+					// @bbwt-com-start addons-media
+					|| ! empty( $document_meta )
+					// @bbwt-com-end addons-media
+				) {
 				bp_do_404();
 				return;
 			}
@@ -272,10 +276,12 @@ function bp_restrict_single_attachment() {
 function bb_media_symlink_validate( $updated_value ) {
 	$keys = array(
 		'bb_media_symlink_type',
+		// @bbwt-com-start addons-media
 		'bb_document_symlink_type',
 		'bb_document_video_symlink_type',
 		'bb_video_symlink_type',
 		'bb_video_thumb_symlink_type',
+		// @bbwt-com-end addons-media
 	);
 
 	if ( true === bb_check_server_disabled_symlink() ) {

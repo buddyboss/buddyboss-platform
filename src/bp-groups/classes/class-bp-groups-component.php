@@ -494,7 +494,18 @@ class BP_Groups_Component extends BP_Component {
 			$default_tab = bp_nouveau_get_temporary_setting( $customizer_option, bp_nouveau_get_appearance_settings( $customizer_option ) );
 		}
 
-		if ( in_array( $default_tab, array( 'photos', 'albums', 'documents', 'videos' ), true ) ) {
+		if ( in_array(
+			$default_tab,
+			array(
+				'photos',
+				'albums',
+				// @bbwt-com-start addons-media
+				'documents',
+				'videos',
+				// @bbwt-com-end addons-media
+			),
+			true
+		) ) {
 			$default_tab = $this->bb_is_media_default_tab_available( $default_tab ) ? $default_tab : 'members';
 		} else {
 			$default_tab = bp_is_active( $default_tab ) ? $default_tab : 'members';
@@ -511,7 +522,18 @@ class BP_Groups_Component extends BP_Component {
 					foreach ( $nav_order as $slug ) {
 						// Skip media tabs whose component or group support is unavailable.
 						if (
-							in_array( $slug, array( 'photos', 'albums', 'documents', 'videos' ), true ) &&
+							in_array(
+								$slug,
+								array(
+									'photos',
+									'albums',
+									// @bbwt-com-start addons-media
+									'documents',
+									'videos',
+									// @bbwt-com-end addons-media
+								),
+								true
+							) &&
 							! $this->bb_is_media_default_tab_available( $slug )
 						) {
 							continue;
@@ -593,10 +615,12 @@ class BP_Groups_Component extends BP_Component {
 				return bp_is_group_media_support_enabled();
 			case 'albums':
 				return bp_is_group_media_support_enabled() && bp_is_group_albums_support_enabled();
+			// @bbwt-com-start addons-media
 			case 'documents':
 				return bp_is_active( 'document' ) && bp_is_group_document_support_enabled();
 			case 'videos':
 				return bp_is_active( 'video' ) && bp_is_group_video_support_enabled();
+			// @bbwt-com-end addons-media
 		}
 
 		return false;
@@ -844,6 +868,7 @@ class BP_Groups_Component extends BP_Component {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( bp_is_active( 'media' ) && bp_is_active( 'document' ) && bp_is_group_document_support_enabled() ) {
 				$sub_nav[] = array(
 					'name'            => __( 'Documents', 'buddyboss' ),
@@ -877,6 +902,7 @@ class BP_Groups_Component extends BP_Component {
 					'no_access_url'   => $group_link,
 				);
 			}
+			// @bbwt-com-end addons-media
 
 			$message_status = bp_group_get_message_status( $this->current_group->id );
 			$show           = false;

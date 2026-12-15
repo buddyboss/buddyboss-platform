@@ -487,9 +487,13 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 				$page           = $args['page'] ?? 1;
 				$child_comments = BP_Suspend_Activity::fetch_all_child_activity( $a_comment_id, $page );
 
+				// @bbwt-com-start addons-media
 				$document_ids = array();
+				// @bbwt-com-end addons-media
 				$media_ids    = array();
+				// @bbwt-com-start addons-media
 				$video_ids    = array();
+				// @bbwt-com-end addons-media
 
 				if ( ! empty( $child_comments['comments'] ) ) {
 					foreach ( $child_comments['comments'] as $child_comment ) {
@@ -506,15 +510,19 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 							}
 						}
 
+						// @bbwt-com-start addons-media
 						if ( bp_is_active( 'document' ) ) {
 							$document_ids = array_merge( $document_ids, BP_Suspend_Document::get_document_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 						}
+						// @bbwt-com-end addons-media
 						if ( bp_is_active( 'media' ) ) {
 							$media_ids = array_merge( $media_ids, BP_Suspend_Media::get_media_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 						}
+						// @bbwt-com-start addons-media
 						if ( bp_is_active( 'video' ) ) {
 							$video_ids = array_merge( $video_ids, BP_Suspend_Video::get_video_ids_meta( $child_comment->id, 'bp_activity_get_meta', $action ) );
 						}
+						// @bbwt-com-end addons-media
 					}
 
 					$args['next_page'] = $child_comments['has_more'] ?? false;

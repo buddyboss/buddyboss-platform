@@ -448,7 +448,17 @@ class BP_Activity_Activity {
 			bb_get_activity_published_status() === $this->status
 		) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_true' );
-		} elseif ( ! in_array( $this->privacy, array( 'media', 'video', 'document' ), true ) ) {
+		} elseif ( ! in_array(
+			$this->privacy,
+			array(
+				'media',
+				// @bbwt-com-start addons-media
+				'video',
+				'document',
+				// @bbwt-com-end addons-media
+			),
+			true
+		) ) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
 		}
 
@@ -3750,7 +3760,17 @@ class BP_Activity_Activity {
 		} elseif (
 			'activity' === $activity->component &&
 			'activity_update' === $activity->type &&
-			in_array( $activity->privacy, array( 'media', 'video', 'document' ), true ) &&
+			in_array(
+				$activity->privacy,
+				array(
+					'media',
+					// @bbwt-com-start addons-media
+					'video',
+					'document',
+					// @bbwt-com-end addons-media
+				),
+				true
+			) &&
 			0 === $activity->item_id &&
 			0 !== $activity->secondary_item_id
 		) {

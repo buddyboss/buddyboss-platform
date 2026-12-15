@@ -930,7 +930,13 @@ return array(
 		array( 'Unlimited Members, Admins & Moderators', '', '' ),
 		array( 'LearnDash, MemberPress Courses, TutorLMS, LifterLMS Integration', '', '' ),
 		array( 'Zoom Integration for Meetings', '', '' ),
-		array( 'Image, Video & Document Uploads', '', '' ),
+		array(
+			// @bbwt-com-start addons-media
+			'Image, Video & Document Uploads',
+			// @bbwt-com-end addons-media
+			'',
+			'',
+		),
 		array( 'Social Login & Access Controls', '', '' ),
 		array( 'Polls, Custom Reactions & Topics', '', '' ),
 		array( 'Upgrade Launch', '', '' ),

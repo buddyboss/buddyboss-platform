@@ -78,9 +78,11 @@ add_filter( 'bbp_after_has_topics_parse_args', 'bp_groups_exclude_forums_topics_
 
 // media scope filter.
 add_filter( 'bp_media_set_groups_scope_args', 'bp_groups_filter_media_scope', 10, 2 );
+// @bbwt-com-start addons-media
 add_filter( 'bp_video_set_groups_scope_args', 'bp_groups_filter_video_scope', 10, 2 );
 add_filter( 'bp_document_set_document_groups_scope_args', 'bp_groups_filter_document_scope', 10, 2 );
 add_filter( 'bp_document_set_folder_groups_scope_args', 'bp_groups_filter_folder_scope', 10, 2 );
+// @bbwt-com-end addons-media
 
 add_filter( 'bp_get_group_name', 'bb_core_remove_unfiltered_html', 99 );
 add_filter( 'bp_get_new_group_name', 'bb_core_remove_unfiltered_html', 99 );
@@ -642,6 +644,7 @@ function bp_groups_filter_media_scope( $retval = array(), $filter = array() ) {
 	return $retval;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Set up video arguments for use with the 'groups' scope.
  *
@@ -989,6 +992,7 @@ function bp_groups_filter_folder_scope( $retval = array(), $filter = array() ) {
 
 	return $args;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Filters the member IDs for the current group member query.

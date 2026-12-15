@@ -448,17 +448,21 @@ class BP_Suspend_Forum_Reply extends BP_Suspend_Abstract {
 			$related_contents[ BP_Suspend_Activity::$type ] = array( $activity_id );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'document' ) && $page < 2 ) {
 			$related_contents[ BP_Suspend_Document::$type ] = BP_Suspend_Document::get_document_ids_meta( $reply_id, 'get_post_meta', $action );
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bp_is_active( 'media' ) && $page < 2 ) {
 			$related_contents[ BP_Suspend_Media::$type ] = BP_Suspend_Media::get_media_ids_meta( $reply_id, 'get_post_meta', $action );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bp_is_active( 'video' ) && $page < 2 ) {
 			$related_contents[ BP_Suspend_Video::$type ] = BP_Suspend_Video::get_video_ids_meta( $reply_id, 'get_post_meta', $action );
 		}
+		// @bbwt-com-end addons-media
 
 		return $related_contents;
 	}

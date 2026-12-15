@@ -1405,8 +1405,10 @@ class BB_Admin_Groups_Ajax {
 		$activity_status = $this->bb_validate_group_permission_field( 'perm_activity_feed', 'activity_feed' );
 		$media_status    = $this->bb_validate_group_permission_field( 'perm_media', 'media' );
 		$album_status    = $this->bb_validate_group_permission_field( 'perm_album', 'album' );
+		// @bbwt-com-start addons-media
 		$document_status = $this->bb_validate_group_permission_field( 'perm_document', 'document' );
 		$video_status    = $this->bb_validate_group_permission_field( 'perm_video', 'video' );
+		// @bbwt-com-end addons-media
 		$message_status  = $this->bb_validate_group_permission_field( 'perm_message', 'message' );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -1422,8 +1424,10 @@ class BB_Admin_Groups_Ajax {
 			'activity_status' => &$activity_status,
 			'media_status'    => &$media_status,
 			'album_status'    => &$album_status,
+			// @bbwt-com-start addons-media
 			'document_status' => &$document_status,
 			'video_status'    => &$video_status,
+			// @bbwt-com-end addons-media
 			'message_status'  => &$message_status,
 		);
 		foreach ( $permission_fallbacks as $meta_key => &$field_value ) {
@@ -1434,6 +1438,7 @@ class BB_Admin_Groups_Ajax {
 		}
 		unset( $field_value );
 
+		// @bbwt-com-start addons-media
 		groups_edit_group_settings(
 			$group_id,
 			$enable_forum,
@@ -1447,6 +1452,7 @@ class BB_Admin_Groups_Ajax {
 			$album_status,
 			$message_status
 		);
+		// @bbwt-com-end addons-media
 
 		// Save "after" fields (group type, forum_id reassignment, Pro fields, etc.) via meta field registry.
 		$registry->save_fields_data( 'groups', $group, 'after' );

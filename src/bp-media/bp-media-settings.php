@@ -182,6 +182,7 @@ function bp_media_get_gif_api_key( $default = '' ) {
 }
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Checks if media gif support is enabled in profiles.
  *
@@ -321,6 +322,7 @@ function bp_is_profile_document_support_enabled( $default = 0 ) {
 	// @bbwt-com-end addons-media
 	return $enabled;
 }
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start addons-media
 /*
@@ -339,6 +341,7 @@ function bp_is_profile_document_support_enabled( $default = 0 ) {
  */
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Checks if profile video support is enabled.
  *
@@ -430,6 +433,7 @@ function bp_document_extensions_list() {
 	 */
 	return apply_filters( 'bp_document_extensions_list', $final );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Allowed upload file size for the media.
@@ -444,6 +448,7 @@ function bp_media_allowed_upload_media_size() {
 	return (int) apply_filters( 'bp_media_allowed_upload_media_size', (int) get_option( 'bp_media_allowed_size', $default ) );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Allowed upload file size for the document.
  *
@@ -456,6 +461,7 @@ function bp_media_allowed_upload_document_size() {
 	$default  = function_exists( 'bp_document_format_size_units' ) ? bp_document_format_size_units( $max_size, false, 'MB' ) : bp_media_format_size_units( $max_size, false, 'MB' );
 	return (int) apply_filters( 'bp_media_allowed_upload_document_size', (int) get_option( 'bp_document_allowed_size', $default ) );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Allowed per batch for the media.
@@ -469,6 +475,7 @@ function bp_media_allowed_upload_media_per_batch() {
 	return (int) apply_filters( 'bp_media_allowed_upload_media_per_batch', (int) get_option( 'bp_media_allowed_per_batch', $default ) );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Allowed per batch for the document.
  *
@@ -508,3 +515,4 @@ function bp_video_extensions_list() {
 
 	return apply_filters( 'bp_video_extensions_list', bp_get_option( 'bp_video_extensions_support', $default ) );
 }
+// @bbwt-com-end addons-media

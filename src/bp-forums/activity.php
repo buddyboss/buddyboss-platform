@@ -665,6 +665,7 @@ if ( ! class_exists( 'BBP_BuddyPress_Activity' ) ) :
 					if ( ! empty( $old_bp_media_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_media_ids', $old_bp_media_ids );
 					}
+					// @bbwt-com-start addons-media
 					$old_bp_video_ids = get_post_meta( $topic_id, 'bp_video_ids', true );
 					if ( ! empty( $old_bp_video_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_video_ids', $old_bp_video_ids );
@@ -673,6 +674,7 @@ if ( ! class_exists( 'BBP_BuddyPress_Activity' ) ) :
 					if ( ! empty( $old_bp_document_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_document_ids', $old_bp_document_ids );
 					}
+					// @bbwt-com-end addons-media
 				}
 			}
 		}
@@ -844,6 +846,7 @@ if ( ! class_exists( 'BBP_BuddyPress_Activity' ) ) :
 					if ( ! empty( $old_bp_media_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_media_ids', $old_bp_media_ids );
 					}
+					// @bbwt-com-start addons-media
 					$old_bp_video_ids = get_post_meta( $reply_id, 'bp_video_ids', true );
 					if ( ! empty( $old_bp_video_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_video_ids', $old_bp_video_ids );
@@ -852,6 +855,7 @@ if ( ! class_exists( 'BBP_BuddyPress_Activity' ) ) :
 					if ( ! empty( $old_bp_document_ids ) ) {
 						bp_activity_update_meta( $activity_id, 'bp_document_ids', $old_bp_document_ids );
 					}
+					// @bbwt-com-end addons-media
 				}
 			}
 		}

@@ -294,9 +294,11 @@ function bbp_new_reply_handler( $action = '' ) {
 	// No reply content.
 	if ( empty( trim( html_entity_decode( wp_strip_all_tags( $reply_content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) )
 		 && empty( $_POST['bbp_media'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		 // @bbwt-com-start addons-media
 		 && empty( $_POST['bbp_video'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 		 && empty( $_POST['bbp_media_gif'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 		 && empty( $_POST['bbp_document'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		 // @bbwt-com-end addons-media
 		 && ( false === bbp_use_autoembed() || ( false !== bbp_use_autoembed() && empty( $link_preview_post_data['link_url'] ) ) )
 	) {
 		bbp_add_error( 'bbp_reply_content', __( '<strong>ERROR</strong>: Your reply cannot be empty.', 'buddyboss' ) );
@@ -313,6 +315,7 @@ function bbp_new_reply_handler( $action = '' ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! empty( $_POST['bbp_document'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 		$can_send_document = bb_user_has_access_upload_document( 0, bp_loggedin_user_id(), $forum_id, 0, 'forum' );
 		if ( ! $can_send_document ) {
@@ -333,6 +336,7 @@ function bbp_new_reply_handler( $action = '' ) {
 			bbp_add_error( 'bbp_topic_gif', __( '<strong>ERROR</strong>: You don\'t have access to send the gif.', 'buddyboss' ) );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	/** Reply Flooding */
 
@@ -711,9 +715,11 @@ function bbp_edit_reply_handler( $action = '' ) {
 	if (
 		empty( trim( html_entity_decode( wp_strip_all_tags( $reply_content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) )
 		&& empty( $_POST['bbp_media'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		// @bbwt-com-start addons-media
 		&& empty( $_POST['bbp_video'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 		&& empty( $_POST['bbp_media_gif'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 		&& empty( $_POST['bbp_document'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		// @bbwt-com-end addons-media
 		&& ( false === bbp_use_autoembed() || ( false !== bbp_use_autoembed() && empty( $link_preview_post_data['link_url'] ) ) )
 	) {
 		bbp_add_error( 'bbp_edit_reply_content', __( '<strong>ERROR</strong>: Your reply cannot be empty.', 'buddyboss' ) );
@@ -2106,7 +2112,13 @@ function bbp_reply_content_autoembed() {
 function bb_validate_reply_embed( $content ) {
 	global $wp_embed;
 
-	if ( strpos( $content, 'download_document_file' ) || strpos( $content, 'download_media_file' ) || strpos( $content, 'download_video_file' ) ) {
+	if (
+		// @bbwt-com-start addons-media
+		strpos( $content, 'download_document_file' ) ||
+		strpos( $content, 'download_video_file' ) ||
+		// @bbwt-com-end addons-media
+		strpos( $content, 'download_media_file' )
+	) {
 		return $content;
 	}
 
@@ -2136,7 +2148,13 @@ function bbp_reply_content_autoembed_paragraph( $content, $reply_id = 0 ) {
 		return $content;
 	}
 
-	if ( strpos( $content, 'download_document_file' ) || strpos( $content, 'download_media_file' ) || strpos( $content, 'download_video_file' ) ) {
+	if (
+		// @bbwt-com-start addons-media
+		strpos( $content, 'download_document_file' ) ||
+		strpos( $content, 'download_video_file' ) ||
+		// @bbwt-com-end addons-media
+		strpos( $content, 'download_media_file' )
+	) {
 		return $content;
 	}
 

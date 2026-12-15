@@ -1683,14 +1683,18 @@ function bp_rest_restrict_wp_attachment_query( $args ) {
  */
 function bp_rest_restrict_wp_attachment_response( $response, $post ) {
 	$media_meta    = get_post_meta( $post->ID, 'bp_media_upload', true );
+	// @bbwt-com-start addons-media
 	$document_meta = get_post_meta( $post->ID, 'bp_document_upload', true );
+	// @bbwt-com-end addons-media
 	$data          = $response->get_data();
 	if (
 		array_key_exists( 'media_type', $data ) &&
 		(
-			! empty( $media_meta ) ||
-			! empty( $document_meta )
-		) &&
+				! empty( $media_meta )
+				// @bbwt-com-start addons-media
+				|| ! empty( $document_meta )
+				// @bbwt-com-end addons-media
+			) &&
 		(
 			! is_user_logged_in()
 			|| ! current_user_can( 'edit_post', $post->ID )
@@ -1711,12 +1715,16 @@ function bp_rest_restrict_wp_attachment_response( $response, $post ) {
  */
 function bp_rest_restrict_oembed_request_post_id( $post_id ) {
 	$media_meta    = get_post_meta( $post_id, 'bp_media_upload', true );
+	// @bbwt-com-start addons-media
 	$document_meta = get_post_meta( $post_id, 'bp_document_upload', true );
+	// @bbwt-com-end addons-media
 	if (
 		(
-			! empty( $media_meta ) ||
-			! empty( $document_meta )
-		) &&
+				! empty( $media_meta )
+				// @bbwt-com-start addons-media
+				|| ! empty( $document_meta )
+				// @bbwt-com-end addons-media
+			) &&
 		(
 			! is_user_logged_in()
 			|| ! current_user_can( 'edit_post', $post_id )

@@ -644,8 +644,10 @@ function bb_post_topic_reply_draft() {
 			$protect_lists = array();
 			foreach ( array(
 				'media'    => 'bbp_media',
+				// @bbwt-com-start addons-media
 				'document' => 'bbp_document',
 				'video'    => 'bbp_video',
+				// @bbwt-com-end addons-media
 			) as $protect_type => $list_key ) {
 				if ( empty( $draft_topic_reply['data'][ $list_key ] ) ) {
 					$protect_lists[ $protect_type ] = array();
@@ -709,7 +711,9 @@ function bb_post_topic_reply_draft() {
 			// payload is the expensive step, and it used to run before any cap
 			// could refuse the request (M4).
 			$draft_topic_reply = bb_forums_strip_draft_data_urls( $draft_topic_reply );
+			// @bbwt-com-start addons-media
 			$draft_topic_reply = bb_draft_strip_document_render_fields( $draft_topic_reply );
+			// @bbwt-com-end addons-media
 			$raw_entry_size    = strlen( maybe_serialize( $draft_topic_reply ) );
 
 			if ( $raw_entry_size > bb_draft_max_size() ) {
@@ -892,6 +896,7 @@ function bb_post_topic_reply_draft() {
 				$draft_topic_reply['data']['bbp_media'] = wp_json_encode( $new_media_data );
 			}
 
+			// @bbwt-com-start addons-media
 			// Set document draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
 			if ( isset( $draft_topic_reply['data']['bbp_document'] ) && ! empty( $draft_topic_reply['data']['bbp_document'] ) ) {
 				// The list is client JSON; an array here (a crafted request) would
@@ -1005,6 +1010,7 @@ function bb_post_topic_reply_draft() {
 				// verbatim (R2, S5).
 				$draft_topic_reply['data']['bbp_video'] = wp_json_encode( $new_video_data );
 			}
+			// @bbwt-com-end addons-media
 
 			// Re-check the cap on the FINAL entry. The check above bounds the
 			// work before any per-ID attachment lookup runs, but normalisation
@@ -1070,7 +1076,9 @@ function bb_post_topic_reply_draft() {
 					// Shed document preview text first, as the primary entry
 					// does, so neither the size caps below nor the unchanged-entry
 					// check compare it - the stored copy never carries it.
+					// @bbwt-com-start addons-media
 					$d_data = bb_draft_strip_document_render_fields( array( 'data' => $d_data ) );
+					// @bbwt-com-end addons-media
 					$d_data = $d_data['data'];
 
 					// Re-authorize per sibling key. The unload beacon replays
@@ -1143,8 +1151,10 @@ function bb_post_topic_reply_draft() {
 					$sibling_protect_lists = array();
 					foreach ( array(
 						'media'    => 'bbp_media',
+						// @bbwt-com-start addons-media
 						'document' => 'bbp_document',
 						'video'    => 'bbp_video',
+						// @bbwt-com-end addons-media
 					) as $sibling_protect_type => $sibling_list_key ) {
 						if ( empty( $merged_entry['data'][ $sibling_list_key ] ) ) {
 							$sibling_protect_lists[ $sibling_protect_type ] = array();
@@ -1250,7 +1260,13 @@ function bb_post_topic_reply_draft() {
 					// the pending-reference ledger, whose overflow makes the sweep
 					// abstain network-wide. Runs after the per-type count cap, so a
 					// crafted list cannot force unbounded get_post() lookups here.
-					foreach ( array( 'bbp_media', 'bbp_document', 'bbp_video' ) as $sibling_owned_key ) {
+					foreach ( array(
+						'bbp_media',
+						// @bbwt-com-start addons-media
+						'bbp_document',
+						'bbp_video',
+						// @bbwt-com-end addons-media
+					) as $sibling_owned_key ) {
 						if ( empty( $merged_entry['data'][ $sibling_owned_key ] ) ) {
 							continue;
 						}

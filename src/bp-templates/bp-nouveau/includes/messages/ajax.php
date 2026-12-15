@@ -522,6 +522,7 @@ function bp_nouveau_ajax_messages_send_reply() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! empty( $_POST['document'] ) ) {
 		$can_send_document = bb_user_has_access_upload_document( 0, bp_loggedin_user_id(), 0, $thread_id, 'message' );
 		if ( ! $can_send_document ) {
@@ -548,6 +549,7 @@ function bp_nouveau_ajax_messages_send_reply() {
 			wp_send_json_error( $response );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	// Find the thread is group or not.
 	$group         = '';
@@ -1083,6 +1085,7 @@ function bp_nouveau_ajax_get_user_message_threads() {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( bp_is_active( 'video' ) && bp_is_messages_video_support_enabled() ) {
 				$video_ids = bp_messages_get_meta( $last_message_id, 'bp_video_ids', true );
 
@@ -1119,6 +1122,7 @@ function bp_nouveau_ajax_get_user_message_threads() {
 					$threads->threads[ $i ]['excerpt']   = __( 'Sent a gif', 'buddyboss' );
 				}
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		if ( bp_is_active( 'moderation' ) ) {
@@ -2645,6 +2649,7 @@ function bp_nouveau_get_thread_messages( $thread_id, $post ) {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if (
 			bp_is_active( 'video' ) &&
 			(
@@ -2908,6 +2913,7 @@ function bp_nouveau_get_thread_messages( $thread_id, $post ) {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		$extra_content = bp_nouveau_messages_catch_hook_content(
 			array(
@@ -2944,9 +2950,11 @@ function bp_nouveau_get_thread_messages( $thread_id, $post ) {
 	$thread->is_group_thread                 = $is_group_thread;
 	$thread->can_user_send_message_in_thread = ( $is_group_thread || bp_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $thread_template->thread->thread_id, (array) $thread_template->thread->get_recipients() );
 	$thread->user_can_upload_media           = bb_user_has_access_upload_media( 0, $login_user_id, 0, $thread_id, 'message' );
+	// @bbwt-com-start addons-media
 	$thread->user_can_upload_document        = bb_user_has_access_upload_document( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_video           = bb_user_has_access_upload_video( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_gif             = bb_media_gif_picker_available() && bb_user_has_access_upload_gif( 0, $login_user_id, 0, $thread_id, 'message' );
+	// @bbwt-com-end addons-media
 	$thread->user_can_upload_emoji           = bb_user_has_access_upload_emoji( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->is_thread_archived              = ( 0 < $is_thread_archived ) ? true : false;
 

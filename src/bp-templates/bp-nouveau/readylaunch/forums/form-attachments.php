@@ -27,7 +27,9 @@ if ( bbp_is_single_forum() ) {
 	$forum_id = bbp_get_topic_forum_id( $topic_id );
 }
 $extensions       = bp_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ? bp_document_get_allowed_extension() : false;
+// @bbwt-com-start addons-media
 $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_allowed_extension' ) ? bp_video_get_allowed_extension() : false;
+// @bbwt-com-end addons-media
 ?>
 
 <?php do_action( 'bbp_theme_before_forums_form_attachments' ); ?>
@@ -59,6 +61,7 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 		<?php
 	endif;
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'media' ) && bb_user_has_access_upload_gif( $group_id, bp_loggedin_user_id(), $forum_id, 0 ) ) :
 		?>
 		<div class="forums-attached-gif-container closed" data-key="<?php echo esc_attr( bp_unique_id( 'forums_attached_gif_container_' ) ); ?>">
@@ -72,7 +75,11 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 		<input name="bbp_media_gif" id="bbp_media_gif" type="hidden" value=""/>
 		<?php
 	endif;
+	// @bbwt-com-end addons-media
 
+	?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 	if ( bp_is_active( 'media' ) && ! empty( $extensions ) && bb_user_has_access_upload_document( $group_id, bp_loggedin_user_id(), $forum_id, 0, 'forum' ) ) :
 		?>
 		<div class="dropzone closed document-dropzone" id="bb-rl-forums-post-document-uploader" data-key="<?php echo esc_attr( bp_unique_id( 'forums_document_uploader_' ) ); ?>"></div>
@@ -95,7 +102,9 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 			</div>
 		</div>
 	<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 	<?php if ( bp_is_active( 'media' ) && bb_user_has_access_upload_video( $group_id, bp_loggedin_user_id(), $forum_id, 0 ) ) : ?>
 		<div class="dropzone closed video-dropzone" id="bb-rl-forums-post-video-uploader" data-key="<?php echo esc_attr( bp_unique_id( 'forums_video_uploader_' ) ); ?>"></div>
 		<input name="bbp_video" id="bbp_video" type="hidden" value=""/>
@@ -119,6 +128,7 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 			</div>
 		</div>
 	<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
 </div>
 
@@ -140,6 +150,7 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 		<?php
 	endif;
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'media' ) && ! empty( $video_extensions ) && bb_user_has_access_upload_video( $group_id, bp_loggedin_user_id(), $forum_id, 0, 'forum' ) ) :
 		?>
 		<div class="bb-rl-post-elements-buttons-item bb-rl-post-video bb-rl-video-support">
@@ -196,6 +207,7 @@ $video_extensions = bp_is_active( 'video' ) && function_exists( 'bp_video_get_al
 		</div>
 		<?php
 	endif;
+	// @bbwt-com-end addons-media
 
 	if ( bp_is_active( 'media' ) && bb_user_has_access_upload_emoji( $group_id, bp_loggedin_user_id(), $forum_id, 0, 'forum' ) ) :
 		?>

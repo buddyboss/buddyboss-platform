@@ -26,12 +26,17 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 
 		<?php
+		// @bbwt-com-start addons-media
 		// `bp_video_get_allowed_extension()` and
 		// `bp_document_get_allowed_extension()` are loaded by their own
 		// (separate) components. Media can be on while video/document is
 		// off — gate each toolbar button on its specific component
 		// rather than assuming "media on => video/document on".
 		$video_extensions = ( bp_is_active( 'video' ) && function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : array();
+		// @bbwt-com-end addons-media
+		?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 		if ( ! empty( $video_extensions ) ) :
 			?>
 			<div class="post-elements-buttons-item bb-rl-post-video post-media-video-support">
@@ -40,8 +45,12 @@ defined( 'ABSPATH' ) || exit;
 				</a>
 			</div>
 		<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
 		<?php
+		?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 		$extensions = ( bp_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ) ? bp_document_get_allowed_extension() : array();
 		if ( ! empty( $extensions ) ) :
 			?>
@@ -51,7 +60,9 @@ defined( 'ABSPATH' ) || exit;
 				</a>
 			</div>
 		<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 		<div class="post-elements-buttons-item bb-rl-post-gif post-media-gif-support">
 			<div class="gif-media-search">
 				<a href="#" id="messages-gif-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>">
@@ -60,6 +71,7 @@ defined( 'ABSPATH' ) || exit;
 				<div class="bb-rl-gif-media-search-dropdown"></div>
 			</div>
 		</div>
+<?php // @bbwt-com-end addons-media ?>
 
 	<?php endif; ?>
 

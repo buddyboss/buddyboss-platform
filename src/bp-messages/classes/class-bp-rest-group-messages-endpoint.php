@@ -251,6 +251,7 @@ class BP_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bp_documents'] ) && function_exists( 'bb_user_has_access_upload_document' ) ) {
 			$can_send_document = bb_user_has_access_upload_document( $group, bp_loggedin_user_id(), 0, 0, 'message' );
 			if ( ! $can_send_document ) {
@@ -289,6 +290,7 @@ class BP_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		// Filter to validate message content if media, video, document and gif are available without any content.
 		if ( empty( $message ) ) {
@@ -316,15 +318,20 @@ class BP_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request->get_param( 'media_gif' ) ) ) {
 			$object = $request->get_param( 'media_gif' );
 			$still  = ( ! empty( $object ) && array_key_exists( 'url', $object ) ) ? $object['url'] : '';
 			$mp4    = ( ! empty( $object ) && array_key_exists( 'mp4', $object ) ) ? $object['mp4'] : '';
 
+			// @bbwt-com-start addons-media
 			$_POST['gif_data']['images']['480w_still']['url']   = $still;
 			$_POST['gif_data']['images']['original_mp4']['mp4'] = $mp4;
+			// @bbwt-com-end addons-media
 		}
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request->get_param( 'bp_documents' ) ) ) {
 			$documents = $request->get_param( 'bp_documents' );
 			if ( ! is_array( $documents ) ) {
@@ -354,6 +361,7 @@ class BP_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		// If "Group Thread" selected.
 		if ( 'open' === $message_type ) {

@@ -51,6 +51,9 @@ function groups_screen_group_admin_settings() {
 		$allowed_media_status = bb_groups_get_settings_status( 'media' );
 		$media_status         = isset( $_POST['group-media-status'] ) && in_array( sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ),(array) $allowed_media_status ) ? sanitize_text_field( wp_unslash( $_POST['group-media-status'] ) ) : bb_groups_settings_default_fallback( 'media', current( $allowed_media_status ) );
 
+		$document_status = false;
+		$video_status     = false;
+		// @bbwt-com-start addons-media
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */
 		$allowed_document_status = bb_groups_get_settings_status( 'document' );
@@ -70,6 +73,7 @@ function groups_screen_group_admin_settings() {
 		if ( empty( $post_group_video_status ) ) {
 			$video_status = false;
 		}
+		// @bbwt-com-end addons-media
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bp-groups/bp-groups-admin.php */

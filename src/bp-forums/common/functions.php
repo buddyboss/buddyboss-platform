@@ -2691,6 +2691,7 @@ function bb_forums_delete_topic_reply_media_attachments( $post_id = 0, $post = n
 		unset( $media_ids, $media_ids_array );
 	}
 
+	// @bbwt-com-start addons-media
 	// Process Video attachments.
 	$video_ids = get_post_meta( $post_id, 'bp_video_ids', true );
 	if ( ! empty( $video_ids ) ) {
@@ -2799,4 +2800,5 @@ function bb_forums_delete_topic_reply_media_attachments( $post_id = 0, $post = n
 
 		unset( $document_ids, $document_ids_array );
 	}
+	// @bbwt-com-end addons-media
 }

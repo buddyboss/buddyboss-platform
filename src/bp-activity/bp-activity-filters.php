@@ -139,6 +139,7 @@ add_action( 'bp_media_add', 'bp_activity_media_add', 9 );
 add_filter( 'bp_media_add_handler', 'bp_activity_create_parent_media_activity', 9 );
 add_filter( 'bp_media_add_handler', 'bp_activity_edit_update_media', 10 );
 
+// @bbwt-com-start addons-media
 add_action( 'bp_video_add', 'bp_activity_video_add', 9 );
 add_filter( 'bp_video_add_handler', 'bp_activity_create_parent_video_activity', 9 );
 add_filter( 'bp_video_add_handler', 'bp_activity_edit_update_video', 10 );
@@ -146,6 +147,7 @@ add_filter( 'bp_video_add_handler', 'bp_activity_edit_update_video', 10 );
 add_action( 'bp_document_add', 'bp_activity_document_add', 9 );
 add_filter( 'bp_document_add_handler', 'bp_activity_create_parent_document_activity', 9 );
 add_filter( 'bp_document_add_handler', 'bp_activity_edit_update_document', 10 );
+// @bbwt-com-end addons-media
 
 // Temporary filter to remove edit button on popup until we fully make compatible on edit everywhere in popup/reply/comment.
 add_filter( 'bb_nouveau_get_activity_entry_bubble_buttons', 'bp_nouveau_remove_edit_activity_entry_buttons', 999, 2 );
@@ -443,8 +445,10 @@ function bp_activity_update_comment_privacy( $activity ) {
  * @param string               $privacy Parent Activity privacy.
  */
 function bp_activity_comment_privacy_update( $comment, $privacy ) {
+	// @bbwt-com-start addons-media
 	// Remove this action because when update the activity with GIF then this GIF also attach to comment who have GIF.
 	remove_action( 'bp_activity_after_save', 'bp_media_activity_save_gif_data', 2, 1 );
+	// @bbwt-com-end addons-media
 
 	$comment_activity          = new BP_Activity_Activity( $comment->id );
 	$comment_activity->privacy = $privacy;
@@ -456,10 +460,12 @@ function bp_activity_comment_privacy_update( $comment, $privacy ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	// The GIF feature ships in the BuddyBoss Add-ons plugin; only re-add when it is loaded.
 	if ( function_exists( 'bp_media_activity_save_gif_data' ) ) {
 		add_action( 'bp_activity_after_save', 'bp_media_activity_save_gif_data', 2, 1 );
 	}
+	// @bbwt-com-end addons-media
 }
 
 /**
@@ -1609,8 +1615,10 @@ function bb_activity_limit_sub_activity_scope_to_ids( $retval = array(), $filter
 
 	return $retval;
 }
+// @bbwt-com-start addons-media
 add_filter( 'bp_activity_set_video_scope_args', 'bb_activity_limit_sub_activity_scope_to_ids', 20, 2 );
 add_filter( 'bp_activity_set_document_scope_args', 'bb_activity_limit_sub_activity_scope_to_ids', 20, 2 );
+// @bbwt-com-end addons-media
 
 /**
  * Filter the members loop on a follow page.
@@ -1882,7 +1890,16 @@ function bp_activity_has_media_activity_filter( $has_activities, $activities ) {
 
 	if ( ! empty( $activities->activities ) ) {
 		foreach ( $activities->activities as $key => $activity ) {
-			if ( in_array( $activity->privacy, array( 'media', 'document' ), true ) ) {
+			if ( in_array(
+				$activity->privacy,
+				array(
+					'media',
+					// @bbwt-com-start addons-media
+					'document',
+					// @bbwt-com-end addons-media
+				),
+				true
+			) ) {
 				$parent_activity_id = false;
 				if ( ! empty( $activity->secondary_item_id ) ) {
 					$parent_activity_id = $activity->secondary_item_id;
@@ -1890,11 +1907,13 @@ function bp_activity_has_media_activity_filter( $has_activities, $activities ) {
 					$attachment_id = BP_Media::get_activity_attachment_id( $activity->id );
 					if ( ! empty( $attachment_id ) ) {
 						$parent_activity_id = get_post_meta( $attachment_id, 'bp_media_parent_activity_id', true );
+						// @bbwt-com-start addons-media
 					} elseif ( bp_is_active( 'video' ) ) {
 						$attachment_id = BP_Video::get_activity_attachment_id( $activity->id );
 						if ( ! empty( $attachment_id ) ) {
 							$parent_activity_id = get_post_meta( $attachment_id, 'bp_video_parent_activity_id', true );
 						}
+						// @bbwt-com-end addons-media
 					}
 				}
 
@@ -2386,6 +2405,7 @@ function bp_activity_new_at_mention_permalink( $link, $item_id, $secondary_item_
 	return $link;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Create document activity for each document uploaded
  *
@@ -2784,6 +2804,7 @@ function bp_activity_edit_update_document( $document_ids ) {
 
 	return $document_ids;
 }
+// @bbwt-com-end addons-media
 
 /**
  * We removing the Edit Button on Document/Media/Video Activity popup until we fully support on popup.
@@ -2796,12 +2817,33 @@ function bp_activity_edit_update_document( $document_ids ) {
  */
 function bp_nouveau_remove_edit_activity_entry_buttons( $buttons, $activity_id ) {
 
-	$exclude_action_arr = array( 'media_get_media_description', 'media_get_activity', 'document_get_document_description', 'document_get_activity', 'video_get_video_description', 'video_get_activity' );
+	$exclude_action_arr = array(
+		'media_get_media_description',
+		'media_get_activity',
+		// @bbwt-com-start addons-media
+		'document_get_document_description',
+		'document_get_activity',
+		'video_get_video_description',
+		'video_get_activity',
+		// @bbwt-com-end addons-media
+	);
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( bp_is_activity_edit_enabled() && isset( $_REQUEST ) && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), $exclude_action_arr, true ) ) {
 		$activity = new BP_Activity_Activity( $activity_id );
-		if ( in_array( $activity->privacy, array( 'document', 'media', 'video' ), true ) ) {
+		if ( in_array(
+			$activity->privacy,
+			array(
+				// @bbwt-com-start addons-media
+				'document',
+				// @bbwt-com-end addons-media
+				'media',
+				// @bbwt-com-start addons-media
+				'video',
+				// @bbwt-com-end addons-media
+			),
+			true
+		) ) {
 			unset( $buttons['activity_edit'] );
 		}
 	}
@@ -3127,9 +3169,25 @@ function bb_remove_discussion_comment_reply_button( $buttons, $activity_comment_
  * @return bool
  */
 function bb_check_is_activity_content_empty( $data ) {
-	if ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && ( isset( $data['gif_data'] ) || isset( $data['media'] ) || isset( $data['document'] ) ) ) {
+	if ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && (
+		// @bbwt-com-start addons-media
+		isset( $data['gif_data'] ) ||
+		// @bbwt-com-end addons-media
+		isset( $data['media'] )
+		// @bbwt-com-start addons-media
+		|| isset( $data['document'] )
+		// @bbwt-com-end addons-media
+	) ) {
 		return true;
-	} elseif ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && ( isset( $data['media_gif'] ) || isset( $data['bp_media_ids'] ) || isset( $data['bp_documents'] ) ) ) {
+	} elseif ( empty( trim( wp_strip_all_tags( $data['content'] ) ) ) && (
+		// @bbwt-com-start addons-media
+		isset( $data['media_gif'] ) ||
+		// @bbwt-com-end addons-media
+		isset( $data['bp_media_ids'] )
+		// @bbwt-com-start addons-media
+		|| isset( $data['bp_documents'] )
+		// @bbwt-com-end addons-media
+	) ) {
 		return true;
 	} elseif ( ! empty( trim( wp_strip_all_tags( $data['content'] ) ) ) ) {
 		return true;
@@ -3157,6 +3215,7 @@ function bb_add_feature_image_blog_post_as_activity_content_callback( $content, 
 }
 add_filter( 'bb_add_feature_image_blog_post_as_activity_content', 'bb_add_feature_image_blog_post_as_activity_content_callback', 10, 2 );
 
+// @bbwt-com-start addons-media
 /**
  * Create video activity for each video uploaded
  *
@@ -3556,6 +3615,7 @@ function bp_activity_edit_update_video( $video_ids ) {
 
 	return $video_ids;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Function will remove like and comment button for the media/document activity.
@@ -3753,7 +3813,20 @@ function bb_activity_send_email_to_following_post( $content, $user_id, $activity
 	if (
 		empty( $activity ) ||
 		'activity' !== $activity->component ||
-		in_array( $activity->privacy, array( 'document', 'media', 'video', 'onlyme' ), true ) ||
+		in_array(
+			$activity->privacy,
+			array(
+				// @bbwt-com-start addons-media
+				'document',
+				// @bbwt-com-end addons-media
+				'media',
+				// @bbwt-com-start addons-media
+				'video',
+				// @bbwt-com-end addons-media
+				'onlyme',
+			),
+			true
+		) ||
 		bb_get_activity_published_status() !== $activity->status
 	) {
 		return;
@@ -3772,8 +3845,10 @@ function bb_activity_send_email_to_following_post( $content, $user_id, $activity
 
 add_action( 'bp_activity_posted_update', 'bb_activity_send_email_to_following_post', 10, 3 );
 add_action( 'bb_media_after_create_parent_activity', 'bb_activity_send_email_to_following_post', 10, 3 );
+// @bbwt-com-start addons-media
 add_action( 'bb_document_after_create_parent_activity', 'bb_activity_send_email_to_following_post', 10, 3 );
 add_action( 'bb_video_after_create_parent_activity', 'bb_activity_send_email_to_following_post', 10, 3 );
+// @bbwt-com-end addons-media
 add_action( 'bp_activity_post_type_published', 'bb_activity_send_notification_for_post_type', 10, 3 );
 
 /**

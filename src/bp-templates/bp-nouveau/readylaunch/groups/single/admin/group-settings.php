@@ -126,6 +126,7 @@ if ( bp_is_group_create() ) : ?>
 		<?php
 	endif;
 
+	// @bbwt-com-start addons-media
 	if ( $bp_is_media_active && bp_is_group_document_support_enabled() ) :
 		?>
 		<fieldset class="radio group-document">
@@ -169,6 +170,7 @@ if ( bp_is_group_create() ) : ?>
 		</fieldset>
 		<?php
 	endif;
+	// @bbwt-com-end addons-media
 
 	if ( bp_is_active( 'messages' ) && true === bp_disable_group_messages() ) :
 		?>

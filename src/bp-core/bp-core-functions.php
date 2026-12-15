@@ -483,8 +483,10 @@ function bp_core_get_packaged_component_ids() {
 		'xprofile',
 		'friends',
 		'media',
+		// @bbwt-com-start addons-media
 		'document',
 		'video',
+		// @bbwt-com-end addons-media
 		'messages',
 		'settings',
 		'notifications',
@@ -799,8 +801,10 @@ function bp_core_get_directory_page_default_titles() {
 		'blogs'           => __( 'Sites', 'buddyboss' ),
 		'members'         => __( 'Members', 'buddyboss' ),
 		'media'           => __( 'Photos', 'buddyboss' ),
+		// @bbwt-com-start addons-media
 		'document'        => __( 'Documents', 'buddyboss' ),
 		'video'           => __( 'Videos', 'buddyboss' ),
+		// @bbwt-com-end addons-media
 		'activate'        => __( 'Activate', 'buddyboss' ),
 		'register'        => __( 'Register', 'buddyboss' ),
 		'new_forums_page' => __( 'Forums', 'buddyboss' ),
@@ -2615,6 +2619,7 @@ function bb_is_component_directory_available( $component ) {
 	return $is_available;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Record that Videos or Documents are not available on this site.
  *
@@ -2649,6 +2654,7 @@ function bb_media_record_unavailable_components() {
 	}
 }
 add_action( 'bp_init', 'bb_media_record_unavailable_components', 20 );
+// @bbwt-com-end addons-media
 
 /**
  * Return a list of component information.
@@ -2730,9 +2736,10 @@ function bp_core_get_components( $type = 'all' ) {
 		'media'         => array(
 			'title'       => __( 'Media Uploading', 'buddyboss' ),
 			'settings'    => bb_get_feature_settings_url( 'media' ),
-			'description' => __( 'Allow members to upload photos, documents, videos, emojis and animated GIFs, and to organize photos and videos into albums and documents into folders.', 'buddyboss' ),
+			'description' => __( 'Allow members to upload photos and to organize them into albums.', 'buddyboss' ),
 			'default'     => false,
 		),
+		// @bbwt-com-start addons-media
 		'document'      => array(
 			'title'       => __( 'Document Uploading', 'buddyboss' ),
 			'settings'    => bb_get_feature_settings_url( 'media', 'documents' ),
@@ -2745,6 +2752,7 @@ function bp_core_get_components( $type = 'all' ) {
 			'description' => __( 'Allow members to upload videos, and to organize videos into albums.', 'buddyboss' ),
 			'default'     => false,
 		),
+		// @bbwt-com-end addons-media
 		'messages'      => array(
 			'title'       => __( 'Private Messaging', 'buddyboss' ),
 			'description' => __( 'Allow members to send private messages. Messages can be sent to one member or a group of members.', 'buddyboss' ),
@@ -2822,6 +2830,10 @@ function bp_core_get_components( $type = 'all' ) {
 			'default'     => false,
 		),
 	);
+
+	// @bbwt-com-start addons-media
+	$optional_components['media']['description'] = __( 'Allow members to upload photos, documents, videos, emojis and animated GIFs, and to organize photos and videos into albums and documents into folders.', 'buddyboss' );
+	// @bbwt-com-end addons-media
 
 	// @bbwt-com-start pro-gates
 	if ( class_exists( 'BB_Platform_Pro' ) && function_exists( 'is_plugin_active' ) && is_plugin_active( 'buddyboss-platform-pro/buddyboss-platform-pro.php' ) ) {
@@ -3101,17 +3113,21 @@ function bp_nav_menu_get_loggedin_pages() {
 					$sub_name = __( 'My Connections', 'buddyboss' );
 				}
 
+				// @bbwt-com-start addons-media
 				if ( 'my-document' === $s_nav['slug'] ) {
 					$sub_name = __( 'My Documents', 'buddyboss' );
 				}
+				// @bbwt-com-end addons-media
 
 				if ( 'my-media' === $s_nav['slug'] ) {
 					$sub_name = __( 'My Photos', 'buddyboss' );
 				}
 
+				// @bbwt-com-start addons-media
 				if ( 'my-video' === $s_nav['slug'] ) {
 					$sub_name = __( 'My Videos', 'buddyboss' );
 				}
+				// @bbwt-com-end addons-media
 
 				if ( 'my-courses' === $s_nav['slug'] ) {
 					/**
@@ -5985,6 +6001,7 @@ function bb_core_symlink_generator( $type, $item, $size, $file, $output_file_src
 				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
 			}
 			break;
+		// @bbwt-com-start addons-media
 		case 'document':
 			$key      = 'bb_document_symlink_type';
 			$sym_path = bp_document_symlink_path();
@@ -6025,6 +6042,7 @@ function bb_core_symlink_generator( $type, $item, $size, $file, $output_file_src
 				$filename     = md5( $item->id . $attachment_id . $group_status . $item->privacy . $size );
 			}
 			break;
+		// @bbwt-com-end addons-media
 	}
 
 	if ( file_exists( $output_file_src ) && is_file( $output_file_src ) && ! is_dir( $output_file_src ) && ! file_exists( $attachment_path ) ) {
@@ -6058,6 +6076,7 @@ function bb_core_symlink_generator( $type, $item, $size, $file, $output_file_src
 
 					if ( empty( $file['path'] ) ) {
 						$file['path'] = get_post_meta( $attachment_id, '_wp_attached_file', true );
+						// @bbwt-com-start addons-media
 						if ( 'document' === $type ) {
 							$is_image         = wp_attachment_is_image( $attachment_id );
 							$img_url          = get_attached_file( $attachment_id );
@@ -6074,6 +6093,7 @@ function bb_core_symlink_generator( $type, $item, $size, $file, $output_file_src
 							}
 							$file['path'] = str_replace( trailingslashit( $upl_dir['basedir'] ), '', $img_url );
 						}
+						// @bbwt-com-end addons-media
 					}
 					$output_file_src = '../../' . $file['path'];
 
@@ -6319,9 +6339,16 @@ function bb_moderation_get_media_record_by_id( $id, $type ) {
 
 	$record         = array();
 	$media_table    = "{$wpdb->base_prefix}bp_media";
+	// @bbwt-com-start addons-media
 	$document_table = "{$wpdb->base_prefix}bp_document";
+	// @bbwt-com-end addons-media
 
-	if ( in_array( $type, array( 'media', 'video' ) ) ) {
+	if ( in_array( $type, array(
+		'media',
+		// @bbwt-com-start addons-media
+		'video',
+		// @bbwt-com-end addons-media
+	) ) ) {
 		$cache_key   = 'bb_' . $type . '_activity_' . $id;
 		$cache_group = 'bp_' . $type;
 		$record      = wp_cache_get( $cache_key, $cache_group );
@@ -6335,6 +6362,7 @@ function bb_moderation_get_media_record_by_id( $id, $type ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( 'document' === $type ) {
 		$cache_key = 'bb_document_activity_' . $id;
 		$record    = wp_cache_get( $cache_key, 'bp_document' );
@@ -6347,6 +6375,7 @@ function bb_moderation_get_media_record_by_id( $id, $type ) {
 			wp_cache_set( $cache_key, $record, 'bp_document' );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	return $record;
 }
@@ -6402,7 +6431,12 @@ function bb_moderation_update_suspend_data( $moderated_activities, $offset = 0 )
 
 	if ( ! empty( $moderated_activities ) ) {
 		foreach ( $moderated_activities as $moderated_activity ) {
-			if ( in_array( $moderated_activity->item_type, array( 'media', 'video' ) ) ) {
+			if ( in_array( $moderated_activity->item_type, array(
+				'media',
+				// @bbwt-com-start addons-media
+				'video',
+				// @bbwt-com-end addons-media
+			) ) ) {
 				$media_results = bb_moderation_get_media_record_by_id( $moderated_activity->item_id, $moderated_activity->item_type );
 				if ( ! empty( $media_results ) ) {
 					$suspend_record = bb_moderation_suspend_record_exist( $media_results->activity_id );
@@ -6428,6 +6462,7 @@ function bb_moderation_update_suspend_data( $moderated_activities, $offset = 0 )
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( 'document' === $moderated_activity->item_type ) {
 				$document_results = bb_moderation_get_media_record_by_id( $moderated_activity->item_id, 'document' );
 				if ( ! empty( $document_results ) ) {
@@ -6453,6 +6488,7 @@ function bb_moderation_update_suspend_data( $moderated_activities, $offset = 0 )
 					}
 				}
 			}
+			// @bbwt-com-end addons-media
 			++$offset;
 		}
 	}
@@ -8551,18 +8587,22 @@ function bb_admin_icons( $id ) {
 		case 'bp_media_settings_photos':
 			$meta_icon = $bb_icon_bf . ' bb-icon-camera';
 			break;
+		// @bbwt-com-start addons-media
 		case 'bp_media_settings_documents':
 			$meta_icon = $bb_icon_bf . ' bb-icon-folder-open';
 			break;
 		case 'bp_media_settings_videos':
 			$meta_icon = $bb_icon_bf . ' bb-icon-video';
 			break;
+		// @bbwt-com-end addons-media
 		case 'bp_media_settings_emoji':
 			$meta_icon = $bb_icon_bf . ' bb-icon-emoticon-smile';
 			break;
+		// @bbwt-com-start addons-media
 		case 'bp_media_settings_gifs':
 			$meta_icon = $bb_icon_bf . ' bb-icon-gif';
 			break;
+		// @bbwt-com-end addons-media
 		case 'bp_media_settings_symlinks':
 			$meta_icon = $bb_icon_bf . ' bb-icon-server';
 			break;
@@ -12667,6 +12707,7 @@ function bb_media_preview_receiver_signature( $receiver_id, $item_id, $attachmen
 	return substr( hash_hmac( 'sha256', 'bb_media_preview_receiver|' . absint( $receiver_id ) . '|' . $item_id . '|' . $attachment_id, wp_salt( 'auth' ) ), 0, 32 );
 }
 
+// @bbwt-com-start addons-media
 if ( ! function_exists( 'bb_video_get_thumbnail_editable_video' ) ) {
 	/**
 	 * Get a video the current user may change the thumbnail of.
@@ -12924,6 +12965,7 @@ if ( ! function_exists( 'bb_video_is_valid_thumbnail_for_video' ) ) {
 		return empty( $in_use );
 	}
 }
+// @bbwt-com-end addons-media
 
 /**
  * Check whether a user may flag or delete an attachment referenced by a composer draft.
@@ -12954,7 +12996,14 @@ function bb_user_can_manage_draft_attachment( $attachment_id, $for_delete = fals
 	$can_manage = ( (int) get_post_field( 'post_author', $attachment_id ) === $user_id );
 
 	if ( $can_manage && $for_delete ) {
-		foreach ( array( 'bp_media_id', 'bp_document_id', 'bp_video_id', 'bb_activity_id' ) as $meta_key ) {
+		foreach ( array(
+			'bp_media_id',
+			// @bbwt-com-start addons-media
+			'bp_document_id',
+			'bp_video_id',
+			// @bbwt-com-end addons-media
+			'bb_activity_id',
+		) as $meta_key ) {
 			if ( get_post_meta( $attachment_id, $meta_key, true ) ) {
 				$can_manage = false;
 				break;
@@ -13011,7 +13060,13 @@ if ( ! function_exists( 'bb_user_can_adopt_attachment' ) ) {
 		) {
 			$can_adopt = true;
 
-			foreach ( array( 'bp_media_id', 'bp_video_id', 'bp_document_id' ) as $meta_key ) {
+			foreach ( array(
+				'bp_media_id',
+				// @bbwt-com-start addons-media
+				'bp_video_id',
+				'bp_document_id',
+				// @bbwt-com-end addons-media
+			) as $meta_key ) {
 				if ( get_post_meta( $attachment_id, $meta_key, true ) ) {
 					$can_adopt = false;
 					break;
@@ -13032,6 +13087,7 @@ if ( ! function_exists( 'bb_user_can_adopt_attachment' ) ) {
 	}
 }
 
+// @bbwt-com-start addons-media
 if ( ! function_exists( 'bb_media_sanitize_gif_url' ) ) {
 	/**
 	 * Sanitize a GIF still or mp4 value before it is stored.
@@ -13085,6 +13141,7 @@ if ( ! function_exists( 'bb_media_delete_legacy_gif_attachment' ) ) {
 		return (bool) wp_delete_attachment( $value, true );
 	}
 }
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start pro-gates
 /**

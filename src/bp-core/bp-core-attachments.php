@@ -192,7 +192,13 @@ function bp_attachments_get_max_upload_file_size( $type = '' ) {
  */
 function bp_attachments_get_allowed_types( $type = 'avatar' ) {
 	// Defaults to BuddyPress supported image extensions.
-	$exts = array( 'jpeg', 'gif', 'png' );
+	$exts = array(
+		'jpeg',
+		// @bbwt-com-start addons-media
+		'gif',
+		// @bbwt-com-end addons-media
+		'png',
+	);
 
 	/**
 	 * It's not a BuddyPress feature, get the allowed extensions
@@ -203,9 +209,11 @@ function bp_attachments_get_allowed_types( $type = 'avatar' ) {
 		$exts = array();
 
 		switch ( $type ) {
+			// @bbwt-com-start addons-media
 			case 'video':
 				$exts = wp_get_video_extensions();
 				break;
+			// @bbwt-com-end addons-media
 
 			case 'audio':
 				$exts = wp_get_video_extensions();
@@ -960,7 +968,9 @@ function bp_attachments_enqueue_scripts( $class = '' ) {
 				'loaded'     => __( 'Camera loaded. Click "Capture" to take a photo.', 'buddyboss' ),
 				'noaccess'   => __( 'Webcam not found or permission was denied. Please upload a photo.', 'buddyboss' ),
 				'errormsg'   => __( 'Your browser is not supported. Please upload a photo instead.', 'buddyboss' ),
+				// @bbwt-com-start addons-media
 				'videoerror' => __( 'Video error. Please upload a photo instead.', 'buddyboss' ),
+				// @bbwt-com-end addons-media
 				'ready'      => __( 'Your profile photo is ready. Click "Save" to use this photo.', 'buddyboss' ),
 				'nocapture'  => __( 'No photo captured. Click "Capture" to take your photo.', 'buddyboss' ),
 			);

@@ -238,6 +238,7 @@ function bb_groups_register_core_meta_fields( $registry, $component ) {
 				return bp_is_active( 'media' ) && bp_is_group_albums_support_enabled();
 			},
 		),
+		// @bbwt-com-start addons-media
 		array(
 			'id'         => 'perm_document',
 			'label'      => __( 'Who can upload documents in this group?', 'buddyboss' ),
@@ -260,6 +261,7 @@ function bb_groups_register_core_meta_fields( $registry, $component ) {
 				return bp_is_active( 'video' ) && function_exists( 'bp_is_group_video_support_enabled' ) && bp_is_group_video_support_enabled();
 			},
 		),
+		// @bbwt-com-end addons-media
 		array(
 			'id'         => 'perm_message',
 			'label'      => __( 'Who can manage group messages in this group?', 'buddyboss' ),

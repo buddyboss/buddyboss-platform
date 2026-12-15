@@ -60,6 +60,7 @@ $media_active = bp_is_active( 'media' );
 						</div>
 					</div>
 
+<?php // @bbwt-com-start addons-media ?>
 					<?php if ( bp_is_active( 'document' ) ) : ?>
 					<div class="dropzone closed document document-dropzone" id="bb-rl-ac-reply-post-document-uploader-<?php echo esc_attr( $activity_id ); ?>"></div>
 					<div class="bb-rl-ac-reply-post-document-template" style="display:none;">
@@ -80,7 +81,9 @@ $media_active = bp_is_active( 'media' );
 						</div>
 					</div>
 					<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 					<?php if ( bp_is_active( 'video' ) ) : ?>
 					<div class="dropzone closed video video-dropzone" id="bb-rl-ac-reply-post-video-uploader-<?php echo esc_attr( $activity_id ); ?>"></div>
 					<div class="bb-rl-ac-reply-post-video-template" style="display:none;">
@@ -103,7 +106,10 @@ $media_active = bp_is_active( 'media' );
 						</div>
 					</div>
 					<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
+<?php // @bbwt-com-start addons-media ?>
 					<div id="bb-rl-ac-reply-post-gif-<?php echo esc_attr( $activity_id ); ?>"></div>
+<?php // @bbwt-com-end addons-media ?>
 				<?php endif; ?>
 			</div>
 			<?php
@@ -123,6 +129,7 @@ $media_active = bp_is_active( 'media' );
 									<i class="bb-icons-rl-camera"></i>
 								</a>
 							</div>
+<?php // @bbwt-com-start addons-media ?>
 							<?php if ( bp_is_active( 'video' ) ) : ?>
 							<div class="bb-rl-post-elements-buttons-item bb-rl-post-video bb-rl-video-support">
 								<a href="#" id="bb-rl-ac-reply-video-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip bb-rl-ac-reply-video-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss' ); ?>" data-ac-id="<?php echo esc_attr( $activity_id ); ?>">
@@ -130,6 +137,8 @@ $media_active = bp_is_active( 'media' );
 								</a>
 							</div>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
+<?php // @bbwt-com-start addons-media ?>
 							<?php if ( bp_is_active( 'document' ) ) : ?>
 							<div class="bb-rl-post-elements-buttons-item bb-rl-post-media bb-rl-document-support">
 								<a href="#" id="bb-rl-ac-reply-document-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip bb-rl-ac-reply-document-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>" data-ac-id="<?php echo esc_attr( $activity_id ); ?>">
@@ -137,6 +146,8 @@ $media_active = bp_is_active( 'media' );
 								</a>
 							</div>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
+<?php // @bbwt-com-start addons-media ?>
 							<div class="bb-rl-post-elements-buttons-item bb-rl-post-gif">
 								<div class="bb-rl-gif-media-search">
 									<a href="#" id="bb-rl-ac-reply-gif-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip bb-rl-ac-reply-gif-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>">
@@ -145,6 +156,7 @@ $media_active = bp_is_active( 'media' );
 									<div class="bb-rl-gif-media-search-dropdown"></div>
 								</div>
 							</div>
+<?php // @bbwt-com-end addons-media ?>
 							<span class="bb-rl-separator"></span>
 							<div class="bb-rl-post-elements-buttons-item bb-rl-post-emoji bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Emoji', 'buddyboss' ); ?>" id="bb-rl-ac-reply-emoji-button-<?php echo esc_attr( $activity_id ); ?>"></div>
 						<?php endif; ?>

@@ -217,6 +217,7 @@ function bb_search_register_network_search_fields() {
 			)
 		);
 
+		// @bbwt-com-start addons-media
 		// Videos are provided by BuddyBoss Add-ons; the search only runs when the component is active.
 		if ( bp_is_active( 'video' ) ) {
 			// =====================================================================
@@ -237,8 +238,10 @@ function bb_search_register_network_search_fields() {
 				)
 			);
 		}
+		// @bbwt-com-end addons-media
 	}
 
+	// @bbwt-com-start addons-media
 	// =========================================================================
 	// Documents (conditional).
 	// =========================================================================
@@ -274,6 +277,7 @@ function bb_search_register_network_search_fields() {
 			)
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	// =========================================================================
 	// Activity (conditional).

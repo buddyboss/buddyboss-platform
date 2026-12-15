@@ -70,11 +70,13 @@ if ( bp_is_user() && bb_enable_content_counts() ) {
 <div class="bb-media-container member-media">
 	<?php
 	bp_get_template_part( 'media/theatre' );
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'video' ) && bp_is_profile_video_support_enabled() ) {
 		bp_get_template_part( 'video/theatre' );
 		bp_get_template_part( 'video/add-video-thumbnail' );
 	}
 	bp_get_template_part( 'document/theatre' );
+	// @bbwt-com-end addons-media
 
 	switch ( $bp_current_action ) :
 

@@ -279,10 +279,12 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 
 		$media_id     = bp_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bp_activity_get_meta( $activity->id, 'bp_media_ids', true );
+		// @bbwt-com-start addons-media
 		$document_id  = bp_activity_get_meta( $activity->id, 'bp_document_id', true );
 		$document_ids = bp_activity_get_meta( $activity->id, 'bp_document_ids', true );
 		$video_id     = bp_activity_get_meta( $activity->id, 'bp_video_id', true );
 		$video_ids    = bp_activity_get_meta( $activity->id, 'bp_video_ids', true );
+		// @bbwt-com-end addons-media
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( bp_is_active( 'media' ) && ! empty( $media_id ) ) {
@@ -309,6 +311,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 				$sub_items['id']   = false;
 				$sub_items['type'] = false;
 			}
+			// @bbwt-com-start addons-media
 		} elseif ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
 			if ( bp_is_active( 'document' ) && ! empty( $document_id ) ) {
 				if ( ! bp_is_moderation_content_reporting_enable( 0, BP_Moderation_Document::$moderation_type ) ) {
@@ -334,6 +337,8 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 				$sub_items['id']   = false;
 				$sub_items['type'] = false;
 			}
+			// @bbwt-com-end addons-media
+			// @bbwt-com-start addons-media
 		} elseif ( ( ! empty( $video_id ) || ! empty( $video_ids ) ) && false === $updated ) {
 			if ( bp_is_active( 'video' ) && ! empty( $video_id ) ) {
 				if ( ! bp_is_moderation_content_reporting_enable( 0, BP_Moderation_Video::$moderation_type ) ) {
@@ -359,6 +364,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 				$sub_items['id']   = false;
 				$sub_items['type'] = false;
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		return $sub_items;
@@ -446,10 +452,12 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 
 		$media_id     = bp_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bp_activity_get_meta( $activity->id, 'bp_media_ids', true );
+		// @bbwt-com-start addons-media
 		$document_id  = bp_activity_get_meta( $activity->id, 'bp_document_id', true );
 		$document_ids = bp_activity_get_meta( $activity->id, 'bp_document_ids', true );
 		$video_id     = bp_activity_get_meta( $activity->id, 'bp_video_id', true );
 		$video_ids    = bp_activity_get_meta( $activity->id, 'bp_video_ids', true );
+		// @bbwt-com-end addons-media
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
@@ -465,6 +473,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
 			if ( ! empty( $document_id ) ) {
 				$button_text = esc_html__( 'Report Document', 'buddyboss' );
@@ -492,6 +501,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 				}
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		return $button_text;
 	}
@@ -535,10 +545,12 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 
 		$media_id     = bp_activity_get_meta( $activity->id, 'bp_media_id', true );
 		$media_ids    = bp_activity_get_meta( $activity->id, 'bp_media_ids', true );
+		// @bbwt-com-start addons-media
 		$document_id  = bp_activity_get_meta( $activity->id, 'bp_document_id', true );
 		$document_ids = bp_activity_get_meta( $activity->id, 'bp_document_ids', true );
 		$video_id     = bp_activity_get_meta( $activity->id, 'bp_video_id', true );
 		$video_ids    = bp_activity_get_meta( $activity->id, 'bp_video_ids', true );
+		// @bbwt-com-end addons-media
 
 		if ( ( ! empty( $media_id ) || ! empty( $media_ids ) ) && false === $updated ) {
 			if ( ! empty( $media_id ) ) {
@@ -554,6 +566,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ( ! empty( $document_id ) || ! empty( $document_ids ) ) && false === $updated ) {
 			if ( ! empty( $document_id ) ) {
 				$content_type = esc_html__( 'Document', 'buddyboss' );
@@ -581,6 +594,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 				}
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		return $content_type;
 	}

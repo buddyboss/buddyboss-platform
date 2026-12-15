@@ -509,7 +509,9 @@ class BP_Media_Album {
 				array(
 					'album_id'    => $album->id,
 					'count_total' => true,
+					// @bbwt-com-start addons-media
 					'video'       => bp_is_active( 'video' ),
+					// @bbwt-com-end addons-media
 				)
 			);
 
@@ -743,12 +745,14 @@ class BP_Media_Album {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		// delete the video associated with album.
 		if ( ! empty( $album_ids ) && function_exists( 'bp_video_delete' ) ) {
 			foreach ( $album_ids as $album_id ) {
 				bp_video_delete( array( 'album_id' => $album_id ) );
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		return $album_ids;
 	}

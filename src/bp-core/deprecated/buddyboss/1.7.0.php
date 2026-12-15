@@ -8,6 +8,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+// @bbwt-com-start addons-media
 /**
  * Check user have a permission to manage the folder.
  *
@@ -71,6 +72,7 @@ function bp_document_user_can_manage_document( $document_id = 0, $user_id = 0 ) 
 	return apply_filters( 'bp_document_user_can_manage_document', $data, $document_id, $user_id );
 
 }
+// @bbwt-com-end addons-media
 
 /**
  * Check user have a permission to manage the album.
@@ -134,6 +136,7 @@ function bp_media_user_can_manage_media( $media_id = 0, $user_id = 0 ) {
 	return apply_filters( 'bp_media_user_can_manage_media', $data, $media_id, $user_id );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Return absolute path of the document file.
  *
@@ -173,4 +176,5 @@ function bp_document_get_preview_image_url( $document_id, $extension, $preview_a
 
 	return apply_filters( 'bp_document_get_preview_image_url', $attachment_url, $document_id, $extension );
 }
+// @bbwt-com-end addons-media
 

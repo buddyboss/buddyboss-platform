@@ -12,22 +12,27 @@ defined( 'ABSPATH' ) || exit;
     <span class="bp-icon" aria-hidden="true"></span>
     <p>
 		<?php
-		echo (
+		// @bbwt-com-start addons-media
+		if (
+			bp_is_active( 'video' ) &&
 			(
-				bp_is_active( 'video' ) &&
 				(
-					(
-						bp_is_profile_video_support_enabled() &&
-						bp_is_user_albums()
-					) ||
-					(
-						bp_is_group_video_support_enabled() &&
-						bp_is_group_albums()
-					)
+					bp_is_profile_video_support_enabled() &&
+					bp_is_user_albums()
+				) ||
+				(
+					bp_is_group_video_support_enabled() &&
+					bp_is_group_albums()
 				)
-			) ? esc_html__( 'Sorry, no photos or videos were found.', 'buddyboss' )
-			: esc_html__( 'Sorry, no photos were found.', 'buddyboss' )
-		);
+			)
+		) {
+			esc_html_e( 'Sorry, no photos or videos were found.', 'buddyboss' );
+		} else {
+			// @bbwt-com-end addons-media
+			esc_html_e( 'Sorry, no photos were found.', 'buddyboss' );
+			// @bbwt-com-start addons-media
+		}
+		// @bbwt-com-end addons-media
 		?>
 	</p>
 </aside>

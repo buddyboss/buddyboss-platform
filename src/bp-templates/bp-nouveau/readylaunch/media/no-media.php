@@ -14,6 +14,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $album_dir = false;
+// @bbwt-com-start addons-media
 if (
 	bp_is_active( 'video' ) &&
 	(
@@ -29,20 +30,26 @@ if (
 ) {
 	$album_dir = true;
 }
+// @bbwt-com-end addons-media
 
 // Check if we're viewing a single album page
 $single_album = false;
 if ( function_exists( 'bp_is_single_album' ) && bp_is_single_album() ) {
 	$single_album = true;
+	// @bbwt-com-start addons-media
 } elseif ( function_exists( 'bp_is_single_video_album' ) && bp_is_single_video_album() ) {
 	$single_album = true;
+	// @bbwt-com-end addons-media
 }
 
+$single_album_videos = false;
+// @bbwt-com-start addons-media
 // Mention videos only when the album can hold them in this context.
 $single_album_videos = $single_album && bp_is_active( 'video' ) && (
 	( bp_is_group() && bp_is_group_video_support_enabled() ) ||
 	( ! bp_is_group() && bp_is_profile_video_support_enabled() )
 );
+// @bbwt-com-end addons-media
 ?>
 <div class="bb-rl-media-none">
 	<div class="bb-rl-media-none-figure"><i class="bb-icons-rl-file-image"></i></div>
@@ -84,9 +91,11 @@ $single_album_videos = $single_album && bp_is_active( 'video' ) && (
 				<?php if ( ( bp_is_my_profile() && bb_user_can_create_media() ) || ( bp_is_group() && is_user_logged_in() && groups_can_user_manage_media( bp_loggedin_user_id(), bp_get_current_group_id() ) ) ) : ?>
 					<a href="#" id="bp-add-media" class="bb-album-add-photos button bb-rl-button bb-rl-button--brandFill bb-rl-button--small"><i class="bb-icons-rl-images"></i> <?php esc_html_e( 'Add Photos', 'buddyboss' ); ?></a>
 				<?php endif; ?>
+<?php // @bbwt-com-start addons-media ?>
 				<?php if ( bp_is_active( 'video' ) && ( ( bp_is_profile_video_support_enabled() && bp_is_user() ) || ( bp_is_group_video_support_enabled() && bp_is_group() ) ) && ( ( bp_is_my_profile() && bb_user_can_create_video() ) || ( bp_is_group() && is_user_logged_in() && groups_can_user_manage_video( bp_loggedin_user_id(), bp_get_current_group_id() ) ) ) ) : ?>
 					<a href="#" id="bp-add-video" class="bb-album-add-videos button bb-rl-button bb-rl-button--brandFill bb-rl-button--small"><i class="bb-icons-rl-video"></i> <?php esc_html_e( 'Add Videos', 'buddyboss' ); ?></a>
 				<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 			</div>
 		</div>
 		<?php

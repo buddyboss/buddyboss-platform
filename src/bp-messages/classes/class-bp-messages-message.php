@@ -424,9 +424,11 @@ class BP_Messages_Message {
 			$query = $wpdb->prepare( "UPDATE {$bp->messages->table_name_messages} SET subject = '%s', message = '%s' WHERE id = %d", $subject_deleted_text, $message_deleted_text, $message_id );
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( $query ); // db call ok; no-cache ok;
+			// @bbwt-com-start addons-media
 			// bp_messages_delete_meta( $message_id );
 			bp_messages_update_meta( $message_id, '_gif_raw_data', '' );
 			bp_messages_update_meta( $message_id, '_gif_data', '' );
+			// @bbwt-com-end addons-media
 			bp_messages_update_meta( $message_id, 'bp_media_ids', '' );
 			bp_messages_update_meta( $message_id, 'bp_messages_deleted', 'yes' );
 		}

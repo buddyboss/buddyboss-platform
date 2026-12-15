@@ -256,9 +256,11 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 
 			$activity_metas = bb_activity_get_metadata( $activity->id );
 			$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
+			// @bbwt-com-start addons-media
 			$document_ids   = $activity_metas['bp_document_ids'][0] ?? '';
 			$video_ids      = $activity_metas['bp_video_ids'][0] ?? '';
 			$gif_data       = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
+			// @bbwt-com-end addons-media
 			$amount         = 'single';
 
 			if ( 'web_push' === $screen ) {
@@ -286,6 +288,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$notification_type_html
 							);
 						}
+						// @bbwt-com-start addons-media
 					} elseif ( $document_ids ) {
 						$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 						if ( count( $document_ids ) > 1 ) {
@@ -301,6 +304,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$notification_type_html
 							);
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( $video_ids ) {
 						$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 						if ( count( $video_ids ) > 1 ) {
@@ -316,12 +321,15 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$notification_type_html
 							);
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( ! empty( $gif_data ) ) {
 						$text = sprintf(
 						/* translators: Activity type. */
 							__( 'Replied to your %s: a gif', 'buddyboss' ),
 							$notification_type_html
 						);
+						// @bbwt-com-end addons-media
 					} else {
 						$text = sprintf(
 						/* translators: Activity type. */
@@ -343,6 +351,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 						} else {
 							$text = __( 'Replied: a photo', 'buddyboss' );
 						}
+						// @bbwt-com-start addons-media
 					} elseif ( $document_ids ) {
 						$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 						if ( count( $document_ids ) > 1 ) {
@@ -350,6 +359,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 						} else {
 							$text = __( 'Replied: a document', 'buddyboss' );
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( $video_ids ) {
 						$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 						if ( count( $video_ids ) > 1 ) {
@@ -357,8 +368,11 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 						} else {
 							$text = __( 'Replied: a video', 'buddyboss' );
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( ! empty( $gif_data ) ) {
 						$text = __( 'Replied: a gif', 'buddyboss' );
+						// @bbwt-com-end addons-media
 					} else {
 						$text = __( 'Replied', 'buddyboss' );
 					}
@@ -401,6 +415,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$notification_type_html
 								);
 							}
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $document_ids ) ) {
 							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 							if ( count( $document_ids ) > 1 ) {
@@ -418,6 +433,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$notification_type_html
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $video_ids ) ) {
 							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 							if ( count( $video_ids ) > 1 ) {
@@ -435,6 +452,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$notification_type_html
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $gif_data ) ) {
 							$text = sprintf(
 							/* translators: 1: User full name, 2: Activity type. */
@@ -442,6 +461,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$user_fullname,
 								$notification_type_html
 							);
+							// @bbwt-com-end addons-media
 						} else {
 							$text = sprintf(
 							/* translators: 1: User full name, 2: Activity type. */
@@ -473,6 +493,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$user_fullname
 								);
 							}
+							// @bbwt-com-start addons-media
 						} elseif ( $document_ids ) {
 							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 							if ( count( $document_ids ) > 1 ) {
@@ -488,6 +509,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$user_fullname
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( $video_ids ) {
 							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 							if ( count( $video_ids ) > 1 ) {
@@ -503,12 +526,15 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 									$user_fullname
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $gif_data ) ) {
 							$text = sprintf(
 							/* translators: User full name. */
 								__( '%1$s replied: a gif', 'buddyboss' ),
 								$user_fullname
 							);
+							// @bbwt-com-end addons-media
 						} else {
 							$text = sprintf(
 							/* translators: %s: User full name. */
@@ -658,9 +684,11 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 			$activity_excerpt = str_replace( '""', '', $activity_excerpt );
 
 			$media_ids    = bp_activity_get_meta( $activity->id, 'bp_media_ids', true );
+			// @bbwt-com-start addons-media
 			$document_ids = bp_activity_get_meta( $activity->id, 'bp_document_ids', true );
 			$video_ids    = bp_activity_get_meta( $activity->id, 'bp_video_ids', true );
 			$gif_data     = bp_activity_get_meta( $activity->id, '_gif_data', true );
+			// @bbwt-com-end addons-media
 			// @bbwt-com-start paid-activity-features
 			$poll_id      = bp_activity_get_meta( $activity->id, 'bb_poll_id' );
 			$poll         = '';
@@ -687,6 +715,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Posted a photo', 'buddyboss' );
 					}
+					// @bbwt-com-start addons-media
 				} elseif ( $document_ids ) {
 					$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 					if ( count( $document_ids ) > 1 ) {
@@ -694,6 +723,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Posted a document', 'buddyboss' );
 					}
+					// @bbwt-com-end addons-media
+					// @bbwt-com-start addons-media
 				} elseif ( $video_ids ) {
 					$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 					if ( count( $video_ids ) > 1 ) {
@@ -703,6 +734,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 					}
 				} elseif ( ! empty( $gif_data ) ) {
 					$text = __( 'Posted an update', 'buddyboss' );
+					// @bbwt-com-end addons-media
 				// @bbwt-com-start paid-activity-features
 				} elseif ( ! empty( $question ) ) {
 					$text = sprintf(
@@ -747,6 +779,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$user_fullname
 							);
 						}
+						// @bbwt-com-start addons-media
 					} elseif ( $document_ids ) {
 						$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 						if ( count( $document_ids ) > 1 ) {
@@ -762,6 +795,8 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 								$user_fullname
 							);
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( $video_ids ) {
 						$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 						if ( count( $video_ids ) > 1 ) {
@@ -783,6 +818,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 							__( '%1$s posted an update', 'buddyboss' ),
 							$user_fullname
 						);
+						// @bbwt-com-end addons-media
 					// @bbwt-com-start paid-activity-features
 					} elseif ( ! empty( $question ) ) {
 						$text = sprintf(

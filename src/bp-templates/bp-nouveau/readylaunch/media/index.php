@@ -104,11 +104,15 @@ $is_send_ajax_request = bb_is_send_ajax_request();
 					bp_nouveau_media_hook( 'before_rl_directory', 'list' );
 
 					bp_get_template_part( 'media/theatre' );
+				// @bbwt-com-start addons-media
 				if ( bp_is_active( 'video' ) && bp_is_profile_video_support_enabled() ) {
 					bp_get_template_part( 'video/theatre' );
 					bp_get_template_part( 'video/add-video-thumbnail' );
 				}
+				// @bbwt-com-end addons-media
+					// @bbwt-com-start addons-media
 					bp_get_template_part( 'document/theatre' );
+					// @bbwt-com-end addons-media
 				?>
 
 					<div id="media-stream" class="media dir-list bb-rl-media" data-bp-list="media" data-ajax="<?php echo esc_attr( $is_send_ajax_request ? 'true' : 'false' ); ?>">

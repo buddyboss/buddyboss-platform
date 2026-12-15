@@ -2324,6 +2324,7 @@ function bp_is_media_component() {
 	return (bool) bp_is_current_component( 'media' );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Check whether the current page is part of the Document component.
  *
@@ -2334,6 +2335,7 @@ function bp_is_media_component() {
 function bp_is_document_component() {
 	return (bool) bp_is_current_component( 'document' );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Check whether the current page is part of the Moderation component.
@@ -2346,6 +2348,7 @@ function bp_is_moderation_component() {
 	return (bool) bp_is_current_component( 'moderation' );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Check whether the current page is part of the Video component.
  *
@@ -2356,6 +2359,7 @@ function bp_is_moderation_component() {
 function bp_is_video_component() {
 	return (bool) bp_is_current_component( 'video' ) || (bool) bp_is_current_component( 'media' );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Is the current component an active core component?
@@ -2838,6 +2842,7 @@ function bp_is_user_media() {
 	return (bool) ( bp_is_user() && bp_is_media_component() );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Is this a user's video page?
  *
@@ -2863,6 +2868,7 @@ function bp_is_user_video() {
 function bp_is_user_document() {
 	return (bool) ( bp_is_user() && bp_is_document_component() );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Is this a user's moderation page?
@@ -2893,6 +2899,7 @@ function bp_is_media_directory() {
 	return false;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page the video directory?
  *
@@ -2922,6 +2929,7 @@ function bp_is_document_directory() {
 
 	return false;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Is the current page a single album item permalink?
@@ -2939,6 +2947,7 @@ function bp_is_single_album() {
 	return (bool) ( bp_is_media_component() && 'albums' == bp_current_action() && is_numeric( bp_action_variable( 0 ) ) );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a single video album item permalink?
  *
@@ -2987,6 +2996,7 @@ function bp_is_single_document() {
 
 	return (bool) ( bp_is_media_component() && 'my-document' == bp_current_action() && is_numeric( bp_action_variable( 0 ) ) );
 }
+// @bbwt-com-end addons-media
 
 
 /** Groups ********************************************************************/
@@ -3289,6 +3299,7 @@ function bp_is_group_albums() {
 	return $retval;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a group's video albums page?
  *
@@ -3364,6 +3375,7 @@ function bp_is_user_folders() {
 
 	return $retval;
 }
+// @bbwt-com-end addons-media
 
 /** Messages ******************************************************************/
 
@@ -4311,6 +4323,7 @@ function bp_is_user_albums() {
 	return $retval;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Checks if user can create a document or not.
  *
@@ -4320,6 +4333,7 @@ function bp_is_user_albums() {
 function bb_user_can_create_document() {
 	return (bool) apply_filters( 'bb_user_can_create_document', true );
 }
+// @bbwt-com-end addons-media
 
 /**
  * Checks if user can create a media or not.
@@ -4368,6 +4382,7 @@ function bb_groups_user_can_send_membership_requests( $group_id ) {
 	return (bool) apply_filters( 'bb_groups_user_can_send_membership_requests', true, $group_id );
 }
 
+// @bbwt-com-start addons-media
 /**
  * Whether user has access to upload documents or not.
  *
@@ -4416,6 +4431,7 @@ function bb_user_has_access_upload_document( $group_id = 0, $user_id = 0, $forum
 	return false;
 
 }
+// @bbwt-com-end addons-media
 
 /**
  * Whether user has access to upload media or not.
@@ -4466,6 +4482,7 @@ function bb_user_has_access_upload_media( $group_id = 0, $user_id = 0, $forum_id
 
 }
 
+// @bbwt-com-start addons-media
 /**
  * Whether user has access to upload GIF or not.
  *
@@ -4514,6 +4531,7 @@ function bb_user_has_access_upload_gif( $group_id = 0, $user_id = 0, $forum_id =
 	return false;
 
 }
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start addons-media
 /**
@@ -4536,6 +4554,7 @@ function bb_addons_lacks_moved_assets( $register_function ) {
 }
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Whether the GIF picker can be shown on the front end.
  *
@@ -4556,6 +4575,7 @@ function bb_media_gif_picker_available() {
 	// @bbwt-com-end addons-media
 	return $available;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Whether user has access to upload Emoji or not.
@@ -4606,6 +4626,7 @@ function bb_user_has_access_upload_emoji( $group_id = 0, $user_id = 0, $forum_id
 
 }
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a group's video page?
  *
@@ -4681,3 +4702,4 @@ function bb_user_has_access_upload_video( $group_id = 0, $user_id = 0, $forum_id
 	return false;
 
 }
+// @bbwt-com-end addons-media

@@ -1275,12 +1275,16 @@ function bp_private_network_template_redirect() {
 
 			$media_preview_urls = array(
 				'bb-media-preview'               => 'bb-media-preview',
+				// @bbwt-com-start addons-media
 				'bb-document-preview'            => 'bb-document-preview',
 				'bb-video-preview'               => 'bb-video-preview',
 				'bb-video-thumb-preview'         => 'bb-video-thumb-preview',
+				// @bbwt-com-end addons-media
 				'bb-attachment-media-preview'    => 'media-attachment-id',
+				// @bbwt-com-start addons-media
 				'bb-attachment-document-preview' => 'document-attachment-id',
 				'bb-attachment-video-preview'    => 'video-attachment-id',
+				// @bbwt-com-end addons-media
 			);
 
 			foreach ( $media_preview_urls as $preview_slug => $preview_query_var ) {
@@ -1498,14 +1502,30 @@ function bb_private_network_guest_ajax_actions() {
 		'members_filter'                        => 'loader',
 		'groups_filter'                         => 'loader',
 		'media_filter'                          => 'loader',
+		// @bbwt-com-start addons-media
 		'document_filter'                       => 'loader',
 		'video_filter'                          => 'loader',
+		// @bbwt-com-end addons-media
 		'blogs_filter'                          => 'loader',
 
 		// Activity.
 		'get_single_activity_content'           => 'activity',
-		'activity_loadmore_comments'            => array( 'activity', 'media', 'document', 'video' ),
-		'bb_rl_activity_loadmore_comments'      => array( 'activity', 'media', 'document', 'video' ),
+		'activity_loadmore_comments'            => array(
+			'activity',
+			'media',
+			// @bbwt-com-start addons-media
+			'document',
+			'video',
+			// @bbwt-com-end addons-media
+		),
+		'bb_rl_activity_loadmore_comments'      => array(
+			'activity',
+			'media',
+			// @bbwt-com-start addons-media
+			'document',
+			'video',
+			// @bbwt-com-end addons-media
+		),
 		'activity_sync_from_modal'              => 'activity',
 		'bb_get_reactions'                      => 'activity',
 
@@ -1514,6 +1534,7 @@ function bb_private_network_guest_ajax_actions() {
 		'media_get_media_description'           => array( 'media', 'activity' ),
 		'media_get_activity'                    => array( 'media', 'activity' ),
 
+		// @bbwt-com-start addons-media
 		// Documents.
 		'document_get_activity'                 => array( 'document', 'activity' ),
 		'document_get_document_description'     => array( 'document', 'activity' ),
@@ -1522,6 +1543,7 @@ function bb_private_network_guest_ajax_actions() {
 		'video_albums_loader'                   => 'video',
 		'video_get_video_description'           => array( 'video', 'activity' ),
 		'video_get_activity'                    => array( 'video', 'activity' ),
+		// @bbwt-com-end addons-media
 
 		// Widgets.
 		'bboss_widget_members'                  => 'members',
@@ -1559,6 +1581,7 @@ function bb_private_network_guest_ajax_actions() {
 		'media_update_privacy'                  => '',
 		'media_description_save'                => '',
 		'media_move'                            => '',
+		// @bbwt-com-start addons-media
 		'document_document_upload'              => '',
 		'document_document_save'                => '',
 		'document_folder_save'                  => '',
@@ -1586,6 +1609,7 @@ function bb_private_network_guest_ajax_actions() {
 		'video_get_edit_thumbnail_data'         => '',
 		'video_thumbnail_save'                  => '',
 		'video_thumbnail_delete'                => '',
+		// @bbwt-com-end addons-media
 	);
 
 	/**
@@ -1744,7 +1768,17 @@ function bb_private_network_is_guest_ajax_component_public( $component, $action 
 	}
 
 	$activity_param = bb_private_network_guest_ajax_activity_param( $action );
-	if ( $activity_param && in_array( $component, array( 'media', 'document', 'video' ), true ) ) {
+	if ( $activity_param && in_array(
+		$component,
+		array(
+			'media',
+			// @bbwt-com-start addons-media
+			'document',
+			'video',
+			// @bbwt-com-end addons-media
+		),
+		true
+	) ) {
 		$activity_id = bb_private_network_guest_ajax_posted_id( $activity_param );
 		if (
 			! $activity_id ||
@@ -1757,7 +1791,12 @@ function bb_private_network_is_guest_ajax_component_public( $component, $action 
 		}
 
 		// The video handler also renders the posted `video_id`; it must belong to that activity.
-		if ( 'video_get_activity' === $action && ! bb_private_network_guest_ajax_video_belongs_to_activity( $activity_id ) ) {
+		if (
+			'video_get_activity' === $action
+			// @bbwt-com-start addons-media
+			&& ! bb_private_network_guest_ajax_video_belongs_to_activity( $activity_id )
+			// @bbwt-com-end addons-media
+		) {
 			return false;
 		}
 	}
@@ -1833,7 +1872,17 @@ function bb_private_network_is_guest_ajax_context_public() {
  * @return string Field name, or '' when the action does not take an activity ID.
  */
 function bb_private_network_guest_ajax_activity_param( $action ) {
-	if ( in_array( $action, array( 'media_get_activity', 'document_get_activity', 'video_get_activity' ), true ) ) {
+	if ( in_array(
+		$action,
+		array(
+			'media_get_activity',
+			// @bbwt-com-start addons-media
+			'document_get_activity',
+			'video_get_activity',
+			// @bbwt-com-end addons-media
+		),
+		true
+	) ) {
 		return 'id';
 	}
 
@@ -1895,6 +1944,7 @@ function bb_private_network_guest_ajax_comment_belongs_to_activity() {
 	return ! empty( $parent->id ) && 'activity_comment' === $parent->type && (int) $parent->item_id === $activity_id;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Check that the `video_id` posted to the video theatre belongs to the posted activity.
  *
@@ -1931,6 +1981,7 @@ function bb_private_network_guest_ajax_video_belongs_to_activity( $activity_id )
 
 	return false;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Remove community content from guest Heartbeat responses when Private Website is on.

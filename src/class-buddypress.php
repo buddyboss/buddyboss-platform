@@ -658,8 +658,10 @@ class BuddyPress {
 			'forums',
 			'search',
 			'media',
+			// @bbwt-com-start addons-media
 			'document',
 			'video',
+			// @bbwt-com-end addons-media
 			'gdpr',
 			'suspend',
 			'invites',
@@ -736,8 +738,10 @@ class BuddyPress {
 			'BP_Suspend_Forum'                             => 'suspend',
 			'BP_Suspend_Forum_Topic'                       => 'suspend',
 			'BP_Suspend_Forum_Reply'                       => 'suspend',
+			// @bbwt-com-start addons-media
 			'BP_Suspend_Document'                          => 'suspend',
 			'BP_Suspend_Folder'                            => 'suspend',
+			// @bbwt-com-end addons-media
 			'BP_Suspend_Media'                             => 'suspend',
 			'BP_Suspend_Album'                             => 'suspend',
 			'BP_Suspend_Comment'                           => 'suspend',
@@ -771,12 +775,14 @@ class BuddyPress {
 			'BP_REST_Media_Endpoint'                       => 'media',
 			'BP_REST_Media_Albums_Endpoint'                => 'media',
 			'BP_REST_Media_Details_Endpoint'               => 'media',
+			// @bbwt-com-start addons-media
 			'BP_REST_Video_Endpoint'                       => 'video',
 			'BP_REST_Video_Poster_Endpoint'                => 'video',
 			'BP_REST_Video_Details_Endpoint'               => 'video',
 			'BP_REST_Document_Endpoint'                    => 'document',
 			'BP_REST_Document_Folder_Endpoint'             => 'document',
 			'BP_REST_Document_Details_Endpoint'            => 'document',
+			// @bbwt-com-end addons-media
 			'BP_REST_Activity_Endpoint'                    => 'activity',
 			'BP_REST_Activity_Comment_Endpoint'            => 'activity',
 			'BP_REST_Activity_Details_Endpoint'            => 'activity',

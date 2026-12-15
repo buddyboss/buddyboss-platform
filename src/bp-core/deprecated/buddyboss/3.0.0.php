@@ -663,6 +663,7 @@ function bb_media_fire_deprecated_save_hooks( $feature_id, $settings, $saved ) {
 		'bb_admin_save_feature_settings_after'
 	);
 
+	// @bbwt-com-start addons-media
 	// Fire for video tab.
 	if ( bp_is_active( 'video' ) ) {
 
@@ -702,6 +703,7 @@ function bb_media_fire_deprecated_save_hooks( $feature_id, $settings, $saved ) {
 			'bb_admin_save_feature_settings_after'
 		);
 	}
+	// @bbwt-com-end addons-media
 }
 
 add_action( 'bb_admin_save_feature_settings_after', 'bb_media_fire_deprecated_save_hooks', 99, 3 );

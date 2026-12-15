@@ -63,7 +63,9 @@ add_action( 'bp_media_before_delete', 'bp_media_clear_media_symlinks_on_delete',
 add_filter( 'posts_join', 'bp_media_filter_attachments_query_posts_join', 10, 2 );
 add_filter( 'posts_where', 'bp_media_filter_attachments_query_posts_where', 10, 2 );
 
+// @bbwt-com-start addons-media
 add_filter( 'bp_get_activity_entry_css_class', 'bp_video_activity_entry_css_class' );
+// @bbwt-com-end addons-media
 
 add_action( 'bp_add_rewrite_rules', 'bb_setup_media_preview' );
 add_filter( 'query_vars', 'bb_setup_query_media_preview' );
@@ -454,15 +456,19 @@ function bp_media_update_media_privacy( $album ) {
 
 				$attachment_id          = $media_obj->attachment_id;
 				$main_activity_id       = get_post_meta( $attachment_id, 'bp_media_parent_activity_id', true );
+				// @bbwt-com-start addons-media
 				$video_main_activity_id = get_post_meta( $attachment_id, 'bp_video_parent_activity_id', true );
+				// @bbwt-com-end addons-media
 
 				if ( ! empty( $main_activity_id ) ) {
 					$activity_ids[] = $main_activity_id;
 				}
 
+				// @bbwt-com-start addons-media
 				if ( ! empty( $video_main_activity_id ) ) {
 					$activity_ids[] = $video_main_activity_id;
 				}
+				// @bbwt-com-end addons-media
 			}
 		}
 
@@ -1144,7 +1150,22 @@ function bp_media_activity_update_media_privacy( $activity ) {
 			$media = new BP_Media( $media_id );
 			// Do not update the privacy if the media is added to forum.
 			if (
-				! in_array( $media->privacy, array( 'forums', 'message', 'media', 'document', 'grouponly', 'video' ), true ) &&
+				! in_array(
+					$media->privacy,
+					array(
+						'forums',
+						'message',
+						'media',
+						// @bbwt-com-start addons-media
+						'document',
+						// @bbwt-com-end addons-media
+						'grouponly',
+						// @bbwt-com-start addons-media
+						'video',
+						// @bbwt-com-end addons-media
+					),
+					true
+				) &&
 				'comment' !== $media->privacy &&
 				! empty( $media->blog_id )
 			) {
@@ -1982,6 +2003,7 @@ function bp_media_get_edit_activity_data( $activity ) {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		// Fetch gif data for the activity.
 		$gif_data = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
 
@@ -1991,6 +2013,7 @@ function bp_media_get_edit_activity_data( $activity ) {
 
 			$activity['gif'] = $gif_raw_data;
 		}
+		// @bbwt-com-end addons-media
 
 		$activity['profile_media'] = bp_is_profile_media_support_enabled() && bb_media_user_can_upload( bp_loggedin_user_id(), 0 );
 		$activity['group_media']   = bp_is_group_media_support_enabled() && bb_media_user_can_upload( bp_loggedin_user_id(), ( bp_is_active( 'groups' ) && 'groups' === $activity['object'] ? $activity['item_id'] : 0 ) );
@@ -2164,6 +2187,7 @@ function bp_media_filter_attachments_query_posts_where( $where, $wp_query ) {
 	return $where;
 }
 
+// @bbwt-com-start addons-media
 /**
  * Added activity entry class for Video.
  *
@@ -2188,6 +2212,7 @@ function bp_video_activity_entry_css_class( $class ) {
 
 	return $class;
 }
+// @bbwt-com-end addons-media
 
 /**
  * Add rewrite rule to setup media preview.

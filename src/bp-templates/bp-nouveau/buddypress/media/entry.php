@@ -29,10 +29,13 @@ $media_parent_activity_id = bp_get_media_parent_activity_id();
 $bp_media_privacy         = bp_get_media_privacy();
 $bp_media_album_id        = bp_get_media_album_id();
 
+// @bbwt-com-start addons-media
 if ( 'video' === $media_template->media->type && ! bp_is_active( 'video' ) ) {
 	return;
 }
+// @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 if ( 'video' === $media_template->media->type ) {
 	$download_url  = bp_video_download_link( $attachment_id, $bp_media_id );
 	$media_privacy = bb_media_user_can_access( $bp_media_id, 'video' );
@@ -213,6 +216,7 @@ if ( 'video' === $media_template->media->type ) {
 	</li>
 	<?php
 } else {
+	// @bbwt-com-end addons-media
 	$download_url  = bp_media_download_link( $attachment_id, $bp_media_id );
 	$media_privacy = bb_media_user_can_access( $bp_media_id, 'photo' );
 	$can_edit      = true === (bool) $media_privacy['can_edit'];
@@ -352,4 +356,6 @@ if ( 'video' === $media_template->media->type ) {
 
 </li>
 	<?php
+	// @bbwt-com-start addons-media
 }
+// @bbwt-com-end addons-media

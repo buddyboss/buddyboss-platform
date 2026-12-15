@@ -151,6 +151,7 @@ function bb_get_member_default_tab_options() {
 		$options['media'] = __( 'Photos', 'buddyboss' );
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bp_is_active( 'media' ) && function_exists( 'bp_is_profile_document_support_enabled' ) && bp_is_profile_document_support_enabled() ) {
 		$options['document'] = __( 'Documents', 'buddyboss' );
 	}
@@ -158,6 +159,7 @@ function bb_get_member_default_tab_options() {
 	if ( bp_is_active( 'media' ) && function_exists( 'bp_is_profile_video_support_enabled' ) && bp_is_profile_video_support_enabled() ) {
 		$options['video'] = __( 'Videos', 'buddyboss' );
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Filters the list of available default tab options for member profiles.
@@ -237,6 +239,7 @@ function bb_get_member_profile_nav_items_for_settings() {
 			'label'     => __( 'Photos', 'buddyboss' ),
 			'component' => 'media',
 		),
+		// @bbwt-com-start addons-media
 		'documents' => array(
 			'label'     => __( 'Documents', 'buddyboss' ),
 			'component' => 'media',
@@ -245,6 +248,7 @@ function bb_get_member_profile_nav_items_for_settings() {
 			'label'     => __( 'Videos', 'buddyboss' ),
 			'component' => 'video',
 		),
+		// @bbwt-com-end addons-media
 	);
 
 	// Merge in items registered by third-party plugins through the standard
@@ -327,13 +331,21 @@ function bb_get_inactive_member_nav_slugs() {
 		$inactive[] = 'photos';
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! bp_is_active( 'media' ) || ! function_exists( 'bp_is_profile_document_support_enabled' ) || ! bp_is_profile_document_support_enabled() ) {
+		// @bbwt-com-end addons-media
 		$inactive[] = 'documents';
+		// @bbwt-com-start addons-media
 	}
+	// @bbwt-com-end addons-media
 
+	// @bbwt-com-start addons-media
 	if ( ! bp_is_active( 'video' ) || ! function_exists( 'bp_is_profile_video_support_enabled' ) || ! bp_is_profile_video_support_enabled() ) {
+		// @bbwt-com-end addons-media
 		$inactive[] = 'videos';
+		// @bbwt-com-start addons-media
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Filters the list of inactive member profile nav slugs.
@@ -567,8 +579,10 @@ function bb_member_navigation_save_settings( $feature_id, $settings, $saved ) {
 	// nav order uses display slugs ('photos', 'documents', 'videos').
 	$default_tab_to_nav_slug = array(
 		'media'    => 'photos',
+		// @bbwt-com-start addons-media
 		'document' => 'documents',
 		'video'    => 'videos',
+		// @bbwt-com-end addons-media
 	);
 
 	$nav_slug_for_check = isset( $default_tab_to_nav_slug[ $default_tab ] ) ? $default_tab_to_nav_slug[ $default_tab ] : $default_tab;

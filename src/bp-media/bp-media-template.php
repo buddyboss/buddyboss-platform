@@ -144,9 +144,11 @@ function bp_has_media( $args = '' ) {
 		$album_id = ( isset( $args['album_id'] ) ? $args['album_id'] : false );
 	}
 
+	// @bbwt-com-start addons-media
 	if ( $album_id && ( bp_is_profile_albums_support_enabled() || bp_is_group_albums_support_enabled() ) && ( bp_is_active( 'video' ) && ( bp_is_profile_video_support_enabled() || bp_is_group_video_support_enabled() ) ) ) {
 		$args['video'] = true;
 	}
+	// @bbwt-com-end addons-media
 
 	$group_id = false;
 	$privacy  = false;
@@ -204,7 +206,9 @@ function bp_has_media( $args = '' ) {
 			'album_id'     => $album_id,       // album_id to filter on.
 			'group_id'     => $group_id,       // group_id to filter on.
 			'privacy'      => $privacy,        // privacy to filter on - public, onlyme, loggedin, friends, grouponly, message.
+			// @bbwt-com-start addons-media
 			'video'        => false,            // Whether to include videos.
+			// @bbwt-com-end addons-media
 
 		// Searching.
 			'search_terms' => $search_terms_default,

@@ -1781,9 +1781,11 @@ class BP_REST_Forums_Endpoint extends WP_REST_Controller {
 		// Same exclusions as the web: content that already holds an iframe or a media download link.
 		if (
 			false !== strpos( $content, '<iframe' ) ||
+			// @bbwt-com-start addons-media
 			strpos( $content, 'download_document_file' ) ||
-			strpos( $content, 'download_media_file' ) ||
-			strpos( $content, 'download_video_file' )
+			strpos( $content, 'download_video_file' ) ||
+			// @bbwt-com-end addons-media
+			strpos( $content, 'download_media_file' )
 		) {
 			return array();
 		}

@@ -80,17 +80,21 @@ abstract class BP_Suspend_Abstract {
 			'activity',
 			'activity_comment',
 		),
+		// @bbwt-com-start addons-media
 		'document' => array(
 			'document_folder',
 			'document',
 		),
+		// @bbwt-com-end addons-media
 		'media'    => array(
 			'media_album',
 			'media',
 		),
+		// @bbwt-com-start addons-media
 		'video'    => array(
 			'video',
 		),
+		// @bbwt-com-end addons-media
 	);
 
 	/**
