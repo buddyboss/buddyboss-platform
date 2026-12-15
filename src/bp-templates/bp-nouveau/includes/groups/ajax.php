@@ -901,7 +901,7 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 		$args = array(
 			'per_page'            => $search_per_page,
 			'group_id'            => isset( $_POST['group'] ) ? (int) $_POST['group'] : 0,
-			'search_terms'        => sanitize_text_field( wp_unslash( $_POST['term'] ) ),
+			'search_terms'        => wp_slash( sanitize_text_field( wp_unslash( $_POST['term'] ) ) ),
 			'exclude'             => array( bp_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
 		);

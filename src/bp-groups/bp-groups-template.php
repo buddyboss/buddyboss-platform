@@ -400,9 +400,9 @@ function bp_has_groups( $args = '' ) {
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
 		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['group-filter-box'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST['group-filter-box'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['group-filter-box'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$group_type__not_in = array();
@@ -4831,7 +4831,7 @@ function bp_group_has_members( $args = '' ) {
 		// Set the search_terms to false for BP_User_Query efficiency.
 		$r['search_terms'] = false;
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$members_template = new BP_Groups_Group_Members_Template( $r );

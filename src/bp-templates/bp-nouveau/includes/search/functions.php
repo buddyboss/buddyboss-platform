@@ -64,7 +64,7 @@ function bp_nouveau_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = sanitize_text_field( wp_unslash( $_GET['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and handed to the search script (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax as typed, where BP_Search::sanitize_args() sanitises it again.
+		$data['search_term'] = wp_slash( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again, so the search script (JSON-encoded by wp_localize_script()) posts back the same term as before; bp_search_ajax sanitises it again in BP_Search::sanitize_args().
 	}
 
 	if ( bp_is_active( 'forums' ) ) {
@@ -215,7 +215,7 @@ function bb_rl_search_enqueue_scripts() {
 	);
 
 	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is only handed to the search script.
-		$data['search_term'] = sanitize_text_field( wp_unslash( $_GET['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and handed to the search script (JSON-encoded by wp_localize_script()), which posts it back to bp_search_ajax as typed, where BP_Search::sanitize_args() sanitises it again.
+		$data['search_term'] = wp_slash( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again, so the search script (JSON-encoded by wp_localize_script()) posts back the same term as before; bp_search_ajax sanitises it again in BP_Search::sanitize_args().
 	}
 
 	$min = bp_core_get_minified_asset_suffix();

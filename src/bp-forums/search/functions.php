@@ -116,7 +116,7 @@ function bbp_sanitize_search_request( $query_arg = 's' ) {
 
 	// Get search terms if requested
 	$terms = ! empty( $_REQUEST[ $query_arg ] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search request; nothing is changed.
-		? map_deep( wp_unslash( $_REQUEST[ $query_arg ] ), 'sanitize_text_field' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- sanitised with sanitize_text_field() here and with sanitize_title() below, after an array value is imploded; read-only search request; nothing is changed.
+		? wp_slash( map_deep( wp_unslash( $_REQUEST[ $query_arg ] ), 'sanitize_text_field' ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- sanitised with sanitize_text_field() here and with sanitize_title() below, after an array value is imploded; read-only search request; nothing is changed.
 		: false;
 
 	// Bail if query argument does not exist

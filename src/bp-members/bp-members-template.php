@@ -432,7 +432,7 @@ function bp_has_members( $args = array() ) {
 	// Pass a filter if ?s= is set.
 	if ( is_null( $r['search_terms'] ) ) {
 		if ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; members search term.
-			$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_User_Query.
+			$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_User_Query.
 		} else {
 			$r['search_terms'] = false;
 		}
@@ -2273,7 +2273,7 @@ function bp_signup_with_blog_value() {
 function bp_get_signup_with_blog_value() {
 	$value = '';
 	if ( isset( $_POST['signup_with_blog'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( wp_unslash( $_POST['signup_with_blog'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = wp_slash( sanitize_text_field( wp_unslash( $_POST['signup_with_blog'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**
@@ -2406,7 +2406,7 @@ function bp_signup_blog_privacy_value() {
 function bp_get_signup_blog_privacy_value() {
 	$value = '';
 	if ( isset( $_POST['signup_blog_privacy'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( wp_unslash( $_POST['signup_blog_privacy'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = wp_slash( sanitize_text_field( wp_unslash( $_POST['signup_blog_privacy'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**

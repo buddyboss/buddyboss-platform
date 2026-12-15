@@ -215,7 +215,7 @@ function bp_has_media( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media::get().
 	}
 
 	// Do not exceed the maximum per page.
@@ -1217,7 +1217,7 @@ function bp_has_albums( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term.
-		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term; escaped with bp_esc_like() and $wpdb->prepare() in BP_Media_Album::get().
 	}
 
 	// Do not exceed the maximum per page.

@@ -1004,7 +1004,7 @@ function bbp_forum_topic_reply_ajax_form_search_tags() {
 	// WP_Term_Query arguments.
 	$args = array(
 		'taxonomy'   => array( 'topic-tag' ),
-		'search'     => sanitize_text_field( wp_unslash( $_GET['term'] ) ),
+		'search'     => wp_slash( sanitize_text_field( wp_unslash( $_GET['term'] ) ) ),
 		'hide_empty' => false,
 	);
 
