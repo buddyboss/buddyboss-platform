@@ -594,12 +594,14 @@ function bp_nouveau_ajax_get_single_activity_content() {
 		'display_comments' => 'stream',
 	);
 
+	// @bbwt-com-start paid-activity-features
 	// Check scheduled status.
 	$post_status    = filter_input( INPUT_POST, 'status', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 	$want_scheduled = ! empty( $post_status ) && sanitize_text_field( wp_unslash( $post_status ) ) === bb_get_activity_scheduled_status();
 	if ( $want_scheduled ) {
 		$args['status'] = bb_get_activity_scheduled_status();
 	}
+	// @bbwt-com-end paid-activity-features
 
 	$activity_array = bp_activity_get_specific( $args );
 
@@ -609,11 +611,13 @@ function bp_nouveau_ajax_get_single_activity_content() {
 
 	$activity = $activity_array['activities'][0];
 
+	// @bbwt-com-start paid-activity-features
 	// A scheduled (unpublished) activity is only readable by its author or a site moderator.
 	// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
 	if ( $want_scheduled && bp_loggedin_user_id() !== (int) $activity->user_id && ! bp_current_user_can( 'bp_moderate' ) ) {
 		wp_send_json_error( $response );
 	}
+	// @bbwt-com-end paid-activity-features
 
 	// Guests can call this, so only return content the user can read, in its group and thread.
 	if ( ! bb_activity_user_can_view( (int) $activity->id ) ) {

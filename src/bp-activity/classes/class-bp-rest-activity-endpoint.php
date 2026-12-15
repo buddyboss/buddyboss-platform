@@ -408,6 +408,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			$args['pin_type'] = bb_activity_pin_type( $args );
 		}
 
+		// @bbwt-com-start paid-activity-features
 		if ( bb_get_activity_scheduled_status() === $args['status'] ) {
 			if ( ! isset( $request['user_id'] ) ) {
 				$args['filter']['user_id'] = bp_loggedin_user_id();
@@ -418,6 +419,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 				$args['filter']['object'] = 'activity';
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 		// @bbwt-com-end paid-activity-features
 		/**
 		 * Filter the query arguments for the request.
@@ -864,9 +866,13 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			remove_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
 		}
 
+		// @bbwt-com-start paid-activity-features
 		if ( bb_get_activity_scheduled_status() !== $prepared_activity->status ) {
+		// @bbwt-com-end paid-activity-features
 			bp_activity_at_name_send_emails( $activity );
+		// @bbwt-com-start paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 
 		if ( empty( $prepared_activity->id ) ) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_false' );
@@ -1249,9 +1255,13 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 
 		$prev_activity_status = BP_Activity_Activity::bb_get_activity_status( $activity_object->id );
 
+		// @bbwt-com-start paid-activity-features
 		if ( empty( $activity->status ) || bb_get_activity_scheduled_status() !== $activity->status ) {
+		// @bbwt-com-end paid-activity-features
 			$activity_object->recorded_time = bp_core_current_time();
+		// @bbwt-com-start paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 
 		if ( empty( $activity->action ) ) {
 			$activity_object->action = '';
@@ -1306,10 +1316,15 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start paid-activity-features
 		if ( bb_get_activity_scheduled_status() !== $activity->status ) {
+		// @bbwt-com-end paid-activity-features
 			bp_activity_update_meta( $activity_id, '_is_edited', bp_core_current_time() );
+		// @bbwt-com-start paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 
+		// @bbwt-com-start paid-activity-features
 		if (
 			'activity_update' === $activity->type &&
 			bb_get_activity_published_status() === $activity->status &&
@@ -1334,6 +1349,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 				bb_activity_send_email_to_following_post( $activity->content, $activity->user_id, $activity->id );
 			}
 		}
+		// @bbwt-com-end paid-activity-features
 
 		$retval = $this->prepare_response_for_collection(
 			$this->prepare_item_for_response( $activity, $request )
@@ -3161,6 +3177,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
+		// @bbwt-com-start paid-activity-features
 		// A scheduled (unpublished) activity is only readable by its author or a site moderator.
 		// Not bp_activity_user_can_delete(): group mods can delete, but must not read an organizer's post before it is published.
 		if (
@@ -3172,6 +3189,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		) {
 			return false;
 		}
+		// @bbwt-com-end paid-activity-features
 
 		return $this->user_can_read_activity( $activity );
 	}

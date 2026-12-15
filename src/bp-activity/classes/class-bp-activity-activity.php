@@ -443,11 +443,13 @@ class BP_Activity_Activity {
 			$this->id = $wpdb->insert_id;
 
 			// If an existing activity item, prevent any changes to the content generating new @mention notifications.
+		// @bbwt-com-start paid-activity-features
 		} elseif (
 			bb_get_activity_scheduled_status() === $prev_activity_status &&
 			bb_get_activity_published_status() === $this->status
 		) {
 			add_filter( 'bp_activity_at_name_do_notifications', '__return_true' );
+		// @bbwt-com-end paid-activity-features
 		} elseif ( ! in_array(
 			$this->privacy,
 			array(

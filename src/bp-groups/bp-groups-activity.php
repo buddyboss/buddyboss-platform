@@ -504,9 +504,13 @@ function groups_record_activity( $args = '' ) {
 
 		if ( ! empty( $activity->id ) ) {
 
+			// @bbwt-com-start paid-activity-features
 			if ( bb_get_activity_scheduled_status() !== $activity->status ) {
+			// @bbwt-com-end paid-activity-features
 				$bp_activity_edit = true;
+			// @bbwt-com-start paid-activity-features
 			}
+			// @bbwt-com-end paid-activity-features
 
 			if ( ! bp_activity_user_can_edit( $activity ) ) {
 				if ( 'wp_error' === $args['error_type'] ) {
@@ -551,14 +555,18 @@ function groups_record_activity( $args = '' ) {
 				'status'            => ! empty( $args['status'] ) ? $args['status'] : bb_get_activity_published_status(),
 			);
 
+			// @bbwt-com-start paid-activity-features
 			if ( bb_get_activity_scheduled_status() !== $activity->status ) {
+			// @bbwt-com-end paid-activity-features
 
 				/**
 				 * Addition from the BuddyBoss
 				 * Add meta to ensure that this activity has been edited.
 				 */
 				bp_activity_update_meta( $activity->id, '_is_edited', bp_core_current_time() );
+			// @bbwt-com-start paid-activity-features
 			}
+			// @bbwt-com-end paid-activity-features
 
 		}
 	}

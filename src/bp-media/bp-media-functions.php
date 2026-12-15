@@ -4795,12 +4795,14 @@ function bb_media_get_activity_media( $activity = '', $args = array() ) {
 		'activity_media'
 	);
 
+	// @bbwt-com-start paid-activity-features
 	if (
 		bp_is_active( 'activity' ) &&
 		bb_get_activity_scheduled_status() === $activity->status
 	) {
 		$media_args['status'] = bb_media_get_scheduled_status();
 	}
+	// @bbwt-com-end paid-activity-features
 
 	// Determine if this is a group context.
 	// For activity comments, check the parent activity's component to ensure
@@ -4932,6 +4934,7 @@ function bb_media_get_published_status() {
 	return buddypress()->media->published_status;
 }
 
+// @bbwt-com-start paid-activity-features
 /**
  * Return the media scheduled status.
  *
@@ -4942,3 +4945,4 @@ function bb_media_get_published_status() {
 function bb_media_get_scheduled_status() {
 	return buddypress()->media->scheduled_status;
 }
+// @bbwt-com-end paid-activity-features
