@@ -140,8 +140,8 @@ function bboss_nouveau_messages_enqueue_scripts() {
 			// @bbwt-com-start addons-media
 			'parts/bp-messages-document',
 			'parts/bp-messages-video',
-			'parts/bboss-messages-attached-gif',
 			// @bbwt-com-end addons-media
+			'parts/bboss-messages-attached-gif',
 			// @bbwt-com-start addons-media
 			'parts/bboss-messages-gif-media-search-dropdown',
 			'parts/bboss-messages-gif-result-item',
