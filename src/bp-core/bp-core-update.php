@@ -774,10 +774,11 @@ function bp_version_updater() {
 		}
 
 		// DB version 23701 — the members REST endpoints no longer return roles and capabilities
-		// in `context=edit` to callers who may not edit the member, and the App API cache no
-		// longer stores that context (PROD-11073). The cache is read before the REST permission
-		// check, so purge the members API cache once to drop edit-context responses cached
-		// before the update.
+		// in `context=edit` to callers who may not edit the member (PROD-11073). The App API
+		// cache is read before the REST permission check, so purge the members API cache once to
+		// drop edit-context responses cached before the update. This purge does not stop new
+		// edit-context rows from being stored: that comes from the API cache change
+		// (`exclude_context` on the members endpoints), which ships with it in bp-performance.
 		if ( $raw_db_version < 23701 ) {
 			bb_purge_members_api_cache_for_edit_context();
 		}

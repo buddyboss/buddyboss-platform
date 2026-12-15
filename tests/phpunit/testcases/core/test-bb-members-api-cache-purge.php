@@ -98,6 +98,53 @@ class BB_Members_API_Cache_Purge_Test extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Upgrading from db version 23671 runs the purge through bp_version_updater().
+	 */
+	public function test_upgrade_from_23671_purges_member_rows() {
+		$list  = '/wp-json/buddyboss/v1/members?context=edit&per_page=3';
+		$other = '/wp-json/buddyboss/v1/activity?per_page=3';
+
+		$this->store( $list, 'bp-members' );
+		$this->store( $list, 'bp-members_1', 1 );
+		$this->store( $other, 'bp-activity' );
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		bp_update_option( '_bp_db_version', 23671 );
+		$bp->db_version_raw = 23671;
+
+		bp_version_updater();
+
+		$bp->db_version_raw = $raw;
+
+		$this->assertFalse( $this->fetch( $list, 'bp-members' ) );
+		$this->assertFalse( $this->fetch( $list, 'bp-members_1', 1 ) );
+		$this->assertIsArray( $this->fetch( $other, 'bp-activity' ) );
+	}
+
+	/**
+	 * A site already at db version 23701 does not purge again.
+	 */
+	public function test_upgrade_from_23701_keeps_member_rows() {
+		$list = '/wp-json/buddyboss/v1/members?per_page=3';
+
+		$this->store( $list, 'bp-members' );
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		bp_update_option( '_bp_db_version', 23701 );
+		$bp->db_version_raw = 23701;
+
+		bp_version_updater();
+
+		$bp->db_version_raw = $raw;
+
+		$this->assertIsArray( $this->fetch( $list, 'bp-members' ) );
+	}
+
+	/**
 	 * The code db version is past the purge step, so sites below it run it on upgrade.
 	 */
 	public function test_db_version_reaches_the_purge_step() {
