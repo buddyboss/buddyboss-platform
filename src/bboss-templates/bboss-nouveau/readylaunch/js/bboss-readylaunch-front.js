@@ -733,6 +733,7 @@ window.bp = window.bp || {};
 								view.model.set( modelKey, view[ modelKey ] );
 							}
 
+							// @bbwt-com-start addons-media
 							if ( 'video' === mediaType ) {
 								if ( file.dataURL && file.video_edit_data.thumb.length ) {
 									// Get Thumbnail image from response.
@@ -745,6 +746,7 @@ window.bp = window.bp || {};
 
 								}
 							}
+							// @bbwt-com-end addons-media
 						}
 					);
 
@@ -797,10 +799,12 @@ window.bp = window.bp || {};
 					dropzone.on(
 						'success',
 						function ( file, response ) {
+							// @bbwt-com-start addons-media
 							if ( 'video' === mediaType && true === file.upload.chunked ) {
 								// convert file.xhr.response string to object.
 								response = JSON.parse( file.xhr.response );
 							}
+							// @bbwt-com-end addons-media
 							if ( response.data && response.data.id ) {
 								if ( 'activity' === ActiveComponent ) {
 									// Privacy and metadata handling.
@@ -815,6 +819,7 @@ window.bp = window.bp || {};
 								response.data.saved      = false;
 								response.data.menu_order = $( file.previewElement ).closest( '.dropzone' ).find( file.previewElement ).index() - 1;
 
+								// @bbwt-com-start addons-media
 								if ( 'video' === mediaType ) {
 									var thumbnailCheck = setInterval(
 										function () {
@@ -825,11 +830,13 @@ window.bp = window.bp || {};
 										}
 									);
 								}
+								// @bbwt-com-end addons-media
 
 								view[ modelKey ].push( response.data );
 								view.model.set( modelKey, view[ modelKey ] );
 							}
 
+							// @bbwt-com-start addons-media
 							if ( 'document' === mediaType ) {
 								var filename      = file.upload.filename,
 									fileExtension = filename.substr(
@@ -845,6 +852,7 @@ window.bp = window.bp || {};
 									$( file.previewElement ).find( '.dz-details .dz-icon .bb-icons-rl-file' ).removeClass( 'bb-icons-rl-file' ).addClass( icon_class );
 								}
 							}
+							// @bbwt-com-end addons-media
 
 							if ( 'activity' === ActiveComponent ) {
 								bp.draft_content_changed = true;
@@ -986,6 +994,7 @@ window.bp = window.bp || {};
 									editData.media_id = file.id;
 									editData.thumb    = file.thumb || '';
 									editData.album_id = file.album_id || 0;
+								// @bbwt-com-start addons-media
 								} else if ( 'document' === fileType ) {
 									editData.document_id = file.id;
 									editData.size        = file.size || 0;
@@ -997,6 +1006,7 @@ window.bp = window.bp || {};
 									editData.thumb    = file.thumb || '';
 									editData.size     = file.size || 0;
 									editData.album_id = file.album_id || 0;
+								// @bbwt-com-end addons-media
 								}
 							} else {
 								editData = {
@@ -1013,6 +1023,7 @@ window.bp = window.bp || {};
 								if ( 'media' === fileType ) {
 									editData.thumb    = file.thumb || '';
 									editData.album_id = file.album_id || 0;
+								// @bbwt-com-start addons-media
 								} else if ( 'document' === fileType ) {
 									editData.size      = file.size || 0;
 									editData.full_name = file.full_name || file.name;
@@ -1022,6 +1033,7 @@ window.bp = window.bp || {};
 									editData.thumb    = file.thumb || '';
 									editData.album_id = file.album_id || 0;
 									editData.size     = file.size || 0;
+								// @bbwt-com-end addons-media
 								}
 							}
 							if ( ! _.isNull( dropzoneData ) ) {
@@ -1043,12 +1055,14 @@ window.bp = window.bp || {};
 
 							if ( 'media' === fileType ) {
 								mockFile.media_edit_data = editData;
+							// @bbwt-com-start addons-media
 							} else if ( 'document' === fileType ) {
 								mockFile.document_edit_data = editData;
 								mockFile.svg_icon           = ! _.isUndefined( file.svg_icon ) ? file.svg_icon : '';
 							} else if ( 'video' === fileType ) {
 								mockFile.video_edit_data = editData;
 								mockFile.dataThumb       = ! _.isUndefined( file.thumb ) ? file.thumb : '';
+							// @bbwt-com-end addons-media
 							}
 
 							if ( dropzoneObj ) {

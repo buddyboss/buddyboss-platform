@@ -679,8 +679,10 @@ window.bp = window.bp || {};
 							data: data,
 							success : function ( response ) {
 								var dropzone_container  = $( 'div#bp-group-messages-post-media-uploader' );
+								// @bbwt-com-start addons-media
 								var containerAttachment = $( '#whats-new-attachments .bp-group-messages-attached-gif-container' );
 								var inputHiddenGif      = $( '#bp_group_messages_gif' );
+								// @bbwt-com-end addons-media
 								var feedbackSelector    = $( '#item-body .bb-groups-messages-right-top .bp-messages-feedback' );
 								var $select2Container   = $( '#item-body #group-messages-container .bb-groups-messages-right .select2-container' );
 								target.removeClass( 'loading' ).attr( 'disabled', false );
@@ -726,6 +728,7 @@ window.bp = window.bp || {};
 										);
 										dropzone_container.html( '' );
 										dropzone_container.addClass( 'closed' ).removeClass( 'open' );
+										// @bbwt-com-start addons-media
 
 										var dropZoneDocElem = $( 'div#bp-group-messages-post-document-uploader' );
 										dropZoneDocElem.html( '' );
@@ -734,7 +737,9 @@ window.bp = window.bp || {};
 										var dropZoneVideoElem = $( 'div#bp-group-messages-post-video-uploader' );
 										dropZoneVideoElem.html( '' );
 										dropZoneVideoElem.addClass( 'closed' ).removeClass( 'open' );
+										// @bbwt-com-end addons-media
 									}
+									// @bbwt-com-start addons-media
 
 									if ( containerAttachment.length ) {
 										$( '#whats-new-toolbar .bp-group-messages-attached-gif-container' ).parent().removeClass( 'open' );
@@ -746,6 +751,7 @@ window.bp = window.bp || {};
 											inputHiddenGif.val( '' );
 										}
 									}
+									// @bbwt-com-end addons-media
 									$select2Container.hide();
 								} else {
 									$( '#item-body #group-messages-container .remove-after-few-seconds' ).remove();

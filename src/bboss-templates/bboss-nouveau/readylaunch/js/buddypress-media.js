@@ -347,9 +347,13 @@ window.bp = window.bp || {};
 				groupMessagesButtonSelector = $( '.buddypress.groups.messages' );
 
 			bpNouveau.on( 'click', '#bp-add-media', this.openUploader.bind( this ) );
+			// @bbwt-com-start addons-media
 			bpNouveau.on( 'click', '#bp-add-document', this.openDocumentUploader.bind( this ) );
+			// @bbwt-com-end addons-media
 			bpNouveau.on( 'click', '#bp-media-submit', this.submitMedia.bind( this ) );
+			// @bbwt-com-start addons-media
 			bpNouveau.on( 'click', '#bp-media-document-submit', this.submitDocumentMedia.bind( this ) );
+			// @bbwt-com-end addons-media
 			bpNouveau.on( 'click', '#bp-media-uploader-close', this.closeUploader.bind( this ) );
 			bpNouveau.on( 'click', '#bb-delete-media', this.deleteMedia.bind( this ) );
 			bpNouveau.on( 'click', '#bb-select-deselect-all-media', this.toggleSelectAllMedia.bind( this ) );
@@ -361,17 +365,23 @@ window.bp = window.bp || {};
 
 			// albums.
 			bpNouveau.on( 'click', '#bb-create-album', this.openCreateAlbumModal.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bb-create-folder', this.openCreateFolderModal.bind( this ) );
 			$document.on( 'click', '#bb-create-folder-child', this.openCreateFolderChildModal.bind( this ) );
 			$document.on( 'click', '#bp-edit-folder-open', this.openEditFolderChildModal.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			$document.on( 'click', '#bp-media-create-album-submit', this.saveAlbum.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bp-media-create-folder-submit', this.saveFolder.bind( this ) );
 			$document.on( 'click', '#bp-media-create-child-folder-submit', this.saveChildFolder.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			bpNouveau.on( 'click', '#bp-media-create-album-close', this.closeCreateAlbumModal.bind( this ) );
 			$document.on( 'click', '.bb-rl-media-create-folder-close, .bb-model-close-button', this.closeCreateFolderModal.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bp-media-edit-folder-close', this.closeEditFolderModal.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.open-popup .errorPopup', this.closeErrorPopup.bind( this ) );
 
 			bpNouveau.on( 'click', '#bp-media-add-more', this.triggerDropzoneSelectFileDialog.bind( this ) );
@@ -386,23 +396,34 @@ window.bp = window.bp || {};
 			mediaWrap.on( 'change', '.bb-media-check-wrap [name="bb-media-select"]', this.toggleSubmitMediaButton.bind( this ) );
 
 			// single album.
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bp-edit-folder-title', this.editFolderTitle.bind( this ) );
+			// @bbwt-com-end addons-media
 			bpNouveau.on( 'click', '#bp-cancel-edit-album-title', this.cancelEditAlbumTitle.bind( this ) );
 			bpNouveau.on( 'click', '#bp-save-album-title', this.saveAlbum.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bp-save-folder-title', this.saveFolder.bind( this ) );
+			// @bbwt-com-end addons-media
 			bpNouveau.on( 'change', '#bp-media-single-album select#bb-album-privacy', this.saveAlbum.bind( this ) );
+			// @bbwt-com-start addons-media
 			bpNouveau.on( 'change', '#media-stream select#bb-rl-folder-privacy', this.savePrivacy.bind( this ) );
+			// @bbwt-com-end addons-media
 			bpNouveau.on( 'click', '#bb-delete-album', this.deleteAlbum.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bb-delete-folder', this.deleteFolder.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.bb-rl-edit-album', this.editAlbum.bind( this ) );
 			$document.on( 'click', '.bb-rl-media-edit-album-close', this.closeEditAlbumModal.bind( this ) );
 			//$document.on( 'click', '#bp-save-album-title', this.editAlbumSubmit.bind( this ) );
 
+			// @bbwt-com-start addons-media
 			$document.on( 'click', 'ul.document-nav li', this.resetPageDocumentDirectory.bind( this ) );
 			$document.on( 'click', 'ul.document-nav li a', this.resetPageDocumentDirectory.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			// forums.
 			$document.on( 'click', '#bb-rl-forums-media-button', this.openForumsUploader.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '#bb-rl-forums-document-button', this.openForumsDocumentUploader.bind( this ) );
 			$document.on( 'click', '#bb-rl-forums-video-button', this.openForumsVideoUploader.bind( this ) );
 			$document.on( 'click', '#bb-rl-forums-gif-button', this.toggleGifSelector.bind( this ) );
@@ -425,20 +446,29 @@ window.bp = window.bp || {};
 			$document.find( 'form #whats-new-attachments .forums-attached-gif-container, .forum form #whats-new-attachments .forums-attached-gif-container' ).on( 'click', '.gif-image-remove', this.removeSelectedGif.bind( this ) );
 
 			$document.on( 'click', '.gif-image-container', this.playVideo.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			// Documents.
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.directory.document  .media-folder_action__anchor, .directory.document  .media-folder_action__anchor li a, .bb-media-container .media-folder_action__anchor, .bb-media-container  .media-folder_action__list li a', this.fileActionButton.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.bb-rl-activity-media-elem .bb_rl_copy_download_file_url a, .media-folder_action__list .bb_rl_copy_download_file_url a, .media .bb-photo-thumb .bb_rl_copy_download_file_url a', this.copyDownloadLink.bind( this ) );
 			$document.on( 'click', '.bb-rl-activity-media-elem.bb-rl-media-activity .bb-rl-more_dropdown-wrap .bb_rl_more_dropdown__action, #media-stream.media .bb-photo-thumb .bb-rl-more_dropdown-wrap .bb_rl_more_dropdown__action, .bb-rl-activity-media-elem.bb-rl-document-activity .bb-rl-document-action-wrap .bb-rl-document-action_more, .bb-rl-activity-media-elem.bb-rl-document-activity .bb-rl-document-action-wrap .bb_rl_more_dropdown li a', this.fileActivityActionButton.bind( this ) );
 			$document.click( this.toggleFileActivityActionButton );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.bb-rl-activity-media-elem.bb-rl-document-activity .bb-rl-document-expand .bb-rl-document-expand-anchor, .bb-rl-activity-media-elem.bb-rl-document-activity .document-expand .document-expand-anchor, .bb-rl-activity-media-elem.bb-rl-document-activity .bb-rl-document-action-wrap .bb-rl-document-action_collapse', this.toggleCodePreview.bind( this ) );
 			$document.on( 'click', '.activity .bb-rl-document-move-activity, #media-stream .bb-rl-document-move-activity', this.moveDocumentIntoFolder.bind( this ) );
 			$document.on( 'click', '.bp-nouveau [data-bp-list="document"] .pager .dt-more-container.load-more', this.injectDocuments.bind( this ) );
 			$document.on( 'click', '.bp-nouveau [data-bp-list="document"] .data-head', this.sortDocuments.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.modal-container .bb-field-steps-actions', this.documentPopupNavigate.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.bp-media-document-uploader .modal-container .bb-field-uploader-actions', this.uploadDocumentNavigate.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.bp-media-photo-uploader .modal-container .bb-field-uploader-actions', this.uploadMediaNavigate.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.modal-container #bp-media-edit-child-folder-submit', this.renameChildFolder.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			// Media.
 			$document.on( 'click', '.activity .bb-rl-media-move-activity, #media-stream .bb-rl-media-move-activity', this.moveMediaIntoAlbum.bind( this ) );
@@ -448,6 +478,7 @@ window.bp = window.bp || {};
 				activityDataSelector = '#buddypress [data-bp-list="activity"]',
 				modalListSelector = '#bb-rl-media-model-container .bb-rl-activity-list',
 				mediaStreamSelector = '#media-stream';
+			// @bbwt-com-start addons-media
 			$document.on( 'click',
 				activityListSelector + ' .ac-document-move, ' + activityDataSelector + ' .ac-document-move, ' +
 				activityListSelector + ' .ac-folder-move, ' + activityDataSelector + ' .ac-folder-move, ' +
@@ -455,12 +486,14 @@ window.bp = window.bp || {};
 				mediaStreamSelector + ' .ac-document-move, ' + mediaStreamSelector + ' .ac-folder-move',
 				this.openDocumentMove.bind( this )
 			);
+			// @bbwt-com-end addons-media
 			$document.on( 'click',
 				activityListSelector + ' .ac-media-move, ' + activityDataSelector + ' .ac-media-move, ' +
 				modalListSelector + ' .ac-media-move, ' + mediaStreamSelector + ' .ac-media-move, ' +
 				'.group-media ' + mediaStreamSelector + ' .ac-media-move',
 				this.openMediaMove.bind( this )
 			);
+			// @bbwt-com-start addons-media
 			$document.on( 'click',
 				activityListSelector + ' .bb-rl-ac-document-close-button, ' + activityDataSelector + ' .bb-rl-ac-document-close-button, ' +
 				activityListSelector + ' .bb-rl-ac-folder-close-button, ' + activityDataSelector + ' .bb-rl-ac-folder-close-button, ' +
@@ -468,12 +501,14 @@ window.bp = window.bp || {};
 				mediaStreamSelector + ' .bb-rl-ac-document-close-button, ' + mediaStreamSelector + ' .bb-rl-ac-folder-close-button',
 				this.closeDocumentMove.bind( this )
 			);
+			// @bbwt-com-end addons-media
 			$document.on( 'click',
 				activityListSelector + ' .bb-rl-ac-media-close-button, ' + activityDataSelector + ' .bb-rl-ac-media-close-button, ' +
 				modalListSelector + ' .bb-rl-ac-media-close-button, ' + mediaStreamSelector + ' .bb-rl-ac-media-close-button',
 				this.closeMediaMove.bind( this )
 			);
 			var mediaStream = $( '#bb-rl-media-model-container .bb-rl-activity-list, #media-stream' );
+			// @bbwt-com-start addons-media
 			mediaStream.on( 'click', '.ac-document-rename', this.renameDocument.bind( this ) );
 			mediaStream.on( 'click', '.ac-document-edit', this.editDocument.bind( this ) );
 			mediaStream.on( 'click', '.bb-rl-media-edit-document-close', this.closeEditDocumentModal.bind( this ) );
@@ -481,33 +516,47 @@ window.bp = window.bp || {};
 			/* mediaStream.on( 'keyup', '.media-folder_name_edit', this.renameDocumentSubmit.bind( this ) );
 			mediaStream.on( 'click', '.name_edit_cancel, .name_edit_save', this.renameDocumentSubmit.bind( this ) ); */
 			mediaStream.on( 'click', '#bp-media-edit-document-submit', this.editDocumentSubmit.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '#bp-media-edit-album-submit', this.editAlbumSubmit.bind( this ) );
 
+			// @bbwt-com-start addons-media
 			// document delete.
 			$document.on( 'click', '.bb-rl-document-file-delete', this.deleteDocument.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			// Media Delete.
 			$document.on( 'click', '.bb-rl-media-file-delete', this.deleteMedia.bind( this ) );
 
+			// @bbwt-com-start addons-media
 			// Folder Move.
 			$document.on( 'click', '.bb-rl-folder-move', this.folderMove.bind( this ) );
+			// @bbwt-com-end addons-media
 
+			// @bbwt-com-start addons-media
 			// Create Folder.
 			$document.on( 'click', '.bb-rl-document-open-create-popup-folder', this.createFolderInPopup.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.bb-rl-media-open-create-popup-folder', this.createAlbumInPopup.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.bb-rl-close-create-popup-folder', this.closeCreateFolderInPopup.bind( this ) );
+			// @bbwt-com-end addons-media
 			$document.on( 'click', '.bb-rl-close-create-popup-album', this.closeCreateAlbumInPopup.bind( this ) );
+			// @bbwt-com-start addons-media
 			$document.on( 'click', '.bb-rl-document-create-popup-folder-submit', this.submitCreateFolderInPopup.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			// Create Album.
 			$document.on( 'click', '.bb-rl-media-create-popup-album-submit', this.submitCreateAlbumInPopup.bind( this ) );
 
 			// Group Messages.
+			// @bbwt-com-start addons-media
 			var groupMessagesToolbarSelector         = $( '.buddypress.groups.messages form#send_group_message_form #whats-new-toolbar' );
 			var groupMessagesToolbarContainerResults = $( '.buddypress.groups.messages form#send_group_message_form #whats-new-attachments .bp-group-messages-attached-gif-container .gif-search-results' );
 			var groupMessagesToolbarContainer        = $( '.buddypress.groups.messages form#send_group_message_form #whats-new-attachments .bp-group-messages-attached-gif-container' );
+			// @bbwt-com-end addons-media
 
 			groupMessagesButtonSelector.on( 'click', '#bp-group-messages-media-button', this.openGroupMessagesUploader.bind( this ) );
+			// @bbwt-com-start addons-media
 			groupMessagesButtonSelector.on( 'click', '#bp-group-messages-document-button', this.openGroupMessagesDocumentUploader.bind( this ) );
 			groupMessagesButtonSelector.on( 'click', '#bp-group-messages-video-button', this.openGroupMessagesVideoUploader.bind( this ) );
 			groupMessagesButtonSelector.on( 'click', '#bp-group-messages-gif-button', this.toggleGroupMessagesGifSelector.bind( this ) );
@@ -516,6 +565,7 @@ window.bp = window.bp || {};
 			groupMessagesToolbarContainerResults.scroll( this.loadMoreGroupMessagesGif.bind( this ) );
 			$( '.groups.messages form#send_group_message_form #whats-new-toolbar .bp-group-messages-attached-gif-container .gif-search-results' ).scroll( this.loadMoreGroupMessagesGif.bind( this ) );
 			groupMessagesToolbarContainer.on( 'click', '.gif-image-remove', this.removeGroupMessagesSelectedGif.bind( this ) );
+			// @bbwt-com-end addons-media
 
 			mediaWrap.on( 'scroll', this.loadExistingMedia.bind( this ) );
 
@@ -524,6 +574,7 @@ window.bp = window.bp || {};
 
 			$( window ).bind( 'beforeunload', this.beforeunloadWindow.bind( this ) );
 
+			// @bbwt-com-start addons-media
 			// Gifs autoplay.
 			if ( ! _.isUndefined( bbRlMedia.gif_api_key ) ) {
 				window.addEventListener( 'scroll', this.throttledAutoPlayGifVideos.bind( this ), false );
@@ -583,12 +634,14 @@ window.bp = window.bp || {};
 				document.addEventListener( 'keydown', _.bind( this.closePickersOnEsc, this ) );
 				$document.on( 'click', _.bind( this.closePickersOnClick, this ) );
 			}
+			// @bbwt-com-end addons-media
 
 			if ( ( this.bbp_is_reply_edit || this.bbp_is_topic_edit || this.bbp_is_forum_edit ) &&
 				( this.bbp_reply_edit_media.length || this.bbp_topic_edit_media.length || this.bbp_forum_edit_media.length ) ) {
 				$( '#bb-rl-forums-media-button' ).trigger( 'click' );
 			}
 
+			// @bbwt-com-start addons-media
 			if ( ( this.bbp_is_reply_edit || this.bbp_is_topic_edit || this.bbp_is_forum_edit ) &&
 				( this.bbp_reply_edit_document.length || this.bbp_topic_edit_document.length || this.bbp_forum_edit_document.length ) ) {
 				$( '#bb-rl-forums-document-button' ).trigger( 'click' );
@@ -614,6 +667,7 @@ window.bp = window.bp || {};
 					]
 				);
 			}
+			// @bbwt-com-end addons-media
 
 			// Open edit folder popup if user redirected from activity edit folder privacy.
 			var childFolderElem = $( '#bp-media-edit-child-folder' );
@@ -632,15 +686,19 @@ window.bp = window.bp || {};
 			$( window ).scroll();
 		},
 
+		// @bbwt-com-start addons-media
 		resetPageDocumentDirectory: function ( event ) {
 			event.preventDefault();
 			this.current_page = 1;
 		},
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		submitCreateFolderInPopup: function ( event ) {
 			event.preventDefault();
 			this.submitCreateFolderAlbumInPopup( event, 'document', 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		submitCreateAlbumInPopup: function ( event ) {
 			event.preventDefault();
@@ -694,26 +752,31 @@ window.bp = window.bp || {};
 			$editAlbumModal.removeClass( 'open-popup' );
 		},
 
+		// @bbwt-com-start addons-media
 		closeCreateFolderInPopup: function ( event ) {
 			event.preventDefault();
 			this.closeCreateFolderAlbumInPopup( event, 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		closeCreateAlbumInPopup: function ( event ) {
 			event.preventDefault();
 			this.closeCreateFolderAlbumInPopup( event, 'album' );
 		},
 
+		// @bbwt-com-start addons-media
 		createFolderInPopup: function ( event ) {
 			event.preventDefault();
 			this.createAlbumFolderInPopup( event, 'document', 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		createAlbumInPopup: function ( event ) {
 			event.preventDefault();
 			this.createAlbumFolderInPopup( event, 'media', 'album' );
 		},
 
+		// @bbwt-com-start addons-media
 		savePrivacy: function ( event ) {
 			var target = $( event.currentTarget ), itemId = 0, type = '', value = '', text = '';
 			event.preventDefault();
@@ -768,7 +831,9 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		deleteDocument: function ( event ) {
 			event.preventDefault();
 
@@ -869,6 +934,7 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Remove an activity comment that the server deleted together with its
@@ -1056,17 +1122,21 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		moveDocumentIntoFolder: function ( event ) {
 			this.moveAttachments( event, 'document', 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		moveMediaIntoAlbum: function ( event ) {
 			this.moveAttachments( event, 'media', 'album' );
 		},
 
+		// @bbwt-com-start addons-media
 		folderMove: function ( event ) {
 			this.moveAttachments( event, 'document_folder', 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		deleteMedia: function ( event ) {
 			var target = $( event.currentTarget ), self = this, dir_label;
@@ -1379,10 +1449,12 @@ window.bp = window.bp || {};
 			$target.toggleClass( 'selected', isSelecting ).data( 'bp-tooltip', isSelecting ? BP_Nouveau.media.i18n_strings.unselectall : BP_Nouveau.media.i18n_strings.selectall );
 		},
 
+		// @bbwt-com-start addons-media
 		editFolderTitle: function ( event ) {
 			event.preventDefault();
 			this.editAlbumFolderTitle( event, 'document' );
 		},
+		// @bbwt-com-end addons-media
 
 		cancelEditAlbumTitle: function ( event ) {
 			event.preventDefault();
@@ -1451,6 +1523,7 @@ window.bp = window.bp || {};
 			$document.find( '#bp-media-create-folder' ).hide();
 		},
 
+		// @bbwt-com-start addons-media
 		loadMoreGif: function ( e ) {
 			var el = e.target, self = this;
 
@@ -2267,6 +2340,7 @@ window.bp = window.bp || {};
 			self.resetGroupMessagesDocumentComponent();
 			self.resetGroupMessagesVideoComponent();
 		},
+		// @bbwt-com-end addons-media
 
 		resetGroupMessagesMediaComponent: function () {
 			var self = this;
@@ -2380,8 +2454,10 @@ window.bp = window.bp || {};
 					// container class to open close.
 					dropzone_container.removeClass( 'closed' ).addClass( 'open' );
 
+					// @bbwt-com-start addons-media
 					// reset gif component.
 					self.resetForumsGifComponent( event );
+					// @bbwt-com-end addons-media
 
 					// Load media while edit forum/topic/reply.
 					if ( ( this.bbp_is_reply_edit || this.bbp_is_topic_edit || this.bbp_is_forum_edit ) &&
@@ -2438,6 +2514,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		openForumsDocumentUploader: function ( event ) {
 			var self                     = this, target = $( event.currentTarget ),
 				dropzone_container       = target.closest( 'form' ).find( '#bb-rl-forums-post-document-uploader' ),
@@ -2632,6 +2709,7 @@ window.bp = window.bp || {};
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		addMediaIdsToForumsForm: function ( dropzone_container ) {
 			var self = this, dropzone_obj_key = dropzone_container.data( 'key' );
@@ -2692,8 +2770,10 @@ window.bp = window.bp || {};
 					// container class to open close.
 					dropzone_container.removeClass( 'closed' ).addClass( 'open' );
 
+					// @bbwt-com-start addons-media
 					// reset gif component.
 					self.resetGroupMessagesGifComponent();
+					// @bbwt-com-end addons-media
 					self.resetGroupMessagesDocumentComponent();
 					self.resetGroupMessagesVideoComponent();
 
@@ -2705,6 +2785,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		openGroupMessagesDocumentUploader: function ( event ) {
 			var self   = this, document_dropzone_container = $( 'div#bp-group-messages-post-document-uploader' ),
 				target = $( event.currentTarget );
@@ -2782,6 +2863,7 @@ window.bp = window.bp || {};
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		addAttachmentIdsToForumsForm : function ( dropzoneContainer, dropzoneDataObj, type ) {
 			if ( dropzoneContainer.closest( '#whats-new-attachments' ).find( '#bbp_' + type ).length ) {
@@ -3089,6 +3171,7 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		openDocumentUploader: function ( event ) {
 			var self = this;
 			var currentTarget;
@@ -3387,6 +3470,7 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * [openMediaMove description]
@@ -3544,6 +3628,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		/**
 		 * [openDocumentMove description]
 		 *
@@ -3702,6 +3787,7 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * [closeDocumentMove description]
@@ -3719,6 +3805,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		/**
 		 * [closeDocumentMove description]
 		 *
@@ -4094,6 +4181,7 @@ window.bp = window.bp || {};
 			);
 			event.preventDefault();
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * [editAlbumSubmit description]
@@ -4234,6 +4322,7 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		openCreateFolderModal: function ( event ) {
 			event.preventDefault();
 			var $document = $( document ), $createFolder = $( '#bp-media-create-folder' );
@@ -4300,6 +4389,7 @@ window.bp = window.bp || {};
 
 			$( '#bp-media-edit-child-folder' ).show();
 		},
+		// @bbwt-com-end addons-media
 
 		folderLocationUI: function ( targetPopup, currentTargetParent ) {
 
@@ -4645,6 +4735,7 @@ window.bp = window.bp || {};
 			$( '#bp-media-create-child-folder-submit' ).removeClass( 'loading' );
 		},
 
+		// @bbwt-com-start addons-media
 		closeEditFolderModal: function ( event ) {
 			event.preventDefault();
 
@@ -4654,6 +4745,7 @@ window.bp = window.bp || {};
 			currentPopup.find( '.bb-field-steps-1' ).show().siblings( '.bb-field-steps' ).hide();
 			this.clearFolderLocationUI( event );
 		},
+		// @bbwt-com-end addons-media
 
 		closeErrorPopup: function ( event ) {
 			event.preventDefault();
@@ -4879,6 +4971,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		submitDocumentMedia: function ( event ) {
 			var self         = this, target = $( event.currentTarget ), data,
 				currentPopup = $( event.currentTarget ).closest( '#bp-media-uploader' );
@@ -4990,11 +5083,13 @@ window.bp = window.bp || {};
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		saveAlbum: function ( event ) {
 			this.saveItem( event, 'album', 'media' );
 		},
 
+		// @bbwt-com-start addons-media
 		saveFolder: function ( event ) {
 			this.saveItem( event, 'folder', 'document' );
 		},
@@ -5062,16 +5157,19 @@ window.bp = window.bp || {};
 			);
 
 		},
+		// @bbwt-com-end addons-media
 
 		deleteAlbum: function ( event ) {
 			event.preventDefault();
 			this.deleteAttachment( event, 'media', 'album' );
 		},
 
+		// @bbwt-com-start addons-media
 		deleteFolder: function ( event ) {
 			event.preventDefault();
 			this.deleteAttachment( event, 'document', 'folder' );
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * [injectQuery description]
@@ -5083,10 +5181,13 @@ window.bp = window.bp || {};
 			this.injectAttachments( event, 'media' );
 		},
 
+		// @bbwt-com-start addons-media
 		injectDocuments: function ( event ) {
 			this.injectAttachments( event, 'document' );
 		},
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		/* jshint ignore:start */
 		sortDocuments: function ( event ) {
 
@@ -5144,6 +5245,7 @@ window.bp = window.bp || {};
 			).done();
 
 		},
+		// @bbwt-com-end addons-media
 		/* jshint ignore:end */
 
 		documentPopupNavigate: function ( event ) {
@@ -5169,6 +5271,7 @@ window.bp = window.bp || {};
 			currentSlide.slideUp( 200 ).siblings( '.bb-field-steps' ).slideDown( 200 );
 		},
 
+		// @bbwt-com-start addons-media
 		uploadDocumentNavigate: function ( event ) {
 
 			event.preventDefault();
@@ -5205,6 +5308,7 @@ window.bp = window.bp || {};
 			}
 
 		},
+		// @bbwt-com-end addons-media
 
 		uploadMediaNavigate: function ( event ) {
 
@@ -5343,6 +5447,7 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		// play gif.
 		playVideo: function ( event ) {
 			event.preventDefault();
@@ -5380,6 +5485,7 @@ window.bp = window.bp || {};
 				bp.Nouveau.Media.autoPlayGifVideos();
 			}, 100 ); // Throttle to max 10 times per second
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Common function to safely call Media functions
@@ -5390,6 +5496,7 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		/**
 		 * Check if element is visible within a scrollable container
 		 */
@@ -5501,7 +5608,9 @@ window.bp = window.bp || {};
 			// Start the setup process
 			setTimeout( attemptSetup, 100 );
 		},
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		/**
 		 * File action Button
 		 */
@@ -5520,6 +5629,7 @@ window.bp = window.bp || {};
 			eventTarget.closest( '.media-folder_items' ).find( '.media-folder_action__list.bb_rl_more_dropdown' ).toggleClass( 'open' ).closest( '.media-folder_items' ).siblings( '.media-folder_items' ).find( '.media-folder_action__list.bb_rl_more_dropdown' ).removeClass( 'open' );
 			$( 'body' ).addClass( 'document_more_option_open' );
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * File action Copy Download Link
@@ -5611,6 +5721,7 @@ window.bp = window.bp || {};
 
 		},
 
+		// @bbwt-com-start addons-media
 		/**
 		 * Toggle Text File
 		 */
@@ -5618,6 +5729,7 @@ window.bp = window.bp || {};
 			event.preventDefault();
 			$( event.currentTarget ).closest( '.bb-rl-document-activity' ).toggleClass( 'code-full-view' );
 		},
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Text File Activity Preview
@@ -7220,8 +7332,10 @@ window.bp = window.bp || {};
 			}
 			self.is_open_media = true;
 
+			// @bbwt-com-start addons-media
 			// Setup GIF autoplay for the newly shown media modal
 			bp.Nouveau.Media.invokeMediaFn( 'setupMediaModalGifAutoplay' );
+			// @bbwt-com-end addons-media
 		},
 
 		openTheatre: function ( event ) {
@@ -7317,10 +7431,12 @@ window.bp = window.bp || {};
 			$( '.bb-rl-media-model-wrapper.video' ).hide();
 			self.is_open_document = true;
 
+			// @bbwt-com-start addons-media
 			// Setup GIF autoplay for the newly shown document modal
 			setTimeout( function() {
 				bp.Nouveau.Media.invokeMediaFn( 'setupMediaModalGifAutoplay' );
 			}, 500 );
+			// @bbwt-com-end addons-media
 		},
 
 		resetRemoveActivityCommentsData: function ( action ) {
@@ -7886,10 +8002,12 @@ window.bp = window.bp || {};
 					self.showMedia( data );
 					self.getMediasDescription( data );
 
+					// @bbwt-com-start addons-media
 					// Trigger GIF autoplay check when navigating to next media
 					setTimeout( function() {
 						bp.Nouveau.Media.invokeMediaFn( 'autoPlayGifVideos' );
 					}, 500 );
+					// @bbwt-com-end addons-media
 				} else {
 					self.nextLink.hide();
 				}
@@ -7929,10 +8047,12 @@ window.bp = window.bp || {};
 					self.showMedia( data );
 					self.getMediasDescription( data );
 
+					// @bbwt-com-start addons-media
 					// Trigger GIF autoplay check when navigating to previous media
 					setTimeout( function() {
 						bp.Nouveau.Media.invokeMediaFn( 'autoPlayGifVideos' );
 					}, 500 );
+					// @bbwt-com-end addons-media
 				} else {
 					self.previousLink.hide();
 				}

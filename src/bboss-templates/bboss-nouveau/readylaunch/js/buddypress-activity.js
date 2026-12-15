@@ -172,7 +172,9 @@ window.bp = window.bp || {};
 							$( '#bb-rl-activity-modal:visible' ).length > 0 &&
 							0 === $( '#bb-rl-activity-form-placeholder:visible' ).length &&
 							! $( event.target ).closest( '#bb-rl-activity-modal' ).length &&
+							// @bbwt-com-start addons-media
 							! $( event.target ).closest( '.bb-rl-gif-media-search-dropdown-standalone' ).length &&
+							// @bbwt-com-end addons-media
 							! $( event.target ).closest( '.bb-rl-emojionearea-theatre' ).length &&
 							! $( event.target ).hasClass( 'dz-hidden-input' ) // Dropzone file input for media upload which is outside modal.
 							) {
@@ -216,12 +218,14 @@ window.bp = window.bp || {};
 					var eventCurrentTarget = $( event.currentTarget );
 					if ( eventCurrentTarget.hasClass( 'bb-rl-ac-reply-media-button' ) ) {
 						this.openCommentsMediaUploader( event );
+					// @bbwt-com-start addons-media
 					} else if ( eventCurrentTarget.hasClass( 'bb-rl-ac-reply-document-button' ) ) {
 						this.openCommentsDocumentUploader( event );
 					} else if ( eventCurrentTarget.hasClass( 'bb-rl-ac-reply-video-button' ) ) {
 						this.openCommentsVideoUploader( event );
 					} else if ( eventCurrentTarget.hasClass( 'bb-rl-ac-reply-gif-button' ) ) {
 						this.openGifPicker( event );
+					// @bbwt-com-end addons-media
 					}
 				}.bind( this )
 			);
@@ -995,6 +999,7 @@ window.bp = window.bp || {};
 				3000
 			);
 
+			// @bbwt-com-start addons-media
 			// Trigger GIF autoplay check when activities are loaded via AJAX
 			// Use setTimeout to ensure DOM is updated and video elements are rendered
 			setTimeout( function() {
@@ -1002,6 +1007,7 @@ window.bp = window.bp || {};
 					bp.Nouveau.Media.autoPlayGifVideos();
 				}
 			}, 200 );
+			// @bbwt-com-end addons-media
 
 			if ( 'undefined' !== typeof window.instgrm ) {
 				window.instgrm.Embeds.process();
@@ -1069,6 +1075,7 @@ window.bp = window.bp || {};
 						target.addClass( 'selected' );
 						$privacy.removeClass( 'public loggedin onlyme friends' ).addClass( privacyValue );
 
+						// @bbwt-com-start addons-media
 						if ( 'undefined' !== typeof response && 'undefined' !== typeof response.data && 'undefined' !== typeof response.data.video_symlink ) {
 
 							// Cache selectors.
@@ -1106,6 +1113,7 @@ window.bp = window.bp || {};
 								);
 							}
 						}
+						// @bbwt-com-end addons-media
 
 						// Update the edited text.
 						if (
@@ -1605,6 +1613,7 @@ window.bp = window.bp || {};
 			}
 		},
 
+		// @bbwt-com-start addons-media
 		openCommentsDocumentUploader: function (event) {
 			var self               = this,
 				target             = $( event.currentTarget ),
@@ -1817,6 +1826,7 @@ window.bp = window.bp || {};
 			);
 		},
 
+		// @bbwt-com-end addons-media
 		toggleMultiMediaOptions: function ( form, target, placeholder ) {
 			if ( ! _.isUndefined( bbRlMedia ) ) {
 
@@ -1903,6 +1913,7 @@ window.bp = window.bp || {};
 				$mediaParent.addClass( 'bb-rl-post-media-disabled' );
 			}
 
+			// @bbwt-com-start addons-media
 			var $documentSupport = form.find( '.bb-rl-ac-reply-toolbar .bb-rl-post-media.bb-rl-document-support' );
 			var $documentParent = $documentSupport.parent( '.bb-rl-ac-reply-toolbar' );
 			if ( settings.group_document || settings.profile_document ) {
@@ -1933,6 +1944,7 @@ window.bp = window.bp || {};
 				$gifParent.addClass( 'post-gif-disabled' );
 			}
 
+			// @bbwt-com-end addons-media
 			var $emojiSupport = form.find( '.bb-rl-ac-reply-toolbar .bb-rl-post-emoji' );
 			var $emojiParent = $emojiSupport.parent( '.bb-rl-ac-reply-toolbar' );
 			if ( settings.emoji !== false ) {
@@ -1992,9 +2004,11 @@ window.bp = window.bp || {};
 				toolbarDiv.find( '.bb-rl-ac-reply-media-button' ).trigger( { type: 'click', isCustomEvent: true } );
 
 				uploaderButtons = [
+					// @bbwt-com-start addons-media
 					'.bb-rl-ac-reply-document-button',
 					'.bb-rl-ac-reply-video-button',
 					'.bb-rl-ac-reply-gif-button'
+					// @bbwt-com-end addons-media
 				];
 				uploaderButtons.forEach(
 					function ( buttonClass ) {
@@ -2015,6 +2029,7 @@ window.bp = window.bp || {};
 				);
 			}
 
+			// @bbwt-com-start addons-media
 			// Inject Documents.
 			if (
 				'undefined' !== typeof activity_comment_data.document &&
@@ -2113,6 +2128,7 @@ window.bp = window.bp || {};
 				this.models[formActivityId] = model;
 			}
 
+			// @bbwt-com-end addons-media
 			if (
 				'undefined' === typeof activity_comment_data.media &&
 				'undefined' === typeof activity_comment_data.document &&
@@ -2344,6 +2360,7 @@ window.bp = window.bp || {};
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			// Reload video.
 			var videoItems = modal.find( '.bb-rl-activity-video-elem' );
 			videoItems.each(
@@ -2388,6 +2405,7 @@ window.bp = window.bp || {};
 				}
 			);
 
+			// @bbwt-com-end addons-media
 			if ( activityItem.hasClass( 'bb-closed-comments' ) ) {
 				modal.find( '#bb-rl-activity-modal' ).addClass( 'bb-closed-comments' );
 			}
@@ -2417,10 +2435,12 @@ window.bp = window.bp || {};
 
 			bp.Nouveau.Activity.toggleMultiMediaOptions( form, '', '.bb-rl-modal-activity-footer' );
 			
+			// @bbwt-com-start addons-media
 			// Trigger GIF autoplay check when modal is opened
 			setTimeout( function() {
 				bp.Nouveau.Activity.invokeMediaFn( 'autoPlayGifVideos' );
 			}, 500 );
+			// @bbwt-com-end addons-media
 
 			if( ! modal.find( '.bb-rl-modal-activity-body' ).hasClass( 'bb-rl-modal-activity-body-scroll-event-initiated' ) ) {
 				modal.find( '.bb-rl-modal-activity-body' ).on( 'scroll', function () {
@@ -2558,12 +2578,14 @@ window.bp = window.bp || {};
 			if ( activityModal.length > 0 && $( '.bb-rl-emojionearea-theatre.show' ).length > 0 ) {
 				$( '.bb-rl-activity-model-wrapper #ac-input-' + activityId ).data( 'emojioneArea' ).hidePicker();
 			}
+			// @bbwt-com-start addons-media
 
 			var gifPicker = $( '.bb-rl-gif-media-search-dropdown-standalone.open' );
 			if ( activityModal.length > 0 && gifPicker.length > 0 ) {
 				gifPicker.removeClass( 'open' );
 				activityModal.find( '.bb-rl-ac-reply-gif-button' ).removeClass( 'active' );
 			}
+			// @bbwt-com-end addons-media
 		},
 
 		initializeEmojioneArea: function ( isModal, parentSelector, activityId ) {
@@ -2736,6 +2758,7 @@ window.bp = window.bp || {};
 					buttonId     : '#bb-rl-ac-reply-media-button-',
 					additionalIds: ['#bb-rl-ac-reply-post-media-uploader-1-']
 				},
+				// @bbwt-com-start addons-media
 				document: {
 					obj       : self.dropzone_document_obj,
 					dropzone  : self.dropzone_document,
@@ -2755,6 +2778,7 @@ window.bp = window.bp || {};
 					modelProperty  : 'gif_data',
 					containerId    : '#bb-rl-ac-reply-post-gif-'
 				}
+				// @bbwt-com-end addons-media
 			};
 
 			// Get the configuration for the current type.
@@ -2782,6 +2806,7 @@ window.bp = window.bp || {};
 			}
 			$( config.buttonId + comment_id ).removeClass( 'active' );
 
+			// @bbwt-com-start addons-media
 			// Handle GIF-specific logic.
 			if ( 'gif' === type ) {
 				$( config.buttonId + comment_id ).closest( '.bb-rl-post-gif' ).find( config.dropdownClass ).removeClass( 'open' ).empty();
@@ -2793,6 +2818,7 @@ window.bp = window.bp || {};
 					$( config.containerId + comment_id ).find( '.bb-rl-activity-attached-gif-container' ).removeAttr( 'style' );
 				}
 			}
+			// @bbwt-com-end addons-media
 		},
 
 		handleFavoriteUnfavorite: function ( args ) {
@@ -3482,10 +3508,12 @@ window.bp = window.bp || {};
 				emojiPosition = postEmojiELem.prevAll().not( ':hidden' ).length + 1;
 			postEmojiELem.attr( 'data-nth-child', emojiPosition );
 
+			// @bbwt-com-start addons-media
 			var postGifELem = form.find( '.bb-rl-post-elements-buttons-item.bb-rl-post-gif' ),
 				gifPosition = postGifELem.prevAll().not( ':hidden' ).length + 1;
 			postGifELem.attr( 'data-nth-child', gifPosition );
 
+			// @bbwt-com-end addons-media
 			/* Stop past image from clipboard */
 			var ce = form.find( '.ac-input[contenteditable]' );
 			bp.Nouveau.Activity.listenCommentInput( ce );
@@ -3681,6 +3709,7 @@ window.bp = window.bp || {};
 			if ( this.dropzone_media.length ) { // add media data if enabled or uploaded.
 				commentData.media = this.dropzone_media;
 			}
+			// @bbwt-com-start addons-media
 			if ( this.dropzone_document.length ) { // add document data if enabled or uploaded.
 				commentData.document = this.dropzone_document;
 			}
@@ -3694,6 +3723,7 @@ window.bp = window.bp || {};
 				model                = this.models[activityId];
 				commentData.gif_data = this.models[activityId].get( 'gif_data' );
 			}
+			// @bbwt-com-end addons-media
 
 			commentData.content = commentData.content.replace( /&nbsp;/g, ' ' );
 
@@ -3779,25 +3809,31 @@ window.bp = window.bp || {};
 						var tool_box_comment = form.find( '.bb-rl-ac-reply-content' );
 						var buttons          = [
 							'.bb-rl-ac-reply-media-button',
+							// @bbwt-com-start addons-media
 							'.bb-rl-ac-reply-document-button',
 							'.bb-rl-ac-reply-video-button',
 							'.bb-rl-ac-reply-gif-button'
+							// @bbwt-com-end addons-media
 						];
 						buttons.forEach(
 							function ( button ) {
 								var $button = tool_box_comment.find( '.bb-rl-ac-reply-toolbar ' + button );
 								if ( $button.length > 0 ) {
+									// @bbwt-com-start addons-media
 									if ( 'bb-rl-ac-reply-gif-button' === button ) {
 										$button.removeClass( 'active' );
 									}
+									// @bbwt-com-end addons-media
 									$button.parents( '.bb-rl-post-elements-buttons-item' ).removeClass( 'disable no-click' );
 								}
 							}
 						);
 						jQuery( window ).scroll();
 						
+						// @bbwt-com-start addons-media
 						// Trigger GIF autoplay check for newly added content
 						bp.Nouveau.Activity.invokeMediaFn( 'autoPlayGifVideos' );
+						// @bbwt-com-end addons-media
 
 						if ( ! wasCommentEdit ) {
 							// Set the new count.
@@ -3871,8 +3907,10 @@ window.bp = window.bp || {};
 						// Keep the dropzone media saved, so it won't remove its attachment when destroyed.
 						[
 							self.dropzone_media,
+							// @bbwt-com-start addons-media
 							self.dropzone_document,
 							self.dropzone_video
+							// @bbwt-com-end addons-media
 						].forEach(
 							function ( dropzone ) {
 								if ( dropzone && dropzone.length > 0 ) {
@@ -3890,10 +3928,12 @@ window.bp = window.bp || {};
 
 					}
 
+					// @bbwt-com-start addons-media
 					if ( ! _.isUndefined( model ) ) {
 						model.set( 'gif_data', {} );
 						$( '#bb-rl-ac-reply-post-gif-' + activityId ).find( '.bb-rl-activity-attached-gif-container' ).removeAttr( 'style' );
 					}
+					// @bbwt-com-end addons-media
 
 					['media', 'document', 'video'].forEach(
 						function ( type ) {
@@ -4302,6 +4342,7 @@ window.bp = window.bp || {};
 					// Set data from edit comment.
 					if ( file[ type + '_edit_data' ] ) {
 						dropzoneDataObj.push( file[ type + '_edit_data' ] );
+						// @bbwt-com-start addons-media
 						if ( 'document' === type ) {
 							var filename      = file.upload.filename;
 							var fileExtension = filename.substr( (
@@ -4309,11 +4350,13 @@ window.bp = window.bp || {};
 							) );
 							$( file.previewElement ).find( '.dz-details .dz-icon .bb-icon-file' ).removeClass( 'bb-icon-file' ).addClass( 'bb-icon-file-' + fileExtension );
 						}
+						// @bbwt-com-end addons-media
 						var tool_box = target.parents( '.bb-rl-ac-reply-toolbar' );
 						if ( tool_box.find( '.bb-rl-ac-reply-' + type + '-button' ) ) {
 							tool_box.find( '.bb-rl-ac-reply-' + type + '-button' ).parents( '.bb-rl-post-elements-buttons-item' ).addClass( 'no-click' ).find( '.toolbar-button' ).addClass( 'active' );
 						}
 					}
+					// @bbwt-com-start addons-media
 					if ( 'video' === type ) {
 						if ( file.dataURL && file.video_edit_data.thumb.length ) {
 							// Get Thumbnail image from response.
@@ -4326,6 +4369,7 @@ window.bp = window.bp || {};
 
 						}
 					}
+					// @bbwt-com-end addons-media
 				}
 			);
 
@@ -4381,6 +4425,7 @@ window.bp = window.bp || {};
 						response = JSON.parse( file.xhr.response );
 					}
 
+					// @bbwt-com-start addons-media
 					if ( 'document' === type ) {
 						var filename      = file.upload.filename,
 							fileExtension = filename.substr(
@@ -4397,6 +4442,7 @@ window.bp = window.bp || {};
 						}
 					}
 
+					// @bbwt-com-end addons-media
 					if ( response.data && response.data.id ) {
 						file.id                  = response.data.id;
 						response.data.uuid       = file.upload.uuid;
@@ -4406,6 +4452,7 @@ window.bp = window.bp || {};
 						response.data.group_id   = typeof BP_Nouveau[subType] !== 'undefined' && typeof BP_Nouveau[subType].group_id !== 'undefined' ? BP_Nouveau[subType].group_id : false;
 						response.data.saved      = false;
 
+						// @bbwt-com-start addons-media
 						if ( 'video' === type ) {
 							// Unlike the post composer's dropzone handler, this comment-reply handler never
 							// captured a client-side thumbnail, so a comment video's persisted thumbnail
@@ -4433,6 +4480,7 @@ window.bp = window.bp || {};
 								);
 							}
 						}
+						// @bbwt-com-end addons-media
 
 						dropzoneDataObj.push( response.data );
 						return file.previewElement.classList.add( 'dz-success' );
@@ -4648,8 +4696,10 @@ window.bp = window.bp || {};
 						setTimeout( function () {
 							jQuery( window ).scroll();
 							
+							// @bbwt-com-start addons-media
 							// Trigger GIF autoplay check for newly loaded comments
 							bp.Nouveau.Activity.invokeMediaFn( 'autoPlayGifVideos' );
+							// @bbwt-com-end addons-media
 						}, 200 );
 
 						// Scroll to comment if needed
