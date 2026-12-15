@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
 $template_parts = apply_filters(
 	'bp_messages_js_template_parts',
 	array(
+		'parts/bboss-activity-attached-gif',
 		'parts/bboss-activity-link-preview',
 		'parts/bboss-activity-media',
 		'parts/bboss-activity-post-case-avatar',
