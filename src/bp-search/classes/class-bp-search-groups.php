@@ -68,14 +68,17 @@ if ( ! class_exists( 'Bp_Search_Groups' ) ) :
 			global $wpdb, $bp;
 			$query_placeholder = array();
 
-			$search_term = htmlspecialchars( $search_term, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
+			// Group names and descriptions keep their quotes as typed (slashed, like the term here; wp_filter_kses() before save),
+			// so match that form too, besides the entity-encoded one.
+			$search_term_quotes = htmlspecialchars( $search_term, ENT_NOQUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
+			$search_term        = htmlspecialchars( $search_term, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
 
 			$sql['select'] = 'SELECT';
 
 			if ( $only_totalrow_count ) {
 				$sql['select'] .= ' COUNT( DISTINCT g.id ) ';
 			} else {
-				$sql['select'] .= $wpdb->prepare( " DISTINCT g.id, 'groups' as type, g.name LIKE %s AS relevance, gm.meta_value as entry_date  ", '%' . $wpdb->esc_like( $search_term ) . '%' );
+				$sql['select'] .= $wpdb->prepare( " DISTINCT g.id, 'groups' as type, ( g.name LIKE %s OR g.name LIKE %s ) AS relevance, gm.meta_value as entry_date  ", '%' . $wpdb->esc_like( $search_term ) . '%', '%' . $wpdb->esc_like( $search_term_quotes ) . '%' );
 			}
 
 			$sql['from'] = " FROM {$bp->groups->table_name} g LEFT JOIN {$bp->groups->table_name_groupmeta} gm ON g.id = gm.group_id ";
@@ -91,11 +94,13 @@ if ( ! class_exists( 'Bp_Search_Groups' ) ) :
 
 			$where_conditions                 = array( '1=1' );
 			$where_conditions['search_query'] = "gm.meta_key = 'last_activity'
-						AND ( g.name LIKE %s OR g.description LIKE %s )
+						AND ( g.name LIKE %s OR g.description LIKE %s OR g.name LIKE %s OR g.description LIKE %s )
 				";
 
 			$query_placeholder[] = '%' . $wpdb->esc_like( $search_term ) . '%';
 			$query_placeholder[] = '%' . $wpdb->esc_like( $search_term ) . '%';
+			$query_placeholder[] = '%' . $wpdb->esc_like( $search_term_quotes ) . '%';
+			$query_placeholder[] = '%' . $wpdb->esc_like( $search_term_quotes ) . '%';
 
 			/** LOCATION AUTOCOMPLETE SEARCH */
 
