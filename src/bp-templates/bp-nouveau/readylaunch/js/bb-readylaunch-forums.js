@@ -1256,6 +1256,7 @@ window.bp = window.bp || {};
 								bp.Nouveau.Media.dropzone_media[media_element_key][media_index].saved = true;
 							}
 						}
+						// @bbwt-com-start addons-media
 						var document_element_key = $bbpress_forums_element.find( '.bbp-reply-form form' ).find( '#bb-rl-forums-post-document-uploader' ).data( 'key' );
 						var document = false;
 						if ( typeof bp !== 'undefined' &&
@@ -1285,6 +1286,7 @@ window.bp = window.bp || {};
 								bp.Nouveau.Media.dropzone_media[video_element_key][video_index].saved = true;
 							}
 						}
+						// @bbwt-com-end addons-media
 
 						var editor_element_key = $bbpress_forums_element.find( '.bbp-reply-form form' ).find( '.bbp-the-content' ).data( 'key' );
 						if ( typeof window.bb_rl_forums_medium_reply_editor !== 'undefined' && typeof window.bb_rl_forums_medium_reply_editor[editor_element_key] !== 'undefined' ) {
@@ -1313,8 +1315,10 @@ window.bp = window.bp || {};
 						bp.Nouveau.linkPreviews.options.link_url = null;
 						bp.Nouveau.linkPreviews.options.link_image_index_save = 0;
 						bp.Readylaunch.Forums.reset_reply_form( $bbpress_forums_element, media_element_key, media );
+						// @bbwt-com-start addons-media
 						bp.Readylaunch.Forums.reset_reply_form( $bbpress_forums_element, document_element_key, document );
 						bp.Readylaunch.Forums.reset_reply_form( $bbpress_forums_element, video_element_key, video );
+						// @bbwt-com-end addons-media
 
 					} else {
 						if ( typeof response.content !== 'undefined' ) {
@@ -1339,8 +1343,11 @@ window.bp = window.bp || {};
 				typeof bp.Nouveau !== 'undefined' &&
 				typeof bp.Nouveau.Media !== 'undefined'
 			) {
+				// @bbwt-com-start addons-media
 				$element.find( '.bb-rl-gif-media-search-dropdown' ).removeClass( 'open' );
+				// @bbwt-com-end addons-media
 				$element.find( '#whats-new-toolbar .bb-rl-toolbar-button' ).removeClass( 'active disable' );
+				// @bbwt-com-start addons-media
 				var $forums_attached_gif_container = $element.find( '#whats-new-attachments .forums-attached-gif-container' );
 				if ( $forums_attached_gif_container.length ) {
 					$forums_attached_gif_container.addClass( 'closed' );
@@ -1350,6 +1357,7 @@ window.bp = window.bp || {};
 				if ( $element.find( '#bbp_media_gif' ).length ) {
 					$element.find( '#bbp_media_gif' ).val( '' );
 				}
+				// @bbwt-com-end addons-media
 				if ( typeof media_element_key !== 'undefined' && media ) {
 					if ( typeof bp.Nouveau.Media.dropzone_obj[media_element_key] !== 'undefined' ) {
 						bp.Nouveau.Media.dropzone_obj[media_element_key].destroy();
@@ -1358,11 +1366,13 @@ window.bp = window.bp || {};
 					}
 					$element.find( 'div#bb-rl-forums-post-media-uploader[data-key="' + media_element_key + '"]' ).html( '' );
 					$element.find( 'div#bb-rl-forums-post-media-uploader[data-key="' + media_element_key + '"]' ).addClass( 'closed' ).removeClass( 'open' );
+					// @bbwt-com-start addons-media
 					$element.find( 'div#bb-rl-forums-post-document-uploader[data-key="' + media_element_key + '"]' ).html( '' );
 					$element.find( 'div#bb-rl-forums-post-document-uploader[data-key="' + media_element_key + '"]' ).addClass( 'closed' ).removeClass( 'open' );
 
 					$element.find( 'div#bb-rl-forums-post-video-uploader[data-key="' + media_element_key + '"]' ).html( '' );
 					$element.find( 'div#bb-rl-forums-post-video-uploader[data-key="' + media_element_key + '"]' ).addClass( 'closed' ).removeClass( 'open' );
+					// @bbwt-com-end addons-media
 				}
 			}
 		},
@@ -1422,6 +1432,7 @@ window.bp = window.bp || {};
 							editor = window.bb_rl_forums_medium_reply_editor[editor_key];
 						}
 
+						// @bbwt-com-start addons-media
 						// Check if GIF support is enabled (GIF button exists and is not disabled)
 						var gif_support_enabled = $( this ).find( '#bb-rl-forums-gif-button' ).length > 0 && ! $( this ).find( '#bb-rl-forums-gif-button' ).parents( '.bb-rl-post-elements-buttons-item' ).hasClass( 'disable' );
 
@@ -1455,6 +1466,7 @@ window.bp = window.bp || {};
 						) {
 							media_valid = false;
 						}
+						// @bbwt-com-end addons-media
 						if( $( this ).find( '#link_preview_data' ).length > 0 && $( this ).find( '#link_preview_data' ).val() !== '' ) {
 							var link_preview_data = JSON.parse( $( this ).find( '#link_preview_data' ).val() );
 							if( link_preview_data.link_url !== '' ) {
@@ -1620,6 +1632,7 @@ window.bp = window.bp || {};
 												bp.Nouveau.Media.options.previewTemplate = ForumMediaTemplate;
 											}
 
+											// @bbwt-com-start addons-media
 											if ( typeof bp.Nouveau.Media.documentOptions !== 'undefined' ) {
 												var ForumDocumentTemplates = $quick_reply_wrap.find('.bbp-reply-form').find('.forum-post-document-template').length ? $quick_reply_wrap.find('.bbp-reply-form').find('.forum-post-document-template')[0].innerHTML : '';
 												bp.Nouveau.Media.documentOptions.previewTemplate = ForumDocumentTemplates;
@@ -1629,6 +1642,7 @@ window.bp = window.bp || {};
 												var ForumVideoTemplate = $quick_reply_wrap.find('.bbp-reply-form').find('.forum-post-video-template').length ? $quick_reply_wrap.find('.bbp-reply-form').find('.forum-post-video-template')[0].innerHTML : '';
 												bp.Nouveau.Media.videoOptions.previewTemplate = ForumVideoTemplate;
 											}
+											// @bbwt-com-end addons-media
 										}
 									}
 
