@@ -178,7 +178,9 @@ class BBoss_Media_Component extends BBoss_Component {
 		$this->visibility_levels['onlyme'] = __( 'Only Me', 'buddyboss' );
 
 		$this->published_status = 'published';
+		// @bbwt-com-start paid-activity-features
 		$this->scheduled_status = 'scheduled';
+		// @bbwt-com-end paid-activity-features
 
 		// Global tables for media component.
 		$global_tables = array(

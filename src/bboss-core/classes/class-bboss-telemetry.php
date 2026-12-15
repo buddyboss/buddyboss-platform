@@ -594,7 +594,9 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					// @bbwt-com-start emotions
 					'bb_reaction_mode',
 					// @bbwt-com-end emotions
+					// @bbwt-com-start paid-activity-features
 					'_bb_enable_activity_schedule_posts',
+					// @bbwt-com-end paid-activity-features
 					'_bb_enable_activity_comment_threading',
 					'_bb_activity_comment_threading_depth',
 					'_bb_enable_activity_comments',
@@ -906,7 +908,9 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 			$defaults = array(
 				'bb_presence_interval_mu'                 => 60,
 				'bb_presence_time_span_mu'                => 20,
+				// @bbwt-com-start paid-activity-features
 				'_bb_enable_activity_schedule_posts'      => false,
+				// @bbwt-com-end paid-activity-features
 				'_bb_enable_activity_comment_threading'   => true,
 				'_bb_activity_comment_threading_depth'    => 3,
 				'_bb_enable_activity_comments'            => true,

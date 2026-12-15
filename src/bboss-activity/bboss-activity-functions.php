@@ -2830,8 +2830,16 @@ function bboss_activity_add( $args = '' ) {
 	$activity->primary_link      = $r['primary_link'];
 	$activity->item_id           = $r['item_id'];
 	$activity->secondary_item_id = $r['secondary_item_id'];
-	$activity->date_recorded     = ( empty( $r['id'] ) || $r['status'] === bboss_get_activity_scheduled_status() || ( bboss_get_activity_scheduled_status() === $activity->status && $r['status'] === bboss_get_activity_published_status() ) ) && $r['recorded_time'] ? $r['recorded_time'] : $activity->date_recorded;
-	$activity->date_updated      = ( empty( $r['id'] ) || $r['status'] === bboss_get_activity_scheduled_status() || ( bboss_get_activity_scheduled_status() === $activity->status && $r['status'] === bboss_get_activity_published_status() ) ) && $r['recorded_time'] ? $r['recorded_time'] : ( $r['updated_time'] ? $r['updated_time'] : bboss_core_current_time() );
+	$activity->date_recorded     = ( empty( $r['id'] )
+		// @bbwt-com-start paid-activity-features
+		|| $r['status'] === bboss_get_activity_scheduled_status() || ( bboss_get_activity_scheduled_status() === $activity->status && $r['status'] === bboss_get_activity_published_status() )
+		// @bbwt-com-end paid-activity-features
+		) && $r['recorded_time'] ? $r['recorded_time'] : $activity->date_recorded;
+	$activity->date_updated      = ( empty( $r['id'] )
+		// @bbwt-com-start paid-activity-features
+		|| $r['status'] === bboss_get_activity_scheduled_status() || ( bboss_get_activity_scheduled_status() === $activity->status && $r['status'] === bboss_get_activity_published_status() )
+		// @bbwt-com-end paid-activity-features
+		) && $r['recorded_time'] ? $r['recorded_time'] : ( $r['updated_time'] ? $r['updated_time'] : bboss_core_current_time() );
 	$activity->hide_sitewide     = $r['hide_sitewide'];
 	$activity->is_spam           = $r['is_spam'];
 	$activity->privacy           = $r['privacy'];
@@ -3000,9 +3008,13 @@ function bboss_activity_post_update( $args = '' ) {
 
 		if ( ! empty( $activity->id ) ) {
 
+			// @bbwt-com-start paid-activity-features
 			if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
+			// @bbwt-com-end paid-activity-features
 				$bp_activity_edit = true;
+			// @bbwt-com-start paid-activity-features
 			}
+			// @bbwt-com-end paid-activity-features
 
 			if ( ! bboss_activity_user_can_edit( $activity ) ) {
 				if ( 'wp_error' === $r['error_type'] ) {
@@ -3041,14 +3053,18 @@ function bboss_activity_post_update( $args = '' ) {
 				)
 			);
 
+			// @bbwt-com-start paid-activity-features
 			if ( bboss_get_activity_scheduled_status() !== $activity->status ) {
+			// @bbwt-com-end paid-activity-features
 
 				/**
 				 * Addition from the BuddyBoss
 				 * Add meta to ensure that this activity has been edited.
 				 */
 				bboss_activity_update_meta( $activity->id, '_is_edited', bboss_core_current_time() );
+			// @bbwt-com-start paid-activity-features
 			}
+			// @bbwt-com-end paid-activity-features
 
 		}
 	} else {
@@ -9935,6 +9951,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 
 		if ( $can_view && ! $is_moderator ) {
 			foreach ( $activities as $item ) {
+				// @bbwt-com-start paid-activity-features
 				// A scheduled (unpublished) activity is only readable by its author or a site moderator.
 				if (
 					// @bbwt-com-start legacy-fallbacks
@@ -9945,6 +9962,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 					$can_view = false;
 					break;
 				}
+				// @bbwt-com-end paid-activity-features
 
 				if ( ! bboss_activity_user_can_read( $item, $user_id ) ) {
 					$can_view = false;
@@ -10096,6 +10114,7 @@ if ( function_exists( 'bboss_get_activity_published_status' ) && ! function_exis
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-activity-features
 /**
  * Return the activity scheduled status.
  *
@@ -10120,6 +10139,7 @@ if ( function_exists( 'bboss_get_activity_scheduled_status' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features
 
 // @bbwt-com-start paid-activity-features
 /**

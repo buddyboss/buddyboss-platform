@@ -5957,12 +5957,14 @@ function bboss_bb_media_get_activity_media( $activity = '', $args = array() ) {
 		'activity_media'
 	);
 
+	// @bbwt-com-start paid-activity-features
 	if (
 		bboss_is_active( 'activity' ) &&
 		bboss_get_activity_scheduled_status() === $activity->status
 	) {
 		$media_args['status'] = bboss_media_get_scheduled_status();
 	}
+	// @bbwt-com-end paid-activity-features
 
 	// Determine if this is a group context.
 	// For activity comments, check the parent activity's component to ensure
@@ -6150,6 +6152,7 @@ if ( function_exists( 'bboss_media_get_published_status' ) && ! function_exists(
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-activity-features
 /**
  * Return the media scheduled status.
  *
@@ -6174,3 +6177,4 @@ if ( function_exists( 'bboss_media_get_scheduled_status' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-activity-features

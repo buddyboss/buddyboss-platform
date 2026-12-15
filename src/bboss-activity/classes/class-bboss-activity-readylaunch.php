@@ -952,22 +952,27 @@ class BBoss_Activity_Readylaunch {
 	 * @return array The modified result.
 	 */
 	public function bb_rl_modify_object_template_result( $result, $template_object ) {
+		// @bbwt-com-start paid-activity-features
 		if ( 'activity' === $template_object ) {
 			// phpcs:disable WordPress.Security.NonceVerification.Missing
 			$status   = isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
 			$template = isset( $_POST['template'] ) ? sanitize_text_field( wp_unslash( $_POST['template'] ) ) : '';
 
+			// @bbwt-com-start paid-activity-features
 			if ( 'scheduled' === $status && 'activity_schedule' === $template ) {
 				add_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
 				bboss_has_activities( bboss_ajax_querystring( 'activity' ) );
 				$result['count'] = bboss_core_number_format( $GLOBALS['activities_template']->activity_count );
 				remove_filter( 'bp_ajax_querystring', array( $this, 'bb_rl_get_activity_schedule_count_query' ), 20 );
 			}
+			// @bbwt-com-end paid-activity-features
 		}
+		// @bbwt-com-end paid-activity-features
 
 		return $result;
 	}
 
+	// @bbwt-com-start paid-activity-features
 	/**
 	 * Get the activity schedule count query.
 	 *
@@ -992,6 +997,7 @@ class BBoss_Activity_Readylaunch {
 
 		return http_build_query( $querystring );
 	}
+	// @bbwt-com-end paid-activity-features
 
 	/**
 	 * Modify the close activity comments notice.

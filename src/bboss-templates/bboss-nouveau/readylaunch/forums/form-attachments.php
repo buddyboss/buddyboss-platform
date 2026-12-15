@@ -26,7 +26,9 @@ if ( bboss_bbp_is_single_forum() ) {
 	$topic_id = bboss_bbp_get_reply_topic_id( bboss_bbp_get_reply_id() );
 	$forum_id = bboss_bbp_get_topic_forum_id( $topic_id );
 }
+// @bbwt-com-start addons-media
 $extensions       = bboss_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ? bp_document_get_allowed_extension() : false;
+// @bbwt-com-end addons-media
 // @bbwt-com-start addons-media
 $video_extensions = bboss_is_active( 'video' ) && function_exists( 'bp_video_get_allowed_extension' ) ? bp_video_get_allowed_extension() : false;
 // @bbwt-com-end addons-media

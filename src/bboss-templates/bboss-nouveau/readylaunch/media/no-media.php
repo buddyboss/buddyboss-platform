@@ -42,8 +42,8 @@ if ( function_exists( 'bboss_is_single_album' ) && bboss_is_single_album() ) {
 	// @bbwt-com-end addons-media
 }
 
-$single_album_videos = false;
 // @bbwt-com-start addons-media
+$single_album_videos = false;
 // Mention videos only when the album can hold them in this context.
 $single_album_videos = $single_album && bboss_is_active( 'video' ) && (
 	( bboss_is_group() && bboss_is_group_video_support_enabled() ) ||
@@ -57,9 +57,12 @@ $single_album_videos = $single_album && bboss_is_active( 'video' ) && (
 		<span class="bp-icon" aria-hidden="true"></span>
 		<p>
 			<?php
+			// @bbwt-com-start addons-media
 			if ( $single_album_videos ) {
 				esc_html_e( 'No photos or videos found', 'buddyboss' );
-			} elseif ( $single_album ) {
+			} else
+			// @bbwt-com-end addons-media
+			if ( $single_album ) {
 				esc_html_e( 'No photos found', 'buddyboss' );
 			} elseif ( $album_dir ) {
 				esc_html_e( 'No albums found', 'buddyboss' );
@@ -71,9 +74,12 @@ $single_album_videos = $single_album && bboss_is_active( 'video' ) && (
 	</aside>
 	<p class="bb-rl-media-none-description">
 		<?php
+		// @bbwt-com-start addons-media
 		if ( $single_album_videos ) {
 			esc_html_e( 'It looks like there aren\'t any photos or videos in this album.', 'buddyboss' );
-		} elseif ( $single_album ) {
+		} else
+		// @bbwt-com-end addons-media
+		if ( $single_album ) {
 			esc_html_e( 'It looks like there aren\'t any photos in this album.', 'buddyboss' );
 		} elseif ( $album_dir ) {
 			esc_html_e( 'It looks like there aren\'t any albums in this directory.', 'buddyboss' );
