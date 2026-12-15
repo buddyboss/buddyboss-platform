@@ -7843,7 +7843,12 @@ if ( ! function_exists( 'bb_activity_user_can_view' ) ) {
 		if ( $can_view && ! $is_moderator ) {
 			foreach ( $activities as $item ) {
 				// A scheduled (unpublished) activity is only readable by its author or a site moderator.
-				if ( bb_get_activity_scheduled_status() === $item->status && (int) $item->user_id !== (int) $user_id ) {
+				if (
+					// @bbwt-com-start legacy-fallbacks
+					bb_rest_strict_access() &&
+					// @bbwt-com-end legacy-fallbacks
+					bb_get_activity_scheduled_status() === $item->status && (int) $item->user_id !== (int) $user_id
+				) {
 					$can_view = false;
 					break;
 				}

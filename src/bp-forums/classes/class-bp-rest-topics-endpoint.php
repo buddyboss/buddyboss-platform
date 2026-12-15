@@ -361,7 +361,12 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 		// Topics of one forum: the same forum rule as the single forum route.
 		$parent = (int) $request->get_param( 'parent' );
 
-		if ( true === $retval && ! empty( $parent ) && bbp_is_forum( $parent ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $parent ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $parent ) && bbp_is_forum( $parent ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $parent )
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to access this forum.', 'buddyboss' ),
@@ -1983,7 +1988,12 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 				? array(
 					'name'    => bbp_get_topic_author_display_name( $topic->ID ),
 					// The address a guest typed is for moderators only, like on the website.
-					'email'   => current_user_can( 'moderate', $topic->ID ) ? bbp_get_topic_author_email( $topic->ID ) : '',
+					'email'   => (
+						// @bbwt-com-start legacy-fallbacks
+						! bb_rest_strict_access() ||
+						// @bbwt-com-end legacy-fallbacks
+						current_user_can( 'moderate', $topic->ID )
+					) ? bbp_get_topic_author_email( $topic->ID ) : '',
 					'website' => bbp_get_topic_author_url( $topic->ID ),
 					'avatar'  => get_avatar_url( bbp_get_topic_author_email( $topic->ID ) ),
 				)

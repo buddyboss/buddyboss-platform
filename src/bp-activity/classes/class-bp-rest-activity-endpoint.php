@@ -387,7 +387,12 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		$scopes = array_filter( explode( ',', (string) $args['scope'] ) );
 
 		foreach ( array( 'friends', 'groups' ) as $component_scope ) {
-			if ( in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" ) ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bb_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_activity_set_{$component_scope}_scope_args" )
+			) {
 				$scopes = array_diff( $scopes, array( $component_scope ) );
 			}
 		}

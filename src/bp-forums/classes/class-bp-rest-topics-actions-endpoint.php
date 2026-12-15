@@ -1192,7 +1192,12 @@ class BP_REST_Topics_Actions_Endpoint extends BP_REST_Topics_Endpoint {
 			}
 
 			// The siblings come from the topic's forum, so the caller must be able to read the topic.
-			if ( true === $retval ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bb_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				true === $retval
+			) {
 				$retval = $this->get_item_permissions_check( $request );
 			}
 		}

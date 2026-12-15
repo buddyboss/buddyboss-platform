@@ -950,6 +950,9 @@ class BP_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 		$group_id = (int) $request->get_param( 'group_id' );
 
 		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
 			true === $retval &&
 			! empty( $group_id ) &&
 			(

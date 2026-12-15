@@ -374,7 +374,12 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 		// Replies of one topic (or under one reply): the same forum rule as the single topic route.
 		$parent = (int) $request->get_param( 'parent' );
 
-		if ( true === $retval && ! empty( $parent ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $parent )
+		) {
 			$forum_id = bbp_is_reply( $parent ) ? bbp_get_reply_forum_id( $parent ) : bbp_get_topic_forum_id( $parent );
 
 			if ( ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $forum_id ) ) {
@@ -1264,7 +1269,12 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 		// by the same rule as the single topic route.
 		$topic_id = (int) $request->get_param( 'topic_id' );
 
-		if ( true === $retval && ! empty( $topic_id ) && bbp_is_topic( $topic_id ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( bbp_get_topic_forum_id( $topic_id ) ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $topic_id ) && bbp_is_topic( $topic_id ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( bbp_get_topic_forum_id( $topic_id ) )
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to access this topic.', 'buddyboss' ),
@@ -2093,7 +2103,12 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 				? array(
 					'name'    => bbp_get_reply_author_display_name( $reply->ID ),
 					// The address a guest typed is for moderators only, like on the website.
-					'email'   => current_user_can( 'moderate', $reply->ID ) ? bbp_get_reply_author_email( $reply->ID ) : '',
+					'email'   => (
+						// @bbwt-com-start legacy-fallbacks
+						! bb_rest_strict_access() ||
+						// @bbwt-com-end legacy-fallbacks
+						current_user_can( 'moderate', $reply->ID )
+					) ? bbp_get_reply_author_email( $reply->ID ) : '',
 					'website' => bbp_get_reply_author_url( $reply->ID ),
 					'avatar'  => get_avatar_url( bbp_get_reply_author_email( $reply->ID ) ),
 				)

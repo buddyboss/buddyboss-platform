@@ -13798,3 +13798,26 @@ function bb_maybe_flush_rewrite_rules() {
 		wp_cache_set( 'bb_rewrite_rules_version', $version, 'options' );
 	}
 }
+
+// @bbwt-com-start legacy-fallbacks
+/**
+ * Whether the REST routes apply the access rules added for the WordPress.org review of 13 December 2026.
+ *
+ * The BuddyBoss App reads these routes, so this edition keeps their earlier answers unless a site
+ * opts in through the filter. The WordPress.org edition always applies the rules.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool
+ */
+function bb_rest_strict_access() {
+	/**
+	 * Filters whether the REST routes apply the stricter access rules.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $strict Whether to apply them. Default false.
+	 */
+	return (bool) apply_filters( 'bb_rest_strict_access', false );
+}
+// @bbwt-com-end legacy-fallbacks

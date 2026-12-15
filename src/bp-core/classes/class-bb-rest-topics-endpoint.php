@@ -461,8 +461,18 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					);
 				}
 			} else {
+				// @bbwt-com-start legacy-fallbacks
+				$bb_earlier_retval = $retval;
+				// @bbwt-com-end legacy-fallbacks
+
 				// No rule for any other item type: refuse instead of falling through to "allowed".
 				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
+
+				// @bbwt-com-start legacy-fallbacks
+				if ( ! bb_rest_strict_access() ) {
+					$retval = $bb_earlier_retval;
+				}
+				// @bbwt-com-end legacy-fallbacks
 			}
 		}
 
@@ -833,8 +843,18 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					}
 				}
 			} else {
+				// @bbwt-com-start legacy-fallbacks
+				$bb_earlier_retval = $retval;
+				// @bbwt-com-end legacy-fallbacks
+
 				// No rule for any other item type: refuse instead of falling through to "allowed".
 				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'You are not allowed to create a topic.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
+
+				// @bbwt-com-start legacy-fallbacks
+				if ( ! bb_rest_strict_access() ) {
+					$retval = $bb_earlier_retval;
+				}
+				// @bbwt-com-end legacy-fallbacks
 			}
 		}
 
@@ -1074,8 +1094,18 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 					$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss' ), array( 'status' => 403 ) );
 				}
 			} else {
+				// @bbwt-com-start legacy-fallbacks
+				$bb_earlier_retval = $retval;
+				// @bbwt-com-end legacy-fallbacks
+
 				// No rule for any other item type: refuse instead of falling through to "allowed".
 				$retval = new WP_Error( 'bp_rest_authorization_required', __( 'Sorry, you are not allowed to delete topics.', 'buddyboss' ), array( 'status' => rest_authorization_required_code() ) );
+
+				// @bbwt-com-start legacy-fallbacks
+				if ( ! bb_rest_strict_access() ) {
+					$retval = $bb_earlier_retval;
+				}
+				// @bbwt-com-end legacy-fallbacks
 			}
 		}
 
@@ -1272,7 +1302,12 @@ class BB_REST_Topics_Endpoint extends WP_REST_Controller {
 				} elseif ( ! empty( $item_id ) ) {
 					$retval = new WP_Error( 'bp_rest_topic_item_id_not_required', __( 'Item ID is not required for activity topics.', 'buddyboss' ), array( 'status' => 400 ) );
 				}
-			} elseif ( ! bp_current_user_can( 'administrator' ) ) {
+			} elseif (
+				// @bbwt-com-start legacy-fallbacks
+				bb_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				! bp_current_user_can( 'administrator' )
+			) {
 				// No rule for any other item type: administrators only, like activity topics.
 				$retval = new WP_Error( 'bp_rest_topic_invalid_permission_type', __( 'You are not allowed to update order of topics.', 'buddyboss' ), array( 'status' => 403 ) );
 			} else {

@@ -1050,7 +1050,12 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				? bp_media_user_can_delete( $media->id )
 				: ( bp_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
 
-			if ( ! $can_delete ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bb_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				! $can_delete
+			) {
 				continue;
 			}
 
