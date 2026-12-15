@@ -980,7 +980,8 @@ function bp_nouveau_ajax_post_update() {
 		);
 	}
 
-	if ( ! strlen( trim( html_entity_decode( isset( $_POST['content'] ) ? bb_sanitize_posted_content( wp_strip_all_tags( wp_unslash( $_POST['content'] ) ) ) : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
+	// A non-breaking space (from &nbsp;, which the editor inserts for typed spaces) counts as empty, like any other space.
+	if ( ! strlen( trim( str_replace( "\xC2\xA0", ' ', html_entity_decode( isset( $_POST['content'] ) ? bb_sanitize_posted_content( wp_strip_all_tags( wp_unslash( $_POST['content'] ) ) ) : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8' ) ) ) ) ) {
 
 		// check activity toolbar options if one of them is set, activity can be empty.
 		$toolbar_option = false;
