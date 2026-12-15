@@ -1678,6 +1678,44 @@ function bboss_nouveau_get_user_profile_actions() {
  * @return array Localized data with safe video/document fallbacks.
  */
 function bboss_nouveau_inactive_media_localize_fallback( $params = array() ) {
+	if ( ! bboss_is_active( 'video' ) && ! isset( $params['video'] ) ) {
+		$params['video'] = array(
+			'profile_video'         => false,
+			'group_video'           => false,
+			'messages_video'        => false,
+			'messages_video_active' => false,
+			'video_type'            => '',
+			'max_upload_size'       => 0,
+			'maxFiles'              => 0,
+			'is_video_directory'    => 'no',
+		);
+	}
+
+	if ( ! bboss_is_active( 'document' ) && ! isset( $params['document'] ) ) {
+		$params['document'] = array(
+			'profile_document'  => false,
+			'group_document'    => false,
+			'messages_document' => false,
+			'document_type'     => '',
+			'max_upload_size'   => 0,
+			'maxFiles'          => 0,
+		);
+	}
+
+	// The same scripts read the GIF switches of the media data; without them every one is off.
+	if ( isset( $params['media'] ) && is_array( $params['media'] ) && ! isset( $params['media']['gif'] ) ) {
+		$params['media']['gif'] = array(
+			'profile'  => false,
+			'groups'   => false,
+			'messages' => false,
+			'forums'   => false,
+			'document' => false,
+		);
+
+		if ( ! isset( $params['media']['gif_api_key'] ) ) {
+			$params['media']['gif_api_key'] = '';
+		}
+	}
 
 	return $params;
 }
