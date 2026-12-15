@@ -63,7 +63,9 @@ add_action( 'bp_media_before_delete', 'bp_media_clear_media_symlinks_on_delete',
 add_filter( 'posts_join', 'bp_media_filter_attachments_query_posts_join', 10, 2 );
 add_filter( 'posts_where', 'bp_media_filter_attachments_query_posts_where', 10, 2 );
 
+// @bbwt-com-start addons-media
 add_filter( 'bp_get_activity_entry_css_class', 'bp_video_activity_entry_css_class' );
+// @bbwt-com-end addons-media
 
 add_action( 'bp_add_rewrite_rules', 'bb_setup_media_preview' );
 add_filter( 'query_vars', 'bb_setup_query_media_preview' );
@@ -387,7 +389,7 @@ function bboss_media_update_activity_media_meta( $content, $user_id, $activity_i
 	remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 	remove_action( 'bp_activity_posted_update', 'bb_activity_at_name_send_emails', 12, 3 );
 
-	$media_ids = bboss_media_add_handler( $medias, isset( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : 'public' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()). bp_media_add_handler() only accepts a key of bp_media_get_visibility_levels() and falls back to public.
+	$media_ids = bboss_media_add_handler( $medias, isset( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : 'public' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()). bp_media_add_handler() only accepts a key of bp_media_get_visibility_levels() and falls back to public.
 
 	add_action( 'bp_activity_posted_update', 'bp_media_update_activity_media_meta', 10, 3 );
 	add_action( 'bp_groups_posted_update', 'bp_media_groups_activity_update_media_meta', 10, 4 );
@@ -580,15 +582,19 @@ function bboss_media_update_media_privacy( $album ) {
 
 				$attachment_id          = $media_obj->attachment_id;
 				$main_activity_id       = get_post_meta( $attachment_id, 'bp_media_parent_activity_id', true );
+				// @bbwt-com-start addons-media
 				$video_main_activity_id = get_post_meta( $attachment_id, 'bp_video_parent_activity_id', true );
+				// @bbwt-com-end addons-media
 
 				if ( ! empty( $main_activity_id ) ) {
 					$activity_ids[] = $main_activity_id;
 				}
 
+				// @bbwt-com-start addons-media
 				if ( ! empty( $video_main_activity_id ) ) {
 					$activity_ids[] = $video_main_activity_id;
 				}
+				// @bbwt-com-end addons-media
 			}
 		}
 
@@ -638,7 +644,7 @@ function bboss_media_forums_new_post_media_save( $post_id ) {
 		$main_activity_id = get_post_meta( $post_id, '_bbp_activity_id', true );
 
 		// save media.
-		$medias = bboss_sanitize_json_input( wp_unslash( $_POST['bbp_media'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON is decoded first and every value is sanitized on the next line. Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
+		$medias = bboss_sanitize_json_input( wp_unslash( $_POST['bbp_media'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- JSON string, unslashed with wp_unslash(), decoded by bb_sanitize_json_input() and every value sanitised with sanitize_text_field(). Hook callback on bbp_new_topic / bbp_new_reply / edit_post, not a request handler; nonce checked by the handler that saves the post (bbp_new_topic_handler(), bbp_new_reply_handler(), bbp_edit_topic_handler(), bbp_edit_reply_handler()).
 		$medias = ! empty( $medias ) && is_array( $medias ) ? $medias : array();
 
 		if ( ! empty( $medias ) ) {
@@ -867,9 +873,9 @@ function bboss_media_attach_media_to_message( &$message ) {
 		$media_attachments = array();
 
 		if ( ! empty( $_POST['media'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply().
-			$media_attachments = map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
+			$media_attachments = map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
 		} else if ( ! empty( $_POST['bp_media_ids'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply().
-			$media_attachments = map_deep( wp_unslash( $_POST['bp_media_ids'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
+			$media_attachments = map_deep( wp_unslash( $_POST['bp_media_ids'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on messages_message_sent, not a request handler; nonce checked in bp_nouveau_ajax_messages_send_message() and bp_nouveau_ajax_messages_send_reply(). Only each attachment id is read, and only as the object id for get_post_meta(), which runs it through absint().
 		}
 
 		$media_ids = array();
@@ -1452,7 +1458,22 @@ function bboss_media_activity_update_media_privacy( $activity ) {
 			$media = new BBoss_Media( $media_id );
 			// Do not update the privacy if the media is added to forum.
 			if (
-				! in_array( $media->privacy, array( 'forums', 'message', 'media', 'document', 'grouponly', 'video' ), true ) &&
+				! in_array(
+					$media->privacy,
+					array(
+						'forums',
+						'message',
+						'media',
+						// @bbwt-com-start addons-media
+						'document',
+						// @bbwt-com-end addons-media
+						'grouponly',
+						// @bbwt-com-start addons-media
+						'video',
+						// @bbwt-com-end addons-media
+					),
+					true
+				) &&
 				'comment' !== $media->privacy &&
 				! empty( $media->blog_id )
 			) {
@@ -2598,6 +2619,7 @@ function bboss_media_get_edit_activity_data( $activity ) {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		// Fetch gif data for the activity.
 		$gif_data = ! empty( $activity_metas['_gif_data'][0] ) ? maybe_unserialize( $activity_metas['_gif_data'][0] ) : array();
 
@@ -2607,6 +2629,7 @@ function bboss_media_get_edit_activity_data( $activity ) {
 
 			$activity['gif'] = $gif_raw_data;
 		}
+		// @bbwt-com-end addons-media
 
 		$activity['profile_media'] = bboss_is_profile_media_support_enabled() && bboss_media_user_can_upload( bboss_loggedin_user_id(), 0 );
 		$activity['group_media']   = bboss_is_group_media_support_enabled() && bboss_media_user_can_upload( bboss_loggedin_user_id(), ( bboss_is_active( 'groups' ) && 'groups' === $activity['object'] ? $activity['item_id'] : 0 ) );
@@ -2864,6 +2887,7 @@ if ( function_exists( 'bboss_media_filter_attachments_query_posts_where' ) && ! 
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Added activity entry class for Video.
  *
@@ -2902,6 +2926,7 @@ if ( function_exists( 'bboss_video_activity_entry_css_class' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Add rewrite rule to setup media preview.

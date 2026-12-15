@@ -6020,6 +6020,7 @@ if ( function_exists( 'bboss_group_directory_page_content' ) && ! function_exist
 
 add_action( 'bp_before_directory_groups_page', 'bp_group_directory_page_content' );
 
+// @bbwt-com-start addons-media
 /**
  * Check whether a user is allowed to manage albums in a given group.
  *
@@ -6131,6 +6132,7 @@ if ( function_exists( 'bboss_groups_can_user_manage_document' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Check whether a user is allowed to manage messages in a given group.
@@ -6363,6 +6365,7 @@ remove_action( 'bboss_groups_cover_image_deleted', 'bp_groups_reset_cover_image_
 add_action( 'groups_cover_image_deleted', 'bp_groups_reset_cover_image_position', 10, 1 );
 // @bbwt-com-end legacy-hook-names
 
+// @bbwt-com-start addons-media
 /**
  * Check whether a user is allowed to manage video in a given group.
  *
@@ -6474,6 +6477,7 @@ if ( function_exists( 'bboss_groups_can_user_manage_video_albums' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Get members list for group directory.

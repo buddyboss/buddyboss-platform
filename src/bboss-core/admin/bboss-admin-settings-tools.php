@@ -450,11 +450,17 @@ function bboss_admin_repair_categorize_item( $item_id ) {
 		'bp-group-courses-migrate',
 	);
 	$media              = array(
+		// @bbwt-com-start addons-media
 		'bp-repair-video',
+		// @bbwt-com-end addons-media
 		'bp-repair-media',
+		// @bbwt-com-start addons-media
 		'bp-repair-document',
+		// @bbwt-com-end addons-media
 		'bp-media-message-repair',
+		// @bbwt-com-start addons-media
 		'bp-video-forum-privacy-repair',
+		// @bbwt-com-end addons-media
 		'bp-media-forum-privacy-repair',
 	);
 	$messages           = array(

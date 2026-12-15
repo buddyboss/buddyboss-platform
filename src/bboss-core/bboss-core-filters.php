@@ -2173,14 +2173,18 @@ if ( function_exists( 'bboss_rest_restrict_wp_attachment_query' ) && ! function_
  */
 function bboss_rest_restrict_wp_attachment_response( $response, $post ) {
 	$media_meta    = get_post_meta( $post->ID, 'bp_media_upload', true );
+	// @bbwt-com-start addons-media
 	$document_meta = get_post_meta( $post->ID, 'bp_document_upload', true );
+	// @bbwt-com-end addons-media
 	$data          = $response->get_data();
 	if (
 		array_key_exists( 'media_type', $data ) &&
 		(
-			! empty( $media_meta ) ||
-			! empty( $document_meta )
-		) &&
+				! empty( $media_meta )
+				// @bbwt-com-start addons-media
+				|| ! empty( $document_meta )
+				// @bbwt-com-end addons-media
+			) &&
 		(
 			! is_user_logged_in()
 			|| ! current_user_can( 'edit_post', $post->ID )
@@ -2215,12 +2219,16 @@ if ( function_exists( 'bboss_rest_restrict_wp_attachment_response' ) && ! functi
  */
 function bboss_rest_restrict_oembed_request_post_id( $post_id ) {
 	$media_meta    = get_post_meta( $post_id, 'bp_media_upload', true );
+	// @bbwt-com-start addons-media
 	$document_meta = get_post_meta( $post_id, 'bp_document_upload', true );
+	// @bbwt-com-end addons-media
 	if (
 		(
-			! empty( $media_meta ) ||
-			! empty( $document_meta )
-		) &&
+				! empty( $media_meta )
+				// @bbwt-com-start addons-media
+				|| ! empty( $document_meta )
+				// @bbwt-com-end addons-media
+			) &&
 		(
 			! is_user_logged_in()
 			|| ! current_user_can( 'edit_post', $post_id )
@@ -2477,7 +2485,7 @@ function bboss_validate_custom_profile_group_avatar_ajax_reuqest() {
 		return false;
 	}
 
-	$bp_params = map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only check; the admitted actions are nonce-checked in bp_attachments_cover_image_ajax_upload() and bb_admin_cover_crop_validate_request(); only object (compared with fixed strings) and item_id (compared with 0) are read.
+	$bp_params = map_deep( wp_unslash( $_POST['bp_params'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only check; the admitted actions are nonce-checked in bp_attachments_cover_image_ajax_upload() and bb_admin_cover_crop_validate_request(); only object (compared with fixed strings) and item_id (compared with 0) are read.
 
 	if ( ! is_admin() || ! isset( $bp_params['object'] ) || ! isset( $bp_params['item_id'] ) ) {
 		return false;

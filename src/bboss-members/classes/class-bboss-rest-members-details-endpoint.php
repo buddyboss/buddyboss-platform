@@ -1289,6 +1289,7 @@ class BBoss_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 			$items[] = $item_media;
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'media' ) && bboss_is_active( 'document' ) && function_exists( 'bboss_is_profile_document_support_enabled' ) && bboss_is_profile_document_support_enabled() ) {
 			// Setup the logged in user variables.
 			$document_link = trailingslashit( bboss_loggedin_user_domain() . bp_get_document_slug() );
@@ -1309,6 +1310,7 @@ class BBoss_REST_Members_Details_Endpoint extends WP_REST_Users_Controller {
 			);
 			$items[]        = $item_documents;
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bboss_is_active( 'invites' ) && function_exists( 'bboss_allow_user_to_send_invites' ) && true === bboss_allow_user_to_send_invites() ) {
 			// Setup the logged in user variables.

@@ -79,8 +79,10 @@ class BBoss_Core extends BBoss_Component {
 				'forums',
 				'activity',
 				'media',
+				// @bbwt-com-start addons-media
 				'document',
 				'video',
+				// @bbwt-com-end addons-media
 				'messages',
 				'friends',
 				'invites',
@@ -321,6 +323,7 @@ class BBoss_Core extends BBoss_Component {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		/*
 		 * Video and Document need Media. When Media is off, keep them out of the
 		 * runtime list so a provider plugin never boots them without
@@ -330,6 +333,7 @@ class BBoss_Core extends BBoss_Component {
 		if ( empty( $bp->active_components['media'] ) ) {
 			unset( $bp->active_components['video'], $bp->active_components['document'] );
 		}
+		// @bbwt-com-end addons-media
 
 		if ( empty( $unavailable_components ) ) {
 			return;

@@ -42,9 +42,13 @@ class BBoss_Activity_Readylaunch {
 		add_filter( 'bb_ajax_activity_sync_from_modal_args', array( $this, 'bb_rl_activity_sync_from_modal_args' ) );
 
 		add_filter( 'bp_core_get_js_strings', array( $this, 'bb_rl_activity_localize_scripts' ), 11 );
+		// @bbwt-com-start addons-media
 		add_filter( 'bb_document_get_image_sizes', array( $this, 'bb_rl_modify_document_image_sizes' ), 20 );
+		// @bbwt-com-end addons-media
 		add_filter( 'bb_media_get_activity_max_thumb_length', array( $this, 'bb_rl_modify_activity_max_thumb_length' ) );
+		// @bbwt-com-start addons-media
 		add_filter( 'bb_video_get_activity_max_thumb_length', array( $this, 'bb_rl_modify_activity_max_thumb_length' ) );
+		// @bbwt-com-end addons-media
 		add_filter( 'bb_activity_get_reacted_users_data', array( $this, 'bb_rl_modify_user_data_to_reactions' ), 10, 1 );
 		add_filter( 'bb_get_activity_comment_threading_depth', array( $this, 'bb_rl_modify_activity_comment_threading_depth' ), 10 );
 		add_filter( 'bp_nouveau_get_submit_button', array( $this, 'bb_rl_modify_submit_button' ), 10 );
@@ -54,9 +58,11 @@ class BBoss_Activity_Readylaunch {
 		remove_action( 'bp_before_directory_activity', 'bp_activity_directory_page_content' );
 
 		add_filter( 'bp_nouveau_media_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
+		// @bbwt-com-start addons-media
 		add_filter( 'bp_nouveau_document_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
 		add_filter( 'bp_nouveau_video_activity_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
 		add_filter( 'bp_nouveau_video_description_response_data', array( $this, 'bb_rl_modify_media_description_response_data' ), 10 );
+		// @bbwt-com-end addons-media
 
 		add_filter( 'bp_nouveau_activity_widget_query', array( $this, 'bb_rl_modify_activity_widget_query' ), 10 );
 
@@ -483,7 +489,9 @@ class BBoss_Activity_Readylaunch {
 			'replyLabel'         => __( '%d Reply', 'buddyboss' ),
 			/* Translators: %d: reply count */
 			'repliesLabel'       => __( '%d Replies', 'buddyboss' ),
+			// @bbwt-com-start addons-media
 			'video_default_url'  => ( function_exists( 'bb_get_video_default_placeholder_image' ) && ! empty( bb_get_video_default_placeholder_image() ) ? bb_get_video_default_placeholder_image() : '' ),
+			// @bbwt-com-end addons-media
 			'replyButtonText'    => __( 'Reply', 'buddyboss' ),
 			'commentButtonText'  => __( 'Comment', 'buddyboss' ),
 			'replyPlaceholder'   => __( 'Write a reply...', 'buddyboss' ),
@@ -495,6 +503,7 @@ class BBoss_Activity_Readylaunch {
 		return $params;
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Modify document image sizes.
 	 *
@@ -514,6 +523,7 @@ class BBoss_Activity_Readylaunch {
 
 		return $sizes;
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Modify activity max thumb length.
@@ -908,15 +918,19 @@ class BBoss_Activity_Readylaunch {
 		}
 
 		$replace_text = array();
+		// @bbwt-com-start addons-media
 		if ( ! empty( $buttons['activity_document_download'] ) ) {
 			$replace_text['activity_document_download'] = esc_html__( 'Download document', 'buddyboss' );
 		}
+		// @bbwt-com-end addons-media
 		if ( ! empty( $buttons['activity_media_download'] ) ) {
 			$replace_text['activity_media_download'] = esc_html__( 'Download photo', 'buddyboss' );
 		}
+		// @bbwt-com-start addons-media
 		if ( ! empty( $buttons['activity_video_download'] ) ) {
 			$replace_text['activity_video_download'] = esc_html__( 'Download video', 'buddyboss' );
 		}
+		// @bbwt-com-end addons-media
 
 		if ( ! empty( $replace_text ) ) {
 			foreach ( $replace_text as $button_key => $replacement_text ) {

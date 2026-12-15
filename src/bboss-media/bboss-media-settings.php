@@ -350,6 +350,7 @@ if ( function_exists( 'bboss_media_get_gif_api_key' ) && ! function_exists( 'bp_
 
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Checks if media gif support is enabled in profiles.
  *
@@ -601,6 +602,7 @@ if ( function_exists( 'bboss_is_profile_document_support_enabled' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start addons-media
 /*
@@ -619,6 +621,7 @@ if ( function_exists( 'bboss_is_profile_document_support_enabled' ) && ! functio
  */
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Checks if profile video support is enabled.
  *
@@ -780,6 +783,7 @@ if ( function_exists( 'bboss_document_extensions_list' ) && ! function_exists( '
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Allowed upload file size for the media.
@@ -808,6 +812,7 @@ if ( function_exists( 'bboss_media_allowed_upload_media_size' ) && ! function_ex
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Allowed upload file size for the document.
  *
@@ -834,6 +839,7 @@ if ( function_exists( 'bboss_media_allowed_upload_document_size' ) && ! function
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Allowed per batch for the media.
@@ -861,6 +867,7 @@ if ( function_exists( 'bboss_media_allowed_upload_media_per_batch' ) && ! functi
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Allowed per batch for the document.
  *
@@ -928,3 +935,4 @@ if ( function_exists( 'bboss_video_extensions_list' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media

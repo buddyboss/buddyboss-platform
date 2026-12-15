@@ -361,7 +361,12 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 		// Topics of one forum: the same forum rule as the single forum route.
 		$parent = (int) $request->get_param( 'parent' );
 
-		if ( true === $retval && ! empty( $parent ) && bboss_bbp_is_forum( $parent ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $parent ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $parent ) && bboss_bbp_is_forum( $parent ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $parent )
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to access this forum.', 'buddyboss' ),
@@ -629,6 +634,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			empty( $topic_content )
 			&& ! (
 				! empty( $request['bbp_media'] ) ||
+				// @bbwt-com-start addons-media
 				! empty( $request['bbp_documents'] ) ||
 				(
 					! empty( $request['bbp_media_gif']['url'] ) &&
@@ -639,6 +645,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 					&& false !== bboss_is_forums_video_support_enabled()
 					&& ! empty( $request['bbp_videos'] )
 				) ||
+				// @bbwt-com-end addons-media
 				(
 					function_exists( 'bboss_bbp_use_autoembed' )
 					&& false !== bboss_bbp_use_autoembed()
@@ -817,6 +824,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bbp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 			$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), $topic_forum, 0, 'forum' );
 			if ( ! $can_send_document ) {
@@ -855,6 +863,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		/** Topic Flooding */
 		if ( ! bboss_bbp_check_for_flood( $anonymous_data, $topic_author ) ) {
@@ -1392,6 +1401,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			empty( $topic_content )
 			&& ! (
 				! empty( $request['bbp_media'] ) ||
+				// @bbwt-com-start addons-media
 				! empty( $request['bbp_documents'] ) ||
 				(
 					! empty( $request['bbp_media_gif']['url'] ) &&
@@ -1402,6 +1412,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 					&& false !== bboss_is_forums_video_support_enabled()
 					&& ! empty( $request['bbp_videos'] )
 				) ||
+				// @bbwt-com-end addons-media
 				(
 					function_exists( 'bboss_bbp_use_autoembed' )
 					&& false !== bboss_bbp_use_autoembed()
@@ -1432,6 +1443,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bbp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 			$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), $topic_forum, 0, 'forum' );
 			if ( ! $can_send_document ) {
@@ -1457,6 +1469,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		/** Topic Blacklist */
 		if ( ! bboss_bbp_check_for_blacklist( $anonymous_data, $topic_author, $topic_title, $topic_content ) ) {
@@ -1546,9 +1559,11 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			remove_action( 'edit_post', 'bp_media_forums_new_post_media_save', 999 );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_new_post_document_save' ) ) {
 			remove_action( 'edit_post', 'bp_document_forums_new_post_document_save', 999 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Insert topic.
 		$topic_id = wp_update_post( $topic_data );
@@ -1557,9 +1572,11 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			add_action( 'edit_post', 'bp_media_forums_new_post_media_save', 999 );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_new_post_document_save' ) ) {
 			add_action( 'edit_post', 'bp_document_forums_new_post_document_save', 999 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Toggle revisions back on.
 		if ( true === $revisions_removed ) {
@@ -1983,7 +2000,12 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 				? array(
 					'name'    => bboss_bbp_get_topic_author_display_name( $topic->ID ),
 					// The address a guest typed is for moderators only, like on the website.
-					'email'   => current_user_can( 'moderate', $topic->ID ) ? bboss_bbp_get_topic_author_email( $topic->ID ) : '',
+					'email'   => (
+						// @bbwt-com-start legacy-fallbacks
+						! bboss_rest_strict_access() ||
+						// @bbwt-com-end legacy-fallbacks
+						current_user_can( 'moderate', $topic->ID )
+					) ? bboss_bbp_get_topic_author_email( $topic->ID ) : '',
 					'website' => bboss_bbp_get_topic_author_url( $topic->ID ),
 					'avatar'  => get_avatar_url( bboss_bbp_get_topic_author_email( $topic->ID ) ),
 				)
@@ -2009,33 +2031,45 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 
 		$data['short_content'] = wp_trim_excerpt( '', $topic->ID );
 
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_topic_content', 'bp_media_forums_embed_gif', 98, 2 );
+		// @bbwt-com-end addons-media
 		remove_filter( 'bbp_get_topic_content', 'bp_media_forums_embed_attachments', 98, 2 );
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_topic_content', 'bp_video_forums_embed_attachments', 98, 2 );
+		// @bbwt-com-end addons-media
 		remove_filter( 'bbp_get_topic_content', 'bb_forums_link_preview', 999, 2 ); // Removed link preview from content.
 		remove_filter( 'bbp_get_topic_content', 'bbp_topic_content_autoembed_paragraph', 99999, 1 ); // Removed link embed from content.
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_topic_content', 'bp_document_forums_embed_attachments', 999999, 2 );
+		// @bbwt-com-end addons-media
 
 		$data['content'] = array(
 			'raw'      => $topic->post_content,
 			'rendered' => bboss_bbp_get_topic_content( $topic->ID ),
 		);
 
+		// @bbwt-com-start addons-media
 		// GIF, media, video and document embeds may be absent (Add-ons module or component inactive); only re-add loaded callbacks.
 		if ( function_exists( 'bp_media_forums_embed_gif' ) ) {
 			add_filter( 'bbp_get_topic_content', 'bp_media_forums_embed_gif', 98, 2 );
 		}
+		// @bbwt-com-end addons-media
 		if ( function_exists( 'bboss_media_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_topic_content', 'bp_media_forums_embed_attachments', 98, 2 );
 		}
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_video_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_topic_content', 'bp_video_forums_embed_attachments', 98, 2 );
 		}
+		// @bbwt-com-end addons-media
 		add_filter( 'bbp_get_topic_content', 'bb_forums_link_preview', 999, 2 ); // Restore link preview to content.
 		add_filter( 'bbp_get_topic_content', 'bbp_topic_content_autoembed_paragraph', 99999, 1 ); // Restore link embed to content.
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_topic_content', 'bp_document_forums_embed_attachments', 999999, 2 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Don't leave our cookie lying around: https://github.com/WP-API/WP-API/issues/1055.
 		if ( ! empty( $topic->post_password ) ) {

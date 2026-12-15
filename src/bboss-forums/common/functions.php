@@ -353,7 +353,7 @@ if ( function_exists( 'bboss_bbp_get_unique_array_values' ) && ! function_exists
  * @return string The URL to redirect to, if set
  */
 function bboss_bbp_get_redirect_to() {
-	$retval = ! empty( $_REQUEST['redirect_to'] ) ? bboss_sanitize_posted_content( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- returned raw by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
+	$retval = ! empty( $_REQUEST['redirect_to'] ) ? bboss_sanitize_posted_content( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- control characters removed by bb_sanitize_posted_content(), otherwise returned as sent by design (see the docblock); callers hand it to bbp_get_topic_permalink() / bbp_get_reply_url() and bbp_redirect(); read-only; returns the redirect target, nothing is changed.
 
 	return apply_filters( 'bbp_get_redirect_to', $retval );
 }
@@ -3349,6 +3349,7 @@ function bboss_forums_delete_topic_reply_media_attachments( $post_id = 0, $post 
 		unset( $media_ids, $media_ids_array );
 	}
 
+	// @bbwt-com-start addons-media
 	// Process Video attachments.
 	$video_ids = get_post_meta( $post_id, 'bp_video_ids', true );
 	if ( ! empty( $video_ids ) ) {
@@ -3457,6 +3458,7 @@ function bboss_forums_delete_topic_reply_media_attachments( $post_id = 0, $post 
 
 		unset( $document_ids, $document_ids_array );
 	}
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

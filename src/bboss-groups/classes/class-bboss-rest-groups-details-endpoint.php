@@ -801,8 +801,10 @@ class BBoss_REST_Groups_Details_Endpoint extends WP_REST_Controller {
 				$admins = bboss_groups_get_group_admins( $group->id );
 				$mods   = bboss_groups_get_group_mods( $group->id );
 				$count  = count( $admins ) + count( $mods );
+				// @bbwt-com-start addons-media
 			} elseif ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() && 'videos' === $nav_item ) {
 				$count = bp_video_get_total_group_video_count( $group->id );
+				// @bbwt-com-end addons-media
 			}
 		}
 

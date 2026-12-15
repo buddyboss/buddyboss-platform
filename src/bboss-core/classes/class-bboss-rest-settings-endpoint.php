@@ -1433,6 +1433,7 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 			$results['bp_media_messages_emoji_support'] = bboss_is_messages_emoji_support_enabled();
 			$results['bp_media_forums_emoji_support']   = bboss_is_forums_emoji_support_enabled();
 
+			// @bbwt-com-start addons-media
 			// Animated GIFs.
 			if ( bboss_loggedin_user_id() ) {
 				$results['bp_media_gif_api_key'] = '';
@@ -1464,6 +1465,7 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 				$results['bp_video_allowed_size']           = bp_video_allowed_upload_video_size();
 				$results['bp_video_allowed_per_batch']      = bp_video_allowed_upload_video_per_batch();
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		// Connection Settings.
@@ -1510,9 +1512,13 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 
 		$component_pages = array(
 			'members'  => 'xprofile',
+			// @bbwt-com-start addons-media
 			'video'    => 'video',
+			// @bbwt-com-end addons-media
 			'media'    => 'media',
+			// @bbwt-com-start addons-media
 			'document' => 'document',
+			// @bbwt-com-end addons-media
 			'groups'   => 'groups',
 			'activity' => 'activity',
 			'register' => 'xprofile',

@@ -1539,6 +1539,7 @@ if ( function_exists( 'bboss_wp_stateless_do_symlink' ) && ! function_exists( 'b
 
 
 add_filter( 'bb_media_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
+// @bbwt-com-start addons-media
 add_filter( 'bb_document_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
 add_filter( 'bb_video_do_symlink', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
 add_filter( 'bb_video_create_thumb_symlinks', 'bb_wp_stateless_do_symlink', PHP_INT_MAX, 4 );
@@ -1619,6 +1620,7 @@ if ( function_exists( 'bboss_video_wp_stateless_get_thumb_preview_url' ) && ! fu
 
 
 add_filter( 'bb_video_get_thumb_url', 'bp_video_wp_stateless_get_thumb_preview_url', PHP_INT_MAX, 4 );
+// @bbwt-com-end addons-media
 
 /**
  * Return the WP Stateless media plugin attachment url.
@@ -1657,6 +1659,7 @@ if ( function_exists( 'bboss_media_wp_stateless_get_preview_url' ) && ! function
 
 add_filter( 'bp_media_get_preview_image_url', 'bp_media_wp_stateless_get_preview_url', PHP_INT_MAX, 4 );
 
+// @bbwt-com-start addons-media
 /**
  * Return the WP Stateless media plugin attachment url.
  *
@@ -1717,6 +1720,7 @@ if ( function_exists( 'bboss_document_wp_stateless_get_preview_url' ) && ! funct
 
 
 add_filter( 'bp_document_get_preview_url', 'bp_document_wp_stateless_get_preview_url', PHP_INT_MAX, 5 );
+// @bbwt-com-end addons-media
 
 /**
  * Fix Elementor conflict for forum parent field.
@@ -2152,6 +2156,7 @@ if ( function_exists( 'bboss_get_active_buddyboss_theme_version' ) && ! function
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Activity meta keys that older BuddyBoss Theme builds turn into `BP_Document` objects.
  *
@@ -2316,6 +2321,7 @@ if ( function_exists( 'bboss_theme_document_activity_cached_meta_compat' ) && ! 
 // @bbwt-com-end compat-layer
 
 add_action( 'after_setup_theme', 'bb_register_theme_document_meta_compat', 1 );
+// @bbwt-com-end addons-media
 
 /**
  * Define a no-op group subscription sender when nothing else provides one.

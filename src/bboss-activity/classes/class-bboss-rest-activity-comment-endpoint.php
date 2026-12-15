@@ -387,6 +387,7 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 				$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
 				if ( ! $can_send_document ) {
@@ -425,6 +426,7 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 					);
 				}
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		if ( empty( $request['parent_id'] ) ) {
@@ -628,34 +630,42 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 			'error_type'        => 'wp_error',
 		);
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'video' ) ) {
 			remove_action( 'bp_activity_comment_posted', 'bp_video_activity_comments_update_video_meta', 10, 3 );
 			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_video_activity_comments_update_video_meta', 10, 3 );
 		}
+		// @bbwt-com-end addons-media
 		if ( bboss_is_active( 'media' ) ) {
 			remove_action( 'bp_activity_comment_posted', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 		}
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'document' ) ) {
 			remove_action( 'bp_activity_comment_posted', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 			remove_action( 'bp_activity_comment_posted_notification_skipped', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 		}
+		// @bbwt-com-end addons-media
 		remove_action( 'bp_activity_after_save', 'bp_activity_at_name_send_emails' );
 
 		$comment_id = bboss_activity_new_comment( $args );
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'video' ) ) {
 			add_action( 'bp_activity_comment_posted', 'bp_video_activity_comments_update_video_meta', 10, 3 );
 			add_action( 'bp_activity_comment_posted_notification_skipped', 'bp_video_activity_comments_update_video_meta', 10, 3 );
 		}
+		// @bbwt-com-end addons-media
 		if ( bboss_is_active( 'media' ) ) {
 			add_action( 'bp_activity_comment_posted', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 			add_action( 'bp_activity_comment_posted_notification_skipped', 'bp_media_activity_comments_update_media_meta', 10, 3 );
 		}
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'document' ) ) {
 			add_action( 'bp_activity_comment_posted', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 			add_action( 'bp_activity_comment_posted_notification_skipped', 'bp_document_activity_comments_update_document_meta', 10, 3 );
 		}
+		// @bbwt-com-end addons-media
 		add_action( 'bp_activity_after_save', 'bp_activity_at_name_send_emails' );
 
 		if ( is_wp_error( $comment_id ) ) {
@@ -1128,6 +1138,7 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( ! empty( $request['bp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 				$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, 0, 'profile' );
 				if ( ! $can_send_document ) {
@@ -1166,6 +1177,7 @@ class BBoss_REST_Activity_Comment_Endpoint extends WP_REST_Controller {
 					);
 				}
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		return $is_validate;

@@ -49,6 +49,7 @@ $activity_id = bboss_get_activity_id();
 								</a>
 							</div>
 
+<?php // @bbwt-com-start addons-media ?>
 							<?php if ( bboss_is_active( 'video' ) ) : ?>
 							<div class="post-elements-buttons-item post-video video-support">
 								<a href="#" id="ac-reply-video-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip ac-reply-video-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss' ); ?>" data-ac-id="<?php echo esc_attr( $activity_id ); ?>" aria-label="<?php esc_attr_e( 'Attach video', 'buddyboss' ); ?>">
@@ -56,6 +57,8 @@ $activity_id = bboss_get_activity_id();
 								</a>
 							</div>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
+<?php // @bbwt-com-start addons-media ?>
 							<?php if ( bboss_is_active( 'document' ) ) : ?>
 							<div class="post-elements-buttons-item post-media document-support">
 								<a href="#" id="ac-reply-document-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip ac-reply-document-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>" data-ac-id="<?php echo esc_attr( $activity_id ); ?>" aria-label="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>">
@@ -63,7 +66,9 @@ $activity_id = bboss_get_activity_id();
 								</a>
 							</div>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 							<div class="post-elements-buttons-item post-gif">
 								<div class="gif-media-search">
 									<a href="#" id="ac-reply-gif-button-<?php echo esc_attr( $activity_id ); ?>" class="toolbar-button bp-tooltip ac-reply-gif-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>">
@@ -72,6 +77,7 @@ $activity_id = bboss_get_activity_id();
 									<div class="gif-media-search-dropdown"></div>
 								</div>
 							</div>
+<?php // @bbwt-com-end addons-media ?>
 
 							<div class="post-elements-buttons-item post-emoji bp-tooltip" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Emoji', 'buddyboss' ); ?>" id="ac-reply-emoji-button-<?php echo esc_attr( $activity_id ); ?>"></div>
 
@@ -139,6 +145,7 @@ $activity_id = bboss_get_activity_id();
 						</div>
 					</div>
 
+<?php // @bbwt-com-start addons-media ?>
 					<?php if ( bboss_is_active( 'document' ) ) : ?>
 					<div class="dropzone closed document document-dropzone" id="ac-reply-post-document-uploader-<?php echo esc_attr( $activity_id ); ?>"></div>
 					<div class="ac-reply-post-document-template" style="display:none;">
@@ -175,7 +182,9 @@ $activity_id = bboss_get_activity_id();
 						</div>
 					</div>
 					<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 					<?php if ( bboss_is_active( 'video' ) ) : ?>
 					<div class="dropzone closed video video-dropzone" id="ac-reply-post-video-uploader-<?php echo esc_attr( $activity_id ); ?>"></div>
 					<div class="ac-reply-post-video-template" style="display:none;">
@@ -219,8 +228,11 @@ $activity_id = bboss_get_activity_id();
 						</div>
 					</div>
 					<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 					<div id="ac-reply-post-gif-<?php echo esc_attr( $activity_id ); ?>"></div>
+<?php // @bbwt-com-end addons-media ?>
 
 				<?php endif; ?>
 			</div>

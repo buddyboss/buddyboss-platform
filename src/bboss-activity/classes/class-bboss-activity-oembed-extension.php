@@ -116,6 +116,11 @@ class BBoss_Activity_oEmbed_Extension extends BBoss_Core_oEmbed_Extension {
 			// The activity page only loads published activities (bp_activity_get_specific()), so a
 			// scheduled one is not embeddable either, for anyone.
 			$is_published = bboss_get_activity_published_status() === $activity->status;
+			// @bbwt-com-start legacy-fallbacks
+			if ( ! bboss_rest_strict_access() ) {
+				$is_published = true;
+			}
+			// @bbwt-com-end legacy-fallbacks
 
 			// Okay, we're good to go! The JSON route is public, so also check the activity, its
 			// root post and its group the same way the activity page does (PROD-10649).

@@ -292,7 +292,9 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				'medias'         => array(),
 				'total'          => 0,
 				'has_more_items' => false,
+				// @bbwt-com-start addons-media
 				'total_video'    => null,
+				// @bbwt-com-end addons-media
 			);
 		}
 
@@ -1027,7 +1029,9 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		$medias = BBoss_Media::get(
 			array(
 				'in'       => $media_ids,
+				// @bbwt-com-start addons-media
 				'video'    => bboss_is_active( 'video' ),
+				// @bbwt-com-end addons-media
 				'per_page' => 0,
 			)
 		);
@@ -1050,7 +1054,12 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				? bboss_media_user_can_delete( $media->id )
 				: ( bboss_is_active( 'video' ) && function_exists( 'bp_video_user_can_delete' ) && bp_video_user_can_delete( $media->id ) );
 
-			if ( ! $can_delete ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bboss_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				! $can_delete
+			) {
 				continue;
 			}
 
@@ -1487,8 +1496,11 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			return true;
 		}
 
+		$is_video = false;
+		// @bbwt-com-start addons-media
 		// BP_Media objects built from an ID don't carry the type, so tell videos apart by their attachment.
 		$is_video = isset( $media->type ) ? 'video' === $media->type : ( ! empty( $media->attachment_id ) && wp_attachment_is( 'video', $media->attachment_id ) );
+		// @bbwt-com-end addons-media
 		$access   = bboss_media_user_can_access( $media->id, $is_video ? 'video' : 'photo' );
 
 		if ( empty( $access['can_view'] ) ) {
@@ -1778,6 +1790,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( 'video' === $media->type && bboss_is_active( 'video' ) ) {
 			add_filter( 'bb_check_ios_device', array( $this, 'bb_rest_disable_symlink' ), 1 );
 			$data['url'] = bb_video_get_symlink( $media->id );
@@ -1786,6 +1799,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			// Update the download link for the video.
 			$data['download_url'] = bp_video_download_link( $media->attachment_id, $media->id );
 		}
+		// @bbwt-com-end addons-media
 
 		$data = $this->add_additional_fields_to_object( $data, $request );
 
@@ -1839,6 +1853,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			);
 		}
 
+		// @bbwt-com-start addons-media
 		// Video URL support.
 		if ( ! empty( $media->type ) && 'video' === $media->type ) {
 			$video_base = sprintf( '/%s/%s/', $this->namespace, 'video' );
@@ -1850,6 +1865,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				'href' => rest_url( $video_base ),
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Filter links prepared for the REST response.
@@ -2312,7 +2328,9 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 						'privacy'     => $media_privacy,
 						'message_id'  => $message_id,
 						'activity_id' => $activity_id,
+						// @bbwt-com-start addons-media
 						'folder_id'   => $album_id,
+						// @bbwt-com-end addons-media
 						'group_id'    => $group_id,
 					);
 
@@ -2369,8 +2387,10 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 	 */
 	public function bp_rest_media_support() {
 
+		// @bbwt-com-start addons-media
 		// GIF fields: owned by the BuddyBoss Add-ons giphy module, registered here only for an older Platform.
 		$register_gif_fields = $this->bp_rest_media_should_register_gif_fields();
+		// @bbwt-com-end addons-media
 
 		// Activity Media.
 		bboss_rest_register_field(
@@ -2387,6 +2407,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
+		// @bbwt-com-start addons-media
 		if ( $register_gif_fields ) {
 			// Activity Gif.
 			bboss_rest_register_field(
@@ -2403,6 +2424,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				)
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		// Activity Comment Media.
 		register_rest_field(
@@ -2419,6 +2441,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
+		// @bbwt-com-start addons-media
 		if ( $register_gif_fields ) {
 			// Activity Comment Gif.
 			register_rest_field(
@@ -2435,6 +2458,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				)
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		// Added param to main activity to check the comment has access to upload media or not.
 		bboss_rest_register_field(
@@ -2496,6 +2520,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
+		// @bbwt-com-start addons-media
 		if ( $register_gif_fields ) {
 			// Topic Media Gif Support.
 			register_rest_field(
@@ -2527,6 +2552,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				)
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		// Messages Media Photo Support.
 		bboss_rest_register_field(
@@ -2545,6 +2571,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			)
 		);
 
+		// @bbwt-com-start addons-media
 		if ( $register_gif_fields ) {
 			// Messages Media Gif Support.
 			bboss_rest_register_field(
@@ -2592,6 +2619,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				),
 			)
 		);
+		// @bbwt-com-end addons-media
 
 		// Added param to main activity to check the comment has access to upload emoji or not.
 		bboss_rest_register_field(
@@ -2877,6 +2905,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Whether this endpoint has to register the GIF REST fields itself.
 	 *
@@ -3074,6 +3103,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		return $value;
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * The function to use to set `comment_upload_media`
@@ -3149,6 +3179,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
+		// @bbwt-com-start addons-media
 		$args['media_gif'] = array(
 			'description' => __( 'Save gif data into activity', 'buddyboss' ),
 			'type'        => 'object',
@@ -3170,6 +3201,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				),
 			),
 		);
+		// @bbwt-com-end addons-media
 
 		return $args;
 	}
@@ -3191,6 +3223,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
+		// @bbwt-com-start addons-media
 		$params['bbp_media_gif'] = array(
 			'description' => __( 'Save gif data into topic.', 'buddyboss' ),
 			'type'        => 'object',
@@ -3212,6 +3245,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				),
 			),
 		);
+		// @bbwt-com-end addons-media
 
 		return $params;
 	}
@@ -3233,6 +3267,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
+		// @bbwt-com-start addons-media
 		$params['media_gif'] = array(
 			'description' => __( 'Save gif data into topic.', 'buddyboss' ),
 			'type'        => 'object',
@@ -3254,6 +3289,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 				),
 			),
 		);
+		// @bbwt-com-end addons-media
 
 		return $params;
 	}
@@ -3508,6 +3544,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * The function to use to get medias gif for the topic REST Field.
 	 *
@@ -3669,6 +3706,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'</div>' .
 		'</div>';
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * The function to use to get medias of the messages REST Field.
@@ -3831,6 +3869,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		bboss_messages_update_meta( $message_id, 'bp_media_ids', implode( ',', $medias_ids ) );
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * The function to use to get medias gif for the Messages REST Field.
 	 *
@@ -3956,6 +3995,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 			'</div>' .
 		'</div>';
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Get default scope for the media.
@@ -4086,11 +4126,15 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 				if ( 0 === (int) $media->group_id && 0 === (int) $media->album_id ) {
 					if ( ! empty( $media->attachment_id ) && bboss_is_active( 'activity' ) ) {
+						// @bbwt-com-start addons-media
 						if ( ! empty( $media->type ) && 'video' === $media->type ) {
 							$parent_activity_id = get_post_meta( $media->attachment_id, 'bp_video_parent_activity_id', true );
 						} else {
+							// @bbwt-com-end addons-media
 							$parent_activity_id = get_post_meta( $media->attachment_id, 'bp_media_parent_activity_id', true );
+							// @bbwt-com-start addons-media
 						}
+						// @bbwt-com-end addons-media
 						if ( ! empty( $parent_activity_id ) ) {
 							$retval['edit_post_privacy'] = $parent_activity_id;
 						} else {
@@ -4136,6 +4180,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 		return true;
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * The function to use to set `comment_upload_gif`
 	 *
@@ -4191,6 +4236,7 @@ class BBoss_REST_Media_Endpoint extends WP_REST_Controller {
 
 		return false;
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * The function to use to set `comment_upload_emoji`

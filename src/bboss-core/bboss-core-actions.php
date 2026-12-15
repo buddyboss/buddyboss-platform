@@ -250,11 +250,15 @@ function bboss_restrict_single_attachment() {
 		global $post;
 		if ( ! empty( $post ) ) {
 			$media_meta    = get_post_meta( $post->ID, 'bp_media_upload', true );
+			// @bbwt-com-start addons-media
 			$document_meta = get_post_meta( $post->ID, 'bp_document_upload', true );
+			// @bbwt-com-end addons-media
 			if (
-				! empty( $media_meta ) ||
-				! empty( $document_meta )
-			) {
+					! empty( $media_meta )
+					// @bbwt-com-start addons-media
+					|| ! empty( $document_meta )
+					// @bbwt-com-end addons-media
+				) {
 				bboss_do_404();
 				return;
 			}
@@ -286,10 +290,12 @@ if ( function_exists( 'bboss_restrict_single_attachment' ) && ! function_exists(
 function bboss_media_symlink_validate( $updated_value ) {
 	$keys = array(
 		'bb_media_symlink_type',
+		// @bbwt-com-start addons-media
 		'bb_document_symlink_type',
 		'bb_document_video_symlink_type',
 		'bb_video_symlink_type',
 		'bb_video_thumb_symlink_type',
+		// @bbwt-com-end addons-media
 	);
 
 	if ( true === bboss_check_server_disabled_symlink() ) {
@@ -1693,7 +1699,7 @@ function buddyboss_directory_save_layout() {
 		$existing_layout[ $object ] = $option_value;
 		update_user_meta( get_current_user_id(), $option_name, $existing_layout );
 	} else {
-		$existing_layout = ! empty( $_COOKIE[ $option_name ] ) ? json_decode( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE[ $option_name ] ), array() ) ) ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded, then sanitised with map_deep( 'sanitize_text_field' ) on the next line.
+		$existing_layout = ! empty( $_COOKIE[ $option_name ] ) ? bboss_sanitize_json_input( sanitize_text_field( rawurldecode( wp_kses( wp_unslash( $_COOKIE[ $option_name ] ), array() ) ) ) ) : array();
 		$existing_layout = is_array( $existing_layout ) ? map_deep( $existing_layout, 'sanitize_text_field' ) : array();
 		// Store layout option in the cookie.
 		$existing_layout[ $object ] = $option_value;

@@ -166,7 +166,9 @@ function bboss_core_install( $active_components = false ) {
 	// Media.
 	if ( ! empty( $active_components['media'] ) ) {
 		bboss_core_install_media();
+		// @bbwt-com-start addons-media
 		bboss_core_install_document();
+		// @bbwt-com-end addons-media
 		if ( false === bboss_get_option( 'bp_media_symlink_support', false ) ) {
 			bboss_update_option( 'bp_media_symlink_support', 1 );
 		}
@@ -1055,6 +1057,7 @@ if ( function_exists( 'bboss_core_install_media' ) && ! function_exists( 'bp_cor
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 function bboss_core_install_document() {
 	$sql             = array();
 	$charset_collate = $GLOBALS['wpdb']->get_charset_collate();
@@ -1140,6 +1143,7 @@ if ( function_exists( 'bboss_core_install_document' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /** Search *********************************************************/
 

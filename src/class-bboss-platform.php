@@ -660,8 +660,10 @@ class BBoss_Platform {
 			'forums',
 			'search',
 			'media',
+			// @bbwt-com-start addons-media
 			'document',
 			'video',
+			// @bbwt-com-end addons-media
 			'gdpr',
 			'suspend',
 			'invites',
@@ -738,8 +740,10 @@ class BBoss_Platform {
 			'BBoss_Suspend_Forum'                             => 'suspend',
 			'BBoss_Suspend_Forum_Topic'                       => 'suspend',
 			'BBoss_Suspend_Forum_Reply'                       => 'suspend',
+			// @bbwt-com-start addons-media
 			'BBoss_Suspend_Document'                          => 'suspend',
 			'BBoss_Suspend_Folder'                            => 'suspend',
+			// @bbwt-com-end addons-media
 			'BBoss_Suspend_Media'                             => 'suspend',
 			'BBoss_Suspend_Album'                             => 'suspend',
 			'BBoss_Suspend_Comment'                           => 'suspend',
@@ -773,12 +777,14 @@ class BBoss_Platform {
 			'BBoss_REST_Media_Endpoint'                       => 'media',
 			'BBoss_REST_Media_Albums_Endpoint'                => 'media',
 			'BBoss_REST_Media_Details_Endpoint'               => 'media',
+			// @bbwt-com-start addons-media
 			'BP_REST_Video_Endpoint'                       => 'video',
 			'BP_REST_Video_Poster_Endpoint'                => 'video',
 			'BP_REST_Video_Details_Endpoint'               => 'video',
 			'BP_REST_Document_Endpoint'                    => 'document',
 			'BP_REST_Document_Folder_Endpoint'             => 'document',
 			'BP_REST_Document_Details_Endpoint'            => 'document',
+			// @bbwt-com-end addons-media
 			'BBoss_REST_Activity_Endpoint'                    => 'activity',
 			'BBoss_REST_Activity_Comment_Endpoint'            => 'activity',
 			'BBoss_REST_Activity_Details_Endpoint'            => 'activity',

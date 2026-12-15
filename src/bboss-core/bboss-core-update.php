@@ -912,12 +912,14 @@ function bboss_version_updater() {
 			bboss_purge_activity_api_cache_for_comment_access();
 		}
 
+		// @bbwt-com-start addons-media
 		// DB version 23651 — restore the default document extensions on sites whose
 		// list was stored as an empty array by bb_update_to_2_4_10() or an earlier
 		// toggle-only save, so Manage File Extensions lists them again (PROD-10342).
 		if ( $raw_db_version < 23651 ) {
 			bboss_repair_empty_document_extensions_on_upgrade();
 		}
+		// @bbwt-com-end addons-media
 
 		// DB version 23661 — member switching stored the original user's plain session token
 		// in the switched-to member's session data. Replace the values already stored with a
@@ -972,10 +974,12 @@ function bboss_version_updater() {
 				bboss_media_migration();
 			}
 
+			// @bbwt-com-start addons-media
 			// Run migration about document description.
 			if ( function_exists( 'bb_document_migration' ) ) {
 				bb_document_migration();
 			}
+			// @bbwt-com-end addons-media
 
 			// Run migration about group.
 			if ( function_exists( 'bboss_group_migration' ) ) {
@@ -1528,7 +1532,9 @@ if ( function_exists( 'bboss_update_to_1_2_4' ) && ! function_exists( 'bp_update
 
 
 function bboss_update_to_1_4_0() {
+	// @bbwt-com-start addons-media
 	bboss_core_install_document();
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1694,8 +1700,10 @@ if ( function_exists( 'bboss_update_to_1_7_5' ) && ! function_exists( 'bb_update
 function bboss_update_to_1_7_7() {
 	$upload_dir        = wp_get_upload_dir();
 	$media_htaccess    = $upload_dir['basedir'] . '/bb_medias/.htaccess';
+	// @bbwt-com-start addons-media
 	$document_htaccess = $upload_dir['basedir'] . '/bb_documents/.htaccess';
 	$video_htaccess    = $upload_dir['basedir'] . '/bb_videos/.htaccess';
+	// @bbwt-com-end addons-media
 
 	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
@@ -1708,6 +1716,7 @@ function bboss_update_to_1_7_7() {
 		$wp_files_system->delete( $media_htaccess, false, 'f' );
 	}
 
+	// @bbwt-com-start addons-media
 	if ( file_exists( $document_htaccess ) ) {
 		$wp_files_system->delete( $document_htaccess, false, 'f' );
 	}
@@ -1715,6 +1724,7 @@ function bboss_update_to_1_7_7() {
 	if ( file_exists( $video_htaccess ) ) {
 		$wp_files_system->delete( $video_htaccess, false, 'f' );
 	}
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -2446,6 +2456,7 @@ if ( function_exists( 'bboss_update_to_1_5_6' ) && ! function_exists( 'bb_update
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Add new video support to document extensions.
  *
@@ -2494,6 +2505,7 @@ add_filter(
 		return $extensions;
 	}
 );
+// @bbwt-com-end addons-media
 
 /**
  * Migration for activity setting feed comments.
@@ -3023,8 +3035,10 @@ if ( function_exists( 'bboss_to_1_8_6_image_upload_dir' ) && ! function_exists( 
  * @return void
  */
 function bboss_update_to_1_9_0_1() {
+	// @bbwt-com-start addons-media
 	wp_clear_scheduled_hook( 'bb_bb_video_deleter_older_symlink_hook' );
 	wp_clear_scheduled_hook( 'bb_bb_document_deleter_older_symlink_hook' );
+	// @bbwt-com-end addons-media
 	wp_clear_scheduled_hook( 'bb_bb_media_deleter_older_symlink_hook' );
 }
 // @bbwt-com-start compat-layer
@@ -4535,8 +4549,10 @@ function bboss_update_to_2_3_60() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	// Update older data.
 	bboss_create_background_message_media_document_update( $table_exists );
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -4606,6 +4622,7 @@ if ( function_exists( 'bboss_background_update_group_member_count' ) && ! functi
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Schedule event for message media and document migration.
  *
@@ -4722,6 +4739,7 @@ if ( function_exists( 'bboss_migrate_message_media_document' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Migrate data when plugin update.
@@ -4816,6 +4834,7 @@ if ( function_exists( 'bboss_core_update_repair_duplicate_following_notification
 function bboss_update_to_2_4_10() {
 	global $wpdb;
 
+	// @bbwt-com-start addons-media
 	if ( bboss_is_active( 'document' ) ) {
 		$saved_extensions = bboss_get_option( 'bp_document_extensions_support', array() );
 
@@ -4842,6 +4861,7 @@ function bboss_update_to_2_4_10() {
 			bboss_update_option( 'bp_document_extensions_support', $saved_extensions );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	if ( ! bboss_is_active( 'groups' ) ) {
 		return;
@@ -5001,12 +5021,16 @@ function bboss_update_to_2_4_50() {
 		$wpdb->query( "ALTER TABLE {$bp->media->table_name} ADD `description` text AFTER `title`" ); //phpcs:ignore
 	}
 
+	// @bbwt-com-start addons-media
 	// Add 'description' column in 'bp_document' table.
 	$document_row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name = '{$bp->document->table_name}' AND column_name = 'description'" ); //phpcs:ignore
+	// @bbwt-com-end addons-media
 
+	// @bbwt-com-start addons-media
 	if ( empty( $document_row ) ) {
 		$wpdb->query( "ALTER TABLE {$bp->document->table_name} ADD `description` text AFTER `title`" ); //phpcs:ignore
 	}
+	// @bbwt-com-end addons-media
 
 	// Purge all the cache.
 	wp_cache_flush();
@@ -5365,6 +5389,7 @@ function bboss_update_to_2_6_10() {
 		bboss_remove_symlinks( $media_symlinks_path );
 	}
 
+	// @bbwt-com-start addons-media
 	if ( function_exists( 'bp_document_symlink_path' ) ) {
 		$document_symlinks_path = bp_document_symlink_path();
 		bboss_remove_symlinks( $document_symlinks_path );
@@ -5374,6 +5399,7 @@ function bboss_update_to_2_6_10() {
 		$video_symlinks_path = bb_video_symlink_path();
 		bboss_remove_symlinks( $video_symlinks_path );
 	}
+	// @bbwt-com-end addons-media
 
 	$bp_prefix = function_exists( 'bboss_core_get_table_prefix' ) ? bboss_core_get_table_prefix() : $wpdb->base_prefix;
 
@@ -6238,10 +6264,14 @@ if ( function_exists( 'bboss_rl_migrate_settings' ) && ! function_exists( 'bb_rl
 function bboss_seed_media_section_toggle_defaults() {
 	$media_section_toggles = array(
 		'bb_media_photos_support',
+		// @bbwt-com-start addons-media
 		'bb_media_videos_support',
 		'bb_media_documents_support',
+		// @bbwt-com-end addons-media
 		'bb_media_emoji_support',
+		// @bbwt-com-start addons-media
 		'bb_media_gif_support',
+		// @bbwt-com-end addons-media
 	);
 
 	foreach ( $media_section_toggles as $toggle ) {
@@ -6855,6 +6885,7 @@ if ( function_exists( 'bboss_purge_activity_api_cache_for_comment_access' ) && !
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Restore the default document extensions when the saved list is empty.
  *
@@ -6914,6 +6945,7 @@ if ( function_exists( 'bboss_repair_empty_document_extensions_on_upgrade' ) && !
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Queue the removal of plain session tokens stored by member switching.

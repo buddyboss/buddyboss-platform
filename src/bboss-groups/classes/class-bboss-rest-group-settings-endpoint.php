@@ -214,7 +214,15 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 						'status' => 404,
 					)
 				);
-			} elseif ( ! $this->groups_endpoint->can_see( $group ) || ! $this->groups_endpoint->can_user_delete_or_update( $group ) ) {
+			} elseif (
+				! $this->groups_endpoint->can_see( $group ) ||
+				(
+					// @bbwt-com-start legacy-fallbacks
+					bboss_rest_strict_access() &&
+					// @bbwt-com-end legacy-fallbacks
+					! $this->groups_endpoint->can_user_delete_or_update( $group )
+				)
+			) {
 				// The Manage screen values are for those who can change them, like update_item_permissions_check().
 				$retval = new WP_Error(
 					'bp_rest_authorization_required',
@@ -768,6 +776,7 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			);
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
 			$fields[] = array(
 				'label'       => esc_html__( 'Group Documents', 'buddyboss' ),
@@ -827,6 +836,7 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 				),
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bboss_is_active( 'messages' ) && function_exists( 'bboss_disable_group_messages' ) && true === bboss_disable_group_messages() ) {
 			$fields[] = array(
@@ -1120,14 +1130,19 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			$validate_error = true;
 		}
 
+		$document_status = false;
+		// @bbwt-com-start addons-media
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
 		$allowed_document_status = bboss_groups_get_settings_status( 'document' );
 		$document_status         = ( array_key_exists( 'group-document-status', (array) $post_fields ) && ! empty( $post_fields['group-document-status'] ) ) ? $post_fields['group-document-status'] : bboss_group_get_document_status( $group->id );
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		if ( ! in_array( $document_status, $allowed_document_status, true ) ) {
 			$validate_error = true;
 		}
+		// @bbwt-com-end addons-media
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
@@ -1138,14 +1153,19 @@ class BBoss_REST_Group_Settings_Endpoint extends WP_REST_Controller {
 			$validate_error = true;
 		}
 
+		$video_status = false;
+		// @bbwt-com-start addons-media
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */
 		$allowed_video_status = bboss_groups_get_settings_status( 'video' );
 		$video_status         = ( array_key_exists( 'group-video-status', (array) $post_fields ) && ! empty( $post_fields['group-video-status'] ) ) ? $post_fields['group-video-status'] : bboss_group_get_video_status( $group->id );
+		// @bbwt-com-end addons-media
 
+		// @bbwt-com-start addons-media
 		if ( ! in_array( $video_status, $allowed_video_status, true ) ) {
 			$validate_error = true;
 		}
+		// @bbwt-com-end addons-media
 
 		// Checked against a whitelist for security.
 		/** This filter is documented in bboss-groups/bboss-groups-admin.php */

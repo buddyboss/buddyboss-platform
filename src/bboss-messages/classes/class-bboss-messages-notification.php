@@ -199,9 +199,11 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 			$link      = ( ! empty( $thread_id ) ) ? bboss_get_message_thread_view_link( $thread_id ) : false;
 
 			$media_ids    = bboss_messages_get_meta( $item_id, 'bp_media_ids', true );
+			// @bbwt-com-start addons-media
 			$document_ids = bboss_messages_get_meta( $item_id, 'bp_document_ids', true );
 			$video_ids    = bboss_messages_get_meta( $item_id, 'bp_video_ids', true );
 			$gif_data     = bboss_messages_get_meta( $item_id, '_gif_data', true );
+			// @bbwt-com-end addons-media
 			$excerpt      = '';
 
 			if ( ! empty( $message->message ) ) {
@@ -242,6 +244,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Sent you a photo', 'buddyboss' );
 					}
+					// @bbwt-com-start addons-media
 				} elseif ( $document_ids ) {
 					$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 					if ( count( $document_ids ) > 1 ) {
@@ -249,6 +252,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Sent you a document', 'buddyboss' );
 					}
+					// @bbwt-com-end addons-media
+					// @bbwt-com-start addons-media
 				} elseif ( $video_ids ) {
 					$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 					if ( count( $video_ids ) > 1 ) {
@@ -256,8 +261,11 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 					} else {
 						$text = __( 'Sent you a video', 'buddyboss' );
 					}
+					// @bbwt-com-end addons-media
+					// @bbwt-com-start addons-media
 				} elseif ( ! empty( $gif_data ) ) {
 					$text = __( 'Sent you a gif', 'buddyboss' );
+					// @bbwt-com-end addons-media
 				} else {
 					$text = __( 'Sent you a message', 'buddyboss' );
 				}
@@ -292,6 +300,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-start addons-media
 						} elseif ( $document_ids ) {
 							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 							if ( count( $document_ids ) > 1 ) {
@@ -307,6 +316,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( $video_ids ) {
 							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 							if ( count( $video_ids ) > 1 ) {
@@ -322,12 +333,15 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $gif_data ) ) {
 							$text = sprintf(
 								/* translators: user display name */
 								__( '%s sent a GIF', 'buddyboss' ),
 								bboss_core_get_user_displayname( $secondary_item_id )
 							);
+							// @bbwt-com-end addons-media
 						} else {
 							$text = sprintf(
 								/* translators: user display name */
@@ -380,6 +394,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a photo', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-start addons-media
 								} elseif ( $document_ids ) {
 									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 									if ( count( $document_ids ) > 1 ) {
@@ -397,6 +412,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a document', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( $video_ids ) {
 									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 									if ( count( $video_ids ) > 1 ) {
@@ -414,6 +431,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a video', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( ! empty( $gif_data ) ) {
 									$text = sprintf(
 									/* translators: 1. user display name 2. gif text */
@@ -421,6 +440,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										bboss_core_get_user_displayname( $secondary_item_id ),
 										esc_html__( 'a gif', 'buddyboss' )
 									);
+									// @bbwt-com-end addons-media
 								} else {
 									$text = sprintf(
 									/* translators: %1$s user display name */
@@ -456,6 +476,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											$group_name
 										);
 									}
+									// @bbwt-com-start addons-media
 								} elseif ( $document_ids ) {
 									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 									if ( count( $document_ids ) > 1 ) {
@@ -475,6 +496,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											$group_name
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( $video_ids ) {
 									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 									if ( count( $video_ids ) > 1 ) {
@@ -494,6 +517,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											$group_name
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( ! empty( $gif_data ) ) {
 									$text = sprintf(
 									/* translators: 1. user display name 2. gif text 3. group name */
@@ -502,6 +527,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										esc_html__( 'a gif', 'buddyboss' ),
 										$group_name
 									);
+									// @bbwt-com-end addons-media
 								} else {
 									$text = sprintf(
 									/* translators: 1. user display name 2. group name */
@@ -535,6 +561,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a photo', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-start addons-media
 								} elseif ( $document_ids ) {
 									$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 									if ( count( $document_ids ) > 1 ) {
@@ -552,6 +579,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a document', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( $video_ids ) {
 									$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 									if ( count( $video_ids ) > 1 ) {
@@ -569,6 +598,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 											esc_html__( 'a video', 'buddyboss' )
 										);
 									}
+									// @bbwt-com-end addons-media
+									// @bbwt-com-start addons-media
 								} elseif ( ! empty( $gif_data ) ) {
 									$text = sprintf(
 									/* translators: 1. user display name 2. gif text */
@@ -576,6 +607,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										bboss_core_get_user_displayname( $secondary_item_id ),
 										esc_html__( 'a gif', 'buddyboss' )
 									);
+									// @bbwt-com-end addons-media
 								} else {
 									$text = sprintf(
 									/* translators: %1$s user display name */
@@ -610,6 +642,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										esc_html__( 'a photo', 'buddyboss' )
 									);
 								}
+								// @bbwt-com-start addons-media
 							} elseif ( $document_ids ) {
 								$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 								if ( count( $document_ids ) > 1 ) {
@@ -627,6 +660,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										esc_html__( 'a document', 'buddyboss' )
 									);
 								}
+								// @bbwt-com-end addons-media
+								// @bbwt-com-start addons-media
 							} elseif ( $video_ids ) {
 								$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 								if ( count( $video_ids ) > 1 ) {
@@ -644,6 +679,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 										esc_html__( 'a video', 'buddyboss' )
 									);
 								}
+								// @bbwt-com-end addons-media
+								// @bbwt-com-start addons-media
 							} elseif ( ! empty( $gif_data ) ) {
 								$text = sprintf(
 								/* translators: 1. user display name 2. gif text */
@@ -651,6 +688,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id ),
 									esc_html__( 'a gif', 'buddyboss' )
 								);
+								// @bbwt-com-end addons-media
 							} else {
 								$text = sprintf(
 								/* translators: %1$s user display name */
@@ -685,6 +723,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									esc_html__( 'a photo', 'buddyboss' )
 								);
 							}
+							// @bbwt-com-start addons-media
 						} elseif ( $document_ids ) {
 							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 							if ( count( $document_ids ) > 1 ) {
@@ -702,6 +741,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									esc_html__( 'a document', 'buddyboss' )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( $video_ids ) {
 							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 							if ( count( $video_ids ) > 1 ) {
@@ -719,6 +760,8 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 									esc_html__( 'a video', 'buddyboss' )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $gif_data ) ) {
 							$text = sprintf(
 							/* translators: 1. user display name 2. gif text */
@@ -726,6 +769,7 @@ class BBoss_Messages_Notification extends BBoss_Core_Notification_Abstract {
 								bboss_core_get_user_displayname( $secondary_item_id ),
 								esc_html__( 'a gif', 'buddyboss' )
 							);
+							// @bbwt-com-end addons-media
 						} else {
 							$text = sprintf(
 							/* translators: %1$s user display name */

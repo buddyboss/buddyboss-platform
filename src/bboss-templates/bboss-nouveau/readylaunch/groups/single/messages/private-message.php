@@ -181,6 +181,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-start addons-media
 							if ( $is_media_active ) :
 								?>
 								<div class="dropzone closed video-dropzone" id="bp-group-messages-post-video-uploader"></div>
@@ -206,6 +207,8 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 							if ( $is_media_active ) :
 								?>
 								<div class="dropzone closed document-dropzone" id="bp-group-messages-post-document-uploader"></div>
@@ -229,6 +232,10 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
+							?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 							if ( $is_media_active ) :
 								?>
 								<div class="bp-group-messages-attached-gif-container closed">
@@ -241,6 +248,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<input name="bp_group_messages_gif" id="bp_group_messages_gif" type="hidden" value=""/>
 							<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 						</div>
 						<div id="whats-new-toolbar" class="
 						<?php
@@ -261,6 +269,7 @@ if ( 0 === $total_count ) {
 								<?php
 							endif;
 
+							// @bbwt-com-start addons-media
 							$video_extensions = ( function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : '';
 							if ( $is_media_active && ! empty( $video_extensions ) && bboss_user_has_access_upload_video( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
 								?>
@@ -316,6 +325,7 @@ if ( 0 === $total_count ) {
 								</div>
 								<?php
 							endif;
+							// @bbwt-com-end addons-media
 
 							if ( $is_media_active && bboss_user_has_access_upload_emoji( $group_id, $bp_loggedin_user_id, 0, 0, 'message' ) ) :
 								?>

@@ -341,6 +341,7 @@ if ( function_exists( 'bboss_is_search_albums_enable' ) && ! function_exists( 'b
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Checks if video search is enabled.
  *
@@ -421,6 +422,7 @@ if ( function_exists( 'bboss_is_search_folders_enable' ) && ! function_exists( '
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Checks if Activity search is enabled.

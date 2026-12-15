@@ -594,11 +594,11 @@ function bboss_has_groups( $args = '' ) {
 	// Default search string (too soon to escape here).
 	$search_query_arg = bboss_core_get_component_search_query_arg( 'groups' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['group-filter-box'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = bboss_sanitize_posted_content( $_REQUEST['group-filter-box'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['group-filter-box'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$group_type__not_in = array();
@@ -4256,6 +4256,7 @@ if ( function_exists( 'bboss_group_show_media_status_setting' ) && ! function_ex
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Output the 'checked' value, if needed, for a given document_status on the group create/admin screens
  *
@@ -4321,6 +4322,7 @@ if ( function_exists( 'bboss_group_show_video_status_setting' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Get the media status of a group.
@@ -4388,6 +4390,7 @@ if ( function_exists( 'bboss_group_get_media_status' ) && ! function_exists( 'bp
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Get the media status of a group.
  *
@@ -4453,6 +4456,7 @@ if ( function_exists( 'bboss_group_get_document_status' ) && ! function_exists( 
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Get the parent group ID for a specific group.
@@ -7141,7 +7145,7 @@ function bboss_group_has_members( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'members' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$r = bboss_parse_args(
@@ -7169,7 +7173,7 @@ function bboss_group_has_members( $args = '' ) {
 		// Set the search_terms to false for BP_User_Query efficiency.
 		$r['search_terms'] = false;
 	} elseif ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, escaped by BP_User_Query (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	$members_template = new BBoss_Groups_Group_Members_Template( $r );
@@ -9727,7 +9731,7 @@ function bboss_directory_groups_search_form() {
 	$query_arg = bboss_core_get_component_search_query_arg( 'groups' );
 
 	if ( ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_value = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; unslashed here and escaped with esc_attr() where it is printed.
+		$search_value = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; unslashed and sanitised with sanitize_text_field() here, and escaped with esc_attr() where it is printed.
 	} else {
 		$search_value = bboss_get_search_default_text( 'groups' );
 	}
@@ -12266,6 +12270,7 @@ if ( function_exists( 'bboss_bb_get_group_current_messages_tab' ) && ! function_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Get the video status of a group.
  *
@@ -12396,6 +12401,7 @@ if ( function_exists( 'bboss_group_get_video_album_status' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Checks if default platform group element is enabled.

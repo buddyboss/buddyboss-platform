@@ -131,7 +131,12 @@ function bboss_nouveau_ajax_querystring( $query_string, $object ) {
 		$qs['sort_order'] = $post_query['extras'];
 	}
 
-	if ( 'personal' === $post_query['scope'] && 'document' !== $object ) {
+	if (
+		'personal' === $post_query['scope']
+		// @bbwt-com-start addons-media
+		&& 'document' !== $object
+		// @bbwt-com-end addons-media
+	) {
 		$user_id       = ( bboss_displayed_user_id() ) ? bboss_displayed_user_id() : bboss_loggedin_user_id();
 		$qs['user_id'] = $user_id;
 	}
@@ -170,7 +175,12 @@ function bboss_nouveau_ajax_querystring( $query_string, $object ) {
 
 	$object_search_text = bboss_get_search_default_text( $object );
 	if ( ! empty( $post_query['search_terms'] ) && $object_search_text != $post_query['search_terms'] && 'false' != $post_query['search_terms'] && 'undefined' != $post_query['search_terms'] ) {
-		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? bboss_sanitize_posted_content( $_POST['search_terms'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; the search term goes into the loop query string as is and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		// Activity content is stored unslashed, so the activity loop searches the term as typed. Group names, profile fields
+		// and messages are stored slashed, so the other loops keep the slashed term they have always received.
+		$qs['search_terms'] = isset( $_POST['search_terms'] ) ? sanitize_text_field( wp_unslash( $_POST['search_terms'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; the search term is unslashed, sanitised with sanitize_text_field() and slashed again below for every loop except activity, and the query classes escape it (bp_esc_like() and $wpdb->prepare()).
+		if ( null !== $qs['search_terms'] && 'activity' !== $object ) {
+			$qs['search_terms'] = wp_slash( $qs['search_terms'] );
+		}
 	}
 
 	if (
@@ -722,9 +732,9 @@ function bboss_nouveau_get_temporary_setting( $option = '', $retval = false ) {
 
 	// JSON string (or array) of Customizer settings: decoded and sanitized in one step, strings with sanitize_text_field(), other decoded types are kept; nothing is saved.
 	if ( is_array( $_POST['customized'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
-		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = map_deep( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; every string is sanitised with sanitize_text_field() by bb_sanitize_text_keep_type(), other decoded types are kept.
 	} else {
-		$temporary_setting = bboss_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; previews Customizer settings for this request, nothing is saved.
+		$temporary_setting = bboss_sanitize_json_input( wp_unslash( $_POST['customized'] ), 'bboss_sanitize_text_keep_type' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; previews Customizer settings for this request, nothing is saved; bb_sanitize_json_input() decodes the JSON and sanitises every string with sanitize_text_field() (bb_sanitize_text_keep_type()), other decoded types are kept.
 	}
 
 	// This is used to transport the customizer settings into Ajax requests.
@@ -1136,6 +1146,7 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group photos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'group-video-loading'               => array(
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group videos. Please wait.', 'buddyboss' ),
@@ -1144,6 +1155,7 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Requesting the group documents. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'group-members-none'                => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no group members were found.', 'buddyboss' ),
@@ -1249,6 +1261,7 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s photos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'member-document-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s documents. Please wait.', 'buddyboss' ),
@@ -1257,10 +1270,12 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading member\'s videos. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'media-loop-none'                   => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'media-video-loop-none'             => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos or videos were found.', 'buddyboss' ),
@@ -1277,10 +1292,12 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'info',
 				'message' => __( 'Sorry, no documents were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'member-media-none'                 => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no photos were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'member-video-none'                 => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no videos were found.', 'buddyboss' ),
@@ -1289,18 +1306,22 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'info',
 				'message' => __( 'Sorry, no documents were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'media-album-none'                  => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no albums were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'video-album-none'                  => array(
 				'type'    => 'info',
 				'message' => __( 'Sorry, no albums were found.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'album-media-loading'               => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos from the album. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'album-media-video-loading'         => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos and videos from the album. Please wait.', 'buddyboss' ),
@@ -1309,10 +1330,12 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading videos from the album. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'directory-media-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading photos from the community. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-start addons-media
 			'directory-video-loading'           => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading videos from the community. Please wait.', 'buddyboss' ),
@@ -1321,6 +1344,7 @@ function bboss_nouveau_get_user_feedback( $feedback_id = '' ) {
 				'type'    => 'loading',
 				'message' => __( 'Loading documents from the community. Please wait.', 'buddyboss' ),
 			),
+			// @bbwt-com-end addons-media
 			'moderation-block-member-loading'   => array(
 				'type'    => 'loading',
 				'message' => __( 'Loading blocked members. Please wait.', 'buddyboss' ),
@@ -1983,6 +2007,7 @@ if ( function_exists( 'bboss_nouveau_get_user_profile_actions' ) && ! function_e
  * @return array Localized data with safe video/document fallbacks.
  */
 function bboss_nouveau_inactive_media_localize_fallback( $params = array() ) {
+	// @bbwt-com-start addons-media
 	if ( ! bboss_is_active( 'video' ) && ! isset( $params['video'] ) ) {
 		$params['video'] = array(
 			'profile_video'         => false,
@@ -2006,6 +2031,7 @@ function bboss_nouveau_inactive_media_localize_fallback( $params = array() ) {
 			'maxFiles'          => 0,
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	return $params;
 }

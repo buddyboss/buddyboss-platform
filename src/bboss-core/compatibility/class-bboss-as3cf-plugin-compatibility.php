@@ -54,14 +54,18 @@ class BBoss_AS3CF_Plugin_Compatibility {
 	public function compatibility_init() {
 
 		add_filter( 'bb_media_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
+		// @bbwt-com-start addons-media
 		add_filter( 'bb_document_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
 		add_filter( 'bb_video_do_symlink', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
 		add_filter( 'bb_video_create_thumb_symlinks', array( $this, 'bb_offload_do_symlink' ), PHP_INT_MAX, 4 );
 
 		add_filter( 'bp_document_get_preview_url', array( $this, 'bp_document_offload_get_preview_url' ), PHP_INT_MAX, 6 );
+		// @bbwt-com-end addons-media
 		add_filter( 'bp_media_get_preview_image_url', array( $this, 'bp_media_offload_get_preview_url' ), PHP_INT_MAX, 5 );
+		// @bbwt-com-start addons-media
 		add_filter( 'bb_video_get_thumb_url', array( $this, 'bp_video_offload_get_thumb_preview_url' ), PHP_INT_MAX, 5 );
 		add_filter( 'bb_video_get_symlink', array( $this, 'bp_video_offload_get_video_url' ), PHP_INT_MAX, 4 );
+		// @bbwt-com-end addons-media
 		add_filter( 'bb_media_settings_callback_symlink_direct_access', array( $this, 'bb_media_directory_callback_check_access' ), PHP_INT_MAX, 2 );
 		add_filter( 'bb_media_check_default_access', array( $this, 'bb_media_check_default_access_access' ), PHP_INT_MAX, 1 );
 		add_filter( 'bbp_get_topic_content', array( $this, 'bb_offload_get_content' ), 10, 1 );
@@ -156,6 +160,7 @@ class BBoss_AS3CF_Plugin_Compatibility {
 		return $can;
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Return the offload media plugin attachment url.
 	 *
@@ -202,6 +207,7 @@ class BBoss_AS3CF_Plugin_Compatibility {
 
 		return $attachment_url;
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Return the offload media plugin attachment url.
@@ -231,6 +237,7 @@ class BBoss_AS3CF_Plugin_Compatibility {
 		return $attachment_url;
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Return the offload media plugin attachment url.
 	 *
@@ -276,6 +283,7 @@ class BBoss_AS3CF_Plugin_Compatibility {
 
 		return $attachment_url;
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * Copy file to local when thumbnail is not available.

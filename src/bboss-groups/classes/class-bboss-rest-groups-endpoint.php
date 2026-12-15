@@ -764,8 +764,10 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 			'can_post'           => $this->bp_rest_user_can_post( $item ),
 			'create_media'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_media( bboss_loggedin_user_id(), $item->id ) ),
 			'create_album'       => ( bboss_is_active( 'media' ) && bboss_groups_can_user_manage_albums( bboss_loggedin_user_id(), $item->id ) ),
+			// @bbwt-com-start addons-media
 			'create_video'       => ( bboss_is_active( 'video' ) && bboss_groups_can_user_manage_video( bboss_loggedin_user_id(), $item->id ) ),
 			'create_document'    => ( bboss_is_active( 'document' ) && bboss_groups_can_user_manage_document( bboss_loggedin_user_id(), $item->id ) ),
+			// @bbwt-com-end addons-media
 			// @bbwt-com-start paid-activity-features
 			'can_schedule'       => function_exists( 'bboss_is_enabled_activity_schedule_posts' ) &&
 									bboss_is_enabled_activity_schedule_posts() &&
@@ -1557,6 +1559,7 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-start addons-media
 				'create_video'       => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user has permission to upload video to the group or not.', 'buddyboss' ),
@@ -1569,6 +1572,7 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-end addons-media
 				'group_type'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the group type details will pass.', 'buddyboss' ),

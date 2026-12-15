@@ -349,7 +349,9 @@ class BBoss_Media {
 				'album_id'         => false,           // Album ID.
 				'privacy'          => false,           // public, loggedin, onlyme, friends, grouponly, message.
 				'count_total'      => false,           // Whether to use count_total.
+				// @bbwt-com-start addons-media
 				'video'            => false,           // Whether to include videos.
+				// @bbwt-com-end addons-media
 				'user_id'          => false,           // Filter by user id.
 				'activity_id'      => false,           // Filter by activity id.
 				'group_id'         => false,           // Filter by group id.
@@ -469,9 +471,13 @@ class BBoss_Media {
 			$where_conditions['privacy'] = $wpdb->prepare( "m.privacy IN ({$privacy_placeholders})", $privacy_values );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! $r['video'] ) {
+			// @bbwt-com-end addons-media
 			$where_conditions['type'] = "m.type = 'photo'";
+			// @bbwt-com-start addons-media
 		}
+		// @bbwt-com-end addons-media
 
 		// Check the status of media item.
 		if ( ! empty( $r['status'] ) ) {
@@ -534,9 +540,11 @@ class BBoss_Media {
 			'has_more_items' => null,
 		);
 
+		// @bbwt-com-start addons-media
 		if ( $r['video'] ) {
 			$retval['total_video'] = null;
 		}
+		// @bbwt-com-end addons-media
 
 		// Query first for media IDs.
 		$media_ids_sql = "{$select_sql} {$from_sql} {$join_sql} {$where_sql} ORDER BY {$order_by} {$sort}, m.id {$sort}";
@@ -621,6 +629,7 @@ class BBoss_Media {
 
 			$retval['total'] = $total_medias;
 
+			// @bbwt-com-start addons-media
 			if ( $r['video'] ) {
 
 				$where_sql .= " AND m.type = 'video'";
@@ -652,8 +661,13 @@ class BBoss_Media {
 				$retval['total_video'] = $total_videos;
 				$retval['total']       = $retval['total'] - $total_videos;
 			} else {
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 				$retval['total_video'] = null;
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		return $retval;
@@ -731,6 +745,7 @@ class BBoss_Media {
 			$attachment_data->meta                        = self::attachment_meta( $media->attachment_id );
 			$media->attachment_data                       = $attachment_data;
 
+			// @bbwt-com-start addons-media
 			if( $media->type == 'video' && function_exists( 'bb_video_get_thumb_url' ) ) {
 				$get_video_thumb_ids = get_post_meta( $media->attachment_id, 'video_preview_thumbnails', true );
 				$get_video_thumb_id  = get_post_meta( $media->attachment_id, 'bp_video_preview_thumbnail_id', true );
@@ -786,6 +801,7 @@ class BBoss_Media {
 
 				$media->attachment_data = $attachment_data;
 			}
+			// @bbwt-com-end addons-media
 			$group_name = '';
 			if ( bboss_is_active( 'groups' ) && $media->group_id > 0 ) {
 				$group      = bboss_groups_get_group( $media->group_id );

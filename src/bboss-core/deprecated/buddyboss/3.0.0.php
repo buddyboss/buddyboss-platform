@@ -1444,6 +1444,7 @@ function bboss_media_fire_deprecated_save_hooks( $feature_id, $settings, $saved 
 		'bb_admin_save_feature_settings_after'
 	);
 
+	// @bbwt-com-start addons-media
 	// Fire for video tab.
 	if ( bboss_is_active( 'video' ) ) {
 
@@ -1483,6 +1484,7 @@ function bboss_media_fire_deprecated_save_hooks( $feature_id, $settings, $saved 
 			'bb_admin_save_feature_settings_after'
 		);
 	}
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

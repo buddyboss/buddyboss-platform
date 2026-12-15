@@ -67,6 +67,7 @@ $albums_link = bboss_get_album_link();
 						?>
 					</span>
 					<?php
+					// @bbwt-com-start addons-media
 					if ( bboss_is_active( 'video' ) && ( bboss_is_profile_video_support_enabled() || bboss_is_group_video_support_enabled() ) ) {
 						?>
 						<span class="middot">&middot;</span>
@@ -81,6 +82,7 @@ $albums_link = bboss_get_album_link();
 						</span> <!-- Get the count of photos on that album -->
 						<?php
 					}
+					// @bbwt-com-end addons-media
 					?>
 
 					<div class="media-album_visibility">

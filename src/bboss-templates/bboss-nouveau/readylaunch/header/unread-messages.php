@@ -548,6 +548,7 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 							endif;
 						endif;
 
+						// @bbwt-com-start addons-media
 						if ( function_exists( 'bboss_is_messages_video_support_enabled' ) && bboss_is_messages_video_support_enabled() ) :
 							$video_ids = bboss_messages_get_meta( $last_message_id, 'bp_video_ids', true );
 
@@ -588,6 +589,7 @@ if ( bboss_has_message_threads( bboss_ajax_querystring( 'messages' ) . '&user_id
 								$exerpt     = esc_html__( 'Sent a gif', 'buddyboss' );
 							endif;
 						endif;
+						// @bbwt-com-end addons-media
 					endif;
 
 					if ( bboss_is_active( 'moderation' ) ) {

@@ -486,6 +486,7 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 				'position'    => 21,
 			);
 
+			// @bbwt-com-start addons-media
 			if ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() ) {
 				// Checked if order already set before, New menu(video) will be added at last
 				$video_menu_position = 22;
@@ -500,6 +501,7 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 					'position'    => $video_menu_position,
 				);
 			}
+			// @bbwt-com-end addons-media
 
 			if ( bboss_is_group_albums_support_enabled() ) {
 				$nav_items['albums'] = array(
@@ -555,6 +557,7 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 			);
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
 			$nav_items['documents'] = array(
 				'name'        => __( 'Documents', 'buddyboss' ),
@@ -563,6 +566,7 @@ class BBoss_Nouveau_Customizer_Group_Nav extends BBoss_Core_Nav {
 				'position'    => 24,
 			);
 		}
+		// @bbwt-com-end addons-media
 
 		// Required params
 		$required_params = array(

@@ -535,12 +535,14 @@ function bboss_draft_max_attachments_per_type( $type = 'media' ) {
 	// left lower - a member attaching 60 videos to a draft on a Video-limit-100
 	// site was silently cut to 50, and the dropped 10 lost to the orphan cron.
 	switch ( $type ) {
+		// @bbwt-com-start addons-media
 		case 'document':
 			$configured = function_exists( 'bboss_media_allowed_upload_document_per_batch' ) ? (int) bboss_media_allowed_upload_document_per_batch() : 0;
 			break;
 		case 'video':
 			$configured = function_exists( 'bp_video_allowed_upload_video_per_batch' ) ? (int) bp_video_allowed_upload_video_per_batch() : 0;
 			break;
+		// @bbwt-com-end addons-media
 		case 'media':
 		default:
 			$configured = function_exists( 'bboss_media_allowed_upload_media_per_batch' ) ? (int) bboss_media_allowed_upload_media_per_batch() : 0;
@@ -892,7 +894,13 @@ function bboss_draft_collect_attachment_ids( $draft ) {
 
 	$data = $draft['data'];
 
-	foreach ( array( 'media', 'document', 'video' ) as $type ) {
+	foreach ( array(
+		'media',
+		// @bbwt-com-start addons-media
+		'document',
+		'video',
+		// @bbwt-com-end addons-media
+	) as $type ) {
 		if ( ! empty( $data[ $type ] ) && is_array( $data[ $type ] ) ) {
 			foreach ( $data[ $type ] as $entry ) {
 				if ( ! empty( $entry['id'] ) ) {
@@ -902,7 +910,13 @@ function bboss_draft_collect_attachment_ids( $draft ) {
 		}
 	}
 
-	foreach ( array( 'bbp_media', 'bbp_document', 'bbp_video' ) as $type ) {
+	foreach ( array(
+		'bbp_media',
+		// @bbwt-com-start addons-media
+		'bbp_document',
+		'bbp_video',
+		// @bbwt-com-end addons-media
+	) as $type ) {
 		if ( ! empty( $data[ $type ] ) && is_string( $data[ $type ] ) ) {
 			$entries = json_decode( $data[ $type ], true );
 			if ( ! empty( $entries ) && is_array( $entries ) ) {
@@ -998,8 +1012,11 @@ function bboss_draft_shed_preview_frames( $draft ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	$draft = bboss_draft_strip_document_render_fields( $draft );
+	// @bbwt-com-end addons-media
 
+	// @bbwt-com-start addons-media
 	if ( ! empty( $draft['data']['video'] ) && is_array( $draft['data']['video'] ) ) {
 		foreach ( $draft['data']['video'] as $index => $entry ) {
 			if ( is_array( $entry ) && isset( $entry['js_preview'] ) ) {
@@ -1030,6 +1047,7 @@ function bboss_draft_shed_preview_frames( $draft ) {
 			}
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	return $draft;
 }
@@ -1048,6 +1066,7 @@ if ( function_exists( 'bboss_draft_shed_preview_frames' ) && ! function_exists( 
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Remove render-only fields from a draft's document attachments.
  *
@@ -1119,6 +1138,7 @@ if ( function_exists( 'bboss_draft_strip_document_render_fields' ) && ! function
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Whether a draft row still holds what a healing pass read from it.
@@ -4483,7 +4503,13 @@ function bboss_draft_topic_reply_entry_has_payload( $entry ) {
 	// (appendReplyDraftData(), both packs) - the two must agree on what counts
 	// as content or a link-only draft would be offered and then refused, or
 	// masked while the composer still wanted it.
-	foreach ( array( 'bbp_media_gif', 'link_preview_data', 'bb_link_url' ) as $key ) {
+	foreach ( array(
+		// @bbwt-com-start addons-media
+		'bbp_media_gif',
+		// @bbwt-com-end addons-media
+		'link_preview_data',
+		'bb_link_url',
+	) as $key ) {
 		if ( ! empty( $data[ $key ] ) && '[]' !== $data[ $key ] ) {
 			return true;
 		}

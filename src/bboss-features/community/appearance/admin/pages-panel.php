@@ -558,10 +558,12 @@ function bboss_appearance_get_directory_page_description( $name ) {
 			return __( 'This directory shows all sitewide activity.', 'buddyboss' );
 		case 'media':
 			return __( 'This directory shows all photos uploaded by members.', 'buddyboss' );
+		// @bbwt-com-start addons-media
 		case 'document':
 			return __( 'This directory shows all documents uploaded by members.', 'buddyboss' );
 		case 'video':
 			return __( 'This directory shows all video uploaded by members.', 'buddyboss' );
+		// @bbwt-com-end addons-media
 	}
 	return '';
 }

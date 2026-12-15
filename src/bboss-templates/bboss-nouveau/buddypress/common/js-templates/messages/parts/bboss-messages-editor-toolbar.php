@@ -28,7 +28,12 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 
 		<?php
+		// @bbwt-com-start addons-media
 		$video_extensions = ( bboss_is_active( 'video' ) && function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : array();
+		// @bbwt-com-end addons-media
+		?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 		if ( ! empty( $video_extensions ) ) :
 			?>
             <div class="post-elements-buttons-item post-video post-media-video-support">
@@ -37,8 +42,12 @@ defined( 'ABSPATH' ) || exit;
                 </a>
             </div>
 		<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
 		<?php
+		?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 		$extensions = ( bboss_is_active( 'document' ) && function_exists( 'bp_document_get_allowed_extension' ) ) ? bp_document_get_allowed_extension() : array();
 		if ( ! empty( $extensions ) ) :
 			?>
@@ -48,7 +57,9 @@ defined( 'ABSPATH' ) || exit;
 				</a>
 			</div>
 		<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 		<div class="post-elements-buttons-item post-gif post-media-gif-support">
 			<div class="gif-media-search">
 				<a href="#" id="messages-gif-button" class="toolbar-button bp-tooltip" data-bp-tooltip-pos="down" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>" aria-label="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>">
@@ -57,6 +68,7 @@ defined( 'ABSPATH' ) || exit;
 				<div class="gif-media-search-dropdown"></div>
 			</div>
 		</div>
+<?php // @bbwt-com-end addons-media ?>
 
 	<?php endif; ?>
 

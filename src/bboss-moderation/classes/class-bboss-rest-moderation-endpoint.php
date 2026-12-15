@@ -51,6 +51,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			$this->bp_rest_moderation_media_support();
 		}
 
+		// @bbwt-com-start addons-media
 		// Moderation support for video.
 		if ( bboss_is_active( 'video' ) ) {
 			$this->bp_rest_moderation_video_support();
@@ -60,6 +61,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			// Moderation support for document.
 			$this->bp_rest_moderation_document_support();
 		}
+		// @bbwt-com-end addons-media
 
 		if ( bboss_is_active( 'messages' ) ) {
 			// Moderation support for messages.
@@ -695,7 +697,12 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		$args = array( 'in' => array( $moderation_id ) );
 
 		// Members only get their own member blocks, like the collection; site moderators get any record.
-		if ( ! bboss_current_user_can( 'bp_moderate' ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! bboss_current_user_can( 'bp_moderate' )
+		) {
 			$args['user_id']  = bboss_loggedin_user_id();
 			$args['in_types'] = array( 'user' );
 		}
@@ -1323,10 +1330,14 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			}
 		}
 		if ( true === $hide_objects ) {
+			// @bbwt-com-start addons-media
 			$data['media_gif']    = null;
+			// @bbwt-com-end addons-media
 			$data['bp_media_ids'] = null;
+			// @bbwt-com-start addons-media
 			$data['bp_documents'] = null;
 			$data['bp_videos']    = null;
+			// @bbwt-com-end addons-media
 		}
 
 		$old_can_delete       = $data['can_delete'];
@@ -2022,9 +2033,11 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		}
 		if ( true === $hide_objects ) {
 			$data['bbp_media']     = null;
+			// @bbwt-com-start addons-media
 			$data['bbp_media_gif'] = null;
 			$data['bbp_documents'] = null;
 			$data['bbp_videos']    = null;
+			// @bbwt-com-end addons-media
 		}
 
 		if ( isset( $data['short_content'] ) ) {
@@ -2314,6 +2327,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		);
 	}
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Added support for blocked Video.
 	 */
@@ -2375,6 +2389,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			)
 		);
 	}
+	// @bbwt-com-end addons-media
 
 	/**
 	 * The function to use to get can_report of the media REST Field.
@@ -2390,11 +2405,15 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
 			$type = BBoss_Suspend_Video::$type;
 		} else {
+			// @bbwt-com-end addons-media
 			$type = BBoss_Suspend_Media::$type;
+			// @bbwt-com-start addons-media
 		}
+		// @bbwt-com-end addons-media
 
 		if ( ! empty( $media['user_id'] ) && ( bboss_moderation_is_user_suspended( $media['user_id'] ) || bboss_moderation_is_user_blocked( $media['user_id'] ) ) ) {
 			return false;
@@ -2421,11 +2440,15 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
 			$type = BBoss_Suspend_Video::$type;
 		} else {
+			// @bbwt-com-end addons-media
 			$type = BBoss_Suspend_Media::$type;
+			// @bbwt-com-start addons-media
 		}
+		// @bbwt-com-end addons-media
 
 		if ( is_user_logged_in() && $this->bp_rest_moderation_report_exist( $media_id, $type ) ) {
 			return true;
@@ -2448,11 +2471,15 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
 			$type = BBoss_Suspend_Video::$type;
 		} else {
+			// @bbwt-com-end addons-media
 			$type = BBoss_Suspend_Media::$type;
+			// @bbwt-com-start addons-media
 		}
+		// @bbwt-com-end addons-media
 
 		return bboss_moderation_get_report_button_text( $type, $media_id );
 	}
@@ -2471,17 +2498,22 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 			return false;
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $media['type'] ) && 'video' === $media['type'] ) {
 			$type = BBoss_Suspend_Video::$type;
 		} else {
+			// @bbwt-com-end addons-media
 			$type = BBoss_Suspend_Media::$type;
+			// @bbwt-com-start addons-media
 		}
+		// @bbwt-com-end addons-media
 
 		return bboss_moderation_get_report_type( $type, $media_id );
 	}
 
 	/********************** Document Support *****************************************/
 
+	// @bbwt-com-start addons-media
 	/**
 	 * Added support for blocked Document.
 	 */
@@ -2661,6 +2693,7 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 
 		return bboss_moderation_get_report_type( BBoss_Suspend_Document::$type, $document_id );
 	}
+	// @bbwt-com-end addons-media
 
 	/********************** Messages Support *****************************************/
 
@@ -2756,18 +2789,22 @@ class BBoss_REST_Moderation_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( ! empty( $content ) && $message->message !== $content ) {
+			// @bbwt-com-start addons-media
 			if ( ! empty( $data['media_gif'] ) ) {
 				$data['media_gif'] = null;
 			}
+			// @bbwt-com-end addons-media
 			if ( ! empty( $data['bp_media_ids'] ) ) {
 				$data['bp_media_ids'] = null;
 			}
+			// @bbwt-com-start addons-media
 			if ( ! empty( $data['bp_documents'] ) ) {
 				$data['bp_documents'] = null;
 			}
 			if ( ! empty( $data['bp_videos'] ) ) {
 				$data['bp_videos'] = null;
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		if ( ! empty( $content ) ) {

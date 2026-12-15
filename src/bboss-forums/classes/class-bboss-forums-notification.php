@@ -239,9 +239,11 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 			$except = str_replace( '""', '', $except );
 
 			$media_ids    = get_post_meta( $item_id, 'bp_media_ids', true );
+			// @bbwt-com-start addons-media
 			$document_ids = get_post_meta( $item_id, 'bp_document_ids', true );
 			$video_ids    = get_post_meta( $item_id, 'bp_video_ids', true );
 			$gif_data     = get_post_meta( $item_id, '_gif_data', true );
+			// @bbwt-com-end addons-media
 
 			$title = bboss_get_site_name();
 
@@ -269,6 +271,7 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 								bboss_core_get_user_displayname( $notification->secondary_item_id )
 							);
 						}
+						// @bbwt-com-start addons-media
 					} elseif ( ! empty( $document_ids ) ) {
 						$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 						if ( count( $document_ids ) > 1 ) {
@@ -284,6 +287,8 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 								bboss_core_get_user_displayname( $notification->secondary_item_id )
 							);
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( ! empty( $video_ids ) ) {
 						$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 						if ( count( $video_ids ) > 1 ) {
@@ -299,12 +304,15 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 								bboss_core_get_user_displayname( $notification->secondary_item_id )
 							);
 						}
+						// @bbwt-com-end addons-media
+						// @bbwt-com-start addons-media
 					} elseif ( ! empty( $gif_data ) ) {
 						$text = sprintf(
 						/* translators: Member display name. */
 							esc_html__( '%s replied to a discussion: a gif', 'buddyboss' ),
 							bboss_core_get_user_displayname( $notification->secondary_item_id )
 						);
+						// @bbwt-com-end addons-media
 					} else {
 						$text = sprintf(
 						/* translators: Member display name. */
@@ -357,6 +365,7 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-start addons-media
 						} elseif ( $document_ids ) {
 							$document_ids = array_filter( ! is_array( $document_ids ) ? explode( ',', $document_ids ) : $document_ids );
 							if ( count( $document_ids ) > 1 ) {
@@ -372,6 +381,8 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( $video_ids ) {
 							$video_ids = array_filter( ! is_array( $video_ids ) ? explode( ',', $video_ids ) : $video_ids );
 							if ( count( $video_ids ) > 1 ) {
@@ -387,12 +398,15 @@ class BBoss_Forums_Notification extends BBoss_Core_Notification_Abstract {
 									bboss_core_get_user_displayname( $secondary_item_id )
 								);
 							}
+							// @bbwt-com-end addons-media
+							// @bbwt-com-start addons-media
 						} elseif ( ! empty( $gif_data ) ) {
 							$text = sprintf(
 							/* translators: Member display name. */
 								esc_html__( '%s replied to a discussion: a gif', 'buddyboss' ),
 								bboss_core_get_user_displayname( $secondary_item_id )
 							);
+							// @bbwt-com-end addons-media
 						} else {
 							$text = sprintf(
 							/* translators: Member display name. */

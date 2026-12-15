@@ -80,10 +80,14 @@ defined( 'ABSPATH' ) || exit;
 	}
 
 	if (
-		'media' === $bp_current_component ||
-		'document' === $bp_current_component ||
-		'video' === $bp_current_component
-	) {
+			'media' === $bp_current_component
+			// @bbwt-com-start addons-media
+			|| 'document' === $bp_current_component
+			// @bbwt-com-end addons-media
+			// @bbwt-com-start addons-media
+			|| 'video' === $bp_current_component
+			// @bbwt-com-end addons-media
+		) {
 		bboss_get_template_part( 'common/filters/common-filters' );
 	}
 	?>

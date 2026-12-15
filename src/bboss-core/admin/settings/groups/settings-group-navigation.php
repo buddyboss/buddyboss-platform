@@ -139,7 +139,7 @@ function bboss_get_group_default_tab_options() {
 	// Base options — same logic as the removed legacy Customizer controls.
 	if ( bboss_is_active( 'activity' ) ) {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members'  => __( 'Members', 'buddyboss' ),
 				'activity' => __( 'Feed', 'buddyboss' ),
@@ -147,12 +147,15 @@ function bboss_get_group_default_tab_options() {
 		);
 	} else {
 		$options = apply_filters(
-			'group_default_tab_options_list',
+			'bboss_group_default_tab_options_list',
 			array(
 				'members' => __( 'Members', 'buddyboss' ),
 			)
 		);
 	}
+	// @bbwt-com-start legacy-hook-names
+	$options = apply_filters( 'group_default_tab_options_list', $options );
+	// @bbwt-com-end legacy-hook-names
 
 	if ( bboss_is_active( 'media' ) && bboss_is_group_media_support_enabled() ) {
 		$options['photos'] = __( 'Photos', 'buddyboss' );
@@ -162,6 +165,7 @@ function bboss_get_group_default_tab_options() {
 		$options['albums'] = __( 'Albums', 'buddyboss' );
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bboss_is_active( 'media' ) && bboss_is_group_document_support_enabled() ) {
 		$options['documents'] = __( 'Documents', 'buddyboss' );
 	}
@@ -169,6 +173,7 @@ function bboss_get_group_default_tab_options() {
 	if ( bboss_is_active( 'video' ) && function_exists( 'bboss_is_group_video_support_enabled' ) && bboss_is_group_video_support_enabled() ) {
 		$options['videos'] = __( 'Videos', 'buddyboss' );
 	}
+	// @bbwt-com-end addons-media
 
 	// Convert to Settings 2.0 select format.
 	// Note: Hidden nav items are NOT filtered here — the React UI handles
@@ -363,17 +368,25 @@ function bboss_get_inactive_group_nav_slugs() {
 		$inactive[] = 'photos';
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! bboss_is_active( 'video' ) || ! function_exists( 'bboss_is_group_video_support_enabled' ) || ! bboss_is_group_video_support_enabled() ) {
+		// @bbwt-com-end addons-media
 		$inactive[] = 'videos';
+		// @bbwt-com-start addons-media
 	}
+	// @bbwt-com-end addons-media
 
 	if ( ! bboss_is_active( 'media' ) || ! bboss_is_group_albums_support_enabled() ) {
 		$inactive[] = 'albums';
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! bboss_is_active( 'media' ) || ! bboss_is_group_document_support_enabled() ) {
+		// @bbwt-com-end addons-media
 		$inactive[] = 'documents';
+		// @bbwt-com-start addons-media
 	}
+	// @bbwt-com-end addons-media
 
 	if ( ! bboss_is_active( 'forums' ) || ! function_exists( 'bboss_bbp_is_group_forums_active' ) || ! bboss_bbp_is_group_forums_active() ) {
 		$inactive[] = get_option( '_bbp_forum_slug', 'forum' );

@@ -374,7 +374,12 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 		// Replies of one topic (or under one reply): the same forum rule as the single topic route.
 		$parent = (int) $request->get_param( 'parent' );
 
-		if ( true === $retval && ! empty( $parent ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $parent )
+		) {
 			$forum_id = bboss_bbp_is_reply( $parent ) ? bboss_bbp_get_reply_forum_id( $parent ) : bboss_bbp_get_topic_forum_id( $parent );
 
 			if ( ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( $forum_id ) ) {
@@ -903,6 +908,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			empty( $reply_content )
 			&& ! (
 				! empty( $request['bbp_media'] ) ||
+				// @bbwt-com-start addons-media
 				! empty( $request['bbp_documents'] ) ||
 				(
 					! empty( $request['bbp_media_gif']['url'] ) &&
@@ -913,6 +919,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 					&& false !== bboss_is_forums_video_support_enabled()
 					&& ! empty( $request['bbp_videos'] )
 				) ||
+				// @bbwt-com-end addons-media
 				(
 					function_exists( 'bboss_bbp_use_autoembed' )
 					&& false !== bboss_bbp_use_autoembed()
@@ -947,6 +954,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bbp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 			$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), $reply_forum, 0, 'forum' );
 			if ( ! $can_send_document ) {
@@ -985,6 +993,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		// Filter and sanitize.
 		$reply_content = apply_filters( 'bbp_new_reply_pre_content', $reply_content );
@@ -1264,7 +1273,12 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 		// by the same rule as the single topic route.
 		$topic_id = (int) $request->get_param( 'topic_id' );
 
-		if ( true === $retval && ! empty( $topic_id ) && bboss_bbp_is_topic( $topic_id ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( bboss_bbp_get_topic_forum_id( $topic_id ) ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $topic_id ) && bboss_bbp_is_topic( $topic_id ) && ! $this->forum_endpoint->bb_rest_user_can_read_forum_content( bboss_bbp_get_topic_forum_id( $topic_id ) )
+		) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
 				__( 'Sorry, you are not allowed to access this topic.', 'buddyboss' ),
@@ -1520,6 +1534,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			empty( $reply_content )
 			&& ! (
 				! empty( $request['bbp_media'] ) ||
+				// @bbwt-com-start addons-media
 				! empty( $request['bbp_documents'] ) ||
 				(
 					! empty( $request['bbp_media_gif']['url'] ) &&
@@ -1529,6 +1544,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 					&& false !== bboss_is_forums_video_support_enabled()
 					&& ! empty( $request['bbp_videos'] )
 				) ||
+				// @bbwt-com-end addons-media
 				(
 					function_exists( 'bboss_bbp_use_autoembed' )
 					&& false !== bboss_bbp_use_autoembed()
@@ -1563,6 +1579,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( ! empty( $request['bbp_documents'] ) && function_exists( 'bboss_user_has_access_upload_document' ) ) {
 			$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), $reply_forum, 0 );
 			if ( ! $can_send_document ) {
@@ -1601,6 +1618,7 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		/** Reply Blacklist */
 		if ( ! bboss_bbp_check_for_blacklist( $anonymous_data, $reply_author, $reply_title, $reply_content ) ) {
@@ -1676,9 +1694,11 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			remove_action( 'edit_post', 'bp_media_forums_new_post_media_save', 999 );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_new_post_document_save' ) ) {
 			remove_action( 'edit_post', 'bp_document_forums_new_post_document_save', 999 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Insert topic.
 		$reply_id = wp_update_post( $reply_data );
@@ -1687,9 +1707,11 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 			add_action( 'edit_post', 'bp_media_forums_new_post_media_save', 999 );
 		}
 
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_new_post_document_save' ) ) {
 			add_action( 'edit_post', 'bp_document_forums_new_post_document_save', 999 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Toggle revisions back on.
 		if ( true === $revisions_removed ) {
@@ -2093,7 +2115,12 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 				? array(
 					'name'    => bboss_bbp_get_reply_author_display_name( $reply->ID ),
 					// The address a guest typed is for moderators only, like on the website.
-					'email'   => current_user_can( 'moderate', $reply->ID ) ? bboss_bbp_get_reply_author_email( $reply->ID ) : '',
+					'email'   => (
+						// @bbwt-com-start legacy-fallbacks
+						! bboss_rest_strict_access() ||
+						// @bbwt-com-end legacy-fallbacks
+						current_user_can( 'moderate', $reply->ID )
+					) ? bboss_bbp_get_reply_author_email( $reply->ID ) : '',
 					'website' => bboss_bbp_get_reply_author_url( $reply->ID ),
 					'avatar'  => get_avatar_url( bboss_bbp_get_reply_author_email( $reply->ID ) ),
 				)
@@ -2119,33 +2146,45 @@ class BBoss_REST_Reply_Endpoint extends WP_REST_Controller {
 
 		$data['short_content'] = wp_trim_excerpt( '', $reply->ID );
 
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 98, 2 );
+		// @bbwt-com-end addons-media
 		remove_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 98, 2 );
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 98, 2 );
+		// @bbwt-com-end addons-media
 		remove_filter( 'bbp_get_reply_content', 'bb_forums_link_preview', 999, 2 ); // Remove link preview.
 		remove_filter( 'bbp_get_reply_content', 'bbp_reply_content_autoembed_paragraph', 99999, 1 ); // Remove link embed from content.
+		// @bbwt-com-start addons-media
 		remove_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999999, 2 );
+		// @bbwt-com-end addons-media
 
 		$data['content'] = array(
 			'raw'      => bboss_rest_raw_content( $reply->post_content ),
 			'rendered' => bboss_bbp_get_reply_content( $reply->ID ),
 		);
 
+		// @bbwt-com-start addons-media
 		// GIF, media, video and document embeds may be absent (Add-ons module or component inactive); only re-add loaded callbacks.
 		if ( function_exists( 'bp_media_forums_embed_gif' ) ) {
 			add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 98, 2 );
 		}
+		// @bbwt-com-end addons-media
 		if ( function_exists( 'bboss_media_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 98, 2 );
 		}
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_video_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 98, 2 );
 		}
+		// @bbwt-com-end addons-media
 		add_filter( 'bbp_get_reply_content', 'bb_forums_link_preview', 999, 2 ); // Restore link preview.
 		add_filter( 'bbp_get_reply_content', 'bbp_reply_content_autoembed_paragraph', 99999, 1 ); // Restore link embed to content
+		// @bbwt-com-start addons-media
 		if ( function_exists( 'bp_document_forums_embed_attachments' ) ) {
 			add_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999999, 2 );
 		}
+		// @bbwt-com-end addons-media
 
 		// Don't leave our cookie lying around: https://github.com/WP-API/WP-API/issues/1055.
 		if ( ! empty( $reply->post_password ) ) {

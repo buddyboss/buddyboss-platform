@@ -509,7 +509,9 @@ if ( ! function_exists( 'bboss_rl_get_normalized_file_type' ) ) {
 			'jpeg' => 'jpeg',
 			'jpg'  => 'jpeg',
 			'png'  => 'png',
+			// @bbwt-com-start addons-media
 			'gif'  => 'gif',
+			// @bbwt-com-end addons-media
 			'bmp'  => 'bmp',
 			'webp' => 'webp',
 			'svg'  => 'svg',

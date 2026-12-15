@@ -138,6 +138,7 @@ function bboss_get_legacy_settings_tabs_mapping() {
 		),
 		'bp-notifications' => 'notifications',
 		'bp-media'         => 'media',
+		// @bbwt-com-start addons-media
 		'bp-video'         => array(
 			'tab'   => 'media',
 			'panel' => 'videos',
@@ -146,6 +147,7 @@ function bboss_get_legacy_settings_tabs_mapping() {
 			'tab'   => 'media',
 			'panel' => 'documents',
 		),
+		// @bbwt-com-end addons-media
 		'bp-messages'      => 'messages',
 		'bp-search'        => 'search',
 		'bp-invites'       => 'invites',

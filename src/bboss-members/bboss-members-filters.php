@@ -108,7 +108,7 @@ function bboss_members_signup_with_subdirectory_blog( $illegal_names = array() )
 	}
 
 	if ( is_network_admin() && isset( $_POST['blog'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only reads the new site domain to extend the reserved names, and wp-admin/network/site-new.php checks the add-blog nonce.
-		$blog   = map_deep( wp_unslash( $_POST['blog'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, and wp-admin/network/site-new.php checks the add-blog nonce; only $blog['domain'] is used and it is validated with preg_match() below.
+		$blog   = map_deep( wp_unslash( $_POST['blog'] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only, and wp-admin/network/site-new.php checks the add-blog nonce; only $blog['domain'] is used and it is validated with preg_match() below.
 		$domain = '';
 
 		if ( preg_match( '|^([a-zA-Z0-9-])$|', $blog['domain'] ) ) {
@@ -364,6 +364,7 @@ if ( function_exists( 'bboss_members_filter_media_personal_scope' ) && ! functio
 
 add_filter( 'bp_media_set_personal_scope_args', 'bp_members_filter_media_personal_scope', 10, 2 );
 
+// @bbwt-com-start addons-media
 /**
  * Set up video arguments for use with the 'personal' scope.
  *
@@ -697,6 +698,7 @@ if ( function_exists( 'bboss_members_filter_folder_personal_scope' ) && ! functi
 // @bbwt-com-end compat-layer
 
 add_filter( 'bp_document_set_folder_personal_scope_args', 'bp_members_filter_folder_personal_scope', 10, 2 );
+// @bbwt-com-end addons-media
 
 /**
  * Used by the Activity component's @mentions to print a JSON list of the latest 10 users.

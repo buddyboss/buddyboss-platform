@@ -55,9 +55,13 @@ class BBoss_Moderation_Activity_Comment extends BBoss_Moderation_Abstract {
 		add_filter( 'bb_activity_comment_counts_are_shared', array( $this, 'bb_comment_counts_are_shared' ), 10, 2 );
 
 		// Block relations and suspensions read for viewers in this request.
-		foreach ( array( 'bp_moderation_after_save', 'bb_moderation_after_delete', 'bb_suspend_before_add_suspend', 'bb_suspend_before_remove_suspend', 'suspend_after_delete' ) as $hook ) {
+		foreach ( array( 'bp_moderation_after_save', 'bb_moderation_after_delete', 'bb_suspend_before_add_suspend', 'bb_suspend_before_remove_suspend', 'bboss_suspend_after_delete' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'bb_reset_viewer_states' ) );
 		}
+		// @bbwt-com-start legacy-hook-names
+		remove_action( 'bboss_suspend_after_delete', array( __CLASS__, 'bb_reset_viewer_states' ) );
+		add_action( 'suspend_after_delete', array( __CLASS__, 'bb_reset_viewer_states' ) );
+		// @bbwt-com-end legacy-hook-names
 
 		/**
 		 * Moderation code should not add for WordPress backend or IF Bypass argument passed for admin

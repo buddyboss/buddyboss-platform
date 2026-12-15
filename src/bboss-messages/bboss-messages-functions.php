@@ -128,6 +128,7 @@ function bboss_messages_new_message( $args = '' ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! empty( $_POST['document'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- messages_new_message() is not a request handler; nonce checked by the handlers that call it (bp_nouveau_ajax_messages_send_message(), bp_nouveau_ajax_messages_send_reply(), bp_messages_action_create_message(), messages_action_conversation()).
 		$can_send_document = bboss_user_has_access_upload_document( $group_id, bboss_loggedin_user_id(), 0, $r['thread_id'], 'message' );
 		if ( ! $can_send_document ) {
@@ -154,6 +155,7 @@ function bboss_messages_new_message( $args = '' ) {
 			return new WP_Error( $error_code, $feedback );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	// Create a new message object.
 	$message               = new BBoss_Messages_Message();
@@ -3340,9 +3342,11 @@ function bboss_get_message_response_object( $message ) {
 
 	// Check message media, document, video, GIF access.
 	$has_message_media_access    = bboss_user_has_access_upload_media( 0, $sender_id, 0, $thread_id, 'message' );
+	// @bbwt-com-start addons-media
 	$has_message_document_access = bboss_user_has_access_upload_document( 0, $sender_id, 0, $thread_id, 'message' );
 	$has_message_video_access    = bboss_user_has_access_upload_video( 0, $sender_id, 0, $thread_id, 'message' );
 	$has_message_gif_access      = bboss_user_has_access_upload_gif( 0, $sender_id, 0, $thread_id, 'message' );
+	// @bbwt-com-end addons-media
 
 	$has_media = false;
 	if ( empty( $excerpt ) ) {
@@ -3360,6 +3364,7 @@ function bboss_get_message_response_object( $message ) {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if ( bboss_is_active( 'media' ) && $has_message_video_access ) {
 			$video_ids = bboss_messages_get_meta( $message_id, 'bp_video_ids', true );
 
@@ -3396,6 +3401,7 @@ function bboss_get_message_response_object( $message ) {
 				$excerpt   = __( 'Sent a gif', 'buddyboss' );
 			}
 		}
+		// @bbwt-com-end addons-media
 	}
 
 	$sent_date_formatted = $message->date_sent;
@@ -3488,6 +3494,7 @@ function bboss_get_message_response_object( $message ) {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bboss_is_active( 'video' ) && $has_message_video_access ) {
 		$video_ids = bboss_messages_get_meta( $message_id, 'bp_video_ids', true );
 
@@ -3701,6 +3708,7 @@ function bboss_get_message_response_object( $message ) {
 			);
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	$extra_content = bboss_nouveau_messages_catch_hook_content(
 		array(
@@ -4301,7 +4309,17 @@ function bboss_messages_get_attachment_ids_used_elsewhere( $meta_key, $item_ids,
 
 	$item_ids = wp_parse_id_list( $item_ids );
 
-	if ( empty( $item_ids ) || ! in_array( $meta_key, array( 'bp_media_ids', 'bp_video_ids', 'bp_document_ids' ), true ) ) {
+	if ( empty( $item_ids ) || ! in_array(
+		$meta_key,
+		array(
+			'bp_media_ids',
+			// @bbwt-com-start addons-media
+			'bp_video_ids',
+			'bp_document_ids',
+			// @bbwt-com-end addons-media
+		),
+		true
+	) ) {
 		return array();
 	}
 

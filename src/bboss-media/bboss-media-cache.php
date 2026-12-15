@@ -18,8 +18,10 @@ defined( 'ABSPATH' ) || exit;
  */
 function bboss_media_clear_cache_for_media( $media ) {
 	wp_cache_delete( $media->id, 'bp_media' );
+	// @bbwt-com-start addons-media
 	// Photos and videos share one table, so the same row is also cached as a video.
 	wp_cache_delete( $media->id, 'bp_video' );
+	// @bbwt-com-end addons-media
 	wp_cache_delete( 'bp_attachment_media_id_' . $media->attachment_id, 'bp_media' );
 	wp_cache_delete( 'bb_media_activity_' . $media->id, 'bp_media' ); // Used in bb_moderation_get_media_record_by_id().
 
@@ -67,7 +69,9 @@ add_action( 'bp_media_after_save', 'bp_media_clear_cache_for_media' );
 function bboss_media_clear_cache_for_deleted_media( $deleted_ids ) {
 	foreach ( (array) $deleted_ids as $deleted_id ) {
 		wp_cache_delete( $deleted_id, 'bp_media' );
+		// @bbwt-com-start addons-media
 		wp_cache_delete( $deleted_id, 'bp_video' );
+		// @bbwt-com-end addons-media
 		wp_cache_delete( 'bb_media_activity_' . $deleted_id, 'bp_media' ); // Used in bb_moderation_get_media_record_by_id().
 	}
 }
@@ -124,7 +128,9 @@ if ( function_exists( 'bboss_media_reset_cache_incrementor' ) && ! function_exis
 
 add_action( 'bp_media_delete', 'bp_media_reset_cache_incrementor' );
 add_action( 'bp_media_add', 'bp_media_reset_cache_incrementor' );
+// @bbwt-com-start addons-media
 add_action( 'bp_video_add', 'bp_media_reset_cache_incrementor' );
+// @bbwt-com-end addons-media
 add_action( 'bp_media_after_save', 'bp_media_reset_cache_incrementor' );
 
 /**
@@ -326,6 +332,7 @@ if ( function_exists( 'bboss_media_clear_media_group_object_cache_on_delete' ) &
 
 add_action( 'bp_media_before_delete', 'bp_media_clear_media_group_object_cache_on_delete', 10 );
 
+// @bbwt-com-start addons-media
 /**
  * Clear the video caches for video rows deleted through the media path.
  *
@@ -372,6 +379,7 @@ if ( function_exists( 'bboss_media_clear_video_object_cache_on_delete' ) && ! fu
 // @bbwt-com-end compat-layer
 
 add_action( 'bp_media_before_delete', 'bb_media_clear_video_object_cache_on_delete', 10 );
+// @bbwt-com-end addons-media
 
 /**
  * Clear a cached album item when that item is updated.
@@ -384,8 +392,10 @@ add_action( 'bp_media_before_delete', 'bb_media_clear_video_object_cache_on_dele
 function bboss_media_clear_cache_for_album( $album ) {
 	wp_cache_delete( $album->id, 'bp_media_album' );
 
+	// @bbwt-com-start addons-media
 	// Photo and video albums share one table, so the same row is also cached as a video album.
 	wp_cache_delete( $album->id, 'bp_video_album' );
+	// @bbwt-com-end addons-media
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -414,7 +424,9 @@ add_action( 'bp_media_album_after_save', 'bp_media_clear_cache_for_album' );
 function bboss_media_clear_cache_for_deleted_album( $deleted_ids ) {
 	foreach ( (array) $deleted_ids as $deleted_id ) {
 		wp_cache_delete( $deleted_id, 'bp_media_album' );
+		// @bbwt-com-start addons-media
 		wp_cache_delete( $deleted_id, 'bp_video_album' );
+		// @bbwt-com-end addons-media
 	}
 }
 // @bbwt-com-start compat-layer

@@ -20,9 +20,12 @@ $bp_is_my_profile = bboss_is_my_profile();
 $bp_is_group      = bboss_is_group();
 
 $bp_is_user_video = false;
+// @bbwt-com-start addons-media
+$bp_is_user_video = false;
 if ( bboss_is_active( 'video' ) && bp_has_video_albums( array( 'include' => $album_id ) ) ) {
 	$bp_is_user_video = bboss_is_user_video();
 }
+// @bbwt-com-end addons-media
 ?>
 <div id="bb-rl-media-edit-album" class="bb-rl-media-edit-album bb-rl-modal-edit-album" style="display: none;" data-activity-id="" data-id="" data-attachment-id="" data-privacy="">
 	<transition name="modal">

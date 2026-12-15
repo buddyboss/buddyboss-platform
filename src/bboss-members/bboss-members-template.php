@@ -605,7 +605,7 @@ function bboss_has_members( $args = array() ) {
 	$search_terms_default = null;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'members' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; members search term.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; unslashed with stripslashes(), then escaped with bp_esc_like() and prepared in BP_User_Query.
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; unslashed and sanitised with sanitize_text_field(), then escaped with bp_esc_like() and prepared in BP_User_Query.
 	}
 
 	$member_type__not_in = array();
@@ -656,7 +656,7 @@ function bboss_has_members( $args = array() ) {
 	// Pass a filter if ?s= is set.
 	if ( is_null( $r['search_terms'] ) ) {
 		if ( ! empty( $_REQUEST['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; members search term.
-			$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_User_Query.
+			$r['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the search term is escaped with bp_esc_like() and prepared in BP_User_Query.
 		} else {
 			$r['search_terms'] = false;
 		}
@@ -1964,7 +1964,7 @@ function bboss_directory_members_search_form() {
 	$query_arg = bboss_core_get_component_search_query_arg( 'members' );
 
 	if ( ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; members search term.
-		$search_value = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; unslashed with stripslashes() and escaped with esc_attr() below.
+		$search_value = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; unslashed and sanitised with sanitize_text_field(), and escaped with esc_attr() below.
 	} else {
 		$search_value = bboss_get_search_default_text( 'members' );
 	}
@@ -3673,7 +3673,7 @@ if ( function_exists( 'bboss_signup_with_blog_value' ) && ! function_exists( 'bp
 function bboss_get_signup_with_blog_value() {
 	$value = '';
 	if ( isset( $_POST['signup_with_blog'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( $_POST['signup_with_blog'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = wp_slash( sanitize_text_field( wp_unslash( $_POST['signup_with_blog'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**
@@ -3918,7 +3918,7 @@ if ( function_exists( 'bboss_signup_blog_privacy_value' ) && ! function_exists( 
 function bboss_get_signup_blog_privacy_value() {
 	$value = '';
 	if ( isset( $_POST['signup_blog_privacy'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup().
-		$value = sanitize_text_field( $_POST['signup_blog_privacy'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
+		$value = wp_slash( sanitize_text_field( wp_unslash( $_POST['signup_blog_privacy'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only reads the submitted value back for the form; the signup is verified with bp_verify_nonce_request( 'bp_new_signup' ) in bp_core_screen_signup(); sanitised by the esc_html, wp_filter_kses and stripslashes filters added in bp_members_signup_sanitization().
 	}
 
 	/**

@@ -87,9 +87,11 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_action( 'admin_enqueue_scripts', array( $this, 'bb_admin_enqueue_scripts' ), 1 );
 
 			$admin_enabled = $this->bb_is_readylaunch_admin_enabled();
+			// @bbwt-com-start addons-media
 			if ( $admin_enabled ) {
 				add_filter( 'bb_document_icon_class', array( $this, 'bb_readylaunch_document_icon_class' ) );
 			}
+			// @bbwt-com-end addons-media
 
 			$this->load_template_stack();
 
@@ -401,7 +403,9 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_filter( 'bp_core_avatar_thumb_width', array( $this, 'bb_rl_avatar_thumb_width' ) );
 			add_filter( 'bp_core_avatar_thumb_height', array( $this, 'bb_rl_avatar_thumb_height' ) );
 
+			// @bbwt-com-start addons-media
 			add_filter( 'bp_document_svg_icon', array( $this, 'bb_rl_document_svg_icon' ), 10, 2 );
+			// @bbwt-com-end addons-media
 			add_filter( 'heartbeat_received', array( $this, 'bb_heartbeat_unread_notifications' ), 12, 2 );
 			add_filter( 'heartbeat_nopriv_received', array( $this, 'bb_heartbeat_unread_notifications' ), 12, 2 );
 
@@ -426,9 +430,11 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_filter( 'bp_core_register_common_scripts', array( $this, 'bb_rl_register_common_scripts' ), 999, 1 );
 			add_filter( 'bp_core_register_common_styles', array( $this, 'bb_rl_register_common_styles' ), 999, 1 );
 
+			// @bbwt-com-start addons-media
 			add_filter( 'bp_nouveau_get_document_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
 			add_filter( 'bp_nouveau_get_media_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
 			add_filter( 'bp_nouveau_get_video_description_html', array( $this, 'bb_rl_modify_document_description_html' ), 10 );
+			// @bbwt-com-end addons-media
 			add_filter( 'bp_core_get_js_strings', array( $this, 'bb_rl_modify_js_strings' ), 20, 1 );
 
 			// Update notification item action links.
@@ -444,9 +450,13 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			}
 
 			add_filter( 'bp_activity_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
+			// @bbwt-com-start addons-media
 			add_filter( 'bp_document_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
+			// @bbwt-com-end addons-media
 			add_filter( 'bp_media_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
+			// @bbwt-com-start addons-media
 			add_filter( 'bp_video_get_visibility_levels', array( $this, 'bb_rl_modify_visibility_levels' ), 10 );
+			// @bbwt-com-end addons-media
 
 			if ( bboss_is_active( 'xprofile' ) ) {
 				add_filter( 'bp_xprofile_get_visibility_levels', array( $this, 'bb_rl_modify_xprofile_visibility_levels' ) );
@@ -469,7 +479,9 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			add_filter( 'bp_nouveau_get_submit_button', array( $this, 'bb_rl_modify_bp_nouveau_get_submit_button' ) );
 
+			// @bbwt-com-start addons-media
 			add_action( 'wp_ajax_bb_rl_document_rename_and_privacy_update', array( $this, 'bb_rl_document_rename_and_privacy_update' ) );
+			// @bbwt-com-end addons-media
 		}
 
 		/**
@@ -502,7 +514,9 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			// Remove page content actions.
 			remove_action( 'bp_before_directory_members_page', 'bp_members_directory_page_content' );
 			remove_action( 'bp_before_directory_media', 'bp_media_directory_page_content' );
+			// @bbwt-com-start addons-media
 			remove_action( 'bp_before_directory_document', 'bb_document_directory_page_content' );
+			// @bbwt-com-end addons-media
 
 			// Remove profile search form on members directory.
 			remove_action( 'bp_before_directory_members', 'bp_profile_search_show_form' );
@@ -1024,9 +1038,13 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			$retval = (
 				bboss_is_members_directory() ||
+				// @bbwt-com-start addons-media
 				bboss_is_video_directory() ||
+				// @bbwt-com-end addons-media
 				bboss_is_media_directory() ||
+				// @bbwt-com-start addons-media
 				bboss_is_document_directory() ||
+				// @bbwt-com-end addons-media
 				bboss_is_activity_directory() ||
 				bboss_is_groups_directory() ||
 				bboss_is_group_single() ||
@@ -1036,7 +1054,9 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				bboss_is_single_activity() ||
 				bboss_is_user_activity() ||
 				bboss_is_messages_component() ||
+				// @bbwt-com-start addons-media
 				bboss_is_current_component( 'video' ) ||
+				// @bbwt-com-end addons-media
 				bboss_is_current_component( 'media' ) ||
 				is_admin() ||
 				wp_doing_ajax() ||
@@ -1150,12 +1170,14 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			$query_vars = array(
 				'bb-media-preview',
 				'media-attachment-id',
+				// @bbwt-com-start addons-media
 				'bb-video-preview',
 				'bb-video-thumb-preview',
 				'video-attachment-id',
 				'bb-document-preview',
 				'bb-document-player',
 				'document-attachment-id',
+				// @bbwt-com-end addons-media
 				// @bbwt-com-start paid-extras
 				// Pro feature image previews are only served when the hash vars are present too.
 				array( 'activity-feature-image-attachment-id', 'attachment_hash' ),
@@ -2059,6 +2081,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			wp_send_json_success( $response );
 		}
 
+		// @bbwt-com-start addons-media
 		/**
 		 * Get the SVG icon for the document.
 		 *
@@ -2300,6 +2323,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			return ! empty( $mapped_icon[ $icon_class ] ) ? $mapped_icon[ $icon_class ] : $icon_class;
 		}
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Filters the label for BuddyPress Nouveau filters.
@@ -2789,6 +2813,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			return $styles;
 		}
 
+		// @bbwt-com-start addons-media
 		/**
 		 * Modify document description HTML for ReadyLaunch.
 		 *
@@ -2814,6 +2839,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 
 			return $html;
 		}
+		// @bbwt-com-end addons-media
 
 		/**
 		 * Filters the member profile buttons.
@@ -2881,10 +2907,20 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		public function bb_rl_modify_js_strings( $strings ) {
 			$translated_string = __( '\'s post', 'buddyboss' );
 
-			if ( bboss_is_active( 'media' ) || bboss_is_active( 'video' ) || bboss_is_active( 'document' ) ) {
+			if (
+				bboss_is_active( 'media' )
+				// @bbwt-com-start addons-media
+				|| bboss_is_active( 'video' )
+				// @bbwt-com-end addons-media
+				// @bbwt-com-start addons-media
+				|| bboss_is_active( 'document' )
+				// @bbwt-com-end addons-media
+			) {
 				$strings['media']['i18n_strings']['theater_title'] = $translated_string;
 				$strings['media']['create_album_title']            = esc_html__( 'Create new album', 'buddyboss' );
+				// @bbwt-com-start addons-media
 				$strings['media']['create_folder']                 = esc_html__( 'Create new folder', 'buddyboss' );
+				// @bbwt-com-end addons-media
 				$strings['media']['bb_rl_invalid_media_type']      = __( 'Different types of media cannot be uploaded to a post', 'buddyboss' );
 			}
 
@@ -3830,7 +3866,9 @@ JS;
 			wp_enqueue_style( 'bp-medium-editor' );
 			wp_enqueue_style( 'bp-medium-editor-beagle' );
 
+			// @bbwt-com-start addons-media
 			wp_enqueue_script( 'giphy' );
+			// @bbwt-com-end addons-media
 
 			// Enqueue Forum ReadyLaunch styles.
 			wp_enqueue_style(
@@ -4158,6 +4196,7 @@ JS;
 			if ( function_exists( 'bboss_media_forums_embed_attachments' ) && ! has_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments' ) ) {
 				add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 999, 2 );
 			}
+			// @bbwt-com-start addons-media
 			if ( function_exists( 'bp_video_forums_embed_attachments' ) && ! has_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments' ) ) {
 				add_filter( 'bbp_get_reply_content', 'bp_video_forums_embed_attachments', 999, 2 );
 			}
@@ -4168,6 +4207,7 @@ JS;
 			if ( function_exists( 'bp_media_forums_embed_gif' ) && ! has_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif' ) ) {
 				add_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 999, 2 );
 			}
+			// @bbwt-com-end addons-media
 
 			bboss_bbp_reply_content_autoembed();
 
@@ -4205,12 +4245,14 @@ JS;
 				remove_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_attachments', 999, 2 );
 			}
 
+			// @bbwt-com-start addons-media
 			if ( function_exists( 'bp_document_forums_embed_attachments' ) ) {
 				remove_filter( 'bbp_get_reply_content', 'bp_document_forums_embed_attachments', 999, 2 );
 			}
 			if ( function_exists( 'bp_media_forums_embed_gif' ) ) {
 				remove_filter( 'bbp_get_reply_content', 'bp_media_forums_embed_gif', 999, 2 );
 			}
+			// @bbwt-com-end addons-media
 			return $reply_html;
 		}
 
@@ -4508,7 +4550,7 @@ JS;
 		 * @return object
 		 */
 		public function bb_rl_wp_login_errors( $errors ) {
-			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; the flag is only tested for truthiness.
+			if ( isset( $_GET['loggedout'] ) && sanitize_text_field( wp_unslash( $_GET['loggedout'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; the flag is only tested for truthiness.
 				$errors->remove( 'loggedout' );
 				$notice  = esc_html__( 'You are logged out', 'buddyboss' );
 				$notice .= ' <span class="bb-rl-updated-close"><i class="bb-icons-rl-x"></i></span>';
@@ -4748,6 +4790,7 @@ JS;
 			return $visibility_levels;
 		}
 
+		// @bbwt-com-start addons-media
 		/**
 		 * Handle document/folder rename and privacy update in a single AJAX request.
 		 *
@@ -4922,5 +4965,6 @@ JS;
 				)
 			);
 		}
+		// @bbwt-com-end addons-media
 	}
 }

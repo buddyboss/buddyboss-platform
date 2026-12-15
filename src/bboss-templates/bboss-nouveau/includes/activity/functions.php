@@ -69,7 +69,36 @@ if ( function_exists( 'bboss_nouveau_activity_register_scripts' ) && ! function_
  * @since BuddyPress 3.0.0
  */
 function bboss_nouveau_activity_enqueue_scripts() {
-	if ( ! bboss_is_activity_component() && ! bboss_is_group_activity() && ! bboss_is_media_component() && ! bboss_is_video_component() && ! bboss_is_document_component() && ! bboss_is_media_directory() && ! bboss_is_document_directory() && ! bboss_is_video_directory() && ! bboss_is_group_media() && ! bboss_is_group_document() && ! bboss_is_group_video() && ! bboss_is_group_albums() && ! bboss_is_group_folders() && ! bboss_is_messages_component() ) { // media popup overlay needs activity scripts.
+	if (
+		! bboss_is_activity_component()
+		&& ! bboss_is_group_activity()
+		&& ! bboss_is_media_component()
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_video_component()
+		// @bbwt-com-end addons-media
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_document_component()
+		// @bbwt-com-end addons-media
+		&& ! bboss_is_media_directory()
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_document_directory()
+		// @bbwt-com-end addons-media
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_video_directory()
+		// @bbwt-com-end addons-media
+		&& ! bboss_is_group_media()
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_group_document()
+		// @bbwt-com-end addons-media
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_group_video()
+		// @bbwt-com-end addons-media
+		&& ! bboss_is_group_albums()
+		// @bbwt-com-start addons-media
+		&& ! bboss_is_group_folders()
+		// @bbwt-com-end addons-media
+		&& ! bboss_is_messages_component()
+	) { // media popup overlay needs activity scripts.
 		return;
 	}
 
@@ -118,7 +147,21 @@ if ( function_exists( 'bboss_nouveau_activity_enqueue_scripts' ) && ! function_e
  */
 function bboss_nouveau_activity_localize_scripts( $params = array() ) {
 	static $group_query_cache = array();
-	if ( ! bboss_is_activity_component() && ! bboss_is_group_activity() && ! bboss_is_media_component() && ! bboss_is_document_component() && ! bboss_is_media_directory() && ! bboss_is_document_directory() && ! bboss_is_group_media() && ! bboss_is_group_document() && ! bboss_is_group_albums() && ! bboss_is_group_folders() && ( ! isset( $_REQUEST ) && ! isset( $_REQUEST['bp_search'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only decides whether the script strings are needed.
+	if (
+		! bboss_is_activity_component() &&
+		! bboss_is_group_activity() &&
+		! bboss_is_media_component() &&
+		! bboss_is_media_directory() &&
+		! bboss_is_group_media() &&
+		! bboss_is_group_albums() &&
+		// @bbwt-com-start addons-media
+		! bboss_is_document_component() &&
+		! bboss_is_document_directory() &&
+		! bboss_is_group_document() &&
+		! bboss_is_group_folders() &&
+		// @bbwt-com-end addons-media
+		( ! isset( $_REQUEST ) && ! isset( $_REQUEST['bp_search'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; only decides whether the script strings are needed.
+	) {
 		// media popup overlay needs activity scripts.
 		return $params;
 	}
@@ -410,7 +453,9 @@ function bboss_nouveau_activity_localize_scripts( $params = array() ) {
 	$activity_params['access_control_settings'] = array(
 		'can_create_activity'          => bboss_user_can_create_activity(),
 		'can_create_activity_media'    => bboss_user_can_create_media(),
+		// @bbwt-com-start addons-media
 		'can_create_activity_document' => bboss_user_can_create_document(),
+		// @bbwt-com-end addons-media
 	);
 
 	// Comment threading settings for JavaScript.

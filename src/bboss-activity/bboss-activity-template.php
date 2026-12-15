@@ -299,7 +299,7 @@ function bboss_has_activities( $args = '' ) {
 		: (
 		( ! empty( bboss_current_action() ) && ! is_numeric( bboss_current_action() ) )
 			? bboss_current_action()
-			: ( isset( $_REQUEST['scope'] ) ? bboss_activity_get_request_scope( map_deep( wp_unslash( $_REQUEST['scope'] ), 'sanitize_text_field' ) ) : 'all' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only registered scope names pass.
+			: ( isset( $_REQUEST['scope'] ) ? bboss_activity_get_request_scope( map_deep( wp_unslash( $_REQUEST['scope'] ), 'sanitize_text_field' ) ) : 'all' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only registered scope names pass.
 		);
 
 	// AJAX takes the URL from the Referer, so its segment can be anything. Outside a group,
@@ -336,7 +336,7 @@ function bboss_has_activities( $args = '' ) {
 	$search_terms_default = false;
 	$search_query_arg     = bboss_core_get_component_search_query_arg( 'activity' );
 	if ( ! empty( $_REQUEST[ $search_query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$search_terms_default = stripslashes( bboss_sanitize_posted_content( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, unslashed here and escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
+		$search_terms_default = sanitize_text_field( wp_unslash( $_REQUEST[ $search_query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed and sanitised with sanitize_text_field() here, and escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	/*
@@ -410,7 +410,7 @@ function bboss_has_activities( $args = '' ) {
 
 	// Search terms.
 	if ( ! empty( $_REQUEST['s'] ) && empty( $r['search_terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		$r['search_terms'] = bboss_sanitize_posted_content( $_REQUEST['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only search term, escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
+		$r['search_terms'] = sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search term, unslashed because activity content is stored unslashed; escaped by BP_Activity_Activity::get() (bp_esc_like() and $wpdb->prepare()).
 	}
 
 	// Do not exceed the maximum per page.

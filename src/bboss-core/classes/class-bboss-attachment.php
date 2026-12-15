@@ -517,7 +517,9 @@ abstract class BBoss_Attachment {
 			'jpg'  => 1,
 			'jpeg' => 1,
 			'jpe'  => 1,
+			// @bbwt-com-start addons-media
 			'gif'  => 1,
+			// @bbwt-com-end addons-media
 			'png'  => 1,
 		);
 

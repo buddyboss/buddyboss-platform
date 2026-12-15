@@ -152,6 +152,7 @@ if ( function_exists( 'bboss_friends_filter_media_scope' ) && ! function_exists(
 
 add_filter( 'bp_media_set_friends_scope_args', 'bp_friends_filter_media_scope', 10, 2 );
 
+// @bbwt-com-start addons-media
 /**
  * Set up video arguments for use with the 'friends' scope.
  *
@@ -445,6 +446,7 @@ if ( function_exists( 'bboss_friends_filter_folder_scope' ) && ! function_exists
 // @bbwt-com-end compat-layer
 
 add_filter( 'bp_document_set_folder_friends_scope_args', 'bp_friends_filter_folder_scope', 10, 2 );
+// @bbwt-com-end addons-media
 
 /**
  * Add Connections-related settings to the Settings > Notifications page.

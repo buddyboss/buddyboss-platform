@@ -248,7 +248,13 @@ if ( function_exists( 'bboss_attachments_get_max_upload_file_size' ) && ! functi
  */
 function bboss_attachments_get_allowed_types( $type = 'avatar' ) {
 	// Defaults to BuddyPress supported image extensions.
-	$exts = array( 'jpeg', 'gif', 'png' );
+	$exts = array(
+		'jpeg',
+		// @bbwt-com-start addons-media
+		'gif',
+		// @bbwt-com-end addons-media
+		'png',
+	);
 
 	/**
 	 * It's not a BuddyPress feature, get the allowed extensions
@@ -259,9 +265,11 @@ function bboss_attachments_get_allowed_types( $type = 'avatar' ) {
 		$exts = array();
 
 		switch ( $type ) {
+			// @bbwt-com-start addons-media
 			case 'video':
 				$exts = wp_get_video_extensions();
 				break;
+			// @bbwt-com-end addons-media
 
 			case 'audio':
 				$exts = wp_get_video_extensions();
@@ -1128,7 +1136,9 @@ function bboss_attachments_enqueue_scripts( $class = '' ) {
 				'loaded'     => __( 'Camera loaded. Click "Capture" to take a photo.', 'buddyboss' ),
 				'noaccess'   => __( 'Webcam not found or permission was denied. Please upload a photo.', 'buddyboss' ),
 				'errormsg'   => __( 'Your browser is not supported. Please upload a photo instead.', 'buddyboss' ),
+				// @bbwt-com-start addons-media
 				'videoerror' => __( 'Video error. Please upload a photo instead.', 'buddyboss' ),
+				// @bbwt-com-end addons-media
 				'ready'      => __( 'Your profile photo is ready. Click "Save" to use this photo.', 'buddyboss' ),
 				'nocapture'  => __( 'No photo captured. Click "Capture" to take your photo.', 'buddyboss' ),
 			);
@@ -2020,7 +2030,7 @@ function bboss_attachments_cover_image_ajax_upload() {
 	}
 
 	// Set the name of the file.
-	$name       = bboss_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read.
+	$name       = bboss_sanitize_posted_content( $_FILES['file']['name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- file validated and stored by BP_Attachment_Cover_Image::upload() above; only the display name is read, with control characters removed by bb_sanitize_posted_content().
 	$name_parts = pathinfo( $name );
 	// `pathinfo()` omits the `extension` key entirely for files with no
 	// dot (e.g. an upload named `backup`). On PHP 8.1+, `strlen( null )`

@@ -45,9 +45,11 @@ if ( bboss_enable_content_counts() && 'photos' === bboss_current_action() ) {
 <div class="bb-media-container group-media">
 	<?php
 	bboss_get_template_part( 'media/theatre' );
+	// @bbwt-com-start addons-media
 	if ( bboss_is_active( 'video' ) && bboss_is_profile_video_support_enabled() ) {
 		bboss_get_template_part( 'video/theatre' );
 	}
+	// @bbwt-com-end addons-media
 
 	switch ( bboss_current_action() ) :
 

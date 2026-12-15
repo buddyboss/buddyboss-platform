@@ -20,11 +20,15 @@ defined( 'ABSPATH' ) || exit;
 $template_parts = apply_filters(
 	'bp_messages_js_template_parts',
 	array(
+		// @bbwt-com-start addons-media
 		'parts/bboss-activity-attached-gif',
+		// @bbwt-com-end addons-media
 		'parts/bboss-activity-link-preview',
 		'parts/bboss-activity-media',
+		// @bbwt-com-start addons-media
 		'parts/bp-activity-document',
 		'parts/bp-activity-video',
+		// @bbwt-com-end addons-media
 		'parts/bboss-activity-post-case-avatar',
 		'parts/bboss-activity-post-case-heading',
 		'parts/bboss-activity-post-case-privacy',

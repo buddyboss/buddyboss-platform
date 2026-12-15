@@ -227,7 +227,12 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 		// post__in is set, so for include and subscriptions the forums bbPress excludes are removed here as well.
 		$this->bb_rest_exclude_unreadable_forums( true );
 
-		if ( ! empty( $bbp_f['post__in'] ) ) {
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! empty( $bbp_f['post__in'] )
+		) {
 			$bbp_f['post__in'] = array_values( array_diff( array_map( 'intval', (array) $bbp_f['post__in'] ), array_map( 'intval', (array) bboss_bbp_exclude_forum_ids( 'array' ) ) ) );
 
 			// An empty post__in would return every forum.
@@ -531,7 +536,12 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 
 			// The response is the forum itself, so subscribing needs the access of the single forum route.
 			// Unsubscribing stays possible for a member who lost access.
-			if ( true === $retval && ! bboss_bbp_is_user_subscribed( $user_id, $forum->ID ) ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bboss_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				true === $retval && ! bboss_bbp_is_user_subscribed( $user_id, $forum->ID )
+			) {
 				$retval = $this->get_item_permissions_check( $request );
 			}
 		}
@@ -1417,6 +1427,13 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 	 * @param bool $enable True to start, false to stop.
 	 */
 	public function bb_rest_exclude_unreadable_forums( $enable ) {
+		// @bbwt-com-start legacy-fallbacks
+		// The BuddyBoss App reads these collections; they keep their earlier content unless a site opts in.
+		if ( ! bboss_rest_strict_access() ) {
+			return;
+		}
+		// @bbwt-com-end legacy-fallbacks
+
 		if ( ! $enable ) {
 			remove_filter( 'bbp_exclude_forum_ids', array( $this, 'bb_rest_add_unreadable_forum_ids' ), 10 );
 
@@ -1764,9 +1781,11 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 		// Same exclusions as the web: content that already holds an iframe or a media download link.
 		if (
 			false !== strpos( $content, '<iframe' ) ||
+			// @bbwt-com-start addons-media
 			strpos( $content, 'download_document_file' ) ||
-			strpos( $content, 'download_media_file' ) ||
-			strpos( $content, 'download_video_file' )
+			strpos( $content, 'download_video_file' ) ||
+			// @bbwt-com-end addons-media
+			strpos( $content, 'download_media_file' )
 		) {
 			return array();
 		}

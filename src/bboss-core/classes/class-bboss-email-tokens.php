@@ -2132,7 +2132,19 @@ class BBoss_Email_Tokens {
 
 		if (
 			empty( $activity ) ||
-			in_array( $activity->privacy, array( 'document', 'media', 'video' ), true )
+			in_array(
+				$activity->privacy,
+				array(
+					// @bbwt-com-start addons-media
+					'document',
+					// @bbwt-com-end addons-media
+					'media',
+					// @bbwt-com-start addons-media
+					'video',
+					// @bbwt-com-end addons-media
+				),
+				true
+			)
 		) {
 			return $output;
 		}
@@ -2845,14 +2857,18 @@ class BBoss_Email_Tokens {
 		if ( ! empty( $object_id ) && bboss_is_active( 'media' ) ) {
 
 			$media_ids           = '';
+			// @bbwt-com-start addons-media
 			$video_ids           = '';
 			$document_ids        = '';
 			$gif_data            = array();
+			// @bbwt-com-end addons-media
 			$image_url           = '';
 			$media_args          = array();
 			$media_wrap_style    = 'padding: 15px 0; width:100%; max-width: 250px; height: 200px;';
+			// @bbwt-com-start addons-media
 			$video_wrap_style    = 'padding: 15px 0; width: 250px;';
 			$document_wrap_style = 'padding: 15px 0 15px 0;';
+			// @bbwt-com-end addons-media
 			$media_elem_style    = 'width: 100%; max-width: 250px; vertical-align: top; height: 200px; overflow: hidden;padding:0;';
 
 			$is_mentioned = false;
@@ -2869,29 +2885,39 @@ class BBoss_Email_Tokens {
 
 			if ( 'activity' === $type || 'activity_reply' === $type ) {
 				$media_ids    = bboss_activity_get_meta( $object_id, 'bp_media_ids', true );
+				// @bbwt-com-start addons-media
 				$video_ids    = bboss_activity_get_meta( $object_id, 'bp_video_ids', true );
 				$document_ids = bboss_activity_get_meta( $object_id, 'bp_document_ids', true );
 				$gif_data     = bboss_activity_get_meta( $object_id, '_gif_data', true );
+				// @bbwt-com-end addons-media
 				$image_url    = ( $is_mentioned ) ? $tokens['mentioned.url'] : ( ( 'activity' === $type ) ? $tokens['activity.url'] : bboss_activity_get_permalink( $object_id ) );
 			} elseif ( 'message' === $type ) {
 				$media_ids           = bboss_messages_get_meta( $object_id, 'bp_media_ids', true );
+				// @bbwt-com-start addons-media
 				$video_ids           = bboss_messages_get_meta( $object_id, 'bp_video_ids', true );
 				$document_ids        = bboss_messages_get_meta( $object_id, 'bp_document_ids', true );
 				$gif_data            = bboss_messages_get_meta( $object_id, '_gif_data', true );
+				// @bbwt-com-end addons-media
 				$image_url           = $tokens['message.url'];
 				$media_wrap_style    = 'padding: 10px 0;';
+				// @bbwt-com-start addons-media
 				$video_wrap_style    = 'padding: 10px 0;';
 				$document_wrap_style = 'padding: 10px 0;';
+				// @bbwt-com-end addons-media
 				$media_elem_style    = 'width: 250px; vertical-align: top; height: 200px; overflow: hidden;';
 			} elseif ( 'discussion' === $type || 'reply' === $type ) {
 				$media_ids           = get_post_meta( $object_id, 'bp_media_ids', true );
+				// @bbwt-com-start addons-media
 				$video_ids           = get_post_meta( $object_id, 'bp_video_ids', true );
 				$document_ids        = get_post_meta( $object_id, 'bp_document_ids', true );
 				$gif_data            = get_post_meta( $object_id, '_gif_data', true );
+				// @bbwt-com-end addons-media
 				$image_url           = ( $is_mentioned ) ? $tokens['mentioned.url'] : ( ( 'reply' === $type ) ? $tokens['reply.url'] : $tokens['discussion.url'] );
 				$media_wrap_style    = 'padding: 5px 0 10px;';
+				// @bbwt-com-start addons-media
 				$video_wrap_style    = 'padding: 5px 0 10px';
 				$document_wrap_style = 'padding: 5px 0 10px;';
+				// @bbwt-com-end addons-media
 				$media_elem_style    = 'width: 250px; vertical-align: top; overflow: hidden;';
 			}
 
@@ -2943,6 +2969,7 @@ class BBoss_Email_Tokens {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( ! empty( $video_ids ) && bboss_is_active( 'video' ) ) {
 				$video_ids       = explode( ',', $video_ids );
 				$total_video_ids = count( $video_ids );
@@ -3070,6 +3097,7 @@ class BBoss_Email_Tokens {
 				</div>
 				<?php
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		// Get the output buffer contents.

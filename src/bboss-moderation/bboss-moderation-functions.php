@@ -604,9 +604,11 @@ function bboss_moderation_can_report( $item_id, $item_type, $bypass_validate = t
 	$item_sub_type = isset( $sub_items['type'] ) ? $sub_items['type'] : $item_type;
 
 	// If Sub type moderation disabled then reporting option should not show.
+	// @bbwt-com-start addons-media
 	if ( in_array( $item_sub_type, array( BBoss_Moderation_Document::$moderation ), true ) && ! bboss_is_moderation_content_reporting_enable( 0, $item_sub_type ) ) {
 		return false;
 	}
+	// @bbwt-com-end addons-media
 
 	if ( empty( $item_sub_id ) || empty( $item_sub_type ) ) {
 		return false;
@@ -692,9 +694,11 @@ function bboss_moderation_user_can( $item_id, $item_type, $bypass_validate = tru
 	$item_sub_type = isset( $sub_items['type'] ) ? $sub_items['type'] : $item_type;
 
 	// If Sub type moderation disabled then reporting option should not show.
+	// @bbwt-com-start addons-media
 	if ( in_array( $item_sub_type, array( BBoss_Moderation_Document::$moderation ), true ) && ! bboss_is_moderation_content_reporting_enable( 0, $item_sub_type ) ) {
 		return false;
 	}
+	// @bbwt-com-end addons-media
 
 	if ( in_array( $item_sub_type, array( BBoss_Moderation_Members::$moderation_type_report ), true ) && bboss_loggedin_user_id() === $item_sub_id ) {
 		return false;
@@ -1509,9 +1513,11 @@ function bboss_is_moderation_content_reporting_enable( $default = 0, $content_ty
 	if ( BBoss_Moderation_Members::$moderation_type_report === $content_type ) {
 		$content_type = BBoss_Moderation_Members::$moderation_type_report;
 
-		// Check for folder type and content type as document.
+		// @bbwt-com-start addons-media
+	// Check for folder type and content type as document.
 	} elseif ( BBoss_Moderation_Folder::$moderation_type === $content_type ) {
 		$content_type = BBoss_Moderation_Document::$moderation_type;
+		// @bbwt-com-end addons-media
 
 		// Check for album type and content type as media.
 	} elseif ( BBoss_Moderation_Album::$moderation_type === $content_type ) {

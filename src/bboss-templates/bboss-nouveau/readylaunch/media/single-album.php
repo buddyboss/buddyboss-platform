@@ -29,11 +29,13 @@ $bp_is_user_media                    = bboss_is_user_media();
 $bp_is_group_active                  = bboss_is_active( 'groups' );
 $bp_get_current_group_id             = ( $bp_is_group_active ) ? bboss_get_current_group_id() : 0;
 $bp_loggedin_user_id                 = bboss_loggedin_user_id();
+// @bbwt-com-start addons-media
 $bp_is_profile_video_support_enabled = function_exists( 'bboss_is_profile_video_support_enabled' ) && bboss_is_profile_video_support_enabled();
 $bp_is_group_video_support_enabled   = function_exists( 'bboss_is_group_video_support_enabled' ) && bboss_is_group_video_support_enabled();
 
 // Videos belong in this album only when the video component is available and enabled for this context.
 $bp_album_shows_videos = bboss_is_active( 'video' ) && ( $bp_is_group ? $bp_is_group_video_support_enabled : $bp_is_profile_video_support_enabled );
+// @bbwt-com-end addons-media
 
 $album = new BBoss_Media_Album( $album_id );
 
@@ -97,6 +99,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 													<?php
 											}
 
+											// @bbwt-com-start addons-media
 											if (
 													(
 														( $bp_is_my_profile || $bp_is_user_media ) &&
@@ -117,6 +120,7 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 													</li>
 													<?php
 											}
+											// @bbwt-com-end addons-media
 
 											if (
 													$bp_is_my_profile ||
@@ -198,19 +202,23 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 						?>
 
 						<span class="bb-album-photo-count"><i class="bb-icons-rl-images"></i><?php echo esc_html( bboss_core_number_format( $media_album_template->album->media['total'] ) ); ?></span>
+<?php // @bbwt-com-start addons-media ?>
 						<?php if ( $bp_album_shows_videos ) : ?>
 						<span class="bb-sep"></span>
 						<span class="bb-album-video-count"><i class="bb-icons-rl-video"></i><?php echo esc_html( bboss_core_number_format( $media_album_template->album->media['total_video'] ) ); ?></span>
 						<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 					</p>
 				</div>
 
 				<?php
 				if ( ( $bp_is_my_profile || $bp_is_user_media ) || ( $bp_is_group ) ) :
 					bboss_get_template_part( 'media/uploader' );
+					// @bbwt-com-start addons-media
 					if ( bboss_is_active( 'video' ) ) {
 						bboss_get_template_part( 'video/uploader' );
 					}
+					// @bbwt-com-end addons-media
 					bboss_get_template_part( 'media/edit-album' );
 				endif;
 				?>
@@ -218,6 +226,8 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 				<div id="media-stream" class="media" data-bp-list="media" data-ajax="<?php echo esc_attr( $is_send_ajax_request ? 'true' : 'false' ); ?>">
 					<div id="bp-ajax-loader">
 					<?php
+					$feedback_id = 'album-media-loading';
+					// @bbwt-com-start addons-media
 					if (
 						(
 							(
@@ -235,9 +245,8 @@ if ( bboss_has_albums( array( 'include' => $album_id ) ) ) : ?>
 						)
 					) {
 						$feedback_id = 'album-media-video-loading';
-					} else {
-						$feedback_id = 'album-media-loading';
 					}
+					// @bbwt-com-end addons-media
 
 					if ( $is_send_ajax_request ) {
 						bboss_nouveau_user_feedback( $feedback_id );

@@ -102,6 +102,7 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 			: bboss_is_active( 'media' ) && bboss_is_messages_media_support_enabled() && ( ! function_exists( 'bboss_user_can_create_media' ) || bboss_user_can_create_media() )
 		);
 
+		// @bbwt-com-start addons-media
 		$data['can_create_document'] = (
 			function_exists( 'bboss_user_has_access_upload_document' )
 			? bboss_user_has_access_upload_document( 0, $user_id, 0, 0, 'profile' )
@@ -137,6 +138,7 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 			? bboss_user_has_access_upload_video( 0, $user_id, 0, 0, 'message' )
 			: bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() && ( ! function_exists( 'bboss_user_can_create_video' ) || bboss_user_can_create_video() )
 		);
+		// @bbwt-com-end addons-media
 
 		// @bbwt-com-start paid-activity-features
 		$data['can_create_poll'] = function_exists( 'bb_can_user_create_poll_activity' ) ? bb_can_user_create_poll_activity( array( 'user_id' => $user_id ) ) : false;
@@ -238,6 +240,7 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-start addons-media
 				'can_create_document'         => array(
 					'context'     => array( 'embed', 'view', 'edit' ),
 					'description' => __( 'Whether the user can create the document or not.', 'buddyboss' ),
@@ -274,6 +277,7 @@ class BBoss_REST_Members_Permissions_Endpoint extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
+				// @bbwt-com-end addons-media
 				// @bbwt-com-start paid-activity-features
 				'can_create_poll'             => array(
 					'context'     => array( 'embed', 'view', 'edit' ),

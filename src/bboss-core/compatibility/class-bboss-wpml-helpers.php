@@ -156,10 +156,14 @@ if ( ! class_exists( 'BBoss_WPML_Helpers' ) ) {
 					$q->set( 'page_id', $bp_pages->members->id );
 				} elseif ( 'groups' === $bp_current_component && isset( $bp_pages->groups->id ) ) {
 					$q->set( 'page_id', $bp_pages->groups->id );
+					// @bbwt-com-start addons-media
 				} elseif ( 'documents' === $bp_current_component && isset( $bp_pages->document->id ) ) {
 					$q->set( 'page_id', $bp_pages->document->id );
+					// @bbwt-com-end addons-media
+					// @bbwt-com-start addons-media
 				} elseif ( 'videos' === $bp_current_component && isset( $bp_pages->video->id ) ) {
 					$q->set( 'page_id', $bp_pages->video->id );
+					// @bbwt-com-end addons-media
 				} elseif ( 'activity' === $bp_current_component && isset( $bp_pages->activity->id ) ) {
 					$q->set( 'page_id', $bp_pages->activity->id );
 				} else {

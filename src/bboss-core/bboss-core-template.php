@@ -1002,7 +1002,7 @@ function bboss_get_search_placeholder( $component = '' ) {
 	$query_arg = bboss_core_get_component_search_query_arg( $component );
 
 	if ( $query_arg && ! empty( $_REQUEST[ $query_arg ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box.
-		$placeholder = bboss_sanitize_posted_content( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
+		$placeholder = sanitize_text_field( wp_unslash( $_REQUEST[ $query_arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term shown back in the search box, escaped with esc_attr() in bp_search_placeholder().
 	} else {
 		$placeholder = bboss_get_search_default_text( $component );
 	}
@@ -3472,6 +3472,7 @@ if ( function_exists( 'bboss_is_media_component' ) && ! function_exists( 'bp_is_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Check whether the current page is part of the Document component.
  *
@@ -3496,6 +3497,7 @@ if ( function_exists( 'bboss_is_document_component' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Check whether the current page is part of the Moderation component.
@@ -3522,6 +3524,7 @@ if ( function_exists( 'bboss_is_moderation_component' ) && ! function_exists( 'b
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Check whether the current page is part of the Video component.
  *
@@ -3546,6 +3549,7 @@ if ( function_exists( 'bboss_is_video_component' ) && ! function_exists( 'bp_is_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Is the current component an active core component?
@@ -4476,6 +4480,7 @@ if ( function_exists( 'bboss_is_user_media' ) && ! function_exists( 'bp_is_user_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Is this a user's video page?
  *
@@ -4529,6 +4534,7 @@ if ( function_exists( 'bboss_is_user_document' ) && ! function_exists( 'bp_is_us
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Is this a user's moderation page?
@@ -4587,6 +4593,7 @@ if ( function_exists( 'bboss_is_media_directory' ) && ! function_exists( 'bp_is_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page the video directory?
  *
@@ -4644,6 +4651,7 @@ if ( function_exists( 'bboss_is_document_directory' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Is the current page a single album item permalink?
@@ -4675,6 +4683,7 @@ if ( function_exists( 'bboss_is_single_album' ) && ! function_exists( 'bp_is_sin
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a single video album item permalink?
  *
@@ -4765,6 +4774,7 @@ if ( function_exists( 'bboss_is_single_document' ) && ! function_exists( 'bp_is_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 
 /** Groups ********************************************************************/
@@ -5347,6 +5357,7 @@ if ( function_exists( 'bboss_is_group_albums' ) && ! function_exists( 'bp_is_gro
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a group's video albums page?
  *
@@ -5478,6 +5489,7 @@ if ( function_exists( 'bboss_is_user_folders' ) && ! function_exists( 'bp_is_use
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /** Messages ******************************************************************/
 
@@ -6691,6 +6703,7 @@ if ( function_exists( 'bboss_is_user_albums' ) && ! function_exists( 'bp_is_user
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Checks if user can create a document or not.
  *
@@ -6714,6 +6727,7 @@ if ( function_exists( 'bboss_user_can_create_document' ) && ! function_exists( '
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Checks if user can create a media or not.
@@ -6818,6 +6832,7 @@ if ( function_exists( 'bboss_groups_user_can_send_membership_requests' ) && ! fu
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Whether user has access to upload documents or not.
  *
@@ -6880,6 +6895,7 @@ if ( function_exists( 'bboss_user_has_access_upload_document' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Whether user has access to upload media or not.
@@ -6944,6 +6960,7 @@ if ( function_exists( 'bboss_user_has_access_upload_media' ) && ! function_exist
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Whether user has access to upload GIF or not.
  *
@@ -7006,6 +7023,7 @@ if ( function_exists( 'bboss_user_has_access_upload_gif' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 // @bbwt-com-start addons-media
 /**
@@ -7042,6 +7060,7 @@ if ( function_exists( 'bboss_addons_lacks_moved_assets' ) && ! function_exists( 
 
 // @bbwt-com-end addons-media
 
+// @bbwt-com-start addons-media
 /**
  * Whether the GIF picker can be shown on the front end.
  *
@@ -7076,6 +7095,7 @@ if ( function_exists( 'bboss_media_gif_picker_available' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Whether user has access to upload Emoji or not.
@@ -7140,6 +7160,7 @@ if ( function_exists( 'bboss_user_has_access_upload_emoji' ) && ! function_exist
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Is the current page a group's video page?
  *
@@ -7257,3 +7278,4 @@ if ( function_exists( 'bboss_user_has_access_upload_video' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media

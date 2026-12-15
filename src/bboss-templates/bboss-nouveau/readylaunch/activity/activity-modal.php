@@ -49,6 +49,7 @@ defined( 'ABSPATH' ) || exit;
 										</a>
 									</div>
 
+<?php // @bbwt-com-start addons-media ?>
 									<?php if ( bboss_is_active( 'video' ) ) : ?>
 									<div class="bb-rl-post-elements-buttons-item bb-rl-post-video bb-rl-video-support">
 										<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-video-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach video', 'buddyboss' ); ?>" data-ac-id="536">
@@ -56,7 +57,9 @@ defined( 'ABSPATH' ) || exit;
 										</a>
 									</div>
 									<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 									<?php if ( bboss_is_active( 'document' ) ) : ?>
 									<div class="bb-rl-post-elements-buttons-item bb-rl-post-media bb-rl-document-support">
 										<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-document-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Attach document', 'buddyboss' ); ?>" data-ac-id="536">
@@ -64,7 +67,9 @@ defined( 'ABSPATH' ) || exit;
 										</a>
 									</div>
 									<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 									<div class="bb-rl-post-elements-buttons-item bb-rl-post-gif">
 										<div class="bb-rl-gif-media-search">
 											<a href="#" class="toolbar-button bp-tooltip bb-rl-ac-reply-gif-button" data-bp-tooltip-pos="up" data-bp-tooltip="<?php esc_attr_e( 'Choose a GIF', 'buddyboss' ); ?>">
@@ -73,6 +78,7 @@ defined( 'ABSPATH' ) || exit;
 											<div class="bb-rl-gif-media-search-dropdown"></div>
 										</div>
 									</div>
+<?php // @bbwt-com-end addons-media ?>
 
 									<span class="bb-rl-separator"></span>
 

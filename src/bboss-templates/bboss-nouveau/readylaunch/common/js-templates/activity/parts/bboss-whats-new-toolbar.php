@@ -30,7 +30,12 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	<?php endif; ?>
 	<?php
+	// @bbwt-com-start addons-media
 	$video_extensions = ( function_exists( 'bp_video_get_allowed_extension' ) ) ? bp_video_get_allowed_extension() : '';
+	// @bbwt-com-end addons-media
+	?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 	if ( bboss_is_active( 'media' ) && ! empty( $video_extensions ) && ( ( bboss_is_activity_directory() && ( bboss_is_profile_video_support_enabled() || bboss_is_group_video_support_enabled() ) ) || ( bboss_is_user_activity() && bboss_is_profile_video_support_enabled() ) || ( bboss_is_group_activity() && bboss_is_group_video_support_enabled() ) ) ) :
 		?>
 		<div class="bb-rl-post-elements-buttons-item bb-rl-post-video bb-rl-video-support">
@@ -39,8 +44,12 @@ defined( 'ABSPATH' ) || exit;
 			</a>
 		</div>
 	<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 	<?php
 	$extensions = ( function_exists( 'bp_document_get_allowed_extension' ) ) ? bp_document_get_allowed_extension() : '';
+	?>
+<?php // @bbwt-com-start addons-media ?>
+<?php
 	if ( bboss_is_active( 'media' ) && ! empty( $extensions ) && ( ( bboss_is_activity_directory() && ( bboss_is_profile_document_support_enabled() || bboss_is_group_document_support_enabled() ) ) || ( bboss_is_user_activity() && bboss_is_profile_document_support_enabled() ) || ( bboss_is_group_activity() && bboss_is_group_document_support_enabled() ) ) ) :
 		?>
 		<div class="bb-rl-post-elements-buttons-item bb-rl-post-document bb-rl-document-support">
@@ -49,7 +58,9 @@ defined( 'ABSPATH' ) || exit;
 			</a>
 		</div>
 	<?php endif; ?>
+<?php // @bbwt-com-end addons-media ?>
 
+<?php // @bbwt-com-start addons-media ?>
 	<?php if ( bboss_is_active( 'media' ) && ( ( bboss_is_activity_directory() && ( bboss_is_profiles_gif_support_enabled() || bboss_is_groups_gif_support_enabled() ) ) || ( bboss_is_user_activity() && bboss_is_profiles_gif_support_enabled() ) || ( bboss_is_group_activity() && bboss_is_groups_gif_support_enabled() ) ) ) : ?>
 		<div class="bb-rl-post-elements-buttons-item bb-rl-post-gif">
 			<div class="bb-rl-gif-media-search">
@@ -59,6 +70,9 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 		<?php
 	endif;
+	?>
+<?php // @bbwt-com-end addons-media ?>
+<?php
 
 	/**
 	 * Fires at the end of the what's new toolbar.

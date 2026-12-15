@@ -391,24 +391,33 @@ function bboss_nouveau_ajax_delete_activity() {
 	$activity_album_id     = 0;
 	$activity_album_group  = 0;
 	$deleted_media_ids     = array();
+	// @bbwt-com-start addons-media
 	$deleted_video_ids     = array();
+	// @bbwt-com-end addons-media
 	if ( empty( $_POST['is_comment'] ) && function_exists( 'bboss_nouveau_media_get_album_empty_state' ) ) {
 		$attached_media_meta = bboss_is_active( 'media' ) ? bboss_activity_get_meta( $activity->id, 'bp_media_ids', true ) : '';
+		// @bbwt-com-start addons-media
 		$attached_video_meta = bboss_is_active( 'video' ) ? bboss_activity_get_meta( $activity->id, 'bp_video_ids', true ) : '';
+		// @bbwt-com-end addons-media
 
 		// Batch uploads attach each item to its own child activity, which carries
 		// only the bp_media_activity/bp_video_activity marker - never the plural
 		// ids meta - so the marker must also open the capture path.
 		$is_media_activity = '' !== (string) $attached_media_meta
 			|| ( bboss_is_active( 'media' ) && '1' === (string) bboss_activity_get_meta( $activity->id, 'bp_media_activity', true ) );
+		// @bbwt-com-start addons-media
 		$is_video_activity = '' !== (string) $attached_video_meta
 			|| ( bboss_is_active( 'video' ) && '1' === (string) bboss_activity_get_meta( $activity->id, 'bp_video_activity', true ) );
+		// @bbwt-com-end addons-media
 
 		// The row lookups below serve two consumers: the album context (only used
 		// by the two single-album screens) and the fallback ids for marker-only
 		// child activities. Skip them when neither applies - i.e. the common feed
 		// delete, whose ids already came from the plural meta.
-		$in_single_album_view = bboss_is_single_album() || bboss_is_single_video_album();
+		$in_single_album_view = bboss_is_single_album();
+		// @bbwt-com-start addons-media
+	$in_single_album_view = $in_single_album_view || bboss_is_single_video_album();
+		// @bbwt-com-end addons-media
 
 		if ( $is_media_activity && class_exists( 'BBoss_Media' ) ) {
 			if ( '' !== (string) $attached_media_meta ) {
@@ -434,6 +443,7 @@ function bboss_nouveau_ajax_delete_activity() {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		// Photos and videos live in separate tables; a video-only activity finds
 		// no BP_Media rows, so fall back to the video table for the album context.
 		if ( $is_video_activity && class_exists( 'BP_Video' ) ) {
@@ -461,6 +471,7 @@ function bboss_nouveau_ajax_delete_activity() {
 				}
 			}
 		}
+		// @bbwt-com-end addons-media
 	}
 
 	/** This action is documented in bboss-activity/bp-activity-actions.php */
@@ -523,14 +534,22 @@ function bboss_nouveau_ajax_delete_activity() {
 	// empty-state (the media/video delete handlers cannot see this path). The
 	// deleted ids let the client clear every tile of a multi-item activity -
 	// the server cascade-deletes them all, not just the one open in the theater.
-	if ( ! empty( $deleted_media_ids ) || ! empty( $deleted_video_ids ) ) {
+	if (
+		! empty( $deleted_media_ids )
+		// @bbwt-com-start addons-media
+		|| ! empty( $deleted_video_ids )
+		// @bbwt-com-end addons-media
+	) {
 		// Always returned: directory and other non-album grids use these to clear
 		// every tile of a multi-item activity, whatever page the delete came from.
 		$response['deleted_media_ids'] = $deleted_media_ids;
+		// @bbwt-com-start addons-media
 		$response['deleted_video_ids'] = $deleted_video_ids;
+		// @bbwt-com-end addons-media
 	}
 
 	if ( ! empty( $activity_album_id ) && function_exists( 'bboss_media_get_album_counts' ) ) {
+		// @bbwt-com-start addons-media
 		// Counts and empty-state markup are only consumed by the two single-album
 		// screens, so skip their queries/render when the delete came from anywhere
 		// else (feed, directories) - under admin-ajax these route checks resolve
@@ -539,22 +558,38 @@ function bboss_nouveau_ajax_delete_activity() {
 		// (bp_is_video_component() returns true for the media component), so the
 		// video-album branch must additionally rule out the media album route.
 		$in_video_album = bboss_is_single_video_album() && ! bboss_is_single_album();
-		if ( $in_video_album || bboss_is_single_album() ) {
+		// @bbwt-com-end addons-media
+		if (
+			// @bbwt-com-start addons-media
+			$in_video_album ||
+			// @bbwt-com-end addons-media
+			bboss_is_single_album()
+		) {
 			$album_counts                  = bboss_media_get_album_counts( $activity_album_id, $activity_album_group );
 			$response['album_id']          = $activity_album_id;
 			$response['album_total_count'] = (int) $album_counts['album_total_count'];
 			$response['album_media_count'] = (int) $album_counts['album_media_count'];
+			// @bbwt-com-start addons-media
 			$response['album_video_count'] = (int) $album_counts['album_video_count'];
+			// @bbwt-com-end addons-media
 
 			// The standalone video album screen only lists videos, so it is "empty"
 			// when no videos remain even if the mixed album still holds photos; the
 			// unified media album screen is empty only when everything is gone.
 			$response['album_empty_html'] = '';
+			// @bbwt-com-start addons-media
 			if ( $in_video_album ) {
 				if ( 0 === (int) $album_counts['album_video_count'] && function_exists( 'bb_nouveau_video_get_album_empty_state' ) ) {
 					$response['album_empty_html'] = bb_nouveau_video_get_album_empty_state();
 				}
-			} elseif ( 0 === (int) $album_counts['album_total_count'] ) {
+			}
+			// @bbwt-com-end addons-media
+			if (
+				// @bbwt-com-start addons-media
+				! $in_video_album &&
+				// @bbwt-com-end addons-media
+				0 === (int) $album_counts['album_total_count']
+			) {
 				$response['album_empty_html'] = bboss_nouveau_media_get_album_empty_state();
 			}
 		}
@@ -611,7 +646,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 	}
 
 	$args = array(
-		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are run through wp_parse_id_list() in BP_Activity_Activity::get().
+		'activity_ids'     => wp_parse_id_list( wp_unslash( $_POST['id'] ) ),
 		'display_comments' => 'stream',
 	);
 
@@ -655,6 +690,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 
 	if ( bboss_is_active( 'media' ) ) {
 		add_filter( 'bp_get_activity_content_body', 'bp_media_activity_append_media', 20, 2 );
+		// @bbwt-com-start addons-media
 		// Video and Document ship in the BuddyBoss Add-ons plugin; only re-add when loaded.
 		if ( function_exists( 'bp_video_activity_append_video' ) ) {
 			add_filter( 'bp_get_activity_content_body', 'bp_video_activity_append_video', 20, 2 );
@@ -666,6 +702,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
 		if ( function_exists( 'bp_media_activity_append_gif' ) ) {
 			add_filter( 'bp_get_activity_content_body', 'bp_media_activity_append_gif', 20, 2 );
 		}
+		// @bbwt-com-end addons-media
 	}
 
 	/** This filter is documented in bboss-activity/bboss-activity-template.php */
@@ -880,7 +917,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 		$exclude_groups_args['fields']      = 'ids';
 		$exclude_groups_args['per_page']    = - 1;
 		if ( isset( $_POST['search'] ) ) {
-			$exclude_groups_args['search_terms'] = bboss_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$exclude_groups_args['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_POST['search'] ) ) );
 		}
 
 		$exclude_groups_query = bboss_groups_get_groups( $exclude_groups_args );
@@ -902,7 +939,7 @@ function bboss_nouveau_ajax_get_activity_objects() {
 			$args['page'] = absint( $_POST['page'] );
 		}
 		if ( isset( $_POST['search'] ) ) {
-			$args['search_terms'] = bboss_sanitize_posted_content( $_POST['search'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- search term is escaped in BP_Groups_Group::get() (bp_esc_like() and $wpdb->prepare()).
+			$args['search_terms'] = wp_slash( sanitize_text_field( wp_unslash( $_POST['search'] ) ) );
 		}
 		if ( ! empty( $exclude_groups ) ) {
 			$args['exclude'] = $exclude_groups;
@@ -1078,20 +1115,25 @@ function bboss_nouveau_ajax_post_update() {
 		);
 	}
 
-	if ( ! strlen( trim( html_entity_decode( wp_strip_all_tags( isset( $_POST['content'] ) ? bboss_sanitize_posted_content( wp_unslash( $_POST['content'] ) ) : '' ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ) ) {
+	// A non-breaking space (from &nbsp;, which the editor inserts for typed spaces) counts as empty, like any other space.
+	if ( ! strlen( trim( str_replace( "\xC2\xA0", ' ', html_entity_decode( isset( $_POST['content'] ) ? bboss_sanitize_posted_content( wp_strip_all_tags( wp_unslash( $_POST['content'] ) ) ) : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8' ) ) ) ) ) {
 
 		// check activity toolbar options if one of them is set, activity can be empty.
 		$toolbar_option = false;
-		if ( bboss_is_active( 'media' ) && ! empty( $_POST['document'] ) ) {
+		if ( bboss_is_active( 'media' ) && ! empty( $_POST['media'] ) ) {
 			$toolbar_option = true;
-		} elseif ( bboss_is_active( 'media' ) && ! empty( $_POST['media'] ) ) {
+			// @bbwt-com-start addons-media
+		} elseif ( bboss_is_active( 'media' ) && ! empty( $_POST['document'] ) ) {
 			$toolbar_option = true;
+			// @bbwt-com-end addons-media
 		} elseif ( bboss_is_activity_link_preview_active() && ! empty( $_POST['link_url'] ) ) {
 			$toolbar_option = true;
+			// @bbwt-com-start addons-media
 		} elseif ( bboss_is_active( 'media' ) && ! empty( $_POST['gif_data'] ) ) {
 			$toolbar_option = true;
 		} elseif ( bboss_is_active( 'video' ) && ! empty( $_POST['video'] ) ) {
 			$toolbar_option = true;
+			// @bbwt-com-end addons-media
 		// @bbwt-com-start paid-activity-features
 		} elseif ( ! empty( sanitize_text_field( wp_unslash( (int) $_POST['poll_id'] ) ) ) ) {
 			$toolbar_option = true;
@@ -1140,7 +1182,7 @@ function bboss_nouveau_ajax_post_update() {
 
 		$media_ids      = $activity_metas['bp_media_ids'][0] ?? '';
 		$existing_media = ( ! empty( $media_ids ) ) ? explode( ',', $media_ids ) : array();
-		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_media   = array_column( map_deep( wp_unslash( $_POST['media'] ), 'sanitize_text_field' ), 'media_id' );
 		$posted_media   = wp_parse_id_list( $posted_media );
 		$is_same_media  = ( count( $existing_media ) === count( $posted_media ) && ! array_diff( $existing_media, $posted_media ) );
 
@@ -1155,6 +1197,7 @@ function bboss_nouveau_ajax_post_update() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if (
 		bboss_is_active( 'document' ) &&
 		! empty( $_POST['document'] )
@@ -1163,7 +1206,7 @@ function bboss_nouveau_ajax_post_update() {
 
 		$document_ids      = $activity_metas['bp_document_ids'][0] ?? '';
 		$existing_document = ( ! empty( $document_ids ) ) ? explode( ',', $document_ids ) : array();
-		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids are parsed by wp_parse_id_list() on the next line.
+		$posted_document   = array_column( map_deep( wp_unslash( $_POST['document'] ), 'sanitize_text_field' ), 'document_id' );
 		$posted_document   = wp_parse_id_list( $posted_document );
 		$is_same_document  = ( count( $existing_document ) === count( $posted_document ) && ! array_diff( $existing_document, $posted_document ) );
 
@@ -1178,6 +1221,7 @@ function bboss_nouveau_ajax_post_update() {
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	$privacy = 'public';
 	$posted_privacy = ! empty( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : '';
@@ -1380,7 +1424,7 @@ function bboss_nouveau_ajax_post_update() {
 		}
 	} else {
 		/** This filter is documented in bboss-activity/bp-activity-actions.php */
-		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bboss_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the raw (slashed) content is the documented argument of the bp_activity_custom_update filter.
+		$activity_id = apply_filters( 'bp_activity_custom_update', false, $object, $item_id, bboss_sanitize_posted_content( $_POST['content'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the slashed content, with only control characters removed by bb_sanitize_posted_content(), is the documented argument of the bp_activity_custom_update filter.
 	}
 
 	if ( empty( $activity_id ) ) {
@@ -1571,8 +1615,10 @@ function bboss_nouveau_ajax_post_draft_activity() {
 			bboss_draft_protect_payload_attachments(
 				array(
 					'media'    => $draft_activity['data']['media'] ?? array(),
+					// @bbwt-com-start addons-media
 					'document' => $draft_activity['data']['document'] ?? array(),
 					'video'    => $draft_activity['data']['video'] ?? array(),
+					// @bbwt-com-end addons-media
 				),
 				$draft_user_id
 			);
@@ -1635,7 +1681,13 @@ function bboss_nouveau_ajax_post_draft_activity() {
 			// Ordered AFTER the protection pass on purpose: a refusal must not
 			// decide whether files the member already uploaded survive the
 			// orphan cron (BLOCKER-1).
-			foreach ( array( 'media', 'document', 'video' ) as $bounded_type ) {
+			foreach ( array(
+				'media',
+				// @bbwt-com-start addons-media
+				'document',
+				'video',
+				// @bbwt-com-end addons-media
+			) as $bounded_type ) {
 				if (
 					isset( $draft_activity['data'][ $bounded_type ] ) &&
 					is_array( $draft_activity['data'][ $bounded_type ] ) &&
@@ -1709,6 +1761,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				$draft_activity['data']['media'] = array_values( $draft_activity['data']['media'] );
 			}
 
+			// @bbwt-com-start addons-media
 			// Set media draft meta key to avoid delete from cron job 'bp_media_delete_orphaned_attachments'.
 			if ( isset( $draft_activity['data']['document'] ) && ! empty( $draft_activity['data']['document'] ) ) {
 				foreach ( $draft_activity['data']['document'] as $document_key => $new_document_attachment ) {
@@ -1756,6 +1809,7 @@ function bboss_nouveau_ajax_post_draft_activity() {
 				}
 				$draft_activity['data']['video'] = array_values( $draft_activity['data']['video'] );
 			}
+			// @bbwt-com-end addons-media
 
 			// @bbwt-com-start paid-activity-features
 			// Set feature image draft meta key to avoid delete from cron job 'bb_activity_post_feature_image_delete_orphaned_attachments_hook'.
@@ -1852,7 +1906,9 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 			// Document preview text is never restored; it must not count
 			// toward the cap or be stored.
+			// @bbwt-com-start addons-media
 			$draft_activity = bboss_draft_strip_document_render_fields( $draft_activity );
+			// @bbwt-com-end addons-media
 
 			// Measured unslashed: this handler keeps the payload slashed, but
 			// update_metadata() stores it unslashed, and the forum handler
@@ -2075,7 +2131,13 @@ function bboss_nouveau_ajax_post_draft_activity() {
 
 				// Delete media when discard the activity.
 				if ( isset( $draft_activity['delete_media'] ) && 'true' === $draft_activity['delete_media'] ) {
-					foreach ( array( 'media', 'document', 'video' ) as $stored_type ) {
+					foreach ( array(
+						'media',
+						// @bbwt-com-start addons-media
+						'document',
+						'video',
+						// @bbwt-com-end addons-media
+					) as $stored_type ) {
 						if ( empty( $stored_draft['data'][ $stored_type ] ) || ! is_array( $stored_draft['data'][ $stored_type ] ) ) {
 							continue;
 						}

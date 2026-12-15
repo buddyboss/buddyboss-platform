@@ -234,7 +234,7 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 				'mysql_version' => self::$wpdb->db_version(),
 				'db_provider'   => self::$wpdb->dbhost,
 				'os'            => php_uname( 's' ),
-				'webserver'     => isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+				'webserver'     => isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '',
 				'plugins'       => $this->bb_get_plugins_data(),
 				'themes'        => $this->bb_get_themes_data(),
 				'is_multisite'  => is_multisite(),
@@ -625,10 +625,12 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'bp_media_groups_emoji_support',
 					'bp_media_messages_emoji_support',
 					'bp_media_forums_emoji_support',
+					// @bbwt-com-start addons-media
 					'bp_media_profiles_gif_support',
 					'bp_media_groups_gif_support',
 					'bp_media_messages_gif_support',
 					'bp_media_forums_gif_support',
+					// @bbwt-com-end addons-media
 					'bp_search_members',
 					'bp_search_number_of_results',
 					'bp_media_profile_media_support',
@@ -650,6 +652,7 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'_bbp_pro_db_version',
 					'_bp_enable_activity_edit',
 					'bp_media_allowed_per_batch',
+					// @bbwt-com-start addons-media
 					'bp_document_allowed_per_batch',
 					'bp_video_profile_video_support',
 					'bp_video_group_video_support',
@@ -657,8 +660,11 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'bp_video_forums_video_support',
 					'bp_video_allowed_size',
 					'bp_video_allowed_per_batch',
+					// @bbwt-com-end addons-media
 					'bp_media_symlink_direct_access',
+					// @bbwt-com-start addons-media
 					'bp_video_extensions_support',
+					// @bbwt-com-end addons-media
 					'_bp_on_screen_notifications_enable',
 					'_bp_on_screen_notifications_position',
 					'_bp_on_screen_notifications_mobile_support',
@@ -666,12 +672,14 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 					'_bp_on_screen_notifications_browser_tab',
 					'_bp_db_version',
 					'bb_pinned_post',
+					// @bbwt-com-start addons-media
 					'bp_document_extensions_support',
 					'bp_media_profile_document_support',
 					'bp_media_group_document_support',
 					'bp_media_messages_document_support',
 					'bp_media_forums_document_support',
 					'bp_document_allowed_size',
+					// @bbwt-com-end addons-media
 					'bp_media_allowed_size',
 					'_bb_enable_activity_post_polls',
 					'bb-enable-content-counts',

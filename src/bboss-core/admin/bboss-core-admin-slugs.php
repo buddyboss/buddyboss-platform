@@ -49,6 +49,7 @@ function bboss_core_admin_get_directory_pages() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( bboss_is_active( 'media' ) && ( bboss_is_profile_document_support_enabled() || bboss_is_forums_document_support_enabled() || bboss_is_group_document_support_enabled() || bboss_is_messages_document_support_enabled() ) ) {
 		$directory_pages['document'] = __( 'Documents', 'buddyboss' );
 	}
@@ -56,6 +57,7 @@ function bboss_core_admin_get_directory_pages() {
 	if ( bboss_is_active( 'media' ) && function_exists( 'bboss_is_profile_video_support_enabled' ) &&  ( bboss_is_profile_video_support_enabled() || bboss_is_forums_video_support_enabled() || bboss_is_group_video_support_enabled() || bboss_is_messages_video_support_enabled() ) ) {
 		$directory_pages['video'] = __( 'Videos', 'buddyboss' );
 	}
+	// @bbwt-com-end addons-media
 
 	/** Directory Display */
 

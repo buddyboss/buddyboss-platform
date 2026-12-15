@@ -639,8 +639,10 @@ function bboss_nouveau_prepare_group_for_js( $item ) {
 		'object_type'    => 'group',
 		'is_public'      => ( 'public' === $item->status ),
 		'group_media'    => ( bboss_is_active( 'media' ) && bboss_is_group_media_support_enabled() && bboss_media_user_can_upload( bboss_loggedin_user_id(), $item->id ) ),
+		// @bbwt-com-start addons-media
 		'group_document' => ( bboss_is_active( 'document' ) && bboss_is_group_document_support_enabled() && bb_document_user_can_upload( bboss_loggedin_user_id(), $item->id ) ),
 		'group_video'    => ( bboss_is_active( 'video' ) && bboss_is_group_video_support_enabled() && bb_video_user_can_upload( bboss_loggedin_user_id(), $item->id ) ),
+		// @bbwt-com-end addons-media
 	);
 
 	// @bbwt-com-start paid-activity-features

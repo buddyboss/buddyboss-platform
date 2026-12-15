@@ -153,7 +153,9 @@ class BBoss_Media_Template {
 			'album_id'         => false,
 			'group_id'         => false,
 			'privacy'          => false,
+			// @bbwt-com-start addons-media
 			'video'            => false,
+			// @bbwt-com-end addons-media
 			'moderation_query' => true,
 			'status'           => bboss_media_get_published_status(),
 		);
@@ -200,7 +202,9 @@ class BBoss_Media_Template {
 					'group_id'     => $group_id,
 					'exclude'      => $exclude,
 					'privacy'      => $privacy,
+					// @bbwt-com-start addons-media
 					'video'        => $video,
+					// @bbwt-com-end addons-media
 					'status'       => $status,
 				)
 			);
@@ -216,10 +220,12 @@ class BBoss_Media_Template {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		// Video count compatibility if album have only single video.
 		if ( isset( $this->medias['total_video'] ) && ! is_null( $this->medias['total_video'] ) && $video ) {
 			$this->total_media_count = $this->total_media_count + (int) $this->medias['total_video'];
 		}
+		// @bbwt-com-end addons-media
 
 		$this->has_more_items = $this->medias['has_more_items'];
 

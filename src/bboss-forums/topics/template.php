@@ -5369,7 +5369,7 @@ function bboss_bbp_get_form_topic_type_dropdown( $args = '' ) {
 
 		// Post value is passed
 		if ( bboss_bbp_is_post_request() && isset( $_POST[ $r['select_id'] ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
+			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 			// No Post value passed
 		} else {
@@ -5494,7 +5494,7 @@ function bboss_bbp_get_form_topic_status_dropdown( $args = '' ) {
 
 		// Post value is passed
 		if ( bboss_bbp_is_post_request() && isset( $_POST[ $r['select_id'] ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only re-fills the form after a failed submit, nothing is saved.
-			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
+			$r['selected'] = sanitize_text_field( wp_unslash( $_POST[ $r['select_id'] ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only compared with selected() when the dropdown is built; read-only; only re-fills the form after a failed submit, nothing is saved.
 
 			// No Post value was passed
 		} else {

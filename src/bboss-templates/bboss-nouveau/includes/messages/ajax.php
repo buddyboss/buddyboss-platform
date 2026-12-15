@@ -536,6 +536,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 		}
 	}
 
+	// @bbwt-com-start addons-media
 	if ( ! empty( $_POST['document'] ) ) {
 		$can_send_document = bboss_user_has_access_upload_document( 0, bboss_loggedin_user_id(), 0, $thread_id, 'message' );
 		if ( ! $can_send_document ) {
@@ -562,6 +563,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 			wp_send_json_error( $response );
 		}
 	}
+	// @bbwt-com-end addons-media
 
 	// Find the thread is group or not.
 	$group         = '';
@@ -1111,6 +1113,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 				}
 			}
 
+			// @bbwt-com-start addons-media
 			if ( bboss_is_active( 'video' ) && bboss_is_messages_video_support_enabled() ) {
 				$video_ids = bboss_messages_get_meta( $last_message_id, 'bp_video_ids', true );
 
@@ -1147,6 +1150,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 					$threads->threads[ $i ]['excerpt']   = __( 'Sent a gif', 'buddyboss' );
 				}
 			}
+			// @bbwt-com-end addons-media
 		}
 
 		if ( bboss_is_active( 'moderation' ) ) {
@@ -1171,7 +1175,7 @@ function bboss_nouveau_ajax_get_user_message_threads() {
 			$threads->threads[ $i ] = array_merge( $threads->threads[ $i ], $thread_extra_content );
 		}
 
-		$threads->threads[ $i ]['is_search'] = ( isset( $_POST ) && isset( $_POST['search_terms'] ) && '' !== trim( bboss_sanitize_posted_content( $_POST['search_terms'] ) ) ) ? true : false; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only tested for being empty; the value is not used.
+		$threads->threads[ $i ]['is_search'] = ( isset( $_POST ) && isset( $_POST['search_terms'] ) && '' !== trim( sanitize_text_field( wp_unslash( $_POST['search_terms'] ) ) ) ) ? true : false;
 		$threads->threads[ $i ]['avatars']   = bboss_messages_get_avatars( $bp_get_message_thread_id, bboss_loggedin_user_id() );
 
 		$i += 1;
@@ -2813,6 +2817,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 			}
 		}
 
+		// @bbwt-com-start addons-media
 		if (
 			bboss_is_active( 'video' ) &&
 			(
@@ -3076,6 +3081,7 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 				);
 			}
 		}
+		// @bbwt-com-end addons-media
 
 		$extra_content = bboss_nouveau_messages_catch_hook_content(
 			array(
@@ -3112,9 +3118,11 @@ function bboss_nouveau_get_thread_messages( $thread_id, $post ) {
 	$thread->is_group_thread                 = $is_group_thread;
 	$thread->can_user_send_message_in_thread = ( $is_group_thread || bboss_current_user_can( 'bp_moderate' ) ) ? true : apply_filters( 'bb_can_user_send_message_in_thread', true, $thread_template->thread->thread_id, (array) $thread_template->thread->get_recipients() );
 	$thread->user_can_upload_media           = bboss_user_has_access_upload_media( 0, $login_user_id, 0, $thread_id, 'message' );
+	// @bbwt-com-start addons-media
 	$thread->user_can_upload_document        = bboss_user_has_access_upload_document( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_video           = bboss_user_has_access_upload_video( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->user_can_upload_gif             = bboss_media_gif_picker_available() && bboss_user_has_access_upload_gif( 0, $login_user_id, 0, $thread_id, 'message' );
+	// @bbwt-com-end addons-media
 	$thread->user_can_upload_emoji           = bboss_user_has_access_upload_emoji( 0, $login_user_id, 0, $thread_id, 'message' );
 	$thread->is_thread_archived              = ( 0 < $is_thread_archived ) ? true : false;
 

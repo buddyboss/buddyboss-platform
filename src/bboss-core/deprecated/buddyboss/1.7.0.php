@@ -8,6 +8,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+// @bbwt-com-start addons-media
 /**
  * Check user have a permission to manage the folder.
  *
@@ -99,6 +100,7 @@ if ( function_exists( 'bboss_document_user_can_manage_document' ) && ! function_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
 /**
  * Check user have a permission to manage the album.
@@ -190,6 +192,7 @@ if ( function_exists( 'bboss_media_user_can_manage_media' ) && ! function_exists
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start addons-media
 /**
  * Return absolute path of the document file.
  *
@@ -257,4 +260,5 @@ if ( function_exists( 'bboss_document_get_preview_image_url' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end addons-media
 
