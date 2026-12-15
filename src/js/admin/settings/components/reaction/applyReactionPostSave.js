@@ -9,6 +9,7 @@
  * @since BuddyBoss [BBVERSION]
  */
 
+// @bbwt-com-start emotions
 /**
  * Injects migration_data and migration_status into reaction_migration / reaction_notice fields.
  *
@@ -31,6 +32,7 @@ function injectMigrationDataIntoPanels(panels, migrationData, migrationStatus) {
 		})),
 	}));
 }
+// @bbwt-com-end emotions
 
 /**
  * Apply reactions-specific post-save behavior.
@@ -69,6 +71,7 @@ export function applyReactionPostSave(response, fieldsToSave, featureId, context
 		} );
 	}
 
+	// @bbwt-com-start emotions
 	const savedReactionItems = fieldsToSave.reaction_items !== undefined;
 	let saveMigrationData = response.data?.migration_data;
 	let saveMigrationStatus = response.data?.migration_status || '';
@@ -216,6 +219,7 @@ export function applyReactionPostSave(response, fieldsToSave, featureId, context
 		context.setOriginalSettings((prev) => ({ ...prev, ...fieldsToSave }));
 		return;
 	}
+	// @bbwt-com-end emotions
 
 	// Fallback: no reaction_items save and no migration_data (e.g. user saved bb_reaction_mode with same value).
 	// Keep originalSettings and cache in sync with what was sent so UI and cache stay consistent.
