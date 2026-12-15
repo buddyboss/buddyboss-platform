@@ -355,7 +355,7 @@ function bbp_new_topic_handler( $action = '' ) {
 	if ( bbp_allow_topic_tags() && ! empty( $_POST['bbp_topic_tags'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 		// Escape tag input.
-		$terms = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_tags'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
+		$terms = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_topic_tags'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() at the top of this handler.
 
 		// Explode by comma.
 		if ( strstr( $terms, ',' ) ) {
@@ -734,7 +734,7 @@ function bbp_edit_topic_handler( $action = '' ) {
 	if ( bbp_allow_topic_tags() && current_user_can( 'assign_topic_tags' ) && ! empty( $_POST['bbp_topic_tags'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 		// Escape tag input.
-		$terms = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_tags'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+		$terms = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_topic_tags'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 		// Explode by comma.
 		if ( strstr( $terms, ',' ) ) {
@@ -808,7 +808,7 @@ function bbp_edit_topic_handler( $action = '' ) {
 
 		// Revision Reason.
 		if ( ! empty( $_POST['bbp_topic_edit_reason'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-			$topic_edit_reason = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_edit_reason'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+			$topic_edit_reason = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_topic_edit_reason'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 		}
 
 		// Update revision log.
@@ -1692,7 +1692,7 @@ function bbp_split_topic_handler( $action = '' ) {
 
 					// Use the new title that was passed.
 					if ( ! empty( $_POST['bbp_topic_split_destination_title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by bbp_verify_nonce_request() earlier in this handler.
-						$destination_topic_title = esc_attr( wp_strip_all_tags( wp_kses_no_null( $_POST['bbp_topic_split_destination_title'], array( 'slash_zero' => 'keep' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Missing -- bbPress stores this entity-encoded via esc_attr( wp_strip_all_tags() ) and wp_insert_post() expects slashed input; sanitize_text_field()/wp_unslash() would change the stored format. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
+						$destination_topic_title = esc_attr( wp_kses_no_null( wp_slash( wp_strip_all_tags( wp_unslash( $_POST['bbp_topic_split_destination_title'] ) ) ), array( 'slash_zero' => 'keep' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- unslashed and stripped of tags with wp_strip_all_tags(), then slashed again because wp_insert_post() expects slashed input, and entity-encoded with esc_attr() as bbPress stores it. Nonce checked by bbp_verify_nonce_request() earlier in this handler.
 
 						// Use the source topic title.
 					} else {
