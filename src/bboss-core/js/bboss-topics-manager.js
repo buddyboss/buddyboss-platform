@@ -1274,6 +1274,7 @@ window.bp = window.bp || {};
 				}
 			}
 
+			// @bbwt-com-start paid-activity-features
 			// Need to check if the poll is enabled and the poll_id is set.
 			// It will mainly use when we change the topic from the topic selector.
 			if (
@@ -1283,6 +1284,7 @@ window.bp = window.bp || {};
 			) {
 				$validContent = true;
 			}
+			// @bbwt-com-end paid-activity-features
 			if (
 				! _.isUndefined( data.topics ) &&
 				! _.isUndefined( data.topics.topic_lists ) &&
