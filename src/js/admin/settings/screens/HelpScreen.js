@@ -8,6 +8,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from '@wordpress/element';
 import { Button, Spinner } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { useHelpConsent, HelpConsentNotice } from '@bb/admin-common';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useKb } from '../context/KbContext';
 import { getTaxonomy, clearTaxonomy } from '../components/knowledge-base/taxonomyCache';
@@ -125,7 +126,21 @@ function bbBuildKbCounts( taxonomy ) {
  *
  * @returns {JSX.Element} Help screen.
  */
-export function HelpScreen( { onNavigate } ) {
+export function HelpScreen( props ) {
+	var helpAllowed = useHelpConsent();
+
+	if ( ! helpAllowed ) {
+		return (
+			<div className="bb-admin-help-screen">
+				<HelpConsentNotice />
+			</div>
+		);
+	}
+
+	return <HelpScreenContent { ...props } />;
+}
+
+function HelpScreenContent( { onNavigate } ) {
 	// License/tier state drives which upsell promo shows (set server-side in
 	// bboss-admin-settings-page.php). No active license -> show the Pro promo;
 	// active license without the Scale tier -> show the Scale promo; full Scale

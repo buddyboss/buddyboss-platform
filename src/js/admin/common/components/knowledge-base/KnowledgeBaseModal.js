@@ -24,6 +24,7 @@ import { __ } from '@wordpress/i18n';
 import { useKb } from '../../context/KbContext';
 import KBLanding from './KBLanding';
 import KBCategory from './KBCategory';
+import { useHelpConsent, HelpConsentNotice } from './HelpConsent';
 
 /**
  * Knowledge Base modal shell.
@@ -38,6 +39,7 @@ export default function KnowledgeBaseModal() {
 	const { state, close }       = useKb();
 	const dialogRef              = useRef( null );
 	const previouslyFocusedRef   = useRef( null );
+	const helpAllowed            = useHelpConsent();
 
 	// Brand logo from whichever admin app hosts the modal (Settings → bbAdminData,
 	// Integrations → bbIntegrationsData).
@@ -145,9 +147,10 @@ export default function KnowledgeBaseModal() {
 					</button>
 				</header>
 				<div className="bb-kb-modal__body">
-					{ state.view === 'landing'
+					{ ! helpAllowed && <HelpConsentNotice /> }
+					{ helpAllowed && ( state.view === 'landing'
 						? <KBLanding />
-						: <KBCategory /> }
+						: <KBCategory /> ) }
 				</div>
 			</div>
 		</div>

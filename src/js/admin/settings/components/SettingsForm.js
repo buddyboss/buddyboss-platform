@@ -15,6 +15,7 @@ import {
 	CheckboxControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+// @bbwt-com-start emotions
 import {
 	ReactionModeField,
 	useReactionCallbacks,
@@ -25,6 +26,7 @@ import {
 	MigrationWizardModal,
 	ReactionButtonField,
 } from './reaction';
+// @bbwt-com-end emotions
 import { decodeEntities } from '@wordpress/html-entities';
 import { sanitizeHtml, safeUrl } from '../utils/sanitize';
 import { ajaxFetch } from '../utils/ajax';
@@ -184,8 +186,10 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  * @returns {JSX.Element} Settings form component
  */
 export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgradeClick, disabled: formDisabled = false }) {
+	// @bbwt-com-start emotions
 	// Use reaction callbacks hook for jQuery emotion picker integration
 	const { defaultEmotionsRef } = useReactionCallbacks(onChange, values);
+	// @bbwt-com-end emotions
 
 	// Fetch-on-change: watches fields and triggers AJAX to refresh select options dynamically.
 	const fetchOnChange = useFetchOnChange( fields, values );
@@ -240,8 +244,10 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 	}, [ fetchOnChange, values, fields, onChange ] );
 
 	// Track migration modal state
+	// @bbwt-com-start emotions
 	const [isMigrationModalOpen, setIsMigrationModalOpen] = useState(false);
 	const [currentMigrationData, setCurrentMigrationData] = useState(null);
+	// @bbwt-com-end emotions
 
 	// Track confirm toggle modal state (for fields with confirm_message).
 	const [confirmModalState, setConfirmModalState] = useState({
@@ -868,6 +874,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 					/>
 				);
 
+			// @bbwt-com-start emotions
 			case 'reaction_mode':
 				// Delegate to ReactionModeField component. The pro-badge click
 				// handler is plumbed through so the per-option PRO play button
@@ -893,6 +900,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 					/>
 				);
 
+			// @bbwt-com-end emotions
 			case 'notice':
 				// Notice field: displays an informational/warning/error notice banner.
 				// Uses notice_type (info, warning, error, success) for styling.
@@ -1011,6 +1019,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 					</div>
 				);
 
+			// @bbwt-com-start emotions
 			case 'reaction_migration': {
 				// Reaction migration: warning notice for pending migration with "Start Conversion" button.
 				// Check conditions here to avoid rendering empty wrapper div.
@@ -1083,6 +1092,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 					/>
 				);
 
+			// @bbwt-com-end emotions
 			case 'topic_list':
 				return (
 					<TopicListField
@@ -1735,6 +1745,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 			<div className="bb-admin-settings-form">
 				{topLevelFields.map((field) => renderField(field))}
 			</div>
+			{/* @bbwt-com-start emotions */}
 			{isMigrationModalOpen && (
 				// Pro-side flag (localized via `bbReactionAdminVars.use_react_wizard`)
 				// decides which migration UI to mount. New Pro sets the flag to
@@ -1758,6 +1769,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 						/>
 					)
 			)}
+			{/* @bbwt-com-end emotions */}
 			<ConfirmToggleModal
 				isOpen={confirmModalState.isOpen}
 				message={confirmModalState.message}
