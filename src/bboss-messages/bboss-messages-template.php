@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 1.0.0
  *
- * @global BBoss_Messages_Box_Template $messages_template
+ * @global BBoss_Messages_Box_Template $bboss_messages_template
  *
  * @param array|string $args {
  *     Array of arguments. All are optional.

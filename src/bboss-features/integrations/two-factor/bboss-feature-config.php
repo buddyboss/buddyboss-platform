@@ -29,7 +29,6 @@ bboss_register_integration(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-shield-check',
 		),
-		'license_tier'            => 'free',
 		'standalone'              => true,
 		'integration_id'          => 'two-factor',
 

@@ -102,7 +102,7 @@ function bboss_get_activity_directory_permalink() {
  * @since BuddyPress 1.0.0
  * @since BuddyPress 2.4.0 Introduced the `$fields` parameter.
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param array|string $args {
  *     Arguments for limiting the contents of the activity loop. Most arguments
@@ -407,7 +407,7 @@ function bboss_has_activities( $args = '' ) {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return bool Returns true when activities are found.
  */
@@ -421,7 +421,7 @@ function bboss_activities() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return object The current activity within the loop.
  */
@@ -468,7 +468,7 @@ function bboss_get_activity_load_more_link() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  */
 function bboss_activity_pagination_count() {
 	echo esc_html( bboss_get_activity_pagination_count() );
@@ -479,7 +479,7 @@ function bboss_activity_pagination_count() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The pagination text.
  */
@@ -511,7 +511,7 @@ function bboss_activity_pagination_links() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The pagination links.
  */
@@ -533,7 +533,7 @@ function bboss_get_activity_pagination_links() {
  *
  * @since BuddyPress 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return bool $has_more_items True if more items, false if not.
  */
@@ -576,7 +576,7 @@ function bboss_activity_count() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activity count.
  */
@@ -607,7 +607,7 @@ function bboss_activity_per_page() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activities per page.
  */
@@ -706,7 +706,7 @@ function bboss_activity_id() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activity ID.
  */
@@ -742,7 +742,7 @@ function bboss_activity_item_id() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activity item ID.
  */
@@ -773,7 +773,7 @@ function bboss_activity_secondary_item_id() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activity secondary item ID.
  */
@@ -813,7 +813,7 @@ function bboss_activity_date_updated() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The date the activity was recorded.
  */
@@ -835,7 +835,7 @@ function bboss_get_activity_date_recorded() {
  *
  * @since BuddyBoss 2.8.20
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The date the activity was updated.
  */
@@ -866,7 +866,7 @@ function bboss_activity_member_display_name() {
  *
  * @since BuddyPress 2.1.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The date the activity was recorded.
  */
@@ -906,7 +906,7 @@ function bboss_activity_object_name() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity object name.
  */
@@ -937,7 +937,7 @@ function bboss_activity_type() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity type.
  */
@@ -997,7 +997,7 @@ function bboss_activity_user_id() {
  *
  * @since BuddyPress 1.1.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int The activity user ID.
  */
@@ -1028,7 +1028,7 @@ function bboss_activity_user_link() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string $link The activity user link.
  */
@@ -1069,7 +1069,7 @@ function bboss_activity_avatar( $args = '' ) {
  * @since BuddyPress 1.1.0
  *
  * @see bboss_core_fetch_avatar() For a description of the arguments.
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param array|string $args  {
  *     Arguments are listed here with an explanation of their defaults.
@@ -1204,7 +1204,7 @@ function bboss_activity_secondary_avatar( $args = '' ) {
  * @since BuddyPress 1.2.0
  *
  * @see bboss_core_fetch_avatar() for description of arguments.
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param array|string $args  {
  *     For a complete description of arguments, see {@link bboss_core_fetch_avatar()}.
@@ -1406,7 +1406,7 @@ function bboss_activity_action( $args = array() ) {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param array $args {
  *     @type bool $no_timestamp Whether to exclude the timestamp.
@@ -1476,7 +1476,7 @@ function bboss_activity_content_body() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity content body.
  */
@@ -1509,7 +1509,7 @@ function bboss_get_activity_content_body() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return bool True if activity has content, false otherwise.
  */
@@ -1574,7 +1574,7 @@ function bboss_activity_privacy() {
  *
  * @since BuddyBoss 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity privacy.
  */
@@ -1600,7 +1600,7 @@ function bboss_get_activity_privacy() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param string $content The activity content.
  * @return string The activity content with the metadata string attached.
@@ -1686,7 +1686,7 @@ function bboss_insert_activity_meta( $content = '' ) {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param false|BBoss_Activity_Activity $activity Optional. Falls back on the current item in the loop.
  * @return bool True if can delete, false otherwise.
@@ -1746,7 +1746,7 @@ function bboss_activity_user_can_delete( $activity = false ) {
  * @param bool                       $privacy_edit        Optional. True if editing privacy.
  *
  * @return bool True if can edit, false otherwise.
- * @global object                    $activities_template {@link BBoss_Activity_Template}
+ * @global object                    $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @since BuddyBoss 1.2.0
  * @since BuddyBoss 3.5.1 Returns false while activity editing is disabled, unless `$privacy_edit`.
@@ -1828,7 +1828,7 @@ function bboss_activity_parent_content( $args = '' ) {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param string $args Unused. Left over from an earlier implementation.
  * @return mixed False on failure, otherwise the activity parent content.
@@ -1892,7 +1892,7 @@ function bboss_activity_parent_user_id() {
  *
  * @since BuddyPress 1.7.0
  *
- * @global BBoss_Activity_Template $activities_template
+ * @global BBoss_Activity_Template $bboss_activities_template
  *
  * @return bool|int False if parent activity can't be found, otherwise
  *                  the parent activity's user ID.
@@ -1944,7 +1944,7 @@ function bboss_activity_is_favorite() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return bool True if user favorite, false otherwise.
  */
@@ -1983,7 +1983,7 @@ function bboss_activity_comments( $args = '' ) {
  * @todo Given that checks for children already happen in bboss_activity_recurse_comments(),
  *       this function can probably be streamlined or removed.
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param string $args Unused. Left over from an earlier implementation.
  * @return bool
@@ -2015,7 +2015,7 @@ function bboss_activity_get_comments( $args = '' ) {
  * @since BuddyBoss 2.5.80
  * Added new param as args to pass some arguments to the function.
  *
- * @global object $activities_template    {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template    {@link BBoss_Activity_Template}
  *
  * @param object $comment The activity object currently being recursed.
  * @param array  $args {
@@ -2164,7 +2164,7 @@ function bboss_activity_recurse_comments( $comment, $args = array() ) {
  *
  * @since BuddyPress 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return object|bool $current_comment The activity comment currently being
  *                                      displayed. False on failure.
@@ -2201,7 +2201,7 @@ function bboss_activity_comment_id() {
  *
  * @since BuddyPress 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int|bool $comment_id The ID of the activity comment currently
  *                              being displayed, false if none is found.
@@ -2235,7 +2235,7 @@ function bboss_activity_comment_user_id() {
  *
  * @since BuddyPress 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return int|bool $user_id The user_id of the author of the displayed
  *                           activity comment. False on failure.
@@ -2301,7 +2301,7 @@ function bboss_activity_comment_name() {
  *
  * @since BuddyPress 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string $name The full name of the activity comment author.
  */
@@ -2372,7 +2372,7 @@ function bboss_activity_comment_date_recorded_raw() {
  *
  * @since BuddyPress 2.3.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string|bool $date_recorded Time since the activity was recorded,
  *                                    in the form "%s ago". False on failure.
@@ -2443,7 +2443,7 @@ function bboss_activity_comment_content() {
  * @param int $activity_comment_id Activity comment ID.
  *
  * @return string $content The content of the current activity comment.
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  */
 function bboss_get_activity_comment_content( $activity_comment_id = 0 ) {
 	global $bboss_activities_template;
@@ -2494,7 +2494,7 @@ function bboss_activity_comment_count() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @param array|null $deprecated Deprecated.
  * @return int $count The activity comment count.
@@ -2641,7 +2641,7 @@ function bboss_activity_comment_link() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity comment link.
  */
@@ -2672,7 +2672,7 @@ function bboss_activity_comment_form_nojs_display() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string|false The activity comment form no JavaScript
  *                      display CSS. False on failure.
@@ -2825,7 +2825,7 @@ function bboss_activity_favorite_link() {
  * @since BuddyPress 1.2.0
  *
  * @param int $activity_id The activity ID.
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity favorite link.
  */
@@ -2862,7 +2862,7 @@ function bboss_activity_unfavorite_link() {
  * @since BuddyPress 1.2.0
  *
  * @param int $activity_id The activity ID.
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity unfavorite link.
  */
@@ -2898,7 +2898,7 @@ function bboss_activity_css_class() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity item's CSS class.
  */
@@ -3029,7 +3029,7 @@ function bboss_activity_delete_link() {
  *
  * @since BuddyPress 1.1.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string $link Activity delete link. Contains $redirect_to arg
  *                      if on single activity page.
@@ -3070,7 +3070,7 @@ function bboss_activity_delete_url() {
  *
  * @since BuddyPress 2.1.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string $link Activity delete link. Contains $redirect_to arg
  *                      if on single activity page.
@@ -3279,7 +3279,7 @@ function bboss_get_activity_filter_links( $args = false ) {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return bool $can_comment True if item can receive comments.
  */
@@ -3966,7 +3966,7 @@ function bboss_activity_feed_item_guid() {
  *
  * @since BuddyPress 1.2.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity feed item guid.
  */
@@ -3997,7 +3997,7 @@ function bboss_activity_feed_item_title() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string $title The activity feed item title.
  */
@@ -4045,7 +4045,7 @@ function bboss_activity_feed_item_link() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity feed item link.
  */
@@ -4080,7 +4080,7 @@ function bboss_activity_feed_item_date() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity feed item date.
  */
@@ -4115,7 +4115,7 @@ function bboss_activity_feed_item_description() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity feed item description.
  */
@@ -4450,7 +4450,7 @@ function bboss_activity_entry_css_class() {
  *
  * @since BuddyBoss 1.5.0
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity entry item's CSS class.
  */
@@ -4564,7 +4564,7 @@ function bboss_activity_comment_can_favorite() {
  *
  * @return bool
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  */
 function bboss_get_activity_comment_is_favorite() {
 	/**
@@ -4590,7 +4590,7 @@ function bboss_get_activity_comment_is_favorite() {
  *
  * @return string The activity favorite link.
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  */
 function bboss_get_activity_comment_favorite_link( $activity_comment_id = 0 ) {
 
@@ -4617,7 +4617,7 @@ function bboss_get_activity_comment_favorite_link( $activity_comment_id = 0 ) {
  *
  * @return string The activity comment unfavorite link.
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  */
 function bboss_get_activity_comment_unfavorite_link( $activity_comment_id = 0 ) {
 
@@ -4667,7 +4667,7 @@ function bboss_activity_post_title( ?BBoss_Activity_Activity $activity_object = 
  *
  * @param null|BBoss_Activity_Activity $activity_object Optional. Activity object to get post title from. If null, uses current activity in loop.
  *
- * @global object $activities_template {@link BBoss_Activity_Template}
+ * @global object $bboss_activities_template {@link BBoss_Activity_Template}
  *
  * @return string The activity post title.
  */

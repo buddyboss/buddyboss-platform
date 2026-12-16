@@ -237,7 +237,6 @@ add_action(
 );
 
 // remove admin notices for the ReadyLaunch screen.
-add_action( 'admin_head', 'bboss_remove_admin_notices', 99 );
 
 /**
  * Restrict user when visit attachment url from media/document.
@@ -1336,23 +1335,6 @@ function bboss_bg_process_log_load() {
 
 add_action( 'bp_init', 'bboss_bg_process_log_load' );
 
-/**
- * Remove notices from the ReadyLaunch screen.
- *
- * @since BuddyBoss 2.6.30
- */
-function bboss_remove_admin_notices() {
-	$screen = get_current_screen();
-	// `bb-readylaunch` screen retired in BuddyBoss 3.0.0; Settings 2.0
-	// (`buddyboss_page_bb-settings`) is now the home for appearance settings
-	// and doesn't need the notice suppression that the legacy page did.
-	if ( 'buddyboss_page_bb-upgrade' === $screen->id ) {
-		remove_all_actions( 'admin_notices' );
-
-		// Additional check for the common WordPress error/warning hooks.
-		remove_all_actions( 'all_admin_notices' );
-	}
-}
 
 /**
  * Function to load telemetry class.

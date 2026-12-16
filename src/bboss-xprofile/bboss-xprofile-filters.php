@@ -752,7 +752,7 @@ function bboss_xprofile_filter_meta_query( $q ) {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global \BP_XProfile_Field_Type $field
+ * @global \BP_XProfile_Field_Type $bboss_field
  *
  * @param string $field_name
  * @return string
@@ -801,7 +801,7 @@ function bboss_xprofile_filter_field_edit_name( $field_name ) {
  * @since BuddyBoss 3.8.3 The cached name is refreshed when the member's profile data changes.
  * @since BuddyBoss 3.8.3 The name is not cached while the display-name self-heal is suspended.
  *
- * @global \BP_XProfile_Field_Type $field
+ * @global \BP_XProfile_Field_Type $bboss_field
  *
  * @param  string $full_name
  * @param  int    $user_id

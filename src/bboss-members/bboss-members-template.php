@@ -280,7 +280,7 @@ function bboss_get_activate_slug() {
  * @since BuddyPress 10.0.0 Added `$date_query` parameter.
  * @since BuddyBoss 2.3.90 Added `xprofile_query`, `user_ids`, `date_query` parameters.
  *
- * @global object $members_template {@link BP_Members_Template}
+ * @global object $bboss_members_template {@link BP_Members_Template}
  *
  * @param array|string $args {
  *     Arguments for limiting the contents of the members loop. Most arguments

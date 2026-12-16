@@ -198,7 +198,6 @@ class BBoss_Feature_Registry {
 	 *     @type string   $description           Feature description.
 	 *     @type string   $icon                  Icon identifier (Dashicon slug, SVG URL, or registered icon ID).
 	 *     @type string   $category              Category the feature card is grouped under (default: 'community').
-	 *     @type string   $license_tier          Tier label passed through to the settings response (default: 'free').
 	 *     @type callable $is_available_callback Callback to check if feature is available.
 	 *     @type callable $is_active_callback    Callback to check if feature is active (returns bool).
 	 *     @type string   $settings_route        React route for settings page (e.g., '/settings/activity').
@@ -263,7 +262,6 @@ class BBoss_Feature_Registry {
 			'description'           => '',
 			'icon'                  => 'dashicons-admin-plugins',
 			'category'              => 'community',
-			'license_tier'          => 'free',
 			'is_available_callback' => null,
 			'is_active_callback'    => null,
 			'settings_route'        => '/settings/' . $feature_id,
@@ -715,7 +713,6 @@ class BBoss_Feature_Registry {
 	 *     @type callable $validate_callback Validation callback.
 	 *     @type array    $conditional       Conditional display logic: array( 'field' => 'field_name', 'operator' => '==', 'value' => 'value' ).
 	 *     @type bool     $pro_only          Flag passed through to the settings response (default: false).
-	 *     @type string   $license_tier      Tier label passed through to the settings response (default: 'free').
 	 *     @type int      $order             Display order (default: 100).
 	 * }
 	 * @return bool|WP_Error True on success, WP_Error on failure.
@@ -810,7 +807,6 @@ class BBoss_Feature_Registry {
 			'validate_callback' => null,
 			'conditional'       => null,
 			'pro_only'          => false,
-			'license_tier'      => 'free',
 			'order'             => 100,
 			// For toggle_list fields, prefix for individual options (e.g., 'bb-group-headers-element-').
 			'option_prefix'     => null,

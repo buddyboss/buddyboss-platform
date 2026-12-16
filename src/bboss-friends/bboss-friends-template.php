@@ -288,7 +288,7 @@ function bboss_potential_friend_id( $user_id = 0 ) {
 	 *
 	 * @since BuddyPress 1.2.6
 	 *
-	 * @global object $friends_template
+	 * @global object $bboss_friends_template
 	 *
 	 * @param int $user_id Optional. If provided, the function will simply
 	 *                     return this value.

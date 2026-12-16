@@ -113,7 +113,7 @@ function bboss_rewind_blogs() {
  * @since BuddyPress 10.0.0 Added $date_query parameter
  * @since BuddyBoss 2.3.90 Added $date_query parameter
  *
- * @global object $blogs_template {@link BBoss_Blogs_Template}
+ * @global object $bboss_blogs_template {@link BBoss_Blogs_Template}
  *
  * @param array|string $args {
  *     Arguments for limiting the contents of the blogs loop. Most arguments
@@ -198,7 +198,7 @@ function bboss_has_blogs( $args = '' ) {
 /**
  * Determine if there are still blogs left in the loop.
  *
- * @global object $blogs_template {@link BBoss_Blogs_Template}
+ * @global object $bboss_blogs_template {@link BBoss_Blogs_Template}
  *
  * @return bool Returns true when blogs are found.
  */
@@ -211,7 +211,7 @@ function bboss_blogs() {
 /**
  * Get the current blog object in the loop.
  *
- * @global object $blogs_template {@link BBoss_Blogs_Template}
+ * @global object $bboss_blogs_template {@link BBoss_Blogs_Template}
  *
  * @return object The current blog within the loop.
  */
@@ -235,7 +235,7 @@ function bboss_blogs_pagination_count() {
  *
  * @since BuddyPress 2.7.0
  *
- * @global object $blogs_template {@link BBoss_Blogs_Template}
+ * @global object $bboss_blogs_template {@link BBoss_Blogs_Template}
  *
  * @return string
  */
@@ -272,7 +272,7 @@ function bboss_blogs_pagination_links() {
 	/**
 	 * Return the blogs pagination links.
 	 *
-	 * @global object $blogs_template {@link BBoss_Blogs_Template}
+	 * @global object $bboss_blogs_template {@link BBoss_Blogs_Template}
 	 *
 	 * @return string HTML pagination links.
 	 */
@@ -591,7 +591,7 @@ function bboss_blog_class( $classes = array() ) {
 	 *
 	 * @since BuddyPress 1.7.0
 	 *
-	 * @global BBoss_Blogs_Template $blogs_template
+	 * @global BBoss_Blogs_Template $bboss_blogs_template
 	 *
 	 * @param array $classes Array of custom classes.
 	 * @return string Row class of the site.

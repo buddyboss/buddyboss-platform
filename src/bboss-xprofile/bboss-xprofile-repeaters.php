@@ -868,7 +868,7 @@ add_action( 'bp_before_profile_field_html', 'bboss_profile_repeaters_print_group
  * @since BuddyBoss 1.0.0
  * @since BuddyBoss 2.6.00
  * Introduce new param $args as array.
- * @global type $first_xpfield_in_repeater
+ * @global type $bboss_first_xpfield_in_repeater
  *
  * @param array $args Array of arguments.
  */
@@ -965,7 +965,7 @@ add_action( 'bp_after_profile_field_content', 'bboss_profile_repeaters_print_gro
  * Close wrapper of repeater set - on edit profile screen
  *
  * @since BuddyBoss 1.0.0
- * @global boolean $first_xpfield_in_repeater
+ * @global boolean $bboss_first_xpfield_in_repeater
  */
 function bboss_profile_repeaters_print_group_html_end() {
 	global $bboss_first_xpfield_in_repeater;
@@ -983,7 +983,7 @@ add_action( 'bp_before_profile_field_item', 'bboss_view_profile_repeaters_print_
  * Open wrapper of repeater set - on View profile screen
  *
  * @since BuddyBoss 1.0.0
- * @global type $first_xpfield_in_repeater
+ * @global type $bboss_first_xpfield_in_repeater
  */
 function bboss_view_profile_repeaters_print_group_html_start() {
 	$group_id            = bboss_get_the_profile_group_id();
@@ -1011,7 +1011,7 @@ add_action( 'bp_after_profile_field_items', 'bboss_view_profile_repeaters_print_
  * Close wrapper of repeater set - on edit profile screen
  *
  * @since BuddyBoss 1.0.0
- * @global boolean $first_xpfield_in_repeater
+ * @global boolean $bboss_first_xpfield_in_repeater
  */
 function bboss_view_profile_repeaters_print_group_html_end() {
 	global $bboss_repeater_set_being_displayed;

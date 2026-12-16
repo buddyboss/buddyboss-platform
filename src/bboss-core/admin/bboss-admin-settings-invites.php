@@ -34,7 +34,6 @@ function bboss_admin_settings_register_invites_feature() {
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-paper-plane-tilt',
 			),
-			'license_tier'       => 'free',
 			'category'           => 'community',
 			'standalone'         => true,
 			'is_active_callback' => function () {

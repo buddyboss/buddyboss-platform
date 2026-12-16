@@ -72,7 +72,7 @@ function bboss_get_media_root_slug() {
  *
  * @since BuddyBoss 1.0.0
 
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @param array|string $args {
  *     Arguments for limiting the contents of the media loop. Most arguments
@@ -241,7 +241,7 @@ function bboss_has_media( $args = '' ) {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return bool Returns true when media are found.
  */
@@ -255,7 +255,7 @@ function bboss_media() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return object The current media within the loop.
  */
@@ -302,7 +302,7 @@ function bboss_get_media_load_more_link() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  */
 function bboss_media_pagination_count() {
 	echo esc_html( bboss_get_media_pagination_count() );
@@ -313,7 +313,7 @@ function bboss_media_pagination_count() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The pagination text.
  */
@@ -345,7 +345,7 @@ function bboss_media_pagination_links() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The pagination links.
  */
@@ -367,7 +367,7 @@ function bboss_get_media_pagination_links() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return bool $has_more_items True if more items, false if not.
  */
@@ -410,7 +410,7 @@ function bboss_media_count() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media count.
  */
@@ -441,7 +441,7 @@ function bboss_media_per_page() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media per page.
  */
@@ -472,7 +472,7 @@ function bboss_media_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media ID.
  */
@@ -503,7 +503,7 @@ function bboss_media_blog_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media blog ID.
  */
@@ -534,7 +534,7 @@ function bboss_media_user_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media user ID.
  */
@@ -565,7 +565,7 @@ function bboss_media_author() {
  *
  * @since BuddyBoss 1.5.3
  *
- * @global object $media_template {@link \BP_Media_Template}
+ * @global object $bboss_media_template {@link \BP_Media_Template}
  *
  * @return int The Media author name.
  */
@@ -600,7 +600,7 @@ function bboss_media_attachment_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media attachment ID.
  */
@@ -631,7 +631,7 @@ function bboss_media_title() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media title.
  */
@@ -723,7 +723,7 @@ function bboss_media_album_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media album ID.
  */
@@ -754,7 +754,7 @@ function bboss_media_group_id() {
  *
  * @since BuddyBoss 1.2.5
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media group ID.
  */
@@ -785,7 +785,7 @@ function bboss_media_activity_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media activity ID.
  */
@@ -816,7 +816,7 @@ function bboss_media_date_created() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media date created.
  */
@@ -847,7 +847,7 @@ function bboss_media_attachment_image_thumbnail() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media attachment thumbnail url.
  */
@@ -878,7 +878,7 @@ function bboss_media_attachment_image_activity_thumbnail() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media attachment thumbnail url.
  */
@@ -909,7 +909,7 @@ function bboss_media_attachment_image() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media attachment url.
  */
@@ -967,7 +967,7 @@ function bboss_media_privacy() {
  *
  * @since BuddyBoss 1.2.3
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media privacy.
  */
@@ -998,7 +998,7 @@ function bboss_media_visibility() {
  *
  * @since BuddyBoss 1.2.3
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media visibility.
  */
@@ -1029,7 +1029,7 @@ function bboss_media_parent_activity_id() {
  *
  * @since BuddyBoss 1.2.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return int The media parent activity id.
  */
@@ -1052,7 +1052,7 @@ function bboss_get_media_parent_activity_id() {
  * @since BuddyBoss 1.5.3
  *
  * @return string The media link.
- * @global object $media_template {@link \BP_Media_Template}
+ * @global object $bboss_media_template {@link \BP_Media_Template}
  */
 function bboss_get_media_link() {
 	global $bboss_media_template;
@@ -1089,7 +1089,7 @@ function bboss_get_media_link() {
  *
  * @since BuddyBoss 1.0.0
 
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @param array|string $args {
  *     Arguments for limiting the contents of the media loop. Most arguments
@@ -1244,7 +1244,7 @@ function bboss_has_albums( $args = '' ) {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return bool Returns true when media are found.
  */
@@ -1258,7 +1258,7 @@ function bboss_album() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return object The current media within the loop.
  */
@@ -1305,7 +1305,7 @@ function bboss_get_album_load_more_link() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  */
 function bboss_album_pagination_count() {
 	echo esc_html( bboss_get_album_pagination_count() );
@@ -1316,7 +1316,7 @@ function bboss_album_pagination_count() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The pagination text.
  */
@@ -1348,7 +1348,7 @@ function bboss_album_pagination_links() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The pagination links.
  */
@@ -1370,7 +1370,7 @@ function bboss_get_album_pagination_links() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return bool $has_more_items True if more items, false if not.
  */
@@ -1413,7 +1413,7 @@ function bboss_album_count() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return int The album count.
  */
@@ -1444,7 +1444,7 @@ function bboss_album_per_page() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return int The media album per page.
  */
@@ -1475,7 +1475,7 @@ function bboss_album_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return int The media album ID.
  */
@@ -1510,7 +1510,7 @@ function bboss_album_title() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The media album title.
  */
@@ -1536,7 +1536,7 @@ function bboss_get_album_title() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The media album privacy.
  */
@@ -1567,7 +1567,7 @@ function bboss_album_link() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The media album description.
  */
@@ -1664,7 +1664,7 @@ function bboss_album_user_id() {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $media_album_template {@link \BP_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link \BP_Media_Album_Template}
  *
  * @return int The album user ID.
  */
@@ -1695,7 +1695,7 @@ function bboss_album_author() {
  *
  * @since BuddyBoss 1.5.3
  *
- * @global object $media_album_template {@link \BP_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link \BP_Media_Album_Template}
  *
  * @return int The album author name.
  */
@@ -1730,7 +1730,7 @@ function bboss_album_group_id() {
  *
  * @since BuddyBoss 1.2.5
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return int The album group ID.
  */
@@ -1770,7 +1770,7 @@ function bboss_album_visibility() {
  *
  * @since BuddyBoss 1.2.5
  *
- * @global object $media_album_template {@link BBoss_Media_Album_Template}
+ * @global object $bboss_media_album_template {@link BBoss_Media_Album_Template}
  *
  * @return string The media album visibility.
  */
@@ -1921,7 +1921,7 @@ function bboss_media_photos_directory_image_thumbnail() {
  *
  * @since BuddyBoss 1.7.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media photos/directory thumbnail url.
  */
@@ -1952,7 +1952,7 @@ function bboss_media_photos_theatre_popup_image() {
  *
  * @since BuddyBoss 1.7.0
  *
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @return string The media theatre popup thumbnail url.
  */

@@ -26,7 +26,6 @@ bboss_register_feature(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-thumbs-up',
 		),
-		'license_tier'       => 'free',
 		'category'           => 'community',
 		'standalone'         => true,
 		'depends_on'         => array( 'activity' ),

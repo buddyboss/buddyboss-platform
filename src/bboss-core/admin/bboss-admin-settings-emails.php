@@ -33,7 +33,6 @@ function bboss_admin_settings_register_emails_feature() {
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-envelope-simple',
 			),
-			'license_tier'       => 'free',
 			'category'           => 'community',
 			'hidden'             => true, // No card in the features grid.
 			'required'           => true, // Cannot be deactivated.

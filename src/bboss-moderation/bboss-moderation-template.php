@@ -108,7 +108,7 @@ function bboss_get_moderation_root_slug() {
  *                                           for the query. Default: false.
  * }
  * @return bool Returns true when moderation found, otherwise false.
- * @global object      $moderation_template {@link BBoss_Moderation_Template}
+ * @global object      $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_has_moderation( $args = '' ) {
 	global $bboss_moderation_template;
@@ -175,7 +175,7 @@ function bboss_has_moderation( $args = '' ) {
  * @since BuddyBoss 1.5.6
  *
  * @return bool Returns true when moderation are found.
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_moderation() {
 	global $bboss_moderation_template;
@@ -190,7 +190,7 @@ function bboss_moderation() {
  * @since BuddyBoss 1.5.6
  *
  * @return object The current moderation within the loop.
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_the_moderation() {
 	global $bboss_moderation_template;
@@ -204,7 +204,7 @@ function bboss_the_moderation() {
  * @since BuddyBoss 1.5.6
  *
  * @return int The moderation ID.
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_id() {
 	global $bboss_moderation_template;
@@ -230,7 +230,7 @@ function bboss_get_moderation_id() {
  * @since BuddyBoss 1.5.6
  *
  * @return int The moderation ID.
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_item_id() {
 	global $bboss_moderation_template;
@@ -257,7 +257,7 @@ function bboss_get_moderation_item_id() {
  *
  * @return string The moderation type.
  *
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_item_type() {
 	global $bboss_moderation_template;
@@ -284,7 +284,7 @@ function bboss_get_moderation_item_type() {
  *
  * @return int hide/show.
  *
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_hide_site_wide() {
 	global $bboss_moderation_template;
@@ -311,7 +311,7 @@ function bboss_get_moderation_hide_site_wide() {
  *
  * @return string moderation late updated.
  *
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_last_updated() {
 	global $bboss_moderation_template;
@@ -344,7 +344,7 @@ function bboss_get_moderation_last_updated() {
  *
  * @return string moderation reported category.
  *
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_get_moderation_reported_category() {
 	global $bboss_moderation_template;
@@ -371,7 +371,7 @@ function bboss_get_moderation_reported_category() {
  * @since BuddyBoss 1.5.6
  *
  * @return bool $has_more_items True if more items, false if not.
- * @global object $moderation_template {@link BBoss_Moderation_Template}
+ * @global object $bboss_moderation_template {@link BBoss_Moderation_Template}
  */
 function bboss_moderation_has_more_items() {
 	global $bboss_moderation_template;

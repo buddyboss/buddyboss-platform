@@ -24,7 +24,6 @@ bboss_register_feature(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-book-open',
 		),
-		'license_tier'       => 'free',
 		'category'           => 'community',
 		'standalone'         => true,
 		'settings_route'     => '/settings/blogging',

@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * @since BuddyPress 11.0.0 `$profile_group_id` accepts an array of profile group ids.
  * @since BuddyBoss 2.3.90 `$profile_group_id` accepts an array of profile group ids.
  *
- * @global object $profile_template
+ * @global object $bboss_profile_template
  * @see BBoss_XProfile_Group::get() for full description of `$args` array.
  *
  * @param array|string $args {
@@ -208,7 +208,7 @@ function bboss_get_field_css_class( $class = false ) {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $profile_template
+ * @global object $bboss_profile_template
  *
  * @return mixed
  */
@@ -233,7 +233,7 @@ function bboss_field_has_data() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $profile_template
+ * @global object $bboss_profile_template
  *
  * @return bool
  */
@@ -566,7 +566,7 @@ function bboss_get_the_profile_field_name() {
 /**
  * Returns the XProfile field's alternate name, if added, empty otherwise.
  *
- * @global \BP_XProfile_Field_Type $field
+ * @global \BP_XProfile_Field_Type $bboss_field
  * @since BuddyBoss 1.0.0
  *
  * @param \BBoss_XProfile_Field_Type $the_field field object. Optional. Defaults to global $field object.

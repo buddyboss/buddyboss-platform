@@ -33,7 +33,6 @@ bboss_register_feature(
 			'type'  => 'font',
 			'class' => 'bb-icons-rl bb-icons-rl-palette',
 		),
-		'license_tier'       => 'free',
 		'category'           => 'community',
 		'standalone'         => true,
 		'required'           => true, // Non-toggleable — the card renders without an interactive switch.

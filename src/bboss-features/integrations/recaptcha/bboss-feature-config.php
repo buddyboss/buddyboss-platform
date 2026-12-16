@@ -32,7 +32,6 @@ bboss_register_integration(
 		'label'              => __( 'reCAPTCHA', 'buddyboss-community-social-network-groups-forums' ),
 		'description'        => __( 'Protect your community from spam and bot registrations with Google\'s invisible and checkbox verification.', 'buddyboss-community-social-network-groups-forums' ),
 		'icon'               => $bb_recaptcha_icon,
-		'license_tier'       => 'free',
 		'standalone'         => true,
 		'integration_id'     => 'recaptcha',
 		'is_active_callback' => function () {

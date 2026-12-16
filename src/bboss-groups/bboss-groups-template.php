@@ -3838,7 +3838,7 @@ function bboss_group_has_requested_membership( $group = false ) {
  *
  * @since BuddyPress 1.0.0
  *
- * @global object $groups_template
+ * @global object $bboss_groups_template
  *
  * @param object|bool $group Optional. Group to check is_member.
  *                           Default: current group in the loop.
@@ -3873,7 +3873,7 @@ function bboss_group_is_member( $group = false ) {
  *
  * @since BuddyBoss 1.0.0
  *
- * @global object $groups_template
+ * @global object $bboss_groups_template
  *
  * @param object|bool $group Optional. Group to check is_member.
  *                           Default: current group in the loop.
@@ -3936,7 +3936,7 @@ function bboss_group_is_invited( $group = false ) {
  *
  * @since BuddyPress 1.5.0
  *
- * @global BBoss_Groups_Template $groups_template Group template loop object.
+ * @global BBoss_Groups_Template $bboss_groups_template Group template loop object.
  *
  * @param BBoss_Groups_Group|bool $group   Group to check if user is banned.
  * @param int                  $user_id The user ID to check.
@@ -4520,7 +4520,7 @@ add_action( 'bp_groups_directory_group_filter', 'bboss_group_backcompat_create_n
  *
  * @since BuddyPress 1.0.0
  *
- * @global BBoss_Groups_Template $groups_template Groups template object.
+ * @global BBoss_Groups_Template $bboss_groups_template Groups template object.
  *
  * @param object|null $group Group to get status message for. Optional; defaults to current group.
  */
@@ -4977,7 +4977,7 @@ function bboss_get_group_member_avatar_mini( $width = 30, $height = 30 ) {
  *
  * @since BuddyBoss 3.5.0
  *
- * @global BBoss_Groups_Group_Members_Template $members_template
+ * @global BBoss_Groups_Group_Members_Template $bboss_members_template
  *
  * @return string
  */
@@ -7890,7 +7890,7 @@ function bboss_platform_group_grid_style( $default = 'left' ) {
  *
  * @since BuddyBoss 2.9.30
  *
- * @global object $members_template {@link BP_Members_Template}
+ * @global object $bboss_members_template {@link BP_Members_Template}
  *
  * @return bool $has_more_items True if more items, false if not.
  */

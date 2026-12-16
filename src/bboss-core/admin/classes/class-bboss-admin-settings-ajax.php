@@ -286,7 +286,6 @@ class BBoss_Admin_Settings_Ajax {
 					'label'          => $feature['label'] ?? $feature_id,
 					'description'    => $feature['description'] ?? '',
 					'category'       => $feature['category'] ?? 'community',
-					'license_tier'   => $feature['license_tier'] ?? 'free',
 					'status'         => $is_active ? 'active' : 'inactive',
 					'available'      => $is_available,
 					'required'       => ! empty( $feature['required'] ),
@@ -657,7 +656,6 @@ class BBoss_Admin_Settings_Ajax {
 			'label'          => $feature['label'] ?? $feature_id,
 			'description'    => $feature['description'] ?? '',
 			'category'       => $feature['category'] ?? 'community',
-			'license_tier'   => $feature['license_tier'] ?? 'free',
 			'status'         => $registry->bb_is_feature_active( $feature_id ) ? 'active' : 'inactive',
 			'available'      => $registry->bb_is_feature_available( $feature_id ),
 			'required'       => ! empty( $feature['required'] ),
@@ -913,7 +911,6 @@ class BBoss_Admin_Settings_Ajax {
 				'options'                   => $field['options'] ?? array(),
 				'conditional'               => $field['conditional'] ?? null,
 				'pro_only'                  => $field['pro_only'] ?? false,
-				'license_tier'              => $field['license_tier'] ?? 'free',
 				'order'                     => $field['order'] ?? 100,
 				'value'                     => $field_value,
 				// Nested field support.

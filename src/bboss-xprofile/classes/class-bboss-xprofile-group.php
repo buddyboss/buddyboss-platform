@@ -758,7 +758,7 @@ class BBoss_XProfile_Group {
 	 *
 	 * @since BuddyPress 1.0.0
 	 *
-	 * @global string $message
+	 * @global string $bboss_message
 	 *
 	 * @return boolean
 	 */
@@ -925,7 +925,7 @@ class BBoss_XProfile_Group {
 	 *
 	 * @since BuddyPress 1.0.0
 	 *
-	 * @global string $message
+	 * @global string $bboss_message
 	 */
 	public function render_admin_form() {
 		_deprecated_function( __METHOD__, 'BuddyBoss 3.0.0', 'Settings 2.0 FieldSetModal' );

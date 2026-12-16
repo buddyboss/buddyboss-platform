@@ -35,7 +35,6 @@ function bboss_admin_settings_register_groups_feature() {
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-users-three',
 			),
-			'license_tier'       => 'free',
 			'category'           => 'community',
 			'standalone'         => true,
 			'is_active_callback' => function () {

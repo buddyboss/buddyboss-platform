@@ -910,7 +910,7 @@ function bboss_media_get_visibility_levels() {
  * @param         $activity_id
  *
  * @return object|boolean The media activity object or false.
- * @global object $media_template {@link BBoss_Media_Template}
+ * @global object $bboss_media_template {@link BBoss_Media_Template}
  *
  * @since BuddyBoss 1.0.0
  */

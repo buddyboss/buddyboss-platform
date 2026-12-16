@@ -549,7 +549,7 @@ function bboss_nouveau_ajax_get_single_activity_content() {
  *
  * @since BuddyPress 3.0.0
  *
- * @global BBoss_Activity_Template $activities_template
+ * @global BBoss_Activity_Template $bboss_activities_template
  *
  * @return string JSON reply.
  */
