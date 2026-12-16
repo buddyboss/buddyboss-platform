@@ -517,6 +517,7 @@ abstract class BBoss_Attachment {
 			'jpg'  => 1,
 			'jpeg' => 1,
 			'jpe'  => 1,
+			'gif'  => 1,
 			'png'  => 1,
 		);
 

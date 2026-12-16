@@ -194,6 +194,7 @@ function bboss_attachments_get_allowed_types( $type = 'avatar' ) {
 	// Defaults to BuddyPress supported image extensions.
 	$exts = array(
 		'jpeg',
+		'gif',
 		'png',
 	);
 

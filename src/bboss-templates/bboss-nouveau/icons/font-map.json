@@ -1370,12 +1370,6 @@
             "group": "interfaces"
         },
         {
-            "css": "emotion-laugh",
-            "code": 61025,
-            "label": "Emotion Laugh",
-            "group": "interfaces"
-        },
-        {
             "css": "envelope",
             "code": 61026,
             "label": "Envelope",

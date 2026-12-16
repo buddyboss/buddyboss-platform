@@ -260,7 +260,7 @@ function bboss_get_activity_post_user_reactions_html( $activity_id, $item_type =
 		$output .= '<div class="activity-state-reactions">';
 
 		foreach ( $most_reactions as $reaction ) {
-			$icon    = bboss_activity_prepare_emotion_icon( $reaction['id'] );
+			$icon    = bboss_activity_prepare_reaction_icon( $reaction['id'] );
 			$output .= sprintf(
 				'<div class="reactions_item">
 				%s
@@ -891,7 +891,7 @@ function bboss_activity_get_reaction_button( $reaction_id, $has_reacted = false 
 	}
 
 	$reaction  = $active_reactions[ $reaction_id ];
-	$icon_html = bboss_activity_prepare_emotion_icon( $reaction_id );
+	$icon_html = bboss_activity_prepare_reaction_icon( $reaction_id );
 
 
 	$retval['icon_text'] = $icon_text;
@@ -909,7 +909,7 @@ function bboss_activity_get_reaction_button( $reaction_id, $has_reacted = false 
  *
  * @return string
  */
-function bboss_activity_prepare_emotion_icon( $reaction_id ) {
+function bboss_activity_prepare_reaction_icon( $reaction_id ) {
 	$icon_html = '';
 
 	$active_reactions = bboss_active_reactions();
@@ -939,6 +939,7 @@ function bboss_activity_prepare_emotion_icon( $reaction_id ) {
 
 	return $icon_html;
 }
+
 
 /**
  * Get reaction button settings.
