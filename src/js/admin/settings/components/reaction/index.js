@@ -6,4 +6,3 @@
  */
 
 export { applyReactionPostSave } from './applyReactionPostSave';
-export { ReactionButtonField } from './ReactionButtonField';
