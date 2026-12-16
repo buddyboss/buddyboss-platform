@@ -4510,7 +4510,11 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 	}
 	// @bbwt-com-end emotions
 
-	return apply_filters( 'bb_get_reaction_mode', $mode );
+	// @bbwt-com-start emotions
+	$mode = apply_filters( 'bb_get_reaction_mode', $mode );
+	// @bbwt-com-end emotions
+
+	return $mode;
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
