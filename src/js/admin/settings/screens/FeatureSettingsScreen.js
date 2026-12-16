@@ -15,7 +15,9 @@ import { getCachedFeatureData, setCachedFeatureData, invalidateFeatureCache } fr
 import { BB_EVENTS } from '../utils/constants';
 import { applyReactionPostSave } from '../components/reaction/applyReactionPostSave';
 import { SettingsForm } from '../components/SettingsForm';
+// @bbwt-com-start remote-upsell-features
 import { UpgradeModal } from '../components/modals/UpgradeModal';
+// @bbwt-com-end remote-upsell-features
 import { SideNavigation } from './SideNavigation';
 import { Toast, useAutoDismissToast } from '../components/Toast';
 import { debounce, fetchHelpContent, clearHelpContentCache } from '../../utils/api';
@@ -39,6 +41,7 @@ import { useProfileNavSync } from '../components/members/ProfileNavSync';
 import { WelcomeBanner } from '../components/appearance/WelcomeBanner';
 import { evaluateConditional } from '../utils/conditional';
 
+// @bbwt-com-start remote-upsell-features
 /**
  * Get the default pricing URL sent by the server (`bbAdminData.pricingUrls`).
  *
@@ -51,6 +54,7 @@ import { evaluateConditional } from '../utils/conditional';
 function getDefaultPricingUrl() {
 	return ( window.bbAdminData && window.bbAdminData.pricingUrls && window.bbAdminData.pricingUrls.default ) || '';
 }
+// @bbwt-com-end remote-upsell-features
 
 // Lazy load custom panel screens.
 const ActivityListScreen = lazy(() => import('./ActivityListScreen'));
@@ -217,6 +221,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 	const EMPTY_PANELS_RETRY_DELAY_MS = 1500;
 	const [emptyPanelsRetryCount, setEmptyPanelsRetryCount] = useState(0);
 
+	// @bbwt-com-start remote-upsell-features
 	// Upgrade modal state for `pro_only` fields and `pro_notice` sections.
 	// Reuses the same UpgradeModal component used by placeholder feature
 	// cards on the Settings home screen — payload is shaped to match that
@@ -320,6 +325,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 			setProUpgradeModalPayload(payload);
 		}
 	}, [buildProModalPayload]);
+	// @bbwt-com-end remote-upsell-features
 
 	// Auto-save state.
 	const [toast, setToast] = useState(null);
@@ -371,7 +377,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 		changedFieldsRef.current = changedFields;
 	}, [changedFields]);
 
-	// Listen for section status updates from input_button fields (e.g. GIPHY connect/disconnect).
+	// Listen for section status updates from input_button fields (e.g. a connect/disconnect button).
 	useEffect( function() {
 		function handleStatusUpdate( event ) {
 			var detail = event.detail;
@@ -1509,6 +1515,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 													} )()}
 												</div>
 												<div className="bb-admin-feature-settings__section-header-right">
+													{/* @bbwt-com-start remote-upsell-features */}
 													{/* Section-level PRO badge (e.g. UPGRADE LAUNCH / UPGRADE SCALE / UPGRADE START).
 													    An optional `pro_notice.tier` adds a style modifier
 													    (e.g. `--start` for features in the BuddyBoss Add-ons plan).
@@ -1542,6 +1549,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 															) }
 														</span>
 													)}
+													{/* @bbwt-com-end remote-upsell-features */}
 													{/* Help icon — section-level overrides panel-level when both are set. */}
 													{( section.help_url || activePanel.help_url ) && (
 														<HelpIcon
@@ -1578,8 +1586,10 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 														fields={section.fields || []}
 														values={settings}
 														onChange={handleSettingChange}
+														// @bbwt-com-start remote-upsell-features
 														onProBadgeClick={handleFieldProClick}
 														onUpgradeClick={handleEmptyStateUpgradeClick}
+														// @bbwt-com-end remote-upsell-features
 														disabled={isSectionDisabled}
 													/>
 												) }
@@ -1715,6 +1725,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 				)}
 			</HelpSliderModal>
 
+			{/* @bbwt-com-start remote-upsell-features */}
 			{/* Upgrade modal — opened by field- and section-level pro badges
 			    when the field-upgrades catalog provides modal copy. */}
 			{proUpgradeModalPayload && (
@@ -1723,6 +1734,7 @@ export function FeatureSettingsScreen({ featureId, sidePanelId, onNavigate }) {
 					onClose={() => setProUpgradeModalPayload(null)}
 				/>
 			)}
+			{/* @bbwt-com-end remote-upsell-features */}
 		</div>
 	);
 }

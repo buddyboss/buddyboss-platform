@@ -141,6 +141,7 @@ export function HelpScreen( props ) {
 }
 
 function HelpScreenContent( { onNavigate } ) {
+	// @bbwt-com-start pricing-links
 	// License/tier state drives which upsell promo shows (set server-side in
 	// bb-admin-settings-page.php). No active license -> show the Pro promo;
 	// active license without the Scale tier -> show the Scale promo; full Scale
@@ -149,7 +150,9 @@ function HelpScreenContent( { onNavigate } ) {
 	var hasPlusTier = !! ( window.bbAdminData && window.bbAdminData.hasPlusTier );
 	// Promo links come from the server (`bbAdminData.pricingUrls`); a build
 	// without pricing links sends none, and the promo is not shown.
+	// @bbwt-com-end pricing-links
 	const pricingUrls = ( window.bbAdminData && window.bbAdminData.pricingUrls ) || {};
+	// @bbwt-com-start pricing-links
 	var showProPromo = ! hasActiveLicense && !! pricingUrls.helpFreeToPro;
 	var showPlusPromo = hasActiveLicense && ! hasPlusTier && !! pricingUrls.helpProToPlus;
 	var showDFYPromo = hasActiveLicense && hasPlusTier && !! pricingUrls.helpPlusToApp;
@@ -157,6 +160,7 @@ function HelpScreenContent( { onNavigate } ) {
 	// hosted on the BuddyBoss marketing bucket, not bundled); a build without
 	// them sends none, and the promo renders without its image.
 	const helpPromoImages = ( window.bbAdminData && window.bbAdminData.helpPromoImages ) || {};
+	// @bbwt-com-end pricing-links
 
 	var searchState = useState( '' );
 	var searchQuery = searchState[ 0 ];
@@ -883,6 +887,7 @@ function HelpScreenContent( { onNavigate } ) {
 					</Button>
 				</section>
 
+				{/* @bbwt-com-start pricing-links */}
 				{
 					showDFYPromo && (
 						<div className="bb-admin-help-row">
@@ -1018,6 +1023,7 @@ function HelpScreenContent( { onNavigate } ) {
 					</section>
 				</div>
 				) }
+				{/* @bbwt-com-end pricing-links */}
 			</div>
 
 			<footer

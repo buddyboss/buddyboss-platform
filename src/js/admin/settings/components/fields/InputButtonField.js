@@ -111,7 +111,10 @@ export function InputButtonField( props ) {
 		setErrorMessage( '' );
 		setWarningMessage( '' );
 
-		var ajaxAction = field.ajax_action || 'bb_media_giphy_connect';
+		var ajaxAction = field.ajax_action || '';
+		// @bbwt-com-start addons-media
+		ajaxAction = field.ajax_action || 'bb_media_giphy_connect';
+		// @bbwt-com-end addons-media
 		var formData = new FormData();
 		formData.append( 'action', ajaxAction );
 		formData.append( 'nonce', window.bbAdminData.ajaxNonce );

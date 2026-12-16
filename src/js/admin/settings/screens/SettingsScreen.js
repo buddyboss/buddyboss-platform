@@ -13,8 +13,30 @@ import { invalidateFeatureCache } from '../utils/featureCache';
 import { urlToRoute } from '../utils/url';
 import { safeUrl } from '../utils/sanitize';
 import { Toast, useAutoDismissToast } from '../components/Toast';
+// @bbwt-com-start remote-upsell-features
 import { UpgradeModal } from '../components/modals/UpgradeModal';
+// @bbwt-com-end remote-upsell-features
 import { ConfirmToggleModal } from '../components/modals/ConfirmToggleModal';
+
+/**
+ * Extra classes and the inert state of a feature card.
+ *
+ * @param {Object} feature Feature data.
+ * @returns {Object} cardClass, toggleClass and inert.
+ */
+function cardExtras( feature ) {
+	var extras = {
+		cardClass: ! feature.available ? ' bb-admin-settings__feature-card--unavailable' : '',
+		toggleClass: '',
+		inert: false,
+	};
+	// @bbwt-com-start remote-upsell-features
+	extras.cardClass   = ( ! feature.available && ! feature.is_placeholder && ! feature.is_drm_locked ? ' bb-admin-settings__feature-card--unavailable' : '' ) + ( feature.is_placeholder ? ' bb-admin-settings__feature-card--placeholder' : '' ) + ( feature.is_drm_locked ? ' bb-admin-settings__feature-card--drm-locked' : '' );
+	extras.toggleClass = ( feature.is_placeholder ? ' bb-admin-settings__toggle--placeholder' : '' ) + ( feature.is_drm_locked ? ' bb-admin-settings__toggle--drm-locked' : '' );
+	extras.inert       = !! feature.is_placeholder || !! feature.is_drm_locked;
+	// @bbwt-com-end remote-upsell-features
+	return extras;
+}
 
 /**
  * Settings Screen Component
@@ -31,7 +53,9 @@ export function SettingsScreen({ onNavigate }) {
 	const [selectedCategory, setSelectedCategory] = useState(''); // 'community', 'add-ons', 'integrations', 'tools'
 	const [searchQuery, setSearchQuery] = useState('');
 	const [toast, setToast] = useState(null);
+	// @bbwt-com-start remote-upsell-features
 	const [upgradeModal, setUpgradeModal] = useState(null); // { feature } or null
+	// @bbwt-com-end remote-upsell-features
 	// Pending feature toggle awaiting confirmation. Populated when the admin
 	// tries to disable a feature whose registration includes
 	// confirm_off_message; cleared on either confirm (after the real toggle
@@ -187,15 +211,17 @@ export function SettingsScreen({ onNavigate }) {
 	const toggleControllers = useRef({});
 
 	const handleFeatureToggle = (featureId, checked) => {
-		// Guard: never toggle placeholder or DRM-locked features.
+		// Guard: never toggle a card that is not a registered feature.
 		var isPlaceholder = placeholderFeatures.some(function( item ) { return item.id === featureId; });
 		if ( isPlaceholder ) {
 			return;
 		}
+		// @bbwt-com-start remote-upsell-features
 		var isDrmLocked = features.some(function( item ) { return item.id === featureId && item.is_drm_locked; });
 		if ( isDrmLocked ) {
 			return;
 		}
+		// @bbwt-com-end remote-upsell-features
 
 		// Confirm-on-disable intercept. Any feature can opt in by registering
 		// `confirm_off_message` (and optional confirm_off_title / _ok / _cancel
@@ -216,7 +242,7 @@ export function SettingsScreen({ onNavigate }) {
 
 	// Real toggle work — extracted from handleFeatureToggle so the
 	// ConfirmToggleModal "Disable" button can re-enter the same flow without
-	// re-running the placeholder/DRM guards or the confirm-intercept above.
+	// re-running the guards or the confirm-intercept above.
 	const runFeatureToggle = (featureId, checked) => {
 		const newStatus = checked ? 'active' : 'inactive';
 		const prevStatus = checked ? 'inactive' : 'active';
@@ -381,6 +407,7 @@ export function SettingsScreen({ onNavigate }) {
 			});
 	};
 
+	// @bbwt-com-start remote-upsell-features
 	/**
 	 * Handle addon install/activate via mothership AJAX.
 	 *
@@ -465,6 +492,7 @@ export function SettingsScreen({ onNavigate }) {
 				});
 			});
 	};
+	// @bbwt-com-end remote-upsell-features
 
 	if (isLoading) {
 		return (
@@ -546,8 +574,9 @@ export function SettingsScreen({ onNavigate }) {
 								{categoryFeatures.map((feature) => (
 									<div
 										key={feature.id}
-										className={`bb-admin-settings__feature-card bb-admin-settings__feature-card--${feature.status}${!feature.available && !feature.is_placeholder && !feature.is_drm_locked ? ' bb-admin-settings__feature-card--unavailable' : ''}${feature.is_placeholder ? ' bb-admin-settings__feature-card--placeholder' : ''}${feature.is_drm_locked ? ' bb-admin-settings__feature-card--drm-locked' : ''}`}
+										className={`bb-admin-settings__feature-card bb-admin-settings__feature-card--${feature.status}${cardExtras( feature ).cardClass}`}
 									>
+										{/* @bbwt-com-start remote-upsell-features */}
 										{/* Plan Badge — only for upgrade (not_in_plan) or DRM-locked features */}
 										{((feature.is_placeholder && 'not_in_plan' === feature.plugin_status) || feature.is_drm_locked) && feature.upgrade_tier && (
 											<button
@@ -563,6 +592,7 @@ export function SettingsScreen({ onNavigate }) {
 														: __('UPGRADE LAUNCH', 'buddyboss')}
 											</button>
 										)}
+										{/* @bbwt-com-end remote-upsell-features */}
 										{/* Card Body */}
 										<div className="bb-admin-settings__feature-body">
 											{/* Top Section: Icon + Title */}
@@ -622,7 +652,9 @@ export function SettingsScreen({ onNavigate }) {
 										{/* Bottom Section: Settings Button + Toggle */}
 										<div className="bb-admin-settings__feature-bottom">
 											<div className="bb-admin-settings__feature-left">
-												{ feature.is_placeholder && 'not_installed' === feature.plugin_status && feature.plugin_slug ? (
+												{
+													// @bbwt-com-start remote-upsell-features
+													feature.is_placeholder && 'not_installed' === feature.plugin_status && feature.plugin_slug ? (
 													/* requires_unmet: parent plugin inactive — render the button
 													   disabled (no extra UI, matching the Add-ons page); core's
 													   dependency check would refuse the activation anyway. */
@@ -652,7 +684,9 @@ export function SettingsScreen({ onNavigate }) {
 														<i className="bb-icon-settings"></i>
 														{__('Settings', 'buddyboss')}
 													</Button>
-												) : feature.settings_route ? (
+												) :
+													// @bbwt-com-end remote-upsell-features
+													feature.settings_route ? (
 													( () => {
 														// While the toggle AJAX is in flight, disable the
 														// Settings button — clicking through too early
@@ -661,13 +695,13 @@ export function SettingsScreen({ onNavigate }) {
 														// design: no Activating/Deactivating affordance,
 														// just the disabled state.
 														var isTogglingThis = togglingFeatureIds.has(feature.id);
-														var isDisabled = feature.status !== 'active' || !!feature.is_drm_locked || isTogglingThis;
+														var isDisabled = feature.status !== 'active' || cardExtras( feature ).inert || isTogglingThis;
 														return (
 															<Button
 																variant="secondary"
 																className={`bb-admin-settings__feature-settings-btn${isDisabled ? ' bb-admin-settings__feature-settings-btn--disabled' : ''}`}
 																onClick={() => {
-																	if ( feature.is_drm_locked || isTogglingThis ) {
+																	if ( cardExtras( feature ).inert || isTogglingThis ) {
 																		return;
 																	}
 																	// External URL (add-on plugins with own settings page, not bb-settings).
@@ -689,10 +723,10 @@ export function SettingsScreen({ onNavigate }) {
 											</div>
 											<div className="bb-admin-settings__feature-right">
 												<ToggleControl
-													className={`components-form-toggle--is-big${feature.is_placeholder ? ' bb-admin-settings__toggle--placeholder' : ''}${feature.is_drm_locked ? ' bb-admin-settings__toggle--drm-locked' : ''}`}
+													className={`components-form-toggle--is-big${cardExtras( feature ).toggleClass}`}
 													checked={ 'active' === feature.status }
 													onChange={(checked) => handleFeatureToggle(feature.id, checked)}
-													disabled={!feature.available || feature.required || !!feature.is_placeholder || !!feature.is_drm_locked}
+													disabled={!feature.available || feature.required || cardExtras( feature ).inert}
 													__nextHasNoMarginBottom
 												/>
 												<span className="screen-reader-text">
@@ -729,6 +763,7 @@ export function SettingsScreen({ onNavigate }) {
 				</div>
 			)}
 
+			{/* @bbwt-com-start remote-upsell-features */}
 			{/* Upgrade Modal for placeholder features */}
 			{upgradeModal && (
 				<UpgradeModal
@@ -736,6 +771,7 @@ export function SettingsScreen({ onNavigate }) {
 					onClose={() => setUpgradeModal(null)}
 				/>
 			)}
+			{/* @bbwt-com-end remote-upsell-features */}
 
 			{/* Confirm-on-disable modal for features that registered confirm_off_message */}
 			{pendingToggle && pendingToggle.feature && (

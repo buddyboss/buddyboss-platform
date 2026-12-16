@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
 // `bb_admin_settings_page()` below remains the render callback and is
 // invoked from BP_Admin's submenu registration.
 
+// @bbwt-com-start installers
 /**
  * Get the GroundLevel add-on AJAX action names for the current plugin ID.
  *
@@ -33,7 +34,6 @@ defined( 'ABSPATH' ) || exit;
 function bb_admin_settings_get_addon_ajax_actions() {
 	$actions = array();
 
-	// @bbwt-com-start installers
 	$plugin_id = defined( 'PLATFORM_EDITION' ) ? PLATFORM_EDITION : 'buddyboss-platform';
 
 	if ( class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector' ) ) {
@@ -45,10 +45,10 @@ function bb_admin_settings_get_addon_ajax_actions() {
 		'activate'   => $plugin_id . '_addon_activate',
 		'deactivate' => $plugin_id . '_addon_deactivate',
 	);
-	// @bbwt-com-end installers
 
 	return $actions;
 }
+// @bbwt-com-end installers
 
 
 /**
@@ -235,10 +235,10 @@ function bb_admin_settings_page() {
 		wp_enqueue_style( 'bb-admin-common-style' );
 	}
 
+	// @bbwt-com-start installers
 	// Nonce for the add-on install / activate handlers. Empty in builds without those
 	// handlers, and the settings screen then never posts to them.
 	$addon_nonce = '';
-	// @bbwt-com-start installers
 	$addon_nonce = wp_create_nonce( 'mosh_addons' );
 	// @bbwt-com-end installers
 
@@ -283,10 +283,12 @@ function bb_admin_settings_page() {
 		// list-table behavior).
 		'adminUrl'                  => esc_url( admin_url() ),
 		'ajaxNonce'                 => wp_create_nonce( 'bb_admin_settings' ),
+		// @bbwt-com-start installers
 		'addonNonce'                => $addon_nonce,
 		// The add-on AJAX action names are resolved server-side so the React settings
 		// screen never hardcodes one.
 		'addonActions'              => bb_admin_settings_get_addon_ajax_actions(),
+		// @bbwt-com-end installers
 		'logoUrl'                   => buddypress()->plugin_url . 'bp-core/images/admin/BBLogo.png',
 		'isReadyLaunch'             => function_exists( 'bb_is_readylaunch_enabled' ) && bb_is_readylaunch_enabled(),
 		// Mirrors the legacy ReadyLaunchSettings.js gate at line 1252 —
@@ -336,6 +338,7 @@ function bb_admin_settings_page() {
 	$localize_data['isEmailInviteEnabled']               = bp_is_active( 'invites' ) && function_exists( 'bp_disable_invite_member_type' ) && bp_disable_invite_member_type();
 	$localize_data['isProfileTypesEnabled']              = bp_is_active( 'xprofile' ) && function_exists( 'bp_member_type_enable_disable' ) && bp_member_type_enable_disable();
 
+	// @bbwt-com-start mothership-hub
 	// License/tier state for the Help tab upsell promos.
 	//
 	// - `hasActiveLicense`: true when the BuddyBoss license is activated
@@ -349,7 +352,6 @@ function bb_admin_settings_page() {
 	// promo; active license without Scale -> show the "Scale" promo.
 	$bb_has_active_license = false;
 	$bb_has_plus_tier      = false;
-	// @bbwt-com-start mothership-hub
 	$bb_license_connector  = new \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector();
 	$bb_has_active_license = $bb_license_connector->getLicenseActivationStatus();
 	if ( $bb_has_active_license && class_exists( '\\BuddyBoss\\Core\\Admin\\Mothership\\BB_Addons_Manager' ) ) {
@@ -362,10 +364,11 @@ function bb_admin_settings_page() {
 			$bb_has_plus_tier = true;
 		}
 	}
-	// @bbwt-com-end mothership-hub
 	$localize_data['hasActiveLicense'] = $bb_has_active_license;
 	$localize_data['hasPlusTier']      = $bb_has_plus_tier;
+	// @bbwt-com-end mothership-hub
 
+	// @bbwt-com-start pricing-links
 	// Pricing links for the React upsells: the upgrade modal and section badge
 	// fallback (`default`), the Appearance "Buy Theme" button (`buyTheme`) and the
 	// Help tab promos (`help*`) and the Help tab support-ticket link and chat
@@ -379,27 +382,26 @@ function bb_admin_settings_page() {
 	// @bbwt-com-start pro-field-upgrade-links
 	$bb_pricing_urls['default'] = 'https://www.buddyboss.com/pricing/';
 	// @bbwt-com-end pro-field-upgrade-links
-	// @bbwt-com-start pricing-links
 	$bb_pricing_urls['buyTheme']      = 'https://buddyboss.com/pricing/';
 	$bb_pricing_urls['supportTicket'] = 'https://buddyboss.com/my-account/?tab=support';
 	$bb_pricing_urls['helpPlusToApp'] = 'https://buddyboss.com/pricing/?utm_source=product&utm_medium=platform-plugin&utm_campaign=Help-upgrade-plus-to-app&utm_content=help';
 	$bb_pricing_urls['helpProToPlus'] = 'https://buddyboss.com/pricing/?utm_source=product&utm_medium=platform-plugin&utm_campaign=Help-upgrade-pro-to-plus&utm_content=help';
 	$bb_pricing_urls['helpFreeToPro'] = 'https://buddyboss.com/pricing/?utm_source=product&utm_medium=platform-plugin&utm_campaign=Help-upgrade-free-to-pro&utm_content=help';
-	// @bbwt-com-end pricing-links
 	$localize_data['pricingUrls'] = $bb_pricing_urls;
+	// @bbwt-com-end pricing-links
 
+	// @bbwt-com-start remote-upsell-features
 	// Help tab promo images, hosted on the BuddyBoss marketing bucket. Builds
 	// without remote marketing assets (the wordpress.org edition) send an empty
 	// list, and the Help promos then render without an image.
 	$bb_help_promo_images = array();
-	// @bbwt-com-start remote-upsell-features
 	$bb_help_promo_images = array(
 		'app'         => 'https://bb-features-marketing.s3.amazonaws.com/images/admin/app%203.0.png',
 		'upgradePlus' => 'https://bb-features-marketing.s3.amazonaws.com/images/admin/upgrade-plus.jpg',
 		'upgradePro'  => 'https://bb-features-marketing.s3.amazonaws.com/images/admin/upgrade-pro.jpg',
 	);
-	// @bbwt-com-end remote-upsell-features
 	$localize_data['helpPromoImages'] = $bb_help_promo_images;
+	// @bbwt-com-end remote-upsell-features
 
 	// Upload nonces for image upload fields (avatar/cover).
 	// Only expose when the user has capability to manage group settings.
