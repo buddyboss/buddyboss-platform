@@ -1643,13 +1643,16 @@ class BP_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 
 		if ( empty( $options ) ) {
 			$default_options = apply_filters(
-				'social_network_default_options',
+				'bboss_social_network_default_options',
 				array(
 					'facebook',
 					'twitter',
 					'linkedIn',
 				)
 			);
+			// @bbwt-com-start legacy-hook-names
+			$default_options = apply_filters( 'social_network_default_options', $default_options );
+			// @bbwt-com-end legacy-hook-names
 			$all_options     = bp_xprofile_social_network_provider();
 			$options         = array();
 			if ( empty( $default_options ) ) {
