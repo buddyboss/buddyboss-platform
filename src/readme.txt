@@ -92,9 +92,9 @@ BuddyBoss Community connects to the services below only in the situations descri
 * **What and when:** telemetry is **off by default**. Only if an administrator turns it on under BuddyBoss > Settings, the site periodically sends technical information to `https://analytics.buddyboss.com/wp-json/wp/v1/bb-telemetry`. The data is the site and admin URLs, the WordPress, PHP and database versions, the server software and operating system, multisite status, the installed plugins and themes with their versions, BuddyBoss component and feature settings, active integrations and admin tool usage, the number of activity topics, the status of earlier telemetry deliveries, and a random site ID. If a supported e-commerce or course plugin is active (for example WooCommerce, MemberPress, LearnDash or LifterLMS), aggregate totals of its sales are included. Other BuddyBoss products installed on the site, such as the BuddyBoss App, can add their own aggregate counts (for example devices and languages). No member content, member personal data, admin email address or licence key is sent.
 * **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
-= BuddyBoss help articles and integrations list (admin only) =
+= BuddyBoss help articles (admin only, on request) =
 
-* **What and when:** when an administrator opens the Help screen in BuddyBoss > Settings, the site requests the help articles from `https://buddyboss.com`. The request carries the site's URL and the Platform version in its user agent, and nothing else.
+* **What and when:** the Help screen in BuddyBoss > Settings loads nothing by itself. Only after an administrator chooses to load help there, the site requests the help articles and search results from `https://buddyboss.com`. The request does not include the site's address, the plugin version or any user data.
 * **Who provides it:** BuddyBoss. [Terms](https://buddyboss.com/terms/), [Privacy Policy](https://buddyboss.com/privacy-policy/).
 
 = "Chat with Buddy" support assistant (admin only, on click) =
@@ -112,9 +112,9 @@ BuddyBoss Community connects to the services below only in the situations descri
 * **What and when:** for a member who has not uploaded a profile photo, and only while Gravatar is allowed as a fallback in the profile photo settings, the photo is requested from `https://www.gravatar.com/avatar/`. The address contains an MD5 hash of the member's email address and is requested by the visitor's browser; with the default "mystery person" setting the site itself also asks Gravatar, at most once every three hours per member, whether a photo exists for that hash.
 * **Who provides it:** Automattic Inc. [Terms of Service](https://wordpress.com/tos/), [Privacy Policy](https://automattic.com/privacy/).
 
-= YouTube and Vimeo (admin only, help panels, welcome and upgrade windows) =
+= YouTube and Vimeo (admin only, help panels and welcome windows) =
 
-* **What and when:** some help panels, welcome windows and upgrade windows in the BuddyBoss admin screens show a short video. Nothing is loaded until an administrator opens such a panel or window; then the browser loads the video player from `https://www.youtube-nocookie.com` or `https://player.vimeo.com`. No site data is sent by the plugin.
+* **What and when:** some help panels and welcome windows in the BuddyBoss admin screens show a short video. Nothing is loaded until an administrator opens such a panel or window; then the browser loads the video player from `https://www.youtube-nocookie.com` or `https://player.vimeo.com`. No site data is sent by the plugin.
 * **Who provides it:** Google LLC ([Terms of Service](https://www.youtube.com/t/terms), [Privacy Policy](https://policies.google.com/privacy)) and Vimeo.com, Inc. ([Terms of Service](https://vimeo.com/terms), [Privacy Policy](https://vimeo.com/privacy)).
 
 = Share links on blog posts (Facebook, LinkedIn, X, WhatsApp) =
