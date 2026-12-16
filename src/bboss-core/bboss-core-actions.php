@@ -237,7 +237,9 @@ add_action(
 );
 
 // remove admin notices for the ReadyLaunch screen.
+// @bbwt-com-start pro-field-upgrade-links
 add_action( 'admin_head', 'bb_remove_admin_notices', 99 );
+// @bbwt-com-end pro-field-upgrade-links
 
 /**
  * Restrict user when visit attachment url from media/document.
@@ -1740,6 +1742,7 @@ if ( function_exists( 'bboss_bg_process_log_load' ) && ! function_exists( 'bb_bg
 
 add_action( 'bp_init', 'bb_bg_process_log_load' );
 
+// @bbwt-com-start pro-field-upgrade-links
 /**
  * Remove notices from the ReadyLaunch screen.
  *
@@ -1771,6 +1774,7 @@ if ( function_exists( 'bboss_remove_admin_notices' ) && ! function_exists( 'bb_r
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end pro-field-upgrade-links
 
 /**
  * Function to load telemetry class.
