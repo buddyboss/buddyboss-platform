@@ -725,13 +725,13 @@ class BBoss_Groups_Component extends BBoss_Component {
 			);
 
 			// $sub_nav[] = array_merge( array(
-			// 'name'              => __( 'All Members', 'buddyboss' ),
+			// 'name'              => __( 'All Members', 'buddyboss-community-social-network-groups-forums' ),
 			// 'slug'              => 'all-members',
 			// 'position'          => 0,
 			// ), $default_params );
 			//
 			// $sub_nav[] = array_merge( array(
-			// 'name'              => __( 'Group Leaders', 'buddyboss' ),
+			// 'name'              => __( 'Group Leaders', 'buddyboss-community-social-network-groups-forums' ),
 			// 'slug'              => 'leaders',
 			// 'position'          => 10,
 			// ), $default_params );

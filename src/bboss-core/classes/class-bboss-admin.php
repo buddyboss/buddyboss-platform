@@ -414,8 +414,8 @@ if ( ! class_exists( 'BBoss_Admin' ) ) :
 			// Add the Separator.
 			// $hooks[] = add_submenu_page(
 			// $this->settings_page,
-			// __( '', 'buddyboss' ),
-			// __( '', 'buddyboss' ),
+			// __( '', 'buddyboss-community-social-network-groups-forums' ),
+			// __( '', 'buddyboss-community-social-network-groups-forums' ),
 			// $this->capability,
 			// 'bp-plugin-separator-notice',
 			// ''

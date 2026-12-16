@@ -380,7 +380,7 @@ function bboss_search_items() {
 		'messages' => __( 'Messages', 'buddyboss-community-social-network-groups-forums' ),
 		/*
 		 should we search notifications as well?
-		'notifications'	=> __( 'Notifications', 'buddyboss' ), */
+		'notifications'	=> __( 'Notifications', 'buddyboss-community-social-network-groups-forums' ), */
 	);
 
 	// only the active ones please!

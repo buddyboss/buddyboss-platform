@@ -283,7 +283,7 @@ function bboss_admin_settings_register_moderation_feature() {
 		'moderation',
 		'blog_posts',
 		array(
-			'title' => __( 'Blog Posts', 'buddyboss' ),
+			'title' => __( 'Blog Posts', 'buddyboss-community-social-network-groups-forums' ),
 			'icon'  => array(
 				'type'  => 'font',
 				'class' => 'bb-icons-rl bb-icons-rl-article',

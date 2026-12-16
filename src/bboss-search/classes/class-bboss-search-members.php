@@ -2107,7 +2107,7 @@ if ( ! class_exists( 'BBoss_Search_Members' ) ) :
 			// Process each direction word to remove it from the translation.
 			foreach ( $directions as $direction ) {
 				// Get the WordPress translation for this direction word.
-				// Example: __('%s ago', 'buddyboss') → "since".
+				// Example: __('%s ago', 'buddyboss-community-social-network-groups-forums') → "since".
 				$direction_translation = $this->bb_get_direction_translation( $direction );
 
 				// Remove the %s placeholder to get just the direction word.

@@ -2830,7 +2830,8 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 
 	$mode = 'likes';
 
-	return apply_filters( 'bb_get_reaction_mode', $mode );
+
+	return $mode;
 }
 
 
