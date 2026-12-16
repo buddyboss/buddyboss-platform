@@ -299,7 +299,8 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 				BB_Group_Readylaunch::instance();
 			}
 
-			if ( bp_is_messages_component() ) {
+			// The URL can name the messages component while it is switched off: its classes are not loaded then.
+			if ( bp_is_active( 'messages' ) && bp_is_messages_component() ) {
 				BB_Messages_Readylaunch::instance();
 			}
 		}
