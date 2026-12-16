@@ -174,7 +174,9 @@ window.bp = window.bp || {};
 			this.bbp_topic_edit_gif_data = typeof window.BP_Forums_Nouveau !== 'undefined' && typeof window.BP_Forums_Nouveau.media.topic_edit_gif_data !== 'undefined' ? window.BP_Forums_Nouveau.media.topic_edit_gif_data : [];
 			this.bbp_forum_edit_gif_data = typeof window.BP_Forums_Nouveau !== 'undefined' && typeof window.BP_Forums_Nouveau.media.forum_edit_gif_data !== 'undefined' ? window.BP_Forums_Nouveau.media.forum_edit_gif_data : [];
 
+			// @bbwt-com-start addons-media
 			this.giphy = null;
+			// @bbwt-com-end addons-media
 			this.gif_offset = 0;
 			this.gif_q = null;
 			this.gif_limit = 20;
