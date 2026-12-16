@@ -4,7 +4,9 @@
  *
  * The update routine queues background batches that read the member suspend records, pick the
  * members who are suspended now and still own content that is not hidden, and start the normal
- * suspend process for them again.
+ * suspend process for them again. A batch starts a few members only and is queued behind their
+ * suspend process; the records are read again until a pass starts nothing, at most 3 times.
+ * The same repair can be started from Tools > Repair Community.
  *
  * @group moderation
  * @group moderation_suspend
@@ -17,6 +19,13 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 	 * @var string
 	 */
 	protected $batch_group = 'bb_repair_suspended_member_content';
+
+	/**
+	 * Value returned by the members-per-batch filter of a test.
+	 *
+	 * @var int
+	 */
+	protected $members_per_batch = 0;
 
 	public function set_up() {
 		global $wpdb, $bb_background_updater;
@@ -40,6 +49,8 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 
 	public function tear_down() {
 		remove_filter( 'bp_is_active', array( $this, 'moderation_inactive' ), 10 );
+		remove_filter( 'bb_repair_suspended_member_content_members_per_batch', array( $this, 'filter_members_per_batch' ) );
+		remove_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type, array( $this, 'assert_queue_is_empty' ), 1 );
 		delete_transient( 'bb_update_to_repair_suspended_member_content' );
 
 		parent::tear_down();
@@ -58,6 +69,32 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 	}
 
 	/**
+	 * `bb_repair_suspended_member_content_members_per_batch` filter.
+	 *
+	 * @return int
+	 */
+	public function filter_members_per_batch() {
+		return $this->members_per_batch;
+	}
+
+	/**
+	 * Let a repair batch start the suspend process of the given number of members.
+	 *
+	 * @param int $members_per_batch Value returned by the filter.
+	 */
+	protected function set_members_per_batch( $members_per_batch ) {
+		$this->members_per_batch = $members_per_batch;
+		add_filter( 'bb_repair_suspended_member_content_members_per_batch', array( $this, 'filter_members_per_batch' ) );
+	}
+
+	/**
+	 * Arguments of the repair batch jobs run by run_queue(), in the order they ran.
+	 *
+	 * @var array[]
+	 */
+	protected $batches_run = array();
+
+	/**
 	 * Run the queued background jobs in queue order until none is left, the way the
 	 * background process does. Jobs queued by a job are run as well.
 	 *
@@ -69,6 +106,8 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$table = $bb_background_updater::$table_name;
 		$count = 0;
 
+		$this->batches_run = array();
+
 		while ( $count < 200 ) {
 			$row = $wpdb->get_row( "SELECT id, data FROM {$table} ORDER BY priority ASC, id ASC LIMIT 1" ); // phpcs:ignore
 			if ( empty( $row ) ) {
@@ -78,6 +117,10 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id = %d", $row->id ) ); // phpcs:ignore
 
 			$job = maybe_unserialize( $row->data );
+			if ( 'bb_repair_suspended_member_content_batch' === $job['callback'] ) {
+				$this->batches_run[] = $job['args'];
+			}
+
 			call_user_func_array( $job['callback'], isset( $job['args'] ) ? $job['args'] : array() );
 			++$count;
 		}
@@ -98,6 +141,32 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$data = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$bb_background_updater::$table_name} WHERE `group` = %s ORDER BY id ASC", $this->batch_group ) ); // phpcs:ignore
 
 		return array_map( 'maybe_unserialize', $data );
+	}
+
+	/**
+	 * Job at the head of the queue: the one the background process runs next.
+	 *
+	 * @return array Job data.
+	 */
+	protected function get_next_job() {
+		global $wpdb, $bb_background_updater;
+
+		// Same order as BB_Background_Process::get_batches().
+		return maybe_unserialize( $wpdb->get_var( "SELECT data FROM {$bb_background_updater::$table_name} ORDER BY priority, id ASC LIMIT 1" ) ); // phpcs:ignore
+	}
+
+	/**
+	 * Priorities of the queued jobs of a group or type.
+	 *
+	 * @param string $column `group` or `type`.
+	 * @param string $value  Value of the column.
+	 *
+	 * @return int[]
+	 */
+	protected function get_job_priorities( $column, $value ) {
+		global $wpdb, $bb_background_updater;
+
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT priority FROM {$bb_background_updater::$table_name} WHERE `{$column}` = %s ORDER BY id ASC", $value ) ) ); // phpcs:ignore
 	}
 
 	/**
@@ -194,7 +263,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->assertTrue( bb_moderation_suspended_member_has_visible_content( $member_id ) );
 		$this->assertFalse( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array( $member_id ), $this->get_members_with_queued_walk() );
 
@@ -214,7 +283,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->deactivate_component( 'forums' );
 		$this->assertFalse( bp_is_active( 'forums' ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 		$this->run_queue();
 
 		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
@@ -231,7 +300,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
 		$this->assertFalse( bb_moderation_suspended_member_has_visible_content( $member_id ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
 	}
@@ -251,7 +320,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->assertNotEmpty( BP_Core_Suspend::get_suspend_id( $unsuspended_id, BP_Suspend_Member::$type ) );
 		$this->assertFalse( BP_Core_Suspend::check_suspended_content( $unsuspended_activity, BP_Suspend_Activity::$type, true ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
 
@@ -289,7 +358,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->mark_member_suspended( $idle_id );
 		bb_suspend_update_meta( $suspend_id, $meta_key, array( 'comment', 'activity' ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array( $idle_id ), $this->get_members_with_queued_walk() );
 
@@ -321,7 +390,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 
 		$this->assertFalse( bb_moderation_suspended_member_has_visible_content( $member_id ) );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
 		$this->assertEquals( $before, $this->get_activity_record( $activity_id ) );
@@ -342,8 +411,8 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 	}
 
 	/**
-	 * Each batch queues the next one after the last record it read, the last batch queues
-	 * nothing, and running the repair again starts no suspend process.
+	 * Each batch queues the next one after the last record it handled, and running the repair
+	 * again on repaired members starts no suspend process and ends on its own.
 	 */
 	public function test_batches_chain_until_no_record_is_left() {
 		list( $first_id, $first_activity )   = $this->create_member_with_activity();
@@ -353,29 +422,27 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$second_suspend_id = $this->mark_member_suspended( $second_id );
 		$this->assertGreaterThan( $first_suspend_id, $second_suspend_id );
 
-		// First batch of one record: the first member is picked, the next batch starts after it.
-		bb_repair_suspended_member_content_batch( 0, 1 );
+		$this->set_members_per_batch( 1 );
+
+		// First batch: the first member is picked, the next batch starts after it.
+		bb_repair_suspended_member_content_batch();
 
 		$this->assertSame( array( $first_id ), $this->get_members_with_queued_walk() );
 		$jobs = $this->get_batch_jobs();
 		$this->assertCount( 1, $jobs );
 		$this->assertSame( 'bb_repair_suspended_member_content_batch', $jobs[0]['callback'] );
-		$this->assertSame( array( $first_suspend_id ), $jobs[0]['args'] );
+		$this->assertSame( array( $first_suspend_id, 1, 1 ), $jobs[0]['args'] );
 
 		// Second batch: the second member is picked.
 		$this->delete_batch_jobs();
-		bb_repair_suspended_member_content_batch( $first_suspend_id, 1 );
+		bb_repair_suspended_member_content_batch( $first_suspend_id, 1, 1 );
 
 		$this->assertSame( array( $first_id, $second_id ), $this->get_members_with_queued_walk() );
 		$jobs = $this->get_batch_jobs();
 		$this->assertCount( 1, $jobs );
-		$this->assertSame( array( $second_suspend_id ), $jobs[0]['args'] );
+		$this->assertSame( array( $second_suspend_id, 1, 2 ), $jobs[0]['args'] );
 
-		// Third batch: no record is left, so nothing more is queued.
 		$this->delete_batch_jobs();
-		bb_repair_suspended_member_content_batch( $second_suspend_id, 1 );
-		$this->assertCount( 0, $this->get_batch_jobs() );
-
 		$this->run_queue();
 		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $first_activity, BP_Suspend_Activity::$type, true ) );
 		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $second_activity, BP_Suspend_Activity::$type, true ) );
@@ -383,10 +450,251 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		// Running the whole repair again starts no suspend process and ends on its own.
 		bb_background_repair_suspended_member_content();
 		$this->assertCount( 1, $this->get_batch_jobs() );
-		$this->assertSame( array( 0 ), $this->get_batch_jobs()[0]['args'] );
+		$this->assertSame( array( 0, 1, 0 ), $this->get_batch_jobs()[0]['args'] );
 
 		$this->assertSame( 2, $this->run_queue(), 'One batch for the two records and one batch that finds none.' );
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
+		$this->assertCount( 0, $this->get_batch_jobs() );
+	}
+
+	/**
+	 * A batch starts the suspend process of 5 members by default.
+	 */
+	public function test_batch_starts_five_members_by_default() {
+		$member_ids  = array();
+		$suspend_ids = array();
+
+		for ( $i = 0; $i < 7; $i++ ) {
+			list( $member_id ) = $this->create_member_with_activity();
+			$member_ids[]      = $member_id;
+			$suspend_ids[]     = $this->mark_member_suspended( $member_id );
+		}
+
+		bb_repair_suspended_member_content_batch();
+
+		$this->assertSame( array_slice( $member_ids, 0, 5 ), $this->get_members_with_queued_walk() );
+		$jobs = $this->get_batch_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( array( $suspend_ids[4], 1, 5 ), $jobs[0]['args'] );
+	}
+
+	/**
+	 * A batch stops at the filtered number of members. The records it read but did not get to
+	 * are handled by the next batch: no member is skipped and none is started twice.
+	 */
+	public function test_batch_stops_at_member_limit_and_next_batch_takes_the_rest() {
+		list( $first_id )  = $this->create_member_with_activity();
+		$no_content_id     = self::factory()->user->create();
+		list( $second_id ) = $this->create_member_with_activity();
+		list( $third_id )  = $this->create_member_with_activity();
+
+		$this->mark_member_suspended( $first_id );
+		$this->mark_member_suspended( $no_content_id );
+		$second_suspend_id = $this->mark_member_suspended( $second_id );
+		$third_suspend_id  = $this->mark_member_suspended( $third_id );
+
+		$this->set_members_per_batch( 2 );
+
+		// The member without content is read and not counted; the batch stops after the second start.
+		bb_repair_suspended_member_content_batch();
+
+		$this->assertSame( array( $first_id, $second_id ), $this->get_members_with_queued_walk() );
+		$jobs = $this->get_batch_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( array( $second_suspend_id, 1, 2 ), $jobs[0]['args'], 'The next batch starts after the last record handled, not after the last record read.' );
+
+		$this->delete_batch_jobs();
+		call_user_func_array( 'bb_repair_suspended_member_content_batch', $jobs[0]['args'] );
+
+		$this->assertSame( array( $first_id, $second_id, $third_id ), $this->get_members_with_queued_walk() );
+		$jobs = $this->get_batch_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( array( $third_suspend_id, 1, 3 ), $jobs[0]['args'] );
+	}
+
+	/**
+	 * Values below 1 from the filter.
+	 *
+	 * @return array[]
+	 */
+	public function data_members_per_batch_below_one() {
+		return array(
+			'zero'     => array( 0 ),
+			'negative' => array( -3 ),
+		);
+	}
+
+	/**
+	 * A filter value below 1 still lets a batch start one member, so the repair moves on.
+	 *
+	 * @dataProvider data_members_per_batch_below_one
+	 *
+	 * @param int $members_per_batch Value returned by the filter.
+	 */
+	public function test_member_limit_is_at_least_one( $members_per_batch ) {
+		list( $first_id )  = $this->create_member_with_activity();
+		list( $second_id ) = $this->create_member_with_activity();
+
+		$first_suspend_id = $this->mark_member_suspended( $first_id );
+		$this->mark_member_suspended( $second_id );
+
+		$this->set_members_per_batch( $members_per_batch );
+
+		bb_repair_suspended_member_content_batch();
+
+		$this->assertSame( array( $first_id ), $this->get_members_with_queued_walk() );
+		$this->assertSame( array( $first_suspend_id, 1, 1 ), $this->get_batch_jobs()[0]['args'] );
+	}
+
+	/**
+	 * The repair batch is queued behind the suspend process jobs, so the background process
+	 * runs the members started by a batch before the next batch.
+	 */
+	public function test_batch_is_queued_behind_the_suspend_process() {
+		list( $first_id )  = $this->create_member_with_activity();
+		list( $second_id ) = $this->create_member_with_activity();
+
+		$this->mark_member_suspended( $first_id );
+		$this->mark_member_suspended( $second_id );
+
+		$this->set_members_per_batch( 1 );
+
+		// Queue the first batch before any suspend process job, so it has the lowest job ID.
+		bb_background_repair_suspended_member_content();
+		$this->assertSame( array( 11 ), $this->get_job_priorities( 'group', $this->batch_group ) );
+
+		$job = $this->get_next_job();
+		$this->delete_batch_jobs();
+		call_user_func_array( $job['callback'], $job['args'] );
+
+		$walk_priorities = $this->get_job_priorities( 'type', BP_Suspend_Member::$type );
+		$this->assertNotEmpty( $walk_priorities );
+		$this->assertSame( array( 11 ), $this->get_job_priorities( 'group', $this->batch_group ) );
+		$this->assertLessThan( 11, max( $walk_priorities ), 'The suspend process jobs run before the repair batch.' );
+
+		// The next job the background process takes is the suspend process, not the next batch.
+		$next = $this->get_next_job();
+		$this->assertIsArray( $next['callback'] );
+		$this->assertSame( 'hide_related_content', $next['callback'][1] );
+	}
+
+	/**
+	 * Over the whole repair, a batch never starts a member while jobs of a member started
+	 * by an earlier batch are still in the queue.
+	 */
+	public function test_members_of_a_batch_finish_before_the_next_batch() {
+		$activity_ids = array();
+
+		for ( $i = 0; $i < 3; $i++ ) {
+			list( $member_id, $activity_id ) = $this->create_member_with_activity();
+			$activity_ids[]                  = $activity_id;
+			$this->mark_member_suspended( $member_id );
+		}
+
+		$this->set_members_per_batch( 1 );
+
+		bb_background_repair_suspended_member_content();
+		add_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type, array( $this, 'assert_queue_is_empty' ), 1 );
+		$this->run_queue();
+
+		$this->assertSame( 3, $this->members_started, 'Each member was started once.' );
+		foreach ( $activity_ids as $activity_id ) {
+			$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
+		}
+	}
+
+	/**
+	 * Number of times assert_queue_is_empty() ran.
+	 *
+	 * @var int
+	 */
+	protected $members_started = 0;
+
+	/**
+	 * `bp_suspend_hide_user` action at priority 1, before the member's suspend process is
+	 * queued: when a batch starts a member, no job of a member started earlier is left in
+	 * the queue. run_queue() has already removed the job of the running batch.
+	 */
+	public function assert_queue_is_empty() {
+		global $wpdb, $bb_background_updater;
+
+		++$this->members_started;
+
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$bb_background_updater::$table_name}" ), 'A batch started a member while jobs of another member were still queued.' ); // phpcs:ignore
+	}
+
+	/**
+	 * The end of a pass.
+	 *
+	 * @return array[] Pass number, members started in the pass, arguments of the job expected next (null for none).
+	 */
+	public function data_end_of_pass() {
+		return array(
+			'pass 1 started members'  => array( 1, 2, array( 0, 2, 0 ) ),
+			'pass 1 started nothing'  => array( 1, 0, null ),
+			'pass 2 started a member' => array( 2, 1, array( 0, 3, 0 ) ),
+			'pass 2 started nothing'  => array( 2, 0, null ),
+			'pass 3 started a member' => array( 3, 1, null ),
+			'pass 4 started a member' => array( 4, 1, null ),
+		);
+	}
+
+	/**
+	 * When no record is left, a new pass is queued from the first record only if this pass
+	 * started a member, and never after the third pass.
+	 *
+	 * @dataProvider data_end_of_pass
+	 *
+	 * @param int        $pass     Pass number.
+	 * @param int        $started  Members started in the pass.
+	 * @param int[]|null $expected Arguments of the job expected next, null for none.
+	 */
+	public function test_end_of_pass( $pass, $started, $expected ) {
+		list( $member_id ) = $this->create_member_with_activity();
+		$suspend_id        = $this->mark_member_suspended( $member_id );
+
+		// Called after the last record, the way the last batch of a pass is.
+		bb_repair_suspended_member_content_batch( $suspend_id, $pass, $started );
+
+		$this->assertSame( array(), $this->get_members_with_queued_walk() );
+
+		$jobs = $this->get_batch_jobs();
+		if ( null === $expected ) {
+			$this->assertCount( 0, $jobs );
+		} else {
+			$this->assertCount( 1, $jobs );
+			$this->assertSame( $expected, $jobs[0]['args'] );
+		}
+	}
+
+	/**
+	 * The whole repair: pass 1 starts the members a few at a time, pass 2 starts nothing and
+	 * the repair ends.
+	 */
+	public function test_repair_runs_a_second_pass_and_ends() {
+		list( $first_id, $first_activity )   = $this->create_member_with_activity();
+		list( $second_id, $second_activity ) = $this->create_member_with_activity();
+
+		$first_suspend_id  = $this->mark_member_suspended( $first_id );
+		$second_suspend_id = $this->mark_member_suspended( $second_id );
+
+		$this->set_members_per_batch( 1 );
+
+		bb_background_repair_suspended_member_content();
+		$this->run_queue();
+
+		$this->assertSame(
+			array(
+				array( 0, 1, 0 ),
+				array( $first_suspend_id, 1, 1 ),
+				array( $second_suspend_id, 1, 2 ),
+				array( 0, 2, 0 ),
+				array( $second_suspend_id, 2, 0 ),
+			),
+			$this->batches_run
+		);
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $first_activity, BP_Suspend_Activity::$type, true ) );
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $second_activity, BP_Suspend_Activity::$type, true ) );
 		$this->assertCount( 0, $this->get_batch_jobs() );
 	}
 
@@ -399,11 +707,104 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$jobs = $this->get_batch_jobs();
 		$this->assertCount( 1, $jobs );
 		$this->assertSame( 'bb_repair_suspended_member_content_batch', $jobs[0]['callback'] );
-		$this->assertSame( array( 0 ), $jobs[0]['args'] );
+		$this->assertSame( array( 0, 1, 0 ), $jobs[0]['args'] );
 
 		bb_update_to_repair_suspended_member_content();
 
 		$this->assertCount( 1, $this->get_batch_jobs() );
+	}
+
+	/**
+	 * The queue never holds more than 5 repair batch jobs.
+	 */
+	public function test_no_more_than_five_batch_jobs_are_queued() {
+		$this->assertSame( 0, bb_repair_suspended_member_content_queued_jobs() );
+
+		for ( $i = 0; $i < 7; $i++ ) {
+			bb_background_repair_suspended_member_content();
+		}
+
+		$this->assertCount( 5, $this->get_batch_jobs() );
+		$this->assertSame( 5, bb_repair_suspended_member_content_queued_jobs() );
+	}
+
+	/**
+	 * The repair is listed in Tools > Repair Community.
+	 */
+	public function test_tools_item_is_in_the_repair_list() {
+		$items = wp_list_filter( apply_filters( 'bp_repair_list', array() ), array( 0 => 'bb-repair-suspended-member-content' ) );
+
+		$this->assertCount( 1, $items );
+		$item = current( $items );
+		$this->assertSame( 'Repair hidden content of suspended members', $item[1] );
+		$this->assertSame( 'bb_moderation_admin_repair_suspended_member_content', $item[2] );
+		$this->assertTrue( is_callable( $item[2] ) );
+	}
+
+	/**
+	 * The Tools item starts the repair from the first record, also within the hour in which
+	 * the update step does not run again.
+	 */
+	public function test_tools_item_starts_the_repair() {
+		list( $member_id, $activity_id ) = $this->create_member_with_activity();
+		$this->mark_member_suspended( $member_id );
+
+		bb_update_to_repair_suspended_member_content();
+		$this->delete_batch_jobs();
+
+		$status = bb_moderation_admin_repair_suspended_member_content();
+
+		$this->assertSame( 1, $status['status'] );
+		$this->assertStringContainsString( 'hidden content of suspended members', $status['message'] );
+
+		$jobs = $this->get_batch_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( 'bb_repair_suspended_member_content_batch', $jobs[0]['callback'] );
+		$this->assertSame( array( 0, 1, 0 ), $jobs[0]['args'] );
+
+		$this->run_queue();
+
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
+	}
+
+	/**
+	 * The Tools item does not queue a second chain while a repair job is in the queue,
+	 * whatever record that job is at.
+	 */
+	public function test_tools_item_does_not_queue_a_second_chain() {
+		bb_moderation_admin_repair_suspended_member_content();
+		$this->assertCount( 1, $this->get_batch_jobs() );
+
+		$status = bb_moderation_admin_repair_suspended_member_content();
+
+		$this->assertSame( 1, $status['status'] );
+		$this->assertCount( 1, $this->get_batch_jobs() );
+
+		// A job in the middle of a later pass counts as well.
+		$this->delete_batch_jobs();
+		bb_background_repair_suspended_member_content( 40, 2, 3 );
+
+		bb_moderation_admin_repair_suspended_member_content();
+
+		$jobs = $this->get_batch_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( array( 40, 2, 3 ), $jobs[0]['args'] );
+	}
+
+	/**
+	 * With the Moderation component inactive the Tools item queues nothing and says so.
+	 */
+	public function test_tools_item_does_nothing_when_moderation_inactive() {
+		list( $member_id ) = $this->create_member_with_activity();
+		$this->mark_member_suspended( $member_id );
+
+		add_filter( 'bp_is_active', array( $this, 'moderation_inactive' ), 10, 2 );
+
+		$status = bb_moderation_admin_repair_suspended_member_content();
+
+		$this->assertSame( 0, $status['status'] );
+		$this->assertCount( 0, $this->get_batch_jobs() );
+		$this->assertSame( array(), $this->get_members_with_queued_walk() );
 	}
 
 	/**
@@ -418,7 +819,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		bb_background_repair_suspended_member_content();
 		$this->assertCount( 0, $this->get_batch_jobs() );
 
-		bb_repair_suspended_member_content_batch( 0, 50 );
+		bb_repair_suspended_member_content_batch();
 		$this->assertCount( 0, $this->get_batch_jobs() );
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
 	}
