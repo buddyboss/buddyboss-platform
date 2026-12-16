@@ -793,54 +793,6 @@ body.users_page_bp-signups td.count_sent {
   margin: 0.6em 0;
 }
 
-.activity-attached-gif-container {
-  cursor: pointer;
-  max-width: 480px;
-}
-
-.activity-attached-gif-container .gif-player {
-  position: relative;
-  max-width: 480px;
-}
-
-.activity-attached-gif-container .gif-player video {
-  margin: 0;
-}
-
-.activity-attached-gif-container .gif-play-button {
-  height: 80px;
-  width: 80px;
-  position: absolute;
-  right: 29%;
-  margin-right: -32px;
-  top: 69%;
-  margin-top: -44px;
-}
-
-.activity-attached-gif-container .gif-play-button .bb-icon-play-thin {
-  font-size: 80px;
-  width: 80px;
-  height: 80px;
-  margin: 0;
-  padding: 0;
-  line-height: 0;
-}
-
-.activity-attached-gif-container .gif-icon {
-  background: url(../images/GIF.svg) center no-repeat;
-  position: absolute;
-  display: block;
-  height: 28px;
-  width: 44px;
-  bottom: 0;
-  right: 0;
-  border-radius: 4px 0 0 0;
-  background-size: 28px;
-  padding: 8px;
-  background-color: #000;
-  opacity: 0.45;
-}
-
 /*
  * 3.3 Groups List & Types
  */
