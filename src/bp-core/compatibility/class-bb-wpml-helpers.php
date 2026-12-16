@@ -85,7 +85,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			add_filter( 'bp_get_the_profile_field_value', array( $this, 'bb_wpml_translate_gender_field_value' ), 9, 3 );
 
 			add_filter( 'bp_groups_get_where_conditions', array( $this, 'bb_wpml_groups_dir_search_where_conditions' ), 10, 2 );
-			add_filter( 'Bp_Search_Groups_sql', array( $this, 'bb_wpml_groups_search_global_sql' ), 10, 2 );
+			add_filter( 'bp_group_search_where_conditions', array( $this, 'bb_wpml_groups_search_global_where_conditions' ), 10, 2 );
 
 			// Prevent activity creation for WPML translated posts.
 			add_filter( 'bp_init', array( $this, 'bb_prevent_translated_post_activities' ) );
@@ -310,6 +310,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * Reference: https://wpml.org/errata/buddyboss-alphabetical-sorting-issue-for-translated-taxonomy-fields-in-frontend/
 		 *
 		 * @since 2.7.40
+		 * @since BuddyBoss 3.8.3 Sort on English pages when English is not the default language.
 		 *
 		 * @param string $html      The HTML output of the field.
 		 * @param object $field_obj The field object.
@@ -317,7 +318,15 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * @return string $html The sorted HTML output of the field.
 		 */
 		public function bb_wpml_profile_field_options_order( $html, $field_obj ) {
-			if ( class_exists( 'Sitepress' ) && 'en' !== apply_filters( 'wpml_current_language', null ) ) {
+			$current_lang = apply_filters( 'wpml_current_language', null );
+			$default_lang = apply_filters( 'wpml_default_language', null );
+
+			/*
+			 * Skip only an English page on an English default site. WPML registers the option
+			 * strings as English unless the admin changes it, so the default language page can
+			 * also show translated options and needs the sort.
+			 */
+			if ( class_exists( 'Sitepress' ) && ! ( 'en' === $current_lang && 'en' === $default_lang ) ) {
 				$order_by = ! empty( $field_obj->order_by ) ? $field_obj->order_by : 'asc';
 
 				if ( 'custom' === $order_by ) {
@@ -435,39 +444,75 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		}
 
 		/**
-		 * Retrieves the translated group name from WPML.
+		 * Retrieves the original name of a group whose translated name matches the search term.
 		 *
 		 * @since BuddyBoss 2.8.10
+		 * @deprecated BuddyBoss 3.8.3 Use bb_get_wpml_translated_group_ids(), which returns every match.
 		 *
 		 * @param string $search_term The original search term.
 		 *
-		 * @return string|false The translated group name if found, otherwise false.
+		 * @return string|false The original group name if found, otherwise false.
 		 */
 		public static function bb_get_wpml_translated_group_name( $search_term ) {
-			if ( ! class_exists( 'Sitepress' ) || empty( $search_term ) ) {
+			$group_ids = self::bb_get_wpml_translated_group_ids( $search_term );
+
+			if ( empty( $group_ids ) || ! bp_is_active( 'groups' ) ) {
 				return false;
+			}
+
+			$group = groups_get_group( $group_ids[0] );
+
+			return ! empty( $group->name ) ? $group->name : false;
+		}
+
+		/**
+		 * Retrieves the ids of the groups whose translated name matches the search term.
+		 *
+		 * Only the group name strings are read ("Group #<id> name"), so other translated
+		 * strings containing the term cannot hide a group.
+		 *
+		 * @since BuddyBoss 3.8.3
+		 *
+		 * @param string $search_term The search term.
+		 *
+		 * @return int[] Group ids, empty when nothing matches.
+		 */
+		public static function bb_get_wpml_translated_group_ids( $search_term ) {
+			if ( ! class_exists( 'Sitepress' ) || ! defined( 'ICL_LANGUAGE_CODE' ) || ! is_string( $search_term ) || '' === trim( $search_term ) ) {
+				return array();
 			}
 
 			global $wpdb;
 
-			return $wpdb->get_var(
+			$string_names = $wpdb->get_col(
 				$wpdb->prepare(
-					"SELECT s.value
-		                 FROM {$wpdb->prefix}icl_string_translations st
-		                 JOIN {$wpdb->prefix}icl_strings s ON st.string_id = s.id
-		                 WHERE s.context = %s
-		                 AND st.value LIKE %s
-		                 AND st.language = %s",
+					"SELECT s.name
+						FROM {$wpdb->prefix}icl_string_translations st
+						JOIN {$wpdb->prefix}icl_strings s ON st.string_id = s.id
+						WHERE s.context = %s
+						AND s.name LIKE %s
+						AND st.value LIKE %s
+						AND st.language = %s",
 					'Buddypress Multilingual',
+					'Group #% name',
 					'%' . $wpdb->esc_like( $search_term ) . '%',
 					ICL_LANGUAGE_CODE
 				)
 			);
+
+			$group_ids = array();
+			foreach ( (array) $string_names as $string_name ) {
+				if ( preg_match( '/^Group #(\d+) name$/', $string_name, $matches ) ) {
+					$group_ids[] = (int) $matches[1];
+				}
+			}
+
+			return array_values( array_unique( array_filter( $group_ids ) ) );
 		}
 
 		/**
-		 * Modifies the WHERE conditions in BuddyPress group search to
-		 * include translated names.
+		 * Adds the groups whose translated name matches the search term to the
+		 * groups directory search.
 		 *
 		 * @param array $where The existing WHERE conditions.
 		 * @param array $r     The search query arguments.
@@ -475,35 +520,62 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * @return array Modified WHERE conditions.
 		 */
 		public function bb_wpml_groups_dir_search_where_conditions( $where, $r ) {
-			if ( isset( $r['search_terms'] ) && $r['search_terms'] ) {
-				$translated_name = self::bb_get_wpml_translated_group_name( $r['search_terms'] );
+			if ( empty( $r['search_terms'] ) || empty( $where['search'] ) ) {
+				return $where;
+			}
 
-				if ( ! empty( $translated_name ) ) {
-					$where['search'] = str_replace( $r['search_terms'], $translated_name, $where['search'] );
-				}
+			$group_ids = self::bb_get_wpml_translated_group_ids( $r['search_terms'] );
+
+			if ( ! empty( $group_ids ) ) {
+				$where['search'] = '(' . $where['search'] . ' OR g.id IN (' . implode( ',', $group_ids ) . '))';
 			}
 
 			return $where;
 		}
 
 		/**
-		 * Modifies the SQL query for searching BuddyPress groups by replacing
-		 * the search term with its translated version.
+		 * Adds the groups whose translated name matches the search term to the
+		 * network (global) search.
+		 *
+		 * @since BuddyBoss 3.8.3
+		 *
+		 * @param array  $where_conditions The WHERE conditions of the group search query.
+		 * @param string $search_term      The search term.
+		 *
+		 * @return array Modified WHERE conditions.
+		 */
+		public function bb_wpml_groups_search_global_where_conditions( $where_conditions, $search_term ) {
+			$name_search = '( g.name LIKE %s OR g.description LIKE %s )';
+
+			if ( empty( $where_conditions['search_query'] ) || false === strpos( $where_conditions['search_query'], $name_search ) ) {
+				return $where_conditions;
+			}
+
+			// The search term is HTML-encoded by the search component.
+			$group_ids = self::bb_get_wpml_translated_group_ids( wp_specialchars_decode( $search_term, ENT_QUOTES ) );
+
+			if ( ! empty( $group_ids ) ) {
+				$where_conditions['search_query'] = str_replace(
+					$name_search,
+					'( g.name LIKE %s OR g.description LIKE %s OR g.id IN (' . implode( ',', $group_ids ) . ') )',
+					$where_conditions['search_query']
+				);
+			}
+
+			return $where_conditions;
+		}
+
+		/**
+		 * Modifies the SQL query for searching BuddyPress groups.
+		 *
+		 * @deprecated BuddyBoss 3.8.3 Replaced by bb_wpml_groups_search_global_where_conditions().
 		 *
 		 * @param string $sql_query The original SQL query.
 		 * @param array  $args      The search query arguments.
 		 *
-		 * @return string Modified SQL query.
+		 * @return string The unchanged SQL query.
 		 */
 		public function bb_wpml_groups_search_global_sql( $sql_query, $args ) {
-			if ( isset( $args['search_term'] ) && $args['search_term'] ) {
-				$translated_name = self::bb_get_wpml_translated_group_name( $args['search_term'] );
-
-				if ( ! empty( $translated_name ) ) {
-					$sql_query = str_replace( $args['search_term'], $translated_name, $sql_query );
-				}
-			}
-
 			return $sql_query;
 		}
 
