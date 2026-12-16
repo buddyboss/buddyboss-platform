@@ -2956,7 +2956,11 @@ function bb_get_reaction_mode( $default = 'likes' ) {
 	}
 	// @bbwt-com-end emotions
 
-	return apply_filters( 'bb_get_reaction_mode', $mode );
+	// @bbwt-com-start emotions
+	$mode = apply_filters( 'bb_get_reaction_mode', $mode );
+	// @bbwt-com-end emotions
+
+	return $mode;
 }
 
 // @bbwt-com-start emotions
