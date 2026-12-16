@@ -1015,7 +1015,9 @@ function bb_render_admin_header() {
 					// `buddyboss_page_bb-readylaunch` retired in 3.0.0 —
 					// submenu deleted, URL redirects to Settings 2.0. Screen ID
 					// no longer reachable so the check is dead weight.
+					// @bbwt-com-start pro-field-upgrade-links
 					'buddyboss_page_bb-upgrade' !== $screen->id &&
+					// @bbwt-com-end pro-field-upgrade-links
 					'buddyboss_page_bb-settings' !== $screen->id
 					// @bbwt-com-start integrations-marketplace
 					// Integrations renders the shared React header (.bb-admin-header)
