@@ -233,6 +233,28 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 
 		$args['scope'] = $this->bp_rest_media_default_scope( $args['scope'], $args );
 
+		// The friends and groups scopes get their query from their component. With that component off the
+		// scope would add no condition and match every privacy level, so drop it; when no scope is left the
+		// public scope applies.
+		$scopes        = array_filter( explode( ',', (string) $args['scope'] ) );
+		$scope_dropped = false;
+
+		foreach ( array( 'friends', 'groups' ) as $component_scope ) {
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bb_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				in_array( $component_scope, $scopes, true ) && ! has_filter( "bp_media_set_{$component_scope}_scope_args" )
+			) {
+				$scopes        = array_diff( $scopes, array( $component_scope ) );
+				$scope_dropped = true;
+			}
+		}
+
+		if ( $scope_dropped ) {
+			$args['scope'] = empty( $scopes ) ? 'public' : implode( ',', $scopes );
+		}
+
 		/**
 		 * Filter the query arguments for the request.
 		 *
@@ -366,6 +388,22 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 					)
 				);
 			}
+		}
+
+		// With Groups switched off nobody can be tested as a group member: group items are for moderators only.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval && ! empty( $request['group_id'] ) && ! bp_is_active( 'groups' ) && ! bp_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, Restrict access to only group members.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
 		}
 
 		/**
@@ -4085,6 +4123,21 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				&& bp_loggedin_user_id() !== $media->user_id
 				&& 'is_friend' !== friends_check_friendship_status( $media->user_id, bp_loggedin_user_id() )
 			);
+
+
+		// With Groups or Connections switched off the tests above cannot run: only the owner sees such an item.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! $bool && (int) bp_loggedin_user_id() !== (int) $media->user_id &&
+			(
+				( 'grouponly' === $media->privacy && ! bp_is_active( 'groups' ) ) ||
+				( 'friends' === $media->privacy && ! bp_is_active( 'friends' ) )
+			)
+		) {
+			$bool = true;
+		}
 
 		return $bool;
 	}

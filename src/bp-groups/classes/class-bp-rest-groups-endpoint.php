@@ -1024,6 +1024,16 @@ class BP_REST_Groups_Endpoint extends WP_REST_Controller {
 			$prepared_group->creator_id = bp_loggedin_user_id();
 		}
 
+		// Only a moderator names another member as the creator: otherwise keep the existing creator, or the current user.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bb_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			isset( $request['creator_id'] ) && ! bp_current_user_can( 'bp_moderate' )
+		) {
+			$prepared_group->creator_id = ( isset( $group->creator_id ) && $group->creator_id ) ? (int) $group->creator_id : bp_loggedin_user_id();
+		}
+
 		// Group Slug.
 		if ( ! empty( $schema['properties']['slug'] ) && isset( $request['slug'] ) ) {
 			$prepared_group->slug = $request['slug'];
