@@ -2541,18 +2541,20 @@ function bb_moderation_clear_visibility_cache( $user_ids = array(), $item_types 
 }
 
 /**
- * Delete the cached friendship lists of members.
+ * Delete the cached friendship lists and pending request lists of members.
  *
- * Friendship lists leave out blocked and suspended members, so they change when a
- * member is blocked or suspended.
+ * Friendship lists, and the pending request lists built from them, leave out blocked and
+ * suspended members, so they change when a member is blocked or suspended.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int|array $user_ids Member IDs.
  */
 function bb_moderation_clear_friendship_cache( $user_ids ) {
+	$user_ids = wp_parse_id_list( $user_ids );
+
 	$keys = array();
-	foreach ( wp_parse_id_list( $user_ids ) as $user_id ) {
+	foreach ( $user_ids as $user_id ) {
 		$keys[] = $user_id;                                   // Used in BP_Friends_Friendship::get_friendships().
 		$keys[] = 'get_friendship_ids_for_user_' . $user_id; // Used in BP_Friends_Friendship::get_friendship_ids_for_user().
 	}
@@ -2560,6 +2562,11 @@ function bb_moderation_clear_friendship_cache( $user_ids ) {
 	// A suspended member can have thousands of connections, so the keys are deleted in batches.
 	foreach ( array_chunk( $keys, 500 ) as $chunk ) {
 		bb_core_cache_delete_multiple( $chunk, 'bp_friends_friendships_for_user' );
+	}
+
+	// Used in BP_Friends_Friendship::get_friendship_request_user_ids(), keyed by the member who received the requests.
+	foreach ( array_chunk( $user_ids, 500 ) as $chunk ) {
+		bb_core_cache_delete_multiple( $chunk, 'bp_friends_requests' );
 	}
 }
 

@@ -549,6 +549,69 @@ class BP_Tests_Moderation_Cache_Invalidation extends BP_UnitTestCase {
 		$this->assertSame( 1, (int) bp_get_user_meta( $this->member_id, 'total_friend_count', true ) );
 	}
 
+	public function test_block_removes_the_blocked_members_request_from_the_blockers_cached_request_list() {
+		friends_add_friend( $this->other_id, $this->member_id );
+
+		// Prime the blocker's cached request list, which the Connections count and the profile dropdown count.
+		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $this->member_id ) );
+
+		$this->block( $this->member_id, $this->other_id );
+		$this->start_new_request();
+
+		$this->assertSame( array(), friends_get_friendship_request_user_ids( $this->member_id ) );
+	}
+
+	public function test_block_removes_the_blockers_request_from_the_blocked_members_cached_request_list() {
+		friends_add_friend( $this->member_id, $this->other_id );
+
+		// Prime the blocked member's cached request list.
+		$this->assertSame( array( $this->member_id ), friends_get_friendship_request_user_ids( $this->other_id ) );
+
+		$this->block( $this->member_id, $this->other_id );
+		$this->start_new_request();
+
+		$this->assertSame( array(), friends_get_friendship_request_user_ids( $this->other_id ) );
+	}
+
+	public function test_unblock_returns_the_request_to_the_blockers_cached_request_list() {
+		friends_add_friend( $this->other_id, $this->member_id );
+		$this->block( $this->member_id, $this->other_id );
+		$this->start_new_request();
+
+		// Prime the blocker's cached request list while the member is blocked.
+		$this->assertSame( array(), friends_get_friendship_request_user_ids( $this->member_id ) );
+
+		// Unblock, as the unblock button does (bb_moderation_after_delete).
+		bp_moderation_delete(
+			array(
+				'content_id'   => $this->other_id,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+		$this->start_new_request();
+
+		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $this->member_id ) );
+	}
+
+	public function test_suspended_member_leaves_the_cached_request_lists_of_the_members_they_asked_at_once() {
+		$friend_id = self::factory()->user->create();
+		friends_add_friend( $this->other_id, $friend_id );
+
+		// Prime the cached request list of the member who received the request.
+		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $friend_id ) );
+
+		// No background job runs: the count must be right in the next request.
+		BP_Suspend_Member::suspend_user( $this->other_id );
+		$this->start_new_request();
+
+		$this->assertSame( array(), friends_get_friendship_request_user_ids( $friend_id ) );
+
+		BP_Suspend_Member::unsuspend_user( $this->other_id );
+		$this->start_new_request();
+
+		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $friend_id ) );
+	}
+
 	public function test_block_does_not_clear_the_follow_counts_of_the_blocked_members_followers() {
 		$follower_id = self::factory()->user->create();
 		$this->follow( $follower_id, $this->other_id );
