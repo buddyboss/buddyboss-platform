@@ -25,7 +25,6 @@ import { ProfileTypeRedirectsField } from './fields/ProfileTypeRedirectsField';
 import { AccessControlField } from './access-control/AccessControlField';
 import { NotificationTypesField } from './notifications';
 import { CheckboxListField } from './fields/CheckboxListField';
-import { AddonActivateButton } from './fields/AddonActivateButton';
 import { ImageRadioField } from './fields/ImageRadioField';
 import { DimensionsField } from './fields/DimensionsField';
 import { ConfirmToggleModal } from './modals/ConfirmToggleModal';
@@ -155,12 +154,6 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  * @param {Array}    props.fields           Fields array
  * @param {Object}   props.values           Current field values
  * @param {Function} props.onChange         Change handler
- * @param {Function} props.onProBadgeClick  Pro badge click handler
- * @param {Function} props.onUpgradeClick   Empty-state upgrade button handler.
- *                                          Called with the field when it
- *                                          carries an `upgrade_modal` payload,
- *                                          so the button opens UpgradeModal
- *                                          in-page instead of navigating.
  * @param {boolean}  props.disabled         When true, every field control
  *                                          rendered by the form is forced
  *                                          into its disabled state. Used by
@@ -173,7 +166,12 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  *                                          full intensity.
  * @returns {JSX.Element} Settings form component
  */
-export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgradeClick, disabled: formDisabled = false }) {
+export function SettingsForm({
+	fields,
+	values,
+	onChange,
+	disabled: formDisabled = false,
+}) {
 
 	// Fetch-on-change: watches fields and triggers AJAX to refresh select options dynamically.
 	const fetchOnChange = useFetchOnChange( fields, values );
@@ -426,7 +424,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 				);
 
 			case 'share_platforms':
-				// Delegate to SharePlatformsField component (same pattern as reaction_mode).
+				// Delegate to SharePlatformsField component (same pattern as the other card fields).
 				return (
 					<SharePlatformsField
 						field={field}
@@ -870,8 +868,8 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 
 			case 'empty_state':
 				// Reusable empty state card: centered icon + title + description + optional button.
-				// Used for placeholder states (e.g., OneSignal disabled, Pro update required,
-				// feature not installed, upgrade prompts).
+				// Used for placeholder states (e.g., an integration that is switched off
+				// or a requirement that is not met).
 				//
 				// PHP registration example:
 				//   'type'                    => 'empty_state',
@@ -906,60 +904,8 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 								dangerouslySetInnerHTML={{ __html: sanitizedHtml[ field.name + '__desc' ] || '' }}
 							/>
 						) }
-						{ field.button_label && field.addon_action && field.addon_slug ? (
-							// Install or activate the add-on in place via AJAX.
-							// `addon_nonce_key` picks which bbAdminData nonce the
-							// handler expects (Mothership vs Platform-owned) —
-							// see AddonActivateButton for the two families.
-							//
-							// FIRST in the chain, ahead of the upgrade modal below: an
-							// in-place install/activate is always more specific than a
-							// marketing upsell. Member Blogs' `not_installed` /
-							// `installed_inactive` states set `addon_action` for a customer
-							// whose plan already includes the add-on, and offering them
-							// "Upgrade" instead of "Install & Activate" would be wrong.
-							<AddonActivateButton
-								action={ field.addon_action }
-								slug={ field.addon_slug }
-								label={ field.button_label }
-								nonceKey={ field.addon_nonce_key }
-								busyLabel={ field.addon_busy_label }
-								className="bb-admin-empty-state__button"
-							/>
-						) : field.button_label && field.upgrade_modal && onUpgradeClick &&
-							( 'registered' === field.upgrade_modal.source ||
-								field.button_url === field.upgrade_catalog_url ) ? (
-							// Upsell with modal content: open UpgradeModal in-page rather
-							// than sending the admin off to pricing, matching the
-							// field-level pro badge. Rendered as a <button> because it
-							// performs an in-page action — an <a href> here would be a
-							// lie to keyboard and screen-reader users, and middle-click
-							// would open a dead tab.
-							//
-							// Gated on the payload's PROVENANCE (`source`, set by the AJAX
-							// formatter), not on whether a catalog URL happens to exist.
-							// A CATALOG payload is content the marketing feed imposed on
-							// this panel, so it may only replace the marketing link the
-							// catalog itself supplied — a `bb_admin_settings_format_field_data`
-							// callback that swapped the button per runtime state (Member Blogs
-							// sends its no-license state to the license screen) must win, and
-							// `button_url === upgrade_catalog_url` is what proves the button
-							// is still the catalog's own.
-							//
-							// A REGISTERED payload is the panel asking for its own modal, so
-							// there is nothing to override and it is always allowed; such a
-							// panel controls the modal by registering the payload only in the
-							// states that should show it.
-							//
-							// Everything else falls through to the plain link below.
-							<button
-								type="button"
-								onClick={ () => onUpgradeClick( field ) }
-								className="bb-admin-empty-state__button"
-							>
-								{ field.button_label }
-							</button>
-						) : field.button_label && field.button_url ? (
+						{
+							field.button_label && field.button_url ? (
 							<a
 								href={ safeUrl( field.button_url ) }
 								className="bb-admin-empty-state__button"
@@ -1336,10 +1282,9 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 
 		// Notice fields and fields with explicit full_width render without the label column.
 		// This includes standard notices, custom migration/info notice components,
-		// and status checks marked as full_width (e.g., FFmpeg check).
-		// Note: reaction_migration and reaction_notice handle their own wrapper internally
-		// so they can return null without leaving an empty wrapper div.
-		if ( 'notice' === field.type || 'reaction_info' === field.type || field.full_width ) {
+		// and status checks marked as full_width (e.g., a library check).
+		let isFullWidthField = 'notice' === field.type || field.full_width;
+		if ( isFullWidthField ) {
 			// Grouped notices render inline within their group (no full-width).
 			if ( ! field.group?.key ) {
 				return (
@@ -1350,10 +1295,6 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 			}
 		}
 
-		// reaction_migration and reaction_notice return their own wrapper or null
-		if ( 'reaction_migration' === field.type || 'reaction_notice' === field.type ) {
-			return controlOutput;
-		}
 
 		// Check if this is a toggle with children (special layout)
 		const isToggleWithChildren = ( 'toggle' === field.type || 'checkbox' === field.type ) && childFields.length > 0;
@@ -1375,47 +1316,14 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 		const isNonFirstInGroup = field.group?.key && groupFirstNames[ field.group.key ] && groupFirstNames[ field.group.key ] !== field.name;
 		const hasLabel = field.label && field.label.trim() !== '' && ! isNonFirstInGroup;
 
+		let noticeClass = '';
+
 		return (
-			<div key={field.name} className={fieldClasses + ( ! hasLabel ? ' bb-admin-settings-form__field--no-label' : '' ) + ( 'reaction_mode' !== field.type && field.pro_notice?.show ? ' bb-admin-settings-form__field--pro-locked' : '' )} data-field-name={field.name} data-group={field.group?.key || undefined} data-group-inline={ field.group && field.group.inline ? 'true' : undefined }>
+			<div key={field.name} className={fieldClasses + ( ! hasLabel ? ' bb-admin-settings-form__field--no-label' : '' ) + noticeClass} data-field-name={field.name} data-group={field.group?.key || undefined} data-group-inline={ field.group && field.group.inline ? 'true' : undefined }>
 				{ hasLabel && (
 					<div className="bb-admin-settings-form__field-label">
 						<label htmlFor={ 'bb-field-' + field.name }>
 							<span className="bb-admin-settings-form__field-label-text">{field.label}</span>
-							{ 'reaction_mode' !== field.type && field.pro_notice?.show && (
-								<>
-									<span className={`bb-pro-badge${ field.pro_notice.tier ? ' bb-pro-badge--' + field.pro_notice.tier : '' }`}>
-										<i className={field.pro_notice.badge_icon || ''} />
-										<span>{field.pro_notice.badge_text || 'LAUNCH'}</span>
-									</span>
-									{/* When a modal payload is present (delivered by the
-									    field-upgrades catalog), the play icon opens
-									    UpgradeModal in-page. Without a modal payload
-									    we fall back to the original behavior of opening
-									    pro_notice.link_url in a new tab so existing
-									    pro_notice consumers (Reactions docs, etc.) keep
-									    working unchanged. */}
-									{ field.pro_notice.modal && onProBadgeClick ? (
-										<button
-											type="button"
-											onClick={ () => onProBadgeClick( field ) }
-											className="bb-pro-badge__play-link"
-											aria-label={ __( 'Learn more', 'buddyboss-community-social-network-groups-forums' ) }
-										>
-											<i className={field.pro_notice.link_icon || 'bb-icons-rl bb-icons-rl-play'} />
-										</button>
-									) : field.pro_notice.link_url && (
-										<a
-											href={safeUrl(field.pro_notice.link_url)}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="bb-pro-badge__play-link"
-											aria-label={__('Learn more about PRO', 'buddyboss-community-social-network-groups-forums')}
-										>
-											<i className={field.pro_notice.link_icon || ''} />
-										</a>
-									)}
-								</>
-							)}
 						</label>
 						{ field.label_description && (
 							<p className="bb-admin-settings-form__field-label-description">

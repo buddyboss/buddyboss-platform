@@ -13,8 +13,22 @@ import { invalidateFeatureCache } from '../utils/featureCache';
 import { urlToRoute } from '../utils/url';
 import { safeUrl } from '../utils/sanitize';
 import { Toast, useAutoDismissToast } from '../components/Toast';
-import { UpgradeModal } from '../components/modals/UpgradeModal';
 import { ConfirmToggleModal } from '../components/modals/ConfirmToggleModal';
+
+/**
+ * Extra classes and the inert state of a feature card.
+ *
+ * @param {Object} feature Feature data.
+ * @returns {Object} cardClass, toggleClass and inert.
+ */
+function cardExtras( feature ) {
+	var extras = {
+		cardClass: ! feature.available ? ' bb-admin-settings__feature-card--unavailable' : '',
+		toggleClass: '',
+		inert: false,
+	};
+	return extras;
+}
 
 /**
  * Settings Screen Component
@@ -31,7 +45,6 @@ export function SettingsScreen({ onNavigate }) {
 	const [selectedCategory, setSelectedCategory] = useState(''); // 'community', 'add-ons', 'integrations', 'tools'
 	const [searchQuery, setSearchQuery] = useState('');
 	const [toast, setToast] = useState(null);
-	const [upgradeModal, setUpgradeModal] = useState(null); // { feature } or null
 	// Pending feature toggle awaiting confirmation. Populated when the admin
 	// tries to disable a feature whose registration includes
 	// confirm_off_message; cleared on either confirm (after the real toggle
@@ -187,13 +200,9 @@ export function SettingsScreen({ onNavigate }) {
 	const toggleControllers = useRef({});
 
 	const handleFeatureToggle = (featureId, checked) => {
-		// Guard: never toggle placeholder or DRM-locked features.
+		// Guard: never toggle a card that is not a registered feature.
 		var isPlaceholder = placeholderFeatures.some(function( item ) { return item.id === featureId; });
 		if ( isPlaceholder ) {
-			return;
-		}
-		var isDrmLocked = features.some(function( item ) { return item.id === featureId && item.is_drm_locked; });
-		if ( isDrmLocked ) {
 			return;
 		}
 
@@ -216,7 +225,7 @@ export function SettingsScreen({ onNavigate }) {
 
 	// Real toggle work — extracted from handleFeatureToggle so the
 	// ConfirmToggleModal "Disable" button can re-enter the same flow without
-	// re-running the placeholder/DRM guards or the confirm-intercept above.
+	// re-running the guards or the confirm-intercept above.
 	const runFeatureToggle = (featureId, checked) => {
 		const newStatus = checked ? 'active' : 'inactive';
 		const prevStatus = checked ? 'inactive' : 'active';
@@ -381,90 +390,6 @@ export function SettingsScreen({ onNavigate }) {
 			});
 	};
 
-	/**
-	 * Handle addon install/activate via mothership AJAX.
-	 *
-	 * After a successful install/activate, swap the placeholder card for the
-	 * real feature card without doing a full `window.location.reload()` —
-	 * a full reload re-runs the entire WP admin lifecycle (every plugin
-	 * boot, the React bundle, both catalog rebuilds), which made the
-	 * post-action wait visibly slow for users. Instead, invalidate the
-	 * module-level features cache and re-fetch the features list via the
-	 * same AJAX endpoint the screen uses on initial mount, then swap state.
-	 *
-	 * @since BuddyBoss [BBVERSION]
-	 *
-	 * @param {Object} feature  Placeholder feature object with plugin_slug.
-	 * @param {string} actionKey 'install' or 'activate' — resolved to the plugin-ID-scoped
-	 *                           GroundLevel AJAX action via bbAdminData.addonActions.
-	 */
-	const handleAddonAction = (feature, actionKey) => {
-		var actions = window.bbAdminData.addonActions || {};
-		var action = actions[ actionKey ];
-
-		if ( ! feature.plugin_slug || ! window.bbAdminData.addonNonce || ! action ) {
-			return;
-		}
-
-		var label = feature.label || feature.id;
-		var isInstall = 'install' === actionKey;
-
-		setToast({
-			status: 'saving',
-			message: isInstall
-				? sprintf( __( 'Installing & activating %s...', 'buddyboss-community-social-network-groups-forums' ), label )
-				: sprintf( __( 'Activating %s...', 'buddyboss-community-social-network-groups-forums' ), label ),
-		});
-
-		var formData = new FormData();
-		formData.append('action', action);
-		formData.append('_ajax_nonce', window.bbAdminData.addonNonce);
-		formData.append('slug', feature.plugin_slug);
-		formData.append('extension_type', 'plugin');
-
-		fetch(window.bbAdminData.ajaxUrl, { method: 'POST', body: formData })
-			.then(function( response ) { return response.json(); })
-			.then(function( response ) {
-				if ( response && response.success ) {
-					setToast({
-						status: 'success',
-						message: isInstall
-							? sprintf( __( '%s has been installed and activated.', 'buddyboss-community-social-network-groups-forums' ), label )
-							: sprintf( __( '%s has been activated.', 'buddyboss-community-social-network-groups-forums' ), label ),
-					});
-
-					// Refresh the features grid in-place. The placeholder
-					// catalog (`bb-features.json`) and field-upgrades catalog
-					// (`bb-field-upgrades.json`) both share the
-					// `bb_feature_caches_flushed` action, so PHP transients
-					// will already have been invalidated by the activation
-					// hook. We just need to: (1) drop the JS cache so the
-					// next fetch hits the network; (2) issue one AJAX
-					// request to repopulate; (3) re-split into real vs.
-					// placeholder and update component state.
-					invalidateFeaturesCache();
-					return getFeatures().then(function ( resp ) {
-						if ( resp && resp.success && Array.isArray( resp.data ) ) {
-							var realFeatures = resp.data.filter( function ( item ) { return ! item.is_placeholder; } );
-							var placeholders = resp.data.filter( function ( item ) { return !! item.is_placeholder; } );
-							setFeatures( realFeatures );
-							setPlaceholderFeatures( placeholders );
-						}
-					} );
-				} else {
-					var errorMsg = ( response && response.data && response.data.message )
-						? response.data.message
-						: __('Failed to process. Please try again.', 'buddyboss-community-social-network-groups-forums');
-					setToast({ status: 'error', message: errorMsg });
-				}
-			})
-			.catch(function() {
-				setToast({
-					status: 'error',
-					message: __('Failed to process. Please try again.', 'buddyboss-community-social-network-groups-forums'),
-				});
-			});
-	};
 
 	if (isLoading) {
 		return (
@@ -546,23 +471,8 @@ export function SettingsScreen({ onNavigate }) {
 								{categoryFeatures.map((feature) => (
 									<div
 										key={feature.id}
-										className={`bb-admin-settings__feature-card bb-admin-settings__feature-card--${feature.status}${!feature.available && !feature.is_placeholder && !feature.is_drm_locked ? ' bb-admin-settings__feature-card--unavailable' : ''}${feature.is_placeholder ? ' bb-admin-settings__feature-card--placeholder' : ''}${feature.is_drm_locked ? ' bb-admin-settings__feature-card--drm-locked' : ''}`}
+										className={`bb-admin-settings__feature-card bb-admin-settings__feature-card--${feature.status}${cardExtras( feature ).cardClass}`}
 									>
-										{/* Plan Badge — only for upgrade (not_in_plan) or DRM-locked features */}
-										{((feature.is_placeholder && 'not_in_plan' === feature.plugin_status) || feature.is_drm_locked) && feature.upgrade_tier && (
-											<button
-												className={`bb-admin-settings__plan-badge bb-admin-settings__plan-badge--${feature.upgrade_tier}`}
-												onClick={() => setUpgradeModal({ feature: feature })}
-												type="button"
-											>
-												<i className="bb-icons-rl bb-icons-rl-crown-simple"></i>
-												{'plus' === feature.upgrade_tier
-													? __('UPGRADE SCALE', 'buddyboss-community-social-network-groups-forums')
-													: 'start' === feature.upgrade_tier
-														? __('UPGRADE START', 'buddyboss-community-social-network-groups-forums')
-														: __('UPGRADE LAUNCH', 'buddyboss-community-social-network-groups-forums')}
-											</button>
-										)}
 										{/* Card Body */}
 										<div className="bb-admin-settings__feature-body">
 											{/* Top Section: Icon + Title */}
@@ -622,37 +532,8 @@ export function SettingsScreen({ onNavigate }) {
 										{/* Bottom Section: Settings Button + Toggle */}
 										<div className="bb-admin-settings__feature-bottom">
 											<div className="bb-admin-settings__feature-left">
-												{ feature.is_placeholder && 'not_installed' === feature.plugin_status && feature.plugin_slug ? (
-													/* requires_unmet: parent plugin inactive — render the button
-													   disabled (no extra UI, matching the Add-ons page); core's
-													   dependency check would refuse the activation anyway. */
-													<Button
-														variant="secondary"
-														className={`bb-admin-settings__feature-settings-btn${feature.requires_unmet ? ' bb-admin-settings__feature-settings-btn--disabled' : ''}`}
-														disabled={!!feature.requires_unmet}
-														onClick={feature.requires_unmet ? undefined : () => handleAddonAction(feature, 'install')}
-													>
-														{__('Install & Activate', 'buddyboss-community-social-network-groups-forums')}
-													</Button>
-												) : feature.is_placeholder && 'installed_inactive' === feature.plugin_status && feature.plugin_slug ? (
-													<Button
-														variant="secondary"
-														className={`bb-admin-settings__feature-settings-btn${feature.requires_unmet ? ' bb-admin-settings__feature-settings-btn--disabled' : ''}`}
-														disabled={!!feature.requires_unmet}
-														onClick={feature.requires_unmet ? undefined : () => handleAddonAction(feature, 'activate')}
-													>
-														{__('Activate', 'buddyboss-community-social-network-groups-forums')}
-													</Button>
-												) : feature.is_placeholder ? (
-													<Button
-														variant="secondary"
-														className="bb-admin-settings__feature-settings-btn bb-admin-settings__feature-settings-btn--disabled bb-admin-settings__feature-settings-btn--placeholder"
-														disabled
-													>
-														<i className="bb-icon-settings"></i>
-														{__('Settings', 'buddyboss-community-social-network-groups-forums')}
-													</Button>
-												) : feature.settings_route ? (
+												{
+													feature.settings_route ? (
 													( () => {
 														// While the toggle AJAX is in flight, disable the
 														// Settings button — clicking through too early
@@ -661,13 +542,13 @@ export function SettingsScreen({ onNavigate }) {
 														// design: no Activating/Deactivating affordance,
 														// just the disabled state.
 														var isTogglingThis = togglingFeatureIds.has(feature.id);
-														var isDisabled = feature.status !== 'active' || !!feature.is_drm_locked || isTogglingThis;
+														var isDisabled = feature.status !== 'active' || cardExtras( feature ).inert || isTogglingThis;
 														return (
 															<Button
 																variant="secondary"
 																className={`bb-admin-settings__feature-settings-btn${isDisabled ? ' bb-admin-settings__feature-settings-btn--disabled' : ''}`}
 																onClick={() => {
-																	if ( feature.is_drm_locked || isTogglingThis ) {
+																	if ( cardExtras( feature ).inert || isTogglingThis ) {
 																		return;
 																	}
 																	// External URL (add-on plugins with own settings page, not bb-settings).
@@ -689,10 +570,10 @@ export function SettingsScreen({ onNavigate }) {
 											</div>
 											<div className="bb-admin-settings__feature-right">
 												<ToggleControl
-													className={`components-form-toggle--is-big${feature.is_placeholder ? ' bb-admin-settings__toggle--placeholder' : ''}${feature.is_drm_locked ? ' bb-admin-settings__toggle--drm-locked' : ''}`}
+													className={`components-form-toggle--is-big${cardExtras( feature ).toggleClass}`}
 													checked={ 'active' === feature.status }
 													onChange={(checked) => handleFeatureToggle(feature.id, checked)}
-													disabled={!feature.available || feature.required || !!feature.is_placeholder || !!feature.is_drm_locked}
+													disabled={!feature.available || feature.required || cardExtras( feature ).inert}
 													__nextHasNoMarginBottom
 												/>
 												<span className="screen-reader-text">
@@ -729,13 +610,6 @@ export function SettingsScreen({ onNavigate }) {
 				</div>
 			)}
 
-			{/* Upgrade Modal for placeholder features */}
-			{upgradeModal && (
-				<UpgradeModal
-					feature={upgradeModal.feature}
-					onClose={() => setUpgradeModal(null)}
-				/>
-			)}
 
 			{/* Confirm-on-disable modal for features that registered confirm_off_message */}
 			{pendingToggle && pendingToggle.feature && (

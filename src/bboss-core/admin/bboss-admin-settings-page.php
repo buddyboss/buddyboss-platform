@@ -16,26 +16,6 @@ defined( 'ABSPATH' ) || exit;
 // `bb_admin_settings_page()` below remains the render callback and is
 // invoked from BP_Admin's submenu registration.
 
-/**
- * Get the GroundLevel add-on AJAX action names for the current plugin ID.
- *
- * GroundLevel 9.x registers `wp_ajax_{pluginId}_addon_install` / `_activate` /
- * `_deactivate` (the unscoped `mosh_addon_*` actions were removed), where the plugin ID
- * is the dynamic Mothership edition. The React settings screen posts to these when
- * installing/activating a placeholder feature's add-on.
- *
- * @since BuddyBoss 3.5.1
- *
- * @return array<string,string> Action names keyed by `install`, `activate`, `deactivate`.
- *                              Empty in builds without the add-on handlers; callers then
- *                              fall back to a plain link.
- */
-function bboss_admin_settings_get_addon_ajax_actions() {
-	$actions = array();
-
-
-	return $actions;
-}
 
 
 /**
@@ -222,9 +202,6 @@ function bboss_admin_settings_page() {
 		wp_enqueue_style( 'bb-admin-common-style' );
 	}
 
-	// Nonce for the add-on install / activate handlers. Empty in builds without those
-	// handlers, and the settings screen then never posts to them.
-	$addon_nonce = '';
 
 	// Localize script with admin data.
 	$groups_per_page_option = bboss_core_do_network_admin() ? 'buddyboss_page_bp_groups_network_per_page' : 'buddyboss_page_bp_groups_per_page';
@@ -243,10 +220,6 @@ function bboss_admin_settings_page() {
 		// list-table behavior).
 		'adminUrl'                  => esc_url( admin_url() ),
 		'ajaxNonce'                 => wp_create_nonce( 'bb_admin_settings' ),
-		'addonNonce'                => $addon_nonce,
-		// The add-on AJAX action names are resolved server-side so the React settings
-		// screen never hardcodes one.
-		'addonActions'              => bboss_admin_settings_get_addon_ajax_actions(),
 		'logoUrl'                   => bboss()->plugin_url . 'bboss-core/images/admin/BBLogo.png',
 		'isReadyLaunch'             => function_exists( 'bboss_is_readylaunch_enabled' ) && bboss_is_readylaunch_enabled(),
 		// Mirrors the legacy ReadyLaunchSettings.js gate at line 1252 —
@@ -292,39 +265,8 @@ function bboss_admin_settings_page() {
 	$localize_data['isEmailInviteEnabled']               = bboss_is_active( 'invites' ) && function_exists( 'bboss_disable_invite_member_type' ) && bboss_disable_invite_member_type();
 	$localize_data['isProfileTypesEnabled']              = bboss_is_active( 'xprofile' ) && function_exists( 'bboss_member_type_enable_disable' ) && bboss_member_type_enable_disable();
 
-	// License/tier state for the Help tab upsell promos.
-	//
-	// - `hasActiveLicense`: true when the BuddyBoss license is activated
-	// (the raw Mothership activation status, not the DRM `is_valid()` gate).
-	// - `hasPlusTier`: true when the user's plan includes a Scale-tier product.
-	// Gamification is Scale-only, so its presence in the addon plan is the
-	// tier probe; `checkProductBySlug()` returns null when the license is
-	// not activated, so this is always false without an active license.
-	//
-	// Help tab logic (HelpScreen.js): no active license -> show the "Pro"
-	// promo; active license without Scale -> show the "Scale" promo.
-	$bb_has_active_license = false;
-	$bb_has_plus_tier      = false;
-	$localize_data['hasActiveLicense'] = $bb_has_active_license;
-	$localize_data['hasPlusTier']      = $bb_has_plus_tier;
 
-	// Pricing links for the React upsells: the upgrade modal and section badge
-	// fallback (`default`), the Appearance "Buy Theme" button (`buyTheme`) and the
-	// Help tab promos (`help*`) and the Help tab support-ticket link and chat
-	// fallback (`supportTicket`). Builds without pricing links (the wordpress.org
-	// edition) send an empty list, and each component then hides its link.
-	$bb_pricing_urls = array();
-	// `default` backs the upgrade modal of the pro fields and placeholder cards
-	// (rule pro-field-upgrade-links); the Help tab's support-ticket card, its
-	// promo cards and the Appearance Buy Theme banner are plain buddyboss.com
-	// links (rule pricing-links).
-	$localize_data['pricingUrls'] = $bb_pricing_urls;
 
-	// Help tab promo images, hosted on the BuddyBoss marketing bucket. Builds
-	// without remote marketing assets (the wordpress.org edition) send an empty
-	// list, and the Help promos then render without an image.
-	$bb_help_promo_images = array();
-	$localize_data['helpPromoImages'] = $bb_help_promo_images;
 
 	// Upload nonces for image upload fields (avatar/cover).
 	// Only expose when the user has capability to manage group settings.

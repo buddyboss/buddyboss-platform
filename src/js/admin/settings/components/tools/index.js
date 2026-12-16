@@ -14,7 +14,6 @@
  */
 import { addFilter, hasFilter } from '@wordpress/hooks';
 import RepairPlatform from './RepairPlatform';
-import ActivationRequiredCTA from './ActivationRequiredCTA';
 
 addFilter(
 	'bb_admin_settings_custom_field',
@@ -27,38 +26,3 @@ addFilter(
 	}
 );
 
-addFilter(
-	'bb_admin_settings_custom_field',
-	'buddyboss-platform/tools-sample-data-fallback',
-	function ( fallback, field ) {
-		if ( field && 'bb_tools_sample_data' === field.type ) {
-			if ( fallback ) {
-				return fallback;
-			}
-			if ( hasFilter( 'bb_admin_settings_custom_field', 'buddyboss-tools/sample-data' ) ) {
-				return fallback;
-			}
-			return <ActivationRequiredCTA />;
-		}
-		return fallback;
-	},
-	99
-);
-
-addFilter(
-	'bb_admin_settings_custom_field',
-	'buddyboss-platform/tools-migration-tools-fallback',
-	function ( fallback, field ) {
-		if ( field && 'bb_tools_migration_tools' === field.type ) {
-			if ( fallback ) {
-				return fallback;
-			}
-			if ( hasFilter( 'bb_admin_settings_custom_field', 'buddyboss-tools/migration-tools' ) ) {
-				return fallback;
-			}
-			return <ActivationRequiredCTA />;
-		}
-		return fallback;
-	},
-	99
-);
