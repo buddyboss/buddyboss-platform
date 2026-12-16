@@ -231,12 +231,9 @@ function bboss_admin_settings_page() {
 		'isRlOnboardingCompleted'   => (bool) bboss_get_option( 'bb_rl_onboarding_completed', false ),
 		// BuddyBoss Theme state for the Appearance welcome banner CTA logic.
 		// `get_template()` over `get_stylesheet()` so child themes of
-		// buddyboss-theme count as active. `canSwitchThemes` lets the
-		// React side disable the Activate button on multisite where site
-		// admins lack the cap.
+		// buddyboss-theme count as active.
 		'isBuddyBossThemeActive'    => 'buddyboss-theme' === get_template(),
 		'isBuddyBossThemeInstalled' => wp_get_theme( 'buddyboss-theme' )->exists(),
-		'canSwitchThemes'           => current_user_can( 'switch_themes' ),
 		// Same URL the rl-onboarding splash popup's "Configure BuddyBoss
 		// Theme" button uses — points at the theme's own options page,
 		// which only routes when buddyboss-theme is active. Localized

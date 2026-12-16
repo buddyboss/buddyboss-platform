@@ -712,7 +712,6 @@ class BBoss_Feature_Registry {
 	 *     @type callable $sanitize_callback Sanitization callback (default: based on type).
 	 *     @type callable $validate_callback Validation callback.
 	 *     @type array    $conditional       Conditional display logic: array( 'field' => 'field_name', 'operator' => '==', 'value' => 'value' ).
-	 *     @type bool     $pro_only          Flag passed through to the settings response (default: false).
 	 *     @type int      $order             Display order (default: 100).
 	 * }
 	 * @return bool|WP_Error True on success, WP_Error on failure.
@@ -806,7 +805,6 @@ class BBoss_Feature_Registry {
 			'sanitize_callback' => null,
 			'validate_callback' => null,
 			'conditional'       => null,
-			'pro_only'          => false,
 			'order'             => 100,
 			// For toggle_list fields, prefix for individual options (e.g., 'bb-group-headers-element-').
 			'option_prefix'     => null,

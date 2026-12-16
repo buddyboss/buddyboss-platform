@@ -61,7 +61,6 @@ const JS_SCRIPT_ID   = 'bb-rl-onboarding-js';
 // From the server (`bbAdminData.pricingUrls`); empty on a build without
 // pricing links, which hides the "Buy Theme" button.
 const BUY_THEME_URL  = ( window.bbAdminData && window.bbAdminData.pricingUrls && window.bbAdminData.pricingUrls.buyTheme ) || '';
-const ACTIVATE_THEME_ACTION = 'bb_admin_activate_buddyboss_theme';
 
 /**
  * Fallback to a full-page redirect when the bootstrap payload is missing
@@ -119,21 +118,13 @@ export function WelcomeBanner( props ) {
 	}
 
 	var isThemeInstalled       = !! bbAdminData.isBuddyBossThemeInstalled;
-	var canSwitchThemes        = !! bbAdminData.canSwitchThemes;
 	var themeOptionsUrl        = bbAdminData.themeOptionsUrl || '';
 	// Hide the Setup Wizard button after the wizard has been completed —
 	// matches the legacy ReadyLaunchSettings.js:1252 gate.
 	var isRlOnboardingCompleted = !! bbAdminData.isRlOnboardingCompleted;
 
-	// `themeActiveOverride` is the in-session winner — once the AJAX
-	// activation succeeds, `bbAdminData.isBuddyBossThemeActive` (set at
-	// PHP localize time) is stale, so we mirror the new state in React
-	// state AND mutate the global so a panel re-mount inside the same
-	// page session still sees the post-activation state.
-	var [ themeActiveOverride, setThemeActiveOverride ] = useState( false );
-	var [ activating, setActivating ]                   = useState( false );
+	var isThemeActive = !! bbAdminData.isBuddyBossThemeActive;
 
-	var isThemeActive = themeActiveOverride || !! bbAdminData.isBuddyBossThemeActive;
 
 	useEffect( function () {
 		function stripWizardParam() {
@@ -271,49 +262,6 @@ export function WelcomeBanner( props ) {
 		}
 	}
 
-	function dispatchToast( status, message ) {
-		if ( typeof window.CustomEvent !== 'function' ) {
-			return;
-		}
-		window.dispatchEvent( new window.CustomEvent( BB_EVENTS.TOAST, {
-			detail: { status: status, message: message },
-		} ) );
-	}
-
-	function handleActivateTheme() {
-		if ( activating ) {
-			return;
-		}
-		setActivating( true );
-
-		ajaxFetch( ACTIVATE_THEME_ACTION ).then( function ( response ) {
-			if ( response && response.success ) {
-				// Mirror the post-activation state both in React state and
-				// on `window.bbAdminData` so a re-mount of this component
-				// (e.g. user navigates to another panel and back) still
-				// sees the theme as active without a page reload.
-				if ( window.bbAdminData ) {
-					window.bbAdminData.isBuddyBossThemeActive = true;
-				}
-				setThemeActiveOverride( true );
-				dispatchToast(
-					'success',
-					( response.data && response.data.message ) || __( 'BuddyBoss Theme activated.', 'buddyboss-community-social-network-groups-forums' )
-				);
-			} else {
-				var errMsg = ( response && response.data && response.data.message )
-					|| __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' );
-				dispatchToast( 'error', errMsg );
-			}
-		} ).catch( function ( err ) {
-			dispatchToast(
-				'error',
-				( err && err.message ) || __( 'Activation failed. Please try again.', 'buddyboss-community-social-network-groups-forums' )
-			);
-		} ).then( function () {
-			setActivating( false );
-		} );
-	}
 
 	if ( isReadyLaunch ) {
 		return (
@@ -397,29 +345,6 @@ export function WelcomeBanner( props ) {
 						</div>
 					</div>
 					<div className="bb-admin-welcome-banner__actions">
-						{ ! isThemeActive && isThemeInstalled && (
-							<Button
-								className="bb-admin-welcome-banner__btn bb-admin-welcome-banner__btn--primary"
-								variant="primary"
-								onClick={ canSwitchThemes ? handleActivateTheme : undefined }
-								isBusy={ activating }
-								disabled={ ! canSwitchThemes || activating }
-								// Native title attribute surfaces the reason on
-								// disabled buttons (multisite case where the
-								// admin has manage_options but not
-								// switch_themes — without this the button
-								// would just look broken).
-								title={ ! canSwitchThemes
-									? __( 'Theme activation requires the switch_themes capability — contact your network administrator.', 'buddyboss-community-social-network-groups-forums' )
-									: undefined
-								}
-							>
-								{ activating
-									? __( 'Activating…', 'buddyboss-community-social-network-groups-forums' )
-									: __( 'Activate Theme', 'buddyboss-community-social-network-groups-forums' )
-								}
-							</Button>
-						) }
 						{ ! isThemeActive && ! isThemeInstalled && !! BUY_THEME_URL && (
 							<Button
 								className="bb-admin-welcome-banner__btn bb-admin-welcome-banner__btn--primary"

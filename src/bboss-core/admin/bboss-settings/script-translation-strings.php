@@ -14,7 +14,6 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'bb-admin-settings' => array(
-		array( 'BuddyBoss Theme activated.', '', '' ),
 		array( 'Email Invites', '', '' ),
 		array( 'ReadyLaunch', '', '' ),
 		array( 'Members', '', '' ),
@@ -378,8 +377,6 @@ return array(
 		array( 'Welcome to BuddyBoss Theme', '', '' ),
 		array( 'A premium theme designed to work with BuddyBoss Community, offering deep design control for courses and communities.', '', '' ),
 		array( 'BuddyBoss theme required', '', '' ),
-		array( 'Theme activation requires the switch_themes capability — contact your network administrator.', '', '' ),
-		array( 'Activate Theme', '', '' ),
 		array( 'Customize Theme', '', '' ),
 		array( 'Use ReadyLaunch', '', '' ),
 		array( 'BuddyBoss Theme interface preview', '', '' ),

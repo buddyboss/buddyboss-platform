@@ -910,7 +910,6 @@ class BBoss_Admin_Settings_Ajax {
 				'default'                   => $field['default'] ?? '',
 				'options'                   => $field['options'] ?? array(),
 				'conditional'               => $field['conditional'] ?? null,
-				'pro_only'                  => $field['pro_only'] ?? false,
 				'order'                     => $field['order'] ?? 100,
 				'value'                     => $field_value,
 				// Nested field support.
