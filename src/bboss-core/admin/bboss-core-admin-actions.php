@@ -1150,16 +1150,14 @@ add_action( 'bp_admin_notices', 'bb_core_settings_saved_notice', 1010 );
  * header covers, and the Settings screen, which draws its own React header.
  *
  * The hook table is read directly: calling the theme's singleton would boot it.
+ * The callback is recognised by its method name on an object of the theme's
+ * namespace, so no theme class is named or loaded here.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @return array{0:object,1:string,2:int}|null Callback and priority, or null.
  */
 function bboss_theme_admin_header_callback() {
-	if ( ! class_exists( '\BuddyBossTheme\Admin\Mothership\BB_Theme_Mothership_Loader', false ) ) {
-		return null;
-	}
-
 	$hook = isset( $GLOBALS['wp_filter']['in_admin_header'] ) ? $GLOBALS['wp_filter']['in_admin_header'] : null;
 	if ( ! $hook instanceof WP_Hook ) {
 		return null;
@@ -1171,7 +1169,9 @@ function bboss_theme_admin_header_callback() {
 				isset( $callback['function'] ) &&
 				is_array( $callback['function'] ) &&
 				isset( $callback['function'][0], $callback['function'][1] ) &&
-				$callback['function'][0] instanceof \BuddyBossTheme\Admin\Mothership\BB_Theme_Mothership_Loader
+				is_object( $callback['function'][0] ) &&
+				'bb_render_admin_header' === $callback['function'][1] &&
+				0 === strpos( get_class( $callback['function'][0] ), 'BuddyBossTheme\\' )
 			) {
 				return array( $callback['function'][0], (string) $callback['function'][1], (int) $priority );
 			}
