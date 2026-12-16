@@ -445,7 +445,7 @@ function bboss_get_activity_post_user_reactions_html( $activity_id, $item_type =
 		$output .= '<div class="activity-state-reactions">';
 
 		foreach ( $most_reactions as $reaction ) {
-			$icon    = bboss_activity_prepare_emotion_icon( $reaction['id'] );
+			$icon    = bboss_activity_prepare_reaction_icon( $reaction['id'] );
 			$output .= sprintf(
 				'<div class="reactions_item">
 				%s
@@ -1187,7 +1187,7 @@ function bboss_activity_get_reaction_button( $reaction_id, $has_reacted = false 
 	}
 
 	$reaction  = $active_reactions[ $reaction_id ];
-	$icon_html = bboss_activity_prepare_emotion_icon( $reaction_id );
+	$icon_html = bboss_activity_prepare_reaction_icon( $reaction_id );
 
 	// @bbwt-com-start emotions
 	if (
@@ -1227,7 +1227,7 @@ if ( function_exists( 'bboss_activity_get_reaction_button' ) && ! function_exist
  *
  * @return string
  */
-function bboss_activity_prepare_emotion_icon( $reaction_id ) {
+function bboss_activity_prepare_reaction_icon( $reaction_id ) {
 	$icon_html = '';
 
 	$active_reactions = bboss_active_reactions();
@@ -1277,6 +1277,34 @@ function bboss_activity_prepare_emotion_icon( $reaction_id ) {
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_activity_prepare_reaction_icon' ) && ! function_exists( 'bb_activity_prepare_reaction_icon' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_activity_prepare_reaction_icon()}.
+	 *
+	 * @deprecated Use bboss_activity_prepare_reaction_icon() instead.
+	 */
+	function bb_activity_prepare_reaction_icon( $reaction_id ) {
+		return bboss_activity_prepare_reaction_icon( $reaction_id );
+	}
+}
+// @bbwt-com-end compat-layer
+
+
+// @bbwt-com-start emotions
+/**
+ * Prepare the reaction icon (old name).
+ *
+ * @since BuddyBoss 2.5.20
+ *
+ * @param int|array|WP_Post $reaction_id Accepts a post ID, reaction array, WP_Post object.
+ *
+ * @return string
+ */
+function bboss_activity_prepare_emotion_icon( $reaction_id ) {
+	return bboss_activity_prepare_reaction_icon( $reaction_id );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
 if ( function_exists( 'bboss_activity_prepare_emotion_icon' ) && ! function_exists( 'bb_activity_prepare_emotion_icon' ) ) {
 	/**
 	 * Backward-compatible alias of {@see bboss_activity_prepare_emotion_icon()}.
@@ -1289,6 +1317,7 @@ if ( function_exists( 'bboss_activity_prepare_emotion_icon' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end emotions
 
 /**
  * Get reaction button settings.

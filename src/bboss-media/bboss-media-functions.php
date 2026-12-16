@@ -195,9 +195,7 @@ function bboss_media_allowed_mimes( $mime_types ) {
 	// Creating a new array will reset the allowed filetypes.
 	$mime_types = array(
 		'jpg|jpeg|jpe' => 'image/jpeg',
-		// @bbwt-com-start addons-media
 		'gif'          => 'image/gif',
-		// @bbwt-com-end addons-media
 		'png'          => 'image/png',
 		'bmp'          => 'image/bmp',
 	);
