@@ -10,7 +10,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable PHPCompatibility
+// phpcs:disable PHPCompatibility -- JavaScript template: the <# #> tags below are wp.template() syntax, not PHP short tags.
 ?>
 <script type="text/html" id="tmpl-bb-link-preview">
 <# if ( data.link_scrapping ) { #>

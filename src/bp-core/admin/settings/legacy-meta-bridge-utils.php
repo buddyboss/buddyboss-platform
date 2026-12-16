@@ -2895,7 +2895,7 @@ function bb_legacy_cpt_clear_bridge_cache() {
 	}
 
 	global $wpdb;
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Deletes this plugin's own transients by name prefix; core has no API for a prefix delete, and a delete is not cached.
 	$wpdb->query(
 		"DELETE FROM {$wpdb->options}
 		 WHERE option_name LIKE '_transient_bb_legacy_cpt_box_inputs_%'

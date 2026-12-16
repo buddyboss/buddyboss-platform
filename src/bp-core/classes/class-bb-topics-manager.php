@@ -2564,7 +2564,7 @@ class BB_Topics_Manager {
 	 * @return string The latest topic slug.
 	 */
 	protected function bb_get_latest_topic_slug_concise( $input_slug, $item_id = 0, $item_type = 'activity' ) {
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only this plugin's own table names are interpolated; every value goes through a placeholder.
 		$query = $this->wpdb->prepare(
 			"SELECT @final_slug := IF(
 				@next_slug IS NULL,
@@ -2709,7 +2709,7 @@ class BB_Topics_Manager {
 			'bb_get_topic_history'
 		);
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only this plugin's own table names are interpolated; every value goes through a placeholder.
 		$query = $this->wpdb->prepare(
 			"SELECT * FROM {$this->topic_history_table} WHERE new_topic_slug = %s",
 			$r['new_topic_slug']
