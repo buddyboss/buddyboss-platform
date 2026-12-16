@@ -96,7 +96,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					<div class="bb-rl-group-avatar">
 						<a class="bb-rl-group-avatar-wrap bb-rl-mobile-center" href="<?php echo esc_url( $group_permalink ); ?>" data-bb-hp-group="<?php echo esc_attr( $group_id ); ?>">
 							<?php
-							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- avatar markup built by bp_core_fetch_avatar(), which escapes the URL and attributes.
 							echo bboss_core_fetch_avatar(
 								array(
 									'item_id'    => $group->id,
@@ -214,7 +214,7 @@ $bb_rl_activity_class_exists = class_exists( 'BBoss_Activity_Readylaunch' ) ? BB
 					</a>
 					<?php
 					if ( $friendship_created ) {
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- avatar markup built by bp_get_activity_secondary_avatar().
 						echo bboss_get_activity_secondary_avatar( $activities_template->activity->secondary_item_id );
 					}
 					?>

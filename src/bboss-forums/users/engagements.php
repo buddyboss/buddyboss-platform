@@ -957,7 +957,7 @@ function bboss_bbp_favorites_handler( $action = '' ) {
 		// Redirect back from whence we came.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! empty( $_REQUEST['redirect_to'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- sanitised with wp_sanitize_redirect() and validated before the redirect.
 			$redirect = wp_sanitize_redirect( wp_unslash( $_REQUEST['redirect_to'] ) ); // Validated later.
 		} elseif ( bboss_bbp_is_favorites() ) {
 			$redirect = bboss_bbp_get_favorites_permalink( $user_id, true );

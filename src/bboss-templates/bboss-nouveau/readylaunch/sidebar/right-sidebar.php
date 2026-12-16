@@ -120,7 +120,7 @@ if ( count( $available_widgets ) || ! empty( $static_sidebar_widget ) ) {
 			$output = ob_get_clean();
 
 			if ( ! empty( trim( $output ) ) ) {
-				echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buffered output of the_widget(); each widget escapes its own output.
 			}
 		}
 		?>

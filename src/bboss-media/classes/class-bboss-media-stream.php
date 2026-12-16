@@ -163,7 +163,7 @@ class BBoss_Media_Stream {
 			}
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fread
 			$data = fread( $this->stream, $bytes_to_read ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streams a media file to the browser in chunks; WP_Filesystem has no streaming read API.
-			echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary file data streamed to the browser; escaping would corrupt the file.
 			flush();
 			$i += $bytes_to_read;
 		}

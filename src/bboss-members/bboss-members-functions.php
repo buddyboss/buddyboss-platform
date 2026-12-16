@@ -8034,9 +8034,9 @@ if ( function_exists( 'bboss_get_user_presence' ) && ! function_exists( 'bb_get_
 function bboss_get_user_presence_html( $user_id, $expiry = true ) {
 	return sprintf(
 		'<span class="member-status %s" data-bb-user-id="%d" data-bb-user-presence="%s"></span>',
-		bboss_get_user_presence( $user_id, $expiry ),
-		$user_id,
-		bboss_get_user_presence( $user_id, $expiry )
+		esc_attr( bboss_get_user_presence( $user_id, $expiry ) ),
+		(int) $user_id,
+		esc_attr( bboss_get_user_presence( $user_id, $expiry ) )
 	);
 }
 // @bbwt-com-start compat-layer
@@ -8065,7 +8065,7 @@ if ( function_exists( 'bboss_get_user_presence_html' ) && ! function_exists( 'bb
  * @return void
  */
 function bboss_user_presence_html( $user_id, $expiry = true ) {
-	echo bboss_get_user_presence_html( $user_id, $expiry ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo bboss_get_user_presence_html( $user_id, $expiry ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bb_get_user_presence_html(), which escapes its attribute values with esc_attr().
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

@@ -397,7 +397,7 @@ function bboss_nouveau_wrapper( $args = array() ) {
 	$r['container_classes'] = array_merge( $r['container_classes'], $default_classes );
 
 	if ( empty( $r['container'] ) && ! empty( $r['output'] ) ) {
-		printf( $r['output'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		printf( $r['output'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button markup passed in by the nouveau button builders, which escape each value; escaping it again would break the buttons.
 		return;
 	} elseif ( empty( $r['container'] ) || ! isset( $valid_containers[ $r['container'] ] ) || empty( $r['output'] ) ) {
 		return;

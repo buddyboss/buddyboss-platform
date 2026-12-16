@@ -55,7 +55,7 @@ if ( bboss_is_active( 'moderation' ) ) {
 			} elseif ( $is_user_blocked ) {
 				$reply_content = bboss_moderation_has_blocked_message( $reply_content, BBoss_Moderation_Forum_Replies::$moderation_type, $reply_id );
 			}
-			echo $reply_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $reply_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered with bbp_kses_data() or replaced by an escaped message above.
 			?>
 
 			<?php do_action( 'bbp_theme_after_reply_content' ); ?>
