@@ -1643,13 +1643,16 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 
 		if ( empty( $options ) ) {
 			$default_options = apply_filters(
-				'social_network_default_options',
+				'bboss_social_network_default_options',
 				array(
 					'facebook',
 					'twitter',
 					'linkedIn',
 				)
 			);
+			// @bbwt-com-start legacy-hook-names
+			$default_options = apply_filters( 'social_network_default_options', $default_options );
+			// @bbwt-com-end legacy-hook-names
 			$all_options     = bboss_xprofile_social_network_provider();
 			$options         = array();
 			if ( empty( $default_options ) ) {
@@ -1774,6 +1777,16 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 
 		$user_fields = bboss_get_profile_field_set_count( $field->group_id, $user_id );
 
+		// Each repeater copy has its own visibility level: apply the rule the endpoint uses for a single field.
+		$hidden_fields = array();
+		$apply_hidden  = true;
+		// @bbwt-com-start legacy-fallbacks
+		$apply_hidden = bboss_rest_strict_access();
+		// @bbwt-com-end legacy-fallbacks
+		if ( $apply_hidden ) {
+			$hidden_fields = array_map( 'intval', (array) bboss_xprofile_get_hidden_fields_for_user( $user_id ) );
+		}
+
 		if ( ! empty( $results ) && ! is_wp_error( $results ) ) {
 
 			$count = 1;
@@ -1791,6 +1804,10 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 				$data[ $k ]['clone_number'] = $sub_field_clone_number;
 
 				$field_data = $this->get_xprofile_field_data_object( $sub_field_id, $user_id );
+
+				if ( in_array( (int) $sub_field_id, $hidden_fields, true ) ) {
+					$field_data->value = __( 'Value suppressed.', 'buddyboss' );
+				}
 
 				if ( ! empty( $request['fetch_field_data'] ) ) {
 					$data[ $k ]['value'] = array(

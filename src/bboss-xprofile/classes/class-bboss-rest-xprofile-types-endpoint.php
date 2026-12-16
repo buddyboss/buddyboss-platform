@@ -298,6 +298,24 @@ class BBoss_REST_XProfile_Types_Endpoint extends WP_REST_Controller {
 			);
 		}
 
+		// The WordPress roles and the automatic group membership of a profile type are admin settings.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! bboss_current_user_can( 'bp_moderate' )
+		) {
+			if ( isset( $data['wp_roles'] ) ) {
+				$data['wp_roles'] = '';
+			}
+
+			if ( isset( $data['bp-group-type-auto-join'] ) && is_array( $data['bp-group-type-auto-join'] ) ) {
+				foreach ( $data['bp-group-type-auto-join'] as $auto_join_key => $auto_join ) {
+					$data['bp-group-type-auto-join'][ $auto_join_key ]['selected'] = false;
+				}
+			}
+		}
+
 		$response = rest_ensure_response( $data );
 
 		/**

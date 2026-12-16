@@ -212,6 +212,16 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 		if ( isset( $request['subscriptions'] ) && ! empty( $request['subscriptions'] ) ) {
 			$user_id = (int) ( isset( $args['author'] ) && ! empty( $args['author'] ) ) ? $args['author'] : bboss_bbp_get_current_user_id();
 
+			// Subscriptions are private to their member, as on the profile's Subscriptions tab.
+			if (
+				// @bbwt-com-start legacy-fallbacks
+				bboss_rest_strict_access() &&
+				// @bbwt-com-end legacy-fallbacks
+				(int) bboss_bbp_get_current_user_id() !== (int) $user_id && ! current_user_can( 'moderate' )
+			) {
+				$user_id = (int) bboss_bbp_get_current_user_id();
+			}
+
 			$subscriptions = bboss_bbp_get_user_subscribed_forum_ids( $user_id );
 			if ( ! empty( $subscriptions ) ) {
 				$bbp_f['post__in'] = $subscriptions;
