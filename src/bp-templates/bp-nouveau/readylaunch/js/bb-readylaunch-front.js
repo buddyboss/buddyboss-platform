@@ -712,6 +712,7 @@ window.bp = window.bp || {};
 						modelKey                 = configExtended.modelKey,
 						uploaderSelector         = configExtended.uploaderSelector,
 						actionName               = configExtended.actionName,
+						draftUpload              = configExtended.draftUpload,
 						nonceName                = configExtended.nonceName,
 						mediaType                = configExtended.mediaType,
 						otherButtonSelectors     = configExtended.otherButtonSelectors,
@@ -770,6 +771,12 @@ window.bp = window.bp || {};
 						function ( file, xhr, formData ) {
 							formData.append( 'action', actionName );
 							formData.append( '_wpnonce', bbRlNonce[ nonceName ] );
+
+							// A composer that keeps drafts marks its uploads as draft
+							// files at once (bb_draft_protect_upload()).
+							if ( _.isFunction( draftUpload ) && draftUpload() ) {
+								formData.append( 'bb_draft_upload', 1 );
+							}
 							
 							var forumId = 0;
 							if ( $('#bbp_forum_id' ).length ) {
@@ -901,20 +908,24 @@ window.bp = window.bp || {};
 							};
 
 							if ( 'activity' === ActiveComponent ) {
-								if ( bp.draft_activity.allow_delete_media ) {
+								if ( true === bp.draft_activity.allow_delete_media ) {
+									// The composer's own draft is set aside when the
+									// server checks whether the file is still in use.
+									var removalDraftKey = ( bp.Nouveau.Activity && bp.Nouveau.Activity.postForm && 'function' === typeof bp.Nouveau.Activity.postForm.removalDraftKey ) ? bp.Nouveau.Activity.postForm.removalDraftKey() : '';
+
 									// Remove logic for media items.
 									if ( view[ modelKey ] && view[ modelKey ].length ) {
 										for ( var i in view[ modelKey ] ) {
 											if ( file.id === view[ modelKey ][i].id ) {
 												if ( ! _.isUndefined( view[ modelKey ][i].saved ) && ! view[ modelKey ][i].saved ) {
-													bp.Nouveau.Media.removeAttachment( file.id );
+													bp.Nouveau.Media.removeAttachment( file.id, removalDraftKey );
 												}
 											} else if ( file[ mediaType + '_edit_data' ] ) {
 												// Removed medias after draft is restored.
 												var attachment_id = file[ mediaType + '_edit_data' ].id;
 												if ( attachment_id === view[ modelKey ][i].id ) {
 													if ( ! _.isUndefined( view[ modelKey ][i].saved ) && ! view[ modelKey ][i].saved ) {
-														bp.Nouveau.Media.removeAttachment( attachment_id );
+														bp.Nouveau.Media.removeAttachment( attachment_id, removalDraftKey );
 													}
 												}
 											}
