@@ -4582,6 +4582,134 @@ function groups_can_user_manage_messages( $user_id, $group_id ) {
 }
 
 /**
+ * Get the IDs from a list of users who are not confirmed, unbanned members of a group.
+ *
+ * Reads the membership of the whole list in one query, so checking the members picked for a group message does
+ * not cost a query per member.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int          $group_id ID of the group.
+ * @param array|string $user_ids User IDs to check, as an array or a comma-separated list.
+ *
+ * @return array User IDs that are not members of the group.
+ */
+function bb_groups_get_non_member_ids( $group_id, $user_ids ) {
+	global $wpdb;
+
+	$group_id = (int) $group_id;
+	$user_ids = wp_parse_id_list( $user_ids );
+
+	if ( empty( $user_ids ) ) {
+		return array();
+	}
+
+	if ( empty( $group_id ) ) {
+		return $user_ids;
+	}
+
+	$bp         = buddypress();
+	$member_ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT user_id FROM {$bp->groups->table_name_members} WHERE group_id = %d AND is_confirmed = 1 AND is_banned = 0 AND user_id IN (" . implode( ',', array_fill( 0, count( $user_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL
+			array_merge( array( $group_id ), $user_ids )
+		)
+	);
+
+	return array_values( array_diff( $user_ids, array_map( 'intval', $member_ids ) ) );
+}
+
+/**
+ * Check whether a given user may send messages to a group.
+ *
+ * Same rule as groups_can_user_manage_messages(), but for any user rather than the logged-in one, and without a
+ * logged-in session (a background job has none): site admins may message any group, anyone else must be a member
+ * who is not banned and whose role the group's "Group Messages" setting allows.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id  ID of the user.
+ * @param int $group_id ID of the group.
+ *
+ * @return bool
+ */
+function bb_groups_user_can_send_message( $user_id, $group_id ) {
+	$user_id  = (int) $user_id;
+	$group_id = (int) $group_id;
+
+	if ( empty( $user_id ) || empty( $group_id ) ) {
+		return false;
+	}
+
+	if ( bp_user_can( $user_id, 'bp_moderate' ) ) {
+		return true;
+	}
+
+	if ( ! groups_is_user_member( $user_id, $group_id ) ) {
+		return false;
+	}
+
+	$status = bp_group_get_message_status( $group_id );
+
+	if ( 'members' === $status ) {
+		return true;
+	}
+
+	$is_admin = (bool) groups_is_user_admin( $user_id, $group_id );
+
+	if ( 'mods' === $status ) {
+		return $is_admin || (bool) groups_is_user_mod( $user_id, $group_id );
+	}
+
+	return 'admins' === $status && $is_admin;
+}
+
+/**
+ * Turn the members picked for a group message into the user IDs the message is sent to.
+ *
+ * Every entry must be a positive whole number (an int, or a string of digits that does not start with 0), and every
+ * user must be a confirmed, unbanned member of the group. The sender may be in the list and is dropped. The IDs
+ * returned are the ones that were checked, so the message reaches exactly those users: nothing is looked up again
+ * by name later on.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int   $group_id  ID of the group.
+ * @param mixed $user_ids  The picked members, as sent by the browser or the app.
+ * @param int   $sender_id ID of the sender. Default: the logged-in user.
+ *
+ * @return int[]|WP_Error The recipient user IDs, or an error: 'bb_group_message_invalid_recipients' when an entry is
+ *                        not a user ID, 'bb_group_message_non_member_recipients' when a user is not a member.
+ */
+function bb_groups_get_message_recipient_ids( $group_id, $user_ids, $sender_id = 0 ) {
+	$sender_id = ! empty( $sender_id ) ? (int) $sender_id : (int) bp_loggedin_user_id();
+
+	if ( ! is_array( $user_ids ) ) {
+		return new WP_Error( 'bb_group_message_invalid_recipients', __( 'One or more selected members are not valid.', 'buddyboss' ) );
+	}
+
+	$recipient_ids = array();
+
+	foreach ( $user_ids as $user_id ) {
+		if ( is_int( $user_id ) && $user_id > 0 ) {
+			$recipient_ids[] = $user_id;
+		} elseif ( is_string( $user_id ) && preg_match( '/^[1-9][0-9]*$/', $user_id ) ) {
+			$recipient_ids[] = (int) $user_id;
+		} else {
+			return new WP_Error( 'bb_group_message_invalid_recipients', __( 'One or more selected members are not valid.', 'buddyboss' ) );
+		}
+	}
+
+	$recipient_ids = array_values( array_unique( array_diff( $recipient_ids, array( $sender_id ) ) ) );
+
+	if ( ! empty( bb_groups_get_non_member_ids( $group_id, $recipient_ids ) ) ) {
+		return new WP_Error( 'bb_group_message_non_member_recipients', __( 'You can only send this message to members of this group.', 'buddyboss' ) );
+	}
+
+	return $recipient_ids;
+}
+
+/**
  * Mentions results for groups.
  *
  * @since BuddyBoss 1.4.4

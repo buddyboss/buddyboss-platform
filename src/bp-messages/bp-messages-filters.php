@@ -230,6 +230,7 @@ function bb_messages_make_nofollow_filter_callback( $matches ) {
  * Add new message to a existing group thread when someone membership is accepted in group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param $user_id
  * @param $group_id
@@ -239,7 +240,7 @@ function bp_group_messages_groups_membership_accepted( $user_id, $group_id, $acc
 
 	global $wpdb, $bp, $messages_template;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -295,6 +296,8 @@ function bp_group_messages_groups_membership_accepted( $user_id, $group_id, $acc
  * Save group message meta.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Stores the posted group data only for a group send by a user allowed to message the
+ *                              group, or for a reply in a thread that already belongs to that group.
  *
  * @param object $message Message object.
  */
@@ -313,6 +316,14 @@ function bp_media_messages_save_group_data( &$message ) {
 	$message_meta_users_list = ( isset( $_POST ) && isset( $_POST['message_meta_users_list'] ) && '' !== $_POST['message_meta_users_list'] ) ? trim( $_POST['message_meta_users_list'] ) : ''; // users list.
 	$thread_type             = ( isset( $_POST ) && isset( $_POST['message_thread_type'] ) && '' !== $_POST['message_thread_type'] ) ? trim( $_POST['message_thread_type'] ) : ''; // new - reply.
 	$thread_action           = ( isset( $_POST ) && isset( $_POST['action'] ) && '' !== $_POST['action'] ) ? trim( $_POST['action'] ) : ''; // new - reply.
+
+	// The posted group is used only for a group send by someone allowed to message that group, or for a reply in a
+	// thread that already belongs to it. Otherwise any message could be dressed up as a group message and then be
+	// picked up as the group's thread.
+	if ( '' !== $group ) {
+		$group = bb_messages_get_posted_group_id( $message, $group );
+		$group = ! empty( $group ) ? $group : '';
+	}
 
 	if ( '' === $message_meta_users_list && isset( $group ) && '' !== $group ) {
 		if ( isset( $cache[ $group ] ) ) {
@@ -378,9 +389,95 @@ function bp_media_messages_save_group_data( &$message ) {
 }
 
 /**
+ * Get the group a new message may be stored against, from the group ID posted with it.
+ *
+ * The group counts when the group "Send Messages" handler (web or REST) is sending to it and the sender is allowed to
+ * message it, or when the message is a reply in a thread whose first message already belongs to it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param object $message      Message object being saved.
+ * @param mixed  $posted_group Group ID posted with the message.
+ *
+ * @return int ID of the group, or 0 when the posted group must be ignored.
+ */
+function bb_messages_get_posted_group_id( $message, $posted_group ) {
+	$group_id = is_scalar( $posted_group ) ? (int) $posted_group : 0;
+
+	if ( empty( $group_id ) || empty( $message->sender_id ) ) {
+		return 0;
+	}
+
+	if (
+		bb_messages_get_group_message_context() === $group_id &&
+		bb_groups_user_can_send_message( (int) $message->sender_id, $group_id )
+	) {
+		return $group_id;
+	}
+
+	if ( ! empty( $message->thread_id ) ) {
+		$first_message = BP_Messages_Thread::get_first_message( (int) $message->thread_id );
+
+		if (
+			! empty( $first_message->id ) &&
+			(int) $first_message->id !== (int) $message->id &&
+			(int) bp_messages_get_meta( $first_message->id, 'group_id', true ) === $group_id
+		) {
+			return $group_id;
+		}
+	}
+
+	return 0;
+}
+
+/**
+ * Mark a REST request to the group "Send Messages" endpoint as a group message send.
+ *
+ * The endpoint checks the sender before it sends anything. Hooking the route here keeps the group data working
+ * whichever copy of the endpoint (Platform or the API plugin) handles the request.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
+ * @param array                                            $handler  Route handler used for the request.
+ * @param WP_REST_Request                                  $request  Request used to generate the response.
+ *
+ * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed
+ */
+function bb_messages_rest_set_group_message_context( $response, $handler, $request ) {
+	if (
+		$request instanceof WP_REST_Request &&
+		'POST' === $request->get_method() &&
+		preg_match( '#^/' . preg_quote( bp_rest_namespace() . '/' . bp_rest_version(), '#' ) . '/messages/group/?$#i', $request->get_route() )
+	) {
+		bb_messages_set_group_message_context( (int) $request->get_param( 'group_id' ) );
+	}
+
+	return $response;
+}
+add_filter( 'rest_request_before_callbacks', 'bb_messages_rest_set_group_message_context', 10, 3 );
+
+/**
+ * Clear the group message send mark once a REST request is done.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
+ *
+ * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed
+ */
+function bb_messages_rest_clear_group_message_context( $response ) {
+	bb_messages_set_group_message_context( 0 );
+
+	return $response;
+}
+add_filter( 'rest_request_after_callbacks', 'bb_messages_rest_clear_group_message_context' );
+
+/**
  * Add new message to a existing group thread when someone join in group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param int $group_id Group id.
  * @param int $user_id User id.
@@ -388,7 +485,7 @@ function bp_media_messages_save_group_data( &$message ) {
 function bp_group_messages_join_new_member( $group_id, $user_id ) {
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -501,6 +598,7 @@ function bp_group_messages_remove_group_member_from_thread( $group_id, $user_id 
  * Add new message to group thread if new member joined the group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member only to a stored thread that still belongs to the group.
  *
  * @param int $user_id  User id.
  * @param int $group_id Group id.
@@ -509,7 +607,7 @@ function bp_group_messages_accept_new_member( $user_id, $group_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -651,6 +749,7 @@ function bp_group_messages_admin_banned_member( $group_id, $user_id ) {
  * Add new message to group thread when someone from the group unban.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Adds the member back only to a stored thread that still belongs to the group.
  *
  * @param int $group_id Group id.
  * @param int $user_id  User id.
@@ -659,7 +758,7 @@ function bp_group_messages_unbanned_member( $group_id, $user_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = (int) groups_get_groupmeta( (int) $group_id, 'group_message_thread' );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
 
 	if ( $group_thread > 0 ) {
 

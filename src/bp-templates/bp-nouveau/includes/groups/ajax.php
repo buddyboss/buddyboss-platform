@@ -868,6 +868,7 @@ function bp_nouveau_ajax_remove_group_invite() {
  * Retrieve the possible members list to send group message.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Only users allowed to send messages to the group, and site admins, get the list.
  */
 function bp_nouveau_ajax_groups_get_group_members_listing() {
 
@@ -892,6 +893,13 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 		wp_send_json_error( $response );
 	}
 
+	// Only someone allowed to send messages to the group, or a site admin, may list its members here.
+	$group_id = isset( $_POST['group'] ) && is_scalar( $_POST['group'] ) ? (int) filter_var( wp_unslash( $_POST['group'] ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) : 0;
+
+	if ( empty( $group_id ) || ! groups_can_user_manage_messages( bp_loggedin_user_id(), $group_id ) ) {
+		wp_send_json_error( $response );
+	}
+
 	$per_page        = apply_filters( 'bp_nouveau_ajax_groups_get_group_members_listing_per_page', 10 );
 	$search_per_page = apply_filters( 'bp_nouveau_ajax_groups_get_group_members_listing_search_per_page', 99999999999999 );
 	$page            = (int) $_POST['page'];
@@ -899,7 +907,7 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 	if ( isset( $_POST['term'] ) && '' !== $_POST['term'] ) {
 		$args = array(
 			'per_page'            => $search_per_page,
-			'group_id'            => $_POST['group'],
+			'group_id'            => $group_id,
 			'search_terms'        => $_POST['term'],
 			'exclude'             => array( bp_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
@@ -908,7 +916,7 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 		$args = array(
 			'page'                => $page,
 			'per_page'            => $per_page,
-			'group_id'            => $_POST['group'],
+			'group_id'            => $group_id,
 			'exclude'             => array( bp_loggedin_user_id() ),
 			'exclude_admins_mods' => false,
 		);
@@ -1066,6 +1074,10 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
  * Send group message to group members.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] The sender must be allowed to send messages to the group. Selected members must be
+ *                              given as user IDs of group members, and the message goes to exactly those IDs. An
+ *                              existing "All group members" thread is reused only when it qualifies as the group's
+ *                              thread (see bb_messages_is_valid_group_thread()).
  */
 function bp_nouveau_ajax_groups_send_message() {
 
@@ -1088,11 +1100,23 @@ function bp_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	$wp_nonce = bb_filter_input_string( INPUT_POST, 'nonce' );
+	$wp_nonce = isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 
 	if ( empty( $wp_nonce ) || ! wp_verify_nonce( $wp_nonce, 'send_messages_users' ) ) {
 		wp_send_json_error( $response );
 	}
+
+	// Only a member the group's "Group Messages" setting allows, or a site admin, may message the group.
+	$group_id  = isset( $_POST['group'] ) && is_scalar( $_POST['group'] ) ? (int) filter_var( wp_unslash( $_POST['group'] ), FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) : 0;
+	$group_obj = ! empty( $group_id ) ? groups_get_group( $group_id ) : null;
+
+	if ( empty( $group_obj->id ) || ! groups_can_user_manage_messages( bp_loggedin_user_id(), (int) $group_obj->id ) ) {
+		$response['feedback'] = __( 'You are not allowed to send messages to this group.', 'buddyboss' );
+		wp_send_json_error( $response );
+	}
+
+	// The messages sent below carry this group's data; see bp_media_messages_save_group_data().
+	bb_messages_set_group_message_context( $group_id );
 
 	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_DEFAULT );
 	$media    = filter_input( INPUT_POST, 'media', FILTER_DEFAULT );
@@ -1147,9 +1171,9 @@ function bp_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	$group         = filter_input( INPUT_POST, 'group', FILTER_VALIDATE_INT ); // Group id.
-	$message_users = bb_filter_input_string( INPUT_POST, 'users' ); // all - individual.
-	$message_type  = bb_filter_input_string( INPUT_POST, 'type' ); // open - private.
+	$group         = $group_id; // Group id.
+	$message_users = isset( $_POST['users'] ) && is_string( $_POST['users'] ) ? sanitize_text_field( wp_unslash( $_POST['users'] ) ) : ''; // all - individual.
+	$message_type  = isset( $_POST['type'] ) && is_string( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : ''; // open - private.
 
 	// Get Members list if "All Group Members" selected.
 	if ( 'all' === $message_users ) {
@@ -1194,7 +1218,20 @@ function bp_nouveau_ajax_groups_send_message() {
 		// We get members array from $_POST['users_list'] because user already selected them.
 	} else {
 
-		$members = filter_input( INPUT_POST, 'users_list', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
+		$members = isset( $_POST['users_list'] ) ? wp_unslash( $_POST['users_list'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked entry by entry below.
+
+		if ( ! is_array( $members ) ) {
+			$response['feedback'] = __( 'No Members Selected.', 'buddyboss' );
+			wp_send_json_error( $response );
+		}
+
+		// Only user IDs of group members are accepted, and the message goes to exactly the IDs checked here.
+		$members = bb_groups_get_message_recipient_ids( $group_id, $members, bp_loggedin_user_id() );
+
+		if ( is_wp_error( $members ) ) {
+			$response['feedback'] = $members->get_error_message();
+			wp_send_json_error( $response );
+		}
 
 		// Check Membership Access.
 		$not_access_list = array();
@@ -1285,6 +1322,11 @@ function bp_nouveau_ajax_groups_send_message() {
 					}
 				}
 
+				// A thread started by someone who may not message the group, or that reaches non-members, is not reused.
+				if ( empty( $_POST['message_thread_type'] ) && ! bb_messages_is_valid_group_thread( $group_thread, $group, bp_loggedin_user_id() ) ) {
+					$_POST['message_thread_type'] = 'new';
+				}
+
 				if ( empty( $_POST['message_thread_type'] ) ) {
 					$total_threads = BP_Messages_Thread::get(
 						array(
@@ -1355,6 +1397,11 @@ function bp_nouveau_ajax_groups_send_message() {
 							if ( 'all' !== $users || 'open' !== $type || 'group' !== $group_from ) {
 								$thread_id = 0;
 							}
+						}
+
+						// Message meta can be posted by anyone, so the thread itself must qualify as this group's thread.
+						if ( $thread_id && ! bb_messages_is_valid_group_thread( $thread_id, $group, bp_loggedin_user_id() ) ) {
+							$thread_id = 0;
 						}
 
 						if ( $thread_id ) {

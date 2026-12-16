@@ -142,6 +142,8 @@ add_action(
  * AJAX send message and display error.
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Looks up the picked usernames before sending and passes user IDs, so a username made of
+ *                              digits still reaches its owner.
  */
 function bp_nouveau_ajax_messages_send_message() {
 	global $thread_template, $messages_template;
@@ -219,7 +221,7 @@ function bp_nouveau_ajax_messages_send_message() {
 	// Attempt to send the message.
 	$send = messages_new_message(
 		array(
-			'recipients'   => $recipients,
+			'recipients'   => bb_messages_get_recipient_ids_from_usernames( $recipients ),
 			'subject'      => wp_trim_words( $_POST['subject'], messages_get_default_subject_length() ),
 			'content'      => $_POST['message_content'],
 			'error_type'   => 'wp_error',
