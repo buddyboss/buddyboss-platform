@@ -61,7 +61,9 @@ const JS_SCRIPT_ID   = 'bb-rl-onboarding-js';
 // From the server (`bbAdminData.pricingUrls`); empty on a build without
 // pricing links, which hides the "Buy Theme" button.
 const BUY_THEME_URL  = ( window.bbAdminData && window.bbAdminData.pricingUrls && window.bbAdminData.pricingUrls.buyTheme ) || '';
+// @bbwt-com-start theme-activation
 const ACTIVATE_THEME_ACTION = 'bb_admin_activate_buddyboss_theme';
+// @bbwt-com-end theme-activation
 
 /**
  * Fallback to a full-page redirect when the bootstrap payload is missing
@@ -119,12 +121,17 @@ export function WelcomeBanner( props ) {
 	}
 
 	var isThemeInstalled       = !! bbAdminData.isBuddyBossThemeInstalled;
+	// @bbwt-com-start theme-activation
 	var canSwitchThemes        = !! bbAdminData.canSwitchThemes;
+	// @bbwt-com-end theme-activation
 	var themeOptionsUrl        = bbAdminData.themeOptionsUrl || '';
 	// Hide the Setup Wizard button after the wizard has been completed —
 	// matches the legacy ReadyLaunchSettings.js:1252 gate.
 	var isRlOnboardingCompleted = !! bbAdminData.isRlOnboardingCompleted;
 
+	var isThemeActive = !! bbAdminData.isBuddyBossThemeActive;
+
+	// @bbwt-com-start theme-activation
 	// `themeActiveOverride` is the in-session winner — once the AJAX
 	// activation succeeds, `bbAdminData.isBuddyBossThemeActive` (set at
 	// PHP localize time) is stale, so we mirror the new state in React
@@ -133,7 +140,8 @@ export function WelcomeBanner( props ) {
 	var [ themeActiveOverride, setThemeActiveOverride ] = useState( false );
 	var [ activating, setActivating ]                   = useState( false );
 
-	var isThemeActive = themeActiveOverride || !! bbAdminData.isBuddyBossThemeActive;
+	isThemeActive = themeActiveOverride || isThemeActive;
+	// @bbwt-com-end theme-activation
 
 	useEffect( function () {
 		function stripWizardParam() {
@@ -271,6 +279,7 @@ export function WelcomeBanner( props ) {
 		}
 	}
 
+	// @bbwt-com-start theme-activation
 	function dispatchToast( status, message ) {
 		if ( typeof window.CustomEvent !== 'function' ) {
 			return;
@@ -314,6 +323,7 @@ export function WelcomeBanner( props ) {
 			setActivating( false );
 		} );
 	}
+	// @bbwt-com-end theme-activation
 
 	if ( isReadyLaunch ) {
 		return (
@@ -397,6 +407,7 @@ export function WelcomeBanner( props ) {
 						</div>
 					</div>
 					<div className="bb-admin-welcome-banner__actions">
+						{/* @bbwt-com-start theme-activation */}
 						{ ! isThemeActive && isThemeInstalled && (
 							<Button
 								className="bb-admin-welcome-banner__btn bb-admin-welcome-banner__btn--primary"
@@ -420,6 +431,7 @@ export function WelcomeBanner( props ) {
 								}
 							</Button>
 						) }
+						{/* @bbwt-com-end theme-activation */}
 						{ ! isThemeActive && ! isThemeInstalled && !! BUY_THEME_URL && (
 							<Button
 								className="bb-admin-welcome-banner__btn bb-admin-welcome-banner__btn--primary"
