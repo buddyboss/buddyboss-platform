@@ -294,7 +294,8 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 				BBoss_Group_Readylaunch::instance();
 			}
 
-			if ( bboss_is_messages_component() ) {
+			// The URL can name the messages component while it is switched off: its classes are not loaded then.
+			if ( bboss_is_active( 'messages' ) && bboss_is_messages_component() ) {
 				BBoss_Messages_Readylaunch::instance();
 			}
 		}
