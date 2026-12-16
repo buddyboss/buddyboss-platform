@@ -5535,19 +5535,17 @@ function bb_update_to_repair_suspended_member_content() {
 }
 
 /**
- * Register the background job that repairs one batch of suspended members.
+ * Count the repair batch jobs of suspended members that are in the background queue.
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param int $last_suspend_id Optional. Highest suspend record ID already handled. Default 0.
- *
- * @return void
+ * @return int Number of queued repair batch jobs. 0 when the background updater is not loaded.
  */
-function bb_background_repair_suspended_member_content( $last_suspend_id = 0 ) {
+function bb_repair_suspended_member_content_queued_jobs() {
 	global $bb_background_updater, $wpdb;
 
-	if ( empty( $bb_background_updater ) || ! bp_is_active( 'moderation' ) ) {
-		return;
+	if ( empty( $bb_background_updater ) ) {
+		return 0;
 	}
 
 	$table_name = $bb_background_updater::$table_name;
@@ -5561,18 +5559,47 @@ function bb_background_repair_suspended_member_content( $last_suspend_id = 0 ) {
 		)
 	);
 
-	// Ensure that the background job count does not exceed 4.
-	if ( ! empty( $total_bg->total ) && $total_bg->total > 4 ) {
+	return ! empty( $total_bg->total ) ? (int) $total_bg->total : 0;
+}
+
+/**
+ * Register the background job that repairs one batch of suspended members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_suspend_id Optional. Highest suspend record ID already handled. Default 0.
+ * @param int $pass            Optional. Number of the pass over the suspend records. Default 1.
+ * @param int $started         Optional. Members whose suspend process was started in this pass
+ *                             so far. Default 0.
+ *
+ * @return void
+ */
+function bb_background_repair_suspended_member_content( $last_suspend_id = 0, $pass = 1, $started = 0 ) {
+	global $bb_background_updater;
+
+	if ( empty( $bb_background_updater ) || ! bp_is_active( 'moderation' ) ) {
 		return;
 	}
 
+	// Ensure that the background job count does not exceed 4.
+	if ( bb_repair_suspended_member_content_queued_jobs() > 4 ) {
+		return;
+	}
+
+	/*
+	 * Priority 11, not 5 like the other update routines. A batch starts the suspend process
+	 * of a few members, and those jobs are queued at the default priority 10. The queue runs
+	 * the lowest priority number first, so with 11 the next batch waits until the jobs started
+	 * by this batch, and the jobs they queue, are done. With 5 every batch would run first and
+	 * the suspend process of all members would pile up in the queue at once.
+	 */
 	$bb_background_updater->data(
 		array(
 			'type'     => 'repair_suspended_member_content',
 			'group'    => 'bb_repair_suspended_member_content',
-			'priority' => 5,
+			'priority' => 11,
 			'callback' => 'bb_repair_suspended_member_content_batch',
-			'args'     => array( absint( $last_suspend_id ) ),
+			'args'     => array( absint( $last_suspend_id ), max( 1, absint( $pass ) ), absint( $started ) ),
 		)
 	);
 
@@ -5585,17 +5612,24 @@ function bb_background_repair_suspended_member_content( $last_suspend_id = 0 ) {
  * Reads the member suspend records in ID order and picks members who are suspended now and
  * still own content that is not marked as suspended. For each of them it starts the normal
  * suspend process again, so the content is hidden the same way a new suspension hides it.
- * A member whose suspend or unsuspend process is still running is skipped. Registers the next
- * batch until no record is left, so running it again changes nothing.
+ * A member whose suspend or unsuspend process is still running is skipped.
+ *
+ * A batch starts the suspend process of a few members only (5 by default) and registers the
+ * next batch from the last record it handled, so the queue never holds the suspend process of
+ * all members at once. When no record is left and this pass started at least one member, the
+ * records are read again from the first one, because a suspend process that was cut off can
+ * leave content visible. It stops after a pass that starts nothing, or after 3 passes.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $last_suspend_id Optional. Highest suspend record ID already handled. Default 0.
- * @param int $limit           Optional. Number of suspend records per batch. Default 50.
+ * @param int $pass            Optional. Number of the pass over the suspend records. Default 1.
+ * @param int $started         Optional. Members whose suspend process was started in this pass
+ *                             by earlier batches. Default 0.
  *
  * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
  */
-function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $limit = 50 ) {
+function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $pass = 1, $started = 0 ) {
 	global $wpdb;
 
 	if ( ! bp_is_active( 'moderation' ) || ! class_exists( 'BP_Suspend_Member' ) ) {
@@ -5603,8 +5637,21 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $limit 
 	}
 
 	$last_suspend_id = absint( $last_suspend_id );
-	$limit           = max( 1, absint( $limit ) );
+	$pass            = max( 1, absint( $pass ) );
+	$started         = absint( $started );
 	$table_name      = buddypress()->moderation->table_name;
+
+	/**
+	 * Filters the number of members whose suspend process one repair batch may start.
+	 *
+	 * Each started member adds background jobs for all of their content, so a higher number
+	 * makes the repair finish sooner and the background queue longer.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $members_per_batch Number of members per batch. Default 5, at least 1.
+	 */
+	$members_per_batch = max( 1, (int) apply_filters( 'bb_repair_suspended_member_content_members_per_batch', 5 ) );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$rows = $wpdb->get_results(
@@ -5612,13 +5659,20 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $limit 
 			"SELECT id, item_id FROM {$table_name} WHERE item_type = %s AND user_suspended = 1 AND id > %d ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			BP_Suspend_Member::$type,
 			$last_suspend_id,
-			$limit
+			50
 		)
 	);
 
+	// No record is left in this pass. Read them again only when this pass started a member.
 	if ( empty( $rows ) ) {
+		if ( $started > 0 && $pass < 3 ) {
+			bb_background_repair_suspended_member_content( 0, $pass + 1, 0 );
+		}
+
 		return;
 	}
+
+	$started_in_batch = 0;
 
 	foreach ( $rows as $row ) {
 		$last_suspend_id = (int) $row->id;
@@ -5643,9 +5697,16 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $limit 
 				'force_bg_process' => true,
 			)
 		);
+
+		++$started_in_batch;
+
+		// Enough members for one batch. The records after this one are read by the next batch.
+		if ( $started_in_batch >= $members_per_batch ) {
+			break;
+		}
 	}
 
-	bb_background_repair_suspended_member_content( $last_suspend_id );
+	bb_background_repair_suspended_member_content( $last_suspend_id, $pass, $started + $started_in_batch );
 }
 
 /**
