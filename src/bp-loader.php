@@ -215,11 +215,38 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 	 * @since BuddyBoss 1.0.0
 	 * @since BuddyBoss 3.8.3 bbPress is reported active from the saved Forum Discussions
 	 *                              setting on `plugins_loaded` before components are set up.
+	 * @since BuddyBoss [BBVERSION] Skips the plugins screen and admin-ajax.php check on front-end requests,
+	 *                              looks for Hide My WP without the autoloaders and stops repeating the
+	 *                              check once it has settled for the request.
+	 *
 	 * @return mixed
 	 */
 	function bp_core_set_bbpress_buddypress_active( $value = array() ) {
 
-		global $bp_plugin_file, $bb_plugin_file, $bp_is_multisite, $buddyboss_platform_plugin_file;
+		global $bp_plugin_file, $bb_plugin_file, $bp_is_multisite, $buddyboss_platform_plugin_file, $bb_active_plugins_spoofing_checked;
+
+		if ( $bp_is_multisite ) {
+			// Check if Forum Component is enabled if so then add.
+			if ( bb_core_spoof_is_forums_active() ) {
+				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
+			}
+			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
+		} else {
+			// Check if Forum Component is enabled if so then add.
+			if ( bb_core_spoof_is_forums_active() ) {
+				array_push( $value, $bb_plugin_file );
+			}
+			array_push( $value, $bp_plugin_file );
+		}
+
+		/*
+		 * This filter runs on every read of the active plugins. The check below is skipped once it has
+		 * settled for the current request, and on requests outside the admin: only admin requests,
+		 * admin-ajax.php included, can be the plugins screen or an admin-ajax.php request.
+		 */
+		if ( ! empty( $bb_active_plugins_spoofing_checked ) || ! is_admin() ) {
+			return $value;
+		}
 
 		// Do not add the "bbpress/bbpress.php" & "buddypress/bp-loader.php" on "/wp-admin/plugins.php" page otherwise it will show the plugin file not exists error.
 
@@ -230,7 +257,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		$ajax_path    = $root_path . 'admin-ajax.php';
 
 		// Hide My WP plugin compatibility.
-		if ( class_exists( 'HideMyWP' ) ) {
+		if ( class_exists( 'HideMyWP', false ) ) {
 			if ( is_multisite() ) {
 				// Get the current site ID.
 				$site_id = get_current_blog_id();
@@ -313,20 +340,16 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 			 */
 			add_action( 'plugin_loaded', 'bp_core_set_bbpress_buddypress_on_admin_notices', - 1 );
 			add_action( 'admin_notices', 'bp_core_set_bbpress_buddypress_on_admin_notices', - 1 );
-		}
 
-		if ( $bp_is_multisite ) {
-			// Check if Forum Component is enabled if so then add.
-			if ( bb_core_spoof_is_forums_active() ) {
-				$value[ $bb_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
-			}
-			$value[ $bp_plugin_file ] = empty( $value[ $buddyboss_platform_plugin_file ] ) ? '' : $value[ $buddyboss_platform_plugin_file ];
-		} else {
-			// Check if Forum Component is enabled if so then add.
-			if ( bb_core_spoof_is_forums_active() ) {
-				array_push( $value, $bb_plugin_file );
-			}
-			array_push( $value, $bp_plugin_file );
+			// The hooks above are registered, so later reads do not need the check again.
+			$bb_active_plugins_spoofing_checked = true;
+		} elseif ( did_action( 'wp_loaded' ) ) {
+			/*
+			 * Plugins that load after this one can change the result until WordPress is fully loaded:
+			 * for example, Hide My WP declares its class when it loads and changes the request URI and the
+			 * admin URL on init. Keep a negative result only from then on.
+			 */
+			$bb_active_plugins_spoofing_checked = true;
 		}
 
 		return $value;
@@ -406,6 +429,14 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 
 		return $value;
 	}
+
+	/*
+	 * Whether bp_core_set_bbpress_buddypress_active() has settled its plugins screen and admin-ajax.php
+	 * check for the current request. It is a global, not a static of that function, so that tests can
+	 * reset it between requests they simulate.
+	 */
+	global $bb_active_plugins_spoofing_checked;
+	$bb_active_plugins_spoofing_checked = false;
 
 	if ( ! is_network_admin() ) {
 		add_filter( 'option_active_plugins', 'bp_core_set_bbpress_buddypress_active', 0 );
