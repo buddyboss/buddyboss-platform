@@ -194,9 +194,7 @@ function bp_attachments_get_allowed_types( $type = 'avatar' ) {
 	// Defaults to BuddyPress supported image extensions.
 	$exts = array(
 		'jpeg',
-		// @bbwt-com-start addons-media
 		'gif',
-		// @bbwt-com-end addons-media
 		'png',
 	);
 

@@ -122,7 +122,7 @@ class BB_Activity_Readylaunch {
 			$output .= '<div class="activity-state-reactions">';
 
 			foreach ( $most_reactions as $reaction ) {
-				$icon    = function_exists( 'bb_activity_prepare_emotion_icon' ) ? bb_activity_prepare_emotion_icon( $reaction['id'] ) : '';
+				$icon    = function_exists( 'bb_activity_prepare_reaction_icon' ) ? bb_activity_prepare_reaction_icon( $reaction['id'] ) : '';
 				$output .= sprintf(
 					'<div class="reactions_item">%s</div>',
 					$icon

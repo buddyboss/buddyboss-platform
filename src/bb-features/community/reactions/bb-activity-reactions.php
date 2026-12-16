@@ -347,7 +347,7 @@ function bb_get_activity_post_user_reactions_html( $activity_id, $item_type = 'a
 		$output .= '<div class="activity-state-reactions">';
 
 		foreach ( $most_reactions as $reaction ) {
-			$icon    = bb_activity_prepare_emotion_icon( $reaction['id'] );
+			$icon    = bb_activity_prepare_reaction_icon( $reaction['id'] );
 			$output .= sprintf(
 				'<div class="reactions_item">
 				%s
@@ -991,7 +991,7 @@ function bb_activity_get_reaction_button( $reaction_id, $has_reacted = false ) {
 	}
 
 	$reaction  = $active_reactions[ $reaction_id ];
-	$icon_html = bb_activity_prepare_emotion_icon( $reaction_id );
+	$icon_html = bb_activity_prepare_reaction_icon( $reaction_id );
 
 	// @bbwt-com-start emotions
 	if (
@@ -1017,7 +1017,7 @@ function bb_activity_get_reaction_button( $reaction_id, $has_reacted = false ) {
  *
  * @return string
  */
-function bb_activity_prepare_emotion_icon( $reaction_id ) {
+function bb_activity_prepare_reaction_icon( $reaction_id ) {
 	$icon_html = '';
 
 	$active_reactions = bb_active_reactions();
@@ -1065,6 +1065,21 @@ function bb_activity_prepare_emotion_icon( $reaction_id ) {
 
 	return $icon_html;
 }
+
+// @bbwt-com-start emotions
+/**
+ * Prepare the reaction icon (old name).
+ *
+ * @since BuddyBoss 2.5.20
+ *
+ * @param int|array|WP_Post $reaction_id Accepts a post ID, reaction array, WP_Post object.
+ *
+ * @return string
+ */
+function bb_activity_prepare_emotion_icon( $reaction_id ) {
+	return bb_activity_prepare_reaction_icon( $reaction_id );
+}
+// @bbwt-com-end emotions
 
 /**
  * Get reaction button settings.

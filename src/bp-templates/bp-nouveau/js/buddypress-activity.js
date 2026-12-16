@@ -995,24 +995,28 @@ window.bp = window.bp || {};
 				target = $( target ).closest( 'a' );
 			}
 
-			// If emotion item exists then take reaction id and update the target.
+			// Reaction id of the clicked item, when there is one.
 			var reaction_id = 0;
+			// @bbwt-com-start emotions
 			if (
 				target.parent( '.ac-emotion_btn' ) &&
 				! ( target.hasClass( 'fav' ) || target.hasClass( 'unfav' ) )
 				) {
 				reaction_id = target.parents( '.ac-emotion_item' ).attr( 'data-reaction-id' );
 			}
+			// @bbwt-com-end emotions
 
 			// Favorite and unfavorite logic.
 			if ( target.hasClass( 'fav' ) || target.hasClass( 'unfav' ) || reaction_id > 0 ) {
 				// Stop event propagation.
 				event.preventDefault();
 
+				// @bbwt-com-start emotions
 				// Do not trigger click event directly on the button when it's mobile and reaction is active.
 				if ( $( 'body' ).hasClass( 'bb-is-mobile' ) && $( 'body' ).hasClass( 'bb-reactions-mode' ) && target.closest( '.ac-emotion_btn' ).length === 0 && event.customTriggered !== true ) {
 					return;
 				}
+				// @bbwt-com-end emotions
 
 				if ( ! $( target ).is( 'a' ) ) {
 					target = $( target ).closest( 'a' );
@@ -1036,9 +1040,13 @@ window.bp = window.bp || {};
 				}
 
 				// Return when same reaction ID found.
+				// @bbwt-com-start emotions
 				if ( target.parent( '.ac-emotion_btn' ) ) {
+				// @bbwt-com-end emotions
 					reacted_id = target.parents( '.bp-generic-meta' ).find( '.unfav' ).attr( 'data-reacted-id' );
+				// @bbwt-com-start emotions
 				}
+				// @bbwt-com-end emotions
 
 				if ( 'fav' === type && parseInt( reaction_id ) === parseInt( reacted_id ) ) {
 					target.removeClass( 'loading' );
@@ -1117,8 +1125,10 @@ window.bp = window.bp || {};
 										}
 									}
 
+									// @bbwt-com-start emotions
 									// Hide Reactions popup.
 									main_el.find( '.ac-emotions_list' ).removeClass( 'active' );
+									// @bbwt-com-end emotions
 
 									bp.Nouveau.Activity.activityHasUpdates = true;
 									bp.Nouveau.Activity.currentActivityId = item_id;
