@@ -104,7 +104,7 @@ class BBoss_Activity_Admin_Ajax {
 			'This hook is not applicable in the Settings 2.0 AJAX context.'
 		);
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce and capability are verified by bb_verify_request() at the top of this method.
 		$page          = isset( $_POST['page'] ) ? absint( $_POST['page'] ) : 1;
 		$per_page      = isset( $_POST['per_page'] ) ? min( absint( $_POST['per_page'] ), 100 ) : 20;
 		$search_terms  = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
@@ -608,7 +608,7 @@ class BBoss_Activity_Admin_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss' ) ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce and capability are verified by bb_verify_request() at the top of this method.
 		$activity_id = isset( $_POST['activity_id'] ) ? absint( $_POST['activity_id'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -729,7 +729,7 @@ class BBoss_Activity_Admin_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss' ) ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce and capability are verified by bb_verify_request() at the top of this method.
 		$activity_id = isset( $_POST['activity_id'] ) ? absint( $_POST['activity_id'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -827,7 +827,7 @@ class BBoss_Activity_Admin_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss' ) ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce and capability are verified by bb_verify_request() at the top of this method.
 		$raw_ids   = isset( $_POST['activity_ids'] ) ? sanitize_text_field( wp_unslash( $_POST['activity_ids'] ) ) : '';
 		$do_action = isset( $_POST['do_action'] ) ? sanitize_text_field( wp_unslash( $_POST['do_action'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
@@ -996,7 +996,7 @@ class BBoss_Activity_Admin_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Activity component is not active.', 'buddyboss' ) ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce and capability are verified by bb_verify_request() at the top of this method.
 		$activity_id = isset( $_POST['activity_id'] ) ? absint( $_POST['activity_id'] ) : 0;
 		$content     = isset( $_POST['content'] ) ? wp_kses_post( wp_unslash( $_POST['content'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing

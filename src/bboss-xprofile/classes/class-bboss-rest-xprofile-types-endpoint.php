@@ -535,7 +535,7 @@ class BBoss_REST_XProfile_Types_Endpoint extends WP_REST_Controller {
 
 		global $wpdb;
 
-		// phpcs:disable
+		// phpcs:disable -- Both lookups below are prepared with $wpdb->prepare() before they run; the table name comes from $wpdb.
 		$query   = "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '%s' AND LOWER(meta_value) = '%s'";
 		$query   = $wpdb->prepare( $query, '_bp_member_type_key', $member_type );
 		$post_id = $wpdb->get_var( $query );

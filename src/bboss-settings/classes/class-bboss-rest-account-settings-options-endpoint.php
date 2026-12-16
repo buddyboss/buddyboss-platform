@@ -1518,7 +1518,7 @@ class BBoss_REST_Account_Settings_Options_Endpoint extends WP_REST_Controller {
 
 		add_filter( 'bp_displayed_user_id', array( $this, 'bp_rest_get_displayed_user' ), 999 );
 
-		// phpcs:disable
+		// phpcs:disable -- REST request, authenticated by the REST API (no nonce field); every value is sanitised with map_deep() and sanitize_text_field().
 		if ( isset( $_POST['notifications'] ) && ! empty( $_POST['notifications'] ) ) {
 			bboss_settings_update_notification_settings( bboss_displayed_user_id(), map_deep( (array) $_POST['notifications'], 'sanitize_text_field' ) );
 		}
