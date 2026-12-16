@@ -4874,7 +4874,7 @@ function bboss_group_single_header_actions() {
 	// Trimmed so the wrapper stays truly empty and the CSS :empty divider check works.
 	$actions = trim( ob_get_clean() );
 	?>
-	<div class="group-actions-absolute"><?php echo $actions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+	<div class="group-actions-absolute"><?php echo $actions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buffered output of the group header button templates, which escape their own values. ?></div>
 	<?php
 }
 

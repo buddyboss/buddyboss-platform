@@ -131,8 +131,8 @@ defined( 'ABSPATH' ) || exit;
 								<li>
 									<?php
 									do_action( 'bbp_theme_before_reply_admin_links' );
-									echo $topic_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-									echo $reply_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+									echo $topic_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- admin links built by bbp_get_topic_admin_links(), which escapes each URL and label.
+									echo $reply_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- admin links built by bbp_get_reply_admin_links(), which escapes each URL and label.
 									do_action( 'bbp_theme_after_reply_admin_links' );
 									?>
 								</li>
@@ -168,7 +168,7 @@ defined( 'ABSPATH' ) || exit;
 				<div class="bb-rl-reply-meta">
 					<div class="bb-rl-more-actions bb-reply-actions bb-rl-dropdown-wrap">
 						<div class="bb_more_options forum-dropdown bb-rl-context-wrap bb-rl-no-actions">
-							<?php echo $anonymous_reply_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php echo $anonymous_reply_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- link built by bbp_get_topic_reply_link() / bbp_get_reply_to_link(), which escape the URL and label. ?>
 						</div>
 					</div>
 				</div><!-- .bbp-meta -->

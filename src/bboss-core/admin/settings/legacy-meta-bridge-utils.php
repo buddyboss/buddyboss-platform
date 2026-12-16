@@ -1520,13 +1520,13 @@ function bboss_legacy_inject_post_value( $parsed, $value ) {
 	// $cursor reference writes below therefore store pre-sanitized data, so
 	// the InputNotSanitized/MissingUnslash sniffs are suppressed on the
 	// reference assignments that PHPCS taints through the chain.
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only builds the nested key inside $_POST for the legacy save handler; no request value is read or output here.
 	if ( ! isset( $_POST[ $base ] ) || ! is_array( $_POST[ $base ] ) ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only builds the nested key inside $_POST for the legacy save handler; no request value is read or output here.
 		$_POST[ $base ] = array();
 	}
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only builds the nested key inside $_POST for the legacy save handler; no request value is read or output here.
 	$cursor   = &$_POST[ $base ];
 	$segments = $parsed['segments'];
 	$last     = count( $segments ) - 1;
@@ -1561,7 +1561,7 @@ function bboss_legacy_inject_post_value( $parsed, $value ) {
 			$cursor[] = array();
 			$keys     = array_keys( $cursor );
 			$next_key = end( $keys );
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- only builds the nested key inside $_POST for the legacy save handler; no request value is read or output here.
 			$cursor = &$cursor[ $next_key ];
 		} else {
 			if ( ! isset( $cursor[ $segment ] ) || ! is_array( $cursor[ $segment ] ) ) {

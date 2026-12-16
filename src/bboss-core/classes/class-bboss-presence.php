@@ -496,7 +496,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 					return false;
 				}
 
-				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- authentication cookie; it must reach the cookie parser unaltered.
 				$cookie = $_COOKIE[ $cookie_name ];
 			} elseif ( ! empty( $cookie ) ) {
 				$cookie = explode( '=', $cookie );

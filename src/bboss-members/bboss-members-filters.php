@@ -570,7 +570,7 @@ function bboss_repair_member_profile_links_callback() {
 
 	global $wpdb;
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- cast to an integer with intval().
 	$offset    = isset( $_POST['offset'] ) ? intval( wp_unslash( $_POST['offset'] ) ) : 0;
 	$per_page  = apply_filters( 'bb_core_update_repair_member_slug_limit', 50 );
 

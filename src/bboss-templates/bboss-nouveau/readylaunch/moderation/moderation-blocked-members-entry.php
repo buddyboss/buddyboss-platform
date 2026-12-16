@@ -23,7 +23,7 @@ $bp_moderation_item_type = bboss_get_moderation_item_type();
 		$user_id = bboss_moderation_get_content_owner_id( $bp_moderation_item_id, $bp_moderation_item_type );
 
 		// Add the user avatar.
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- avatar markup built by bp_core_fetch_avatar(), which escapes the URL and attributes.
 		echo bboss_core_fetch_avatar(
 			array(
 				'item_id' => $user_id,

@@ -785,7 +785,7 @@ class BBoss_Email_Tokens {
 														$processed_content
 													);
 
-													// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+													// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML fragment of the email body being built; an email template token, not a page.
 													echo $processed_content;
 
 													if ( $removed_autoembed_filter ) {
@@ -796,7 +796,7 @@ class BBoss_Email_Tokens {
 
 												} else {
 													$object_id = ! empty( $tokens['reply_id'] ) ? $tokens['reply_id'] : ( ! empty( $tokens['topic_id'] ) ? $tokens['topic_id'] : '' );
-													// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+													// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML fragment of the email body being built; an email template token, not a page.
 													echo wpautop( $content );
 												}
 												?>
@@ -960,7 +960,7 @@ class BBoss_Email_Tokens {
 															$processed_content
 														);
 
-														// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+														// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML fragment of the email body being built; an email template token, not a page.
 														echo $processed_content;
 
 														echo wp_kses_post( $this->get_email_media( $activity_comment->id, $tokens, 'activity_reply' ) );
@@ -2252,7 +2252,7 @@ class BBoss_Email_Tokens {
 																$processed_content
 															);
 
-															// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+															// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML fragment of the email body being built; an email template token, not a page.
 															echo $processed_content;
 
 															if ( $removed_autoembed_filter ) {
@@ -2562,7 +2562,7 @@ class BBoss_Email_Tokens {
 																$processed_content
 															);
 
-															// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+															// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML fragment of the email body being built; an email template token, not a page.
 															echo $processed_content;
 
 															if ( $removed_autoembed_filter ) {

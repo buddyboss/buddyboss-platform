@@ -392,7 +392,7 @@ class BBoss_Activity_Readylaunch {
 		<div class="activity-state <?php echo ! empty( $reaction_count ) ? 'has-likes' : ''; ?> <?php echo $comment_count ? 'has-comments' : ''; ?>">
 			<?php
 			if ( bboss_is_reaction_activity_posts_enabled() && function_exists( 'bboss_get_activity_post_user_reactions_html' ) ) {
-				echo bboss_get_activity_post_user_reactions_html( $activity_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo bboss_get_activity_post_user_reactions_html( $activity_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- reaction markup returned by the helper for this post, printed as built.
 			}
 			?>
 

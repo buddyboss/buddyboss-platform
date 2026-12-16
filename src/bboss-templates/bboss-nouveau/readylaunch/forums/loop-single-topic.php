@@ -146,7 +146,7 @@ if ( function_exists( 'bboss_bbp_is_forum_group_forum' ) && bboss_bbp_is_forum_g
 		<?php
 			$terms = bboss_bbp_get_topic_tag_list( bboss_bbp_get_topic_id() );
 		if ( $terms && bboss_bbp_allow_topic_tags() ) {
-			echo $terms; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $terms; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tag list built by bbp_get_topic_tag_list() from get_the_term_list().
 		} else {
 			?>
 				<div class="item-tags" style="display: none;">
