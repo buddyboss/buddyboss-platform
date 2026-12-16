@@ -93,13 +93,13 @@ class BB_Admin_Profile_Fields_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_profile_field_groups', array( $this, 'get_field_groups' ) );
-		add_action( 'wp_ajax_bb_admin_create_field_group', array( $this, 'create_field_group' ) );
-		add_action( 'wp_ajax_bb_admin_update_field_group', array( $this, 'update_field_group' ) );
-		add_action( 'wp_ajax_bb_admin_delete_field_group', array( $this, 'delete_field_group' ) );
-		add_action( 'wp_ajax_bb_admin_save_profile_field', array( $this, 'save_profile_field' ) );
-		add_action( 'wp_ajax_bb_admin_delete_profile_field', array( $this, 'delete_profile_field' ) );
-		add_action( 'wp_ajax_bb_admin_reorder_profile_fields', array( $this, 'reorder_fields' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_profile_field_groups' ), array( $this, 'get_field_groups' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_create_field_group' ), array( $this, 'create_field_group' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_update_field_group' ), array( $this, 'update_field_group' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_delete_field_group' ), array( $this, 'delete_field_group' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_save_profile_field' ), array( $this, 'save_profile_field' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_delete_profile_field' ), array( $this, 'delete_profile_field' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_reorder_profile_fields' ), array( $this, 'reorder_fields' ) );
 	}
 
 	/**

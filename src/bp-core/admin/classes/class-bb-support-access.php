@@ -271,10 +271,10 @@ class BB_Support_Access {
 		add_action( 'init', array( $this, 'handle_login' ), 5 );
 		add_action( self::CRON_HOOK, array( $this, 'cron_expire' ) );
 
-		add_action( 'wp_ajax_bb_admin_support_access_get', array( $this, 'ajax_get' ) );
-		add_action( 'wp_ajax_bb_admin_support_access_toggle', array( $this, 'ajax_toggle' ) );
-		add_action( 'wp_ajax_bb_admin_support_access_extend', array( $this, 'ajax_extend' ) );
-		add_action( 'wp_ajax_bb_admin_support_access_set_ticket', array( $this, 'ajax_set_ticket' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_support_access_get' ), array( $this, 'ajax_get' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_support_access_toggle' ), array( $this, 'ajax_toggle' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_support_access_extend' ), array( $this, 'ajax_extend' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_support_access_set_ticket' ), array( $this, 'ajax_set_ticket' ) );
 
 		// Hide the support account from the BuddyBoss member directory and the
 		// `/buddyboss/v1/members` REST endpoint (both backed by BP_User_Query).

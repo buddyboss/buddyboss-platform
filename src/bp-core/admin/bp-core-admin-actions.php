@@ -59,8 +59,8 @@ add_action( 'bp_admin_init', 'bp_check_for_legacy_theme' );
 add_action( 'bp_admin_init', 'bb_redirect_legacy_settings_to_settings_2', 1 );
 
 // Ends the background request started to run a pending DB update (the update runs on admin_init).
-add_action( 'wp_ajax_bb_run_db_update', 'bb_db_update_request_handler' );
-add_action( 'wp_ajax_nopriv_bb_run_db_update', 'bb_db_update_request_handler' );
+add_action( bb_ajax_action_hook( 'bb_run_db_update' ), 'bb_db_update_request_handler' );
+add_action( bb_ajax_action_hook( 'bb_run_db_update', true ), 'bb_db_update_request_handler' );
 
 /**
  * Forward any request that still targets the legacy ?page=bp-settings URL

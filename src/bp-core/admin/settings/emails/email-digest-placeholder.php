@@ -837,7 +837,7 @@ function bb_email_digest_ajax_update_addon() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_email_digest_update_addon', 'bb_email_digest_ajax_update_addon' );
+add_action( bb_ajax_action_hook( 'bb_email_digest_update_addon' ), 'bb_email_digest_ajax_update_addon' );
 // @bbwt-com-end installers
 
 /**

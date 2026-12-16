@@ -1780,7 +1780,7 @@ function bp_attachments_cover_image_ajax_upload() {
 		)
 	);
 }
-add_action( 'wp_ajax_bp_cover_image_upload', 'bp_attachments_cover_image_ajax_upload' );
+add_action( bb_ajax_action_hook( 'bp_cover_image_upload' ), 'bp_attachments_cover_image_ajax_upload' );
 
 /**
  * Ajax delete a cover photo for a given object and item id.
@@ -1881,7 +1881,7 @@ function bp_attachments_cover_image_ajax_delete() {
 		);
 	}
 }
-add_action( 'wp_ajax_bp_cover_image_delete', 'bp_attachments_cover_image_ajax_delete' );
+add_action( bb_ajax_action_hook( 'bp_cover_image_delete' ), 'bp_attachments_cover_image_ajax_delete' );
 
 /**
  * Get default cover image class if cover type is 'BuddyBoss' or 'None'.

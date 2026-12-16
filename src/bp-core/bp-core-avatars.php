@@ -1027,7 +1027,7 @@ function bp_avatar_ajax_delete() {
 		);
 	}
 }
-add_action( 'wp_ajax_bp_avatar_delete', 'bp_avatar_ajax_delete' );
+add_action( bb_ajax_action_hook( 'bp_avatar_delete' ), 'bp_avatar_ajax_delete' );
 
 /**
  * Handle avatar uploading.
@@ -1291,7 +1291,7 @@ function bp_avatar_ajax_upload() {
 		)
 	);
 }
-add_action( 'wp_ajax_bp_avatar_upload', 'bp_avatar_ajax_upload' );
+add_action( bb_ajax_action_hook( 'bp_avatar_upload' ), 'bp_avatar_ajax_upload' );
 
 /**
  * Handle avatar webcam capture.
@@ -1748,7 +1748,7 @@ function bp_avatar_ajax_set() {
 		);
 	}
 }
-add_action( 'wp_ajax_bp_avatar_set', 'bp_avatar_ajax_set' );
+add_action( bb_ajax_action_hook( 'bp_avatar_set' ), 'bp_avatar_ajax_set' );
 
 /**
  * Is the current avatar upload error-free?

@@ -2258,7 +2258,7 @@ function bp_admin_forum_repair_tools_wrapper_function() {
 		wp_send_json_success( $status );
 	}
 }
-add_action( 'wp_ajax_bp_admin_forum_repair_tools_wrapper_function', 'bp_admin_forum_repair_tools_wrapper_function' );
+add_action( bb_ajax_action_hook( 'bp_admin_forum_repair_tools_wrapper_function' ), 'bp_admin_forum_repair_tools_wrapper_function' );
 
 /**
  * Migration to update user favorites to post meta table.

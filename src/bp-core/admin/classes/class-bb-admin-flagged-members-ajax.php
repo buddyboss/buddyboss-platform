@@ -52,11 +52,11 @@ class BB_Admin_Flagged_Members_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_flagged_members', array( $this, 'bb_get_flagged_members' ) );
-		add_action( 'wp_ajax_bb_admin_get_member_report', array( $this, 'bb_get_member_report' ) );
-		add_action( 'wp_ajax_bb_admin_suspend_member', array( $this, 'bb_suspend_member' ) );
-		add_action( 'wp_ajax_bb_admin_unsuspend_member', array( $this, 'bb_unsuspend_member' ) );
-		add_action( 'wp_ajax_bb_admin_flagged_members_bulk_action', array( $this, 'bb_bulk_action' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_flagged_members' ), array( $this, 'bb_get_flagged_members' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_member_report' ), array( $this, 'bb_get_member_report' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_suspend_member' ), array( $this, 'bb_suspend_member' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_unsuspend_member' ), array( $this, 'bb_unsuspend_member' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_flagged_members_bulk_action' ), array( $this, 'bb_bulk_action' ) );
 	}
 
 	/**

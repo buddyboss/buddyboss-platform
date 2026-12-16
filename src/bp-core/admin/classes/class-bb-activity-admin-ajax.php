@@ -52,11 +52,11 @@ class BB_Activity_Admin_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_activities', array( $this, 'bb_admin_get_activities' ) );
-		add_action( 'wp_ajax_bb_admin_get_activity', array( $this, 'bb_admin_get_activity' ) );
-		add_action( 'wp_ajax_bb_admin_save_activity', array( $this, 'bb_admin_save_activity' ) );
-		add_action( 'wp_ajax_bb_admin_activity_action', array( $this, 'bb_admin_activity_action' ) );
-		add_action( 'wp_ajax_bb_admin_add_activity_comment', array( $this, 'bb_admin_add_activity_comment' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_activities' ), array( $this, 'bb_admin_get_activities' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_activity' ), array( $this, 'bb_admin_get_activity' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_save_activity' ), array( $this, 'bb_admin_save_activity' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_activity_action' ), array( $this, 'bb_admin_activity_action' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_add_activity_comment' ), array( $this, 'bb_admin_add_activity_comment' ) );
 	}
 
 	/**

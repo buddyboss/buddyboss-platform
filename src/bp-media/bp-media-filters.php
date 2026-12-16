@@ -40,7 +40,7 @@ add_action( 'bp_messages_thread_messages_after_update', 'bp_media_user_messages_
 add_filter( 'bp_messages_message_validated_content', 'bp_media_message_validated_content', 20, 3 );
 
 add_action( 'bp_core_activation_notice', 'bp_media_activation_notice' );
-add_action( 'wp_ajax_bp_media_import_status_request', 'bp_media_import_status_request' );
+add_action( bb_ajax_action_hook( 'bp_media_import_status_request' ), 'bp_media_import_status_request' );
 add_filter( 'bp_repair_list', 'bp_media_add_admin_repair_items' );
 
 // Download Media.

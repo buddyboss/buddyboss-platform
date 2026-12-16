@@ -70,10 +70,10 @@ class BB_Admin_Moderation_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_reporting_categories', array( $this, 'bb_get_reporting_categories' ) );
-		add_action( 'wp_ajax_bb_admin_create_reporting_category', array( $this, 'bb_create_reporting_category' ) );
-		add_action( 'wp_ajax_bb_admin_update_reporting_category', array( $this, 'bb_update_reporting_category' ) );
-		add_action( 'wp_ajax_bb_admin_delete_reporting_category', array( $this, 'bb_delete_reporting_category' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_reporting_categories' ), array( $this, 'bb_get_reporting_categories' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_create_reporting_category' ), array( $this, 'bb_create_reporting_category' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_update_reporting_category' ), array( $this, 'bb_update_reporting_category' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_delete_reporting_category' ), array( $this, 'bb_delete_reporting_category' ) );
 	}
 
 	/**

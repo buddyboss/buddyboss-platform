@@ -43,22 +43,22 @@ class BB_Admin_Settings_Ajax {
 	 */
 	private function bb_register_ajax_handlers() {
 		// Features.
-		add_action( 'wp_ajax_bb_admin_get_features', array( $this, 'bb_admin_get_features' ) );
-		add_action( 'wp_ajax_bb_admin_toggle_feature', array( $this, 'bb_admin_toggle_feature' ) );
-		add_action( 'wp_ajax_bb_admin_get_feature_settings', array( $this, 'bb_admin_get_feature_settings' ) );
-		add_action( 'wp_ajax_bb_admin_save_feature_settings', array( $this, 'bb_admin_save_feature_settings' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_features' ), array( $this, 'bb_admin_get_features' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_toggle_feature' ), array( $this, 'bb_admin_toggle_feature' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_feature_settings' ), array( $this, 'bb_admin_get_feature_settings' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_save_feature_settings' ), array( $this, 'bb_admin_save_feature_settings' ) );
 
-		add_action( 'wp_ajax_bb_admin_search_settings', array( $this, 'bb_admin_search_settings' ) );
-		add_action( 'wp_ajax_bb_admin_search_published_pages', array( $this, 'bb_admin_search_published_pages' ) );
-		add_action( 'wp_ajax_bb_admin_search_pages_list', array( $this, 'bb_admin_search_pages_list' ) );
-		add_action( 'wp_ajax_bb_admin_create_directory_page', array( $this, 'bb_admin_create_directory_page' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_search_settings' ), array( $this, 'bb_admin_search_settings' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_search_published_pages' ), array( $this, 'bb_admin_search_published_pages' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_search_pages_list' ), array( $this, 'bb_admin_search_pages_list' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_create_directory_page' ), array( $this, 'bb_admin_create_directory_page' ) );
 
 		// Generic platform-setting read/write used by custom panel screens
 		// (Profile Types, Profile Search, Group Types, etc.). Registered here
 		// — not in BB_Admin_Groups_Ajax — because the consumers span features
 		// beyond Groups and BB_Admin_Settings_Ajax is always loaded.
-		add_action( 'wp_ajax_bb_admin_get_platform_settings', array( $this, 'bb_admin_get_platform_settings' ) );
-		add_action( 'wp_ajax_bb_admin_save_platform_setting', array( $this, 'bb_admin_save_platform_setting' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_platform_settings' ), array( $this, 'bb_admin_get_platform_settings' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_save_platform_setting' ), array( $this, 'bb_admin_save_platform_setting' ) );
 
 		// Support Access (Help tab) AJAX handlers live in BB_Support_Access,
 		// which registers its own wp_ajax_* hooks. See class-bb-support-access.php.

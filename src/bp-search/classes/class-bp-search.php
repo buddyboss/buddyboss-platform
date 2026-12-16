@@ -74,8 +74,8 @@ if ( ! class_exists( 'Bp_Search_Helper' ) ) :
 				// create instances of helpers and associate them with types
 				add_action( 'init', array( $instance, 'load_search_helpers' ), 80 );
 
-				add_action( 'wp_ajax_bp_search_ajax', array( $instance, 'ajax_search' ) );
-				add_action( 'wp_ajax_nopriv_bp_search_ajax', array( $instance, 'ajax_search' ) );
+				add_action( bb_ajax_action_hook( 'bp_search_ajax' ), array( $instance, 'ajax_search' ) );
+				add_action( bb_ajax_action_hook( 'bp_search_ajax', true ), array( $instance, 'ajax_search' ) );
 			}
 
 			// Always return the instance

@@ -37,8 +37,8 @@ class BB_Activity_Readylaunch {
 		add_filter( 'bb_get_activity_reaction_button_html', array( $this, 'bb_rl_modify_reaction_button_html' ), 10, 2 );
 		add_filter( 'bp_get_activity_css_class', array( $this, 'bb_rl_add_empty_content_class' ), 10, 1 );
 
-		add_action( 'wp_ajax_bb_rl_activity_loadmore_comments', array( $this, 'bb_rl_activity_loadmore_comments' ) );
-		add_action( 'wp_ajax_nopriv_bb_rl_activity_loadmore_comments', array( $this, 'bb_rl_activity_loadmore_comments' ) );
+		add_action( bb_ajax_action_hook( 'bb_rl_activity_loadmore_comments' ), array( $this, 'bb_rl_activity_loadmore_comments' ) );
+		add_action( bb_ajax_action_hook( 'bb_rl_activity_loadmore_comments', true ), array( $this, 'bb_rl_activity_loadmore_comments' ) );
 		add_filter( 'bb_ajax_activity_sync_from_modal_args', array( $this, 'bb_rl_activity_sync_from_modal_args' ) );
 
 		add_filter( 'bp_core_get_js_strings', array( $this, 'bb_rl_activity_localize_scripts' ), 11 );

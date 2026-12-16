@@ -148,7 +148,7 @@ function bb_tools_ajax_check_plugin_state() {
 		)
 	);
 }
-add_action( 'wp_ajax_bb_tools_check_plugin_state', 'bb_tools_ajax_check_plugin_state' );
+add_action( bb_ajax_action_hook( 'bb_tools_check_plugin_state' ), 'bb_tools_ajax_check_plugin_state' );
 
 /**
  * AJAX: Activate the buddyboss-tools plugin.
@@ -183,7 +183,7 @@ function bb_tools_ajax_activate_plugin() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_tools_activate_plugin', 'bb_tools_ajax_activate_plugin' );
+add_action( bb_ajax_action_hook( 'bb_tools_activate_plugin' ), 'bb_tools_ajax_activate_plugin' );
 // @bbwt-com-start installers
 
 /**
@@ -298,5 +298,5 @@ function bb_tools_ajax_install_plugin() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_tools_install_plugin', 'bb_tools_ajax_install_plugin' );
+add_action( bb_ajax_action_hook( 'bb_tools_install_plugin' ), 'bb_tools_ajax_install_plugin' );
 // @bbwt-com-end installers

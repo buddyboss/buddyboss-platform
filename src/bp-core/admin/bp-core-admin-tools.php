@@ -1211,7 +1211,7 @@ function bb_admin_repair_extract_count_summary( $status_or_html ) {
 		'summary' => $summary,
 	);
 }
-add_action( 'wp_ajax_bp_admin_repair_tools_wrapper_function', 'bp_admin_repair_tools_wrapper_function' );
+add_action( bb_ajax_action_hook( 'bp_admin_repair_tools_wrapper_function' ), 'bp_admin_repair_tools_wrapper_function' );
 
 /**
  * Check if BuddyPress activity favorites data needs upgrade & Update to BuddyBoss activity like data

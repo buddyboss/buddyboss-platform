@@ -125,12 +125,12 @@ class BB_Topics_Manager {
 	 */
 	private function setup_hooks() {
 		add_action( 'bp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
-		add_action( 'wp_ajax_bb_add_topic', array( $this, 'bb_add_topic_ajax' ) );
-		add_action( 'wp_ajax_bb_edit_topic', array( $this, 'bb_edit_topic_ajax' ) );
-		add_action( 'wp_ajax_bb_delete_topic', array( $this, 'bb_delete_topic_ajax' ) );
-		add_action( 'wp_ajax_bb_update_topics_order', array( $this, 'bb_update_topics_order_ajax' ) );
+		add_action( bb_ajax_action_hook( 'bb_add_topic' ), array( $this, 'bb_add_topic_ajax' ) );
+		add_action( bb_ajax_action_hook( 'bb_edit_topic' ), array( $this, 'bb_edit_topic_ajax' ) );
+		add_action( bb_ajax_action_hook( 'bb_delete_topic' ), array( $this, 'bb_delete_topic_ajax' ) );
+		add_action( bb_ajax_action_hook( 'bb_update_topics_order' ), array( $this, 'bb_update_topics_order_ajax' ) );
 		add_action( 'bp_template_redirect', array( $this, 'bb_handle_topic_redirects' ) );
-		add_action( 'wp_ajax_bb_migrate_topic', array( $this, 'bb_migrate_topic_ajax' ) );
+		add_action( bb_ajax_action_hook( 'bb_migrate_topic' ), array( $this, 'bb_migrate_topic_ajax' ) );
 	}
 
 	/**

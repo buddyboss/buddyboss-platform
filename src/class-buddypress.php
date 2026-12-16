@@ -515,6 +515,9 @@ class BuddyPress {
 	private function includes() {
 		spl_autoload_register( array( $this, 'autoload' ) );
 
+		// AJAX action hook names: needed by every file that registers an AJAX action.
+		require $this->plugin_dir . 'bp-core/bb-core-ajax-actions.php';
+
 		// @bbwt-com-start mothership-hub
 		// Initialize BuddyBoss Mothership (License & Add-ons).
 		require $this->plugin_dir . 'bp-core/admin/mothership/mothership-init.php';

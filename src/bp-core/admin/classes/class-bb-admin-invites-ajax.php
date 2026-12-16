@@ -63,8 +63,8 @@ class BB_Admin_Invites_Ajax {
 	 * @return void
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_invites', array( $this, 'bb_admin_get_invites' ) );
-		add_action( 'wp_ajax_bb_admin_invites_bulk_action', array( $this, 'bb_admin_invites_bulk_action' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_get_invites' ), array( $this, 'bb_admin_get_invites' ) );
+		add_action( bb_ajax_action_hook( 'bb_admin_invites_bulk_action' ), array( $this, 'bb_admin_invites_bulk_action' ) );
 	}
 
 	/**

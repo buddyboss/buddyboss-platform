@@ -394,9 +394,9 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			// Add Dynamic colours.
 			add_action( 'wp_head', array( $this, 'bb_rl_dynamic_colors' ) );
 
-			add_action( 'wp_ajax_bb_fetch_header_messages', array( $this, 'bb_fetch_header_messages' ) );
-			add_action( 'wp_ajax_bb_fetch_header_notifications', array( $this, 'bb_fetch_header_notifications' ) );
-			add_action( 'wp_ajax_bb_mark_notification_read', array( $this, 'bb_mark_notification_read' ) );
+			add_action( bb_ajax_action_hook( 'bb_fetch_header_messages' ), array( $this, 'bb_fetch_header_messages' ) );
+			add_action( bb_ajax_action_hook( 'bb_fetch_header_notifications' ), array( $this, 'bb_fetch_header_notifications' ) );
+			add_action( bb_ajax_action_hook( 'bb_mark_notification_read' ), array( $this, 'bb_mark_notification_read' ) );
 
 			add_filter( 'bp_core_avatar_full_width', array( $this, 'bb_rl_avatar_full_width' ) );
 			add_filter( 'bp_core_avatar_full_height', array( $this, 'bb_rl_avatar_full_height' ) );
@@ -416,7 +416,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 
 			add_filter( 'bp_nouveau_register_scripts', array( $this, 'bb_rl_nouveau_register_scripts' ), 99, 1 );
 
-			add_filter( 'wp_ajax_bb_rl_invite_form', array( $this, 'bb_rl_invite_form_callback' ) );
+			add_filter( bb_ajax_action_hook( 'bb_rl_invite_form' ), array( $this, 'bb_rl_invite_form_callback' ) );
 
 			if ( bp_is_active( 'messages' ) ) {
 				add_filter( 'bp_get_send_message_button_args', array( $this, 'bb_rl_override_send_message_button_text' ) );
@@ -480,7 +480,7 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			add_filter( 'bp_nouveau_get_submit_button', array( $this, 'bb_rl_modify_bp_nouveau_get_submit_button' ) );
 
 			// @bbwt-com-start addons-media
-			add_action( 'wp_ajax_bb_rl_document_rename_and_privacy_update', array( $this, 'bb_rl_document_rename_and_privacy_update' ) );
+			add_action( bb_ajax_action_hook( 'bb_rl_document_rename_and_privacy_update' ), array( $this, 'bb_rl_document_rename_and_privacy_update' ) );
 			// @bbwt-com-end addons-media
 		}
 

@@ -380,4 +380,4 @@ function bb_addons_bundle_dismiss_notice() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_dismiss_addons_bundle_notice', 'bb_addons_bundle_dismiss_notice' );
+add_action( bb_ajax_action_hook( 'bb_dismiss_addons_bundle_notice' ), 'bb_addons_bundle_dismiss_notice' );

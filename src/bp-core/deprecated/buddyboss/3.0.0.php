@@ -1067,7 +1067,7 @@ function bp_groups_admin_autocomplete_handler() {
 }
 
 // Register deprecated hooks so third-party code that triggers them gets a deprecation notice.
-add_action( 'wp_ajax_bp_group_admin_member_autocomplete', 'bp_groups_admin_autocomplete_handler' );
+add_action( bb_ajax_action_hook( 'bp_group_admin_member_autocomplete' ), 'bp_groups_admin_autocomplete_handler' );
 add_action( 'admin_post_bp_create_group_admin', 'bp_process_create_group_admin' );
 
 // Note: bp_groups_list_table_get_views is fired via do_action_deprecated() inside
@@ -1909,7 +1909,7 @@ if ( ! function_exists( 'bbp_admin_get_settings_fields_for_section' ) ) {
  * @deprecated BuddyBoss 3.0.0 Use bb_admin_discussion_autocomplete instead.
  */
 add_action(
-	'wp_ajax_bbp_suggest_topic',
+	bb_ajax_action_hook( 'bbp_suggest_topic' ),
 	static function () {
 		_deprecated_function( 'bbp_suggest_topic AJAX action', 'BuddyBoss 3.0.0', 'bb_admin_discussion_autocomplete' );
 		wp_send_json_error( array( 'message' => __( 'This endpoint has been deprecated. Use bb_admin_discussion_autocomplete instead.', 'buddyboss' ) ) );
@@ -1923,7 +1923,7 @@ add_action(
  * @deprecated BuddyBoss 3.0.0 Use bb_admin_reply_autocomplete instead.
  */
 add_action(
-	'wp_ajax_bbp_suggest_reply',
+	bb_ajax_action_hook( 'bbp_suggest_reply' ),
 	static function () {
 		_deprecated_function( 'bbp_suggest_reply AJAX action', 'BuddyBoss 3.0.0', 'bb_admin_reply_autocomplete' );
 		wp_send_json_error( array( 'message' => __( 'This endpoint has been deprecated. Use bb_admin_reply_autocomplete instead.', 'buddyboss' ) ) );
@@ -1937,7 +1937,7 @@ add_action(
  * @deprecated BuddyBoss 3.0.0 Use standard WordPress user search instead.
  */
 add_action(
-	'wp_ajax_bbp_suggest_user',
+	bb_ajax_action_hook( 'bbp_suggest_user' ),
 	static function () {
 		_deprecated_function( 'bbp_suggest_user AJAX action', 'BuddyBoss 3.0.0', 'WordPress user search' );
 		wp_send_json_error( array( 'message' => __( 'This endpoint has been deprecated.', 'buddyboss' ) ) );

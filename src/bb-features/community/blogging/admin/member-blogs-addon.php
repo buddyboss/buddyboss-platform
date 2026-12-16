@@ -569,7 +569,7 @@ function bb_member_blogging_ajax_activate_plugin() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_member_blogging_activate_plugin', 'bb_member_blogging_ajax_activate_plugin' );
+add_action( bb_ajax_action_hook( 'bb_member_blogging_activate_plugin' ), 'bb_member_blogging_ajax_activate_plugin' );
 // @bbwt-com-start installers
 
 /**
@@ -663,5 +663,5 @@ function bb_member_blogging_ajax_install_plugin() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_member_blogging_install_plugin', 'bb_member_blogging_ajax_install_plugin' );
+add_action( bb_ajax_action_hook( 'bb_member_blogging_install_plugin' ), 'bb_member_blogging_ajax_install_plugin' );
 // @bbwt-com-end installers
