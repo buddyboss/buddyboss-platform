@@ -302,7 +302,7 @@ add_action( 'bbp_get_request', 'bboss_bbp_search_results_redirect', 10 );
 add_action( 'bbp_login_form_login', 'bboss_bbp_user_maybe_convert_pass' );
 
 add_action( 'wp_ajax_bboss_post_topic_reply_draft', 'bboss_post_topic_reply_draft' );
-add_action( 'wp_ajax_bb_get_topic_reply_drafts', 'bboss_get_topic_reply_drafts' );
+add_action( bboss_ajax_action_hook( 'bb_get_topic_reply_drafts' ), 'bboss_get_topic_reply_drafts' );
 
 add_action( 'wp_footer', 'bboss_forum_add_content_popup' );
 

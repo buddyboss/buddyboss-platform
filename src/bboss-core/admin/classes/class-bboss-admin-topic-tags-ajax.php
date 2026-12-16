@@ -61,12 +61,12 @@ class BBoss_Admin_Topic_Tags_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_topic_tags', array( $this, 'get_topic_tags' ) );
-		add_action( 'wp_ajax_bb_admin_get_topic_tag', array( $this, 'get_topic_tag' ) );
-		add_action( 'wp_ajax_bb_admin_create_topic_tag', array( $this, 'create_topic_tag' ) );
-		add_action( 'wp_ajax_bb_admin_save_topic_tag', array( $this, 'save_topic_tag' ) );
-		add_action( 'wp_ajax_bb_admin_delete_topic_tag', array( $this, 'delete_topic_tag' ) );
-		add_action( 'wp_ajax_bb_admin_topic_tag_bulk_action', array( $this, 'topic_tag_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_topic_tags' ), array( $this, 'get_topic_tags' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_topic_tag' ), array( $this, 'get_topic_tag' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_topic_tag' ), array( $this, 'create_topic_tag' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_topic_tag' ), array( $this, 'save_topic_tag' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_topic_tag' ), array( $this, 'delete_topic_tag' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_topic_tag_bulk_action' ), array( $this, 'topic_tag_bulk_action' ) );
 	}
 
 	/**

@@ -2876,7 +2876,7 @@ function bboss_legacy_ajax_select_search() {
 		)
 	);
 }
-add_action( 'wp_ajax_bb_legacy_ajax_select_search', 'bboss_legacy_ajax_select_search' );
+add_action( bboss_ajax_action_hook( 'bb_legacy_ajax_select_search' ), 'bboss_legacy_ajax_select_search' );
 
 /**
  * Clear all bb_legacy_cpt_box_inputs_* transients on plugin lifecycle events.

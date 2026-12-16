@@ -216,8 +216,8 @@ function bboss_moderation_content_report() {
 	exit();
 }
 
-add_action( 'wp_ajax_bp_moderation_content_report', 'bboss_moderation_content_report' );
-add_action( 'wp_ajax_nopriv_bp_moderation_content_report', 'bboss_moderation_content_report' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_content_report' ), 'bboss_moderation_content_report' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_content_report', true ), 'bboss_moderation_content_report' );
 
 
 /**
@@ -297,8 +297,8 @@ function bboss_moderation_block_member() {
 
 }
 
-add_action( 'wp_ajax_bp_moderation_block_member', 'bboss_moderation_block_member' );
-add_action( 'wp_ajax_nopriv_bp_moderation_block_member', 'bboss_moderation_block_member' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_block_member' ), 'bboss_moderation_block_member' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_block_member', true ), 'bboss_moderation_block_member' );
 
 /**
  * Function to handle frontend unblock user request.
@@ -354,8 +354,8 @@ function bboss_moderation_unblock_user() {
 	exit();
 }
 
-add_action( 'wp_ajax_bp_moderation_unblock_user', 'bboss_moderation_unblock_user' );
-add_action( 'wp_ajax_nopriv_bp_moderation_unblock_user', 'bboss_moderation_unblock_user' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_unblock_user' ), 'bboss_moderation_unblock_user' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_unblock_user', true ), 'bboss_moderation_unblock_user' );
 
 /**
  * Function to handle moderation request from Backend.
@@ -420,8 +420,8 @@ function bboss_moderation_content_actions_request() {
 	exit();
 }
 
-add_action( 'wp_ajax_bp_moderation_content_actions_request', 'bboss_moderation_content_actions_request' );
-add_action( 'wp_ajax_nopriv_bp_moderation_content_actions_request', 'bboss_moderation_content_actions_request' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_content_actions_request' ), 'bboss_moderation_content_actions_request' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_content_actions_request', true ), 'bboss_moderation_content_actions_request' );
 
 /**
  * Function to handle moderation request for user from backend.
@@ -473,8 +473,8 @@ function bboss_moderation_user_actions_request() {
 	exit();
 }
 
-add_action( 'wp_ajax_bp_moderation_user_actions_request', 'bboss_moderation_user_actions_request' );
-add_action( 'wp_ajax_nopriv_bp_moderation_user_actions_request', 'bboss_moderation_user_actions_request' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_user_actions_request' ), 'bboss_moderation_user_actions_request' );
+add_action( bboss_ajax_action_hook( 'bp_moderation_user_actions_request', true ), 'bboss_moderation_user_actions_request' );
 
 /**
  * Function to Popup markup for moderation content report

@@ -52,13 +52,13 @@ class BBoss_Admin_Reported_Content_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_reported_content', array( $this, 'bb_get_reported_content' ) );
-		add_action( 'wp_ajax_bb_admin_get_content_report', array( $this, 'bb_get_content_report' ) );
-		add_action( 'wp_ajax_bb_admin_hide_content', array( $this, 'bb_hide_content' ) );
-		add_action( 'wp_ajax_bb_admin_unhide_content', array( $this, 'bb_unhide_content' ) );
-		add_action( 'wp_ajax_bb_admin_suspend_content_owner', array( $this, 'bb_suspend_content_owner' ) );
-		add_action( 'wp_ajax_bb_admin_unsuspend_content_owner', array( $this, 'bb_unsuspend_content_owner' ) );
-		add_action( 'wp_ajax_bb_admin_reported_content_bulk_action', array( $this, 'bb_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_reported_content' ), array( $this, 'bb_get_reported_content' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_content_report' ), array( $this, 'bb_get_content_report' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_hide_content' ), array( $this, 'bb_hide_content' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_unhide_content' ), array( $this, 'bb_unhide_content' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_suspend_content_owner' ), array( $this, 'bb_suspend_content_owner' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_unsuspend_content_owner' ), array( $this, 'bb_unsuspend_content_owner' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_reported_content_bulk_action' ), array( $this, 'bb_bulk_action' ) );
 	}
 
 	/**

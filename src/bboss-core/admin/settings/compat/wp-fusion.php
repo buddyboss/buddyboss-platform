@@ -372,7 +372,7 @@ function bboss_legacy_wpf_create_tag() {
 		)
 	);
 }
-add_action( 'wp_ajax_bb_legacy_wpf_create_tag', 'bboss_legacy_wpf_create_tag' );
+add_action( bboss_ajax_action_hook( 'bb_legacy_wpf_create_tag' ), 'bboss_legacy_wpf_create_tag' );
 
 /**
  * Tell the groups auto-bridge to skip WP Fusion's group metabox.

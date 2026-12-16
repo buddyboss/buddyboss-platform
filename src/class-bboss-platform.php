@@ -515,6 +515,9 @@ class BBoss_Platform {
 	private function includes() {
 		spl_autoload_register( array( $this, 'autoload' ) );
 
+		// AJAX action hook names: needed by every file that registers an AJAX action.
+		require $this->plugin_dir . 'bboss-core/bboss-core-ajax-actions.php';
+
 
 		// Load the compatibility helpers for third party plugins.
 		require $this->compatibility_dir . '/bboss-incompatible-plugins-helper.php';

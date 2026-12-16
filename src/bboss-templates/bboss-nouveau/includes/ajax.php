@@ -326,7 +326,7 @@ function bboss_nouveau_object_template_results_groups_personal_scope( $querystri
 	return http_build_query( $querystring );
 }
 
-add_action( 'wp_ajax_bb_save_cover_position', 'bboss_nouveau_ajax_save_cover_position' );
+add_action( bboss_ajax_action_hook( 'bb_save_cover_position' ), 'bboss_nouveau_ajax_save_cover_position' );
 // Legacy action name, still registered for custom clients; it needs the same nonce.
 
 /**

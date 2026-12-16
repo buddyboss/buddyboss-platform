@@ -1736,7 +1736,7 @@ function bboss_core_admin_notice_dismiss_callback() {
 	wp_send_json_success();
 }
 
-add_action( 'wp_ajax_bp_dismiss_notice', 'bboss_core_admin_notice_dismiss_callback' );
+add_action( bboss_ajax_action_hook( 'bp_dismiss_notice' ), 'bboss_core_admin_notice_dismiss_callback' );
 
 /**
  * Add a "buddypress" class to body element of wp-admin.
@@ -1923,7 +1923,7 @@ function bboss_core_admin_create_background_page() {
 	wp_send_json_success( $response );
 }
 
-add_action( 'wp_ajax_bp_core_admin_create_background_page', 'bboss_core_admin_create_background_page' );
+add_action( bboss_ajax_action_hook( 'bp_core_admin_create_background_page' ), 'bboss_core_admin_create_background_page' );
 
 /**
  * Add notice in Show Avatar section in Discussion page.

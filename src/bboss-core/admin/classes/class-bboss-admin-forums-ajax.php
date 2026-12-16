@@ -68,16 +68,16 @@ class BBoss_Admin_Forums_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_forums', array( $this, 'get_forums' ) );
-		add_action( 'wp_ajax_bb_admin_get_forum', array( $this, 'get_forum' ) );
-		add_action( 'wp_ajax_bb_admin_create_forum', array( $this, 'create_forum' ) );
-		add_action( 'wp_ajax_bb_admin_save_forum', array( $this, 'save_forum' ) );
-		add_action( 'wp_ajax_bb_admin_delete_forum', array( $this, 'delete_forum' ) );
-		add_action( 'wp_ajax_bb_admin_forum_bulk_action', array( $this, 'forum_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_forums' ), array( $this, 'get_forums' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_forum' ), array( $this, 'get_forum' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_forum' ), array( $this, 'create_forum' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_forum' ), array( $this, 'save_forum' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_forum' ), array( $this, 'delete_forum' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_forum_bulk_action' ), array( $this, 'forum_bulk_action' ) );
 
 		// Register forum autocomplete so it works even when the Groups component
 		// is disabled. Uses priority 5 to fire before the Groups handler.
-		add_action( 'wp_ajax_bb_admin_forum_autocomplete', array( $this, 'bb_forum_autocomplete' ), 5 );
+		add_action( bboss_ajax_action_hook( 'bb_admin_forum_autocomplete' ), array( $this, 'bb_forum_autocomplete' ), 5 );
 	}
 
 	/**

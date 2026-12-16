@@ -63,10 +63,10 @@ class BBoss_Admin_Member_Types_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_member_types', array( $this, 'get_member_types' ) );
-		add_action( 'wp_ajax_bb_admin_create_member_type', array( $this, 'create_member_type' ) );
-		add_action( 'wp_ajax_bb_admin_update_member_type', array( $this, 'update_member_type' ) );
-		add_action( 'wp_ajax_bb_admin_delete_member_type', array( $this, 'delete_member_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_member_types' ), array( $this, 'get_member_types' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_member_type' ), array( $this, 'create_member_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_update_member_type' ), array( $this, 'update_member_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_member_type' ), array( $this, 'delete_member_type' ) );
 
 		// Extend platform settings allowlist for profile type settings.
 		add_filter( 'bb_admin_allowed_platform_settings', array( $this, 'bb_extend_allowed_platform_settings' ) );

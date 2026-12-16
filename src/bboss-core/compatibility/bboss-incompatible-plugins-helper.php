@@ -840,7 +840,7 @@ function bboss_core_learndash_bbpress_dismiss_notice() {
 
 	wp_send_json_success();
 }
-add_action( 'wp_ajax_bb_dismiss_learndash_bbpress_notice', 'bboss_core_learndash_bbpress_dismiss_notice' );
+add_action( bboss_ajax_action_hook( 'bb_dismiss_learndash_bbpress_notice' ), 'bboss_core_learndash_bbpress_dismiss_notice' );
 
 
 /**

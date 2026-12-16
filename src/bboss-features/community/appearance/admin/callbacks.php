@@ -508,7 +508,7 @@ function bboss_appearance_ajax_activate_buddyboss_theme() {
 		)
 	);
 }
-add_action( 'wp_ajax_bb_admin_activate_buddyboss_theme', 'bboss_appearance_ajax_activate_buddyboss_theme' );
+add_action( bboss_ajax_action_hook( 'bb_admin_activate_buddyboss_theme' ), 'bboss_appearance_ajax_activate_buddyboss_theme' );
 
 /**
  * Coerce `bb_rl_enabled` for the Site Layout SelectControl.

@@ -11,8 +11,8 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-add_action( 'wp_ajax_bb_get_reactions', 'bboss_get_activity_reaction_ajax_callback' );
-add_action( 'wp_ajax_nopriv_bb_get_reactions', 'bboss_get_activity_reaction_ajax_callback' );
+add_action( bboss_ajax_action_hook( 'bb_get_reactions' ), 'bboss_get_activity_reaction_ajax_callback' );
+add_action( bboss_ajax_action_hook( 'bb_get_reactions', true ), 'bboss_get_activity_reaction_ajax_callback' );
 
 add_action( 'bp_activity_after_delete', 'bboss_activity_remove_activity_post_reactions', 10, 1 );
 

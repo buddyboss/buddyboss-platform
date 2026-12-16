@@ -515,7 +515,7 @@ function bboss_media_ajax_check_symlink_status() {
 		);
 	}
 }
-add_action( 'wp_ajax_bb_media_check_symlink_status', 'bboss_media_ajax_check_symlink_status' );
+add_action( bboss_ajax_action_hook( 'bb_media_check_symlink_status' ), 'bboss_media_ajax_check_symlink_status' );
 
 
 /**
@@ -610,7 +610,7 @@ function bboss_media_ajax_check_direct_access() {
 		)
 	);
 }
-add_action( 'wp_ajax_bb_media_check_direct_access', 'bboss_media_ajax_check_direct_access' );
+add_action( bboss_ajax_action_hook( 'bb_media_check_direct_access' ), 'bboss_media_ajax_check_direct_access' );
 
 /**
  * Create a test upload attachment for direct access checks.

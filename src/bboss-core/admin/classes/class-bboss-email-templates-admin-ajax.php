@@ -61,14 +61,14 @@ class BBoss_Email_Templates_Admin_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_email_templates', array( $this, 'get_email_templates' ) );
-		add_action( 'wp_ajax_bb_admin_email_template_bulk_action', array( $this, 'email_template_bulk_action' ) );
-		add_action( 'wp_ajax_bb_admin_get_email_template', array( $this, 'bb_admin_get_email_template' ) );
-		add_action( 'wp_ajax_bb_admin_save_email_template', array( $this, 'bb_admin_save_email_template' ) );
-		add_action( 'wp_ajax_bb_admin_delete_email_templates', array( $this, 'bb_admin_delete_email_templates' ) );
-		add_action( 'wp_ajax_bb_admin_bulk_edit_email_templates', array( $this, 'bb_admin_bulk_edit_email_templates' ) );
-		add_action( 'wp_ajax_bb_admin_get_email_situations', array( $this, 'bb_admin_get_email_situations' ) );
-		add_action( 'wp_ajax_bb_admin_get_email_meta_keys', array( $this, 'bb_admin_get_email_meta_keys' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_email_templates' ), array( $this, 'get_email_templates' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_email_template_bulk_action' ), array( $this, 'email_template_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_email_template' ), array( $this, 'bb_admin_get_email_template' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_email_template' ), array( $this, 'bb_admin_save_email_template' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_email_templates' ), array( $this, 'bb_admin_delete_email_templates' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_bulk_edit_email_templates' ), array( $this, 'bb_admin_bulk_edit_email_templates' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_email_situations' ), array( $this, 'bb_admin_get_email_situations' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_email_meta_keys' ), array( $this, 'bb_admin_get_email_meta_keys' ) );
 	}
 
 	/**

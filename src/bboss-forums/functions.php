@@ -1318,9 +1318,9 @@ function bboss_forums_link_preview_parse_url() {
 	wp_send_json( $parse_url_data );
 }
 
-add_action( 'wp_ajax_bb_forums_parse_url', 'bboss_forums_link_preview_parse_url' );
+add_action( bboss_ajax_action_hook( 'bb_forums_parse_url' ), 'bboss_forums_link_preview_parse_url' );
 if ( bboss_bbp_allow_anonymous() ) {
-	add_action( 'wp_ajax_nopriv_bb_forums_parse_url', 'bboss_forums_link_preview_parse_url' );
+	add_action( bboss_ajax_action_hook( 'bb_forums_parse_url', true ), 'bboss_forums_link_preview_parse_url' );
 }
 
 /**

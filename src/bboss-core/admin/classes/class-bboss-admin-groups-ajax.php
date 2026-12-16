@@ -101,21 +101,21 @@ class BBoss_Admin_Groups_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_group_types', array( $this, 'get_group_types' ) );
-		add_action( 'wp_ajax_bb_admin_create_group_type', array( $this, 'create_group_type' ) );
-		add_action( 'wp_ajax_bb_admin_update_group_type', array( $this, 'update_group_type' ) );
-		add_action( 'wp_ajax_bb_admin_delete_group_type', array( $this, 'delete_group_type' ) );
-		add_action( 'wp_ajax_bb_admin_get_groups', array( $this, 'get_groups' ) );
-		add_action( 'wp_ajax_bb_admin_delete_group', array( $this, 'delete_group' ) );
-		add_action( 'wp_ajax_bb_admin_group_bulk_action', array( $this, 'group_bulk_action' ) );
-		add_action( 'wp_ajax_bb_admin_create_group', array( $this, 'create_group' ) );
-		add_action( 'wp_ajax_bb_admin_get_group', array( $this, 'get_group' ) );
-		add_action( 'wp_ajax_bb_admin_save_group', array( $this, 'save_group' ) );
-		add_action( 'wp_ajax_bb_admin_get_group_members', array( $this, 'get_group_members' ) );
-		add_action( 'wp_ajax_bb_admin_update_group_member', array( $this, 'update_group_member' ) );
-		add_action( 'wp_ajax_bb_admin_member_autocomplete', array( $this, 'member_autocomplete' ) );
-		add_action( 'wp_ajax_bb_admin_forum_autocomplete', array( $this, 'forum_autocomplete' ) );
-		add_action( 'wp_ajax_bb_admin_group_parent_autocomplete', array( $this, 'group_parent_autocomplete' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_group_types' ), array( $this, 'get_group_types' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_group_type' ), array( $this, 'create_group_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_update_group_type' ), array( $this, 'update_group_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_group_type' ), array( $this, 'delete_group_type' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_groups' ), array( $this, 'get_groups' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_group' ), array( $this, 'delete_group' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_group_bulk_action' ), array( $this, 'group_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_group' ), array( $this, 'create_group' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_group' ), array( $this, 'get_group' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_group' ), array( $this, 'save_group' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_group_members' ), array( $this, 'get_group_members' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_update_group_member' ), array( $this, 'update_group_member' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_member_autocomplete' ), array( $this, 'member_autocomplete' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_forum_autocomplete' ), array( $this, 'forum_autocomplete' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_group_parent_autocomplete' ), array( $this, 'group_parent_autocomplete' ) );
 	}
 
 	/**

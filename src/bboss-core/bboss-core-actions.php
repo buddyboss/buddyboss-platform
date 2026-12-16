@@ -1405,4 +1405,4 @@ add_action( 'bp_init', 'bboss_core_schedule_delete_directory_symlinks' );
 add_action( 'bb_core_delete_directory_symlinks', 'bboss_core_delete_directory_symlinks' );
 
 // Mark the notifications of the screen being viewed read, once the page is shown.
-add_action( 'wp_ajax_bb_mark_viewed_notifications', 'bboss_notification_ajax_mark_viewed' );
+add_action( bboss_ajax_action_hook( 'bb_mark_viewed_notifications' ), 'bboss_notification_ajax_mark_viewed' );

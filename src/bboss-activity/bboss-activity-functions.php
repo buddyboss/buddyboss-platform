@@ -4948,7 +4948,7 @@ function bboss_ajax_get_comments() {
 	}
 }
 
-// add_action( 'wp_ajax_bp_get_comments', 'bp_ajax_get_comments' );
+// add_action( bb_ajax_action_hook( 'bp_get_comments' ), 'bp_ajax_get_comments' );
 
 /**
  * Detect a change in post type status, and initiate an activity update if necessary.
@@ -5679,7 +5679,7 @@ function bboss_activity_action_parse_url() {
 	wp_send_json( $parse_url_data );
 }
 
-add_action( 'wp_ajax_bp_activity_parse_url', 'bboss_activity_action_parse_url' );
+add_action( bboss_ajax_action_hook( 'bp_activity_parse_url' ), 'bboss_activity_action_parse_url' );
 
 /**
  * Function to add the content on top of activity listing

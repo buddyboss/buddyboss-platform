@@ -54,10 +54,10 @@ class BBoss_Admin_Profile_Search_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_profile_search_fields', array( $this, 'get_search_fields' ) );
-		add_action( 'wp_ajax_bb_admin_save_profile_search_field', array( $this, 'save_search_field' ) );
-		add_action( 'wp_ajax_bb_admin_delete_profile_search_field', array( $this, 'delete_search_field' ) );
-		add_action( 'wp_ajax_bb_admin_reorder_profile_search_fields', array( $this, 'reorder_search_fields' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_profile_search_fields' ), array( $this, 'get_search_fields' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_profile_search_field' ), array( $this, 'save_search_field' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_profile_search_field' ), array( $this, 'delete_search_field' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_reorder_profile_search_fields' ), array( $this, 'reorder_search_fields' ) );
 
 		// Register profile search toggle in the allowed platform options whitelist.
 		add_filter( 'bb_admin_allowed_platform_settings', array( $this, 'bb_register_allowed_options' ) );

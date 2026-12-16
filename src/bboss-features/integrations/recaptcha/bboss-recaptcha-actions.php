@@ -9,7 +9,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-add_action( 'wp_ajax_bb_recaptcha_verification_admin_settings', 'bboss_recaptcha_verification_admin_settings' );
+add_action( bboss_ajax_action_hook( 'bb_recaptcha_verification_admin_settings' ), 'bboss_recaptcha_verification_admin_settings' );
 add_action( 'login_form', 'bboss_recaptcha_login', 99 );
 add_filter( 'login_form_middle', 'bboss_recaptcha_wp_login_form', 99 );
 add_action( 'lostpassword_form', 'bboss_recaptcha_lost_password' );
