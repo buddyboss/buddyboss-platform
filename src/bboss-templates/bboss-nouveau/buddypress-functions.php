@@ -694,7 +694,7 @@ JS;
 	public function localize_scripts() {
 
 		// The activity editor's WYSIWYG toolbar tooltips (bold, ordered list, quote, etc.).
-		// Translatable via standard gettext/Loco Translate (domain 'buddyboss') — WPML String
+		// Translatable via standard gettext/Loco Translate (domain 'buddyboss-community-social-network-groups-forums') — WPML String
 		// Translation picks these up on its own from the gettext calls below, the same way it
 		// does for every other 'buddyboss' string, so no separate wpml_register_single_string()
 		// registration is needed here.

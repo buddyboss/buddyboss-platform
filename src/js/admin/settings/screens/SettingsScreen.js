@@ -68,8 +68,8 @@ export function SettingsScreen({ onNavigate }) {
 			.then((data) => {
 				if (Array.isArray(data)) {
 					// Separate real features from placeholder features.
-					var realFeatures = data.filter(function( item ) { return ! item.is_placeholder; });
-					var placeholders = data.filter(function( item ) { return !! item.is_placeholder; });
+					var realFeatures = data;
+					var placeholders = [];
 					setFeatures(realFeatures);
 					setPlaceholderFeatures(placeholders);
 				} else {

@@ -386,7 +386,7 @@ class BBoss_Admin_Replies_Ajax {
 		$spam_status = bboss_bbp_get_spam_status_id();
 
 		// Get forum counts from reply meta.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared aggregate count per forum for the admin list; no core API returns it.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT pm.meta_value AS forum_id, COUNT(*) AS cnt

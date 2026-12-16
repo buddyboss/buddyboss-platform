@@ -179,7 +179,7 @@ function bboss_nouveau_activity_localize_scripts( $params = array() ) {
 	 * @param array $value The array containing the button params. Must look like:
 	 * array( 'buttonid' => array(
 	 *  'id'      => 'buttonid',                            // Id for your action
-	 *  'caption' => __( 'Button caption', 'text-domain' ),
+	 *  'caption' => __( 'Button caption', 'your-text-domain' ),
 	 *  'icon'    => 'dashicons-*',                         // The dashicon to use
 	 *  'order'   => 0,
 	 *  'handle'  => 'button-script-handle',                // The handle of the registered script to enqueue
