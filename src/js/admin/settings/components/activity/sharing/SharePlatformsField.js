@@ -2,7 +2,7 @@
  * BuddyBoss Admin Settings 2.0 - Share Platforms Field Component
  *
  * Renders the sharing platform cards with checkboxes.
- * Same code flow as ReactionModeField emotion cards.
+ * Same code flow as the other card-style fields.
  *
  * @package BuddyBoss\Core\Administration
  * @since BuddyBoss [BBVERSION]

@@ -14,7 +14,9 @@
  */
 import { addFilter, hasFilter } from '@wordpress/hooks';
 import RepairPlatform from './RepairPlatform';
+// @bbwt-com-start installers
 import ActivationRequiredCTA from './ActivationRequiredCTA';
+// @bbwt-com-end installers
 
 addFilter(
 	'bb_admin_settings_custom_field',
@@ -27,6 +29,7 @@ addFilter(
 	}
 );
 
+// @bbwt-com-start installers
 addFilter(
 	'bb_admin_settings_custom_field',
 	'buddyboss-platform/tools-sample-data-fallback',
@@ -62,3 +65,4 @@ addFilter(
 	},
 	99
 );
+// @bbwt-com-end installers

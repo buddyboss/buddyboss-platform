@@ -37,7 +37,9 @@ import { ProfileTypeRedirectsField } from './fields/ProfileTypeRedirectsField';
 import { AccessControlField } from './access-control/AccessControlField';
 import { NotificationTypesField } from './notifications';
 import { CheckboxListField } from './fields/CheckboxListField';
+// @bbwt-com-start remote-upsell-features
 import { AddonActivateButton } from './fields/AddonActivateButton';
+// @bbwt-com-end remote-upsell-features
 import { ImageRadioField } from './fields/ImageRadioField';
 import { DimensionsField } from './fields/DimensionsField';
 import { ConfirmToggleModal } from './modals/ConfirmToggleModal';
@@ -167,12 +169,6 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  * @param {Array}    props.fields           Fields array
  * @param {Object}   props.values           Current field values
  * @param {Function} props.onChange         Change handler
- * @param {Function} props.onProBadgeClick  Pro badge click handler
- * @param {Function} props.onUpgradeClick   Empty-state upgrade button handler.
- *                                          Called with the field when it
- *                                          carries an `upgrade_modal` payload,
- *                                          so the button opens UpgradeModal
- *                                          in-page instead of navigating.
  * @param {boolean}  props.disabled         When true, every field control
  *                                          rendered by the form is forced
  *                                          into its disabled state. Used by
@@ -185,7 +181,18 @@ function PageCreateButton( { field, disabled, onCreated } ) {
  *                                          full intensity.
  * @returns {JSX.Element} Settings form component
  */
-export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgradeClick, disabled: formDisabled = false }) {
+export function SettingsForm({
+	fields,
+	values,
+	onChange,
+	// @bbwt-com-start remote-upsell-features
+	// onProBadgeClick: badge click handler. onUpgradeClick: empty-state button
+	// handler, called with the field when it carries an `upgrade_modal` payload.
+	onProBadgeClick,
+	onUpgradeClick,
+	// @bbwt-com-end remote-upsell-features
+	disabled: formDisabled = false,
+}) {
 	// @bbwt-com-start emotions
 	// Use reaction callbacks hook for jQuery emotion picker integration
 	const { defaultEmotionsRef } = useReactionCallbacks(onChange, values);
@@ -446,7 +453,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 				);
 
 			case 'share_platforms':
-				// Delegate to SharePlatformsField component (same pattern as reaction_mode).
+				// Delegate to SharePlatformsField component (same pattern as the other card fields).
 				return (
 					<SharePlatformsField
 						field={field}
@@ -917,8 +924,8 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 
 			case 'empty_state':
 				// Reusable empty state card: centered icon + title + description + optional button.
-				// Used for placeholder states (e.g., OneSignal disabled, Pro update required,
-				// feature not installed, upgrade prompts).
+				// Used for placeholder states (e.g., an integration that is switched off
+				// or a requirement that is not met).
 				//
 				// PHP registration example:
 				//   'type'                    => 'empty_state',
@@ -953,7 +960,9 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 								dangerouslySetInnerHTML={{ __html: sanitizedHtml[ field.name + '__desc' ] || '' }}
 							/>
 						) }
-						{ field.button_label && field.addon_action && field.addon_slug ? (
+						{
+							// @bbwt-com-start remote-upsell-features
+							field.button_label && field.addon_action && field.addon_slug ? (
 							// Install or activate the add-on in place via AJAX.
 							// `addon_nonce_key` picks which bbAdminData nonce the
 							// handler expects (Mothership vs Platform-owned) —
@@ -1006,7 +1015,9 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 							>
 								{ field.button_label }
 							</button>
-						) : field.button_label && field.button_url ? (
+						) :
+							// @bbwt-com-end remote-upsell-features
+							field.button_label && field.button_url ? (
 							<a
 								href={ safeUrl( field.button_url ) }
 								className="bb-admin-empty-state__button"
@@ -1457,10 +1468,14 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 
 		// Notice fields and fields with explicit full_width render without the label column.
 		// This includes standard notices, custom migration/info notice components,
-		// and status checks marked as full_width (e.g., FFmpeg check).
+		// and status checks marked as full_width (e.g., a library check).
+		let isFullWidthField = 'notice' === field.type || field.full_width;
+		// @bbwt-com-start emotions
 		// Note: reaction_migration and reaction_notice handle their own wrapper internally
 		// so they can return null without leaving an empty wrapper div.
-		if ( 'notice' === field.type || 'reaction_info' === field.type || field.full_width ) {
+		isFullWidthField = isFullWidthField || 'reaction_info' === field.type;
+		// @bbwt-com-end emotions
+		if ( isFullWidthField ) {
 			// Grouped notices render inline within their group (no full-width).
 			if ( ! field.group?.key ) {
 				return (
@@ -1471,10 +1486,12 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 			}
 		}
 
+		// @bbwt-com-start emotions
 		// reaction_migration and reaction_notice return their own wrapper or null
 		if ( 'reaction_migration' === field.type || 'reaction_notice' === field.type ) {
 			return controlOutput;
 		}
+		// @bbwt-com-end emotions
 
 		// Check if this is a toggle with children (special layout)
 		const isToggleWithChildren = ( 'toggle' === field.type || 'checkbox' === field.type ) && childFields.length > 0;
@@ -1496,12 +1513,18 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 		const isNonFirstInGroup = field.group?.key && groupFirstNames[ field.group.key ] && groupFirstNames[ field.group.key ] !== field.name;
 		const hasLabel = field.label && field.label.trim() !== '' && ! isNonFirstInGroup;
 
+		let noticeClass = '';
+		// @bbwt-com-start remote-upsell-features
+		noticeClass = 'reaction_mode' !== field.type && field.pro_notice?.show ? ' bb-admin-settings-form__field--pro-locked' : '';
+		// @bbwt-com-end remote-upsell-features
+
 		return (
-			<div key={field.name} className={fieldClasses + ( ! hasLabel ? ' bb-admin-settings-form__field--no-label' : '' ) + ( 'reaction_mode' !== field.type && field.pro_notice?.show ? ' bb-admin-settings-form__field--pro-locked' : '' )} data-field-name={field.name} data-group={field.group?.key || undefined} data-group-inline={ field.group && field.group.inline ? 'true' : undefined }>
+			<div key={field.name} className={fieldClasses + ( ! hasLabel ? ' bb-admin-settings-form__field--no-label' : '' ) + noticeClass} data-field-name={field.name} data-group={field.group?.key || undefined} data-group-inline={ field.group && field.group.inline ? 'true' : undefined }>
 				{ hasLabel && (
 					<div className="bb-admin-settings-form__field-label">
 						<label htmlFor={ 'bb-field-' + field.name }>
 							<span className="bb-admin-settings-form__field-label-text">{field.label}</span>
+							{/* @bbwt-com-start remote-upsell-features */}
 							{ 'reaction_mode' !== field.type && field.pro_notice?.show && (
 								<>
 									<span className={`bb-pro-badge${ field.pro_notice.tier ? ' bb-pro-badge--' + field.pro_notice.tier : '' }`}>
@@ -1537,6 +1560,7 @@ export function SettingsForm({ fields, values, onChange, onProBadgeClick, onUpgr
 									)}
 								</>
 							)}
+							{/* @bbwt-com-end remote-upsell-features */}
 						</label>
 						{ field.label_description && (
 							<p className="bb-admin-settings-form__field-label-description">

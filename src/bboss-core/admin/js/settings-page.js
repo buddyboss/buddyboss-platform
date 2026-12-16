@@ -371,6 +371,7 @@ window.bp = window.bp || {};
 				);
 			}
 
+			// @bbwt-com-start addons-media
 			if ( $( '.buddyboss_page_bp-activity' ).length ) {
 					$( document ).on(
 						'click',
@@ -395,6 +396,7 @@ window.bp = window.bp || {};
 						}
 					);
 			}
+			// @bbwt-com-end addons-media
 
 			// Set Help selected on Help/Documentation Page.
 			if ( $( 'body.buddyboss_page_bp-help' ).length ) {
@@ -863,6 +865,7 @@ window.bp = window.bp || {};
 					);
 			}
 
+			// @bbwt-com-start addons-media
 			if ( $( '#bb-giphy-connect' ).length ) {
 
 				$( document ).on(
@@ -917,6 +920,7 @@ window.bp = window.bp || {};
 					}
 				);
 			}
+			// @bbwt-com-end addons-media
 
 			if ( $( '#bp-tools-forum-submit' ).length ) {
 				var bp_admin_forum_repair_tools_wrapper_function = function( offset, currentAction ) {

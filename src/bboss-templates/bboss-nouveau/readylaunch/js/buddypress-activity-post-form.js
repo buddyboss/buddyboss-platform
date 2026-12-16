@@ -44,8 +44,10 @@ window.bp = window.bp || {};
 		bbRlNonce              = bpNouveau.nonces,
 		bbRlDocument           = bpNouveau.document,
 		bbRlVideo              = bpNouveau.video,
+		// @bbwt-com-start paid-activity-features
 		bbRlIsActivitySchedule = bpNouveau.activity_schedule,
 		bbRlIsActivityPolls    = bpNouveau.activity_polls,
+		// @bbwt-com-end paid-activity-features
 		bbRlPlaceholderText    = bpNouveau.anchorPlaceholderText;
 
 	// Build the WYSIWYG toolbar buttons list, applying translated tooltip labels when available
@@ -593,6 +595,7 @@ window.bp = window.bp || {};
 			}
 			// @bbwt-com-end paid-activity-features
 
+			// @bbwt-com-start paid-activity-features
 			// Show Hide Schedule post button according to group privacy.
 			if ( 'group' === activity_data.privacy ) {
 				// When change group from news feed.
@@ -659,6 +662,7 @@ window.bp = window.bp || {};
 					$whatsNewForm.find( '.bb-post-poll-button' ).addClass( 'bp-hide' );
 				}
 			}
+			// @bbwt-com-end paid-activity-features
 
 			// @bbwt-com-start paid-activity-features
 			// Set poll data.
@@ -997,10 +1001,14 @@ window.bp = window.bp || {};
 
 			if ( activity_data && activity_data.topics ) {
 				if ( '' === bp.draft_activity.display_post || 'edit' === bp.draft_activity.display_post ) {
+					// @bbwt-com-start paid-activity-features
 					if ( 'scheduled' !== activity_data.status ) {
+					// @bbwt-com-end paid-activity-features
 						self.postForm.model.set( 'topics', activity_data.topics );
 						bp.draft_activity.data.topics = activity_data.topics;
+					// @bbwt-com-start paid-activity-features
 					}
+					// @bbwt-com-end paid-activity-features
 				}
 				if ( 0 !== parseInt( activity_data.topics.topic_id ) ) {
 					var $topicElement = $( '.bb-rl-topic-selector-list a[data-topic-id="' + activity_data.topics.topic_id + '"]' );
@@ -2017,7 +2025,18 @@ window.bp = window.bp || {};
 		 * @return {boolean}
 		 */
 		isDerivedDraftField: function( field ) {
-			return -1 !== _.indexOf( [ 'schedule_allowed', 'polls_allowed', 'group_name', 'group_avatar', 'group-privacy' ], field );
+			return -1 !== _.indexOf(
+				[
+					// @bbwt-com-start paid-activity-features
+					'schedule_allowed',
+					'polls_allowed',
+					// @bbwt-com-end paid-activity-features
+					'group_name',
+					'group_avatar',
+					'group-privacy'
+				],
+				field
+			);
 		},
 
 		/**
@@ -3310,10 +3329,29 @@ window.bp = window.bp || {};
 				self.postForm.$el.serializeArray(),
 				function ( pair ) {
 					pair.name = pair.name.replace( '[]', '' );
+					// @bbwt-com-start paid-activity-features
 					if ( pair.name.startsWith( 'bb-poll-question-option[' ) ) {
 						pair.name = pair.name.replace( /\[\d+\]/, '' );
 					}
-					if ( - 1 === _.indexOf( ['aw-whats-new-submit', 'whats-new-post-in', 'bb-schedule-activity-date-field', 'bb-schedule-activity-meridian', 'bb-schedule-activity-time-field', 'bb-poll-question-field', 'bb-poll-duration', 'bb-poll-question-option', 'bb-poll-allow-multiple-answer', 'bb-poll-allow-new-option', 'bb-rl-whats-new-title'], pair.name ) ) {
+					// @bbwt-com-end paid-activity-features
+					if ( - 1 === _.indexOf(
+						[
+							'aw-whats-new-submit',
+							'whats-new-post-in',
+							// @bbwt-com-start paid-activity-features
+							'bb-schedule-activity-date-field',
+							'bb-schedule-activity-meridian',
+							'bb-schedule-activity-time-field',
+							'bb-poll-question-field',
+							'bb-poll-duration',
+							'bb-poll-question-option',
+							'bb-poll-allow-multiple-answer',
+							'bb-poll-allow-new-option',
+							// @bbwt-com-end paid-activity-features
+							'bb-rl-whats-new-title'
+						],
+						pair.name
+					) ) {
 						if ( _.isUndefined( meta[ pair.name ] ) ) {
 							meta[ pair.name ] = pair.value;
 						} else {
@@ -3413,6 +3451,7 @@ window.bp = window.bp || {};
 			// validation for content editor.
 			if ( '' === filteredContent &&
 				_.every( [self.postForm.model.get( 'media' ), self.postForm.model.get( 'document' ), self.postForm.model.get( 'video' ), self.postForm.model.get( 'gif_data' ), noFeatureImages ], isUndefinedOrEmpty ) &&
+				// @bbwt-com-start paid-activity-features
 				(
 					(
 						! _.isUndefined( self.postForm.model.get( 'poll' ) ) &&
@@ -3421,6 +3460,7 @@ window.bp = window.bp || {};
 					) ||
 					_.isUndefined( self.postForm.model.get( 'poll' ) )
 				) &&
+				// @bbwt-com-end paid-activity-features
 				(
 					(
 						! _.isUndefined( self.postForm.model.get( 'topics' ) ) &&
@@ -3563,6 +3603,7 @@ window.bp = window.bp || {};
 				'link_title',
 				'link_url',
 				'activity_action_type',
+				// @bbwt-com-start paid-activity-features
 				'activity_schedule_date_raw',
 				'activity_schedule_date',
 				'activity_schedule_time',
@@ -3571,6 +3612,7 @@ window.bp = window.bp || {};
 				'poll',
 				'poll_id',
 				'polls_allowed',
+				// @bbwt-com-end paid-activity-features
 				'topics',
 			];
 
@@ -6456,6 +6498,7 @@ window.bp = window.bp || {};
 					}
 					// @bbwt-com-end addons-media
 
+					// @bbwt-com-start paid-activity-features
 					// Check schedule post is allowed in this group or not.
 					var schedule_allowed = whats_new_form.find( '#bb-rl-item-opt-' + group_item_id ).data( 'allow-schedule-post' );
 					if ( ! _.isUndefined( schedule_allowed ) && 'enabled' === schedule_allowed ) {
@@ -6499,6 +6542,7 @@ window.bp = window.bp || {};
 						);
 						whats_new_form.find( '.bb-post-poll-button' ).addClass( 'bp-hide' );
 					}
+					// @bbwt-com-end paid-activity-features
 
 					// Render topic selector for the group activity.
 					if (
@@ -6522,6 +6566,7 @@ window.bp = window.bp || {};
 					}
 				} else {
 
+					// @bbwt-com-start paid-activity-features
 					// Clear schedule post data when change privacy.
 					if (
 						! _.isUndefined( bbRlIsActivitySchedule ) &&
@@ -6561,6 +6606,7 @@ window.bp = window.bp || {};
 						);
 						whats_new_form.find( '.bb-post-poll-button' ).addClass( 'bp-hide' );
 					}
+					// @bbwt-com-end paid-activity-features
 
 					Backbone.trigger( 'cleanFeedBack' );
 
@@ -7594,11 +7640,15 @@ window.bp = window.bp || {};
 					buttomText = bbRlActivity.strings.updatePostButton;
 				}
 
+				// @bbwt-com-start paid-activity-features
 				if ( 'scheduled' === model.get( 'activity_action_type' ) || 'scheduled' === this.model.get( 'activity_status' ) ) {
 					this.submit.el.value = 'undefined' !== typeof bbRlIsActivitySchedule ? bbRlIsActivitySchedule.strings.schedulePostButton : '';
 				} else {
+				// @bbwt-com-end paid-activity-features
 					this.submit.el.value = buttomText;
+				// @bbwt-com-start paid-activity-features
 				}
+				// @bbwt-com-end paid-activity-features
 			}
 		}
 	);
@@ -7765,6 +7815,7 @@ window.bp = window.bp || {};
 
 				this.listenTo( Backbone, 'triggerToastMessage', this.triggerToastMessage );
 
+				// @bbwt-com-start paid-activity-features
 				// Listen for poll changes and update form state.
 				this.model.on( 'change:poll', function ( model ) {
 					if ( model.get( 'poll' ) ) {
@@ -7774,6 +7825,7 @@ window.bp = window.bp || {};
 						}
 					}
 				} );
+				// @bbwt-com-end paid-activity-features
 
 				if ( 'user' === bbRlActivity.params.object ) {
 					if ( ! bbRlActivity.params.access_control_settings.can_create_activity ) {
@@ -8310,10 +8362,29 @@ window.bp = window.bp || {};
 					$form.serializeArray(),
 					function ( pair ) {
 						pair.name = pair.name.replace( '[]', '' );
+						// @bbwt-com-start paid-activity-features
 						if ( pair.name.startsWith( 'bb-poll-question-option[' ) ) {
 							pair.name = pair.name.replace( /\[\d+\]/, '' );
 						}
-						if ( -1 === _.indexOf( [ 'aw-whats-new-submit', 'whats-new-post-in', 'bb-schedule-activity-date-field', 'bb-schedule-activity-meridian', 'bb-schedule-activity-time-field', 'bb-poll-question-field', 'bb-poll-duration', 'bb-poll-question-option', 'bb-poll-allow-multiple-answer', 'bb-poll-allow-new-option', 'bb-rl-whats-new-title' ], pair.name ) ) {
+						// @bbwt-com-end paid-activity-features
+						if ( -1 === _.indexOf(
+							[
+								'aw-whats-new-submit',
+								'whats-new-post-in',
+								// @bbwt-com-start paid-activity-features
+								'bb-schedule-activity-date-field',
+								'bb-schedule-activity-meridian',
+								'bb-schedule-activity-time-field',
+								'bb-poll-question-field',
+								'bb-poll-duration',
+								'bb-poll-question-option',
+								'bb-poll-allow-multiple-answer',
+								'bb-poll-allow-new-option',
+								// @bbwt-com-end paid-activity-features
+								'bb-rl-whats-new-title'
+							],
+							pair.name
+						) ) {
 							if ( _.isUndefined( meta[ pair.name ] ) ) {
 								meta[ pair.name ] = pair.value;
 							} else {
@@ -8421,8 +8492,10 @@ window.bp = window.bp || {};
 					( ! _.isUndefined( self.model.get( 'video' ) ) && ! self.model.get( 'video' ).length ) &&
 					( ! _.isUndefined( self.model.get( 'document' ) ) && ! self.model.get( 'document' ).length ) &&
 					( ! _.isUndefined( self.model.get( 'media' ) ) && ! self.model.get( 'media' ).length ) &&
-					( ! _.isUndefined( self.model.get( 'gif_data' ) ) && ! Object.keys( self.model.get( 'gif_data' ) ).length ) &&
-					( ! _.isUndefined( self.model.get( 'poll' ) ) && ! Object.keys( self.model.get( 'poll' ) ).length )
+					( ! _.isUndefined( self.model.get( 'gif_data' ) ) && ! Object.keys( self.model.get( 'gif_data' ) ).length )
+					// @bbwt-com-start paid-activity-features
+					&& ( ! _.isUndefined( self.model.get( 'poll' ) ) && ! Object.keys( self.model.get( 'poll' ) ).length )
+					// @bbwt-com-end paid-activity-features
 					)
 				) {
 					self.model.set(
@@ -8464,10 +8537,12 @@ window.bp = window.bp || {};
 						'link_loading',
 						'posting',
 						'group_image',
+						// @bbwt-com-start paid-activity-features
 						'can_schedule_in_feed',
 						'can_create_poll_activity',
 						'bb-poll-question-option',
 						'poll',
+						// @bbwt-com-end paid-activity-features
 						'topics',
 						'bb-rl-whats-new-title'
 					]
