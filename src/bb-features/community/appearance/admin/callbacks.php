@@ -396,6 +396,7 @@ function bb_appearance_on_settings_saved( $feature_id, $settings, $saved ) {
 }
 add_action( 'bb_admin_save_feature_settings_after', 'bb_appearance_on_settings_saved', 10, 3 );
 
+// @bbwt-com-start theme-activation
 /**
  * AJAX handler — activate the BuddyBoss Theme from the Appearance welcome
  * banner's "Activate Theme" button.
@@ -509,6 +510,7 @@ function bb_appearance_ajax_activate_buddyboss_theme() {
 	);
 }
 add_action( bb_ajax_action_hook( 'bb_admin_activate_buddyboss_theme' ), 'bb_appearance_ajax_activate_buddyboss_theme' );
+// @bbwt-com-end theme-activation
 
 /**
  * Coerce `bb_rl_enabled` for the Site Layout SelectControl.
