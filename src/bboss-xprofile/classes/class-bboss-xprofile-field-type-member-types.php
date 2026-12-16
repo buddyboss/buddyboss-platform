@@ -158,8 +158,8 @@ class BBoss_XProfile_Field_Type_Member_Types extends BBoss_XProfile_Field_Type {
 	 * @param array $args Optional. The arguments passed to {@link bboss_the_profile_field_options()}.
 	 */
 	public function edit_field_options_html( array $args = array() ) {
-		global $field;
-		$post_type_selected = $this->get_selected_post_type( $field->id );
+		global $bboss_field;
+		$post_type_selected = $this->get_selected_post_type( $bboss_field->id );
 		$post_selected      = BBoss_XProfile_ProfileData::get_value_byid( $this->field_obj->id, $args['user_id'] );
 
 		$html = '';

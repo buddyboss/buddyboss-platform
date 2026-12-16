@@ -150,6 +150,18 @@ class BBoss_REST_Groups_Details_Endpoint extends WP_REST_Controller {
 			$retval = true;
 		}
 
+		if (
+			true === $retval && function_exists( 'bboss_rest_enable_private_network' ) && true === bboss_rest_enable_private_network() && ! is_user_logged_in()
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, Restrict access to only logged-in members.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 *  Filter the group details permissions check.
 		 *

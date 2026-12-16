@@ -455,14 +455,14 @@ class BBoss_Suspend_Forum_Topic extends BBoss_Suspend_Abstract {
 			! empty( $args['action'] ) &&
 			in_array( $args['action'], array( 'hide', 'unhide' ), true )
 		) {
-			global $moderation_suspend;
+			global $bboss_moderation_suspend;
 			$related_reply_contents = array();
-			if ( ! empty( $moderation_suspend[ BBoss_Suspend_Forum_Reply::$type ] ) ) {
+			if ( ! empty( $bboss_moderation_suspend[ BBoss_Suspend_Forum_Reply::$type ] ) ) {
 				foreach ( $related_contents[ BBoss_Suspend_Forum_Reply::$type ] as $reply_id ) {
 					$inner_arg         = $args;
 					$inner_arg['page'] = 1;
 
-					$reply_items = $moderation_suspend[ BBoss_Suspend_Forum_Reply::$type ]->get_related_contents( $reply_id, $inner_arg );
+					$reply_items = $bboss_moderation_suspend[ BBoss_Suspend_Forum_Reply::$type ]->get_related_contents( $reply_id, $inner_arg );
 					if ( ! empty( $related_reply_contents ) ) {
 						$related_reply_contents = array_merge_recursive( $related_reply_contents, $reply_items );
 					} else {

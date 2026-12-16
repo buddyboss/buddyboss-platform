@@ -251,8 +251,8 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 		 */
 		$args = apply_filters( 'bp_rest_messages_get_items_query_args', $args, $request );
 
-		global $rest_request;
-		$rest_request = $request;
+		global $bboss_rest_request;
+		$bboss_rest_request = $request;
 
 		add_filter( 'bp_messages_recipient_get_where_conditions', array( $this, 'bb_rest_messages_set_hidden_where_query' ), 9, 2 );
 
@@ -3276,7 +3276,7 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 	 * @return string
 	 */
 	public function bb_rest_messages_set_hidden_where_query( $where, $args ) {
-		global $rest_request;
+		global $bboss_rest_request;
 
 		if ( ! empty( $args['is_hidden'] ) ) {
 			$where = $where . ' AND r.is_hidden = 1 ';
@@ -3284,8 +3284,8 @@ class BBoss_REST_Messages_Endpoint extends WP_REST_Controller {
 			$where = $where . ' AND r.is_hidden = 0 ';
 		}
 
-		if ( ! empty( $rest_request ) && ! empty( $rest_request['exclude'] ) ) {
-			$exclude = implode( ',', wp_parse_id_list( $rest_request['exclude'] ) );
+		if ( ! empty( $bboss_rest_request ) && ! empty( $bboss_rest_request['exclude'] ) ) {
+			$exclude = implode( ',', wp_parse_id_list( $bboss_rest_request['exclude'] ) );
 			$where   = $where . " AND m.thread_id NOT IN ({$exclude}) ";
 		}
 

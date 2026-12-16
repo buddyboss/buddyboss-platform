@@ -1044,11 +1044,11 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 		// Unserialize the BuddyPress way.
 		$value = bboss_unserialize_profile_field( $value );
 
-		global $field;
-		$reset_global = $field;
+		global $bboss_field;
+		$reset_global = $bboss_field;
 
 		// Set the $field global as the `xprofile_filter_link_profile_data` filter needs it.
-		$field = $profile_field;
+		$bboss_field = $profile_field;
 
 		if ( 'membertypes' === $profile_field->type ) {
 			// Need to pass $profile_field as object.
@@ -1073,12 +1073,12 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 		 *
 		 * @since 0.1.0
 		 */
-		$value = apply_filters( 'bp_get_the_profile_field_value', $value, $field->type, $field->id );
+		$value = apply_filters( 'bp_get_the_profile_field_value', $value, $bboss_field->type, $bboss_field->id );
 
 		remove_filter( 'bp_displayed_user_id', array( $this, 'bp_rest_get_displayed_user' ), 999 );
 
 		// Reset the global before returning the value.
-		$field = $reset_global;
+		$bboss_field = $reset_global;
 
 		if ( 'textarea' === $profile_field->type ) {
 			return $value;
@@ -1643,7 +1643,7 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 
 		if ( empty( $options ) ) {
 			$default_options = apply_filters(
-				'social_network_default_options',
+				'bboss_social_network_default_options',
 				array(
 					'facebook',
 					'twitter',
@@ -1774,6 +1774,13 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 
 		$user_fields = bboss_get_profile_field_set_count( $field->group_id, $user_id );
 
+		// Each repeater copy has its own visibility level: apply the rule the endpoint uses for a single field.
+		$hidden_fields = array();
+		$apply_hidden  = true;
+		if ( $apply_hidden ) {
+			$hidden_fields = array_map( 'intval', (array) bboss_xprofile_get_hidden_fields_for_user( $user_id ) );
+		}
+
 		if ( ! empty( $results ) && ! is_wp_error( $results ) ) {
 
 			$count = 1;
@@ -1791,6 +1798,10 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 				$data[ $k ]['clone_number'] = $sub_field_clone_number;
 
 				$field_data = $this->get_xprofile_field_data_object( $sub_field_id, $user_id );
+
+				if ( in_array( (int) $sub_field_id, $hidden_fields, true ) ) {
+					$field_data->value = __( 'Value suppressed.', 'buddyboss-community-social-network-groups-forums' );
+				}
 
 				if ( ! empty( $request['fetch_field_data'] ) ) {
 					$data[ $k ]['value'] = array(
@@ -1897,13 +1908,13 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 		}
 
 		$had_template    = array_key_exists( 'bboss_profile_template', $GLOBALS );
-		$had_field       = array_key_exists( 'field', $GLOBALS );
+		$had_field       = array_key_exists( 'bboss_field', $GLOBALS );
 		$template_backup = $had_template ? $GLOBALS['bboss_profile_template'] : null;
-		$field_backup    = $had_field ? $GLOBALS['field'] : null;
+		$field_backup    = $had_field ? $GLOBALS['bboss_field'] : null;
 
 		$GLOBALS['bboss_profile_template']              = new stdClass();
 		$GLOBALS['bboss_profile_template']->in_the_loop = true;
-		$GLOBALS['field']                         = $field_object;
+		$GLOBALS['bboss_field']                         = $field_object;
 
 		$can_change = bboss_current_user_can( 'bp_xprofile_change_field_visibility' );
 
@@ -1914,9 +1925,9 @@ class BBoss_REST_XProfile_Fields_Endpoint extends WP_REST_Controller {
 		}
 
 		if ( $had_field ) {
-			$GLOBALS['field'] = $field_backup;
+			$GLOBALS['bboss_field'] = $field_backup;
 		} else {
-			unset( $GLOBALS['field'] );
+			unset( $GLOBALS['bboss_field'] );
 		}
 
 		return $can_change ? 'allowed' : 'disabled';

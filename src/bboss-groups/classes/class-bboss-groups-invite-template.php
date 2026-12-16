@@ -228,7 +228,7 @@ class BBoss_Groups_Invite_Template {
 	 * @since BuddyPress 1.1.0
 	 */
 	public function the_invite() {
-		global $group_id;
+		global $bboss_group_id;
 
 		$this->in_the_loop = true;
 		$user_id           = $this->next_invite();
@@ -300,7 +300,7 @@ class BBoss_Groups_Invite_Template {
 		$this->invite->user->total_blogs = null;
 
 		// Global'ed in bp_group_has_invites()
-		$this->invite->group_id = $group_id;
+		$this->invite->group_id = $bboss_group_id;
 
 		// loop has just started
 		if ( 0 == $this->current_invite ) {

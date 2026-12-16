@@ -16,7 +16,7 @@ add_filter( 'bp_ps_add_fields', 'bboss_ps_xprofile_setup' );
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_xprofile_setup( $fields ) {
-	global $group, $field;
+	global $bboss_group, $bboss_field;
 
 	$args = array(
 		'hide_empty_fields' => false,
@@ -25,26 +25,26 @@ function bboss_ps_xprofile_setup( $fields ) {
 	if ( bboss_has_profile( $args ) ) {
 		while ( bboss_profile_groups() ) {
 			bboss_the_profile_group();
-			$group_name = str_replace( '&amp;', '&', stripslashes( $group->name ) );
+			$group_name = str_replace( '&amp;', '&', stripslashes( $bboss_group->name ) );
 			while ( bboss_profile_fields() ) {
 				bboss_the_profile_field();
 				$f = new stdClass();
 
 				$f->group       = $group_name;
-				$f->group_id	= $group->id;
-				$f->id          = $field->id;
-				$f->code        = 'field_' . $field->id;
-				$f->name        = str_replace( '&amp;', '&', stripslashes( $field->name ) );
+				$f->group_id	= $bboss_group->id;
+				$f->id          = $bboss_field->id;
+				$f->code        = 'field_' . $bboss_field->id;
+				$f->name        = str_replace( '&amp;', '&', stripslashes( $bboss_field->name ) );
 				$f->name        = $f->name;
-				$f->description = str_replace( '&amp;', '&', stripslashes( $field->description ) );
+				$f->description = str_replace( '&amp;', '&', stripslashes( $bboss_field->description ) );
 				$f->description = $f->description;
-				$f->type        = $field->type;
-				$f->format         = bboss_ps_xprofile_format( $field->type, $field->id );
+				$f->type        = $bboss_field->type;
+				$f->format         = bboss_ps_xprofile_format( $bboss_field->type, $bboss_field->id );
 				$f->search         = 'bboss_ps_xprofile_search';
 				$f->sort_directory = 'bboss_ps_xprofile_sort_directory';
 				$f->get_value      = 'bboss_ps_xprofile_get_value';
 
-				$f->options = bboss_ps_xprofile_options( $field->id );
+				$f->options = bboss_ps_xprofile_options( $bboss_field->id );
 				foreach ( $f->options as $key => $label ) {
 					$f->options[ $key ] = $label;
 				}

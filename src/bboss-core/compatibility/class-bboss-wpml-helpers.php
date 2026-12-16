@@ -404,8 +404,8 @@ if ( ! class_exists( 'BBoss_WPML_Helpers' ) ) {
 			}
 
 			// The stored label; $value may already be escaped or wrapped in a search link.
-			$raw_value = ( isset( $GLOBALS['field']->id, $GLOBALS['field']->data->value ) && (int) $GLOBALS['field']->id === (int) $field_id )
-				? $GLOBALS['field']->data->value
+			$raw_value = ( isset( $GLOBALS['bboss_field']->id, $GLOBALS['bboss_field']->data->value ) && (int) $GLOBALS['bboss_field']->id === (int) $field_id )
+				? $GLOBALS['bboss_field']->data->value
 				: $value;
 
 			foreach ( (array) $field->get_children() as $option ) {

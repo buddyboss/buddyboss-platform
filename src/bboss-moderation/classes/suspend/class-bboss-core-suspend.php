@@ -43,35 +43,35 @@ class BBoss_Core_Suspend {
 	 * @since BuddyBoss 1.5.6
 	 */
 	public function load_on_bp_dependency() {
-		global $moderation_suspend;
+		global $bboss_moderation_suspend;
 
-		$moderation_suspend['user']    = new BBoss_Suspend_Member();
-		$moderation_suspend['comment'] = new BBoss_Suspend_Comment();
+		$bboss_moderation_suspend['user']    = new BBoss_Suspend_Member();
+		$bboss_moderation_suspend['comment'] = new BBoss_Suspend_Comment();
 
 		if ( bboss_is_active( 'activity' ) ) {
-			$moderation_suspend['activity']         = new BBoss_Suspend_Activity();
-			$moderation_suspend['activity_comment'] = new BBoss_Suspend_Activity_Comment();
+			$bboss_moderation_suspend['activity']         = new BBoss_Suspend_Activity();
+			$bboss_moderation_suspend['activity_comment'] = new BBoss_Suspend_Activity_Comment();
 		}
 
 		if ( bboss_is_active( 'groups' ) ) {
-			$moderation_suspend['groups'] = new BBoss_Suspend_Group();
+			$bboss_moderation_suspend['groups'] = new BBoss_Suspend_Group();
 		}
 
 		if ( bboss_is_active( 'forums' ) ) {
-			$moderation_suspend['forum']       = new BBoss_Suspend_Forum();
-			$moderation_suspend['forum_topic'] = new BBoss_Suspend_Forum_Topic();
-			$moderation_suspend['forum_reply'] = new BBoss_Suspend_Forum_Reply();
+			$bboss_moderation_suspend['forum']       = new BBoss_Suspend_Forum();
+			$bboss_moderation_suspend['forum_topic'] = new BBoss_Suspend_Forum_Topic();
+			$bboss_moderation_suspend['forum_reply'] = new BBoss_Suspend_Forum_Reply();
 		}
 
 
 		if ( bboss_is_active( 'media' ) ) {
-			$moderation_suspend['media_album'] = new BBoss_Suspend_Album();
-			$moderation_suspend['media']       = new BBoss_Suspend_Media();
+			$bboss_moderation_suspend['media_album'] = new BBoss_Suspend_Album();
+			$bboss_moderation_suspend['media']       = new BBoss_Suspend_Media();
 		}
 
 
 		if ( bboss_is_active( 'messages' ) ) {
-			$moderation_suspend['message_thread'] = new BBoss_Suspend_Message();
+			$bboss_moderation_suspend['message_thread'] = new BBoss_Suspend_Message();
 		}
 
 		/**
@@ -80,7 +80,7 @@ class BBoss_Core_Suspend {
 		 * @since BuddyBoss 2.0.3
 		 */
 		if ( bboss_is_active( 'notifications' ) ) {
-			$moderation_suspend['notification'] = new BBoss_Suspend_Notification();
+			$bboss_moderation_suspend['notification'] = new BBoss_Suspend_Notification();
 		}
 	}
 

@@ -126,18 +126,18 @@ add_action( 'pll_no_language_defined', 'bboss_core_load_buddypress_textdomain', 
 
 global $bp_incompatible_plugins;
 global $buddyboss_platform_plugin_file;
-global $is_bp_active;
+global $bboss_is_bp_active;
 global $bp_plugin_file;
-global $is_bb_active;
+global $bboss_is_bb_active;
 global $bb_plugin_file;
 global $bp_sitewide_plugins;
 global $bp_plugins;
 global $bp_is_multisite;
 
-$is_bp_active   = false;
+$bboss_is_bp_active   = false;
 $bp_plugin_file = 'buddypress/bp-loader.php';
 
-$is_bb_active   = false;
+$bboss_is_bb_active   = false;
 $bb_plugin_file = 'bbpress/bbpress.php';
 
 // Platform's own entry in the active plugins list, whatever its folder is called: this file in a release, the root bp-loader.php that includes it in a development checkout.
@@ -204,11 +204,11 @@ if ( ! function_exists( 'bboss_core_active_plugin_is' ) ) {
 
 // Check if BuddyPress or bbPress is activated, by identity rather than by folder name.
 foreach ( $bp_plugins as $bp_active_plugin ) {
-	if ( ! $is_bp_active && bboss_core_active_plugin_is( $bp_active_plugin, 'BuddyPress' ) ) {
-		$is_bp_active = true;
+	if ( ! $bboss_is_bp_active && bboss_core_active_plugin_is( $bp_active_plugin, 'BuddyPress' ) ) {
+		$bboss_is_bp_active = true;
 	}
-	if ( ! $is_bb_active && bboss_core_active_plugin_is( $bp_active_plugin, 'bbPress' ) ) {
-		$is_bb_active = true;
+	if ( ! $bboss_is_bb_active && bboss_core_active_plugin_is( $bp_active_plugin, 'bbPress' ) ) {
+		$bboss_is_bb_active = true;
 	}
 }
 unset( $bp_active_plugin );
@@ -217,11 +217,11 @@ unset( $bp_active_plugin );
 // main file) has already declared its names, whatever it is called. These are the real
 // BuddyPress's and bbPress's symbols on purpose; Platform declares its own only further down.
 // @bbwt-keep-start real BuddyPress / bbPress, not Platform (ROADMAP B4).
-if ( ! $is_bp_active && ( class_exists( 'BuddyPress', false ) || function_exists( 'buddypress' ) ) ) {
-	$is_bp_active = true;
+if ( ! $bboss_is_bp_active && ( class_exists( 'BuddyPress', false ) || function_exists( 'buddypress' ) ) ) {
+	$bboss_is_bp_active = true;
 }
-if ( ! $is_bb_active && ( class_exists( 'bbPress', false ) || function_exists( 'bbpress' ) ) ) {
-	$is_bb_active = true;
+if ( ! $bboss_is_bb_active && ( class_exists( 'bbPress', false ) || function_exists( 'bbpress' ) ) ) {
+	$bboss_is_bb_active = true;
 }
 // @bbwt-keep-end.
 
@@ -240,7 +240,7 @@ foreach ( $bp_incompatible_plugins_list as $incompatible_plugin ) {
 	}
 }
 
-if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible_plugins ) ) {
+if ( empty( $bboss_is_bp_active ) && empty( $bboss_is_bb_active ) && empty( $bp_incompatible_plugins ) ) {
 
 	if ( ! defined( 'BBOSS_VERSION' ) ) {
 		define( 'BBOSS_VERSION', '4.3.0' );
@@ -311,11 +311,11 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		}
 
 		global $bp_incompatible_plugins;
-		global $is_bp_active;
-		global $is_bb_active;
+		global $bboss_is_bp_active;
+		global $bboss_is_bb_active;
 
 		// Disable BuddyPress message.
-		if ( $is_bp_active ) {
+		if ( $bboss_is_bp_active ) {
 			$bp_plugins_url = is_network_admin() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
 			$link_plugins   = sprintf( "<a href='%s'>%s</a>", $bp_plugins_url, __( 'deactivate', 'buddyboss-community-social-network-groups-forums' ) );
 			?>
@@ -329,7 +329,7 @@ if ( empty( $is_bp_active ) && empty( $is_bb_active ) && empty( $bp_incompatible
 		}
 
 		// Disable bbPress message.
-		if ( $is_bb_active ) {
+		if ( $bboss_is_bb_active ) {
 			$bp_plugins_url = is_network_admin() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
 			$link_plugins   = sprintf( "<a href='%s'>%s</a>", $bp_plugins_url, __( 'deactivate', 'buddyboss-community-social-network-groups-forums' ) );
 			?>

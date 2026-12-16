@@ -24,9 +24,9 @@ function bboss_search_search_page_content( $content ) {
 	 *
 	 * @since BuddyPress 1.1.3
 	 */
-	global $bpgs_main_content_filter_has_run;
+	global $bboss_bpgs_main_content_filter_has_run;
 
-	if ( bboss_search_is_search() && 'yes' != $bpgs_main_content_filter_has_run ) {
+	if ( bboss_search_is_search() && 'yes' != $bboss_bpgs_main_content_filter_has_run ) {
 		if (
 			function_exists( 'wp_is_block_theme' ) &&
 			wp_is_block_theme()
@@ -36,7 +36,7 @@ function bboss_search_search_page_content( $content ) {
 
 		remove_filter( 'the_content', 'bboss_search_search_page_content', 9 );
 		remove_filter( 'the_content', 'wpautop' );
-		$bpgs_main_content_filter_has_run = 'yes';
+		$bboss_bpgs_main_content_filter_has_run = 'yes';
 		ob_start();
 		bboss_get_template_part( 'search/results-page' );
 		$content .= ob_get_clean();

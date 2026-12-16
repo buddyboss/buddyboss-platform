@@ -517,7 +517,7 @@ function bboss_xprofile_escape_field_data( $value, $field_type, $field_id ) {
  * @return string|array
  */
 function bboss_xprofile_filter_link_profile_data( $field_value, $field_type = 'textbox' ) {
-	global $field;
+	global $bboss_field;
 
 	if ( 'datebox' === $field_type ) {
 		return $field_value;
@@ -767,8 +767,8 @@ function bboss_xprofile_filter_field_edit_name( $field_name ) {
 		$is_field_edit_mode = true;
 
 		// we can use global $field variable here
-		global $field;
-		$current_field = $field;
+		global $bboss_field;
+		$current_field = $bboss_field;
 	}
 
 	if ( ! $is_field_edit_mode && bboss_is_register_page() ) {
@@ -776,8 +776,8 @@ function bboss_xprofile_filter_field_edit_name( $field_name ) {
 		$is_field_edit_mode = true;
 
 		// we can use global $field variable here
-		global $field;
-		$current_field = $field;
+		global $bboss_field;
+		$current_field = $bboss_field;
 	}
 
 	// @todo : Should we do it if an admin is editing user profiles in backend ( wp-admin/edit-user.php... ) ?

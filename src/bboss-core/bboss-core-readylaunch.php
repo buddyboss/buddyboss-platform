@@ -161,17 +161,17 @@ function bboss_rl_view_profile_repeaters_print_group_html_start() {
 	$group_id            = bboss_get_the_profile_group_id();
 	$is_repeater_enabled = 'on' === BBoss_XProfile_Group::get_group_meta( $group_id, 'is_repeater_enabled' ) ? true : false;
 	if ( $is_repeater_enabled ) {
-		global $repeater_set_being_displayed;
+		global $bboss_repeater_set_being_displayed;
 
 		$current_field_id   = bboss_get_the_profile_field_id();
 		$current_set_number = bboss_xprofile_get_meta( $current_field_id, 'field', '_clone_number', true );
 
-		if ( ! empty( $repeater_set_being_displayed ) && $repeater_set_being_displayed !== $current_set_number ) {
+		if ( ! empty( $bboss_repeater_set_being_displayed ) && $bboss_repeater_set_being_displayed !== $current_set_number ) {
 			// End of previous set.
 			echo "<div class='bb-rl-repeater-separator'></div>";
 		}
 
-		$repeater_set_being_displayed = $current_set_number;
+		$bboss_repeater_set_being_displayed = $current_set_number;
 	}
 }
 remove_action( 'bp_before_profile_field_item', 'bboss_view_profile_repeaters_print_group_html_start' );

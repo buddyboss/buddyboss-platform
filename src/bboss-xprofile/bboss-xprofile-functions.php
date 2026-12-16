@@ -2926,9 +2926,9 @@ function bboss_xprofile_bio_render_allowed_html( $value, $type, $field_id = 0 ) 
 	 * bio is being rendered, so hand the value back untouched rather than re-reading
 	 * somebody's bio on a guess.
 	 */
-	global $field;
+	global $bboss_field;
 
-	if ( empty( $field->id ) || (int) $field->id !== (int) $field_id ) {
+	if ( empty( $bboss_field->id ) || (int) $bboss_field->id !== (int) $field_id ) {
 		return $value;
 	}
 
@@ -4221,14 +4221,14 @@ function bboss_xprofile_can_change_field_visibility( $field_id ) {
 	}
 
 	$had_template    = array_key_exists( 'bboss_profile_template', $GLOBALS );
-	$had_field       = array_key_exists( 'field', $GLOBALS );
+	$had_field       = array_key_exists( 'bboss_field', $GLOBALS );
 	$template_backup = $had_template ? $GLOBALS['bboss_profile_template'] : null;
-	$field_backup    = $had_field ? $GLOBALS['field'] : null;
+	$field_backup    = $had_field ? $GLOBALS['bboss_field'] : null;
 
 	// The capability map and the display-name-format filters read the field from the loop globals.
 	$GLOBALS['bboss_profile_template']              = new stdClass();
 	$GLOBALS['bboss_profile_template']->in_the_loop = true;
-	$GLOBALS['field']                         = $field_object;
+	$GLOBALS['bboss_field']                         = $field_object;
 
 	$can_change = bboss_current_user_can( 'bp_xprofile_change_field_visibility' );
 
@@ -4239,9 +4239,9 @@ function bboss_xprofile_can_change_field_visibility( $field_id ) {
 	}
 
 	if ( $had_field ) {
-		$GLOBALS['field'] = $field_backup;
+		$GLOBALS['bboss_field'] = $field_backup;
 	} else {
-		unset( $GLOBALS['field'] );
+		unset( $GLOBALS['bboss_field'] );
 	}
 
 	return (bool) $can_change;

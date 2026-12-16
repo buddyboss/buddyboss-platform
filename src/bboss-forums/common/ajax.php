@@ -97,7 +97,7 @@ function bboss_bbp_do_ajax() {
 function bboss_bbp_ajax_response( $success = false, $content = '', $status = -1, $extras = array() ) {
 
 	// Set status to 200 if setting response as successful.
-	global $redirect_url;
+	global $bboss_redirect_url;
 	if ( ( true === $success ) && ( -1 === $status ) ) {
 		$status = 200;
 	}
@@ -114,8 +114,8 @@ function bboss_bbp_ajax_response( $success = false, $content = '', $status = -1,
 		$response = array_merge( $response, $extras );
 	}
 
-	if ( ! empty( $redirect_url ) ) {
-		$response['redirect_url'] = $redirect_url;
+	if ( ! empty( $bboss_redirect_url ) ) {
+		$response['redirect_url'] = $bboss_redirect_url;
 	}
 
 	// Send back the JSON.

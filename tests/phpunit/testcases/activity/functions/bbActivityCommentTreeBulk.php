@@ -634,7 +634,7 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	 * @return string|array
 	 */
 	protected function suspend_template( $comment ) {
-		global $bboss_activities_template, $moderation_suspend;
+		global $bboss_activities_template, $bboss_moderation_suspend;
 
 		if ( ! isset( $bboss_activities_template ) || ! is_object( $bboss_activities_template ) ) {
 			$bboss_activities_template = new stdClass();
@@ -644,7 +644,7 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 		}
 		$bboss_activities_template->activity->current_comment = $comment;
 
-		return $moderation_suspend['activity_comment']->locate_blocked_template( 'activity/comment.php' );
+		return $bboss_moderation_suspend['activity_comment']->locate_blocked_template( 'activity/comment.php' );
 	}
 
 	/**
@@ -653,9 +653,9 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	 * is seen at once.
 	 */
 	public function test_suspended_comments_are_read_in_one_query() {
-		global $moderation_suspend;
+		global $bboss_moderation_suspend;
 
-		if ( ! bboss_is_active( 'moderation' ) || empty( $moderation_suspend['activity_comment'] ) ) {
+		if ( ! bboss_is_active( 'moderation' ) || empty( $bboss_moderation_suspend['activity_comment'] ) ) {
 			$this->markTestSkipped( 'The Moderation component is not active.' );
 		}
 
@@ -727,9 +727,9 @@ class BB_Tests_Activity_Comment_Tree_Bulk extends BP_UnitTestCase {
 	 * A comment rendered outside a loaded tree (for example a new comment) is checked on its own.
 	 */
 	public function test_suspended_comment_outside_a_tree() {
-		global $moderation_suspend;
+		global $bboss_moderation_suspend;
 
-		if ( ! bboss_is_active( 'moderation' ) || empty( $moderation_suspend['activity_comment'] ) ) {
+		if ( ! bboss_is_active( 'moderation' ) || empty( $bboss_moderation_suspend['activity_comment'] ) ) {
 			$this->markTestSkipped( 'The Moderation component is not active.' );
 		}
 

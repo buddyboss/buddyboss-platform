@@ -998,6 +998,13 @@ class BBoss_REST_Groups_Endpoint extends WP_REST_Controller {
 			$prepared_group->creator_id = bboss_loggedin_user_id();
 		}
 
+		// Only a moderator names another member as the creator: otherwise keep the existing creator, or the current user.
+		if (
+			isset( $request['creator_id'] ) && ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$prepared_group->creator_id = ( isset( $group->creator_id ) && $group->creator_id ) ? (int) $group->creator_id : bboss_loggedin_user_id();
+		}
+
 		// Group Slug.
 		if ( ! empty( $schema['properties']['slug'] ) && isset( $request['slug'] ) ) {
 			$prepared_group->slug = $request['slug'];

@@ -270,7 +270,7 @@ function bboss_the_profile_group_id() {
 	 * @return int
 	 */
 function bboss_get_the_profile_group_id() {
-	global $group;
+	global $bboss_group;
 
 	/**
 	 * Filters the XProfile group ID.
@@ -279,7 +279,7 @@ function bboss_get_the_profile_group_id() {
 	 *
 	 * @param int $id ID for the profile group.
 	 */
-	return (int) apply_filters( 'bp_get_the_profile_group_id', $group->id );
+	return (int) apply_filters( 'bp_get_the_profile_group_id', $bboss_group->id );
 }
 
 /**
@@ -299,7 +299,7 @@ function bboss_the_profile_group_name() {
 	 * @return string
 	 */
 function bboss_get_the_profile_group_name() {
-	global $group;
+	global $bboss_group;
 
 	/**
 	 * Filters the XProfile group name.
@@ -308,7 +308,7 @@ function bboss_get_the_profile_group_name() {
 	 *
 	 * @param string $name Name for the profile group.
 	 */
-	return apply_filters( 'bp_get_the_profile_group_name', $group->name );
+	return apply_filters( 'bp_get_the_profile_group_name', $bboss_group->name );
 }
 
 /**
@@ -328,7 +328,7 @@ function bboss_the_profile_group_slug() {
 	 * @return string
 	 */
 function bboss_get_the_profile_group_slug() {
-	global $group;
+	global $bboss_group;
 
 	/**
 	 * Filters the XProfile group slug.
@@ -337,7 +337,7 @@ function bboss_get_the_profile_group_slug() {
 	 *
 	 * @param string $value Slug for the profile group.
 	 */
-	return apply_filters( 'bp_get_the_profile_group_slug', sanitize_title( $group->name ) );
+	return apply_filters( 'bp_get_the_profile_group_slug', sanitize_title( $bboss_group->name ) );
 }
 
 /**
@@ -357,7 +357,7 @@ function bboss_the_profile_group_description() {
 	 * @return string
 	 */
 function bboss_get_the_profile_group_description() {
-	global $group;
+	global $bboss_group;
 
 	/**
 	 * Filters the XProfile group description.
@@ -366,7 +366,7 @@ function bboss_get_the_profile_group_description() {
 	 *
 	 * @param string $description Description for the profile group.
 	 */
-	return apply_filters( 'bp_get_the_profile_group_description', $group->description );
+	return apply_filters( 'bp_get_the_profile_group_description', $bboss_group->description );
 }
 
 /**
@@ -386,10 +386,10 @@ function bboss_the_profile_group_edit_form_action() {
 	 * @return string
 	 */
 function bboss_get_the_profile_group_edit_form_action() {
-	global $group;
+	global $bboss_group;
 
 	// Build the form action URL.
-	$form_action = trailingslashit( bboss_displayed_user_domain() . bboss_get_profile_slug() . '/edit/group/' . $group->id );
+	$form_action = trailingslashit( bboss_displayed_user_domain() . bboss_get_profile_slug() . '/edit/group/' . $bboss_group->id );
 
 	/**
 	 * Filters the action for the XProfile group edit form.
@@ -419,12 +419,12 @@ function bboss_the_profile_group_field_ids() {
 	 * @return string
 	 */
 function bboss_get_the_profile_group_field_ids() {
-	global $group;
+	global $bboss_group;
 
 	$field_ids = '';
 
-	if ( ! empty( $group->fields ) ) {
-		foreach ( (array) $group->fields as $field ) {
+	if ( ! empty( $bboss_group->fields ) ) {
+		foreach ( (array) $bboss_group->fields as $field ) {
 			$field_ids .= $field->id . ',';
 		}
 	}
@@ -522,7 +522,7 @@ function bboss_the_profile_field_id() {
 	 * @return int
 	 */
 function bboss_get_the_profile_field_id() {
-	global $field;
+	global $bboss_field;
 
 	/**
 	 * Filters the XProfile field ID.
@@ -531,7 +531,7 @@ function bboss_get_the_profile_field_id() {
 	 *
 	 * @param int $id ID for the profile field.
 	 */
-	return (int) apply_filters( 'bp_get_the_profile_field_id', $field->id );
+	return (int) apply_filters( 'bp_get_the_profile_field_id', $bboss_field->id );
 }
 
 /**
@@ -551,7 +551,7 @@ function bboss_the_profile_field_name() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_name() {
-	global $field;
+	global $bboss_field;
 
 	/**
 	 * Filters the XProfile field name.
@@ -560,7 +560,7 @@ function bboss_get_the_profile_field_name() {
 	 *
 	 * @param string $name Name for the profile field.
 	 */
-	return apply_filters( 'bp_get_the_profile_field_name', $field->name );
+	return apply_filters( 'bp_get_the_profile_field_name', $bboss_field->name );
 }
 
 /**
@@ -574,8 +574,8 @@ function bboss_get_the_profile_field_name() {
  */
 function bboss_get_the_profile_field_alternate_name( $the_field = false ) {
 	if ( ! $the_field ) {
-		global $field;
-		$the_field = $field;
+		global $bboss_field;
+		$the_field = $bboss_field;
 	}
 
 	/**
@@ -605,16 +605,16 @@ function bboss_the_profile_field_value() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_value() {
-	global $field;
+	global $bboss_field;
 
-	$field->data->value = bboss_unserialize_profile_field( $field->data->value );
+	$bboss_field->data->value = bboss_unserialize_profile_field( $bboss_field->data->value );
 
-	if ( 'gender' === $field->type ) {
-		$split_string       = explode( '_', $field->data->value, 2 );
-		$field->data->value = $split_string[1];
+	if ( 'gender' === $bboss_field->type ) {
+		$split_string       = explode( '_', $bboss_field->data->value, 2 );
+		$bboss_field->data->value = $split_string[1];
 	}
 
-	if ( 'membertypes' === $field->type ) {
+	if ( 'membertypes' === $bboss_field->type ) {
 
 		// Check member type function exists.
 		if ( function_exists( 'bboss_get_member_type' ) ) {
@@ -622,7 +622,7 @@ function bboss_get_the_profile_field_value() {
 			// Get member existing member type.
 			$member_type = bboss_get_member_type( bboss_displayed_user_id() );
 			if ( '' === trim( $member_type ) ) {
-				$field->data->value = '---';
+				$bboss_field->data->value = '---';
 				if ( function_exists( 'bboss_get_xprofile_member_type_field_id' ) && bboss_get_xprofile_member_type_field_id() > 0 ) {
 					bboss_xprofile_set_field_data( bboss_get_xprofile_member_type_field_id(), bboss_displayed_user_id(), '' );
 				}
@@ -630,20 +630,20 @@ function bboss_get_the_profile_field_value() {
 				if ( function_exists( 'bboss_get_xprofile_member_type_field_id' ) && bboss_get_xprofile_member_type_field_id() > 0 ) {
 					bboss_xprofile_set_field_data( bboss_get_xprofile_member_type_field_id(), bboss_displayed_user_id(), bboss_member_type_post_by_type( $member_type ) );
 				}
-				$member_type_name = get_post_meta( $field->data->value, '_bp_member_type_label_singular_name', true );
+				$member_type_name = get_post_meta( $bboss_field->data->value, '_bp_member_type_label_singular_name', true );
 				if ( '' === $member_type_name || false === $member_type_name ) {
-					$field->data->value = '---';
+					$bboss_field->data->value = '---';
 				} else {
-					$field->data->value = $member_type_name;
+					$bboss_field->data->value = $member_type_name;
 				}
 			}
 		} else {
-			$field->data->value = '---';
+			$bboss_field->data->value = '---';
 		}
 	}
 
-	if ( 'socialnetworks' === $field->type ) {
-		$field->data->value = bboss_get_user_social_networks_urls();
+	if ( 'socialnetworks' === $bboss_field->type ) {
+		$bboss_field->data->value = bboss_get_user_social_networks_urls();
 	}
 
 	/**
@@ -655,7 +655,7 @@ function bboss_get_the_profile_field_value() {
 	 * @param string $type  Type for the profile field.
 	 * @param int    $id    ID for the profile field.
 	 */
-	return apply_filters( 'bp_get_the_profile_field_value', $field->data->value, $field->type, $field->id );
+	return apply_filters( 'bp_get_the_profile_field_value', $bboss_field->data->value, $bboss_field->type, $bboss_field->id );
 }
 
 /**
@@ -675,23 +675,23 @@ function bboss_the_profile_field_edit_value() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_edit_value() {
-	global $field;
+	global $bboss_field;
 
 	// Make sure field data object exists
-	if ( ! isset( $field->data ) ) {
-		$field->data = new stdClass();
+	if ( ! isset( $bboss_field->data ) ) {
+		$bboss_field->data = new stdClass();
 	}
 
 	// Default to empty value
-	if ( ! isset( $field->data->value ) ) {
-		$field->data->value = '';
+	if ( ! isset( $bboss_field->data->value ) ) {
+		$bboss_field->data->value = '';
 	}
 
 	// Was a new value posted? If so, use it instead.
-	if ( isset( $_POST[ 'field_' . $field->id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
+	if ( isset( $_POST[ 'field_' . $bboss_field->id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
 
 		// This is sanitized via the filter below (based on the field type)
-		$field->data->value = map_deep( $_POST[ 'field_' . $field->id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only redisplay after a failed save; sanitised by the bp_get_the_profile_field_edit_value filters below (xprofile_sanitize_data_value_before_display(), bp_xprofile_escape_field_data(), stripslashes).
+		$bboss_field->data->value = map_deep( $_POST[ 'field_' . $bboss_field->id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only redisplay after a failed save; sanitised by the bp_get_the_profile_field_edit_value filters below (xprofile_sanitize_data_value_before_display(), bp_xprofile_escape_field_data(), stripslashes).
 	}
 
 	/**
@@ -703,7 +703,7 @@ function bboss_get_the_profile_field_edit_value() {
 	 * @param string $type        Type for the profile field.
 	 * @param int    $id          ID for the profile field.
 	 */
-	return apply_filters( 'bp_get_the_profile_field_edit_value', $field->data->value, $field->type, $field->id );
+	return apply_filters( 'bp_get_the_profile_field_edit_value', $bboss_field->data->value, $bboss_field->type, $bboss_field->id );
 }
 
 /**
@@ -723,7 +723,7 @@ function bboss_the_profile_field_type() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_type() {
-	global $field;
+	global $bboss_field;
 
 	/**
 	 * Filters the XProfile field type.
@@ -732,7 +732,7 @@ function bboss_get_the_profile_field_type() {
 	 *
 	 * @param string $type Type for the profile field.
 	 */
-	return apply_filters( 'bp_the_profile_field_type', $field->type );
+	return apply_filters( 'bp_the_profile_field_type', $bboss_field->type );
 }
 
 /**
@@ -752,7 +752,7 @@ function bboss_the_profile_field_description() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_description() {
-	global $field;
+	global $bboss_field;
 
 	/**
 	 * Filters the XProfile field description.
@@ -761,7 +761,7 @@ function bboss_get_the_profile_field_description() {
 	 *
 	 * @param string $description Description for the profile field.
 	 */
-	return apply_filters( 'bp_get_the_profile_field_description', $field->description );
+	return apply_filters( 'bp_get_the_profile_field_description', $bboss_field->description );
 }
 
 /**
@@ -781,7 +781,7 @@ function bboss_the_profile_field_input_name() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_input_name() {
-	global $field;
+	global $bboss_field;
 
 	/**
 	 * Filters the profile field input name.
@@ -790,7 +790,7 @@ function bboss_get_the_profile_field_input_name() {
 	 *
 	 * @param string $value Value used for the name attribute on an input.
 	 */
-	return apply_filters( 'bp_get_the_profile_field_input_name', 'field_' . $field->id );
+	return apply_filters( 'bp_get_the_profile_field_input_name', 'field_' . $bboss_field->id );
 }
 
 /**
@@ -807,8 +807,8 @@ function bboss_get_the_profile_field_input_name() {
  * @return string The _errors action name corresponding to this profile field.
  */
 function bboss_get_the_profile_field_errors_action() {
-	global $field;
-	return 'bp_field_' . $field->id . '_errors';
+	global $bboss_field;
+	return 'bp_field_' . $bboss_field->id . '_errors';
 }
 
 /**
@@ -838,7 +838,7 @@ function bboss_the_profile_field_options( $args = array() ) {
 	 * @return string $vaue Field options markup.
 	 */
 function bboss_get_the_profile_field_options( $args = array() ) {
-	global $field;
+	global $bboss_field;
 
 	$args = bboss_parse_args(
 		$args,
@@ -853,20 +853,20 @@ function bboss_get_the_profile_field_options( $args = array() ) {
 	 * In some cases, the $field global is not an instantiation of the BBoss_XProfile_Field class.
 	 * However, we have to make sure that all data originally in $field gets merged back in, after reinstantiation.
 	 */
-	if ( ! method_exists( $field, 'get_children' ) ) {
-		$field_obj = bboss_xprofile_get_field( $field->id );
+	if ( ! method_exists( $bboss_field, 'get_children' ) ) {
+		$field_obj = bboss_xprofile_get_field( $bboss_field->id );
 
-		foreach ( $field as $field_prop => $field_prop_value ) {
+		foreach ( $bboss_field as $field_prop => $field_prop_value ) {
 			if ( ! isset( $field_obj->{$field_prop} ) ) {
 				$field_obj->{$field_prop} = $field_prop_value;
 			}
 		}
 
-		$field = $field_obj;
+		$bboss_field = $field_obj;
 	}
 
 	ob_start();
-	$field->type_obj->edit_field_options_html( $args );
+	$bboss_field->type_obj->edit_field_options_html( $args );
 	$html = ob_get_contents();
 	ob_end_clean();
 
@@ -890,12 +890,12 @@ function bboss_the_profile_field_is_required() {
 	 * @return bool
 	 */
 function bboss_get_the_profile_field_is_required() {
-	global $field;
+	global $bboss_field;
 
 	$retval = false;
 
-	if ( isset( $field->is_required ) ) {
-		$retval = $field->is_required;
+	if ( isset( $bboss_field->is_required ) ) {
+		$retval = $bboss_field->is_required;
 	}
 
 	/**
@@ -907,7 +907,7 @@ function bboss_get_the_profile_field_is_required() {
 	 * @param bool   $retval Whether or not the field is required.
 	 * @param string $value  Field ID that may be required.
 	 */
-	return (bool) apply_filters( 'bp_get_the_profile_field_is_required', $retval, $field->id );
+	return (bool) apply_filters( 'bp_get_the_profile_field_is_required', $retval, $bboss_field->id );
 }
 
 /**
@@ -927,15 +927,15 @@ function bboss_the_profile_field_visibility_level() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_visibility_level() {
-	global $field;
+	global $bboss_field;
 
 	// On the registration page, values stored in POST should take
 	// precedence over default visibility, so that submitted values
 	// are not lost on failure.
-	if ( bboss_is_register_page() && ! empty( $_POST[ 'field_' . $field->id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
-		$retval = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field->id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
+	if ( bboss_is_register_page() && ! empty( $_POST[ 'field_' . $bboss_field->id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
+		$retval = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $bboss_field->id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
 	} else {
-		$retval = ! empty( $field->visibility_level ) ? $field->visibility_level : 'public';
+		$retval = ! empty( $bboss_field->visibility_level ) ? $bboss_field->visibility_level : 'public';
 	}
 
 	/**
@@ -965,15 +965,15 @@ function bboss_the_profile_field_visibility_level_label() {
 	 * @return string
 	 */
 function bboss_get_the_profile_field_visibility_level_label() {
-	global $field;
+	global $bboss_field;
 
 	// On the registration page, values stored in POST should take
 	// precedence over default visibility, so that submitted values
 	// are not lost on failure.
-	if ( bboss_is_register_page() && ! empty( $_POST[ 'field_' . $field->id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
-		$level = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field->id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
+	if ( bboss_is_register_page() && ! empty( $_POST[ 'field_' . $bboss_field->id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
+		$level = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $bboss_field->id . '_visibility' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the visibility submitted on the registration form; nothing is changed.
 	} else {
-		$level = ! empty( $field->visibility_level ) ? $field->visibility_level : 'public';
+		$level = ! empty( $bboss_field->visibility_level ) ? $bboss_field->visibility_level : 'public';
 	}
 
 	$fields = bboss_xprofile_get_visibility_levels();

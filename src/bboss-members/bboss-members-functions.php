@@ -6070,7 +6070,7 @@ function bboss_set_user_profile_slug( int $user_id, bool $force = false ) {
  * @param array $user_ids User IDs.
  */
 function bboss_set_bulk_user_profile_slug( $user_ids ) {
-	global $wpdb, $is_member_slug_background;
+	global $wpdb, $bboss_is_member_slug_background;
 
 	if ( empty( $user_ids ) ) {
 		return;
@@ -6115,7 +6115,7 @@ function bboss_set_bulk_user_profile_slug( $user_ids ) {
 		}
 	}
 
-	$prefix                = ! empty( $is_member_slug_background ) ? 'b' : '';
+	$prefix                = ! empty( $bboss_is_member_slug_background ) ? 'b' : '';
 	$new_unique_identifier = bboss_generate_user_random_profile_slugs( count( $user_ids ), $prefix );
 
 	$bps_sql_data = array();
@@ -6133,7 +6133,7 @@ function bboss_set_bulk_user_profile_slug( $user_ids ) {
 	}
 
 	// Rest the global variable.
-	$is_member_slug_background = false;
+	$bboss_is_member_slug_background = false;
 
 	// Purge all the cache for API.
 	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {

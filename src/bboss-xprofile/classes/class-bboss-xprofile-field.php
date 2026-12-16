@@ -1216,25 +1216,25 @@ class BBoss_XProfile_Field {
 	 * @return boolean
 	 */
 	public static function admin_validate() {
-		global $message;
+		global $bboss_message;
 
 		// Check field name.
 		if ( ! isset( $_POST['title'] ) || ( '' === $_POST['title'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
-			$message = esc_html__( 'Profile fields must have a name.', 'buddyboss-community-social-network-groups-forums' );
+			$bboss_message = esc_html__( 'Profile fields must have a name.', 'buddyboss-community-social-network-groups-forums' );
 
 			return false;
 		}
 
 		// Check field requirement.
 		if ( ! isset( $_POST['required'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
-			$message = esc_html__( 'Profile field requirement is missing.', 'buddyboss-community-social-network-groups-forums' );
+			$bboss_message = esc_html__( 'Profile field requirement is missing.', 'buddyboss-community-social-network-groups-forums' );
 
 			return false;
 		}
 
 		// Check field type.
 		if ( empty( $_POST['fieldtype'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
-			$message = esc_html__( 'Profile field type is missing.', 'buddyboss-community-social-network-groups-forums' );
+			$bboss_message = esc_html__( 'Profile field type is missing.', 'buddyboss-community-social-network-groups-forums' );
 
 			return false;
 		}
@@ -1242,7 +1242,7 @@ class BBoss_XProfile_Field {
 		// Check that field is of valid type.
 		if ( ! in_array( $_POST['fieldtype'], array_keys( bboss_xprofile_get_field_types() ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
 			/* translators: %s: field type (wrapped in <code>). */
-			$message = sprintf( esc_html__( 'The profile field type %s is not registered.', 'buddyboss-community-social-network-groups-forums' ), '<code>' . esc_html( sanitize_text_field( wp_unslash( $_POST['fieldtype'] ) ) ) . '</code>' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
+			$bboss_message = sprintf( esc_html__( 'The profile field type %s is not registered.', 'buddyboss-community-social-network-groups-forums' ), '<code>' . esc_html( sanitize_text_field( wp_unslash( $_POST['fieldtype'] ) ) ) . '</code>' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
 
 			return false;
 		}
@@ -1258,7 +1258,7 @@ class BBoss_XProfile_Field {
 
 			// Check for missing or malformed options.
 			if ( empty( $_POST[ $option_name ] ) || ! is_array( $_POST[ $option_name ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
-				$message = esc_html__( 'These field options are invalid.', 'buddyboss-community-social-network-groups-forums' );
+				$bboss_message = esc_html__( 'These field options are invalid.', 'buddyboss-community-social-network-groups-forums' );
 
 				return false;
 			}
@@ -1270,7 +1270,7 @@ class BBoss_XProfile_Field {
 			// Check for missing or malformed options.
 			if ( 0 === $field_count ) {
 				/* translators: %s: field type name. */
-				$message = sprintf( esc_html__( '%s require at least one option.', 'buddyboss-community-social-network-groups-forums' ), $field_type->name );
+				$bboss_message = sprintf( esc_html__( '%s require at least one option.', 'buddyboss-community-social-network-groups-forums' ), $field_type->name );
 
 				return false;
 			}
@@ -1278,7 +1278,7 @@ class BBoss_XProfile_Field {
 			// If only one option exists, it cannot be an empty string.
 			if ( ( 1 === $field_count ) && ( '' === $field_options[0] ) ) {
 				/* translators: %s: field type name. */
-				$message = sprintf( esc_html__( '%s require at least one option.', 'buddyboss-community-social-network-groups-forums' ), $field_type->name );
+				$bboss_message = sprintf( esc_html__( '%s require at least one option.', 'buddyboss-community-social-network-groups-forums' ), $field_type->name );
 
 				return false;
 			}

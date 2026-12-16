@@ -13,13 +13,13 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $current_message; ?>
+global $bboss_current_message; ?>
 <li class="bp-search-item bp-search-item_message">
 	<p class="message_participants">
 		<?php
 		esc_html_e( 'Conversation between', 'buddyboss-community-social-network-groups-forums' );
 		$participants = array();
-		foreach ( $current_message->recepients as $recepient_id ) {
+		foreach ( $bboss_current_message->recepients as $recepient_id ) {
 			if ( (int) $recepient_id === get_current_user_id() ) {
 				continue;
 			}
@@ -31,7 +31,7 @@ global $current_message; ?>
 		?>
 
 		<span class='view_thread_link'>
-			<a href='<?php echo esc_url( trailingslashit( bboss_loggedin_user_domain() ) . 'messages/view/' . $current_message->thread_id . '/' ); ?>'>
+			<a href='<?php echo esc_url( trailingslashit( bboss_loggedin_user_domain() ) . 'messages/view/' . $bboss_current_message->thread_id . '/' ); ?>'>
 				<?php esc_html_e( 'View Conversation', 'buddyboss-community-social-network-groups-forums' ); ?>
 			</a>
 		</span>
@@ -39,11 +39,11 @@ global $current_message; ?>
 
 	<div class="conversation">
 		<div class="item-avatar">
-			<a href="<?php echo esc_url( bboss_core_get_userlink( $current_message->sender_id, true, true ) ); ?>" data-bb-hp-profile="<?php echo esc_attr( $current_message->sender_id ); ?>">
+			<a href="<?php echo esc_url( bboss_core_get_userlink( $bboss_current_message->sender_id, true, true ) ); ?>" data-bb-hp-profile="<?php echo esc_attr( $bboss_current_message->sender_id ); ?>">
 				<?php
 				echo wp_kses_post( bboss_core_fetch_avatar(
 					array(
-						'item_id' => $current_message->sender_id,
+						'item_id' => $bboss_current_message->sender_id,
 						'width'   => 50,
 						'height'  => 50,
 					)
@@ -54,13 +54,13 @@ global $current_message; ?>
 
 		<div class="item">
 			<div class="item-title">
-				<a href="<?php echo esc_url( trailingslashit( bboss_loggedin_user_domain() ) . 'messages/view/' . $current_message->thread_id . '/' ); ?>">
-					<?php echo wp_kses_post( stripslashes( $current_message->subject ) ); ?>
+				<a href="<?php echo esc_url( trailingslashit( bboss_loggedin_user_domain() ) . 'messages/view/' . $bboss_current_message->thread_id . '/' ); ?>">
+					<?php echo wp_kses_post( stripslashes( $bboss_current_message->subject ) ); ?>
 				</a>
 			</div>
 			<div class="item-desc">
 				<?php
-					$content         = wp_strip_all_tags( $current_message->message );
+					$content         = wp_strip_all_tags( $bboss_current_message->message );
 					$trimmed_content = wp_trim_words( $content, 20, '&hellip;' );
 					echo wp_kses_post( $trimmed_content );
 				?>

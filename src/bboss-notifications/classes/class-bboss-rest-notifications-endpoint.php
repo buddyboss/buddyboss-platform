@@ -386,6 +386,19 @@ class BBoss_REST_Notifications_Endpoint extends WP_REST_Controller {
 	public function create_item_permissions_check( $request ) {
 		$retval = $this->get_items_permissions_check( $request );
 
+		// Notifications are written by the components; over REST only a moderator adds one.
+		if (
+			true === $retval && ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to create notifications.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the notifications `create_item` permissions check.
 		 *

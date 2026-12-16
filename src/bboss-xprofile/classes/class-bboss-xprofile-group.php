@@ -763,11 +763,11 @@ class BBoss_XProfile_Group {
 	 * @return boolean
 	 */
 	public static function admin_validate() {
-		global $message;
+		global $bboss_message;
 
 		// Validate Form.
 		if ( empty( $_POST['group_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
-			$message = __( 'Please make sure you give the group a name.', 'buddyboss-community-social-network-groups-forums' );
+			$bboss_message = __( 'Please make sure you give the group a name.', 'buddyboss-community-social-network-groups-forums' );
 			return false;
 		} else {
 			return true;
@@ -930,7 +930,7 @@ class BBoss_XProfile_Group {
 	public function render_admin_form() {
 		_deprecated_function( __METHOD__, 'BuddyBoss 3.0.0', 'Settings 2.0 FieldSetModal' );
 
-		global $message;
+		global $bboss_message;
 
 		// Users Admin URL
 		$users_url = bboss_get_admin_url( 'admin.php' );
@@ -980,10 +980,10 @@ class BBoss_XProfile_Group {
 			?>
 			<h1><?php echo esc_html( $title ); ?></h1>
 
-			<?php if ( ! empty( $message ) ) : ?>
+			<?php if ( ! empty( $bboss_message ) ) : ?>
 
 				<div id="message" class="error fade">
-					<p><?php echo esc_html( $message ); ?></p>
+					<p><?php echo esc_html( $bboss_message ); ?></p>
 				</div>
 
 			<?php endif; ?>

@@ -1642,16 +1642,16 @@ function bboss_get_topic_reply_drafts() {
  * @since BuddyBoss 2.2.1
  */
 function bboss_forum_add_content_popup() {
-	global $template_forum_ids;
+	global $bboss_template_forum_ids;
 
-	if ( empty( $template_forum_ids ) ) {
+	if ( empty( $bboss_template_forum_ids ) ) {
 		return;
 	}
 
-	$template_forum_ids = array_unique( $template_forum_ids );
+	$bboss_template_forum_ids = array_unique( $bboss_template_forum_ids );
 
 	// Output the extracted IDs.
-	foreach ( $template_forum_ids as $forum_id ) {
+	foreach ( $bboss_template_forum_ids as $forum_id ) {
 	?>
 		<!-- Forum description popup -->
 		<div class="bb-action-popup" id="single-forum-description-popup-<?php echo esc_attr( $forum_id ); ?>" style="display: none">
@@ -1676,7 +1676,7 @@ function bboss_forum_add_content_popup() {
 	<?php
 	}
 
-	unset( $template_forum_ids );
+	unset( $bboss_template_forum_ids );
 }
 
 /**

@@ -316,6 +316,19 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 			}
 		}
 
+		// With Groups switched off nobody can be tested as a group member: group items are for moderators only.
+		if (
+			true === $retval && ! empty( $request['group_id'] ) && ! bboss_is_active( 'groups' ) && ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, Restrict access to only group members.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the albums `get_items` permissions check.
 		 *
@@ -1389,7 +1402,7 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 	 * @return bool
 	 */
 	protected function bp_rest_check_album_privacy_restriction( $album ) {
-		return (
+		$bool = (
 				'onlyme' === $album->privacy
 				&& bboss_loggedin_user_id() !== $album->user_id
 			)
@@ -1413,6 +1426,19 @@ class BBoss_REST_Media_Albums_Endpoint extends WP_REST_Controller {
 				&& bboss_loggedin_user_id() !== $album->user_id
 				&& 'is_friend' !== bboss_friends_check_friendship_status( $album->user_id, bboss_loggedin_user_id() )
 			);
+
+		// With Groups or Connections switched off the tests above cannot run: only the owner sees such an item.
+		if (
+			! $bool && (int) bboss_loggedin_user_id() !== (int) $album->user_id &&
+			(
+				( 'grouponly' === $album->privacy && ! bboss_is_active( 'groups' ) ) ||
+				( 'friends' === $album->privacy && ! bboss_is_active( 'friends' ) )
+			)
+		) {
+			$bool = true;
+		}
+
+		return $bool;
 	}
 }
 

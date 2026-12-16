@@ -2963,7 +2963,7 @@ function bboss_update_to_2_3_4() {
  * @since BuddyBoss 2.3.41
  */
 function bboss_core_update_repair_member_slug() {
-	global $wpdb, $bb_background_updater, $is_member_slug_background;
+	global $wpdb, $bb_background_updater, $bboss_is_member_slug_background;
 
 	$user_limit = apply_filters( 'bb_core_update_repair_member_slug_limit', 50 );
 
@@ -2994,7 +2994,7 @@ function bboss_core_update_repair_member_slug() {
 		return;
 	}
 
-	$is_member_slug_background = true;
+	$bboss_is_member_slug_background = true;
 	bboss_set_bulk_user_profile_slug( $user_ids );
 
 	$total_bg = $wpdb->get_row(

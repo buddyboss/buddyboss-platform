@@ -263,10 +263,10 @@ class BBoss_XProfile_Data_Template {
 	 * @since BuddyPress 1.0.0
 	 */
 	public function the_profile_group() {
-		global $group;
+		global $bboss_group;
 
 		$this->in_the_loop = true;
-		$group             = $this->next_group();
+		$bboss_group             = $this->next_group();
 
 		// Loop has just started.
 		if ( 0 === $this->current_group ) {
@@ -354,13 +354,13 @@ class BBoss_XProfile_Data_Template {
 	 * @since BuddyPress 1.0.0
 	 */
 	public function the_profile_field() {
-		global $field;
+		global $bboss_field;
 
-		$field = $this->next_field();
+		$bboss_field = $this->next_field();
 
 		// Valid field values of 0 or '0' get caught by empty(), so we have an extra check for these. See #BP5731.
-		if ( ! empty( $field->data ) && ( ! empty( $field->data->value ) || ( '0' === $field->data->value ) ) ) {
-			$value = bboss_xprofile_safe_unserialize( $field->data->value ); // Object injection guard.
+		if ( ! empty( $bboss_field->data ) && ( ! empty( $bboss_field->data->value ) || ( '0' === $bboss_field->data->value ) ) ) {
+			$value = bboss_xprofile_safe_unserialize( $bboss_field->data->value ); // Object injection guard.
 		} else {
 			$value = false;
 		}

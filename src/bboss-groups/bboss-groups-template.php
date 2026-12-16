@@ -7034,7 +7034,7 @@ function bboss_get_group_requests_pagination_count() {
  * @return bool|mixed|void
  */
 function bboss_group_has_invites( $args = '' ) {
-	global $bboss_invites_template, $group_id;
+	global $bboss_invites_template, $bboss_group_id;
 
 	$r = bboss_parse_args(
 		$args,
@@ -7056,11 +7056,11 @@ function bboss_group_has_invites( $args = '' ) {
 	}
 
 	// Set the global (for use in BP_Groups_Invite_Template::the_invite()).
-	if ( empty( $group_id ) ) {
-		$group_id = $r['group_id'];
+	if ( empty( $bboss_group_id ) ) {
+		$bboss_group_id = $r['group_id'];
 	}
 
-	if ( ! $group_id ) {
+	if ( ! $bboss_group_id ) {
 		return false;
 	}
 

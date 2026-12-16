@@ -889,7 +889,7 @@ function bboss_profile_repeaters_print_group_html_start( $args = array() ) {
 
 	$is_repeater_enabled = 'on' === BBoss_XProfile_Group::get_group_meta( $group_id, 'is_repeater_enabled' ) ? true : false;
 	if ( $is_repeater_enabled ) {
-		global $first_xpfield_in_repeater;
+		global $bboss_first_xpfield_in_repeater;
 		$current_field_id   = bboss_get_the_profile_field_id();
 		$current_set_number = bboss_xprofile_get_meta( $current_field_id, 'field', '_clone_number', true );
 		$template_field_id  = bboss_xprofile_get_meta( $current_field_id, 'field', '_cloned_from', true );
@@ -898,8 +898,8 @@ function bboss_profile_repeaters_print_group_html_start( $args = array() ) {
 
 		$can_delete = ( '1' === $current_set_number && true === $is_required ) ? false : true;
 
-		if ( empty( $first_xpfield_in_repeater ) ) {
-			$first_xpfield_in_repeater = $template_field_id;
+		if ( empty( $bboss_first_xpfield_in_repeater ) ) {
+			$bboss_first_xpfield_in_repeater = $template_field_id;
 			// start of first set.
 			?>
 			<div class="repeater_sets_sortable">
@@ -927,7 +927,7 @@ function bboss_profile_repeaters_print_group_html_start( $args = array() ) {
 
 			<?php
 		} else {
-			if ( $first_xpfield_in_repeater === $template_field_id ) {
+			if ( $bboss_first_xpfield_in_repeater === $template_field_id ) {
 				// start of a new set.
 				?>
 				</div>
@@ -968,11 +968,11 @@ add_action( 'bp_after_profile_field_content', 'bboss_profile_repeaters_print_gro
  * @global boolean $first_xpfield_in_repeater
  */
 function bboss_profile_repeaters_print_group_html_end() {
-	global $first_xpfield_in_repeater;
-	if ( ! empty( $first_xpfield_in_repeater ) ) {
+	global $bboss_first_xpfield_in_repeater;
+	if ( ! empty( $bboss_first_xpfield_in_repeater ) ) {
 		echo '</div></div><!-- .repeater_group_outer -->';
 		echo '</div><!-- repeater_sets_sortable -->';
-		$first_xpfield_in_repeater = false;
+		$bboss_first_xpfield_in_repeater = false;
 	}
 }
 
@@ -989,19 +989,19 @@ function bboss_view_profile_repeaters_print_group_html_start() {
 	$group_id            = bboss_get_the_profile_group_id();
 	$is_repeater_enabled = 'on' == BBoss_XProfile_Group::get_group_meta( $group_id, 'is_repeater_enabled' ) ? true : false;
 	if ( $is_repeater_enabled ) {
-		global $repeater_set_being_displayed;
+		global $bboss_repeater_set_being_displayed;
 
 		$current_field_id   = bboss_get_the_profile_field_id();
 		$current_set_number = bboss_xprofile_get_meta( $current_field_id, 'field', '_clone_number', true );
 
-		if ( empty( $repeater_set_being_displayed ) ) {
+		if ( empty( $bboss_repeater_set_being_displayed ) ) {
 			// start of first set
-		} elseif ( $repeater_set_being_displayed != $current_set_number ) {
+		} elseif ( $bboss_repeater_set_being_displayed != $current_set_number ) {
 			// end of previous set
 			echo "<tr class='repeater-separator'><td colspan='2'></td></tr>";
 		}
 
-		$repeater_set_being_displayed = $current_set_number;
+		$bboss_repeater_set_being_displayed = $current_set_number;
 	}
 }
 
@@ -1014,12 +1014,12 @@ add_action( 'bp_after_profile_field_items', 'bboss_view_profile_repeaters_print_
  * @global boolean $first_xpfield_in_repeater
  */
 function bboss_view_profile_repeaters_print_group_html_end() {
-	global $repeater_set_being_displayed;
-	if ( ! empty( $repeater_set_being_displayed ) ) {
+	global $bboss_repeater_set_being_displayed;
+	if ( ! empty( $bboss_repeater_set_being_displayed ) ) {
 		// end of previous set
 		echo "<tr class='repeater-separator'><td colspan='2'></td></tr>";
 
-		$repeater_set_being_displayed = false;
+		$bboss_repeater_set_being_displayed = false;
 	}
 }
 
@@ -1164,8 +1164,8 @@ function bboss_admin_xprofile_add_repeater_set() {
 			<div class='repeater_group_inner'>
 				<?php
 				foreach ( $sortable_fields as $key => $field_object ) {
-					global $field, $bboss_profile_template;
-					$field                           = $field_object;
+					global $bboss_field, $bboss_profile_template;
+					$bboss_field                           = $field_object;
 					$bboss_profile_template                = isset( $bboss_profile_template ) ? $bboss_profile_template : new stdClass();
 					$bboss_profile_template->field         = $field_object;
 					$bboss_profile_template->current_field = $key;
@@ -1174,13 +1174,13 @@ function bboss_admin_xprofile_add_repeater_set() {
 					<div<?php bboss_field_css_class( $profile_field_class ); ?>>
 						<fieldset>
 							<?php
-							$field_type = bboss_xprofile_create_field_type( $field->type );
+							$field_type = bboss_xprofile_create_field_type( $bboss_field->type );
 							$field_type->edit_field_html( array( 'user_id' => $user_id ) );
 							do_action( 'bp_custom_profile_edit_fields_pre_visibility' );
 							$can_change_visibility = bboss_current_user_can( 'bp_xprofile_change_field_visibility' );
 							?>
 							<p class="field-visibility-settings-<?php echo $can_change_visibility ? 'toggle' : 'notoggle'; ?>" id="field-visibility-settings-toggle-<?php bboss_the_profile_field_input_name(); ?>">
-									<span id="<?php echo esc_attr( $field->id ); ?>-2">
+									<span id="<?php echo esc_attr( $bboss_field->id ); ?>-2">
 									<?php
 									printf(
 										/* translators: %s: visibility level label (wrapped in <span>). */

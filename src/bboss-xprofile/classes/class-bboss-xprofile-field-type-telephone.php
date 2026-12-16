@@ -135,8 +135,8 @@ class BBoss_XProfile_Field_Type_Telephone extends BBoss_XProfile_Field_Type {
 		<input <?php echo $this->get_edit_field_html_elements( $r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_edit_field_html_elements() returns esc_attr'd attribute markup. ?>>
 
 		<?php
-		global $field;
-		$this->input_mask_script( $field );
+		global $bboss_field;
+		$this->input_mask_script( $bboss_field );
 	}
 
 	/**

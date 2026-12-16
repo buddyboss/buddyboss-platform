@@ -52,13 +52,13 @@ function bboss_moderation_get_admin_user_ids() {
  * @since BuddyBoss 3.0.0
  */
 function bboss_moderation_bypass_suspend_filters() {
-	global $moderation_suspend;
+	global $bboss_moderation_suspend;
 
-	if ( empty( $moderation_suspend['user'] ) || ! $moderation_suspend['user'] instanceof BBoss_Suspend_Member ) {
+	if ( empty( $bboss_moderation_suspend['user'] ) || ! $bboss_moderation_suspend['user'] instanceof BBoss_Suspend_Member ) {
 		return;
 	}
 
-	$suspend = $moderation_suspend['user'];
+	$suspend = $bboss_moderation_suspend['user'];
 
 	// Remove display name filters.
 	remove_filter( 'bp_core_get_user_displayname', array( $suspend, 'get_the_author_name' ), 9999 );
@@ -86,13 +86,13 @@ function bboss_moderation_bypass_suspend_filters() {
  * @since BuddyBoss 3.0.0
  */
 function bboss_moderation_restore_suspend_filters() {
-	global $moderation_suspend;
+	global $bboss_moderation_suspend;
 
-	if ( empty( $moderation_suspend['user'] ) || ! $moderation_suspend['user'] instanceof BBoss_Suspend_Member ) {
+	if ( empty( $bboss_moderation_suspend['user'] ) || ! $bboss_moderation_suspend['user'] instanceof BBoss_Suspend_Member ) {
 		return;
 	}
 
-	$suspend = $moderation_suspend['user'];
+	$suspend = $bboss_moderation_suspend['user'];
 
 	// Restore display name filters.
 	add_filter( 'bp_core_get_user_displayname', array( $suspend, 'get_the_author_name' ), 9999, 2 );

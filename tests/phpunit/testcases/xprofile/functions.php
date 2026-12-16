@@ -1140,12 +1140,12 @@ Bar!';
 		$f = $this->create_visibility_field( 'allowed', 'public' );
 		$this->set_current_user( $u );
 		bboss()->displayed_user->id = $u;
-		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['field'] );
+		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['bboss_field'] );
 
 		bboss_xprofile_can_change_field_visibility( $f );
 
 		$this->assertFalse( isset( $GLOBALS['bboss_profile_template'] ) );
-		$this->assertFalse( isset( $GLOBALS['field'] ) );
+		$this->assertFalse( isset( $GLOBALS['bboss_field'] ) );
 	}
 
 	/**
@@ -1167,24 +1167,24 @@ Bar!';
 		$field->sentinel   = 'caller';
 
 		$GLOBALS['bboss_profile_template'] = $template;
-		$GLOBALS['field']            = $field;
+		$GLOBALS['bboss_field']            = $field;
 
 		bboss_xprofile_can_change_field_visibility( $f );
 
 		// Same object handles, not merely equal copies.
 		$this->assertSame( $template, $GLOBALS['bboss_profile_template'] );
-		$this->assertSame( $field, $GLOBALS['field'] );
+		$this->assertSame( $field, $GLOBALS['bboss_field'] );
 
 		// A NULL-valued global is a set global, so it must come back as NULL rather than
 		// being unset — the array_key_exists()/isset() distinction the helper relies on.
-		$GLOBALS['field'] = null;
+		$GLOBALS['bboss_field'] = null;
 
 		bboss_xprofile_can_change_field_visibility( $f );
 
-		$this->assertTrue( array_key_exists( 'field', $GLOBALS ) );
-		$this->assertNull( $GLOBALS['field'] );
+		$this->assertTrue( array_key_exists( 'bboss_field', $GLOBALS ) );
+		$this->assertNull( $GLOBALS['bboss_field'] );
 
-		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['field'] );
+		unset( $GLOBALS['bboss_profile_template'], $GLOBALS['bboss_field'] );
 	}
 
 	/**
