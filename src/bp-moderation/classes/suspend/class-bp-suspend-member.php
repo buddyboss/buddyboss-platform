@@ -703,6 +703,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Get Activity's comment ids
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Continues with the next active component when Forums is inactive.
 	 *
 	 * @param int   $member_id member id.
 	 * @param array $args      parent args.
