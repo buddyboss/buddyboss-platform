@@ -723,7 +723,7 @@ if ( function_exists( 'bboss_member_blogging_ajax_activate_plugin' ) && ! functi
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_member_blogging_activate_plugin', 'bb_member_blogging_ajax_activate_plugin' );
+add_action( bboss_ajax_action_hook( 'bb_member_blogging_activate_plugin' ), 'bb_member_blogging_ajax_activate_plugin' );
 // @bbwt-com-start installers
 
 /**
@@ -831,5 +831,5 @@ if ( function_exists( 'bboss_member_blogging_ajax_install_plugin' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_member_blogging_install_plugin', 'bb_member_blogging_ajax_install_plugin' );
+add_action( bboss_ajax_action_hook( 'bb_member_blogging_install_plugin' ), 'bb_member_blogging_ajax_install_plugin' );
 // @bbwt-com-end installers

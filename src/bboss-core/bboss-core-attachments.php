@@ -2102,7 +2102,7 @@ if ( function_exists( 'bboss_attachments_cover_image_ajax_upload' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bp_cover_image_upload', 'bp_attachments_cover_image_ajax_upload' );
+add_action( bboss_ajax_action_hook( 'bp_cover_image_upload' ), 'bp_attachments_cover_image_ajax_upload' );
 
 /**
  * Ajax delete a cover photo for a given object and item id.
@@ -2217,7 +2217,7 @@ if ( function_exists( 'bboss_attachments_cover_image_ajax_delete' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bp_cover_image_delete', 'bp_attachments_cover_image_ajax_delete' );
+add_action( bboss_ajax_action_hook( 'bp_cover_image_delete' ), 'bp_attachments_cover_image_ajax_delete' );
 
 /**
  * Get default cover image class if cover type is 'BuddyBoss' or 'None'.

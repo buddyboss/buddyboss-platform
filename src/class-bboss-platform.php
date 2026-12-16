@@ -515,6 +515,9 @@ class BBoss_Platform {
 	private function includes() {
 		spl_autoload_register( array( $this, 'autoload' ) );
 
+		// AJAX action hook names: needed by every file that registers an AJAX action.
+		require $this->plugin_dir . 'bboss-core/bboss-core-ajax-actions.php';
+
 		// @bbwt-com-start mothership-hub
 		// Initialize BuddyBoss Mothership (License & Add-ons).
 		require $this->plugin_dir . 'bboss-core/admin/mothership/mothership-init.php';

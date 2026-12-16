@@ -6232,7 +6232,7 @@ if ( function_exists( 'bboss_ajax_get_comments' ) && ! function_exists( 'bp_ajax
 // @bbwt-com-end compat-layer
 
 
-// add_action( 'wp_ajax_bp_get_comments', 'bp_ajax_get_comments' );
+// add_action( bb_ajax_action_hook( 'bp_get_comments' ), 'bp_ajax_get_comments' );
 
 /**
  * Detect a change in post type status, and initiate an activity update if necessary.
@@ -7131,7 +7131,7 @@ if ( function_exists( 'bboss_activity_action_parse_url' ) && ! function_exists( 
 // @bbwt-com-end compat-layer
 
 
-add_action( 'wp_ajax_bp_activity_parse_url', 'bp_activity_action_parse_url' );
+add_action( bboss_ajax_action_hook( 'bp_activity_parse_url' ), 'bp_activity_action_parse_url' );
 
 /**
  * Function to add the content on top of activity listing

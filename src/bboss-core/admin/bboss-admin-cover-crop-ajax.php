@@ -315,7 +315,7 @@ if ( function_exists( 'bboss_admin_cover_image_upload_temp_ajax' ) && ! function
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_admin_cover_image_upload_temp', 'bb_admin_cover_image_upload_temp_ajax' );
+add_action( bboss_ajax_action_hook( 'bb_admin_cover_image_upload_temp' ), 'bb_admin_cover_image_upload_temp_ajax' );
 
 /**
  * Phase 2: apply user crop coords to the previously-staged temp file, then
@@ -593,4 +593,4 @@ if ( function_exists( 'bboss_admin_cover_image_set_ajax' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_admin_cover_image_set', 'bb_admin_cover_image_set_ajax' );
+add_action( bboss_ajax_action_hook( 'bb_admin_cover_image_set' ), 'bb_admin_cover_image_set_ajax' );

@@ -428,7 +428,7 @@ if ( function_exists( 'bboss_legacy_wpf_create_tag' ) && ! function_exists( 'bb_
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_legacy_wpf_create_tag', 'bb_legacy_wpf_create_tag' );
+add_action( bboss_ajax_action_hook( 'bb_legacy_wpf_create_tag' ), 'bb_legacy_wpf_create_tag' );
 
 /**
  * Tell the groups auto-bridge to skip WP Fusion's group metabox.

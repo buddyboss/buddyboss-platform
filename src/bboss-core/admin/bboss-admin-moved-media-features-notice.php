@@ -642,4 +642,4 @@ if ( function_exists( 'bboss_moved_media_features_dismiss_notice' ) && ! functio
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_dismiss_moved_media_features_notice', 'bb_moved_media_features_dismiss_notice' );
+add_action( bboss_ajax_action_hook( 'bb_dismiss_moved_media_features_notice' ), 'bb_moved_media_features_dismiss_notice' );

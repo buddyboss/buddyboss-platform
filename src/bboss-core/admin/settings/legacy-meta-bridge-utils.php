@@ -3408,7 +3408,7 @@ if ( function_exists( 'bboss_legacy_ajax_select_search' ) && ! function_exists( 
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_legacy_ajax_select_search', 'bb_legacy_ajax_select_search' );
+add_action( bboss_ajax_action_hook( 'bb_legacy_ajax_select_search' ), 'bb_legacy_ajax_select_search' );
 
 /**
  * Clear all bb_legacy_cpt_box_inputs_* transients on plugin lifecycle events.

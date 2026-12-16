@@ -2337,7 +2337,7 @@ if ( function_exists( 'bboss_core_admin_notice_dismiss_callback' ) && ! function
 // @bbwt-com-end compat-layer
 
 
-add_action( 'wp_ajax_bp_dismiss_notice', 'bp_core_admin_notice_dismiss_callback' );
+add_action( bboss_ajax_action_hook( 'bp_dismiss_notice' ), 'bp_core_admin_notice_dismiss_callback' );
 
 /**
  * Add a "buddypress" class to body element of wp-admin.
@@ -2580,7 +2580,7 @@ if ( function_exists( 'bboss_core_admin_create_background_page' ) && ! function_
 // @bbwt-com-end compat-layer
 
 
-add_action( 'wp_ajax_bp_core_admin_create_background_page', 'bp_core_admin_create_background_page' );
+add_action( bboss_ajax_action_hook( 'bp_core_admin_create_background_page' ), 'bp_core_admin_create_background_page' );
 
 /**
  * Add notice in Show Avatar section in Discussion page.
@@ -2830,7 +2830,7 @@ if ( function_exists( 'bboss_document_ajax_check_file_mime_type' ) && ! function
 // @bbwt-com-end compat-layer
 
 
-add_action( 'wp_ajax_bp_document_check_file_mime_type', 'bp_document_ajax_check_file_mime_type' );
+add_action( bboss_ajax_action_hook( 'bp_document_check_file_mime_type' ), 'bp_document_ajax_check_file_mime_type' );
 // @bbwt-com-end addons-media
 
 /**

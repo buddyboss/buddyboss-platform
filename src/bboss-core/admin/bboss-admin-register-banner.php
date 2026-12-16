@@ -319,4 +319,4 @@ if ( function_exists( 'bboss_admin_register_banner_ajax_mark_registered' ) && ! 
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_register_banner_mark_registered', 'bb_admin_register_banner_ajax_mark_registered' );
+add_action( bboss_ajax_action_hook( 'bb_register_banner_mark_registered' ), 'bb_admin_register_banner_ajax_mark_registered' );

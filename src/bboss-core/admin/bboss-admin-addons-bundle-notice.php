@@ -492,4 +492,4 @@ if ( function_exists( 'bboss_addons_bundle_dismiss_notice' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_dismiss_addons_bundle_notice', 'bb_addons_bundle_dismiss_notice' );
+add_action( bboss_ajax_action_hook( 'bb_dismiss_addons_bundle_notice' ), 'bb_addons_bundle_dismiss_notice' );

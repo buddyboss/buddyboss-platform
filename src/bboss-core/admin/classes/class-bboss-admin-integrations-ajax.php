@@ -41,8 +41,8 @@ class BBoss_Admin_Integrations_Ajax {
 	 * @since BuddyBoss 3.1.0
 	 */
 	public function __construct() {
-		add_action( 'wp_ajax_bb_integrations_activate_plugin', array( $this, 'activate_plugin' ) );
-		add_action( 'wp_ajax_bb_integrations_deactivate_plugin', array( $this, 'deactivate_plugin' ) );
+		add_action( bboss_ajax_action_hook( 'bb_integrations_activate_plugin' ), array( $this, 'activate_plugin' ) );
+		add_action( bboss_ajax_action_hook( 'bb_integrations_deactivate_plugin' ), array( $this, 'deactivate_plugin' ) );
 	}
 
 	/**

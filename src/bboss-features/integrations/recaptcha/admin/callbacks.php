@@ -606,4 +606,4 @@ if ( function_exists( 'bboss_recaptcha_verify_settings_2' ) && ! function_exists
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_recaptcha_verify_settings_2', 'bb_recaptcha_verify_settings_2' );
+add_action( bboss_ajax_action_hook( 'bb_recaptcha_verify_settings_2' ), 'bb_recaptcha_verify_settings_2' );

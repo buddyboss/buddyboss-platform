@@ -68,13 +68,13 @@ class BBoss_Admin_Topics_Ajax {
 	 * @since BuddyBoss 3.0.0
 	 */
 	private function bb_register_ajax_handlers() {
-		add_action( 'wp_ajax_bb_admin_get_discussions', array( $this, 'get_discussions' ) );
-		add_action( 'wp_ajax_bb_admin_get_discussion', array( $this, 'get_discussion' ) );
-		add_action( 'wp_ajax_bb_admin_create_discussion', array( $this, 'create_discussion' ) );
-		add_action( 'wp_ajax_bb_admin_save_discussion', array( $this, 'save_discussion' ) );
-		add_action( 'wp_ajax_bb_admin_delete_discussion', array( $this, 'delete_discussion' ) );
-		add_action( 'wp_ajax_bb_admin_discussion_bulk_action', array( $this, 'discussion_bulk_action' ) );
-		add_action( 'wp_ajax_bb_admin_topic_tag_autocomplete', array( $this, 'topic_tag_autocomplete' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_discussions' ), array( $this, 'get_discussions' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_get_discussion' ), array( $this, 'get_discussion' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_create_discussion' ), array( $this, 'create_discussion' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_save_discussion' ), array( $this, 'save_discussion' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_delete_discussion' ), array( $this, 'delete_discussion' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_discussion_bulk_action' ), array( $this, 'discussion_bulk_action' ) );
+		add_action( bboss_ajax_action_hook( 'bb_admin_topic_tag_autocomplete' ), array( $this, 'topic_tag_autocomplete' ) );
 	}
 
 	/**

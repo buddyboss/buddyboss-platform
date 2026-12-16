@@ -1047,7 +1047,7 @@ if ( function_exists( 'bboss_print_add_repeater_set_button' ) && ! function_exis
 // @bbwt-com-end compat-layer
 
 
-add_action( 'wp_ajax_bp_xprofile_add_repeater_set', 'bp_xprofile_ajax_add_repeater_set' );
+add_action( bboss_ajax_action_hook( 'bp_xprofile_add_repeater_set' ), 'bp_xprofile_ajax_add_repeater_set' );
 
 /**
  * Adds a repeater set.
@@ -1556,7 +1556,7 @@ if ( function_exists( 'bboss_admin_xprofile_add_repeater_set' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_admin_xprofile_add_repeater_set', 'bb_admin_xprofile_add_repeater_set' );
+add_action( bboss_ajax_action_hook( 'bb_admin_xprofile_add_repeater_set' ), 'bb_admin_xprofile_add_repeater_set' );
 
 /**
  * Function to save repeater data in the admin screen.

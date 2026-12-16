@@ -1120,7 +1120,7 @@ if ( function_exists( 'bboss_core_learndash_bbpress_dismiss_notice' ) && ! funct
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_dismiss_learndash_bbpress_notice', 'bb_core_learndash_bbpress_dismiss_notice' );
+add_action( bboss_ajax_action_hook( 'bb_dismiss_learndash_bbpress_notice' ), 'bb_core_learndash_bbpress_dismiss_notice' );
 
 // @bbwt-com-start active-plugins-spoof
 /**

@@ -897,7 +897,7 @@ if ( function_exists( 'bboss_media_ajax_enable_component' ) && ! function_exists
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_media_enable_component', 'bb_media_ajax_enable_component' );
+add_action( bboss_ajax_action_hook( 'bb_media_enable_component' ), 'bb_media_ajax_enable_component' );
 // @bbwt-com-start installers
 
 /**
@@ -957,6 +957,6 @@ if ( function_exists( 'bboss_media_ajax_update_addons' ) && ! function_exists( '
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_media_update_addons', 'bb_media_ajax_update_addons' );
+add_action( bboss_ajax_action_hook( 'bb_media_update_addons' ), 'bb_media_ajax_update_addons' );
 // @bbwt-com-end installers
 // @bbwt-com-end addons-media

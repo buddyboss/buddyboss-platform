@@ -734,7 +734,7 @@ if ( function_exists( 'bboss_media_ajax_check_symlink_status' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_media_check_symlink_status', 'bb_media_ajax_check_symlink_status' );
+add_action( bboss_ajax_action_hook( 'bb_media_check_symlink_status' ), 'bb_media_ajax_check_symlink_status' );
 
 // @bbwt-com-start addons-media
 /**
@@ -851,7 +851,7 @@ if ( function_exists( 'bboss_media_ajax_check_ffmpeg_status' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_media_check_ffmpeg_status', 'bb_media_ajax_check_ffmpeg_status' );
+add_action( bboss_ajax_action_hook( 'bb_media_check_ffmpeg_status' ), 'bb_media_ajax_check_ffmpeg_status' );
 // @bbwt-com-end addons-media
 
 /**
@@ -1000,7 +1000,7 @@ if ( function_exists( 'bboss_media_ajax_check_direct_access' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_media_check_direct_access', 'bb_media_ajax_check_direct_access' );
+add_action( bboss_ajax_action_hook( 'bb_media_check_direct_access' ), 'bb_media_ajax_check_direct_access' );
 
 /**
  * Create a test upload attachment for direct access checks.

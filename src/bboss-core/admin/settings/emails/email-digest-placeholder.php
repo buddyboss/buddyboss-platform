@@ -1047,7 +1047,7 @@ if ( function_exists( 'bboss_email_digest_ajax_update_addon' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_bb_email_digest_update_addon', 'bb_email_digest_ajax_update_addon' );
+add_action( bboss_ajax_action_hook( 'bb_email_digest_update_addon' ), 'bb_email_digest_ajax_update_addon' );
 // @bbwt-com-end installers
 
 /**
