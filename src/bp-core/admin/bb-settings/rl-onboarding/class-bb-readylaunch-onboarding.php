@@ -417,7 +417,7 @@ class BB_ReadyLaunch_Onboarding extends BB_Setup_Wizard_Manager {
 		// `bb_theme` is buried inside the JSON-encoded `data` POST body.
 		// Nonce already verified above; raw JSON is validated via is_string +
 		// json_decode which silently rejects malformed input.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- JSON string, unslashed here and decoded by bb_sanitize_json_input(); each field is sanitised below.
 		$decoded = bb_sanitize_json_input( isset( $_POST['data'] ) ? wp_unslash( $_POST['data'] ) : '' );
 		if (
 			! is_array( $decoded ) ||

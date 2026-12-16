@@ -1588,7 +1588,7 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 
 					// Only output if we got valid HTML (not an error).
 					if ( ! empty( $output ) && false === strpos( $output, 'Fatal error' ) ) {
-						echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- buffered output of the bundled admin template, which escapes its own values.
 					}
 				} catch ( Exception $e ) {
 					ob_end_clean();

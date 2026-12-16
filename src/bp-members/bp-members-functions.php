@@ -5934,9 +5934,9 @@ function bb_get_user_presence( $user_id, $expiry = false ) {
 function bb_get_user_presence_html( $user_id, $expiry = true ) {
 	return sprintf(
 		'<span class="member-status %s" data-bb-user-id="%d" data-bb-user-presence="%s"></span>',
-		bb_get_user_presence( $user_id, $expiry ),
-		$user_id,
-		bb_get_user_presence( $user_id, $expiry )
+		esc_attr( bb_get_user_presence( $user_id, $expiry ) ),
+		(int) $user_id,
+		esc_attr( bb_get_user_presence( $user_id, $expiry ) )
 	);
 }
 
@@ -5951,7 +5951,7 @@ function bb_get_user_presence_html( $user_id, $expiry = true ) {
  * @return void
  */
 function bb_user_presence_html( $user_id, $expiry = true ) {
-	echo bb_get_user_presence_html( $user_id, $expiry ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo bb_get_user_presence_html( $user_id, $expiry ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built by bb_get_user_presence_html(), which escapes its attribute values with esc_attr().
 }
 
 /**

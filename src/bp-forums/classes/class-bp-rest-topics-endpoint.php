@@ -316,7 +316,7 @@ class BP_REST_Topics_Endpoint extends WP_REST_Controller {
 		$this->forum_endpoint->bb_rest_exclude_unreadable_forums( false );
 
 		// If no limit to posts per page, set it to the current post_count.
-		if ( - 1 === $bbp_t['posts_per_page'] ) {
+		if ( isset( $bbp_t['posts_per_page'] ) && - 1 === $bbp_t['posts_per_page'] ) {
 			$topics_query->posts_per_page = $topics_query->post_count;
 		}
 		/** --Stickies */

@@ -1132,7 +1132,7 @@ function bp_nouveau_ajax_post_update() {
 	$privacy = 'public';
 	$posted_privacy = ! empty( $_POST['privacy'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy'] ) ) : '';
 	if ( in_array( $posted_privacy, array( 'public', 'onlyme', 'loggedin', 'friends' ), true ) ) {
-		$privacy = $posted_privacy; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$privacy = $posted_privacy; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unslashed and sanitised on the line above, then matched against a fixed list.
 	}
 
 	// @bbwt-com-start paid-activity-features

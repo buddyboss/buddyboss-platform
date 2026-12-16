@@ -134,7 +134,7 @@ class BB_Core_Follow_My_Network_Widget extends WP_Widget {
 
 		do_action( 'bb_before_my_network_widget' );
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sidebar wrapper markup defined by the theme, printed as WordPress core widgets print it.
 		echo $args['before_widget'];
 		?>
 			<h2 class="widget-title">
@@ -221,7 +221,7 @@ class BB_Core_Follow_My_Network_Widget extends WP_Widget {
 		<input type="hidden" name="bb_rl_my_network_widget_max" id="bb_rl_my_network_widget_max"  value="<?php echo esc_attr( $settings['max_users'] ); ?>"/>
 
 		<?php
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sidebar wrapper markup defined by the theme, printed as WordPress core widgets print it.
 		echo $args['after_widget'];
 
 		do_action( 'bb_after_my_network_widget' );
