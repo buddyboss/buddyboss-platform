@@ -155,7 +155,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 			$notification      = bp_notifications_get_notification( $notification_id );
 			$user_id           = $secondary_item_id;
 			$user_fullname     = bp_core_get_user_displayname( $user_id );
-			$notification_link = add_query_arg( 'rid', (int) $notification_id, bp_core_get_user_domain( $user_id ) );
+			$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, bp_core_get_user_domain( $user_id ) ), (int) $notification_id, $notification->user_id );
 
 			if ( 'web_push' === $screen ) {
 				$text = esc_html__( 'Started following you', 'buddyboss' );
@@ -262,7 +262,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 			$amount         = 'single';
 
 			if ( 'web_push' === $screen ) {
-				$notification_link = add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) );
+				$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) ), (int) $notification_id, $notification->user_id );
 				if ( ! empty( $notification_type_html ) ) {
 					if ( ! empty( $activity_excerpt ) ) {
 						$text = sprintf(
@@ -373,7 +373,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 					);
 					$amount = 'multiple';
 				} else {
-					$notification_link = add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) );
+					$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) ), (int) $notification_id, $notification->user_id );
 
 					if ( ! empty( $notification_type_html ) ) {
 						if ( ! empty( $activity_excerpt ) ) {
@@ -671,7 +671,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 			$amount   = 'single';
 
 			if ( 'web_push' === $screen ) {
-				$notification_link = add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) );
+				$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) ), (int) $notification_id, $notification->user_id );
 				if ( ! empty( $activity_excerpt ) ) {
 					$text = sprintf(
 					/* translators: Activity content. */
@@ -720,7 +720,7 @@ class BP_Activity_Notification extends BP_Core_Notification_Abstract {
 					);
 					$amount = 'multiple';
 				} else {
-					$notification_link = add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) );
+					$notification_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, bp_activity_get_permalink( $item_id ) ), (int) $notification_id, $notification->user_id );
 					if ( ! empty( $activity_excerpt ) ) {
 						$text = sprintf(
 						/* translators: 1: User full name, 2: Activity content. */

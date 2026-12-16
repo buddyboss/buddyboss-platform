@@ -958,6 +958,8 @@ class BB_Mothership_Loader {
 	 * @since BuddyBoss 3.5.1
 	 *
 	 * @since BuddyBoss 3.5.1 Added the `$license_site` parameter.
+	 * @since BuddyBoss 3.8.3 The item carries `requires` and `requires_php`: from Mothership's
+	 *                              version data when present, otherwise from the installed plugin header.
 	 *
 	 * @param array<string, array<string, mixed>> $plugins      Installed plugins ({@see get_plugins()}).
 	 * @param string                              $plugin_file  The Platform plugin file (basename).
@@ -1025,6 +1027,27 @@ class BB_Mothership_Loader {
 					'2x' => $image_url,
 					'1x' => $image_url,
 				);
+			}
+
+			// Give WordPress the new version's minimum WordPress and PHP versions, so it can refuse
+			// the update where they are not met: the Updates and Plugins screens warn and drop the
+			// update link, bulk and AJAX updates stop before downloading (WordPress 6.4+), and
+			// background auto-updates skip an incompatible PHP. Use the values from Mothership's
+			// version data when it sends them. Today it does not, so fall back to the installed
+			// copy's `Requires at least` / `Requires PHP` header: minimums never go down between
+			// releases, so these are a floor for the new version, not necessarily its exact values.
+			$requirements = array(
+				'requires'     => $plugins[ $plugin_file ]['RequiresWP'] ?? '',
+				'requires_php' => $plugins[ $plugin_file ]['RequiresPHP'] ?? '',
+			);
+			foreach ( $requirements as $key => $value ) {
+				if ( isset( $version_obj->{$key} ) && is_scalar( $version_obj->{$key} ) && '' !== (string) $version_obj->{$key} ) {
+					$value = $version_obj->{$key};
+				}
+
+				if ( '' !== (string) $value ) {
+					$item[ $key ] = (string) $value;
+				}
 			}
 		}
 
