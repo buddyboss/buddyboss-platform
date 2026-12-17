@@ -85,13 +85,17 @@ defined( 'ABSPATH' ) || exit;
 									<# } #>
 										<img class="avatar" src="{{ user.avatar }}" alt="{{ user.name }}" />
 										<div class="activity-state_user__reaction">
+											<?php // @bbwt-com-start emotions ?>
 											<# if ( 'bb-icons' === user.reaction.type ) { #>
 												<i class="bb-icon-{{ user.reaction.icon }}" style="font-weight:200;color:{{ user.reaction.icon_color }};"></i>
 											<# } else if ( 0 < user.reaction.icon_path.length ) { #>
 												<img src="{{ user.reaction.icon_path }}" class="{{ user.reaction.type }}" alt="{{ user.reaction.icon_text }}" />
 											<# } else { #>
+											<?php // @bbwt-com-end emotions ?>
 												<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
+											<?php // @bbwt-com-start emotions ?>
 											<# } #>
+											<?php // @bbwt-com-end emotions ?>
 										</div>
 									<# if ( '' !== user.profile_url ) { #>
 										</a>
@@ -129,7 +133,9 @@ defined( 'ABSPATH' ) || exit;
 			<# } #>
 		</div>
 		<#
-	} else {
+	}
+	<?php // @bbwt-com-start emotions ?>
+	if ( 0 !== data.reacted_tabs.length ) {
 		var isFirstItem = true;
 
 		jQuery.each(
@@ -210,6 +216,7 @@ defined( 'ABSPATH' ) || exit;
 			}
 		);
 	}
+	<?php // @bbwt-com-end emotions ?>
 	#>
 </script>
 
@@ -220,13 +227,17 @@ defined( 'ABSPATH' ) || exit;
 		<# } #>
 			<img class="avatar" src="{{ data.avatar }}" alt="{{ data.name }}" />
 			<div class="activity-state_user__reaction">
+				<?php // @bbwt-com-start emotions ?>
 				<# if ( 'bb-icons' === data.reaction.type ) { #>
 					<i class="bb-icon-{{ data.reaction.icon }}" style="font-weight:200;color:{{ data.reaction.icon_color }};"></i>
 				<# } else if ( 0 < data.reaction.icon_path.length ) { #>
 					<img src="{{ data.reaction.icon_path }}" class="{{ data.reaction.type }}" alt="{{ data.reaction.icon_text }}" />
 				<# } else { #>
+				<?php // @bbwt-com-end emotions ?>
 					<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
+				<?php // @bbwt-com-start emotions ?>
 				<# } #>
+				<?php // @bbwt-com-end emotions ?>
 			</div>
 		<# if ( '' !== data.profile_url ) { #>
 			</a>

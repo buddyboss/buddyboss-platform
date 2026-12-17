@@ -570,7 +570,12 @@ if ( ! class_exists( 'BBoss_Reaction' ) ) {
 					array_filter(
 						$all_reactions,
 						function ( $reaction ) use ( $mode, $is_active ) {
-							if ( 'likes' === $mode && $reaction['is_like'] ) {
+							$like_mode = true;
+							// @bbwt-com-start emotions
+							$like_mode = ( 'likes' === $mode );
+							// @bbwt-com-end emotions
+
+							if ( $like_mode && $reaction['is_like'] ) {
 								return $reaction;
 							}
 

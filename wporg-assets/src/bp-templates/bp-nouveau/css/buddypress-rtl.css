@@ -3912,29 +3912,6 @@ body:not(.bb-reactions-mode) .activity-list .activity-item .activity-content .bp
   display: none;
 }
 
-.activity-list .activity-item .activity-content .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:before,
-.activity-list .activity-item > .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:before,
-.activity-list .activity-item .activity-actions > .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:before {
-  content: "";
-  display: block;
-  position: absolute;
-  bottom: 100%;
-  right: 50%;
-  top: inherit;
-  min-width: auto;
-  transition: none;
-}
-
-.activity-list .activity-item .activity-content .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:after,
-.activity-list .activity-item > .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:after,
-.activity-list .activity-item .activity-actions > .bp-generic-meta.action .button.bp-like-button.bb-reaction-migration-inprogress:after {
-  width: 180px;
-  white-space: normal;
-  right: 0;
-  transform: none;
-  transition: none;
-}
-
 .activity-list .activity-item .activity-inner p {
   word-break: break-word;
 }
@@ -5178,15 +5155,6 @@ body.buddypress .buddypress-wrap .bb-modal-activity-header h2 {
 .bb-is-mobile .bp-generic-meta .generic-button a > * {
   -webkit-touch-callout: none !important;
   -webkit-user-drag: none;
-}
-
-.bb-is-mobile.bb-reactions-mode.activity .activity-meta * {
-  -webkit-touch-callout: none;
-}
-
-.bb-is-mobile.bb-reactions-mode.activity .activity-meta .generic-button * {
-  -webkit-user-select: none;
-  user-select: none;
 }
 
 .activity-modal.bb-closed-comments .footer-overflow {
@@ -8360,27 +8328,6 @@ span.dashicons.dashicons-admin-file:before {
 .buddypress-wrap .activity-comments .bp-generic-meta.action a.bp-like-button:before,
 .bb-media-model-wrapper .activity-comments .bp-generic-meta.action a.bp-like-button:before {
   display: none;
-}
-
-.buddypress-wrap .activity-comments .bp-generic-meta.action a.bp-like-button.bb-reaction-migration-inprogress:before,
-.bb-media-model-wrapper .activity-comments .bp-generic-meta.action a.bp-like-button.bb-reaction-migration-inprogress:before {
-  content: "";
-  display: block;
-  position: absolute;
-  bottom: 100%;
-  right: 50%;
-  top: inherit;
-  min-width: auto;
-  transition: none;
-}
-
-.buddypress-wrap .activity-comments .bp-generic-meta.action a.bp-like-button.bb-reaction-migration-inprogress:after,
-.bb-media-model-wrapper .activity-comments .bp-generic-meta.action a.bp-like-button.bb-reaction-migration-inprogress:after {
-  width: 180px;
-  white-space: normal;
-  right: 0;
-  transform: none;
-  transition: none;
 }
 
 .buddypress-wrap .activity-comments .show-all button,
