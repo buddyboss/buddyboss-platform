@@ -1230,7 +1230,7 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		// A privacy change uses the website's privacy action, so bp_activity_save_link_data() leaves the link preview alone.
-		$_POST[ 'action' ] = $is_privacy_only ? 'activity_update_privacy' : 'edit-activity'; // phpcs:ignore
+		$_POST[ 'action' ] = $is_privacy_only ? 'activity_update_privacy' : 'edit-activity'; // phpcs:ignore -- Writes a fixed string for the legacy handler called next; no request input is read.
 
 		$allow_edit = $this->bp_rest_activitiy_edit_data( $activity_object );
 		$activity   = new BP_Activity_Activity( $activity_object->id );

@@ -346,10 +346,10 @@ function bp_nouveau_media_activity_edit_button( $buttons, $activity_id ) {
 			bp_is_media_component() ||
 			! bp_is_activity_component()
 		) &&
-		! empty( $_REQUEST['action'] ) && // phpcs:ignore
+		! empty( $_REQUEST['action'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
 		(
-			'media_get_activity' === $_REQUEST['action'] || // phpcs:ignore
-			'media_get_media_description' === $_REQUEST['action'] // phpcs:ignore
+			'media_get_activity' === $_REQUEST['action'] || // phpcs:ignore -- Only compared with a fixed string; the value is not stored or printed.
+			'media_get_media_description' === $_REQUEST['action'] // phpcs:ignore -- Only compared with a fixed string; the value is not stored or printed.
 		)
 	) {
 		$activity = new BP_Activity_Activity( $activity_id );

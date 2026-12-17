@@ -54,7 +54,7 @@ if ( bp_is_active( 'moderation' ) ) {
 			} elseif ( $is_user_blocked ) {
 				$reply_content = bb_moderation_has_blocked_message( $reply_content, BP_Moderation_Forum_Replies::$moderation_type, $reply_id );
 			}
-			echo $reply_content; // phpcs:ignore
+			echo $reply_content; // phpcs:ignore -- Filtered with bbp_kses_data() above, or an escaped message.
 			?>
 
 			<?php do_action( 'bbp_theme_after_reply_content' ); ?>

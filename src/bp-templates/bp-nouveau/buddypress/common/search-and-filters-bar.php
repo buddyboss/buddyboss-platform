@@ -150,7 +150,7 @@ if ( bp_is_activity_directory() || bp_is_user_activity() ) {
 			<div id="bb-subnav-filter-show" class="subnav-filters-modal">
 				<ul role="listbox">
 					<?php
-						echo $activity_filters_list_html; // phpcs:ignore
+						echo $activity_filters_list_html; // phpcs:ignore -- Markup captured with output buffering above and escaped where it is built.
 					?>
 				</ul>
 			</div>

@@ -597,8 +597,8 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			}
 
 			// Store POST data early.
-			if ( ! empty( $_POST['data']['icl_post_language'] ) && ! empty( $_POST['data']['wp-refresh-post-lock']['post_id'] ) ) { //phpcs:ignore
-				set_transient( 'bb_wpml_posted_icl_post_language_' . intval( wp_unslash( $_POST['data']['wp-refresh-post-lock']['post_id'] ) ), sanitize_text_field( wp_unslash( $_POST['data']['icl_post_language'] ) ), 10 ); //phpcs:ignore
+			if ( ! empty( $_POST['data']['icl_post_language'] ) && ! empty( $_POST['data']['wp-refresh-post-lock']['post_id'] ) ) { // phpcs:ignore -- Only checked for presence; no value is used.
+				set_transient( 'bb_wpml_posted_icl_post_language_' . intval( wp_unslash( $_POST['data']['wp-refresh-post-lock']['post_id'] ) ), sanitize_text_field( wp_unslash( $_POST['data']['icl_post_language'] ) ), 10 ); // phpcs:ignore -- Post id cast with intval(), language code sanitized with sanitize_text_field().
 			}
 
 			// Get all post types.
@@ -663,7 +663,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 */
 		public function bb_capture_original_language( $post_id, $data ) {
 			if (
-				empty( $_POST['icl_post_language'] ) || // phpcs:ignore
+				empty( $_POST['icl_post_language'] ) || // phpcs:ignore -- Only checked for presence; no value is used.
 				( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ||
 				wp_is_post_revision( $post_id ) ||
 				! defined( 'ICL_SITEPRESS_VERSION' )
@@ -714,8 +714,8 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 
 			// Get original old db language from our transient.
 			$old_language = get_transient( 'bb_wpml_original_old_db_language_' . $post_id );
-			if ( ! empty( $_POST['icl_post_language'] ) ) { //phpcs:ignore
-				$current_language = sanitize_text_field( wp_unslash( $_POST['icl_post_language'] ) ); //phpcs:ignore
+			if ( ! empty( $_POST['icl_post_language'] ) ) { // phpcs:ignore -- Only checked for presence; no value is used.
+				$current_language = sanitize_text_field( wp_unslash( $_POST['icl_post_language'] ) ); // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field().
 			}
 
 			// Delete activities only when changing from default language to non-default language.

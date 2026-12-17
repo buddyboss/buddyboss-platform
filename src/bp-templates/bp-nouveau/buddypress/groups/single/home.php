@@ -39,7 +39,7 @@ if ( bp_has_groups() ) {
 			<div id="item-body" class="item-body">
 				<?php
 				if ( bp_is_group_subgroups() ) {
-					echo $template_content; // phpcs:ignore
+					echo $template_content; // phpcs:ignore -- Template output captured with output buffering above; each template part escapes its own output.
 				} else {
 					bp_nouveau_group_template_part();
 				}
