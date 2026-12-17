@@ -46,7 +46,7 @@ class BB_Tests_Messages_Digest_Email_Cron extends BP_UnitTestCase_Emails {
 	public function tearDown(): void {
 		wp_clear_scheduled_hook( 'bb_digest_email_notifications_hook' );
 		bp_core_cron()->crons = $this->declared_crons;
-		unset( $_POST['time_delay_email_notification'] );
+		unset( $_POST['time_delay_email_notification'], $_POST['delay_email_notification'], $_POST['_wpnonce'] );
 		remove_filter( 'bb_enable_legacy_notification_preference', '__return_true' );
 		remove_filter( 'bp_get_root_blog_id', array( $this, 'other_root_blog_id' ) );
 		remove_filter( 'bp_core_cron_schedule_bb_digest_email_notifications_hook', array( $this, 'veto_digest_event' ) );
@@ -196,10 +196,87 @@ class BB_Tests_Messages_Digest_Email_Cron extends BP_UnitTestCase_Emails {
 		bp_update_option( 'delay_email_notification', 1 );
 		bp_update_option( 'time_delay_email_notification', 15 );
 		$_POST['time_delay_email_notification'] = '15';
+		$_POST['_wpnonce']                      = wp_create_nonce( 'bp-notifications-options' );
 
 		$this->run_load_time_schedule();
 
 		$this->assertFalse( wp_next_scheduled( 'bb_digest_email_notifications_hook' ) );
+	}
+
+	/**
+	 * Repair — a POST that carries the delay field without the settings nonce is not a settings
+	 * save, so it must not stop the repair from re-creating a missing event.
+	 */
+	public function test_digest_event_is_recreated_on_load_when_the_delay_post_has_no_nonce() {
+		bp_update_option( 'delay_email_notification', 1 );
+		bp_update_option( 'time_delay_email_notification', 15 );
+		$_POST['time_delay_email_notification'] = '15';
+
+		$this->run_load_time_schedule();
+
+		$this->assertSame( 'bb_schedule_15min', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+	}
+
+	/**
+	 * Legacy save handler — a POST without the `bp-notifications-options` nonce, sent from a
+	 * moderator's session, must not change the digest schedule.
+	 */
+	public function test_delay_post_without_nonce_does_not_change_the_digest_schedule() {
+		$this->set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		bp_update_option( 'delay_email_notification', 1 );
+		bp_update_option( 'time_delay_email_notification', 15 );
+		wp_schedule_event( time(), 'bb_schedule_15min', 'bb_digest_email_notifications_hook' );
+
+		$_POST['delay_email_notification']      = '1';
+		$_POST['time_delay_email_notification'] = '720';
+
+		bb_schedule_event_on_update_notification_settings();
+		$this->assertSame( 'bb_schedule_15min', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+
+		// A wrong nonce is treated the same way.
+		$_POST['_wpnonce'] = wp_create_nonce( 'some-other-action' );
+		bb_schedule_event_on_update_notification_settings();
+		$this->assertSame( 'bb_schedule_15min', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+		$this->assertSame( 1, $this->count_digest_events() );
+	}
+
+	/**
+	 * Legacy save handler — the same POST with the settings nonce still re-schedules the event.
+	 */
+	public function test_delay_post_with_nonce_changes_the_digest_schedule() {
+		$this->set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		bp_update_option( 'delay_email_notification', 1 );
+		bp_update_option( 'time_delay_email_notification', 15 );
+		wp_schedule_event( time(), 'bb_schedule_15min', 'bb_digest_email_notifications_hook' );
+
+		$_POST['delay_email_notification']      = '1';
+		$_POST['time_delay_email_notification'] = '720';
+		$_POST['_wpnonce']                      = wp_create_nonce( 'bp-notifications-options' );
+
+		bb_schedule_event_on_update_notification_settings();
+
+		$this->assertSame( 'bb_schedule_12hours', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+	}
+
+	/**
+	 * Legacy save handler — a member without the moderate capability cannot change the digest
+	 * schedule, even with a valid settings nonce in the request.
+	 */
+	public function test_delay_post_from_a_member_does_not_change_the_digest_schedule() {
+		$this->set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		bp_update_option( 'delay_email_notification', 1 );
+		bp_update_option( 'time_delay_email_notification', 15 );
+		wp_schedule_event( time(), 'bb_schedule_15min', 'bb_digest_email_notifications_hook' );
+
+		$_POST['delay_email_notification']      = '1';
+		$_POST['time_delay_email_notification'] = '720';
+		$_POST['_wpnonce']                      = wp_create_nonce( 'bp-notifications-options' );
+
+		bb_schedule_event_on_update_notification_settings();
+
+		$this->assertSame( 'bb_schedule_15min', wp_get_schedule( 'bb_digest_email_notifications_hook' ) );
+		$this->assertSame( 1, $this->count_digest_events() );
+		$this->assertSame( '15', (string) bp_get_option( 'time_delay_email_notification' ), 'The stored delay is untouched.' );
 	}
 
 	/**
