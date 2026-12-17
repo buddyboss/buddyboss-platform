@@ -2250,10 +2250,11 @@ function bb_moderation_migration_on_update() {
 					continue;
 				}
 
-				$shipped_name        = $default_categories[ $default_key ]['name'];
-				$shipped_description = $default_categories[ $default_key ]['description'];
+				// Flag only when the stored text matches no known default text.
+				// Unverifiable text (null) is left unflagged.
+				$matches_default = bb_moderation_report_category_matches_default( $default_key, $category_term->name, $category_term->description );
 
-				if ( $category_term->name !== $shipped_name || $category_term->description !== $shipped_description ) {
+				if ( false === $matches_default ) {
 					update_term_meta( (int) $category_term->term_id, '_bp_moderation_category_customized', 1 );
 				}
 			}
@@ -2366,6 +2367,68 @@ function bp_moderation_get_default_report_categories() {
 			'description' => '',
 		),
 	);
+}
+
+/**
+ * Check whether a reporting category's text still matches its shipped default.
+ *
+ * The text is compared with the English source string, the current request's
+ * translation and the site language's translation, so a default category
+ * stored in any of those languages is not treated as customised.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $default_key Default category key.
+ * @param string $name        Category name.
+ * @param string $description Category description.
+ *
+ * @return bool|null True if the text matches a default, false if it matches
+ *                   none, null if it can't be checked reliably.
+ */
+function bb_moderation_report_category_matches_default( $default_key, $name, $description ) {
+	$defaults = bp_moderation_get_default_report_categories();
+	if ( ! isset( $defaults[ $default_key ] ) ) {
+		return null;
+	}
+
+	// Current request's translation.
+	$variants = array( $defaults[ $default_key ] );
+
+	// English source strings.
+	$source_filter = static function ( $translation, $text ) {
+		return $text;
+	};
+	add_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX, 2 );
+	$source_defaults = bp_moderation_get_default_report_categories();
+	remove_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX );
+	$variants[] = $source_defaults[ $default_key ];
+
+	// Site language's translation, when it differs from the current request's.
+	$site_locale = get_locale();
+	if ( function_exists( 'determine_locale' ) && $site_locale !== determine_locale() ) {
+		if ( ! switch_to_locale( $site_locale ) ) {
+			return null;
+		}
+		$site_defaults = bp_moderation_get_default_report_categories();
+		restore_previous_locale();
+		$variants[] = $site_defaults[ $default_key ];
+	}
+
+	$name        = trim( wp_specialchars_decode( (string) $name, ENT_QUOTES ) );
+	$description = trim( wp_specialchars_decode( (string) $description, ENT_QUOTES ) );
+
+	$name_matches        = false;
+	$description_matches = false;
+	foreach ( $variants as $variant ) {
+		if ( trim( wp_specialchars_decode( (string) $variant['name'], ENT_QUOTES ) ) === $name ) {
+			$name_matches = true;
+		}
+		if ( trim( wp_specialchars_decode( (string) $variant['description'], ENT_QUOTES ) ) === $description ) {
+			$description_matches = true;
+		}
+	}
+
+	return $name_matches && $description_matches;
 }
 
 /**
