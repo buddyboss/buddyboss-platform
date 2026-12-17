@@ -4114,7 +4114,7 @@ JS;
 		 */
 		private function bb_rl_reply_ajax_response( $reply_id, $type ) {
 			$reply_html = $this->bb_rl_get_reply_html( $reply_id );
-			$topic_id   = isset( $_REQUEST['bbp_topic_id'] ) ? intval( wp_unslash( $_REQUEST['bbp_topic_id'] ) ) : 0; // phpcs:ignore
+			$topic_id   = isset( $_REQUEST['bbp_topic_id'] ) ? intval( wp_unslash( $_REQUEST['bbp_topic_id'] ) ) : 0; // phpcs:ignore -- Unslashed and cast with intval().
 
 			/**
 			 * Redirect to last page when anyone reply from begging of the page.
@@ -4155,7 +4155,7 @@ JS;
 			$extra_info = array(
 				'reply_id'          => $reply_id,
 				'reply_type'        => $type,
-				'reply_parent'      => (int) $_REQUEST['bbp_reply_to'], // phpcs:ignore
+				'reply_parent'      => (int) $_REQUEST['bbp_reply_to'], // phpcs:ignore -- Cast to an integer.
 				'tags'              => $this->bb_rl_get_topic_tags( $topic_id ),
 				'redirect_url'      => $reply_url, // Get last page URl - Redirect to last page when anyone reply from begging of the page.
 				'current_page'      => $current_page, // Get current page - Redirect to last page when anyone reply from begging of the page.
@@ -4270,10 +4270,10 @@ JS;
 			if (
 				function_exists( 'bboss_is_active' ) &&
 				bboss_is_active( 'groups' ) &&
-				isset( $_POST['group_id'] ) && // phpcs:ignore
-				! empty( $_POST['group_id'] ) // phpcs:ignore
+				isset( $_POST['group_id'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
+				! empty( $_POST['group_id'] ) // phpcs:ignore -- Only checked for presence; no value is used.
 			) {
-				$group_id = sanitize_text_field( wp_unslash( $_POST['group_id'] ) ); // phpcs:ignore
+				$group_id = sanitize_text_field( wp_unslash( $_POST['group_id'] ) ); // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field().
 			}
 
 			return $group_id;
@@ -4292,10 +4292,10 @@ JS;
 			if (
 				function_exists( 'bboss_is_active' ) &&
 				bboss_is_active( 'forums' ) &&
-				isset( $_POST['topic_id'] ) && // phpcs:ignore
-				! empty( $_POST['topic_id'] ) // phpcs:ignore
+				isset( $_POST['topic_id'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
+				! empty( $_POST['topic_id'] ) // phpcs:ignore -- Only checked for presence; no value is used.
 			) {
-				$topic_id = sanitize_text_field( wp_unslash( $_POST['topic_id'] ) ); // phpcs:ignore
+				$topic_id = sanitize_text_field( wp_unslash( $_POST['topic_id'] ) ); // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field().
 				$forum_id = bboss_bbp_get_topic_forum_id( $topic_id );
 			}
 

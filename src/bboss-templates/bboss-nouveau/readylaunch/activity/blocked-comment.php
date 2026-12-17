@@ -89,7 +89,7 @@ $media_active = bboss_is_active( 'media' );
 							}
 						}
 
-						echo $activity_comment_content; // phpcs:ignore
+						echo $activity_comment_content; // phpcs:ignore -- Comment content filtered by the activity content filters (wp_kses), or an escaped message.
 
 						if ( true === $hide_media && $media_active ) {
 							remove_action( 'bp_activity_after_comment_content', 'bp_media_activity_comment_entry' );

@@ -513,7 +513,7 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 
 			$this->bb_load_translations();
 
-			if ( ! isset( $_GET['bypass'] ) ) { // phpcs:ignore
+			if ( ! isset( $_GET['bypass'] ) ) { // phpcs:ignore -- Only checked for presence; no value is used.
 				$this->bb_prepare_presence_mu();
 			}
 		}

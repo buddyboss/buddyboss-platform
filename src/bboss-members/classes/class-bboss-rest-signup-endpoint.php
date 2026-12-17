@@ -806,9 +806,9 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 					// Trim post fields.
 					if ( isset( $_POST[ 'field_' . $field_id ] ) ) {
 						if ( is_array( $_POST[ 'field_' . $field_id ] ) ) {
-							$_POST[ 'field_' . $field_id ] = array_map( 'trim', map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ) ); // phpcs:ignore
+							$_POST[ 'field_' . $field_id ] = array_map( 'trim', map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						} else {
-							$_POST[ 'field_' . $field_id ] = trim( bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore
+							$_POST[ 'field_' . $field_id ] = trim( bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						}
 					}
 
@@ -821,7 +821,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 						$bp->signup->errors[ 'field_' . $field_id ] = __( 'This is a required field.', 'buddyboss' );
 					} else {
 						// Validate xprofile.
-						$message = ( function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field_id, map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ), '' ) : '' ); // phpcs:ignore
+						$message = ( function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field_id, map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ), '' ) : '' ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						if ( isset( $_POST[ 'field_' . $field_id ] ) && ! empty( $message ) ) {
 							$bp->signup->errors[ 'field_' . $field_id ] = $message;
 						}
@@ -835,7 +835,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 			$active_signup = bboss_core_get_root_option( 'registration' );
 
 			if ( 'blog' === $active_signup || 'all' === $active_signup ) {
-				$blog_details = bboss_core_validate_blog_signup( ( isset( $_POST['signup_blog_url'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_url'] ) : '' ), ( isset( $_POST['signup_blog_title'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_title'] ) : '' ) ); // phpcs:ignore
+				$blog_details = bboss_core_validate_blog_signup( ( isset( $_POST['signup_blog_url'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_url'] ) : '' ), ( isset( $_POST['signup_blog_title'] ) ? bboss_sanitize_posted_content( $_POST['signup_blog_title'] ) : '' ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 
 				// If there are errors with blog details, set them for display.
 				if ( ! empty( $blog_details['errors']->errors['blogname'] ) ) {
@@ -889,11 +889,11 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 				bboss_xprofile_maybe_format_datebox_post_data( $field_id );
 
 				if ( ! empty( $_POST[ 'field_' . $field_id ] ) ) {
-					$usermeta[ 'field_' . $field_id ] = map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore
+					$usermeta[ 'field_' . $field_id ] = map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 				}
 
 				if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) {
-					$usermeta[ 'field_' . $field_id . '_visibility' ] = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ); // phpcs:ignore
+					$usermeta[ 'field_' . $field_id . '_visibility' ] = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $field_id . '_visibility' ] ) ); // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field(); REST request, authorised by the route permission callback.
 				}
 			}
 
@@ -902,7 +902,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 		}
 
 		// Hash and store the password.
-		$usermeta['password'] = wp_hash_password( $_POST['signup_password'] ); // phpcs:ignore
+		$usermeta['password'] = wp_hash_password( $_POST['signup_password'] ); // phpcs:ignore -- A password must not be altered by sanitizing; it is hashed here and never stored or printed as typed.
 
 		// If the user decided to create a blog, save those details to usermeta.
 		if ( 'blog' === $active_signup || 'all' === $active_signup ) {
