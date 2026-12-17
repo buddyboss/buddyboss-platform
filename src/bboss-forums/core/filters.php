@@ -43,7 +43,6 @@ add_filter( 'template_include', 'bboss_bbp_template_include', 10 );
 add_filter( 'wp_title', 'bboss_bbp_title', 10, 3 );
 add_filter( 'body_class', 'bboss_bbp_body_class', 10, 2 );
 add_filter( 'map_meta_cap', 'bboss_bbp_map_meta_caps', 10, 4 );
-add_filter( 'allowed_themes', 'bboss_bbp_allowed_themes', 10 );
 add_filter( 'redirect_canonical', 'bboss_bbp_redirect_canonical', 10 );
 add_filter( 'plugin_locale', 'bboss_bbp_plugin_locale', 10, 2 );
 
