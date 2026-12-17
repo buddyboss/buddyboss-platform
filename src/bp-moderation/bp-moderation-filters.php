@@ -668,12 +668,18 @@ add_action( 'bp_moderation_after_hide', 'bb_moderation_clear_cache_on_moderation
 add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_cache_on_moderation_change' );
 
 /**
- * Store a member's change of suspended status before their suspend record is written.
+ * Store a member's change between hidden and visible before their suspend record is written.
  *
  * A member's suspend record is written on every block, unblock, report, suspension and
  * unsuspension, often twice per action. Only a suspension or unsuspension changes the friend
- * lists and follow counts of the member's connections, so the stored value is compared with
+ * lists and follow counts of the member's connections, so the stored record is compared with
  * the new one: an auto-suspension, an admin hide or unhide and the repair tool all go through here.
+ *
+ * Those lists leave out a member whose record has user_suspended, hide_sitewide or hide_parent
+ * set, so the change is when the member goes from none of them set to any of them, or back. An
+ * unsuspension writes user_suspended = 0 first and hide_sitewide = 0 after it
+ * (BP_Suspend_Member::unsuspend_user()), so the member becomes visible, and the lists are
+ * cleared, at the second write: a list read between the two writes leaves the member out.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -682,11 +688,13 @@ add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_cache_on_moderati
 function bb_moderation_detect_member_suspension_change( $args ) {
 	global $wpdb;
 
+	$columns = array( 'user_suspended', 'hide_sitewide', 'hide_parent' );
+
 	if (
 		empty( $args['item_id'] ) ||
 		empty( $args['item_type'] ) ||
 		BP_Suspend_Member::$type !== $args['item_type'] ||
-		! array_key_exists( 'user_suspended', $args )
+		! array_intersect( $columns, array_keys( $args ) )
 	) {
 		return;
 	}
@@ -694,17 +702,25 @@ function bb_moderation_detect_member_suspension_change( $args ) {
 	$bp = buddypress();
 
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The cached record is what the write is about to replace.
-	$stored = $wpdb->get_var( $wpdb->prepare( "SELECT user_suspended FROM {$bp->table_prefix}bp_suspend WHERE item_id = %d AND item_type = %s LIMIT 1", $args['item_id'], BP_Suspend_Member::$type ) );
+	$stored = $wpdb->get_row( $wpdb->prepare( "SELECT user_suspended, hide_sitewide, hide_parent FROM {$bp->table_prefix}bp_suspend WHERE item_id = %d AND item_type = %s LIMIT 1", $args['item_id'], BP_Suspend_Member::$type ), ARRAY_A );
 
 	// BP_Core_Suspend::remove_suspend() writes nothing when the member has no suspend record.
 	if ( null === $stored && doing_action( 'bb_suspend_before_remove_suspend' ) ) {
 		return;
 	}
 
-	$suspended = ! empty( $args['user_suspended'] );
+	$was_hidden = false;
+	$hidden     = false;
+	foreach ( $columns as $column ) {
+		$stored_value = ! empty( $stored[ $column ] );
+		$was_hidden   = $was_hidden || $stored_value;
 
-	if ( (bool) $stored !== $suspended ) {
-		bb_moderation_member_suspension_change( $args['item_id'], $suspended );
+		// A column the write leaves out keeps its stored value.
+		$hidden = $hidden || ( array_key_exists( $column, $args ) ? ! empty( $args[ $column ] ) : $stored_value );
+	}
+
+	if ( $was_hidden !== $hidden ) {
+		bb_moderation_member_suspension_change( $args['item_id'], $hidden );
 	}
 }
 
@@ -716,6 +732,9 @@ add_action( 'bb_suspend_before_remove_suspend', 'bb_moderation_detect_member_sus
  *
  * Runs after the member's suspend record is written: when the member is blocked,
  * unblocked, reported, suspended or unsuspended.
+ *
+ * The friend lists and follow counts of the member's connections are cleared once, at the
+ * write that hides or unhides the member (see bb_moderation_detect_member_suspension_change()).
  *
  * @since BuddyBoss [BBVERSION]
  *

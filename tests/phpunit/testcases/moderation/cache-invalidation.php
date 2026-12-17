@@ -612,6 +612,34 @@ class BP_Tests_Moderation_Cache_Invalidation extends BP_UnitTestCase {
 		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $friend_id ) );
 	}
 
+	public function test_lists_read_while_an_unsuspension_is_written_are_cleared_after_the_member_is_unhidden() {
+		$friend_id    = self::factory()->user->create();
+		$connected_id = self::factory()->user->create();
+		friends_add_friend( $this->other_id, $friend_id );
+		friends_add_friend( $this->other_id, $connected_id, true );
+
+		BP_Suspend_Member::suspend_user( $this->other_id );
+		$this->start_new_request();
+		$this->assertSame( array(), friends_get_friendship_request_user_ids( $friend_id ) );
+		$this->assertSame( array(), friends_get_friend_user_ids( $connected_id ) );
+
+		// Unsuspending writes user_suspended = 0, then the unhide writes hide_sitewide = 0. A page load by
+		// a related member between the two writes caches their list without the member.
+		$read_between_writes = function () use ( $friend_id, $connected_id ) {
+			$this->assertSame( array(), friends_get_friendship_request_user_ids( $friend_id ) );
+			$this->assertSame( array(), friends_get_friend_user_ids( $connected_id ) );
+		};
+		add_action( 'bp_suspend_unhide_' . BP_Suspend_Member::$type, $read_between_writes, 1 );
+		BP_Suspend_Member::unsuspend_user( $this->other_id );
+		remove_action( 'bp_suspend_unhide_' . BP_Suspend_Member::$type, $read_between_writes, 1 );
+		$this->start_new_request();
+
+		// No background job runs: the lists must be right in the next request.
+		$this->assertSame( array( $this->other_id ), friends_get_friendship_request_user_ids( $friend_id ) );
+		$this->assertSame( array( $this->other_id ), wp_parse_id_list( friends_get_friend_user_ids( $connected_id ) ) );
+		$this->assertNull( bb_moderation_member_suspension_change( $this->other_id ) );
+	}
+
 	public function test_block_does_not_clear_the_follow_counts_of_the_blocked_members_followers() {
 		$follower_id = self::factory()->user->create();
 		$this->follow( $follower_id, $this->other_id );

@@ -2707,19 +2707,20 @@ function bb_moderation_clear_group_member_counts( $group_id ) {
 }
 
 /**
- * Store or take a member's pending change of suspended status.
+ * Store or take a member's pending change between hidden and visible.
  *
  * The change is stored by bb_moderation_detect_member_suspension_change() just before the
  * member's suspend record is written, and taken by bb_moderation_clear_cache_on_member_status_change()
  * just after, so the caches that only a suspension changes are cleared once per real change.
+ * A member is hidden while their record has user_suspended, hide_sitewide or hide_parent set.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int       $user_id   Member ID.
- * @param bool|null $suspended Optional. The member's new suspended status, to store it.
+ * @param bool|null $suspended Optional. Whether the member is now hidden, to store the change.
  *                             Leave it out to take the stored change.
  *
- * @return bool|null The new suspended status when a stored change was taken, null otherwise.
+ * @return bool|null Whether the member is now hidden when a stored change was taken, null otherwise.
  */
 function bb_moderation_member_suspension_change( $user_id, $suspended = null ) {
 	static $changes = array();
