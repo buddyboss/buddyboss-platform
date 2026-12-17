@@ -1022,7 +1022,7 @@ function bboss_get_member_class( $classes = array() ) {
 	 */
 	$classes = apply_filters( 'bp_get_member_class', $classes );
 	$classes = array_merge( $classes, array() );
-	$retval  = 'class="' . join( ' ', $classes ) . '"';
+	$retval  = 'class="' . esc_attr( join( ' ', $classes ) ) . '"';
 
 	return $retval;
 }
@@ -3245,8 +3245,11 @@ if ( function_exists( 'bboss_current_member_type_message' ) && ! function_exists
 function bboss_get_current_member_type_message() {
 	$type_object = bboss_get_member_type_object( bboss_get_current_member_type() );
 
+	// The profile type can be one that is not registered, for example a mistyped type in the shortcode.
+	$type_name = ! empty( $type_object->labels['name'] ) ? $type_object->labels['name'] : '';
+
 	/* translators: %s: member type label. */
-	$message = sprintf( __( 'Viewing all members who are %s', 'buddyboss' ), '<strong>' . $type_object->labels['name'] . '</strong>' );
+	$message = sprintf( __( 'Viewing all members who are %s', 'buddyboss' ), '<strong>' . $type_name . '</strong>' );
 
 	/**
 	 * Filters the current profile type message.

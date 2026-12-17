@@ -2723,7 +2723,7 @@ function bboss_bbp_get_reply_to_link( $args = array() ) {
 		);
 
 		// Build the onclick
-		$onclick = ' onclick="return addReply.moveForm(\'' . implode( "','", $move_form ) . '\');"';
+		$onclick = ' onclick="return addReply.moveForm(\'' . implode( "','", array_map( 'esc_js', $move_form ) ) . '\');"';
 
 		// No onclick if replies are not threaded
 	} else {
@@ -3590,7 +3590,7 @@ function bboss_bbp_get_reply_move_link( $args = '' ) {
 		bboss_bbp_get_reply_edit_url( $reply_id )
 	);
 
-	$retval = $r['link_before'] . '<a href="' . esc_url( $uri ) . '" title="' . $r['split_title'] . '" class="bbp-reply-move-link">' . $r['split_text'] . '</a>' . $r['link_after'];
+	$retval = $r['link_before'] . '<a href="' . esc_url( $uri ) . '" title="' . esc_attr( $r['split_title'] ) . '" class="bbp-reply-move-link">' . $r['split_text'] . '</a>' . $r['link_after'];
 
 	return apply_filters( 'bbp_get_reply_move_link', $retval, $r );
 }
@@ -3695,7 +3695,7 @@ function bboss_bbp_get_topic_split_link( $args = '' ) {
 		bboss_bbp_get_topic_edit_url( $topic_id )
 	);
 
-	$retval = $r['link_before'] . '<a href="' . esc_url( $uri ) . '" title="' . $r['split_title'] . '" class="bbp-topic-split-link">' . $r['split_text'] . '</a>' . $r['link_after'];
+	$retval = $r['link_before'] . '<a href="' . esc_url( $uri ) . '" title="' . esc_attr( $r['split_title'] ) . '" class="bbp-topic-split-link">' . $r['split_text'] . '</a>' . $r['link_after'];
 
 	return apply_filters( 'bbp_get_topic_split_link', $retval, $r );
 }
@@ -3771,7 +3771,7 @@ function bboss_bbp_get_reply_class( $reply_id = 0, $classes = array() ) {
 	$classes   = array_filter( $classes );
 	$classes   = get_post_class( $classes, $reply_id );
 	$classes   = apply_filters( 'bbp_get_reply_class', $classes, $reply_id );
-	$retval    = 'class="' . implode( ' ', $classes ) . '"';
+	$retval    = 'class="' . esc_attr( implode( ' ', $classes ) ) . '"';
 
 	return $retval;
 }

@@ -220,7 +220,7 @@ class BBoss_XProfile_Field_Type_Datebox extends BBoss_XProfile_Field_Type {
 		}
 
 		if ( ! empty( $_POST[ 'field_' . $this->field_obj->id . '_month' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
-			if ( in_array( $_POST[ 'field_' . $this->field_obj->id . '_month' ], $eng_months ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
+			if ( in_array( sanitize_text_field( wp_unslash( $_POST[ 'field_' . $this->field_obj->id . '_month' ] ) ), $eng_months ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
 				$new_month = sanitize_text_field( wp_unslash( $_POST[ 'field_' . $this->field_obj->id . '_month' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: redisplays the submitted value after a failed save; nothing is changed.
 			} else {
 				$new_month = $month;

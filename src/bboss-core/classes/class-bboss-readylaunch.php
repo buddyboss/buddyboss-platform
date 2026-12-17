@@ -4333,7 +4333,7 @@ JS;
 			$html    = '';
 			if ( $new_terms ) {
 				foreach ( $new_terms as $tag ) {
-					$html_li .= '<li><a href="' . bboss_bbp_get_topic_tag_link( $tag ) . '">' . $tag . '</a></li>';
+					$html_li .= '<li><a href="' . esc_url( bboss_bbp_get_topic_tag_link( $tag ) ) . '">' . esc_html( $tag ) . '</a></li>';
 				}
 
 				$html = '<ul> ' . rtrim( $html_li, ',' ) . '</ul>';

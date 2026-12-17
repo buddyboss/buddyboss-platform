@@ -3738,7 +3738,7 @@ function bboss_bbp_get_breadcrumb( $args = array() ) {
 
 	// Do we want to include a link to home?
 	if ( ! empty( $r['include_home'] ) || empty( $r['home_text'] ) ) {
-		$crumbs[] = '<a href="' . trailingslashit( home_url() ) . '" class="bbp-breadcrumb-home">' . $r['home_text'] . '</a>';
+		$crumbs[] = '<a href="' . esc_url( trailingslashit( home_url() ) ) . '" class="bbp-breadcrumb-home">' . $r['home_text'] . '</a>';
 	}
 
 	// Do we want to include a link to the forum root?
@@ -4055,7 +4055,7 @@ if ( function_exists( 'bboss_bbp_logout_link' ) && ! function_exists( 'bbp_logou
 	 * @return string The logout link
 	 */
 function bboss_bbp_get_logout_link( $redirect_to = '' ) {
-	return apply_filters( 'bbp_get_logout_link', '<a href="' . wp_logout_url( $redirect_to ) . '" class="button logout-link">' . esc_html__( 'Log Out', 'buddyboss' ) . '</a>', $redirect_to );
+	return apply_filters( 'bbp_get_logout_link', '<a href="' . esc_url( wp_logout_url( $redirect_to ) ) . '" class="button logout-link">' . esc_html__( 'Log Out', 'buddyboss' ) . '</a>', $redirect_to );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

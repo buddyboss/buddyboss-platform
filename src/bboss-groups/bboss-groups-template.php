@@ -975,7 +975,7 @@ function bboss_get_group_class( $classes = array() ) {
 	 */
 	$classes = apply_filters( 'bp_get_group_class', $classes );
 	$classes = array_merge( $classes, array() );
-	$retval  = 'class="' . join( ' ', $classes ) . '"';
+	$retval  = 'class="' . esc_attr( join( ' ', $classes ) ) . '"';
 
 	return $retval;
 }
@@ -3376,7 +3376,7 @@ function bboss_group_search_form() {
 	$label  = __( 'Filter Groups', 'buddyboss' );
 	$name   = 'group-filter-box';
 
-	$search_form_html = '<form action="' . $action . '" id="group-search-form" method="post">
+	$search_form_html = '<form action="' . esc_url( $action ) . '" id="group-search-form" method="post">
 		<label for="' . $name . '" id="' . $name . '-label">' . $label . '</label>
 		<input type="search" name="' . $name . '" id="' . $name . '" value="' . $value . '"' . $disabled . ' />
 
@@ -7693,7 +7693,7 @@ function bboss_get_group_member_link() {
 	 *
 	 * @param string $value HTML link for the current user.
 	 */
-	return apply_filters( 'bp_get_group_member_link', '<a href="' . bboss_core_get_user_domain( $members_template->member->user_id, $members_template->member->user_nicename, $members_template->member->user_login ) . '">' . bboss_core_get_user_displayname( $members_template->member->user_id ) . '</a>' );
+	return apply_filters( 'bp_get_group_member_link', '<a href="' . esc_url( bboss_core_get_user_domain( $members_template->member->user_id, $members_template->member->user_nicename, $members_template->member->user_login ) ) . '">' . esc_html( bboss_core_get_user_displayname( $members_template->member->user_id ) ) . '</a>' );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

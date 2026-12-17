@@ -1679,7 +1679,7 @@ function bboss_notifications_sort_order_form() {
 
 	// Check for a custom sort_order.
 	if ( ! empty( $_REQUEST['sort_order'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; sort order.
-		if ( in_array( $_REQUEST['sort_order'], $orders ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; sort order.
+		if ( in_array( sanitize_text_field( wp_unslash( $_REQUEST['sort_order'] ) ), $orders ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; sort order.
 			$selected = sanitize_text_field( wp_unslash( $_REQUEST['sort_order'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; sort order.
 		}
 	} ?>

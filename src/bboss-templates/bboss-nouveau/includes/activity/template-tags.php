@@ -3125,7 +3125,7 @@ function bboss_nouveau_activity_comment_is_edited( $activity_comment_id = 0, $ec
 	$is_edited      = $activity_metas['_is_edited'][0] ?? '';
 
 	if ( $is_edited ) {
-		$activity_comment_text = '<span class="bb-activity-edited-text" data-balloon-pos="up" data-balloon="' . bboss_core_time_since( $is_edited ) . '"> ' . __( '(edited)', 'buddyboss' ) . ' </span>';
+		$activity_comment_text = '<span class="bb-activity-edited-text" data-balloon-pos="up" data-balloon="' . esc_attr( bboss_core_time_since( $is_edited ) ) . '"> ' . __( '(edited)', 'buddyboss' ) . ' </span>';
 	}
 
 	$rendered_text = apply_filters( 'bb_nouveau_activity_comment_is_edited', $activity_comment_text, $activity_comment_id );
