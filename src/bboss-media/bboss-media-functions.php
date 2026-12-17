@@ -2046,6 +2046,7 @@ if ( function_exists( 'bboss_media_delete_orphaned_attachments' ) && ! function_
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Download an image from the specified URL and attach it to a post.
  *
@@ -2206,6 +2207,7 @@ if ( function_exists( 'bboss_media_handle_sideload' ) && ! function_exists( 'bp_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Import BuddyBoss Media plugin db tables into Media Component
