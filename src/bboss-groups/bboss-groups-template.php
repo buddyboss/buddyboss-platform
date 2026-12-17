@@ -7836,24 +7836,17 @@ function bboss_bb_get_group_current_messages_tab() {
 function bboss_platform_group_headers_element_enable( $element ) {
 
 
-	return true;
+	/**
+	 * Filters whether an element of the single group header is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'group-type'.
+	 */
+	return (bool) apply_filters( 'bboss_group_header_element_enabled', true, $element );
 }
 
-/**
- * Get group grid style setting
- *
- * @since 1.9.1
- *
- * @param string $default Optional. Fallback value if not found in the database.
- *                      Default: left.
- *
- * @return string grid style for group directory
- */
-function bboss_platform_group_header_style( $default = 'left' ) {
-
-
-	return $default;
-}
 
 /**
  * Checks if default platform group element is enabled.
@@ -7866,24 +7859,17 @@ function bboss_platform_group_header_style( $default = 'left' ) {
 function bboss_platform_group_element_enable( $element ) {
 
 
-	return true;
+	/**
+	 * Filters whether an element of the group directory card is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'last-activity'.
+	 */
+	return (bool) apply_filters( 'bboss_group_directory_element_enabled', true, $element );
 }
 
-/**
- * Get group grid style setting
- *
- * @since 1.9.1
- *
- * @param string $default Optional. Fallback value if not found in the database.
- *                      Default: left.
- *
- * @return string grid style for group directory
- */
-function bboss_platform_group_grid_style( $default = 'left' ) {
-
-
-	return $default;
-}
 
 /**
  * Return true when there are more group members' items to be shown than currently appear.

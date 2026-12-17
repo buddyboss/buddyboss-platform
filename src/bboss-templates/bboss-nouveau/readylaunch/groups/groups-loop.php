@@ -20,8 +20,6 @@ $meta_privacy       = ! bboss_platform_group_element_enable( 'group-privacy' ) ?
 $meta_group_type    = ! bboss_platform_group_element_enable( 'group-type' ) ? 'meta-group-type-hidden' : '';
 $group_members      = ! bboss_platform_group_element_enable( 'members' ) ? 'group-members-hidden' : '';
 $join_button        = ! bboss_platform_group_element_enable( 'join-buttons' ) ? 'group-join-button-hidden' : '';
-$group_alignment    = bboss_platform_group_grid_style( 'left' );
-$group_cover_height = function_exists( 'bboss_get_group_cover_image_height' ) ? bboss_get_group_cover_image_height() : 'small';
 
 // Members & Groups Loading: with infinite scroll, the Groups directory, profile Groups and
 // group Subgroups load more items as the member scrolls; other screens that reuse this
@@ -46,7 +44,7 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 	<ul id="groups-list" class="
 		<?php
 		bboss_nouveau_loop_classes();
-		echo esc_attr( ' ' . $cover_class . ' ' . $group_alignment );
+		echo esc_attr( ' ' . $cover_class . ' left' );
 		?>
 	groups-dir-list">
 
@@ -76,7 +74,7 @@ if ( bboss_has_groups( bboss_ajax_querystring( 'groups' ) ) ) {
 							$group_cover_image_url = esc_url( bboss()->plugin_url . 'bboss-templates/bboss-nouveau/readylaunch/images/group_cover_image.jpeg' );
 						}
 						?>
-						<div class="bs-group-cover only-grid-view <?php echo esc_attr( $has_default_cover . ' cover-' . $group_cover_height ); ?>">
+						<div class="bs-group-cover only-grid-view <?php echo esc_attr( $has_default_cover . ' cover-small' ); ?>">
 							<a href="<?php bboss_group_permalink(); ?>" aria-label="<?php esc_attr_e( 'View group', 'buddyboss-community-social-network-groups-forums' ); ?>">
 								<?php if ( ! empty( $group_cover_image_url ) ) { ?>
 									<img src="<?php echo esc_url( $group_cover_image_url ); ?>" alt="<?php esc_attr_e( 'Group cover image', 'buddyboss-community-social-network-groups-forums' ); ?>">

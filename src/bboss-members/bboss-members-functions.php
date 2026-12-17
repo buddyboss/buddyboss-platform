@@ -5469,48 +5469,8 @@ function bboss_is_online_user( $user_id, $expiry = false ) {
 	return apply_filters( 'bb_is_online_user', ( time() - $last_activity <= $online_time ), $user_id );
 }
 
-/**
- * Get profile cover image width.
- *
- * @since BuddyBoss 1.9.1
- *
- * @param string|null $default Optional. Fallback value if not found in the database.
- *                             Default: 'default'.
- *
- * @return string Return profile cover image width.
- */
-function bboss_get_profile_cover_image_width( $default = 'default' ) {
-	return $default;
-}
 
-/**
- * Get profile cover image height.
- *
- * @since BuddyBoss 1.9.1
- *
- * @param string|null $default Optional. Fallback value if not found in the database.
- *                             Default: 'small'.
- *
- * @return string Return profile cover image height.
- */
-function bboss_get_profile_cover_image_height( $default = 'small' ) {
-	return $default;
-}
 
-/**
- * Get profile header layout style.
- *
- * @since BuddyBoss 1.9.1
- *
- * @param string|null $default Optional. Fallback value if not found in the database.
- *                             Default: 'left'.
- *
- * @return string Return profile header layout style.
- */
-function bboss_get_profile_header_layout_style( $default = 'left' ) {
-
-	return $default;
-}
 
 /**
  * Get profile header layout style.
@@ -5524,7 +5484,15 @@ function bboss_get_profile_header_layout_style( $default = 'left' ) {
  */
 function bboss_enabled_profile_header_layout_element( $element = 'online-status' ) {
 
-	return true;
+	/**
+	 * Filters whether an element of the member profile header is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'online-status'.
+	 */
+	return (bool) apply_filters( 'bboss_profile_header_element_enabled', true, $element );
 }
 
 /**
@@ -5539,7 +5507,15 @@ function bboss_enabled_profile_header_layout_element( $element = 'online-status'
  */
 function bboss_enabled_member_directory_element( $element = 'online-status' ) {
 
-	return true;
+	/**
+	 * Filters whether an element of the member directory card is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'online-status'.
+	 */
+	return (bool) apply_filters( 'bboss_member_directory_element_enabled', true, $element );
 }
 
 /**

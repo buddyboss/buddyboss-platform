@@ -22,7 +22,7 @@ $tooltip_position = bboss_disable_group_cover_image_uploads() ? 'down' : 'up';
 
 add_filter( 'bp_get_group_description_excerpt', 'bboss_get_group_description_excerpt_view_more', 99, 2 );
 ?>
-<div id="cover-image-container" class="item-header-wrap <?php echo esc_attr( bboss_platform_group_header_style() ); ?>">
+<div id="cover-image-container" class="item-header-wrap left">
 
 	<div id="item-header-cover-image" class="<?php echo esc_attr( bboss_disable_group_cover_image_uploads() ? 'bb-disable-cover-img' : 'bb-enable-cover-img' ); ?>">
 

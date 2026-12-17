@@ -4716,33 +4716,7 @@ function bboss_groups_loop_members( $group_id = 0, $role = array( 'member', 'mod
 
 }
 
-/**
- * Get group cover image width.
- *
- * @since BuddyBoss 1.9.1
- *
- * @param string|null $default Optional. Fallback value if not found in the database.
- *                             Default: 'default'.
- *
- * @return string Return group cover image width.
- */
-function bboss_get_group_cover_image_width( $default = 'default' ) {
-	return $default;
-}
 
-/**
- * Get group cover image height.
- *
- * @since BuddyBoss 1.9.1
- *
- * @param string|null $default Optional. Fallback value if not found in the database.
- *                             Default: 'small'.
- *
- * @return string Return group cover image height.
- */
-function bboss_get_group_cover_image_height( $default = 'small' ) {
-	return $default;
-}
 
 /**
  * Function will return label background and text color's for specific group type.

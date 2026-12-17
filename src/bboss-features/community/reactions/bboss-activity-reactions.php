@@ -519,7 +519,6 @@ function bboss_get_activity_reaction_ajax_callback() {
 			array(
 				'item_id'             => $item_id,
 				'page'                => 1,
-				'reaction_mode'       => bboss_get_reaction_mode(),
 				'popup_heading'       => $popup_heading,
 				'total_pages'         => $total_pages,
 				'popup_heading_count' => $popup_heading_count,
@@ -545,7 +544,6 @@ function bboss_get_activity_reaction_ajax_callback() {
 			array(
 				'item_id'       => $item_id,
 				'page'          => $paged,
-				'reaction_mode' => bboss_get_reaction_mode(),
 				'reaction_id'   => $reaction_id,
 				'reacted_users' => ! empty( $users_data['reactions'] ) ? $users_data['reactions'] : array(),
 			)

@@ -512,12 +512,9 @@ if ( ! class_exists( 'BBoss_Reaction' ) ) {
 		 *
 		 * @since BuddyBoss 2.4.30
 		 *
-		 * @param string $mode      Reaction mode. Default is 'likes'.
-		 * @param bool   $is_active Fetch all active reactions. Default is true.
-		 *
 		 * @return array
 		 */
-		public function bb_get_reactions( $mode = 'likes', $is_active = true ) {
+		public function bb_get_reactions() {
 			$filtered_reactions = array();
 			$reactions          = get_transient( 'bb_reactions' );
 
@@ -532,13 +529,8 @@ if ( ! class_exists( 'BBoss_Reaction' ) ) {
 				$filtered_reactions = array_values(
 					array_filter(
 						$all_reactions,
-						function ( $reaction ) use ( $mode, $is_active ) {
-							$like_mode = true;
-
-							if ( $like_mode && $reaction['is_like'] ) {
-								return $reaction;
-							}
-
+						function ( $reaction ) {
+							return ! empty( $reaction['is_like'] );
 						}
 					)
 				);
@@ -2539,18 +2531,8 @@ if ( ! class_exists( 'BBoss_Reaction' ) ) {
 		 * @return bool|int
 		 */
 		public function bb_reactions_reaction_id() {
-			static $reaction_id = array();
 
-			$mode = bboss_get_reaction_mode();
-
-			if ( ! empty( $reaction_id[ $mode ] ) ) {
-				return $reaction_id[ $mode ];
-			}
-
-
-			$reaction_id[ $mode ] = $this->bb_reactions_get_like_reaction_id();
-
-			return $reaction_id[ $mode ];
+			return $this->bb_reactions_get_like_reaction_id();
 		}
 
 		/**

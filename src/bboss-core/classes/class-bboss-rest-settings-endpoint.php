@@ -1204,7 +1204,6 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 			'bb_enabled_legacy_email_preference'       => function_exists( 'bboss_enabled_legacy_email_preference' ) && bboss_enabled_legacy_email_preference(),
 
 			// Reactions settings.
-			'bb_reaction_mode'                         => function_exists( 'bboss_get_reaction_mode' ) ? bboss_get_reaction_mode() : 'likes',
 			'bb_is_reaction_activity_posts_enabled'    => function_exists( 'bboss_is_reaction_activity_posts_enabled' ) && bboss_is_reaction_activity_posts_enabled(),
 			'bb_is_reaction_activity_comments_enabled' => function_exists( 'bboss_is_reaction_activity_comments_enabled' ) && bboss_is_reaction_activity_comments_enabled(),
 			'bb_is_close_activity_comments_enabled'    => function_exists( 'bboss_is_close_activity_comments_enabled' ) && bboss_is_close_activity_comments_enabled(),

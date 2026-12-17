@@ -15,8 +15,6 @@ $bp_displayed_user_id     = bboss_displayed_user_id();
 $has_cover_image          = '';
 $has_cover_image_position = '';
 $has_default_cover        = bboss_attachment_get_cover_image_class( $bp_displayed_user_id, 'user' );
-$profile_cover_width      = bboss_get_profile_cover_image_width();
-$profile_cover_height     = bboss_get_profile_cover_image_height();
 $cover_image_url          = bboss_attachments_get_attachment(
 	'url',
 	array(
@@ -33,7 +31,6 @@ if ( ! empty( $cover_image_url ) ) {
 	}
 }
 
-$profile_header_layout_style = bboss_get_profile_header_layout_style();
 $is_enabled_online_status    = bboss_enabled_profile_header_layout_element( 'online-status' );
 $is_enabled_profile_type     = bboss_enabled_profile_header_layout_element( 'profile-type' );
 $is_enabled_member_handle    = bboss_enabled_profile_header_layout_element( 'member-handle' );
@@ -75,8 +72,8 @@ if ( ! bboss_is_user_messages() && ! bboss_is_user_settings() && ! bboss_is_user
 	}
 	?>
 
-	<div id="cover-image-container" class="<?php echo esc_attr( $profile_header_layout_style . ' ' . $social_networks_urls_div_class . ' ' . $my_profile ); ?> bb-cover-image-container">
-		<div id="header-cover-image" class="<?php echo esc_attr( 'cover-' . $profile_cover_height . ' width-' . $profile_cover_width . $has_cover_image_position . $has_cover_image . $has_default_cover ); ?>">
+	<div id="cover-image-container" class="<?php echo esc_attr( 'left ' . $social_networks_urls_div_class . ' ' . $my_profile ); ?> bb-cover-image-container">
+		<div id="header-cover-image" class="<?php echo esc_attr( 'cover-small width-default' . $has_cover_image_position . $has_cover_image . $has_default_cover ); ?>">
 			<?php
 			if ( ! empty( $cover_image_url ) ) {
 				?>

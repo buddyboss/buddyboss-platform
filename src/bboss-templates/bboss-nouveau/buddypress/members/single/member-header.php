@@ -15,7 +15,6 @@ remove_filter( 'bp_get_add_follow_button', 'bboss_bp_get_add_follow_button' );
 
 if ( ! bboss_is_user_messages() && ! bboss_is_user_settings() && ! bboss_is_user_notifications() && ! bboss_is_user_profile_edit() && ! bboss_is_user_change_avatar() && ! bboss_is_user_change_cover_image() ) :
 
-	$profile_header_layout_style = bboss_get_profile_header_layout_style();
 	$is_enabled_online_status    = bboss_enabled_profile_header_layout_element( 'online-status' );
 	$is_enabled_profile_type     = bboss_enabled_profile_header_layout_element( 'profile-type' );
 	$is_enabled_member_handle    = bboss_enabled_profile_header_layout_element( 'member-handle' );
@@ -56,7 +55,7 @@ if ( ! bboss_is_user_messages() && ! bboss_is_user_settings() && ! bboss_is_user
 	}
 	?>
 
-	<div id="cover-image-container" class="item-header-wrap <?php echo esc_attr( $profile_header_layout_style . ' ' . $social_networks_urls_div_class . ' ' . $my_profile ); ?> bb-cover-image-container">
+	<div id="cover-image-container" class="item-header-wrap <?php echo esc_attr( 'left ' . $social_networks_urls_div_class . ' ' . $my_profile ); ?> bb-cover-image-container">
 
 		<div id="item-header-cover-image" class="<?php echo esc_attr( bboss_disable_cover_image_uploads() ? 'bb-disable-cover-img' : 'bb-enable-cover-img' ); ?>">
 

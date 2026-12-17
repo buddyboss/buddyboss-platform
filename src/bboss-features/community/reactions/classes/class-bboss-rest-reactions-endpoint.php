@@ -113,7 +113,7 @@ class BBoss_REST_Reactions_Endpoint extends WP_REST_Controller {
 		if ( ! $reaction_instance ) {
 			return new WP_Error( 'bb_rest_reactions_not_available', __( 'Reactions are not available.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => 500 ) );
 		}
-		$reactions = $reaction_instance->bb_get_reactions( bboss_get_reaction_mode() );
+		$reactions = $reaction_instance->bb_get_reactions();
 
 		$context = $request->get_param( 'context' );
 		$context = ! empty( $context ) ? $context : 'view';
@@ -651,7 +651,7 @@ class BBoss_REST_Reactions_Endpoint extends WP_REST_Controller {
 				'description'       => __( 'Reaction ID.', 'buddyboss-community-social-network-groups-forums' ),
 				'type'              => 'integer',
 				'required'          => true,
-				'enum'              => $reaction_instance ? array_column( $reaction_instance->bb_get_reactions( bboss_get_reaction_mode() ), 'id' ) : array(),
+				'enum'              => $reaction_instance ? array_column( $reaction_instance->bb_get_reactions(), 'id' ) : array(),
 				'sanitize_callback' => 'absint',
 				'validate_callback' => 'rest_validate_request_arg',
 			);
@@ -843,7 +843,7 @@ class BBoss_REST_Reactions_Endpoint extends WP_REST_Controller {
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
-			'enum'              => $reaction_instance ? array_column( $reaction_instance->bb_get_reactions( bboss_get_reaction_mode() ), 'id' ) : array(),
+			'enum'              => $reaction_instance ? array_column( $reaction_instance->bb_get_reactions(), 'id' ) : array(),
 		);
 
 		$params['item_type'] = array(

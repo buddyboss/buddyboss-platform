@@ -772,25 +772,11 @@ add_action( 'bp_enqueue_scripts', 'bboss_load_group_type_label_custom_css', 12 )
  * @return void
  */
 function bboss_group_single_left_header_actions() {
-	if ( 'left' === bboss_platform_group_header_style() ) {
-		bboss_group_single_header_actions();
-	}
+
+	bboss_group_single_header_actions();
 }
 add_action( 'bb_group_single_top_header_action', 'bboss_group_single_left_header_actions' );
 
-/**
- * Display group header action button when layout is center.
- *
- * @since BuddyBoss 2.2.8
- *
- * @return void
- */
-function bboss_group_single_center_header_actions() {
-	if ( 'centered' === bboss_platform_group_header_style() ) {
-		bboss_group_single_header_actions();
-	}
-}
-add_action( 'bb_group_single_bottom_header_action', 'bboss_group_single_center_header_actions' );
 
 /**
  * Filters the Where SQL statement.

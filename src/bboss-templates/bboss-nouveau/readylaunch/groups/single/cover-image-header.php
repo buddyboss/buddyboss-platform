@@ -18,8 +18,6 @@ $group_link               = bboss_get_group_permalink();
 $admin_link               = trailingslashit( $group_link . 'admin' );
 $group_avatar             = trailingslashit( $admin_link . 'group-avatar' );
 $group_cover_link         = trailingslashit( $admin_link . 'group-cover-image' );
-$group_cover_width        = bboss_get_group_cover_image_width();
-$group_cover_height       = bboss_get_group_cover_image_height();
 $group_cover_image        = bboss_attachments_get_attachment(
 	'url',
 	array(
@@ -47,7 +45,7 @@ $has_default_cover        = bboss_attachment_get_cover_image_class( bboss_get_gr
 	}
 	?>
 
-	<div id="header-cover-image" class="<?php echo esc_attr( 'cover-' . $group_cover_height . ' width-' . $group_cover_width . $has_cover_image_position . $has_cover_image . $has_default_cover ); ?> bb-rl-header-cover" style="background-image: url('<?php echo esc_url( $group_cover_image ); ?>'); background-position: center;">
+	<div id="header-cover-image" class="<?php echo esc_attr( 'cover-small width-default' . $has_cover_image_position . $has_cover_image . $has_default_cover ); ?> bb-rl-header-cover" style="background-image: url('<?php echo esc_url( $group_cover_image ); ?>'); background-position: center;">
 		<?php
 		if ( bboss_group_use_cover_image_header() ) {
 

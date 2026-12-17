@@ -99,49 +99,7 @@ function bboss_groups_sanitize_cover_type( $value ) {
 	return $value;
 }
 
-/**
- * Sanitize group header style setting.
- *
- * Accepts only 'left' or 'centered'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized header style value.
- */
-function bboss_groups_sanitize_header_style( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'left', 'centered' );
 
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'left';
-	}
-
-	return $value;
-}
-
-/**
- * Sanitize group grid style setting.
- *
- * Accepts only 'left' or 'centered'.
- *
- * @since BuddyBoss 3.0.0
- *
- * @param mixed $value The value to sanitize.
- *
- * @return string Sanitized grid style value.
- */
-function bboss_groups_sanitize_grid_style( $value ) {
-	$value   = sanitize_text_field( $value );
-	$allowed = array( 'left', 'centered' );
-
-	if ( ! in_array( $value, $allowed, true ) ) {
-		return 'left';
-	}
-
-	return $value;
-}
 
 /**
  * Sanitize group toggle list elements (headers, directory elements).

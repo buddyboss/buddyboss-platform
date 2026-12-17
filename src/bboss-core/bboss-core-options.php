@@ -2817,26 +2817,10 @@ function bboss_is_reaction_activity_comments_enabled( $default = true ) {
 	return (bool) apply_filters( 'bb_is_reaction_activity_comments_enabled', (bool) bboss_all_enabled_reactions( 'activity_comment' ) );
 }
 
-/**
- * Get currently active reaction mode.
- *
- * @since BuddyBoss 2.5.20
- *
- * @param string $default Optional. Fallback value. Default: 'likes'
- *
- * @return string The reaction mode.
- */
-function bboss_get_reaction_mode( $default = 'likes' ) {
-
-	$mode = 'likes';
-
-
-	return $mode;
-}
 
 
 /**
- * Fetch the enabled reactions based on mode.
+ * Fetch the enabled reactions.
  *
  * @since BuddyBoss 2.5.20
  *
@@ -2848,9 +2832,7 @@ function bboss_active_reactions() {
 		return array();
 	}
 
-	$mode = 'likes';
-
-	$active_reactions = $reaction->bb_get_reactions( $mode );
+	$active_reactions = $reaction->bb_get_reactions();
 
 	return ( ! empty( $active_reactions ) ? array_column( $active_reactions, null, 'id' ) : array() );
 }

@@ -2716,7 +2716,7 @@ class BBoss_REST_Activity_Endpoint extends WP_REST_Controller {
 			'required'          => false,
 			'sanitize_callback' => 'absint',
 			'validate_callback' => 'rest_validate_request_arg',
-			'enum'              => $reaction ? array_column( $reaction->bb_get_reactions( bboss_get_reaction_mode() ), 'id' ) : array(),
+			'enum'              => $reaction ? array_column( $reaction->bb_get_reactions(), 'id' ) : array(),
 		);
 
 		$args['item_type'] = array(
