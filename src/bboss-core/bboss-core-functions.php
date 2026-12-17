@@ -9043,10 +9043,10 @@ function bboss_mention_remove_deleted_users_link( $content ) {
  * @return array
  */
 function bboss_icon_font_map_data( $key = '' ) {
-	global $bboss_bb_icons_data;
+	global $bb_icons_data;
 	include bboss()->plugin_dir . 'bboss-templates/bboss-nouveau/icons/font-map.php';
 
-	return ! empty( $key ) ? ( isset( $bboss_bb_icons_data[ $key ] ) ? $bboss_bb_icons_data[ $key ] : false ) : $bboss_bb_icons_data;
+	return ! empty( $key ) ? ( isset( $bb_icons_data[ $key ] ) ? $bb_icons_data[ $key ] : false ) : $bb_icons_data;
 }
 
 if ( ! function_exists( 'bboss_filter_input_string' ) ) {

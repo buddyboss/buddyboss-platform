@@ -600,21 +600,21 @@ function bboss_core_settings_admin_tabs( $active_tab = '' ) {
  */
 function bboss_core_get_settings_admin_active_tab( $active_tab = '' ) {
 
-	global $bboss_bp_admin_setting_tabs;
+	global $bp_admin_setting_tabs;
 
-	if ( ! $bboss_bp_admin_setting_tabs ) {
-		$bboss_bp_admin_setting_tabs = array();
+	if ( ! $bp_admin_setting_tabs ) {
+		$bp_admin_setting_tabs = array();
 	}
 
 	uasort(
-		$bboss_bp_admin_setting_tabs,
+		$bp_admin_setting_tabs,
 		function ( $a, $b ) {
 			return $a->tab_order - $b->tab_order;
 		}
 	);
 
 	$tabs = array_filter(
-		$bboss_bp_admin_setting_tabs,
+		$bp_admin_setting_tabs,
 		function ( $tab ) {
 			return $tab->is_tab_visible();
 		}
@@ -761,21 +761,21 @@ function bboss_core_get_admin_active_tab() {
  * @since BuddyBoss 1.0.0
  */
 function bboss_core_get_admin_active_tab_object() {
-	global $bboss_bp_admin_setting_tabs;
+	global $bp_admin_setting_tabs;
 
 	$active_tab = bboss_core_get_admin_active_tab();
 
-	if ( ! isset( $bboss_bp_admin_setting_tabs[ $active_tab ] ) ) {
+	if ( ! isset( $bp_admin_setting_tabs[ $active_tab ] ) ) {
 		$default_tab = apply_filters( 'bp_core_admin_default_active_tab', 'bp-general' );
 
-		if ( isset( $bboss_bp_admin_setting_tabs[ $default_tab ] ) ) {
-			return $bboss_bp_admin_setting_tabs[ $default_tab ];
+		if ( isset( $bp_admin_setting_tabs[ $default_tab ] ) ) {
+			return $bp_admin_setting_tabs[ $default_tab ];
 		}
 
 		return null;
 	}
 
-	return $bboss_bp_admin_setting_tabs[ $active_tab ];
+	return $bp_admin_setting_tabs[ $active_tab ];
 }
 
 /**
@@ -854,21 +854,21 @@ function bboss_core_admin_integration_tabs( $active_tab = '' ) {
  * @return string
  */
 function bboss_core_get_admin_integrations_tabs( $active_tab = '' ) {
-	global $bboss_bp_admin_integration_tabs;
+	global $bp_admin_integration_tabs;
 
-	if ( ! $bboss_bp_admin_integration_tabs ) {
-		$bboss_bp_admin_integration_tabs = array();
+	if ( ! $bp_admin_integration_tabs ) {
+		$bp_admin_integration_tabs = array();
 	}
 
 	uasort(
-		$bboss_bp_admin_integration_tabs,
+		$bp_admin_integration_tabs,
 		function ( $a, $b ) {
 			return $a->tab_order - $b->tab_order;
 		}
 	);
 
 	$tabs = array_filter(
-		$bboss_bp_admin_integration_tabs,
+		$bp_admin_integration_tabs,
 		function ( $tab ) {
 			return $tab->is_tab_visible();
 		}
@@ -917,17 +917,17 @@ function bboss_core_get_admin_integration_active_tab() {
  * @since BuddyBoss 1.0.0
  */
 function bboss_core_get_admin_integration_active_tab_object() {
-	global $bboss_bp_admin_integration_tabs;
+	global $bp_admin_integration_tabs;
 
 	$active_tab = bboss_core_get_admin_integration_active_tab();
-	if ( isset( $bboss_bp_admin_integration_tabs[ $active_tab ] ) ) {
-		return $bboss_bp_admin_integration_tabs[ $active_tab ];
+	if ( isset( $bp_admin_integration_tabs[ $active_tab ] ) ) {
+		return $bp_admin_integration_tabs[ $active_tab ];
 	}
 
-	if ( ! empty( $bboss_bp_admin_integration_tabs ) ) {
-		$tabs = array_keys( $bboss_bp_admin_integration_tabs );
+	if ( ! empty( $bp_admin_integration_tabs ) ) {
+		$tabs = array_keys( $bp_admin_integration_tabs );
 
-		return $bboss_bp_admin_integration_tabs[ $tabs[0] ];
+		return $bp_admin_integration_tabs[ $tabs[0] ];
 	}
 
 	return false;
