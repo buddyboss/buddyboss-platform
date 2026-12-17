@@ -163,10 +163,12 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 
 			self::$table_name = $table_name;
 
-			// Ensure that dbDelta() is defined.
+			// @bbwt-com-start legacy-fallbacks
+			// Kept for other BuddyBoss plugins that call dbDelta() after this class has loaded.
 			if ( ! function_exists( 'dbDelta' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 			}
+			// @bbwt-com-end legacy-fallbacks
 
 			if ( isset( $checked_tables[ $table_name ] ) ) {
 				return;
@@ -195,6 +197,10 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 					KEY date_created (date_created)
 				) {$charset_collate};";
 
+				// Ensure that dbDelta() is defined.
+				if ( ! function_exists( 'dbDelta' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+				}
 				dbDelta( $sql );
 			}
 
