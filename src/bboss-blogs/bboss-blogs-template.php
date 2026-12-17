@@ -618,7 +618,7 @@ function bboss_get_blog_class( $classes = array() ) {
 	 */
 	$classes = apply_filters( 'bp_get_blog_class', $classes );
 	$classes = array_merge( $classes, array() );
-	$retval  = 'class="' . join( ' ', $classes ) . '"';
+	$retval  = 'class="' . esc_attr( join( ' ', $classes ) ) . '"';
 
 	return $retval;
 }
@@ -725,11 +725,11 @@ function bboss_get_blog_latest_post( $args = array() ) {
 			 * @param string $retval Title of the latest post.
 			 */
 			/* translators: %s: latest post link. */
-			$retval = sprintf( __( 'Latest Post: %s', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . $bboss_blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>' );
+			$retval = sprintf( __( 'Latest Post: %s', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . esc_url( $bboss_blogs_template->blog->latest_post->guid ) . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>' );
 		} else {
 
 			/** This filter is documented in bboss-blogs/bboss-blogs-template.php */
-			$retval = '<a href="' . $bboss_blogs_template->blog->latest_post->guid . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>';
+			$retval = '<a href="' . esc_url( $bboss_blogs_template->blog->latest_post->guid ) . '">' . apply_filters( 'the_title', $retval, $bboss_blogs_template->blog->latest_post->ID ) . '</a>';
 		}
 	}
 

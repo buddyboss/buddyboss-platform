@@ -1240,7 +1240,7 @@ class BBoss_XProfile_Field {
 		}
 
 		// Check that field is of valid type.
-		if ( ! in_array( $_POST['fieldtype'], array_keys( bboss_xprofile_get_field_types() ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
+		if ( ! in_array( sanitize_text_field( wp_unslash( $_POST['fieldtype'] ) ), array_keys( bboss_xprofile_get_field_types() ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
 			/* translators: %s: field type (wrapped in <code>). */
 			$bboss_message = sprintf( esc_html__( 'The profile field type %s is not registered.', 'buddyboss-community-social-network-groups-forums' ), '<code>' . esc_html( sanitize_text_field( wp_unslash( $_POST['fieldtype'] ) ) ) . '</code>' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only: validates the submitted form; nothing is changed.
 
@@ -1264,7 +1264,7 @@ class BBoss_XProfile_Field {
 			}
 
 			// Trim out empty field options.
-			$field_options = array_map( 'sanitize_text_field', array_values( $_POST[ $option_name ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only validation; sanitised with sanitize_text_field() and only counted.
+			$field_options = array_values( array_map( 'sanitize_text_field', (array) $_POST[ $option_name ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only validation; sanitised with sanitize_text_field() and only counted.
 			$field_count   = count( $field_options );
 
 			// Check for missing or malformed options.

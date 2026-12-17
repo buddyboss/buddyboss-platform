@@ -110,7 +110,7 @@ $topic_id = bboss_bbp_get_topic_id();
 					$tags_arr = explode( ', ', $terms );
 					$html     = '';
 					foreach ( $tags_arr as $topic_tag ) {
-						$html .= '<li><a href="' . bboss_bbp_get_topic_tag_link( $topic_tag ) . '">' . $topic_tag . '</a></li>';
+						$html .= '<li><a href="' . esc_url( bboss_bbp_get_topic_tag_link( $topic_tag ) ) . '">' . esc_html( $topic_tag ) . '</a></li>';
 					}
 					?>
 					<div class="item-tags">

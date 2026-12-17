@@ -94,7 +94,7 @@ function bboss_xprofile_format_activity_action_updated_profile( $action, $activi
 	// natural translation.
 	$profile_link = trailingslashit( bboss_core_get_user_domain( $activity->user_id ) . bboss_get_profile_slug() );
 	/* translators: 1: user profile link, 2: gender pronoun (e.g. his/her/their). */
-	$action       = sprintf( __( '%1$s updated %2$s profile', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . $profile_link . '" data-bb-hp-profile="' . esc_attr( $activity->user_id ) . '">' . bboss_core_get_user_displayname( $activity->user_id ) . '</a>', bboss_get_user_gender_pronoun_type( $activity->user_id ) );
+	$action       = sprintf( __( '%1$s updated %2$s profile', 'buddyboss-community-social-network-groups-forums' ), '<a href="' . esc_url( $profile_link ) . '" data-bb-hp-profile="' . esc_attr( $activity->user_id ) . '">' . esc_html( bboss_core_get_user_displayname( $activity->user_id ) ) . '</a>', bboss_get_user_gender_pronoun_type( $activity->user_id ) );
 
 	/**
 	 * Filters the formatted 'updated_profile' activity feed action.

@@ -683,7 +683,7 @@ function bboss_groups_membership_accepted_add_activity( $user_id, $group_id ) {
 	 * @param int    $group_id ID of the group. Passed by reference.
 	 */
 	/* translators: 1: member profile link, 2: group link. */
-	$action = apply_filters_ref_array( 'groups_activity_membership_accepted_action', array( sprintf( __( '%1$s joined the group %2$s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_get_userlink( $user_id ), '<a href="' . bboss_get_group_permalink( $group ) . '">' . esc_attr( $group->name ) . '</a>' ), $user_id, &$group ) );
+	$action = apply_filters_ref_array( 'groups_activity_membership_accepted_action', array( sprintf( __( '%1$s joined the group %2$s', 'buddyboss-community-social-network-groups-forums' ), bboss_core_get_userlink( $user_id ), '<a href="' . esc_url( bboss_get_group_permalink( $group ) ) . '">' . esc_attr( $group->name ) . '</a>' ), $user_id, &$group ) );
 
 	// Record in activity feeds.
 	bboss_groups_record_activity(

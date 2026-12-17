@@ -929,7 +929,7 @@ if ( ! class_exists( 'BBoss_BBP_BuddyPress_Activity' ) ) :
 			// Topic
 			$topic_permalink = bboss_bbp_get_topic_permalink( $topic_id );
 			$topic_title     = get_post_field( 'post_title', $topic_id, 'raw' );
-			$topic_link      = '<a href="' . $topic_permalink . '">' . $topic_title . '</a>';
+			$topic_link      = '<a href="' . esc_url( $topic_permalink ) . '">' . wp_kses_post( $topic_title ) . '</a>';
 
 			// Group
 			$group_id = bboss_bbp_forum_recursive_group_id( $forum_id );
@@ -962,7 +962,7 @@ if ( ! class_exists( 'BBoss_BBP_BuddyPress_Activity' ) ) :
 			// Topic
 			$topic_permalink = bboss_bbp_get_topic_permalink( $topic_id );
 			$topic_title     = get_post_field( 'post_title', $topic_id, 'raw' );
-			$topic_link      = '<a href="' . $topic_permalink . '">' . $topic_title . '</a>';
+			$topic_link      = '<a href="' . esc_url( $topic_permalink ) . '">' . wp_kses_post( $topic_title ) . '</a>';
 
 			// Group
 			$group_id = bboss_bbp_forum_recursive_group_id( $forum_id );

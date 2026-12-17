@@ -626,7 +626,7 @@ function bboss_bbp_get_author_ip( $args = '' ) {
 	// Get the author IP meta value
 	$author_ip = get_post_meta( $r['post_id'], '_bbp_author_ip', true );
 	if ( ! empty( $author_ip ) ) {
-		$author_ip = $r['before'] . $author_ip . $r['after'];
+		$author_ip = $r['before'] . esc_html( $author_ip ) . $r['after'];
 
 		// No IP address
 	} else {
