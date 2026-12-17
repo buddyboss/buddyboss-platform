@@ -3586,10 +3586,6 @@ table.users .unsuspend a.disabled[data-bp-tooltip]:after {
   width: 100%;
 }
 
-.section-bp_reaction_settings_section label[for="bb_reaction_mode_likes"] {
-  margin-right: 15px;
-}
-
 /*------------------------------------------------------------------------------
  * Telemetry Settings
  *----------------------------------------------------------------------------*/
