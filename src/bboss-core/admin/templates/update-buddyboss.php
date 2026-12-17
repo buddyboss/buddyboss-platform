@@ -70,8 +70,6 @@ if ( false === $bb_changelog_data ) {
 	}
 }
 
-// If you have any video then add url here.
-$video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 ?>
 <div id="bp-hello-backdrop" style="display: none;"></div>
 
@@ -89,20 +87,6 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 		</div>
 		<ul class="bb-hello-tabs">
 			<?php
-			if ( true === $show_overview ) {
-				?>
-				<li>
-					<a href="#bb-release-overview" class="bb-hello-tabs_anchor is_active" data-action="bb-release-overview"><?php esc_html_e( 'Overview', 'buddyboss-community-social-network-groups-forums' ); ?></a>
-				</li>
-				<?php
-				if ( isset( $bb_changelog_data ) && ! empty( $bb_changelog_data ) ) {
-					?>
-					<li>
-						<a href="#bb-release-changelog" class="bb-hello-tabs_anchor" data-action="bb-release-changelog"><?php esc_html_e( 'Changelog', 'buddyboss-community-social-network-groups-forums' ); ?></a>
-					</li>
-					<?php
-				}
-			}
 			?>
 		</ul>
 	</div>
@@ -110,39 +94,6 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 	<div class="bp-hello-content">
 		<div id="bb-release-content" class="bb-release-content">
 			<?php
-			if ( true === $show_overview ) {
-				?>
-				<div id="bb-release-overview" class="bb-hello-tabs_content is_active">
-					<h3><?php esc_html_e( 'Welcome to BuddyBoss Theme 2.0 🥳', 'buddyboss-community-social-network-groups-forums' ); ?></h3>
-					<p><?php esc_html_e( 'Check out the video below for a full walkthrough of all the new features and updates available to you in this release.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-					<p>
-						<?php
-						printf(
-							// translators: $1s% update link.
-							esc_html__( 'As this update contains a number of improvements to the theme’s colors, layouts and styling, we recommend you reconfigure your Theme Options and review any custom CSS you may have.  For more information on how to update, %1$s.', 'buddyboss-community-social-network-groups-forums' ),
-							sprintf(
-								'<a href="%1$s" target="_blank">%2$s</a>',
-								esc_url( 'https://www.buddyboss.com/resources/docs/buddyboss-theme/getting-started/updating-to-buddyboss-theme-2-0' ),
-								esc_html__( 'check out this tutorial', 'buddyboss-community-social-network-groups-forums' )
-							)
-						);
-						?>
-					</p>
-					<?php
-					if ( ! empty( $video_url ) ) {
-						?>
-						<p><?php esc_html_e( 'For more information, please watch the video below:', 'buddyboss-community-social-network-groups-forums' ); ?></p>
-						<div class="video-wrapper">
-							<div class="video-container">
-								<iframe width="560" height="315" src="<?php echo esc_url( $video_url ); ?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-							</div>
-						</div>
-						<?php
-					}
-					?>
-				</div>
-				<?php
-			}
 			if ( isset( $bb_changelog_data ) && ! empty( $bb_changelog_data ) ) {
 				?>
 				<div id="bb-release-changelog" class="bb-hello-tabs_content bb-release-changelog <?php echo esc_attr( false === $show_overview ? 'is_active' : '' ); ?>">
