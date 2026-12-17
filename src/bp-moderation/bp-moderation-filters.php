@@ -717,7 +717,7 @@ function bb_moderation_admin_repair_old_moderation_data() {
 function bb_moderation_add_suspended_member_content_repair( $repair_list ) {
 	$repair_list[] = array(
 		'bb-repair-suspended-member-content',
-		esc_html__( 'Repair hidden content of suspended members', 'buddyboss' ),
+		esc_html__( 'Hide content still visible for suspended members', 'buddyboss' ),
 		'bb_moderation_admin_repair_suspended_member_content',
 	);
 
@@ -746,7 +746,7 @@ function bb_moderation_admin_repair_suspended_member_content() {
 	}
 
 	/* translators: %s: Status of the repair. */
-	$statement = __( 'Repairing hidden content of suspended members &hellip; %s', 'buddyboss' );
+	$statement = __( 'Hiding content still visible for suspended members &hellip; %s', 'buddyboss' );
 
 	// A repair is in the queue already. Say so, because this request starts nothing.
 	if ( bb_repair_suspended_member_content_queued_jobs() ) {

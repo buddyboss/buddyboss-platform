@@ -743,7 +743,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 
 		$this->assertCount( 1, $items );
 		$item = current( $items );
-		$this->assertSame( 'Repair hidden content of suspended members', $item[1] );
+		$this->assertSame( 'Hide content still visible for suspended members', $item[1] );
 		$this->assertSame( 'bb_moderation_admin_repair_suspended_member_content', $item[2] );
 		$this->assertTrue( is_callable( $item[2] ) );
 	}
@@ -762,7 +762,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$status = bb_moderation_admin_repair_suspended_member_content();
 
 		$this->assertSame( 1, $status['status'] );
-		$this->assertStringContainsString( 'hidden content of suspended members', $status['message'] );
+		$this->assertStringContainsString( 'content still visible for suspended members', $status['message'] );
 		$this->assertStringContainsString( 'Started in the background', $status['message'] );
 
 		$jobs = $this->get_batch_jobs();
