@@ -384,7 +384,7 @@ if ( ! class_exists( 'BBP_Forums_Component' ) ) :
 						);
 
 						if ( ! empty( $topics ) ) {
-							return esc_html( bbp_get_topic_title( $topics[0]->ID ) ) . ' ' . $sep . ' ' . esc_html( $group->name ) . ' ' . $sep . ' ' . bp_get_site_name();
+							return esc_html( bbp_get_topic_title( $topics[0]->ID ) ) . ' ' . $sep . ' ' . esc_html( $group->name ) . ' ' . $sep . ' ' . esc_html( bp_get_site_name() );
 						}
 					}
 				}
@@ -401,7 +401,7 @@ if ( ! class_exists( 'BBP_Forums_Component' ) ) :
 						$forum_title = bbp_get_forum_title( $forum_id );
 
 						if ( ! empty( $forum_title ) ) {
-							return esc_html( bbp_get_topic_title( $topic->ID ) ) . ' ' . $sep . ' ' . esc_html( $forum_title ) . ' ' . $sep . ' ' . bp_get_site_name();
+							return esc_html( bbp_get_topic_title( $topic->ID ) ) . ' ' . $sep . ' ' . esc_html( $forum_title ) . ' ' . $sep . ' ' . esc_html( bp_get_site_name() );
 						}
 					}
 				}
