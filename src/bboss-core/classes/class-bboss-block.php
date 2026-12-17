@@ -272,7 +272,7 @@ class BBoss_Block {
 					 */
 					$translation_dir = apply_filters( 'bb_block_translation_dir', $domain_path, $this->block->editor_script, $name );
 
-					$textdomain = 'buddyboss';
+					$textdomain = 'buddyboss-community-social-network-groups-forums';
 					if ( isset( $wp_args['textdomain'] ) && $wp_args['textdomain'] ) {
 						$textdomain = $wp_args['textdomain'];
 					}
