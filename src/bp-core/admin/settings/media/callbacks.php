@@ -836,7 +836,9 @@ function bb_media_create_test_upload() {
 		return $result;
 	}
 
-	require_once ABSPATH . 'wp-admin/includes/image.php';
+	if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+	}
 	$attachment_data = wp_generate_attachment_metadata( $attachment_id, $upload_file['file'] );
 	wp_update_attachment_metadata( $attachment_id, $attachment_data );
 	$result['attachment_id'] = $attachment_id;
