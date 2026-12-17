@@ -2370,11 +2370,70 @@ function bp_moderation_get_default_report_categories() {
 }
 
 /**
+ * Get the shipped default reporting categories in every language they may be stored in.
+ *
+ * Returns the current request's translation, the English source strings, and
+ * the translations for the site language and every other installed language.
+ * Built once per request, because switching locale reloads translations.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array|null List of default category arrays, or null if the site
+ *                    language's translation can't be loaded.
+ */
+function bb_moderation_get_default_report_category_variants() {
+	static $cache;
+
+	if ( isset( $cache ) ) {
+		return false === $cache ? null : $cache;
+	}
+
+	// Current request's translation.
+	$variants = array( bp_moderation_get_default_report_categories() );
+
+	// English source strings.
+	$source_filter = static function ( $translation, $text ) {
+		return $text;
+	};
+	add_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX, 2 );
+	$variants[] = bp_moderation_get_default_report_categories();
+	remove_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX );
+
+	// Site language and every other installed language.
+	$current_locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+	$site_locale    = get_locale();
+	$locales        = array_unique( array_merge( array( $site_locale ), get_available_languages() ) );
+
+	foreach ( $locales as $locale ) {
+		if ( $current_locale === $locale ) {
+			continue;
+		}
+
+		if ( ! switch_to_locale( $locale ) ) {
+			// Without the site language's text the result can't be trusted.
+			if ( $site_locale === $locale ) {
+				$cache = false;
+				return null;
+			}
+			continue;
+		}
+
+		$variants[] = bp_moderation_get_default_report_categories();
+		restore_previous_locale();
+	}
+
+	$cache = $variants;
+
+	return $cache;
+}
+
+/**
  * Check whether a reporting category's text still matches its shipped default.
  *
  * The text is compared with the English source string, the current request's
- * translation and the site language's translation, so a default category
- * stored in any of those languages is not treated as customised.
+ * translation, the site language's translation and the translation of every
+ * other installed language, so a default category stored in any of those
+ * languages is not treated as customised.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2391,27 +2450,9 @@ function bb_moderation_report_category_matches_default( $default_key, $name, $de
 		return null;
 	}
 
-	// Current request's translation.
-	$variants = array( $defaults[ $default_key ] );
-
-	// English source strings.
-	$source_filter = static function ( $translation, $text ) {
-		return $text;
-	};
-	add_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX, 2 );
-	$source_defaults = bp_moderation_get_default_report_categories();
-	remove_filter( 'gettext_buddyboss', $source_filter, PHP_INT_MAX );
-	$variants[] = $source_defaults[ $default_key ];
-
-	// Site language's translation, when it differs from the current request's.
-	$site_locale = get_locale();
-	if ( function_exists( 'determine_locale' ) && determine_locale() !== $site_locale ) {
-		if ( ! switch_to_locale( $site_locale ) ) {
-			return null;
-		}
-		$site_defaults = bp_moderation_get_default_report_categories();
-		restore_previous_locale();
-		$variants[] = $site_defaults[ $default_key ];
+	$variants = bb_moderation_get_default_report_category_variants();
+	if ( null === $variants ) {
+		return null;
 	}
 
 	$name        = trim( wp_specialchars_decode( (string) $name, ENT_QUOTES ) );
@@ -2419,7 +2460,12 @@ function bb_moderation_report_category_matches_default( $default_key, $name, $de
 
 	$name_matches        = false;
 	$description_matches = false;
-	foreach ( $variants as $variant ) {
+	foreach ( $variants as $variant_defaults ) {
+		if ( ! isset( $variant_defaults[ $default_key ] ) ) {
+			continue;
+		}
+
+		$variant = $variant_defaults[ $default_key ];
 		if ( trim( wp_specialchars_decode( (string) $variant['name'], ENT_QUOTES ) ) === $name ) {
 			$name_matches = true;
 		}

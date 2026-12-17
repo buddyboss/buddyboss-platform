@@ -251,8 +251,11 @@ class BB_Admin_Moderation_Ajax {
 			$default_key = $existing_term->slug;
 		}
 
+		// The check loads every installed language, so run it only when the text
+		// changed or the term is already flagged.
+		$is_flagged      = (bool) get_term_meta( $term_id, '_bp_moderation_category_customized', true );
 		$matches_default = null;
-		if ( ! empty( $default_key ) && function_exists( 'bb_moderation_report_category_matches_default' ) ) {
+		if ( ( $name_changed || $is_flagged ) && ! empty( $default_key ) && function_exists( 'bb_moderation_report_category_matches_default' ) ) {
 			$matches_default = bb_moderation_report_category_matches_default( $default_key, $name, $description );
 		}
 
