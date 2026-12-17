@@ -284,4 +284,129 @@ class BB_Tests_Moderation_Suspend_Member_Walk extends BP_UnitTestCase {
 		$this->assertFalse( BP_Core_Suspend::check_suspended_content( $comment_id, BP_Suspend_Activity_Comment::$type, true ), 'The activity comment is no longer marked as suspended.' );
 		$this->assertFalse( $this->walk_is_marked_running( $member_id, 'unsuspend' ), 'The walk marker is removed at the end.' );
 	}
+	/**
+	 * Store the step a walk is paused on, the way a walk cut off between two jobs leaves it.
+	 *
+	 * @param int      $member_id Member ID.
+	 * @param string   $meta_key  `suspend` or `unsuspend`.
+	 * @param string[] $steps     Steps visited so far; the last one is the paused step.
+	 * @param int      $page      Last page handled on the paused step.
+	 */
+	protected function pause_walk_on_step( $member_id, $meta_key, $steps, $page ) {
+		$suspend_id = BP_Core_Suspend::get_suspend_id( $member_id, BP_Suspend_Member::$type );
+
+		bb_suspend_update_meta( $suspend_id, $meta_key, $steps );
+		bb_suspend_update_meta( $suspend_id, $meta_key . '_page', $page );
+	}
+
+	/**
+	 * Switch the given walk components off for the rest of the test. The other walk components
+	 * keep their state.
+	 *
+	 * @param string[] $off Walk components to report as inactive.
+	 */
+	protected function switch_off_walk_components( $off ) {
+		$this->set_active_walk_components( array_values( array_diff( array_filter( $this->walk_components, 'bp_is_active' ), $off ) ) );
+	}
+
+	/**
+	 * Steps a walk can be paused on, with the walk components switched off before it resumes.
+	 *
+	 * @return array[]
+	 */
+	public function data_paused_step_of_inactive_component() {
+		return array(
+			'forum topic, forums off'     => array( array( 'comment', 'forum', 'forum_topic' ), array( 'forums' ) ),
+			'forum reply, forums off'     => array( array( 'comment', 'forum', 'forum_topic', 'forum_reply' ), array( 'forums' ) ),
+			'forum, forums and media off' => array( array( 'comment', 'forum' ), array( 'forums', 'media' ) ),
+		);
+	}
+
+	/**
+	 * A suspend walk paused on a step whose component is switched off before it resumes
+	 * continues with the next active step, so the member's activity is still hidden.
+	 *
+	 * @dataProvider data_paused_step_of_inactive_component
+	 *
+	 * @param string[] $steps Steps visited before the pause.
+	 * @param string[] $off   Walk components switched off before the walk resumes.
+	 */
+	public function test_suspend_walk_paused_on_inactive_step_continues( $steps, $off ) {
+		list( $member_id, $activity_id, $comment_id ) = $this->create_member_with_content();
+
+		BP_Suspend_Member::suspend_user( $member_id );
+		$this->pause_walk_on_step( $member_id, 'suspend', $steps, 3 );
+		$this->switch_off_walk_components( $off );
+
+		$this->run_queue();
+
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ), 'The activity is marked as suspended.' );
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $comment_id, BP_Suspend_Activity_Comment::$type, true ), 'The activity comment is marked as suspended.' );
+		$this->assertFalse( $this->walk_is_marked_running( $member_id, 'suspend' ), 'The walk marker is removed at the end.' );
+	}
+
+	/**
+	 * An unsuspend walk paused on a Forums step, with Forums switched off before it resumes,
+	 * continues with the next active step, so the member's activity is shown again.
+	 */
+	public function test_unsuspend_walk_paused_on_inactive_step_continues() {
+		list( $member_id, $activity_id, $comment_id ) = $this->create_member_with_content();
+
+		BP_Suspend_Member::suspend_user( $member_id );
+		$this->run_queue();
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ) );
+
+		BP_Suspend_Member::unsuspend_user( $member_id );
+		$this->pause_walk_on_step( $member_id, 'unsuspend', array( 'comment', 'forum', 'forum_topic' ), 3 );
+		$this->switch_off_walk_components( array( 'forums' ) );
+
+		$this->run_queue();
+
+		$this->assertFalse( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ), 'The activity is no longer marked as suspended.' );
+		$this->assertFalse( BP_Core_Suspend::check_suspended_content( $comment_id, BP_Suspend_Activity_Comment::$type, true ), 'The activity comment is no longer marked as suspended.' );
+		$this->assertFalse( $this->walk_is_marked_running( $member_id, 'unsuspend' ), 'The walk marker is removed at the end.' );
+	}
+
+	/**
+	 * A walk paused on the last step, with that component switched off, ends: no marker is left.
+	 */
+	public function test_walk_paused_on_inactive_last_step_ends() {
+		list( $member_id ) = $this->create_member_with_content();
+
+		BP_Suspend_Member::suspend_user( $member_id );
+		$this->run_queue();
+
+		$suspend_id = BP_Core_Suspend::get_suspend_id( $member_id, BP_Suspend_Member::$type );
+		bb_suspend_update_meta( $suspend_id, 'suspend', array( 'comment', 'video' ) );
+		$this->switch_off_walk_components( array( 'video' ) );
+
+		$this->invoke_walk( $member_id );
+
+		$this->assertFalse( $this->walk_is_marked_running( $member_id, 'suspend' ), 'The walk marker is removed.' );
+		$this->assertEmpty( bb_suspend_get_meta( $suspend_id, 'suspend_page' ), 'The page marker is removed.' );
+	}
+
+	/**
+	 * Call the protected get_related_contents() of the member suspend class for a suspend walk.
+	 *
+	 * @param int $member_id Member ID.
+	 *
+	 * @return array Related contents of the step.
+	 */
+	protected function invoke_walk( $member_id ) {
+		global $moderation_suspend;
+
+		$method = new ReflectionMethod( $moderation_suspend['user'], 'get_related_contents' );
+		$method->setAccessible( true );
+
+		return $method->invoke(
+			$moderation_suspend['user'],
+			$member_id,
+			array(
+				'action'         => 'hide',
+				'action_suspend' => true,
+				'page'           => 1,
+			)
+		);
+	}
 }

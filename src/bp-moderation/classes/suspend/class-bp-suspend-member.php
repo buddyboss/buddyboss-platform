@@ -704,6 +704,8 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 *
 	 * @since BuddyBoss 1.5.6
 	 * @since BuddyBoss [BBVERSION] Continues with the next active component when Forums is inactive.
+	 * @since BuddyBoss [BBVERSION] A paused walk whose stored step belongs to a component switched off since
+	 *                              continues with the next active step.
 	 *
 	 * @param int   $member_id member id.
 	 * @param array $args      parent args.
@@ -797,7 +799,18 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			$current_process = BP_Suspend_Comment::$type;
 		}
 
-		if ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) {
+		// A paused walk resumes on its stored step. When that step's component was switched off since, continue with the next active step from its first page.
+		foreach ( $components as $component => $items ) {
+			if ( in_array( $current_process, $items, true ) ) {
+				if ( ! bp_is_active( $component ) ) {
+					$current_process = self::find_active_component( $components, $current_process );
+					bb_suspend_delete_meta( $suspend_id, $meta_key . '_page' );
+				}
+				break;
+			}
+		}
+
+		if ( ! empty( $current_process ) && ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) ) {
 			$meta_value[] = $current_process;
 		}
 
