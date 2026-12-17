@@ -107,7 +107,7 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 
 		remove_filter( 'buddyboss_locale_locations', array( $this, 'filter_locations' ), 99 );
 		remove_filter( 'determine_locale', array( $this, 'filter_request_locale' ), 99 );
-		remove_all_filters( 'locale' );
+		remove_filter( 'locale', array( $this, 'force_uninstalled_locale' ) );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		remove_filter( 'wp_die_ajax_handler', array( $this, 'get_die_handler' ), 1 );
 
@@ -149,6 +149,15 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 	public function filter_request_locale( $locale ) {
 		// Leave core's switched locale alone, like a real profile language does.
 		return is_locale_switched() ? $locale : $this->request_locale;
+	}
+
+	/**
+	 * Force the site language to a locale that is not installed.
+	 *
+	 * @return string
+	 */
+	public function force_uninstalled_locale() {
+		return 'it_IT';
 	}
 
 	/**
@@ -365,12 +374,7 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 		$this->set_languages( '', 'en_US' );
 
 		// Site language forced to a locale that is not installed.
-		add_filter(
-			'locale',
-			function () {
-				return 'it_IT';
-			}
-		);
+		add_filter( 'locale', array( $this, 'force_uninstalled_locale' ) );
 
 		$this->assertNull( bb_moderation_report_category_matches_default( 'offensive', 'Rude', 'Our own wording' ) );
 	}
@@ -469,12 +473,7 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 		$term_id = $this->create_default_term( 'Rude stuff', 'Contains abusive or derogatory content' );
 
 		$this->set_languages( '', 'en_US' );
-		add_filter(
-			'locale',
-			function () {
-				return 'it_IT';
-			}
-		);
+		add_filter( 'locale', array( $this, 'force_uninstalled_locale' ) );
 		bb_moderation_backfill_category_customized_flag();
 
 		$this->assertEmpty( get_term_meta( $term_id, self::FLAG, true ) );
@@ -521,10 +520,7 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 		bp_delete_option( 'bb_moderation_category_customized_backfill_run' );
 
 		$this->set_languages( '', 'en_US' );
-		$force_uninstalled_locale = function () {
-			return 'it_IT';
-		};
-		add_filter( 'locale', $force_uninstalled_locale );
+		add_filter( 'locale', array( $this, 'force_uninstalled_locale' ) );
 
 		$this->assertFalse( bb_moderation_backfill_category_customized_flag() );
 		bb_moderation_migration_on_update();
@@ -532,7 +528,7 @@ class BB_Tests_Moderation_Reporting_Category_Customized extends BP_UnitTestCase 
 		$this->assertEmpty( bp_get_option( 'bb_moderation_category_customized_backfill_run' ) );
 
 		// Site language loadable again: the next update completes the backfill.
-		remove_filter( 'locale', $force_uninstalled_locale );
+		remove_filter( 'locale', array( $this, 'force_uninstalled_locale' ) );
 		unset( $GLOBALS['locale'] );
 		bb_moderation_migration_on_update();
 
