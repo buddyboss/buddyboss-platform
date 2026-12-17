@@ -139,11 +139,11 @@ function bb_advanced_get_pre_save_telemetry( $set_value = null ) {
 /**
  * Handle telemetry mode change after save.
  *
- * When the telemetry mode changes to "complete", triggers an immediate
- * telemetry report. Matches legacy behavior in
- * BB_Admin_Setting_Performance::bb_admin_send_immediate_telemetry_on_complete().
+ * When the admin opts in (from "disable" to either mode) or switches to
+ * "complete", triggers an immediate telemetry report.
  *
  * @since BuddyBoss 3.0.0
+ * @since BuddyBoss 3.8.2 Also sends when switching from "disable" to "anonymous", and sends under the mode just saved.
  *
  * @param string $feature_id Feature ID.
  * @param array  $settings   Submitted settings.
@@ -178,14 +178,18 @@ function bb_advanced_handle_telemetry_save( $feature_id, $settings, $saved ) {
 	// Dismiss telemetry notice since the user has made an explicit choice.
 	bp_update_option( 'bb_telemetry_notice_dismissed', 1 );
 
-	// Send immediate telemetry report when switching TO "complete" mode.
-	if ( 'complete' === $new_value && class_exists( 'BB_Telemetry' ) ) {
+	// Send a report straight away when the admin opts in (from "disable" to either mode) or switches to "complete".
+	if ( ( 'complete' === $new_value || 'disable' === $old_value ) && 'disable' !== $new_value && class_exists( 'BB_Telemetry' ) ) {
 		// Clear single scheduled cron.
 		if ( wp_next_scheduled( 'bb_telemetry_report_single_cron_event' ) ) {
 			wp_clear_scheduled_hook( 'bb_telemetry_report_single_cron_event' );
 		}
 
 		$bb_telemetry = BB_Telemetry::instance();
+
+		// The mode was read before this save, so the sender would still see the old one and skip the send.
+		BB_Telemetry::$bb_telemetry_option = apply_filters( 'bb_advanced_telemetry_reporting_value', $new_value );
+
 		$bb_telemetry->bb_send_telemetry_report_to_analytics();
 	}
 }

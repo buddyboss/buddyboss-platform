@@ -752,11 +752,6 @@ class BB_License_Manager {
 		if ( function_exists( 'bb_flush_field_upgrades_cache_full' ) ) {
 			bb_flush_field_upgrades_cache_full();
 		}
-
-		// A queued Add-ons update kept while the license was not entitled can run now.
-		if ( function_exists( 'bb_retry_queued_addons_bundle_update_soon' ) ) {
-			bb_retry_queued_addons_bundle_update_soon();
-		}
 	}
 
 	/**
@@ -1505,6 +1500,22 @@ class BB_License_Manager {
 		BB_Plugin_Connector::set_license_transient( $cache_key, $license_data, 12 * HOUR_IN_SECONDS );
 
 		return $license_data;
+	}
+
+	/**
+	 * Fill the license details cache when it is empty, with the same call the license screen makes.
+	 *
+	 * Used by the telemetry report, which otherwise only has plan detail on sites whose
+	 * admin opened the license screen in the last 12 hours.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 *
+	 * @return array|\WP_Error License details, or WP_Error when they could not be fetched.
+	 */
+	public static function bb_refresh_license_details() {
+		$manager = new self();
+
+		return $manager->bb_get_license_details( (string) self::container()->get( Credentials::class )->getLicenseKey() );
 	}
 
 	/**

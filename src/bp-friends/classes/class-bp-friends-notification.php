@@ -238,10 +238,10 @@ class BP_Friends_Notification extends BP_Core_Notification_Abstract {
 
 			$amount = 'single';
 			if ( 'web_push' === $screen ) {
-				$notification_link = bp_core_get_user_domain( $notification->user_id ) . bp_get_friends_slug() . '/requests/?new';
+				$notification_link = bb_notification_add_read_token( bp_core_get_user_domain( $notification->user_id ) . bp_get_friends_slug() . '/requests/?new', 'friends_new', $notification->user_id );
 				$text              = __( 'Sent you a connection request', 'buddyboss' );
 			} else {
-				$notification_link = bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new';
+				$notification_link = bb_notification_add_read_token( bp_loggedin_user_domain() . bp_get_friends_slug() . '/requests/?new', 'friends_new', $notification->user_id );
 
 				// Set up the string and the filter.
 				if ( (int) $total_items > 1 ) {

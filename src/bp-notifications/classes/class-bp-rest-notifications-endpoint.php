@@ -420,27 +420,30 @@ class BP_REST_Notifications_Endpoint extends WP_REST_Controller {
 
 		$notification = $this->get_notification_object( $request );
 
-		if ( $request['is_new'] === $notification->is_new ) {
-			return new WP_Error(
-				'bp_rest_user_cannot_update_notification_status',
-				__( 'Notification is already with the status you are trying to update into.', 'buddyboss' ),
-				array(
-					'status' => 500,
-				)
-			);
-		}
+		// Requesting the status a notification already has is a no-op, not a failure.
+		if ( $request['is_new'] !== $notification->is_new ) {
+			$notification->is_new = $request['is_new'];
+			$updated              = (bool) $notification->save();
 
-		$notification->is_new = $request['is_new'];
-		$updated              = $notification->save();
+			/*
+			 * save() also fails when no row changed: the cached copy was stale, or a parallel
+			 * request already set this status. Check the stored row before reporting an error.
+			 */
+			if ( ! $updated ) {
+				wp_cache_delete( $notification->id, 'bp_notifications' );
+				$stored  = new BP_Notifications_Notification( $notification->id );
+				$updated = ! empty( $stored->user_id ) && (int) $request['is_new'] === (int) $stored->is_new;
+			}
 
-		if ( ! (bool) $updated ) {
-			return new WP_Error(
-				'bp_rest_user_cannot_update_notification',
-				__( 'Cannot update the status of this notification.', 'buddyboss' ),
-				array(
-					'status' => 500,
-				)
-			);
+			if ( ! $updated ) {
+				return new WP_Error(
+					'bp_rest_user_cannot_update_notification',
+					__( 'Cannot update the status of this notification.', 'buddyboss' ),
+					array(
+						'status' => 500,
+					)
+				);
+			}
 		}
 
 		// Make sure to update the status of the notification.
@@ -582,6 +585,7 @@ class BP_REST_Notifications_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.3 `link_url` is HTML-entity decoded, so a link with several query arguments keeps its `&` separators and its fragment.
 	 */
 	public function prepare_item_for_response( $notification, $request ) {
 		$data = array(
@@ -687,8 +691,12 @@ class BP_REST_Notifications_Endpoint extends WP_REST_Controller {
 			// Extract the first URL from Description.
 			preg_match( '/\bhttps?:\/\/[^,\s()<>]+(?:\([\w\d]+\)|([^,[:punct:]\s]|\/))/', $data['description']['rendered'], $matches_url );
 
-			if ( isset( $matches_url[0] ) && wp_http_validate_url( $matches_url[0] ) ) {
-				$data['link_url'] = $matches_url[0];
+			// The description is escaped HTML, so a link with more than one query argument
+			// carries `&#038;`. Decode it, or everything after the `#` reads as the fragment.
+			$link_url = isset( $matches_url[0] ) ? wp_specialchars_decode( $matches_url[0] ) : '';
+
+			if ( ! empty( $link_url ) && wp_http_validate_url( $link_url ) ) {
+				$data['link_url'] = $link_url;
 			}
 		}
 

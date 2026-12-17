@@ -4428,7 +4428,7 @@ define({ "api": [
     "title": "Invites",
     "name": "GetBBGroupsInvites",
     "group": "Groups",
-    "description": "<p>Retrieve invites for group</p>",
+    "description": "<p>Retrieve invites for group. Members only get invites they sent or received; the whole group list needs a group organizer, a group moderator or a site admin.</p>",
     "version": "1.0.0",
     "permission": [
       {
@@ -5078,7 +5078,7 @@ define({ "api": [
             "type": "Number",
             "optional": true,
             "field": "user_id",
-            "description": "<p>The ID for the author of the Album.</p>"
+            "description": "<p>The ID for the author of the Album. Only a site moderator can set it; it is ignored for other users.</p>"
           },
           {
             "group": "Parameter",
@@ -6693,9 +6693,18 @@ define({ "api": [
           {
             "group": "Parameter",
             "type": "Boolean",
-            "optional": false,
+            "optional": true,
             "field": "is_hidden",
-            "description": "<p>List the archived threads.</p>"
+            "defaultValue": "false",
+            "description": "<p>List the archived threads. By default, archived threads are excluded.</p>"
+          },
+          {
+            "group": "Parameter",
+            "type": "Boolean",
+            "optional": true,
+            "field": "include_messages",
+            "defaultValue": "true",
+            "description": "<p>Embed the messages of each thread. Set false for a lighter thread list: messages and message.rendered are then empty.</p>"
           }
         ]
       }
@@ -7766,7 +7775,7 @@ define({ "api": [
     "title": "Delete xProfile Field Data",
     "name": "DeleteBBxProfileData",
     "group": "Profile_Fields",
-    "description": "<p>Delete user's xProfile data.</p>",
+    "description": "<p>Delete user's xProfile data. Returns 400 <code>bp_rest_xprofile_data_required_field</code> when the field is required.</p>",
     "version": "1.0.0",
     "permission": [
       {
@@ -8448,7 +8457,7 @@ define({ "api": [
     "title": "Update xProfile Field Data",
     "name": "UpdateBBxProfileData",
     "group": "Profile_Fields",
-    "description": "<p>Update xProfile field data for the user.</p>",
+    "description": "<p>Update xProfile field data for the user. Returns 400 <code>bp_rest_xprofile_data_missing_value</code> when no value is sent, 400 <code>bp_rest_xprofile_data_required_field</code> when the value would leave a required field empty, and 400 <code>bp_rest_xprofile_data_invalid_value</code> when the field validation refuses the value (for example a nickname that is taken or has invalid characters, or a name over the character limit), as the profile form and /xprofile/update do.</p>",
     "version": "1.0.0",
     "permission": [
       {
@@ -8475,7 +8484,7 @@ define({ "api": [
           {
             "group": "Parameter",
             "type": "Array",
-            "optional": true,
+            "optional": false,
             "field": "value",
             "description": "<p>The list of values for the field data.</p>"
           }
