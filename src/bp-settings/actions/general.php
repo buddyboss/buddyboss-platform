@@ -182,14 +182,14 @@ function bp_settings_action_general() {
 		// (https://core.trac.wordpress.org/ticket/16788).
 		$pass_saved = false;
 
-		if ( empty( $email_error ) && empty( $pass_error ) ) {
+		if ( empty( $email_error ) && empty( $pass_error ) && true === $pass_changed ) {
 			$user_updated = wp_update_user( $update_user );
 
 			// wp_update_user() returns a WP_Error on failure, which is truthy.
 			if ( ! is_wp_error( $user_updated ) ) {
-				$pass_saved                   = $pass_changed;
+				$pass_saved                   = true;
 				$bp->displayed_user->userdata = bp_core_get_core_userdata( bp_displayed_user_id() );
-			} elseif ( true === $pass_changed ) {
+			} else {
 				$pass_error = 'update_failed';
 			}
 		}
@@ -359,10 +359,12 @@ function bp_settings_verify_email_change() {
 	if ( isset( $_GET['verify_email_change'] ) ) {
 		$pending_email = bp_get_user_meta( bp_displayed_user_id(), 'pending_email_change', true );
 
-		// Bail if there is no pending change, for example when the link was
-		// already used or the change was cancelled, or if the hash provided
-		// doesn't match the one saved in the database.
+		// Bail if the hash is not a string (for example verify_email_change[]=x),
+		// if there is no pending change, for example when the link was already
+		// used or the change was cancelled, or if the hash provided doesn't
+		// match the one saved in the database.
 		if (
+			! is_string( $_GET['verify_email_change'] ) ||
 			empty( $pending_email['hash'] ) ||
 			! hash_equals( urldecode( $_GET['verify_email_change'] ), $pending_email['hash'] )
 		) {

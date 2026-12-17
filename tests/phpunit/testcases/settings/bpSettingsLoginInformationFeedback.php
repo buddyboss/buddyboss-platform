@@ -198,6 +198,48 @@ class BP_Tests_Settings_BpSettingsLoginInformationFeedback extends BP_UnitTestCa
 	}
 
 	/**
+	 * A verification link whose hash is not a string, for example
+	 * `?verify_email_change[]=x`, is ignored and the pending change is kept.
+	 */
+	public function test_verify_link_with_array_hash_is_ignored() {
+		$u = $this->create_member( 'plain@example.com' );
+
+		$this->save_login_information( $u, array( 'email' => 'new@example.com' ) );
+
+		$pending = bp_get_user_meta( $u, 'pending_email_change', true );
+
+		$this->open_verify_link( $u, array( 'x' ) );
+
+		$this->assertSame( 'plain@example.com', get_userdata( $u )->user_email );
+		$this->assertSame( $pending, bp_get_user_meta( $u, 'pending_email_change', true ) );
+		$this->assertEmpty( buddypress()->template_message );
+	}
+
+	/**
+	 * An email-only change waits for the verification link, so the user is
+	 * not updated and no password changed email or notification is sent.
+	 */
+	public function test_email_only_change_does_not_update_user() {
+		$u    = $this->create_member( 'plain@example.com' );
+		$sent = $this->record_emails();
+
+		$updated = new MockAction();
+		add_action( 'profile_update', array( $updated, 'action' ) );
+
+		$this->save_login_information( $u, array( 'email' => 'new@example.com' ) );
+
+		$pending = bp_get_user_meta( $u, 'pending_email_change', true );
+
+		$this->assertSame( 0, $updated->get_call_count() );
+		$this->assertSame( 'new@example.com', $pending['newemail'] );
+		$this->assertSame( 'plain@example.com', get_userdata( $u )->user_email );
+		$this->assertSame( 'Your settings have been saved.', buddypress()->template_message );
+		$this->assertSame( 'success', buddypress()->template_message_type );
+		$this->assertSame( array( 'settings-verify-email-change' ), $sent->getArrayCopy() );
+		$this->assertSame( 0, $this->count_password_notifications( $u ) );
+	}
+
+	/**
 	 * Create a member with the given email address.
 	 *
 	 * @param string $email Email address.
@@ -323,8 +365,8 @@ class BP_Tests_Settings_BpSettingsLoginInformationFeedback extends BP_UnitTestCa
 	 * The handler redirects and dies. Throwing from `wp_redirect` (before the
 	 * suite-wide `__return_false` callback) stops it before die().
 	 *
-	 * @param int    $user_id Member opening their own link.
-	 * @param string $hash    Hash in the link.
+	 * @param int          $user_id Member opening their own link.
+	 * @param string|array $hash    Hash in the link. An array stands for `verify_email_change[]=x`.
 	 */
 	protected function open_verify_link( $user_id, $hash ) {
 		$this->open_login_information( $user_id );
