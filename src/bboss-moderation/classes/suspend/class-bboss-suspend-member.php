@@ -598,7 +598,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 		$is_login = false;
 		if ( isset( $GLOBALS['pagenow'] ) && ( false !== strpos( $GLOBALS['pagenow'], 'wp-login.php' ) ) ) {
 			$is_login = true;
-		} elseif ( isset( $_SERVER['SCRIPT_NAME'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ), 'wp-login.php' ) ) { // phpcs:ignore
+		} elseif ( isset( $_SERVER['SCRIPT_NAME'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ), 'wp-login.php' ) ) { // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field(); only searched for a file name.
 			$is_login = true;
 		}
 

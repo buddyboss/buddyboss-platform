@@ -2265,13 +2265,13 @@ function bboss_filter_admin_emails( $query ) {
 	if (
 		is_admin() &&
 		$query->get( 'post_type' ) === bboss_get_email_post_type() &&
-		! empty( $_GET['terms'] ) // phpcs:ignore
+		! empty( $_GET['terms'] ) // phpcs:ignore -- Only checked for presence; no value is used.
 	) {
 		$taxquery = array(
 			array(
 				'taxonomy' => bboss_get_email_tax_type(),
 				'field'    => 'slug',
-				'terms'    => array_map( 'sanitize_title', explode( ',', wp_unslash( $_GET['terms'] ) ) ), // phpcs:ignore
+				'terms'    => array_map( 'sanitize_title', explode( ',', wp_unslash( $_GET['terms'] ) ) ), // phpcs:ignore -- Unslashed and each term sanitized with sanitize_title(); read-only filter of a listing.
 			),
 		);
 

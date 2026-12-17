@@ -39,7 +39,7 @@ if ( bboss_has_groups() ) {
 			<div id="item-body" class="item-body">
 				<?php
 				if ( bboss_is_group_subgroups() ) {
-					echo $template_content; // phpcs:ignore
+					echo $template_content; // phpcs:ignore -- Template output captured with output buffering above; each template part escapes its own output.
 				} else {
 					bboss_nouveau_group_template_part();
 				}

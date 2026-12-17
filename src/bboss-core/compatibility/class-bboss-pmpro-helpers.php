@@ -66,7 +66,7 @@ class BBoss_Pmpro_Helpers {
 			(
 				isset( $_GET['bp_search'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				(
-					isset( $_POST['action'] ) && // phpcs:ignore
+					isset( $_POST['action'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
 					'bp_search_ajax' === sanitize_text_field( wp_unslash( $_POST['action'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
 				)
 			)

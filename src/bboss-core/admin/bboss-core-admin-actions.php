@@ -800,11 +800,11 @@ function bboss_validate_restricted_email_on_registration( $errors, $update, $use
 function bboss_validate_restricted_email_on_profile_update( $user_id ) {
 
 	if (
-		! empty( $_REQUEST['email'] ) && // phpcs:ignore
-		! empty( $_REQUEST['action'] ) && // phpcs:ignore
-		'update' === $_REQUEST['action'] // phpcs:ignore
+		! empty( $_REQUEST['email'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
+		! empty( $_REQUEST['action'] ) && // phpcs:ignore -- Only checked for presence; no value is used.
+		'update' === $_REQUEST['action'] // phpcs:ignore -- Only compared with a fixed string; the value is not stored or printed.
 	) {
-		$email         = sanitize_text_field( $_REQUEST['email'] ); // phpcs:ignore
+		$email         = sanitize_text_field( $_REQUEST['email'] ); // phpcs:ignore -- Sanitized with sanitize_text_field().
 		$old_user_data = get_userdata( $user_id );
 
 		/*

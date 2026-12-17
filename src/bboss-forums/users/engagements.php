@@ -622,7 +622,7 @@ function bboss_bbp_favorites_handler( $action = '' ) {
 	}
 
 	// What action is taking place?.
-	$topic_id = bboss_bbp_get_topic_id( sanitize_text_field( wp_unslash( $_GET['topic_id'] ) ) ); // phpcs:ignore
+	$topic_id = bboss_bbp_get_topic_id( sanitize_text_field( wp_unslash( $_GET['topic_id'] ) ) ); // phpcs:ignore -- Unslashed and sanitized with sanitize_text_field(), then validated by bbp_get_topic_id().
 	$user_id  = bboss_bbp_get_user_id( 0, true, true );
 
 	// Check for empty topic.
