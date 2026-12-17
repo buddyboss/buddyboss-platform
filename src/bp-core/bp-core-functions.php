@@ -10783,7 +10783,7 @@ function bb_get_all_headers() {
 	}
 
 	$headers = array();
-	foreach ( wp_unslash( $_SERVER ) as $name => $value ) {
+	foreach ( map_deep( wp_unslash( $_SERVER ), 'sanitize_text_field' ) as $name => $value ) {
 		if ( 'HTTP_' === substr( $name, 0, 5 ) ) {
 			$headers[ str_replace( ' ', '-', strtolower( str_replace( '_', ' ', substr( $name, 5 ) ) ) ) ] = sanitize_text_field( $value );
 		}
