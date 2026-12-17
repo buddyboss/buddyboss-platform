@@ -221,6 +221,13 @@ class BB_Admin_Moderation_Ajax {
 			$show_when = 'content';
 		}
 
+		$existing_term = get_term( $term_id, self::TAXONOMY );
+		$name_changed  = ! is_wp_error( $existing_term ) && ! empty( $existing_term )
+			&& (
+				wp_specialchars_decode( $existing_term->name, ENT_QUOTES ) !== $name
+				|| wp_specialchars_decode( $existing_term->description, ENT_QUOTES ) !== $description
+			);
+
 		$result = wp_update_term(
 			$term_id,
 			self::TAXONOMY,
@@ -236,6 +243,35 @@ class BB_Admin_Moderation_Ajax {
 
 		if ( ! empty( $show_when ) ) {
 			update_term_meta( $term_id, self::META_KEY, $show_when );
+		}
+
+		// Resolve the shipped default this term belongs to, if any.
+		$default_key = get_term_meta( $term_id, '_bp_moderation_default_key', true );
+		if ( empty( $default_key ) && ! is_wp_error( $existing_term ) && ! empty( $existing_term->slug ) ) {
+			$default_key = $existing_term->slug;
+		}
+
+		// Site-created categories are never translated, so they need no flag.
+		$default_categories = function_exists( 'bp_moderation_get_default_report_categories' ) ? bp_moderation_get_default_report_categories() : array();
+		if ( empty( $default_key ) || ! isset( $default_categories[ $default_key ] ) ) {
+			$default_key = '';
+		}
+
+		// The check loads every installed language, so run it only when the text
+		// changed or the term is already flagged.
+		$is_flagged      = (bool) get_term_meta( $term_id, '_bp_moderation_category_customized', true );
+		$matches_default = null;
+		if ( ( $name_changed || $is_flagged ) && ! empty( $default_key ) && function_exists( 'bb_moderation_report_category_matches_default' ) ) {
+			$matches_default = bb_moderation_report_category_matches_default( $default_key, $name, $description );
+		}
+
+		if ( true === $matches_default ) {
+			// Default text restored: translate this category again.
+			delete_term_meta( $term_id, '_bp_moderation_category_customized' );
+		} elseif ( $name_changed && ! empty( $default_key ) ) {
+			// Only stop re-translating this default category once its name or
+			// description has actually been customised, not on every save.
+			update_term_meta( $term_id, '_bp_moderation_category_customized', 1 );
 		}
 
 		$term     = get_term( $term_id, self::TAXONOMY );
