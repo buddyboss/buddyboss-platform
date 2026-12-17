@@ -99,6 +99,7 @@ function bb_groups_sanitize_cover_type( $value ) {
 	return $value;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group header style setting.
  *
@@ -120,7 +121,9 @@ function bb_groups_sanitize_header_style( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end paid-extras
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group grid style setting.
  *
@@ -142,6 +145,7 @@ function bb_groups_sanitize_grid_style( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Sanitize group toggle list elements (headers, directory elements).

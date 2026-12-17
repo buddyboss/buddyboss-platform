@@ -8037,9 +8037,18 @@ function bb_platform_group_headers_element_enable( $element ) {
 	}
 	// @bbwt-com-end paid-extras
 
-	return true;
+	/**
+	 * Filters whether an element of the single group header is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'group-type'.
+	 */
+	return (bool) apply_filters( 'bboss_group_header_element_enabled', true, $element );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Get group grid style setting
  *
@@ -8052,14 +8061,13 @@ function bb_platform_group_headers_element_enable( $element ) {
  */
 function bb_platform_group_header_style( $default = 'left' ) {
 
-	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_header_style' ) ) {
 		return bb_platform_pro_group_header_style();
 	}
-	// @bbwt-com-end paid-extras
 
 	return $default;
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Checks if default platform group element is enabled.
@@ -8077,9 +8085,18 @@ function bb_platform_group_element_enable( $element ) {
 	}
 	// @bbwt-com-end paid-extras
 
-	return true;
+	/**
+	 * Filters whether an element of the group directory card is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'last-activity'.
+	 */
+	return (bool) apply_filters( 'bboss_group_directory_element_enabled', true, $element );
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Get group grid style setting
  *
@@ -8092,14 +8109,13 @@ function bb_platform_group_element_enable( $element ) {
  */
 function bb_platform_group_grid_style( $default = 'left' ) {
 
-	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_group_grid_style' ) ) {
 		return bb_platform_pro_group_grid_style();
 	}
-	// @bbwt-com-end paid-extras
 
 	return $default;
 }
+// @bbwt-com-end paid-extras
 
 /**
  * Return true when there are more group members' items to be shown than currently appear.

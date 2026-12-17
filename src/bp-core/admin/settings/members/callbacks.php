@@ -189,6 +189,7 @@ function bb_members_sanitize_toggle_list( $value ) {
 	return $sanitized;
 }
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize profile header style setting.
  *
@@ -210,6 +211,7 @@ function bb_members_sanitize_header_style( $value ) {
 
 	return $value;
 }
+// @bbwt-com-end paid-extras
 
 // @bbwt-com-start paid-extras
 /**

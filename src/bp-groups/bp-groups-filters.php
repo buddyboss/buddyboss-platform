@@ -1126,12 +1126,17 @@ add_action( 'bp_enqueue_scripts', 'bb_load_group_type_label_custom_css', 12 );
  * @return void
  */
 function bb_group_single_left_header_actions() {
-	if ( 'left' === bb_platform_group_header_style() ) {
-		bb_group_single_header_actions();
+	// @bbwt-com-start paid-extras
+	if ( 'left' !== bb_platform_group_header_style() ) {
+		return;
 	}
+	// @bbwt-com-end paid-extras
+
+	bb_group_single_header_actions();
 }
 add_action( 'bb_group_single_top_header_action', 'bb_group_single_left_header_actions' );
 
+// @bbwt-com-start paid-extras
 /**
  * Display group header action button when layout is center.
  *
@@ -1145,6 +1150,7 @@ function bb_group_single_center_header_actions() {
 	}
 }
 add_action( 'bb_group_single_bottom_header_action', 'bb_group_single_center_header_actions' );
+// @bbwt-com-end paid-extras
 
 /**
  * Filters the Where SQL statement.

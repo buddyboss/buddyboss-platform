@@ -569,31 +569,25 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				$filtered_reactions = array_values(
 					array_filter(
 						$all_reactions,
-						function ( $reaction ) use ( $mode, $is_active ) {
-							$like_mode = true;
-							// @bbwt-com-start emotions
-							$like_mode = ( 'likes' === $mode );
-							// @bbwt-com-end emotions
-
-							if ( $like_mode && $reaction['is_like'] ) {
-								return $reaction;
-							}
-
-							// @bbwt-com-start emotions
-							if (
-								'emotions' === $mode &&
-								$reaction['is_emotion'] &&
-								(
-									! $is_active ||
-									$reaction['is_emotion_active']
-								)
-							) {
-								return $reaction;
-							}
-							// @bbwt-com-end emotions
+						function ( $reaction ) {
+							return ! empty( $reaction['is_like'] );
 						}
 					)
 				);
+				// @bbwt-com-start emotions
+				if ( 'emotions' === $mode ) {
+					$filtered_reactions = array_values(
+						array_filter(
+							$all_reactions,
+							function ( $reaction ) use ( $is_active ) {
+								return ! empty( $reaction['is_emotion'] ) && ( ! $is_active || ! empty( $reaction['is_emotion_active'] ) );
+							}
+						)
+					);
+				} elseif ( 'likes' !== $mode ) {
+					$filtered_reactions = array();
+				}
+				// @bbwt-com-end emotions
 			}
 
 			return $filtered_reactions;
@@ -2607,6 +2601,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * @return bool|int
 		 */
 		public function bb_reactions_reaction_id() {
+			// @bbwt-com-start emotions
 			static $reaction_id = array();
 
 			$mode = bb_get_reaction_mode();
@@ -2615,7 +2610,6 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 				return $reaction_id[ $mode ];
 			}
 
-			// @bbwt-com-start emotions
 			if ( bb_is_reaction_emotions_enabled() ) {
 				$reactions            = $this->bb_get_reactions( 'emotions' );
 				$reaction             = current( $reactions );
@@ -2623,11 +2617,13 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 
 				return $reaction_id[ $mode ];
 			}
-			// @bbwt-com-end emotions
 
 			$reaction_id[ $mode ] = $this->bb_reactions_get_like_reaction_id();
 
 			return $reaction_id[ $mode ];
+			// @bbwt-com-end emotions
+
+			return $this->bb_reactions_get_like_reaction_id();
 		}
 
 		/**
