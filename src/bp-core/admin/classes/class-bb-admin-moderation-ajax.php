@@ -196,6 +196,7 @@ class BB_Admin_Moderation_Ajax {
 	 * Update an existing reporting category.
 	 *
 	 * @since BuddyBoss 3.0.0
+	 * @since BuddyBoss [BBVERSION] Flags a default category as customised on a real text edit, and clears the flag when its default text is restored.
 	 */
 	public function bb_update_reporting_category() {
 		$this->bb_verify_request();

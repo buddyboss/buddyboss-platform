@@ -2072,6 +2072,7 @@ function bb_moderation_to_hide_forum_activity( $activity_id ) {
  * Run Migration related to the Moderation.
  *
  * @since BuddyBoss 2.4.20
+ * @since BuddyBoss [BBVERSION] Backfills the customised flag on default reporting categories.
  *
  * @return void
  */
@@ -2501,6 +2502,7 @@ function bb_moderation_report_category_matches_default( $default_key, $name, $de
  * @param WP_Term|object $term Term object.
  *
  * @since 3.5.1
+ * @since BuddyBoss [BBVERSION] Leaves categories flagged as customised untouched.
  *
  * @return WP_Term|object
  */
