@@ -1155,8 +1155,13 @@ function bboss_add_cover_image_inline_css( $return = false ) {
 
 			// Used to get the css when Ajax setting the cover photo.
 			if ( true === $return ) {
+				$bb_cover_css_rules = $inline_css;
+				// @bbwt-com-start legacy-fallbacks
+				// Callers written for BuddyPress expect the rules wrapped in a style tag.
+				$bb_cover_css_rules = '<style>' . "\n" . $inline_css . "\n" . '</style>';
+				// @bbwt-com-end legacy-fallbacks
 				return array(
-					'css_rules' => '<style>' . "\n" . $inline_css . "\n" . '</style>',
+					'css_rules' => $bb_cover_css_rules,
 					'handle'    => $params['theme_handle'],
 				);
 			}
