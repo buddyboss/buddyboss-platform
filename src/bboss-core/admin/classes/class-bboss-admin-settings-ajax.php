@@ -1255,7 +1255,7 @@ class BBoss_Admin_Settings_Ajax {
 				// via `'sanitize_callback' => '__return_empty_string'`. These are
 				// virtual fields the React change-tracker may include in the save
 				// payload (notice / hidden / bb_verify_popup / static_text /
-				// empty_state / reaction_notice / reaction_info / etc.), but they
+				// empty_state / etc.), but they
 				// hold no user data. Writing the empty string back creates zombie
 				// autoloaded `_bb_*` / `_bb_om_*` rows in wp_options that bloat
 				// `alloptions` and trigger downstream conditional bugs (e.g.
