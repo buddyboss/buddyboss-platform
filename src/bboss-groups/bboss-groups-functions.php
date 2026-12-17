@@ -4984,13 +4984,13 @@ function bboss_group_migration() {
  * @return void
  */
 function bboss_groups_migrate_subgroup_member() {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 	if (
 		true === bboss_enable_group_hierarchies() &&
 		true === bboss_enable_group_restrict_invites()
 	) {
 		// Background job for group membership table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_membership',
@@ -4999,10 +4999,10 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->dispatch();
+		$bboss_bb_background_updater->save()->dispatch();
 
 		// Background job for group invite table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_invitation',
@@ -5011,10 +5011,10 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->schedule_event();
+		$bboss_bb_background_updater->save()->schedule_event();
 
 		// Background job for group membership table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_membership',
@@ -5023,10 +5023,10 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->schedule_event();
+		$bboss_bb_background_updater->save()->schedule_event();
 
 		// Background job for group invite table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_invitation',
@@ -5035,10 +5035,10 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->schedule_event();
+		$bboss_bb_background_updater->save()->schedule_event();
 
 		// Background job for group membership table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_membership',
@@ -5047,10 +5047,10 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->schedule_event();
+		$bboss_bb_background_updater->save()->schedule_event();
 
 		// Background job for group invite table.
-		$bb_background_updater->push_to_queue(
+		$bboss_bb_background_updater->push_to_queue(
 			array(
 				'type'     => 'migration',
 				'group'    => 'bb_groups_subgroup_invitation',
@@ -5059,7 +5059,7 @@ function bboss_groups_migrate_subgroup_member() {
 				'args'     => array(),
 			)
 		);
-		$bb_background_updater->save()->schedule_event();
+		$bboss_bb_background_updater->save()->schedule_event();
 	}
 }
 
@@ -5071,9 +5071,9 @@ function bboss_groups_migrate_subgroup_member() {
  * @return void
  */
 function bboss_update_groups_subgroup_membership_background_process() {
-	global $wpdb, $bp, $bb_background_updater;
+	global $wpdb, $bp, $bboss_bb_background_updater;
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 	$limit      = (int) apply_filters( 'bb_limit_subgroup_membership_migration', 50 );
 
 	$sql = "SELECT gm.group_id, gm.user_id
@@ -5122,7 +5122,7 @@ function bboss_update_groups_subgroup_membership_background_process() {
 		return;
 	}
 
-	$bb_background_updater->push_to_queue(
+	$bboss_bb_background_updater->push_to_queue(
 		array(
 			'type'     => 'migration',
 			'group'    => 'bb_groups_subgroup_membership',
@@ -5132,7 +5132,7 @@ function bboss_update_groups_subgroup_membership_background_process() {
 		)
 	);
 
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 
@@ -5144,9 +5144,9 @@ function bboss_update_groups_subgroup_membership_background_process() {
  * @return void
  */
 function bboss_update_groups_invitation_background_process() {
-	global $wpdb, $bp, $bb_background_updater;
+	global $wpdb, $bp, $bboss_bb_background_updater;
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 	$limit      = (int) apply_filters( 'bb_limit_subgroup_membership_migration', 50 );
 
 	$invites_table_name = BBoss_Invitation_Manager::get_table_name();
@@ -5200,7 +5200,7 @@ function bboss_update_groups_invitation_background_process() {
 		return;
 	}
 
-	$bb_background_updater->push_to_queue(
+	$bboss_bb_background_updater->push_to_queue(
 		array(
 			'type'     => 'migration',
 			'group'    => 'bb_groups_subgroup_invitation',
@@ -5210,7 +5210,7 @@ function bboss_update_groups_invitation_background_process() {
 		)
 	);
 
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**
@@ -5261,7 +5261,7 @@ function bboss_get_parent_group_ids( $group_id ) {
  * @return void
  */
 function bboss_groups_add_subgroup_members( $group_id, $parent_group_ids ) {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 	if (
 		true === bboss_enable_group_hierarchies() &&
 		true === bboss_enable_group_restrict_invites() &&
@@ -5269,7 +5269,7 @@ function bboss_groups_add_subgroup_members( $group_id, $parent_group_ids ) {
 	) {
 		foreach ( $parent_group_ids as $parent_group_id ) {
 			// Background job to add child group members to the parent groups.
-			$bb_background_updater->push_to_queue(
+			$bboss_bb_background_updater->push_to_queue(
 				array(
 					'type'     => 'groups',
 					'group'    => 'bb_groups_add_subgroup_members',
@@ -5278,7 +5278,7 @@ function bboss_groups_add_subgroup_members( $group_id, $parent_group_ids ) {
 					'args'     => array( $group_id, $parent_group_id ),
 				)
 			);
-			$bb_background_updater->save()->dispatch();
+			$bboss_bb_background_updater->save()->dispatch();
 		}
 	}
 }
@@ -5294,7 +5294,7 @@ function bboss_groups_add_subgroup_members( $group_id, $parent_group_ids ) {
  * @return void
  */
 function bboss_update_groups_members_background_process( $group_id, $parent_id ) {
-	global $wpdb, $bp, $bb_background_updater;
+	global $wpdb, $bp, $bboss_bb_background_updater;
 
 	if (
 		empty( $group_id ) ||
@@ -5329,7 +5329,7 @@ function bboss_update_groups_members_background_process( $group_id, $parent_id )
 	}
 
 	// Background job to add child group members to the parent groups.
-	$bb_background_updater->push_to_queue(
+	$bboss_bb_background_updater->push_to_queue(
 		array(
 			'type'     => 'groups',
 			'group'    => 'bb_groups_add_subgroup_members',
@@ -5338,7 +5338,7 @@ function bboss_update_groups_members_background_process( $group_id, $parent_id )
 			'args'     => array( $group_id, $parent_id ),
 		)
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 

@@ -771,7 +771,7 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 
 			// Else "Private Reply (BCC)" selected.
 		} else {
-			global $bb_background_updater;
+			global $bboss_bb_background_updater;
 
 			$all_members = $members;
 
@@ -779,12 +779,12 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 				$min_count = function_exists( 'bboss_get_email_queue_min_count' ) ? bboss_get_email_queue_min_count() : 10;
 				if (
 					( count( $members ) > $min_count ) &&
-					( $bb_background_updater instanceof BBoss_BB_Background_Updater )
+					( $bboss_bb_background_updater instanceof BBoss_BB_Background_Updater )
 				) {
 					$chunk_members = array_chunk( $members, $min_count );
 					if ( ! empty( $chunk_members ) ) {
 						foreach ( $chunk_members as $key => $members ) {
-							$bb_background_updater->data(
+							$bboss_bb_background_updater->data(
 								array(
 									'type'     => 'email',
 									'group'    => 'group_private_message',
@@ -794,9 +794,9 @@ class BBoss_REST_Group_Messages_Endpoint extends WP_REST_Controller {
 									'args'     => array( $_POST, $members, bboss_loggedin_user_id(), $message, true ),
 								),
 							);
-							$bb_background_updater->save();
+							$bboss_bb_background_updater->save();
 						}
-						$bb_background_updater->dispatch();
+						$bboss_bb_background_updater->dispatch();
 					}
 
 					$message = true;

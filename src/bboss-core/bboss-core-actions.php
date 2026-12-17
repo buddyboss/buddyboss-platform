@@ -470,9 +470,9 @@ add_action( 'add_option_bp_media_symlink_support', 'bboss_add_media_symlink_supp
  * @since BuddyBoss 1.8.1
  */
 function bboss_email_handle_cron_healthcheck() {
-	global $bb_email_background_updater;
-	if ( $bb_email_background_updater->is_updating() ) {
-		$bb_email_background_updater->handle_cron_healthcheck();
+	global $bboss_bb_email_background_updater;
+	if ( $bboss_bb_email_background_updater->is_updating() ) {
+		$bboss_bb_email_background_updater->handle_cron_healthcheck();
 	}
 }
 
@@ -484,9 +484,9 @@ add_action( 'bb_init_email_background_updater', 'bboss_email_handle_cron_healthc
  * @since BuddyBoss 1.8.3
  */
 function bboss_handle_cron_healthcheck() {
-	global $bp_background_updater;
-	if ( $bp_background_updater->is_updating() ) {
-		$bp_background_updater->schedule_event();
+	global $bboss_bp_background_updater;
+	if ( $bboss_bp_background_updater->is_updating() ) {
+		$bboss_bp_background_updater->schedule_event();
 	}
 }
 
@@ -498,12 +498,12 @@ add_action( 'bp_init_background_updater', 'bboss_handle_cron_healthcheck' );
  * @since BuddyBoss 2.4.20
  */
 function bboss_updater_handle_cron_healthcheck() {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 	if (
-		is_object( $bb_background_updater ) &&
-		$bb_background_updater->is_updating()
+		is_object( $bboss_bb_background_updater ) &&
+		$bboss_bb_background_updater->is_updating()
 	) {
-		$bb_background_updater->schedule_event();
+		$bboss_bb_background_updater->schedule_event();
 	}
 }
 
@@ -1225,7 +1225,7 @@ add_action( 'bp_notifications_get_registered_components', 'bboss_core_registered
  * @return void
  */
 function bboss_background_remove_duplicate_async_request_batch_process( $batch ) {
-	global $bb_background_updater, $wpdb;
+	global $bboss_bb_background_updater, $wpdb;
 
 	if (
 		empty( $batch ) ||
@@ -1237,7 +1237,7 @@ function bboss_background_remove_duplicate_async_request_batch_process( $batch )
 		return;
 	}
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 
 	$del_sql = $wpdb->prepare(
 		"DELETE FROM {$table_name} WHERE `type` = %s AND `group` = %s AND `data_id` = %s AND `secondary_data_id` = %s AND `data` = %s AND `priority` = %d AND `blog_id` = %d AND `id` != %d",

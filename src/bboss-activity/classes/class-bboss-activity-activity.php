@@ -587,13 +587,13 @@ class BBoss_Activity_Activity {
 			'unanswered' === $r['scope']
 		) {
 			if ( bboss_is_rest() ) {
-				global $bb_rest_request;
+				global $bboss_bb_rest_request;
 				$r['scope'] = BBoss_REST_Activity_Endpoint::bp_rest_activity_default_scope(
 					'all',
-					( $bb_rest_request['user_id'] ? $bb_rest_request['user_id'] : 0 ),
-					( $bb_rest_request['group_id'] ? $bb_rest_request['group_id'] : 0 ),
-					isset( $bb_rest_request['component'] ) ? $bb_rest_request['component'] : '',
-					( $bb_rest_request['primary_id'] ? $bb_rest_request['primary_id'] : 0 )
+					( $bboss_bb_rest_request['user_id'] ? $bboss_bb_rest_request['user_id'] : 0 ),
+					( $bboss_bb_rest_request['group_id'] ? $bboss_bb_rest_request['group_id'] : 0 ),
+					isset( $bboss_bb_rest_request['component'] ) ? $bboss_bb_rest_request['component'] : '',
+					( $bboss_bb_rest_request['primary_id'] ? $bboss_bb_rest_request['primary_id'] : 0 )
 				);
 			} else {
 				$r['scope'] = bboss_activity_default_scope();

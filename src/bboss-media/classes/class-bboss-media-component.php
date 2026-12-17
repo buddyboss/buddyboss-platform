@@ -97,7 +97,7 @@ class BBoss_Media_Component extends BBoss_Component {
 		);
 
 		if ( class_exists( 'BBoss_Media_Rotation' ) ) {
-			$GLOBALS['bp_media_rotation'] = new BBoss_Media_Rotation();
+			$GLOBALS['bboss_bp_media_rotation'] = new BBoss_Media_Rotation();
 		}
 
 		parent::includes( $includes );

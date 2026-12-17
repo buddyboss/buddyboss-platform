@@ -125,7 +125,7 @@ class BP_UnitTestCase extends WP_UnitTestCase {
 	}
 
 	function clean_up_global_scope() {
-		bboss()->bp_nav                = bboss()->bp_options_nav = bboss()->action_variables = bboss()->canonical_stack = bboss()->unfiltered_uri = $GLOBALS['bp_unfiltered_uri'] = array();
+		bboss()->bp_nav                = bboss()->bp_options_nav = bboss()->action_variables = bboss()->canonical_stack = bboss()->unfiltered_uri = $GLOBALS['bboss_bp_unfiltered_uri'] = array();
 		bboss()->current_component     = bboss()->current_item = bboss()->current_action = bboss()->current_member_type = '';
 		bboss()->unfiltered_uri_offset = 0;
 		bboss()->is_single_item        = false;

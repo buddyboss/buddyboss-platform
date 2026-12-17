@@ -1162,13 +1162,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 * A full batch queues the next batch after the last handled row.
 	 */
 	public function test_upgrade_batch_queues_next_batch() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
-		if ( empty( $bb_background_updater ) ) {
+		if ( empty( $bboss_bb_background_updater ) ) {
 			$this->markTestSkipped( 'Background updater is not loaded.' );
 		}
 
-		$table = $bb_background_updater::$table_name;
+		$table = $bboss_bb_background_updater::$table_name;
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
 
 		$users = self::factory()->user->create_many( 2 );
@@ -1292,13 +1292,13 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 * A row that could not be written is tried again once by the next batch, then skipped.
 	 */
 	public function test_upgrade_batch_retries_unwritten_row_once() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
-		if ( empty( $bb_background_updater ) ) {
+		if ( empty( $bboss_bb_background_updater ) ) {
 			$this->markTestSkipped( 'Background updater is not loaded.' );
 		}
 
-		$table = $bb_background_updater::$table_name;
+		$table = $bboss_bb_background_updater::$table_name;
 		$jobs  = function () use ( $wpdb, $table ) {
 			$data = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE `group` = %s", 'bb_member_switching_session_hash' ) ); // phpcs:ignore
@@ -1516,7 +1516,7 @@ class BB_Tests_Members_Switching_Session extends BP_UnitTestCase {
 	 * While the User Switching plugin is active, the upgrade batch scans and changes nothing.
 	 */
 	public function test_upgrade_batch_leaves_user_switching_plugin_sessions_alone() {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$user_id = self::factory()->user->create();
 		$this->store_legacy_sessions(

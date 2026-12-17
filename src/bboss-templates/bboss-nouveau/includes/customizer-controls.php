@@ -31,7 +31,7 @@ class BBoss_Nouveau_Nav_Customize_Control extends WP_Customize_Control {
 	 */
 	public function render_content() {
 
-		global $bp_nouveau_customizer_nav_group;
+		global $bboss_bp_nouveau_customizer_nav_group;
 
 		$id      = 'customize-control-' . str_replace( '[', '-', str_replace( ']', '', $this->id ) );
 		$class   = 'customize-control customize-control-' . $this->type;

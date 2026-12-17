@@ -1000,7 +1000,7 @@ add_action( 'bp_after_group_manage_members_list', 'bboss_moderation_before_activ
  * @return void
  */
 function bboss_moderation_async_request_batch_process( $batch ) {
-	global $bb_background_updater, $wpdb;
+	global $bboss_bb_background_updater, $wpdb;
 	if (
 		empty( $batch ) ||
 		! property_exists( $batch, 'group' ) ||
@@ -1029,7 +1029,7 @@ function bboss_moderation_async_request_batch_process( $batch ) {
 		return;
 	}
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 
 	$sql  = "SELECT * from {$table_name} WHERE `group` = %s AND data_id = %s AND type = %s ORDER BY priority, id ASC LIMIT 1";
 	$data = $wpdb->get_results( $wpdb->prepare( $sql, $next_group_name, $item_id, $type ) ); // phpcs:ignore

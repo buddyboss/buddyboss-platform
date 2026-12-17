@@ -13,7 +13,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
-global $bb_rl_search_nav;
+global $bboss_bb_rl_search_nav;
 
 $no_results_class = ! BBoss_Search::instance()->has_search_results() ? 'bp-search-no-results' : '';
 ?>

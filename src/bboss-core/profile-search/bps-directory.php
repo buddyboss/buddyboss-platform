@@ -118,10 +118,10 @@ function bboss_ps_show_directory( $attr, $content ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_set_sort_options( $options ) {
-	global $bp_ps_sort_options;
+	global $bboss_bp_ps_sort_options;
 
-	if ( ! isset( $bp_ps_sort_options ) ) {
-		$bp_ps_sort_options = array();
+	if ( ! isset( $bboss_bp_ps_sort_options ) ) {
+		$bboss_bp_ps_sort_options = array();
 	}
 	list (, $fields) = bboss_ps_get_fields();
 
@@ -140,12 +140,12 @@ function bboss_ps_set_sort_options( $options ) {
 		}
 
 		if ( $order == 'asc' ) {
-			$bp_ps_sort_options[ $code ] = $fields[ $code ]->name;
+			$bboss_bp_ps_sort_options[ $code ] = $fields[ $code ]->name;
 		} elseif ( $order == 'desc' ) {
-			$bp_ps_sort_options[ '-' . $code ] = $fields[ $code ]->name;
+			$bboss_bp_ps_sort_options[ '-' . $code ] = $fields[ $code ]->name;
 		} elseif ( $order == 'both' ) {
-			$bp_ps_sort_options[ $code ]       = $fields[ $code ]->name . ' &#x21E1;';
-			$bp_ps_sort_options[ '-' . $code ] = $fields[ $code ]->name . ' &#x21E3;';
+			$bboss_bp_ps_sort_options[ $code ]       = $fields[ $code ]->name . ' &#x21E1;';
+			$bboss_bp_ps_sort_options[ '-' . $code ] = $fields[ $code ]->name . ' &#x21E3;';
 		}
 	}
 
@@ -158,14 +158,14 @@ function bboss_ps_set_sort_options( $options ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_display_sort_options() {
-	 global $bp_ps_sort_options;
+	 global $bboss_bp_ps_sort_options;
 
 	$version = bboss_get_version();
 	echo "
 <!-- BP Profile Search " . esc_html( $version ) . " -->
 ";
 
-	$sort_options = apply_filters( 'bp_ps_sort_options', $bp_ps_sort_options );
+	$sort_options = apply_filters( 'bp_ps_sort_options', $bboss_bp_ps_sort_options );
 	foreach ( $sort_options as $code => $name ) {
 		?>
 		<option value='<?php echo esc_attr( $code ); ?>'><?php echo esc_html( $name ); ?></option>

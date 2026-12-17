@@ -1365,7 +1365,7 @@ function bboss_update_last_group_forum_associations( $group_id = 0, $forum_id = 
  * @param int $raw_db_version Raw database version.
  */
 function bboss_forums_migration( $raw_db_version ) {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 
 	$is_already_run = get_transient( 'bb_forums_migration' );
 
@@ -1395,7 +1395,7 @@ function bboss_forums_migration( $raw_db_version ) {
 			$min_count = apply_filters( 'bb_update_group_discussion_subscription_count', 10 );
 			if ( count( $results ) > $min_count ) {
 				foreach ( array_chunk( $results, $min_count ) as $chunk ) {
-					$bb_background_updater->push_to_queue(
+					$bboss_bb_background_updater->push_to_queue(
 						array(
 							'type'     => 'migration',
 							'group'    => 'bb_forums_notification_subscriptions',
@@ -1404,10 +1404,10 @@ function bboss_forums_migration( $raw_db_version ) {
 							'args'     => array( $chunk ),
 						)
 					);
-					$bb_background_updater->save()->schedule_event();
+					$bboss_bb_background_updater->save()->schedule_event();
 				}
 			} else {
-				$bb_background_updater->push_to_queue(
+				$bboss_bb_background_updater->push_to_queue(
 					array(
 						'type'     => 'migration',
 						'group'    => 'bb_forums_notification_subscriptions',
@@ -1417,7 +1417,7 @@ function bboss_forums_migration( $raw_db_version ) {
 					)
 				);
 
-				$bb_background_updater->save()->schedule_event();
+				$bboss_bb_background_updater->save()->schedule_event();
 			}
 		}
 	}

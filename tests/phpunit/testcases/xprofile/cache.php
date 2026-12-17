@@ -268,14 +268,14 @@ class BP_Tests_XProfile_Cache extends BP_UnitTestCase {
 
 		// The start of the save request: bp_setup_globals resolves the logged-in member's name.
 		wp_set_current_user( $u );
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 		$this->assertSame( 'Harry Lime', bboss_core_get_user_displayname( $u ) );
 
 		// The profile form saves every posted field. Last Name is unchanged, which leaves the
 		// default-avatar flag (an incidental cache bypass) off, exactly as on the real form.
 		bboss_xprofile_set_field_data( $first_name_id, $u, 'Donald' );
 		bboss_xprofile_set_field_data( $last_name_id, $u, 'Lime' );
-		$this->assertFalse( $GLOBALS['bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
+		$this->assertFalse( $GLOBALS['bboss_bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
 
 		do_action(
 			'xprofile_updated_profile',
@@ -322,11 +322,11 @@ class BP_Tests_XProfile_Cache extends BP_UnitTestCase {
 		bboss_update_user_meta( $u, 'last_name', '' );
 
 		wp_set_current_user( $u );
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 		$this->assertSame( 'Harry Lime', bboss_core_get_user_displayname( $u ) );
 
 		bboss_xprofile_delete_field_data( $last_name_id, $u );
-		$this->assertFalse( $GLOBALS['bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
+		$this->assertFalse( $GLOBALS['bboss_bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
 
 		$this->assertSame( 'Harry', bboss_core_get_user_displayname( $u ) );
 	}

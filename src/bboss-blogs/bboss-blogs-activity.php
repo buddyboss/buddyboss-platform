@@ -839,10 +839,10 @@ add_action( 'delete_post', 'bboss_blogs_remove_post' );
  * @param object $parent_activity Parameters of the parent activity item (in this case, the blog post).
  */
 function bboss_blogs_sync_add_from_activity_comment( $comment_id, $params, $parent_activity ) {
-	global $bb_activity_comment_edit;
+	global $bboss_bb_activity_comment_edit;
 
 	// Return if $comment_id empty or edit activity comment.
-	if ( $bb_activity_comment_edit ) {
+	if ( $bboss_bb_activity_comment_edit ) {
 		return;
 	}
 

@@ -262,7 +262,7 @@ if ( ! class_exists( 'BBoss_BBP_Default' ) ) :
 				) {
 					wp_enqueue_script( 'bp-media-dropzone' );
 					wp_enqueue_script( 'bp-nouveau-media' );
-					wp_enqueue_script( 'isInViewport' );
+					wp_enqueue_script( 'bboss-isInViewport' );
 					wp_enqueue_script( 'bp-exif' );
 				}
 			}

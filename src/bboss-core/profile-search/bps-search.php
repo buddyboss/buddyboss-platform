@@ -191,9 +191,9 @@ function bboss_ps_get_request( $type, $form = 0 ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_save_hidden_filters( $attr, $content ) {
-	global $bp_ps_hidden_filters;
+	global $bboss_bp_ps_hidden_filters;
 
-	$bp_ps_hidden_filters = array( 'bp_ps_directory' => bboss_ps_current_page() );
+	$bboss_bp_ps_hidden_filters = array( 'bp_ps_directory' => bboss_ps_current_page() );
 
 	list (, $fields) = bboss_ps_get_fields();
 	$split           = isset( $attr['split'] ) ? $attr['split'] : ',';
@@ -218,7 +218,7 @@ function bboss_ps_save_hidden_filters( $attr, $content ) {
 				case 'like':
 					$value = trim( addslashes( $value ) );
 					if ( $value !== '' ) {
-						$bp_ps_hidden_filters[ $key ] = $value;
+						$bboss_bp_ps_hidden_filters[ $key ] = $value;
 					}
 					break;
 
@@ -233,7 +233,7 @@ function bboss_ps_save_hidden_filters( $attr, $content ) {
 						$values['max'] = $max;
 					}
 					if ( ! empty( $values ) ) {
-						$bp_ps_hidden_filters[ $key ] = $values;
+						$bboss_bp_ps_hidden_filters[ $key ] = $values;
 					}
 					break;
 
@@ -251,7 +251,7 @@ function bboss_ps_save_hidden_filters( $attr, $content ) {
 						}
 					}
 					if ( ! empty( $keys ) ) {
-						$bp_ps_hidden_filters[ $key ] = $keys;
+						$bboss_bp_ps_hidden_filters[ $key ] = $keys;
 					}
 					break;
 			}
@@ -272,9 +272,9 @@ function bboss_ps_save_hidden_filters( $attr, $content ) {
  * @since BuddyBoss 1.0.0
  */
 function bboss_ps_hidden_filters() {
-	global $bp_ps_hidden_filters;
+	global $bboss_bp_ps_hidden_filters;
 
-	$filters = isset( $bp_ps_hidden_filters ) ? $bp_ps_hidden_filters : array();
+	$filters = isset( $bboss_bp_ps_hidden_filters ) ? $bboss_bp_ps_hidden_filters : array();
 	return apply_filters( 'bp_ps_hidden_filters', $filters );
 }
 

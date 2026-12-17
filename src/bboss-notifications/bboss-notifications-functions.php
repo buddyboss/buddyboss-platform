@@ -816,9 +816,9 @@ function bboss_add_background_notifications( $user_ids, $item_id, $secondary_ite
  * @since BuddyBoss 1.9.0
  */
 function bboss_notifications_handle_cron_health_check() {
-	global $bb_notifications_background_updater;
-	if ( $bb_notifications_background_updater->is_updating() ) {
-		$bb_notifications_background_updater->handle_cron_healthcheck();
+	global $bboss_bb_notifications_background_updater;
+	if ( $bboss_bb_notifications_background_updater->is_updating() ) {
+		$bboss_bb_notifications_background_updater->handle_cron_healthcheck();
 	}
 }
 

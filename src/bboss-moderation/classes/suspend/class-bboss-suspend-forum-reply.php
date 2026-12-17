@@ -267,7 +267,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_hidden_reply( $reply_id, $hide_sitewide, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $reply_id ) ) {
 			return;
@@ -302,7 +302,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 			if ( $this->background_disabled ) {
 				$this->hide_related_content( $reply_id, $hide_sitewide, $args );
 			} else {
-				$bb_background_updater->data(
+				$bboss_bb_background_updater->data(
 					array(
 						'type'              => $this->item_type,
 						'group'             => $group_name,
@@ -312,7 +312,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 						'args'              => array( $reply_id, $hide_sitewide, $args ),
 					),
 				);
-				$bb_background_updater->save()->schedule_event();
+				$bboss_bb_background_updater->save()->schedule_event();
 			}
 		}
 	}
@@ -328,7 +328,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_unhidden_reply( $reply_id, $hide_sitewide, $force_all, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $reply_id ) ) {
 			return;
@@ -376,7 +376,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 			if ( $this->background_disabled ) {
 				$this->unhide_related_content( $reply_id, $hide_sitewide, $force_all, $args );
 			} else {
-				$bb_background_updater->data(
+				$bboss_bb_background_updater->data(
 					array(
 						'type'              => $this->item_type,
 						'group'             => $group_name,
@@ -386,7 +386,7 @@ class BBoss_Suspend_Forum_Reply extends BBoss_Suspend_Abstract {
 						'args'              => array( $reply_id, $hide_sitewide, $force_all, $args ),
 					),
 				);
-				$bb_background_updater->save()->schedule_event();
+				$bboss_bb_background_updater->save()->schedule_event();
 			}
 		}
 	}

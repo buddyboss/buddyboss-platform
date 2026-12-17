@@ -1410,7 +1410,7 @@ Bar!';
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
 		// Refresh the per-request name memo primed during user creation.
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		bboss_core_get_user_displayname( $u, $u );
 
 		// Seed the globals exactly as BP_Members_Component::setup_globals() does (raw column).
@@ -1444,7 +1444,7 @@ Bar!';
 			bboss_xprofile_override_user_fullnames();
 			$this->assertSame( 'Alex Quillfeather', bboss_get_displayed_user_fullname() );
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			$bp->displayed_user = $displayed_backup;
 			$bp->loggedin_user  = $loggedin_backup;
 			bboss_update_option( 'bp-display-name-format', $format_backup );
@@ -1500,7 +1500,7 @@ Bar!';
 		bboss_xprofile_set_field_data( bboss_xprofile_lastname_field_id(), $u, 'Quillfeather' );
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		bboss_core_get_user_displayname( $u, $u );
 
 		$bp->displayed_user           = new stdClass();
@@ -1531,7 +1531,7 @@ Bar!';
 			bboss_xprofile_override_user_fullnames();
 			$this->assertSame( 'Alex Quillfeather', bboss_get_displayed_user_fullname() );
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			$bp->displayed_user = $displayed_backup;
 			$bp->loggedin_user  = $loggedin_backup;
 			bboss_update_option( 'bp-display-name-format', $format_backup );

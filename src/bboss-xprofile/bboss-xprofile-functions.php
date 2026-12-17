@@ -2280,10 +2280,10 @@ function bboss_xprofile_get_member_display_name( $user_id = null ) {
 		return false;
 	}
 
-	global $bb_default_display_avatar;
+	global $bboss_bb_default_display_avatar;
 
 	$cache_key = 'bp_xprofile_get_member_display_name_' . trim( $user_id ) . '_' . bboss_xprofile_member_display_name_cache_version( $user_id );
-	if ( isset( $cache[ $cache_key ] ) && ! $bb_default_display_avatar ) {
+	if ( isset( $cache[ $cache_key ] ) && ! $bboss_bb_default_display_avatar ) {
 		return $cache[ $cache_key ];
 	}
 
@@ -3760,7 +3760,7 @@ function bboss_xprofile_get_field_type( $field_id ) {
  * @return void
  */
 function bboss_xprofile_update_social_network_fields() {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 
 	/**
 	 * Check the google+ was setup or not in social network field.
@@ -3781,7 +3781,7 @@ function bboss_xprofile_update_social_network_fields() {
 				if ( ! empty( $google_field_id ) ) {
 					$wpdb->query( "DELETE FROM {$table_name} WHERE id = {$google_field_id}" ); //phpcs:ignore
 
-					$bb_background_updater->data(
+					$bboss_bb_background_updater->data(
 						array(
 							'type'     => 'xprofile',
 							'group'    => 'bb_remove_google_plus_fields',
@@ -3792,11 +3792,11 @@ function bboss_xprofile_update_social_network_fields() {
 						)
 					);
 
-					$bb_background_updater->save();
+					$bboss_bb_background_updater->save();
 				}
 			}
 		}
-		$bb_background_updater->dispatch();
+		$bboss_bb_background_updater->dispatch();
 	}
 }
 
@@ -3811,7 +3811,7 @@ function bboss_xprofile_update_social_network_fields() {
  * @return void
  */
 function bboss_remove_google_plus_fields( $field_id, $field_name ) {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 	if ( empty( $field_name ) || empty( $field_id ) ) {
 		return;
 	}
@@ -3835,7 +3835,7 @@ function bboss_remove_google_plus_fields( $field_id, $field_name ) {
 			}
 		}
 
-		$bb_background_updater->data(
+		$bboss_bb_background_updater->data(
 			array(
 				'type'     => 'xprofile',
 				'group'    => 'bb_remove_google_plus_fields',
@@ -3846,7 +3846,7 @@ function bboss_remove_google_plus_fields( $field_id, $field_name ) {
 			)
 		);
 
-		$bb_background_updater->save()->dispatch();
+		$bboss_bb_background_updater->save()->dispatch();
 	}
 }
 
@@ -3958,7 +3958,7 @@ function bboss_xprofile_save_fields( $posted_field_ids = array(), $is_required =
  * @return void|array
  */
 function bboss_migrate_xprofile_visibility( $background = false, $page = 1 ) {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 
 	$page = ! empty( $_POST['offset'] ) ? (int) $_POST['offset'] : $page; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in bp_admin_repair_tools_wrapper_function() when run as a repair tool.
 	$bp   = bboss();
@@ -4102,7 +4102,7 @@ function bboss_migrate_xprofile_visibility( $background = false, $page = 1 ) {
 
 	// If running in the background, schedule the next batch.
 	if ( $background ) {
-		$bb_background_updater->data(
+		$bboss_bb_background_updater->data(
 			array(
 				'type'     => 'migrate_xprofile_visibility',
 				'group'    => 'bb_migrate_xprofile_visibility',
@@ -4112,7 +4112,7 @@ function bboss_migrate_xprofile_visibility( $background = false, $page = 1 ) {
 			)
 		);
 
-		$bb_background_updater->save()->dispatch();
+		$bboss_bb_background_updater->save()->dispatch();
 
 	} else {
 

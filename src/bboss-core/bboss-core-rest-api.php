@@ -465,7 +465,7 @@ function bboss_rest_raw_content( $content ) {
  * @return mixed $response The response data.
  */
 function bboss_rest_before_rest_request( $response, $handler, $request ) {
-	$GLOBALS['bb_rest_request'] = $request;
+	$GLOBALS['bboss_bb_rest_request'] = $request;
 
 	return $response;
 }

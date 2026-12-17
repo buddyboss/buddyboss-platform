@@ -551,12 +551,12 @@ function bboss_add_permastructs() {
  * @since BuddyBoss 1.0.0
  */
 function bboss_init_background_updater() {
-	global $bp_background_updater;
+	global $bboss_bp_background_updater;
 
 	if ( ! class_exists( 'BBoss_Background_Updater' ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/classes/class-bboss-background-updater.php';
 	}
-	$bp_background_updater = new BBoss_Background_Updater();
+	$bboss_bp_background_updater = new BBoss_Background_Updater();
 
 	/**
 	 * Fires inside the 'bp_init_background_updater' function, where BP updates data.
@@ -572,13 +572,13 @@ function bboss_init_background_updater() {
  * @since BuddyBoss 2.4.20
  */
 function bboss_bb_init_background_updater() {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 
 	if ( ! class_exists( 'BBoss_BB_Background_Updater' ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/classes/class-bboss-bb-background-updater.php';
 	}
 
-	$bb_background_updater = new BBoss_BB_Background_Updater();
+	$bboss_bb_background_updater = new BBoss_BB_Background_Updater();
 
 	/**
 	 * Fires inside the 'bb_init_background_updater' function, where BB updates data.
@@ -831,12 +831,12 @@ function bboss_get_request() {
  * @since BuddyBoss 1.8.1
  */
 function bboss_init_email_background_updater() {
-	global $bb_email_background_updater;
+	global $bboss_bb_email_background_updater;
 
 	if ( ! class_exists( 'BBoss_Background_Updater' ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/classes/class-bboss-background-updater.php';
 	}
-	$bb_email_background_updater = new BBoss_Email_Background_Updater();
+	$bboss_bb_email_background_updater = new BBoss_Email_Background_Updater();
 
 	/**
 	 * Fires inside the 'bb_init_email_background_updater' function, where BP email updates data.
@@ -856,12 +856,12 @@ function bboss_init_notifications_background_updater() {
 	if ( ! bboss_is_active( 'notifications' ) ) {
 		return;
 	}
-	global $bb_notifications_background_updater;
+	global $bboss_bb_notifications_background_updater;
 
 	if ( ! class_exists( 'BBoss_Background_Updater' ) ) {
 		include_once bboss()->plugin_dir . 'bboss-core/classes/class-bboss-background-updater.php';
 	}
-	$bb_notifications_background_updater = new BBoss_Notifications_Background_Updater();
+	$bboss_bb_notifications_background_updater = new BBoss_Notifications_Background_Updater();
 
 	/**
 	 * Fires inside the 'bb_init_notifications_background_updater' function, where BP Notification updates data.

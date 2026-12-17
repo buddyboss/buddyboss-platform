@@ -40,8 +40,8 @@ if ( ! class_exists( 'BBoss_Media_Rotation' ) ) {
 		 * @since BuddyBoss 1.1.1
 		 */
 		function attachment_uploaded( $id ) {
-			global $bp_media_rotation_fix_id;
-			$bp_media_rotation_fix_id = $id;
+			global $bboss_bp_media_rotation_fix_id;
+			$bboss_bp_media_rotation_fix_id = $id;
 
 			$attachment = get_post( $id );
 			$path       = get_attached_file( $id );
@@ -65,7 +65,7 @@ if ( ! class_exists( 'BBoss_Media_Rotation' ) ) {
 		 * @since BuddyBoss 1.1.1
 		 */
 		function rotation_shutdown_fallback() {
-			global $bp_media_rotation_fix_id;
+			global $bboss_bp_media_rotation_fix_id;
 
 			$error = error_get_last();
 
@@ -77,7 +77,7 @@ if ( ! class_exists( 'BBoss_Media_Rotation' ) ) {
 
 			@header( 'HTTP/1.1 200 OK' );
 
-			$aid        = $bp_media_rotation_fix_id;
+			$aid        = $bboss_bp_media_rotation_fix_id;
 			$attachment = get_post( $aid );
 			$name       = $url = null;
 

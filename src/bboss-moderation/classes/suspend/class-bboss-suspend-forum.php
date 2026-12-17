@@ -257,7 +257,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_hidden_forum( $forum_id, $hide_sitewide, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $forum_id ) ) {
 			return;
@@ -304,7 +304,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 		if ( $this->background_disabled || ! $force_bg_process ) {
 			$this->hide_related_content( $forum_id, $hide_sitewide, $args );
 		} else {
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -314,7 +314,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 					'args'              => array( $forum_id, $hide_sitewide, $args ),
 				),
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 
@@ -329,7 +329,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_unhidden_forum( $forum_id, $hide_sitewide, $force_all, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $forum_id ) ) {
 			return;
@@ -382,7 +382,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 		if ( $this->background_disabled || ! $force_bg_process ) {
 			$this->unhide_related_content( $forum_id, $hide_sitewide, $force_all, $args );
 		} else {
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -392,7 +392,7 @@ class BBoss_Suspend_Forum extends BBoss_Suspend_Abstract {
 					'args'              => array( $forum_id, $hide_sitewide, $force_all, $args ),
 				),
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 

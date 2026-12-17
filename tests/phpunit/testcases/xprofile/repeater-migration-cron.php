@@ -20,7 +20,7 @@ class BB_Tests_XProfile_Repeater_Migration_Cron extends BP_UnitTestCase {
 	}
 
 	public function test_cron_healthcheck_runs_queued_repeater_migration() {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$group_id = self::factory()->xprofile_group->create();
 		$field_id = self::factory()->xprofile_field->create(
@@ -46,7 +46,7 @@ class BB_Tests_XProfile_Repeater_Migration_Cron extends BP_UnitTestCase {
 		$this->assertEmpty( bboss_xprofile_get_field_data( $clone_id, $user_id ) );
 
 		// Queue the job the way bb_xprofile_migrate_simple_to_repeater_fields_data() does.
-		$bb_background_updater->data(
+		$bboss_bb_background_updater->data(
 			array(
 				'type'     => 'xprofile',
 				'group'    => 'xprofile_simple_field_to_repeater',
@@ -55,13 +55,13 @@ class BB_Tests_XProfile_Repeater_Migration_Cron extends BP_UnitTestCase {
 				'args'     => array( array( $user_id ), $group_id ),
 			)
 		);
-		$bb_background_updater->save();
+		$bboss_bb_background_updater->save();
 
 		// WP-Cron runs without a logged-in user.
 		self::set_current_user( 0 );
-		$bb_background_updater->handle_cron_healthcheck();
+		$bboss_bb_background_updater->handle_cron_healthcheck();
 
 		$this->assertSame( 'Existing value', bboss_xprofile_get_field_data( $clone_id, $user_id ) );
-		$this->assertSame( 0, (int) $bb_background_updater->get_job_count_by_type_group( 'xprofile', 'xprofile_simple_field_to_repeater' ) );
+		$this->assertSame( 0, (int) $bboss_bb_background_updater->get_job_count_by_type_group( 'xprofile', 'xprofile_simple_field_to_repeater' ) );
 	}
 }

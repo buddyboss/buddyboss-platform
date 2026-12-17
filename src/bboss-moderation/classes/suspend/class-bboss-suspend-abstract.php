@@ -238,7 +238,7 @@ abstract class BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function unhide_related_content( $item_id, $hide_sitewide = 0, $force_all = 0, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$args = $this->prepare_suspend_args( $item_id, $hide_sitewide, $args );
 
@@ -511,7 +511,7 @@ abstract class BBoss_Suspend_Abstract {
 	 * @return void
 	 */
 	public function loop_hide_related_content( $related_contents, $item_id, $hide_sitewide = 0, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$page = 1;
 
@@ -578,7 +578,7 @@ abstract class BBoss_Suspend_Abstract {
 					$args['page'] = ++ $page;
 
 					$parent_id = ! empty( $args['parent_id'] ) ? $args['parent_id'] : $this->item_type . '_' . $item_id;
-					$bb_background_updater->data(
+					$bboss_bb_background_updater->data(
 						array(
 							'type'              => $this->item_type,
 							'group'             => $group_name,
@@ -588,7 +588,7 @@ abstract class BBoss_Suspend_Abstract {
 							'args'              => array( $item_id, $hide_sitewide, $args ),
 						),
 					);
-					$bb_background_updater->save()->schedule_event();
+					$bboss_bb_background_updater->save()->schedule_event();
 				}
 			}
 		}
@@ -611,7 +611,7 @@ abstract class BBoss_Suspend_Abstract {
 	 * @return void
 	 */
 	public function loop_unhide_related_content( $related_contents, $item_id, $hide_sitewide = 0, $force_all = 0, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$page = 1;
 
@@ -678,7 +678,7 @@ abstract class BBoss_Suspend_Abstract {
 					$args['page'] = ++ $page;
 
 					$parent_id = ! empty( $args['parent_id'] ) ? $args['parent_id'] : $this->item_type . '_' . $item_id;
-					$bb_background_updater->data(
+					$bboss_bb_background_updater->data(
 						array(
 							'type'              => $this->item_type,
 							'group'             => $group_name,
@@ -688,7 +688,7 @@ abstract class BBoss_Suspend_Abstract {
 							'args'              => array( $item_id, $hide_sitewide, $force_all, $args ),
 						),
 					);
-					$bb_background_updater->save()->schedule_event();
+					$bboss_bb_background_updater->save()->schedule_event();
 				}
 			}
 		}

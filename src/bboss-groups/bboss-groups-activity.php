@@ -482,7 +482,7 @@ add_filter( 'bp_activity_set_groups_scope_args', 'bboss_groups_filter_activity_s
  * @return WP_Error|bool|int See {@link bboss_activity_add()}.
  */
 function bboss_groups_record_activity( $args = '' ) {
-	global $bp_activity_edit;
+	global $bboss_bp_activity_edit;
 
 	if ( ! bboss_is_active( 'activity' ) ) {
 		return false;
@@ -504,7 +504,7 @@ function bboss_groups_record_activity( $args = '' ) {
 
 		if ( ! empty( $activity->id ) ) {
 
-				$bp_activity_edit = true;
+				$bboss_bp_activity_edit = true;
 
 			if ( ! bboss_activity_user_can_edit( $activity ) ) {
 				if ( 'wp_error' === $args['error_type'] ) {

@@ -124,38 +124,38 @@ add_action( 'pll_language_defined', 'bboss_core_load_buddypress_textdomain', 10 
 // requests would keep the neutered plugins_loaded catalog until init:0.
 add_action( 'pll_no_language_defined', 'bboss_core_load_buddypress_textdomain', 10 );
 
-global $bp_incompatible_plugins;
+global $bboss_bp_incompatible_plugins;
 global $buddyboss_platform_plugin_file;
 global $bboss_is_bp_active;
-global $bp_plugin_file;
+global $bboss_bp_plugin_file;
 global $bboss_is_bb_active;
-global $bb_plugin_file;
-global $bp_sitewide_plugins;
-global $bp_plugins;
-global $bp_is_multisite;
+global $bboss_bb_plugin_file;
+global $bboss_bp_sitewide_plugins;
+global $bboss_bp_plugins;
+global $bboss_bp_is_multisite;
 
 $bboss_is_bp_active   = false;
-$bp_plugin_file = 'buddypress/bp-loader.php';
+$bboss_bp_plugin_file = 'buddypress/bp-loader.php';
 
 $bboss_is_bb_active   = false;
-$bb_plugin_file = 'bbpress/bbpress.php';
+$bboss_bb_plugin_file = 'bbpress/bbpress.php';
 
 // Platform's own entry in the active plugins list, whatever its folder is called: this file in a release, the root bp-loader.php that includes it in a development checkout.
 $buddyboss_platform_plugin_file = plugin_basename( defined( 'BBOSS_PLUGIN_DIR' ) ? trailingslashit( BBOSS_PLUGIN_DIR ) . 'bp-loader.php' : __FILE__ );
 
-$bp_sitewide_plugins     = array();
-$bp_is_multisite         = is_multisite();
-$bp_incompatible_plugins = array();
+$bboss_bp_sitewide_plugins     = array();
+$bboss_bp_is_multisite         = is_multisite();
+$bboss_bp_incompatible_plugins = array();
 
-if ( $bp_is_multisite ) {
+if ( $bboss_bp_is_multisite ) {
 	// get network-activated plugins.
 	foreach ( get_site_option( 'active_sitewide_plugins', array() ) as $key => $value ) {
-		$bp_sitewide_plugins[] = $key;
+		$bboss_bp_sitewide_plugins[] = $key;
 	}
 }
-$bp_plugins   = array_merge( $bp_sitewide_plugins, (array) get_option( 'active_plugins', array() ) );
+$bboss_bp_plugins   = array_merge( $bboss_bp_sitewide_plugins, (array) get_option( 'active_plugins', array() ) );
 // Only compared with known plugin files below; never stored or printed.
-$bp_plugins[] = ( isset( $_REQUEST['plugin'] ) && is_string( $_REQUEST['plugin'] ) ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bboss_bp_plugins[] = ( isset( $_REQUEST['plugin'] ) && is_string( $_REQUEST['plugin'] ) ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 // Declared conditionally, like every other function in this file.
 if ( ! function_exists( 'bboss_core_active_plugin_is' ) ) {
@@ -203,7 +203,7 @@ if ( ! function_exists( 'bboss_core_active_plugin_is' ) ) {
 }
 
 // Check if BuddyPress or bbPress is activated, by identity rather than by folder name.
-foreach ( $bp_plugins as $bp_active_plugin ) {
+foreach ( $bboss_bp_plugins as $bp_active_plugin ) {
 	if ( ! $bboss_is_bp_active && bboss_core_active_plugin_is( $bp_active_plugin, 'BuddyPress' ) ) {
 		$bboss_is_bp_active = true;
 	}
@@ -235,12 +235,12 @@ $bp_incompatible_plugins_list = array(
 );
 
 foreach ( $bp_incompatible_plugins_list as $incompatible_plugin ) {
-	if ( in_array( $incompatible_plugin, $bp_plugins ) ) {
-		$bp_incompatible_plugins[] = $incompatible_plugin;
+	if ( in_array( $incompatible_plugin, $bboss_bp_plugins ) ) {
+		$bboss_bp_incompatible_plugins[] = $incompatible_plugin;
 	}
 }
 
-if ( empty( $bboss_is_bp_active ) && empty( $bboss_is_bb_active ) && empty( $bp_incompatible_plugins ) ) {
+if ( empty( $bboss_is_bp_active ) && empty( $bboss_is_bb_active ) && empty( $bboss_bp_incompatible_plugins ) ) {
 
 	if ( ! defined( 'BBOSS_VERSION' ) ) {
 		define( 'BBOSS_VERSION', '4.3.0' );
@@ -310,7 +310,7 @@ if ( empty( $bboss_is_bp_active ) && empty( $bboss_is_bb_active ) && empty( $bp_
 			return;
 		}
 
-		global $bp_incompatible_plugins;
+		global $bboss_bp_incompatible_plugins;
 		global $bboss_is_bp_active;
 		global $bboss_is_bb_active;
 
@@ -342,12 +342,12 @@ if ( empty( $bboss_is_bp_active ) && empty( $bboss_is_bb_active ) && empty( $bp_
 			<?php
 		}
 
-		if ( ! empty( $bp_incompatible_plugins ) ) {
+		if ( ! empty( $bboss_bp_incompatible_plugins ) ) {
 			$incompatible_plugins_list_messages = array(
 				'buddypress-global-search/buddypress-global-search.php' => __( 'The BuddyBoss Community can\'t work while BuddyPress Global Search plugin is active. Global Search functionality is built into the platform. Please deactivate BuddyPress Global Search first, if you wish to activate BuddyBoss Community.', 'buddyboss-community-social-network-groups-forums' ),
 				'buddypress-followers/loader.php'                       => __( 'The BuddyBoss Community can\'t work while BuddyPress Follow plugin is active. Follow functionality is built into the platform. Please deactivate BuddyPress Follow first, if you wish to activate BuddyBoss Community.', 'buddyboss-community-social-network-groups-forums' ),
 			);
-			foreach ( $bp_incompatible_plugins as $incompatible_plugin_key ) {
+			foreach ( $bboss_bp_incompatible_plugins as $incompatible_plugin_key ) {
 				?>
 				<div id="message" class="error notice">
 					<p><strong><?php esc_html_e( 'BuddyBoss Community is disabled.', 'buddyboss-community-social-network-groups-forums' ); ?></strong></p>

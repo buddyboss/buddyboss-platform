@@ -53,8 +53,8 @@ function bboss_pre_notify_reply_subscribers( $reply_id, $topic_id, $user_ids ) {
 		true === bboss_notifications_background_enabled() &&
 		count( $user_ids ) > $min_count
 	) {
-		global $bb_notifications_background_updater;
-		$bb_notifications_background_updater->data(
+		global $bboss_bb_notifications_background_updater;
+		$bboss_bb_notifications_background_updater->data(
 			array(
 				array(
 					'callback' => 'bboss_add_background_notifications',
@@ -70,7 +70,7 @@ function bboss_pre_notify_reply_subscribers( $reply_id, $topic_id, $user_ids ) {
 				),
 			)
 		);
-		$bb_notifications_background_updater->save()->dispatch();
+		$bboss_bb_notifications_background_updater->save()->dispatch();
 	} else {
 		foreach ( $user_ids as $user_id ) {
 			bboss_notifications_add_notification(
@@ -121,8 +121,8 @@ function bboss_pre_notify_forum_subscribers( $topic_id, $forum_id, $user_ids ) {
 		true === bboss_notifications_background_enabled() &&
 		count( $user_ids ) > $min_count
 	) {
-		global $bb_notifications_background_updater;
-		$bb_notifications_background_updater->data(
+		global $bboss_bb_notifications_background_updater;
+		$bboss_bb_notifications_background_updater->data(
 			array(
 				array(
 					'callback' => 'bboss_add_background_notifications',
@@ -138,7 +138,7 @@ function bboss_pre_notify_forum_subscribers( $topic_id, $forum_id, $user_ids ) {
 				),
 			)
 		);
-		$bb_notifications_background_updater->save()->dispatch();
+		$bboss_bb_notifications_background_updater->save()->dispatch();
 	} else {
 		foreach ( $user_ids as $user_id ) {
 			bboss_notifications_add_notification(

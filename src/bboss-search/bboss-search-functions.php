@@ -632,13 +632,13 @@ if ( in_array( 'geo-my-wp/geo-my-wp.php', apply_filters( 'active_plugins', (arra
 	}
 
 	function bboss_bps_get_directory_data() {
-		global $bps_directory_data;
+		global $bboss_bps_directory_data;
 
 		$data   = array();
 		$cookie = apply_filters( 'bps_cookie_name', 'bps_directory' );
 
 		if ( ! defined( 'DOING_AJAX' ) ) {
-			$data = isset( $bps_directory_data ) ? $bps_directory_data : array();
+			$data = isset( $bboss_bps_directory_data ) ? $bboss_bps_directory_data : array();
 		} elseif ( isset( $_COOKIE[ $cookie ] ) ) {
 			$current = bboss_bps_current_page();
 			parse_str( wp_unslash( $_COOKIE[ $cookie ] ), $data ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parsed with parse_str() and every value is sanitised with map_deep( ..., sanitize_text_field ) on the next line.

@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * @return array|void Return array when it called directly otherwise call recursively.
  */
 function bboss_subscriptions_migrate_users_forum_topic( $is_background = false, $is_updater = false ) {
-	global $wpdb, $bp_background_updater;
+	global $wpdb, $bboss_bp_background_updater;
 
 	$forum_key = $wpdb->prefix . '_bbp_forum_subscriptions';
 	$topic_key = $wpdb->prefix . '_bbp_subscriptions';
@@ -40,7 +40,7 @@ function bboss_subscriptions_migrate_users_forum_topic( $is_background = false, 
 				$chunk_results = array_chunk( $results, $min_count );
 				if ( ! empty( $chunk_results ) ) {
 					foreach ( $chunk_results as $chunk_result ) {
-						$bp_background_updater->data(
+						$bboss_bp_background_updater->data(
 							array(
 								array(
 									'callback' => 'bboss_migrate_users_forum_topic_subscriptions',
@@ -49,11 +49,11 @@ function bboss_subscriptions_migrate_users_forum_topic( $is_background = false, 
 							)
 						);
 
-						$bp_background_updater->save();
+						$bboss_bp_background_updater->save();
 					}
 				}
 
-				$bp_background_updater->dispatch();
+				$bboss_bp_background_updater->dispatch();
 			} else {
 				bboss_migrate_users_forum_topic_subscriptions( $results, $offset, $is_background );
 			}
@@ -330,7 +330,7 @@ function bboss_subscriptions_migrate_bbpress_users_forum_topic( $is_background =
  * @return array|void Return array when it called directly otherwise call recursively.
  */
 function bboss_subscriptions_migrating_bbpress_users_subscriptions( $is_background = false, $blog_id = 0 ) {
-	global $wpdb, $bp_background_updater;
+	global $wpdb, $bboss_bp_background_updater;
 
 	$subscription_key = '_bbp_subscription';
 	$forum_post_type  = function_exists( 'bboss_bbp_get_forum_post_type' ) ? bboss_bbp_get_forum_post_type() : apply_filters( 'bbp_forum_post_type', 'forum' );
@@ -351,7 +351,7 @@ function bboss_subscriptions_migrating_bbpress_users_subscriptions( $is_backgrou
 				$chunk_results = array_chunk( $results, $min_count );
 				if ( ! empty( $chunk_results ) ) {
 					foreach ( $chunk_results as $chunk_result ) {
-						$bp_background_updater->data(
+						$bboss_bp_background_updater->data(
 							array(
 								array(
 									'callback' => 'bboss_migrate_bbpress_users_post_subscriptions',
@@ -360,11 +360,11 @@ function bboss_subscriptions_migrating_bbpress_users_subscriptions( $is_backgrou
 							)
 						);
 
-						$bp_background_updater->save();
+						$bboss_bp_background_updater->save();
 					}
 				}
 
-				$bp_background_updater->dispatch();
+				$bboss_bp_background_updater->dispatch();
 			} else {
 				bboss_migrate_bbpress_users_post_subscriptions( $results, $blog_id, $offset, $is_background );
 			}
@@ -1243,7 +1243,7 @@ function bboss_send_notifications_to_subscribers( $args ) {
 		&& $effective_page_size < $fanout_page_size
 		&& $total_subscribers >= $effective_page_size;
 
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 
 	if ( $total_subscribers > $fanout_min_count || $page_may_be_truncated ) {
 
@@ -1275,7 +1275,7 @@ function bboss_send_notifications_to_subscribers( $args ) {
 		// Starting a new chain is the rare, cheap moment to sweep those.
 		bboss_subscriptions_sweep_stale_fanout_cursors();
 
-		$bb_background_updater->data(
+		$bboss_bb_background_updater->data(
 			array(
 				'type'     => 'notification',
 				'group'    => 'send_notifications_to_subscribers',
@@ -1285,8 +1285,8 @@ function bboss_send_notifications_to_subscribers( $args ) {
 				'args'     => array( $fanout_args ),
 			)
 		);
-		$bb_background_updater->save();
-		$bb_background_updater->dispatch();
+		$bboss_bb_background_updater->save();
+		$bboss_bb_background_updater->dispatch();
 
 		return;
 	}
@@ -1327,7 +1327,7 @@ function bboss_send_notifications_to_subscribers( $args ) {
 			foreach ( $chunk_user_ids as $user_ids ) {
 				$parse_args['user_ids'] = $user_ids;
 
-				$bb_background_updater->data(
+				$bboss_bb_background_updater->data(
 					array(
 						'type'     => 'notification',
 						'group'    => 'send_notifications_to_subscribers',
@@ -1338,11 +1338,11 @@ function bboss_send_notifications_to_subscribers( $args ) {
 					),
 				);
 
-				$bb_background_updater->save();
+				$bboss_bb_background_updater->save();
 			}
 		}
 
-		$bb_background_updater->dispatch();
+		$bboss_bb_background_updater->dispatch();
 	} else {
 		$parse_args['user_ids'] = $subscriber_user_ids;
 		call_user_func(
@@ -1644,7 +1644,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 
 	$user_ids = ! empty( $user_page['subscriptions'] ) ? $user_page['subscriptions'] : array();
 
-	global $bb_background_updater, $wpdb;
+	global $bboss_bb_background_updater, $wpdb;
 
 	/** This filter is documented in src/bboss-core/bboss-core-subscriptions.php */
 	$min_count  = max( 1, (int) apply_filters( 'bb_subscription_queue_min_count', 20 ) );
@@ -1665,7 +1665,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 	foreach ( $chunk_user_ids as $chunk ) {
 		$parse_args['user_ids'] = $chunk;
 
-		$bb_background_updater->data(
+		$bboss_bb_background_updater->data(
 			array(
 				'type'     => 'notification',
 				'group'    => 'send_notifications_to_subscribers',
@@ -1676,7 +1676,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 			)
 		);
 
-		$bb_background_updater->save();
+		$bboss_bb_background_updater->save();
 	}
 
 	// Advance the durable cursor now that this page's chunk jobs are queued —
@@ -1718,7 +1718,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 			'args'     => array( $next_args ),
 		);
 
-		$table_name    = $bb_background_updater::$table_name;
+		$table_name    = $bboss_bb_background_updater::$table_name;
 		$existing_next = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare(
 				"SELECT id FROM {$table_name} WHERE `group` = %s AND `data_id` = %s AND `data` = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -1759,7 +1759,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 		}
 
 		if ( $next_page_claimed ) {
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'     => 'notification',
 					'group'    => 'send_notifications_to_subscribers',
@@ -1770,7 +1770,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 				)
 			);
 
-			$bb_background_updater->save();
+			$bboss_bb_background_updater->save();
 
 			// A silently failed insert here ends the chain and the rest of the
 			// list is never notified — leave a trace for diagnosis.
@@ -1783,7 +1783,7 @@ function bboss_send_notifications_to_subscribers_batch( $args ) {
 		delete_option( $fanout_cursor_key );
 	}
 
-	$bb_background_updater->dispatch();
+	$bboss_bb_background_updater->dispatch();
 
 	if ( $switched ) {
 		restore_current_blog();

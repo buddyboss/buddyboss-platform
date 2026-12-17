@@ -2248,7 +2248,7 @@ function bboss_activity_add( $args = '' ) {
  *                                        object depending on the 'error_type' $args parameter.
  */
 function bboss_activity_post_update( $args = '' ) {
-	global $bp_activity_edit;
+	global $bboss_bp_activity_edit;
 
 	$r = bboss_parse_args(
 		$args,
@@ -2280,11 +2280,11 @@ function bboss_activity_post_update( $args = '' ) {
 		return false;
 	}
 
-	$bp_activity_edit = false;
+	$bboss_bp_activity_edit = false;
 	// Set the activity edit true when the $_POST['edit_activity'] is set to true.
 	$edit_activity = filter_input( INPUT_POST, 'edit_activity', FILTER_VALIDATE_BOOLEAN );
 	if ( $edit_activity ) {
-		$bp_activity_edit = true;
+		$bboss_bp_activity_edit = true;
 	}
 	$activity_id      = false;
 
@@ -2323,7 +2323,7 @@ function bboss_activity_post_update( $args = '' ) {
 
 		if ( ! empty( $activity->id ) ) {
 
-				$bp_activity_edit = true;
+				$bboss_bp_activity_edit = true;
 
 			if ( ! bboss_activity_user_can_edit( $activity ) ) {
 				if ( 'wp_error' === $r['error_type'] ) {
@@ -2399,7 +2399,7 @@ function bboss_activity_post_update( $args = '' ) {
 	if ( ! empty( $r['content'] ) && ! strlen( trim( $r['content'] ) ) ) {
 		$update_activity = true;
 
-		if ( $bp_activity_edit ) {
+		if ( $bboss_bp_activity_edit ) {
 			$latest_activity = bboss_get_user_meta( bboss_loggedin_user_id(), 'bp_latest_update', true );
 
 			if ( $latest_activity['id'] !== $activity_id ) {
@@ -2989,7 +2989,7 @@ add_action( 'delete_comment', 'bboss_activity_post_type_remove_comment', 10, 1 )
  * @return WP_Error|bool|int The ID of the comment on success, otherwise false.
  */
 function bboss_activity_new_comment( $args = '' ) {
-	global $bb_activity_comment_edit;
+	global $bboss_bb_activity_comment_edit;
 
 	$bp = bboss();
 
@@ -3200,12 +3200,12 @@ function bboss_activity_new_comment( $args = '' ) {
 	 */
 	$comment_content = apply_filters( 'bp_activity_comment_content', $r['content'], 'new' );
 
-	$bb_activity_comment_edit = false;
+	$bboss_bb_activity_comment_edit = false;
 	if ( ! empty( $r['id'] ) ) {
 		$activity_comment = new BBoss_Activity_Activity( $r['id'] );
 
 		if ( ! empty( $activity_comment->id ) ) {
-			$bb_activity_comment_edit = true;
+			$bboss_bb_activity_comment_edit = true;
 
 			if ( ! bboss_activity_comment_user_can_edit( $activity_comment ) ) {
 				if ( 'wp_error' === $r['error_type'] ) {
@@ -4739,10 +4739,10 @@ function bboss_show_streamed_activity_comment() {
  * @param array $params     Parameters to use with notification.
  */
 function bboss_activity_new_comment_notification_helper( $comment_id, $params ) {
-	global $bb_activity_comment_edit;
+	global $bboss_bb_activity_comment_edit;
 
 	// Return if $comment_id empty or edit activity comment.
-	if ( empty( $comment_id ) || $bb_activity_comment_edit ) {
+	if ( empty( $comment_id ) || $bboss_bb_activity_comment_edit ) {
 		return;
 	}
 
@@ -6373,7 +6373,7 @@ function bboss_is_group_activity_comment( $comment = 0 ) {
  * @param array $args  Array of arguments.
  */
 function bboss_activity_create_following_post_notification( $args ) {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 
 	// Store the id, not the object: a stored BP_Activity_Activity can only be read back
 	// while that class name exists. bb_activity_following_post_notification() loads it again.
@@ -6384,7 +6384,7 @@ function bboss_activity_create_following_post_notification( $args ) {
 		unset( $args['activity'] );
 	}
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'email',
 			'group'    => 'activity_following_post',
@@ -6395,7 +6395,7 @@ function bboss_activity_create_following_post_notification( $args ) {
 		),
 	);
 
-	$bb_background_updater->save()->dispatch();
+	$bboss_bb_background_updater->save()->dispatch();
 }
 
 /**
@@ -6515,7 +6515,7 @@ function bboss_activity_migration( $raw_db_version, $current_db ) {
  * @return void
  */
 function bboss_migrate_activity_like_reaction( $paged = 1 ) {
-	global $wpdb, $bp, $bb_background_updater;
+	global $wpdb, $bp, $bboss_bb_background_updater;
 
 	$reaction = bboss_load_reaction();
 	if ( ! $reaction ) {
@@ -6543,7 +6543,7 @@ function bboss_migrate_activity_like_reaction( $paged = 1 ) {
 		return;
 	}
 
-	$bb_background_updater->push_to_queue(
+	$bboss_bb_background_updater->push_to_queue(
 		array(
 			'type'     => 'migration',
 			'group'    => 'bb_activity_like_reaction_migration',
@@ -6552,10 +6552,10 @@ function bboss_migrate_activity_like_reaction( $paged = 1 ) {
 			'args'     => array( $results, $paged, $reaction_id ),
 		)
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 
 	// Delete previous existing migration from background jobs table.
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query(
 		$wpdb->prepare(
@@ -6578,7 +6578,7 @@ function bboss_migrate_activity_like_reaction( $paged = 1 ) {
  * @return void
  */
 function bboss_activity_like_reaction_background_process_migration( $results, $paged, $reaction_id ) {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 
 	$reaction = bboss_load_reaction();
 	if ( ! $reaction ) {
@@ -6615,7 +6615,7 @@ function bboss_activity_like_reaction_background_process_migration( $results, $p
 				$min_count = (int) apply_filters( 'bb_update_users_like_reaction', 20 );
 				if ( count( $meta_value ) > $min_count ) {
 					foreach ( array_chunk( $meta_value, $min_count ) as $chunk ) {
-						$bb_background_updater->push_to_queue(
+						$bboss_bb_background_updater->push_to_queue(
 							array(
 								'type'     => 'migration',
 								'group'    => 'bb_update_users_like_reaction',
@@ -6624,7 +6624,7 @@ function bboss_activity_like_reaction_background_process_migration( $results, $p
 								'args'     => array( $chunk, $activity_id, $reaction_id ),
 							)
 						);
-						$bb_background_updater->save()->schedule_event();
+						$bboss_bb_background_updater->save()->schedule_event();
 					}
 				} else {
 					bboss_update_users_like_reaction( $meta_value, $activity_id, $reaction_id );

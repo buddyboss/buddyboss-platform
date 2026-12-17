@@ -350,8 +350,8 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 		 * @since BuddyBoss 2.3.1
 		 */
 		public function bb_is_set_current_user() {
-			global $bb_is_current_user_available;
-			$bb_is_current_user_available = true;
+			global $bboss_bb_is_current_user_available;
+			$bboss_bb_is_current_user_available = true;
 		}
 
 		/**
@@ -362,9 +362,9 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 		 * @return bool
 		 */
 		public function bb_is_current_user_available() {
-			global $bb_is_current_user_available;
-			if ( isset( $bb_is_current_user_available ) ) {
-				return $bb_is_current_user_available;
+			global $bboss_bb_is_current_user_available;
+			if ( isset( $bboss_bb_is_current_user_available ) ) {
+				return $bboss_bb_is_current_user_available;
 			}
 
 			return false;

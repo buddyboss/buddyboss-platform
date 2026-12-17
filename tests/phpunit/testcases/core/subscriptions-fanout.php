@@ -151,11 +151,11 @@ class BB_Tests_Subscriptions_Fanout extends BP_UnitTestCase {
 	 * Empty the background job queue table.
 	 */
 	protected function truncate_queue() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
-		$this->assertNotEmpty( $bb_background_updater, 'The background updater must be initialised for these tests.' );
+		$this->assertNotEmpty( $bboss_bb_background_updater, 'The background updater must be initialised for these tests.' );
 
-		$table = $bb_background_updater::$table_name;
+		$table = $bboss_bb_background_updater::$table_name;
 		$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore
 	}
 
@@ -165,9 +165,9 @@ class BB_Tests_Subscriptions_Fanout extends BP_UnitTestCase {
 	 * @return array[] Each row: [ 'id' => int, 'callback' => string, 'args' => array ].
 	 */
 	protected function get_queue_rows() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
-		$table = $bb_background_updater::$table_name;
+		$table = $bboss_bb_background_updater::$table_name;
 		$rows  = $wpdb->get_results( "SELECT id, data FROM {$table} WHERE `group` = 'send_notifications_to_subscribers' ORDER BY id ASC" ); // phpcs:ignore
 
 		$out = array();
@@ -1073,9 +1073,9 @@ class BB_Tests_Subscriptions_Fanout extends BP_UnitTestCase {
 	 * invocations in a loop do not re-read their own next-page row twice.
 	 */
 	protected function truncate_page_rows_only() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
-		$table = $bb_background_updater::$table_name;
+		$table = $bboss_bb_background_updater::$table_name;
 		$rows  = $wpdb->get_results( "SELECT id, data FROM {$table} WHERE `group` = 'send_notifications_to_subscribers'" ); // phpcs:ignore
 
 		foreach ( $rows as $row ) {
@@ -1280,9 +1280,9 @@ class BB_Tests_Subscriptions_Fanout extends BP_UnitTestCase {
 	 * without calling the send callback.
 	 */
 	public function test_chunk_runner_drops_non_array_args() {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
-		$this->assertFalse( bboss_subscriptions_send_notification_chunk( $bb_background_updater ), 'The updater object itself is refused.' );
+		$this->assertFalse( bboss_subscriptions_send_notification_chunk( $bboss_bb_background_updater ), 'The updater object itself is refused.' );
 		$this->assertFalse( bboss_subscriptions_send_notification_chunk( new stdClass() ) );
 		$this->assertFalse( bboss_subscriptions_send_notification_chunk( 'group' ) );
 		$this->assertFalse( bboss_subscriptions_send_notification_chunk( array( 'item_id' => 1, 'user_ids' => array( 1 ) ) ), 'An args array without a type is refused.' );

@@ -685,7 +685,7 @@ function bboss_media_add( $args = '' ) {
  * @since BuddyBoss 3.6.2 Only adopts the user's own unsaved media uploads.
  */
 function bboss_media_add_handler( $medias = array(), $privacy = 'public', $content = '', $group_id = false, $album_id = false ) {
-	global $bp_media_upload_count, $bp_media_upload_activity_content;
+	global $bboss_bp_media_upload_count, $bboss_bp_media_upload_activity_content;
 	$media_ids = array();
 	$media_id  = 0;
 
@@ -694,10 +694,10 @@ function bboss_media_add_handler( $medias = array(), $privacy = 'public', $conte
 	if ( ! empty( $medias ) && is_array( $medias ) ) {
 
 		// update count of media for later use.
-		$bp_media_upload_count = count( $medias );
+		$bboss_bp_media_upload_count = count( $medias );
 
 		// update the content of medias for later use.
-		$bp_media_upload_activity_content = $content;
+		$bboss_bp_media_upload_activity_content = $content;
 
 		// save  media.
 		foreach ( $medias as $media ) {

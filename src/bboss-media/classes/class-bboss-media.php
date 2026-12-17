@@ -989,7 +989,7 @@ class BBoss_Media {
 	 * @return array|bool An array of deleted media IDs on success, false on failure.
 	 */
 	public static function delete( $args = array(), $from = false ) {
-		global $wpdb, $bb_activity_comment_edit;
+		global $wpdb, $bboss_bb_activity_comment_edit;
 
 		$bp = bboss();
 		$r  = bboss_parse_args(
@@ -1141,7 +1141,7 @@ class BBoss_Media {
 		}
 
 		// delete related activity.
-		if ( ! empty( $activity_ids ) && bboss_is_active( 'activity' ) && ! $bb_activity_comment_edit ) {
+		if ( ! empty( $activity_ids ) && bboss_is_active( 'activity' ) && ! $bboss_bb_activity_comment_edit ) {
 
 			// The same activity can be listed twice: once from the item's own
 			// activity and once from its attachment's parent activity.

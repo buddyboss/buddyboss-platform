@@ -235,7 +235,7 @@ function bboss_media_activity_comment_entry( $comment_id ) {
  * @return bool
  */
 function bboss_media_update_activity_media_meta( $content, $user_id, $activity_id ) {
-	global $bp_activity_post_update, $bp_activity_post_update_id, $bp_activity_edit, $bb_activity_comment_edit;
+	global $bboss_bp_activity_post_update, $bboss_bp_activity_post_update_id, $bboss_bp_activity_edit, $bboss_bb_activity_comment_edit;
 
 	$medias           = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'sanitize_text_field' ) );
 	$medias           = is_array( $medias ) ? $medias : array();
@@ -267,10 +267,10 @@ function bboss_media_update_activity_media_meta( $content, $user_id, $activity_i
 			! empty( $activity_id ) &&
 			(
 				(
-					$bp_activity_edit && isset( $_POST['edit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+					$bboss_bp_activity_edit && isset( $_POST['edit'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 				) ||
 				(
-					$bb_activity_comment_edit && isset( $_POST['edit_comment'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
+					$bboss_bb_activity_comment_edit && isset( $_POST['edit_comment'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook callback on bp_activity_posted_update / bp_activity_comment_posted, not a request handler; nonce checked by the handler that posts the activity (bp_nouveau_ajax_post_update(), bp_nouveau_ajax_new_activity_comment()).
 				)
 			)
 		) {
@@ -287,7 +287,7 @@ function bboss_media_update_activity_media_meta( $content, $user_id, $activity_i
 				bboss_activity_delete_meta( $activity_id, 'bp_media_ids' );
 
 				// Delete media meta from activity for activity comment.
-				if ( $bb_activity_comment_edit ) {
+				if ( $bboss_bb_activity_comment_edit ) {
 					bboss_activity_delete_meta( $activity_id, 'bp_media_id' );
 					bboss_activity_delete_meta( $activity_id, 'bp_media_activity' );
 				}
@@ -297,8 +297,8 @@ function bboss_media_update_activity_media_meta( $content, $user_id, $activity_i
 		return false;
 	}
 
-	$bp_activity_post_update    = true;
-	$bp_activity_post_update_id = $activity_id;
+	$bboss_bp_activity_post_update    = true;
+	$bboss_bp_activity_post_update_id = $activity_id;
 
 	// Update activity comment attached document privacy with parent one.
 	if ( ! empty( $activity_id ) && isset( $actions ) && 'new_activity_comment' === $actions ) {
@@ -381,8 +381,8 @@ function bboss_media_groups_activity_update_media_meta( $content, $user_id, $gro
  * @return bool
  */
 function bboss_media_activity_comments_update_media_meta( $comment_id, $r, $activity ) {
-	global $bp_new_activity_comment;
-	$bp_new_activity_comment = $comment_id;
+	global $bboss_bp_new_activity_comment;
+	$bboss_bp_new_activity_comment = $comment_id;
 	bboss_media_update_activity_media_meta( false, false, $comment_id );
 }
 

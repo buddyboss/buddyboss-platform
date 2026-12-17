@@ -527,7 +527,7 @@ JS;
 					'version'      => $this->version,
 					'footer'       => true,
 				),
-				'guillotine-js' => array(
+				'bboss-guillotine-js' => array(
 					'file'         => 'js/jquery.guillotine.min.js',
 					'dependencies' => $dependencies,
 					'version'      => $this->version,
@@ -629,7 +629,7 @@ JS;
 		}
 
 		wp_enqueue_script( 'bp-nouveau' );
-		wp_enqueue_script( 'guillotine-js' );
+		wp_enqueue_script( 'bboss-guillotine-js' );
 
 		if ( bboss_is_register_page() || bboss_is_user_settings_general() ) {
 			wp_enqueue_script( 'bp-nouveau-password-verify' );

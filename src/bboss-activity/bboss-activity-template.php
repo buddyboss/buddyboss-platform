@@ -640,13 +640,13 @@ function bboss_activities_title() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global string $bp_activity_title
+ * @global string $bboss_bp_activity_title
  * @todo Deprecate.
  *
  * @return string The activities title.
  */
 function bboss_get_activities_title() {
-	global $bp_activity_title;
+	global $bboss_bp_activity_title;
 
 	/**
 	 * Filters the activities title for the activity template.
@@ -655,7 +655,7 @@ function bboss_get_activities_title() {
 	 *
 	 * @param string $bp_activity_title The title to be displayed.
 	 */
-	return apply_filters( 'bp_get_activities_title', $bp_activity_title );
+	return apply_filters( 'bp_get_activities_title', $bboss_bp_activity_title );
 }
 
 /**
@@ -674,13 +674,13 @@ function bboss_activities_no_activity() {
  *
  * @since BuddyPress 1.0.0
  *
- * @global string $bp_activity_no_activity
+ * @global string $bboss_bp_activity_no_activity
  * @todo Deprecate.
  *
  * @return string
  */
 function bboss_get_activities_no_activity() {
-	global $bp_activity_no_activity;
+	global $bboss_bp_activity_no_activity;
 
 	/**
 	 * Filters the text used when there is no activity to display.
@@ -689,7 +689,7 @@ function bboss_get_activities_no_activity() {
 	 *
 	 * @param string $bp_activity_no_activity Text to display for no activity.
 	 */
-	return apply_filters( 'bp_get_activities_no_activity', $bp_activity_no_activity );
+	return apply_filters( 'bp_get_activities_no_activity', $bboss_bp_activity_no_activity );
 }
 
 /**

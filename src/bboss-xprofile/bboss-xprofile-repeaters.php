@@ -295,15 +295,15 @@ add_filter( 'bp_xprofile_set_field_data_pre_validate', 'bboss_repeater_set_field
  *
  * @since BuddyBoss 1.0.0
  *
- * @global \BP_XProfile_Field $bp_profile_repeater_last_field
+ * @global \BP_XProfile_Field $bboss_bp_profile_repeater_last_field
  * @param mixed              $value
  * @param \BBoss_XProfile_Field $field
  *
  * @return mixed
  */
 function bboss_repeater_set_field_data_pre_validate( $value, $field ) {
-	global $bp_profile_repeater_last_field;
-	$bp_profile_repeater_last_field = $field;
+	global $bboss_bp_profile_repeater_last_field;
+	$bboss_bp_profile_repeater_last_field = $field;
 	return $value;
 }
 
@@ -312,38 +312,38 @@ add_filter( 'bp_xprofile_field_type_is_valid', 'bboss_profile_repeater_is_data_v
 /**
  * @todo Add Title/Description
  *
- * @global \BP_XProfile_Field $bp_profile_repeater_last_field
+ * @global \BP_XProfile_Field $bboss_bp_profile_repeater_last_field
  *
  * @param boolean                 $validated
  * @param array                   $values
  * @param \BBoss_XProfile_Field_Type $field_type_obj
  */
 function bboss_profile_repeater_is_data_valid_for_template_fields( $validated, $values, $field_type_obj ) {
-	global $bp_profile_repeater_last_field;
+	global $bboss_bp_profile_repeater_last_field;
 
-	if ( empty( $bp_profile_repeater_last_field ) ) {
+	if ( empty( $bboss_bp_profile_repeater_last_field ) ) {
 		return $validated;
 	}
 
 	if ( $validated ) {
-		$bp_profile_repeater_last_field = false;// reset
+		$bboss_bp_profile_repeater_last_field = false;// reset
 		return $validated;
 	}
 
-	$field_id = $bp_profile_repeater_last_field->id;
+	$field_id = $bboss_bp_profile_repeater_last_field->id;
 
-	$field_group_id      = $bp_profile_repeater_last_field->group_id;
+	$field_group_id      = $bboss_bp_profile_repeater_last_field->group_id;
 	$is_repeater_enabled = 'on' == bboss_xprofile_get_meta( $field_group_id, 'group', 'is_repeater_enabled' ) ? true : false;
 
 	if ( ! $is_repeater_enabled ) {
-		$bp_profile_repeater_last_field = false;// reset
+		$bboss_bp_profile_repeater_last_field = false;// reset
 		return $validated;
 	}
 
 	$cloned_from = bboss_xprofile_get_meta( $field_id, 'field', '_cloned_from', true );
 	if ( ! empty( $cloned_from ) ) {
 		// This is a clone field. We needn't do anything
-		$bp_profile_repeater_last_field = false;// reset
+		$bboss_bp_profile_repeater_last_field = false;// reset
 		return $validated;
 	}
 
@@ -366,7 +366,7 @@ function bboss_profile_repeater_is_data_valid_for_template_fields( $validated, $
 		$validated = $values_valid;
 	}
 
-	$bp_profile_repeater_last_field = false;// reset
+	$bboss_bp_profile_repeater_last_field = false;// reset
 	return $validated;
 }
 

@@ -1044,5 +1044,5 @@ class BBoss_Core_Members_Switching {
 
 }
 
-$GLOBALS['bp_members_switching'] = BBoss_Core_Members_Switching::get_instance();
-$GLOBALS['bp_members_switching']->init_hooks();
+$GLOBALS['bboss_bp_members_switching'] = BBoss_Core_Members_Switching::get_instance();
+$GLOBALS['bboss_bp_members_switching']->init_hooks();

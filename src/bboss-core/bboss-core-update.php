@@ -1188,15 +1188,15 @@ function bboss_update_to_1_7_2() {
  * @since BuddyBoss 1.7.5
  */
 function bboss_update_to_1_7_5() {
-	global $bp_background_updater;
+	global $bboss_bp_background_updater;
 
-	$bp_background_updater->push_to_queue(
+	$bboss_bp_background_updater->push_to_queue(
 		array(
 			'callback' => 'bboss_moderation_bg_update_moderation_data',
 			'args'     => array(),
 		)
 	);
-	$bp_background_updater->save()->schedule_event();
+	$bboss_bp_background_updater->save()->schedule_event();
 
 }
 
@@ -2203,7 +2203,7 @@ function bboss_core_update_email_situation_labels() {
  * @since BuddyBoss 1.9.3
  */
 function bboss_core_update_user_settings() {
-	global $bp_background_updater;
+	global $bboss_bp_background_updater;
 
 	$user_ids = get_users(
 		array(
@@ -2222,7 +2222,7 @@ function bboss_core_update_user_settings() {
 	}
 
 	foreach ( array_chunk( $user_ids, 200 ) as $chunk ) {
-		$bp_background_updater->data(
+		$bboss_bp_background_updater->data(
 			array(
 				array(
 					'callback' => 'bboss_migrate_notification_preferences',
@@ -2231,7 +2231,7 @@ function bboss_core_update_user_settings() {
 			)
 		);
 
-		$bp_background_updater->save()->schedule_event();
+		$bboss_bp_background_updater->save()->schedule_event();
 	}
 }
 
@@ -2803,7 +2803,7 @@ function bboss_update_to_2_2_9() {
  * @return void
  */
 function bboss_create_background_member_friends_count( $paged = 1 ) {
-	global $bb_background_updater;
+	global $bboss_bb_background_updater;
 
 	if ( ! bboss_is_active( 'friends' ) ) {
 		return;
@@ -2833,7 +2833,7 @@ function bboss_create_background_member_friends_count( $paged = 1 ) {
 		return;
 	}
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'update_member_friends_count',
 			'group'    => 'bb_migrate_member_friends_count',
@@ -2842,7 +2842,7 @@ function bboss_create_background_member_friends_count( $paged = 1 ) {
 			'args'     => array( $user_ids, $paged ),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**
@@ -2963,7 +2963,7 @@ function bboss_update_to_2_3_4() {
  * @since BuddyBoss 2.3.41
  */
 function bboss_core_update_repair_member_slug() {
-	global $wpdb, $bb_background_updater, $bboss_is_member_slug_background;
+	global $wpdb, $bboss_bb_background_updater, $bboss_is_member_slug_background;
 
 	$user_limit = apply_filters( 'bb_core_update_repair_member_slug_limit', 50 );
 
@@ -2978,7 +2978,7 @@ function bboss_core_update_repair_member_slug() {
 		)
 	);
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 
 	if ( empty( $user_ids ) ) {
 		// Delete existing migration from options table.
@@ -3011,7 +3011,7 @@ function bboss_core_update_repair_member_slug() {
 	}
 
 	// Register a new background job.
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3020,7 +3020,7 @@ function bboss_core_update_repair_member_slug() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**
@@ -3151,7 +3151,7 @@ function bboss_update_to_2_3_60() {
  * @since BuddyBoss 2.3.60
  */
 function bboss_background_update_group_member_count() {
-	global $wpdb, $bp_background_updater;
+	global $wpdb, $bboss_bp_background_updater;
 
 	if ( ! bboss_is_active( 'groups' ) ) {
 		return;
@@ -3169,7 +3169,7 @@ function bboss_background_update_group_member_count() {
 
 	if ( count( $group_ids ) > $min_count ) {
 		foreach ( array_chunk( $group_ids, $min_count ) as $chunk ) {
-			$bp_background_updater->data(
+			$bboss_bp_background_updater->data(
 				array(
 					array(
 						'callback' => 'bboss_update_group_member_count',
@@ -3177,7 +3177,7 @@ function bboss_background_update_group_member_count() {
 					),
 				)
 			);
-			$bp_background_updater->save()->schedule_event();
+			$bboss_bp_background_updater->save()->schedule_event();
 		}
 	} else {
 		bboss_update_group_member_count( $group_ids );
@@ -3297,14 +3297,14 @@ function bboss_update_to_2_4_10() {
  * @return void
  */
 function bboss_update_to_2_4_41() {
-	global $wpdb, $bb_background_updater;
+	global $wpdb, $bboss_bb_background_updater;
 
 	// Delete existing `bb_set_bulk_user_profile_slug` background jobs from options table.
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE `option_name` LIKE 'wp_1_bp_updater_batch_%' AND `option_value` LIKE '%bb_set_bulk_user_profile_slug%'" );
 
 	// Register a new background process.
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3313,9 +3313,9 @@ function bboss_update_to_2_4_41() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->dispatch();
+	$bboss_bb_background_updater->save()->dispatch();
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3324,9 +3324,9 @@ function bboss_update_to_2_4_41() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3335,9 +3335,9 @@ function bboss_update_to_2_4_41() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3346,9 +3346,9 @@ function bboss_update_to_2_4_41() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'repair_member_slug',
 			'group'    => 'bb_core_update_repair_member_slug',
@@ -3357,7 +3357,7 @@ function bboss_update_to_2_4_41() {
 			'args'     => array(),
 		),
 	);
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**
@@ -3450,9 +3450,9 @@ function bboss_update_to_2_4_71() {
  * @return void
  */
 function bboss_background_removed_orphaned_metadata() {
-	global $bb_background_updater, $wpdb;
+	global $bboss_bb_background_updater, $wpdb;
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 
 	$total_bg = $wpdb->get_row(
 		$wpdb->prepare(
@@ -3467,7 +3467,7 @@ function bboss_background_removed_orphaned_metadata() {
 		return;
 	}
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'removed_orphaned_metadata',
 			'group'    => 'bb_core_removed_orphaned_member_slug',
@@ -3477,7 +3477,7 @@ function bboss_background_removed_orphaned_metadata() {
 		),
 	);
 
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**
@@ -4635,13 +4635,13 @@ function bboss_update_to_member_switching_session_hash() {
  * @return void
  */
 function bboss_background_member_switching_session_hash( $last_meta_id = 0 ) {
-	global $bb_background_updater, $wpdb;
+	global $bboss_bb_background_updater, $wpdb;
 
-	if ( empty( $bb_background_updater ) ) {
+	if ( empty( $bboss_bb_background_updater ) ) {
 		return;
 	}
 
-	$table_name = $bb_background_updater::$table_name;
+	$table_name = $bboss_bb_background_updater::$table_name;
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$total_bg = $wpdb->get_row(
@@ -4657,7 +4657,7 @@ function bboss_background_member_switching_session_hash( $last_meta_id = 0 ) {
 		return;
 	}
 
-	$bb_background_updater->data(
+	$bboss_bb_background_updater->data(
 		array(
 			'type'     => 'member_switching_session_hash',
 			'group'    => 'bb_member_switching_session_hash',
@@ -4667,7 +4667,7 @@ function bboss_background_member_switching_session_hash( $last_meta_id = 0 ) {
 		)
 	);
 
-	$bb_background_updater->save()->schedule_event();
+	$bboss_bb_background_updater->save()->schedule_event();
 }
 
 /**

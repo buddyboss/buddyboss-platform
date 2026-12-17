@@ -1100,7 +1100,7 @@ function bboss_sanitize_group_message_json( $json ) {
  */
 function bboss_nouveau_ajax_groups_send_message() {
 
-	global $wpdb, $bp, $bb_background_updater;
+	global $wpdb, $bp, $bboss_bb_background_updater;
 
 	if ( false === bboss_disable_group_messages() ) {
 		return;
@@ -1785,7 +1785,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 				$chunk_members = array_chunk( $members, $min_count );
 				if ( ! empty( $chunk_members ) ) {
 					foreach ( $chunk_members as $members ) {
-						$bb_background_updater->data(
+						$bboss_bb_background_updater->data(
 							array(
 								'type'     => 'email',
 								'group'    => 'group_private_message',
@@ -1795,9 +1795,9 @@ function bboss_nouveau_ajax_groups_send_message() {
 								'args'     => array( $_POST, $members, bboss_loggedin_user_id(), $content, true ),
 							),
 						);
-						$bb_background_updater->save();
+						$bboss_bb_background_updater->save();
 					}
-					$bb_background_updater->dispatch();
+					$bboss_bb_background_updater->dispatch();
 				}
 
 				$message = true;

@@ -173,7 +173,7 @@ function bboss_core_set_uri_globals() {
 	$bp->unfiltered_uri = $bp_uri;
 
 	// Don't use $bp_unfiltered_uri, this is only for backpat with old plugins. Use $bp->unfiltered_uri.
-	$GLOBALS['bp_unfiltered_uri'] = &$bp->unfiltered_uri;
+	$GLOBALS['bboss_bp_unfiltered_uri'] = &$bp->unfiltered_uri;
 
 	// Get slugs of pages into array.
 	foreach ( (array) $bp->pages as $page_key => $bp_page ) {

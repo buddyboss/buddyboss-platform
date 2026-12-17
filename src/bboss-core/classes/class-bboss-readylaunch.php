@@ -2062,7 +2062,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 						'dependencies' => array( 'bp-nouveau', 'json2', 'wp-backbone' ),
 						'footer'       => true,
 					),
-					'guillotine-js'             => array(
+					'bboss-guillotine-js'             => array(
 						'file'         => bboss()->plugin_url . 'bboss-templates/bboss-nouveau/js/jquery.guillotine.min.js',
 						'dependencies' => array( 'jquery' ),
 						'version'      => bboss_get_version(),

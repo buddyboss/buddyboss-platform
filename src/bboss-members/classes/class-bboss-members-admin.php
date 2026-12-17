@@ -1796,7 +1796,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 		 * @global $bp_members_signup_list_table
 		 */
 		public function signups_admin_load() {
-			global $bp_members_signup_list_table;
+			global $bboss_bp_members_signup_list_table;
 
 			// Build redirection URL.
 			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
@@ -1826,9 +1826,9 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			if ( ! in_array( $doaction, $allowed_actions ) || ( -1 == $doaction ) ) {
 
 				if ( is_network_admin() ) {
-					$bp_members_signup_list_table = self::get_list_table_class( 'BBoss_Members_MS_List_Table', 'ms-users' );
+					$bboss_bp_members_signup_list_table = self::get_list_table_class( 'BBoss_Members_MS_List_Table', 'ms-users' );
 				} else {
-					$bp_members_signup_list_table = self::get_list_table_class( 'BBoss_Members_List_Table', 'users' );
+					$bboss_bp_members_signup_list_table = self::get_list_table_class( 'BBoss_Members_List_Table', 'users' );
 				}
 
 				// The per_page screen option.
@@ -2240,12 +2240,12 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 		 * @global $bp_members_signup_list_table
 		 */
 		public function signups_admin_index() {
-			global $plugin_page, $bp_members_signup_list_table;
+			global $plugin_page, $bboss_bp_members_signup_list_table;
 
 			$usersearch = ! empty( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; search term for the pending accounts list.
 
 			// Prepare the group items for display.
-			$bp_members_signup_list_table->prepare_items();
+			$bboss_bp_members_signup_list_table->prepare_items();
 
 			if ( is_network_admin() ) {
 				$form_url = network_admin_url( 'users.php' );
@@ -2336,15 +2336,15 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			<?php endif; ?>
 
 				<?php // Display each signups on its own row. ?>
-				<?php $bp_members_signup_list_table->views(); ?>
+				<?php $bboss_bp_members_signup_list_table->views(); ?>
 
 			<form id="bp-signups-search-form" action="<?php echo esc_url( $search_form_url ); ?>">
 				<input type="hidden" name="page" value="<?php echo esc_attr( $plugin_page ); ?>" />
-					<?php $bp_members_signup_list_table->search_box( __( 'Search Pending Users', 'buddyboss-community-social-network-groups-forums' ), 'bp-signups' ); ?>
+					<?php $bboss_bp_members_signup_list_table->search_box( __( 'Search Pending Users', 'buddyboss-community-social-network-groups-forums' ), 'bp-signups' ); ?>
 			</form>
 
 			<form id="bp-signups-form" action="<?php echo esc_url( $form_url ); ?>" method="post">
-					<?php $bp_members_signup_list_table->display(); ?>
+					<?php $bboss_bp_members_signup_list_table->display(); ?>
 			</form>
 		</div>
 			<?php
@@ -2941,7 +2941,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 		 */
 		public function bp_profile_layout_update_option( $old_value, $new_value ) {
 			if ( $old_value !== $new_value ) {
-				setcookie( 'reset_member', '1', time() + ( 86400 * 30 ), '/' );
+				setcookie( 'bboss_reset_member', '1', time() + ( 86400 * 30 ), '/' );
 			}
 		}
 
@@ -2952,7 +2952,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 		 */
 		public function bp_group_layout_update_option( $old_value, $new_value ) {
 			if ( $old_value !== $new_value ) {
-				setcookie( 'reset_group', '1', time() + ( 86400 * 30 ), '/' );
+				setcookie( 'bboss_reset_group', '1', time() + ( 86400 * 30 ), '/' );
 			}
 		}
 	}

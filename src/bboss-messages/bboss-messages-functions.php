@@ -1076,11 +1076,11 @@ function bboss_group_messages_notification_new_message( $raw_args = array() ) {
 	$min_count_recipients = function_exists( 'bboss_email_queue_has_min_count' ) && bboss_email_queue_has_min_count( $recipients );
 
 	if ( function_exists( 'bboss_is_email_queue' ) && bboss_is_email_queue() && $min_count_recipients ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 		$chunk_recipients = array_chunk( $recipients, bboss_get_email_queue_min_count() );
 		if ( ! empty( $chunk_recipients ) ) {
 			foreach ( $chunk_recipients as $key => $data_recipients ) {
-				$bb_background_updater->data(
+				$bboss_bb_background_updater->data(
 					array(
 						'type'     => 'email',
 						'group'    => 'group_messages_new_message_email',
@@ -1108,9 +1108,9 @@ function bboss_group_messages_notification_new_message( $raw_args = array() ) {
 						),
 					),
 				);
-				$bb_background_updater->save();
+				$bboss_bb_background_updater->save();
 			}
-			$bb_background_updater->dispatch();
+			$bboss_bb_background_updater->dispatch();
 		}
 	} else {
 		// Send an email to each recipient.

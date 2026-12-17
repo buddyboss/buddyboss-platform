@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
 function bboss_repair_member_unique_slug( $paged = 1 ) {
 	_deprecated_function( __FUNCTION__, '2.4.90' );
 
-	global $bp_background_updater;
+	global $bboss_bp_background_updater;
 
 	if ( empty( $paged ) ) {
 		$paged = 1;
@@ -50,7 +50,7 @@ function bboss_repair_member_unique_slug( $paged = 1 ) {
 		return;
 	}
 
-	$bp_background_updater->data(
+	$bboss_bp_background_updater->data(
 		array(
 			array(
 				'callback' => 'bboss_remove_duplicate_member_slug',
@@ -58,7 +58,7 @@ function bboss_repair_member_unique_slug( $paged = 1 ) {
 			),
 		)
 	);
-	$bp_background_updater->save()->schedule_event();
+	$bboss_bp_background_updater->save()->schedule_event();
 }
 
 /**
@@ -109,7 +109,7 @@ function bboss_generate_member_profile_links_on_update() {
 		return;
 	}
 
-	global $wpdb, $bp_background_updater;
+	global $wpdb, $bboss_bp_background_updater;
 	$bp_prefix = bboss_core_get_table_prefix();
 
 	// Get all users who have not generate unique slug while it runs from background.
@@ -122,7 +122,7 @@ function bboss_generate_member_profile_links_on_update() {
 
 	if ( ! is_wp_error( $user_ids ) && ! empty( $user_ids ) ) {
 		foreach ( array_chunk( $user_ids, 50 ) as $chunked_user_ids ) {
-			$bp_background_updater->data(
+			$bboss_bp_background_updater->data(
 				array(
 					array(
 						'callback' => 'bboss_set_bulk_user_profile_slug',
@@ -130,7 +130,7 @@ function bboss_generate_member_profile_links_on_update() {
 					),
 				)
 			);
-			$bp_background_updater->save()->dispatch();
+			$bboss_bp_background_updater->save()->dispatch();
 		}
 	}
 }

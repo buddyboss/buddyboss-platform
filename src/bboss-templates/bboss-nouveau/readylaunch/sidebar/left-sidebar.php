@@ -23,7 +23,7 @@ if (
 	return;
 }
 
-global $bb_rl_search_nav;
+global $bboss_bb_rl_search_nav;
 global $post, $wp;
 
 $bb_rl_ld_helper = null;

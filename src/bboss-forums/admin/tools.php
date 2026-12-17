@@ -2271,7 +2271,7 @@ add_action( bboss_ajax_action_hook( 'bp_admin_forum_repair_tools_wrapper_functio
  * @return array|void An array of the status code and the message.
  */
 function bboss_admin_upgrade_user_favorites( $is_background, $blog_id ) {
-	global $bp_background_updater;
+	global $bboss_bp_background_updater;
 
 	$bbp_db = bboss_bbp_db();
 
@@ -2291,7 +2291,7 @@ function bboss_admin_upgrade_user_favorites( $is_background, $blog_id ) {
 			$chunk_results = array_chunk( $results, $min_count );
 			if ( ! empty( $chunk_results ) ) {
 				foreach ( $chunk_results as $chunk_result ) {
-					$bp_background_updater->data(
+					$bboss_bp_background_updater->data(
 						array(
 							array(
 								'callback' => 'bboss_migrate_users_topic_favorites',
@@ -2300,11 +2300,11 @@ function bboss_admin_upgrade_user_favorites( $is_background, $blog_id ) {
 						)
 					);
 
-					$bp_background_updater->save();
+					$bboss_bp_background_updater->save();
 				}
 			}
 
-			$bp_background_updater->dispatch();
+			$bboss_bp_background_updater->dispatch();
 		} else {
 			bboss_migrate_users_topic_favorites( $results, $blog_id );
 			++$offset;

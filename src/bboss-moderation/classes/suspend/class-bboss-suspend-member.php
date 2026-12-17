@@ -375,7 +375,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_hidden_member( $member_id, $hide_sitewide, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $member_id ) ) {
 			return;
@@ -439,7 +439,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 		if ( $this->background_disabled || ! $force_bg_process ) {
 			$this->hide_related_content( $member_id, $hide_sitewide, $args );
 		} else {
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -449,7 +449,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 					'args'              => array( $member_id, $hide_sitewide, $args ),
 				)
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 
@@ -464,7 +464,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_unhidden_member( $member_id, $hide_sitewide, $force_all, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $member_id ) ) {
 			return;
@@ -529,7 +529,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 		if ( $this->background_disabled || ! $force_bg_process ) {
 			$this->unhide_related_content( $member_id, $hide_sitewide, $force_all, $args );
 		} else {
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -539,7 +539,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 					'args'              => array( $member_id, $hide_sitewide, $force_all, $args ),
 				),
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 
@@ -710,7 +710,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 	 * @return array
 	 */
 	protected function get_related_contents( $member_id, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		$action           = ! empty( $args['action'] ) ? $args['action'] : '';
 		$page             = ! empty( $args['page'] ) ? $args['page'] : - 1;
@@ -740,7 +740,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 					$chunk_results = array_chunk( $friend_ids, $min_count );
 					if ( ! empty( $chunk_results ) ) {
 						foreach ( $chunk_results as $chunk_result ) {
-							$bb_background_updater->data(
+							$bboss_bb_background_updater->data(
 								array(
 									'type'              => 'member_count',
 									'group'             => 'bb_update_member_friend_count',
@@ -751,7 +751,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 								),
 							);
 
-							$bb_background_updater->save()->dispatch();
+							$bboss_bb_background_updater->save()->dispatch();
 						}
 					}
 				}
@@ -809,7 +809,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 
 			if ( count( $group_ids ) > $min_count ) {
 				foreach ( array_chunk( $group_ids, $min_count ) as $chunk ) {
-					$bb_background_updater->data(
+					$bboss_bb_background_updater->data(
 						array(
 							'type'              => 'group_member_count',
 							'group'             => 'bb_update_group_member_count',
@@ -819,7 +819,7 @@ class BBoss_Suspend_Member extends BBoss_Suspend_Abstract {
 							'args'              => array( $chunk ),
 						),
 					);
-					$bb_background_updater->save()->schedule_event();
+					$bboss_bb_background_updater->save()->schedule_event();
 				}
 			} else {
 				bboss_update_group_member_count( $group_ids );

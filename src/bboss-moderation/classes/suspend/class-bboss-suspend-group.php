@@ -229,7 +229,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_hidden_group( $group_id, $hide_sitewide, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $group_id ) ) {
 			return;
@@ -266,7 +266,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 			$this->hide_related_content( $group_id, $hide_sitewide, $args );
 		} else {
 			$args['type'] = self::$type;
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -276,7 +276,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 					'args'              => array( $group_id, $hide_sitewide, $args ),
 				),
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 
@@ -291,7 +291,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 	 * @param array    $args          parent args.
 	 */
 	public function manage_unhidden_group( $group_id, $hide_sitewide, $force_all, $args = array() ) {
-		global $bb_background_updater;
+		global $bboss_bb_background_updater;
 
 		if ( empty( $group_id ) ) {
 			return;
@@ -340,7 +340,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 			$this->unhide_related_content( $group_id, $hide_sitewide, $force_all, $args );
 		} else {
 			$args['type'] = self::$type;
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'              => $this->item_type,
 					'group'             => $group_name,
@@ -350,7 +350,7 @@ class BBoss_Suspend_Group extends BBoss_Suspend_Abstract {
 					'args'              => array( $group_id, $hide_sitewide, $force_all, $args ),
 				),
 			);
-			$bb_background_updater->save()->schedule_event();
+			$bboss_bb_background_updater->save()->schedule_event();
 		}
 	}
 

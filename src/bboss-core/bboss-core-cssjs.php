@@ -133,7 +133,7 @@ function bboss_core_register_common_scripts() {
 			'dependencies' => array(),
 			'footer'       => false,
 		),
-		'isInViewport'                  => array(
+		'bboss-isInViewport'                  => array(
 			'file'         => "{$url}vendor/isInViewport{$min}.js",
 			'dependencies' => array(),
 			'footer'       => true,
@@ -1005,7 +1005,7 @@ function bboss_core_enqueue_isInViewPort() {
 		( function_exists( 'bboss_is_group_albums_support_enabled' ) && bboss_is_group_albums_support_enabled() ) ||
 		( function_exists( 'bboss_is_messages_media_support_enabled' ) && bboss_is_messages_media_support_enabled() )
 	) {
-		wp_enqueue_script( 'isInViewport' );
+		wp_enqueue_script( 'bboss-isInViewport' );
 	}
 }
 

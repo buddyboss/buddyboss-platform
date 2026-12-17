@@ -27,12 +27,12 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 
 		$this->format_backup = bboss_get_option( 'bp-display-name-format' );
 		bboss_update_option( 'bp-display-name-format', 'first_last_name' );
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 	}
 
 	public function tearDown(): void {
 		bboss_update_option( 'bp-display-name-format', $this->format_backup );
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 
 		parent::tearDown();
 	}
@@ -68,7 +68,7 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 	 */
 	private function start_request_as( $user_id ) {
 		$this->set_current_user( $user_id );
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 
 		return bboss_core_get_user_displayname( $user_id );
 	}
@@ -90,7 +90,7 @@ class BP_Tests_XProfile_DisplayNameSync extends BP_UnitTestCase {
 
 		// An unchanged name field saved last leaves the default-avatar flag - an incidental cache
 		// bypass - off, exactly as the real form does; assert it so the test cannot pass by accident.
-		$this->assertFalse( $GLOBALS['bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
+		$this->assertFalse( $GLOBALS['bboss_bb_default_display_avatar'], 'Fixture must not bypass the name cache through the avatar flag.' );
 
 		do_action( 'xprofile_updated_profile', $user_id, array_keys( $values ), false, array(), $new_values );
 		clean_user_cache( $user_id );

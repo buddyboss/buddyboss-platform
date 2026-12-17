@@ -2544,7 +2544,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 	 * @group bb_search_visibility_display_format
 	 */
 	public function test_group_message_sender_name_agrees_across_the_email_queue_branches() {
-		global $wpdb, $bb_background_updater;
+		global $wpdb, $bboss_bb_background_updater;
 
 		$sender_id = $this->create_member_with_hidden_surname( 'adminsonly', 'Wrenfield', 'Marguerite' );
 
@@ -3938,13 +3938,13 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 		$this->set_current_user( 0 );
 
 		bboss_update_option( 'bp-display-name-format', 'first_last_name' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$first = bboss_core_get_redacted_core_author_name( $author );
 
 		$this->assertSame( 'Alex', $first, 'Fixture: the surname is not being withheld under the first format.' );
 
 		bboss_update_option( 'bp-display-name-format', 'nickname' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$second = bboss_core_get_redacted_core_author_name( $author );
 
 		$this->assertSame(
@@ -3965,7 +3965,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 		$name_map->setAccessible( true );
 
 		bboss_update_option( 'bp-display-name-format', 'first_last_name' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$map_first = $name_map->invoke( $helper, array( $author ) );
 
 		$this->assertSame(
@@ -3975,7 +3975,7 @@ class BP_Tests_XProfile_SearchVisibility extends BP_UnitTestCase {
 		);
 
 		bboss_update_option( 'bp-display-name-format', 'nickname' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$map_second = $name_map->invoke( $helper, array( $author ) );
 
 		$this->assertSame(

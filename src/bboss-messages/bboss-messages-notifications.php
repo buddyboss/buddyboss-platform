@@ -248,10 +248,10 @@ function bboss_messages_message_sent_add_notification( $message ) {
 			true === bboss_notifications_background_enabled() &&
 			count( $message->recipients ) > $min_count
 		) {
-			global $bb_background_updater;
+			global $bboss_bb_background_updater;
 			$recipients = (array) $message->recipients;
 			$user_ids   = wp_list_pluck( $recipients, 'user_id' );
-			$bb_background_updater->data(
+			$bboss_bb_background_updater->data(
 				array(
 					'type'     => 'notification',
 					'group'    => 'group_messages_new_message_notification',
@@ -271,7 +271,7 @@ function bboss_messages_message_sent_add_notification( $message ) {
 					),
 				),
 			);
-			$bb_background_updater->save()->dispatch();
+			$bboss_bb_background_updater->save()->dispatch();
 		} else {
 			foreach ( (array) $message->recipients as $recipient ) {
 				// Check the sender is blocked by/blocked/suspended/deleted recipient or not.

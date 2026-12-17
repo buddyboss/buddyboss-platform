@@ -1368,13 +1368,13 @@ function bboss_digest_message_email_notifications() {
 					$min_count_recipients = function_exists( 'bboss_email_queue_has_min_count' ) && bboss_email_queue_has_min_count( (array) $thread['recipients'] );
 
 					if ( function_exists( 'bboss_is_email_queue' ) && bboss_is_email_queue() && $min_count_recipients ) {
-						global $bb_background_updater;
+						global $bboss_bb_background_updater;
 
 						$chunk_recipient_array = array_chunk( $thread['recipients'], bboss_get_email_queue_min_count() );
 
 						if ( ! empty( $chunk_recipient_array ) ) {
 							foreach ( $chunk_recipient_array as $chunk_recipient ) {
-								$bb_background_updater->data(
+								$bboss_bb_background_updater->data(
 									array(
 										'type'     => 'email',
 										'group'    => 'digest_email_messages',
@@ -1387,9 +1387,9 @@ function bboss_digest_message_email_notifications() {
 										),
 									),
 								);
-								$bb_background_updater->save();
+								$bboss_bb_background_updater->save();
 							}
-							$bb_background_updater->dispatch();
+							$bboss_bb_background_updater->dispatch();
 						}
 					} else {
 						bboss_render_digest_messages_template( $thread['recipients'], $thread['thread_id'] );

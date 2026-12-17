@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function bboss_helper_plugins_loaded_callback() {
 
-	global $bp_plugins;
+	global $bboss_bp_plugins;
 
 	/**
 	 * Include plugin when plugin is activated
@@ -287,7 +287,7 @@ function bboss_helper_plugins_loaded_callback() {
 	 *
 	 * @since BuddyBoss 2.6.10
 	 */
-	if ( in_array( 'cdn-enabler/cdn-enabler.php', $bp_plugins ) && class_exists( 'CDN_Enabler_Engine' ) ) {
+	if ( in_array( 'cdn-enabler/cdn-enabler.php', $bboss_bp_plugins ) && class_exists( 'CDN_Enabler_Engine' ) ) {
 		require bboss()->compatibility_dir . '/class-bboss-cdn-helpers.php';
 	}
 

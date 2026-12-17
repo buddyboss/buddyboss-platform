@@ -24,7 +24,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 	}
 
 	public function tear_down() {
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 		bboss_update_option( 'bp-display-name-format', $this->format_backup );
 
 		if ( ! $this->xprofile_was_active ) {
@@ -60,7 +60,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 		// The format layer memoises the member's name per request; the first resolution
 		// happened during user creation, before the names existed. Refresh it once.
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		bboss_core_get_user_displayname( $u, $u );
 
 		return $u;
@@ -113,26 +113,26 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		// it falls back to the public first name.
 		$u1 = $this->create_member_with_hidden_last_name();
 		wp_update_user( array( 'ID' => $u1, 'display_name' => 'Quillfeather' ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertStringNotContainsString( 'Quillfeather', bboss_core_get_user_displayname( $u1, 0 ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->assertSame( 'Alex', bboss_core_get_user_displayname( $u1, 0 ) );
 
 		// Last-first order.
 		$u2 = $this->create_member_with_hidden_last_name();
 		wp_update_user( array( 'ID' => $u2, 'display_name' => 'Quillfeather Alex' ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Alex', bboss_core_get_user_displayname( $u2, 0 ) );
 
 		// Control: normal "First Last" still redacts to the first name for a guest and stays
 		// full for a logged-in member.
 		$u3 = $this->create_member_with_hidden_last_name();
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Alex', bboss_core_get_user_displayname( $u3, 0 ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $member );
 		$this->assertSame( 'Alex Quillfeather', bboss_core_get_user_displayname( $u3, $member ) );
 	}
@@ -150,17 +150,17 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		// Casing drift: field is "Quillfeather", stored display_name upper-cased.
 		$u1 = $this->create_member_with_hidden_last_name();
 		wp_update_user( array( 'ID' => $u1, 'display_name' => 'ALEX QUILLFEATHER' ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertStringNotContainsStringIgnoringCase( 'quillfeather', bboss_core_get_user_displayname( $u1, 0 ) );
 
 		// Control: casing already agrees - unchanged behaviour (guest first-name-only, member full).
 		$member = self::factory()->user->create();
 		$u2     = $this->create_member_with_hidden_last_name();
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Alex', bboss_core_get_user_displayname( $u2, 0 ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $member );
 		$this->assertSame( 'Alex Quillfeather', bboss_core_get_user_displayname( $u2, $member ) );
 	}
@@ -187,11 +187,11 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			)
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		bboss_core_get_user_displayname( $u, $u );
 
 		wp_update_user( array( 'ID' => $u, 'display_name' => 'SMITHERS SMITH' ) );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_core_get_user_displayname( $u, 0 );
 
@@ -228,7 +228,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				);
 				bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( 0 );
 				$guest = bboss_core_get_user_displayname( $u, 0 );
 				// The essential privacy property: the hidden surname never surfaces. The visible
@@ -280,7 +280,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			);
 			bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$this->assertSame( $first, bboss_core_get_user_displayname( $u, 0 ), "wrong name for '{$display}'" );
 		}
@@ -315,13 +315,13 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		);
 
 		// Nothing hidden from a guest yet: the custom column is the public name and is kept.
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'The Boss', bboss_core_get_user_displayname( $u, 0 ) );
 
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Anna', bboss_core_get_user_displayname( $u, 0 ) );
 	}
@@ -343,7 +343,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$wpdb->update( $wpdb->users, array( 'display_name' => "Alex Quillfeather \xFF\xFE" ), array( 'ID' => $u ) );
 		clean_user_cache( $u );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_core_get_user_displayname( $u, 0 );
 		$this->assertStringNotContainsStringIgnoringCase( 'quillfeather', $guest );
@@ -372,7 +372,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			)
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_core_get_user_displayname( $u, 0 );
 		$this->assertSame( 'peternick', $guest );
@@ -397,7 +397,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			)
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'public' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Arianna Julie', bboss_core_get_user_displayname( $u, 0 ) );
 	}
@@ -424,7 +424,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			);
 			bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, $level );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$guest = bboss_core_get_user_displayname( $u, 0 );
 			$this->assertSame( 'Alex', $guest, "guest leak under visibility level '{$level}'" );
@@ -442,7 +442,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			)
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $pub, 'public' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Alex Quillfeather', bboss_core_get_user_displayname( $pub, 0 ), 'public last name should show to guest' );
 	}
@@ -481,7 +481,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		add_filter( 'bp_xprofile_get_hidden_fields_for_user', $hide_first, 10, 3 );
 
 		try {
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $stranger );
 			$resolved = bboss_core_get_user_displayname( $u, $stranger );
 			$this->assertStringNotContainsString( 'Quillfeather', $resolved, 'last name leaked to logged-in stranger' );
@@ -536,14 +536,14 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				$wpdb->update( $wpdb->users, array( 'display_name' => 'Alex Quillfeather' ), array( 'ID' => $u ) );
 				clean_user_cache( $u );
 
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( 0 );
 				$guest = bboss_core_get_user_displayname( $u, 0 );
 				$this->assertStringNotContainsStringIgnoringCase( 'quillfeather', $guest, "{$format} format leaked the last name to a guest" );
 				$this->assertSame( $expected, $guest, "{$format} guest label" );
 
 				// No inverted gradient: a logged-in member sees the same (format-appropriate) value.
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( $member );
 				$this->assertSame( $expected, bboss_core_get_user_displayname( $u, $member ), "{$format} member label matches guest" );
 			}
@@ -577,7 +577,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		// The export tool runs as an administrator (maps to bp_moderate).
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $admin );
 		// Resolve as the export does: displayed = $other, viewer = the data subject.
 		$exported = bboss_core_get_user_displayname( $other, $subject );
@@ -602,7 +602,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			)
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'Peter', bboss_core_get_user_displayname( $u, 0 ) );
 	}
@@ -640,14 +640,14 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			);
 			bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$guest = bboss_core_get_user_displayname( $u, 0 );
 			$this->assertStringNotContainsStringIgnoringCase( 'Zebrastripe', $guest, "guest leak under format {$format}" );
 			$this->assertSame( $expected_guest, $guest, "guest label under format {$format}" );
 
 			// A permitted viewer sees the format-appropriate full value (unchanged behaviour).
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $member );
 			$this->assertSame( $display, bboss_core_get_user_displayname( $u, $member ), "member label under format {$format}" );
 		}
@@ -677,7 +677,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			);
 			bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$this->assertStringNotContainsStringIgnoringCase(
 				'Zebrastripe',
@@ -708,7 +708,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		};
 		add_filter( 'bp_xprofile_get_hidden_fields_for_user', $hide_first, 10, 3 );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$resolved = bboss_core_get_user_displayname( $u, 0 );
 
@@ -739,7 +739,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		};
 		add_filter( 'bp_xprofile_get_hidden_fields_for_user', $hide_first, 10, 3 );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$resolved = bboss_core_get_user_displayname( $u, 0 );
 
@@ -789,7 +789,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 					)
 				);
 
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( 0 );
 				$resolved = bboss_core_get_user_displayname( $target, 0 );
 
@@ -822,7 +822,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		);
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'loggedin' );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_core_get_user_displayname( $u, 0 );
 		$this->assertStringNotContainsStringIgnoringCase( 'vanderberg', preg_replace( '/\s+/', '', $guest ) );
@@ -849,7 +849,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$wpdb->update( $wpdb->users, array( 'display_name' => 'AnnaVanDerBerg' ), array( 'ID' => $u ) );
 		clean_user_cache( $u );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_core_get_user_displayname( $u, 0 );
 		$this->assertStringNotContainsStringIgnoringCase( 'vanderberg', preg_replace( '/[\s\p{Zs}]+/u', '', $guest ), 'NBSP-separated surname leaked' );
@@ -921,7 +921,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				$wpdb->update( $wpdb->users, array( 'display_name' => $display ), array( 'ID' => $u ) );
 				clean_user_cache( $u );
 
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( 0 );
 				$guest = bboss_core_get_user_displayname( $u, 0 );
 
@@ -934,7 +934,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				// that drifts between the two audiences, which is the defect this leg pins.
 				if ( 'nickname' === $format ) {
 					$member                               = self::factory()->user->create();
-					$GLOBALS['bb_default_display_avatar'] = true;
+					$GLOBALS['bboss_bb_default_display_avatar'] = true;
 					$this->assertSame(
 						bboss_core_get_user_displayname( $u, $member ),
 						$guest,
@@ -1004,7 +1004,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			$wpdb->update( $wpdb->users, array( 'display_name' => 'Peter Zebrastripe' ), array( 'ID' => $u ) );
 			clean_user_cache( $u );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$guest = bboss_core_get_user_displayname( $u, 0 );
 
@@ -1015,7 +1015,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			// shown the same string a logged-in member is.
 			if ( 'nickname' === $format ) {
 				$member                               = self::factory()->user->create();
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->assertSame(
 					bboss_core_get_user_displayname( $u, $member ),
 					$guest,
@@ -1049,7 +1049,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$wpdb->update( $wpdb->users, array( 'display_name' => 'The Legend' ), array( 'ID' => $u ) );
 		clean_user_cache( $u );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$this->assertSame( 'The Legend', bboss_core_get_user_displayname( $u, 0 ) );
 	}
@@ -1296,7 +1296,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			$bbp->displayed_user = get_userdata( $author );
 			$this->assertSame( 'Alex Quillfeather', $bbp->displayed_user->display_name, 'The stored column must keep the full name.' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 
 			// Guest: the hidden last name must not be returned.
 			$this->set_current_user( 0 );
@@ -1338,13 +1338,13 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$member = self::factory()->user->create();
 		$reply  = self::factory()->post->create( array( 'post_author' => $author ) );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_bbp_get_reply_author( $reply );
 		$this->assertStringContainsString( 'Alex', $guest );
 		$this->assertStringNotContainsString( 'Quillfeather', $guest );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $member );
 		$this->assertStringContainsString( 'Alex Quillfeather', bboss_bbp_get_reply_author( $reply ) );
 	}
@@ -1364,13 +1364,13 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$member = self::factory()->user->create();
 		$topic  = self::factory()->post->create( array( 'post_author' => $author ) );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest = bboss_bbp_get_topic_author( $topic );
 		$this->assertStringContainsString( 'Alex', $guest );
 		$this->assertStringNotContainsString( 'Quillfeather', $guest );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $member );
 		$this->assertStringContainsString( 'Alex Quillfeather', bboss_bbp_get_topic_author( $topic ) );
 	}
@@ -1390,13 +1390,13 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		$author = $this->create_member_with_hidden_last_name();
 		$member = self::factory()->user->create();
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( 0 );
 		$guest_link = bboss_bbp_get_user_profile_edit_link( $author );
 		$this->assertStringContainsString( 'Alex', $guest_link );
 		$this->assertStringNotContainsString( 'Quillfeather', $guest_link );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 		$this->set_current_user( $member );
 		$this->assertStringContainsString( 'Alex Quillfeather', bboss_bbp_get_user_profile_edit_link( $author ) );
 	}
@@ -1448,7 +1448,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		add_filter( 'xprofile_get_field_data', $ln_data, 20, 3 );
 
 		try {
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $viewer );
 			$seen = bboss_core_get_user_displayname( $author, $viewer );
 
@@ -1503,7 +1503,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			add_filter( 'xprofile_get_field_data', $pad, 20, 3 );
 
 			try {
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( $viewer );
 				$seen = bboss_core_get_user_displayname( $author, $viewer );
 
@@ -1515,7 +1515,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				$this->assertSame( 'Peter', (string) $seen, "unexpected visible name for padding case {$label}" );
 			} finally {
 				remove_filter( 'xprofile_get_field_data', $pad, 20 );
-				$GLOBALS['bb_default_display_avatar'] = false;
+				$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			}
 		}
 	}
@@ -1569,11 +1569,11 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			bboss_xprofile_set_field_visibility_level( $fn_id, $author, 'public' );
 			bboss_xprofile_set_field_visibility_level( $ln_id, $author, 'adminsonly' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$guest = bboss_core_get_user_displayname( $author );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $viewer );
 			$logged_in = bboss_core_get_user_displayname( $author, $viewer );
 
@@ -1599,7 +1599,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			}
 		}
 
-		$GLOBALS['bb_default_display_avatar'] = false;
+		$GLOBALS['bboss_bb_default_display_avatar'] = false;
 	}
 
 	/**
@@ -1644,7 +1644,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				// Now take the field id away, as a site with the option unset would have it.
 				add_filter( 'bp_xprofile_lastname_field_id', $zero, 99 );
 
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( 0 );
 				$guest = bboss_core_get_user_displayname( $author );
 
@@ -1663,7 +1663,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			}
 		} finally {
 			remove_filter( 'bp_xprofile_lastname_field_id', $zero, 99 );
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			bboss_update_option( 'bp-display-name-format', $format_backup );
 		}
 	}
@@ -1712,7 +1712,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			bboss_xprofile_set_field_data( bboss_xprofile_lastname_field_id(), $u, $last );
 			bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'adminsonly' );
 
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$actual = (string) bboss_core_get_user_displayname( $u, 0 );
 
@@ -1767,7 +1767,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 		add_filter( 'xprofile_get_field_data', $ln_data, 20, 3 );
 
 		try {
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( 0 );
 			$seen = bboss_core_get_user_displayname( $author );
 
@@ -1775,7 +1775,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			$this->assertNotSame( '', trim( (string) $seen ), 'must never resolve to a blank label' );
 			$this->assertSame( 'lastresort', (string) $seen );
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			remove_filter( 'bp_xprofile_get_member_display_name', $force, 20 );
 			remove_filter( 'bp_xprofile_get_hidden_fields_for_user', $hide_ln, 20 );
 			remove_filter( 'xprofile_get_field_data', $ln_data, 20 );
@@ -1820,7 +1820,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 			// Control: a plain member really is denied it, so the assertions below cannot pass
 			// simply because nothing is hidden.
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $stranger );
 			$this->assertSame(
 				'Alex',
@@ -1830,7 +1830,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 			// The moderator as the explicit viewer - while a plain member is the acting session, so
 			// this proves the capability is read off the VIEWER argument, not the current user.
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $stranger );
 			$this->assertSame(
 				'Alex Quillfeather',
@@ -1839,7 +1839,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 			);
 
 			// And in the ordinary case, where the moderator is also the one logged in.
-			$GLOBALS['bb_default_display_avatar'] = true;
+			$GLOBALS['bboss_bb_default_display_avatar'] = true;
 			$this->set_current_user( $moderator );
 			$this->assertSame(
 				'Alex Quillfeather',
@@ -1847,7 +1847,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				'a logged-in moderator must still receive the full name'
 			);
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			bboss_update_option( 'bp-display-name-format', $format_backup );
 		}
 	}
@@ -1892,7 +1892,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 					// Visibility deliberately PUBLIC: the only thing under test here is the format.
 					bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'public' );
 
-					$GLOBALS['bb_default_display_avatar'] = true;
+					$GLOBALS['bboss_bb_default_display_avatar'] = true;
 					$this->set_current_user( 0 );
 					$guest = (string) bboss_core_get_user_displayname( $u );
 
@@ -1908,7 +1908,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				}
 			}
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			bboss_update_option( 'bp-display-name-format', $format_backup );
 			bboss_update_option( 'bp-hide-last-name', $hide_backup );
 		}
@@ -1960,17 +1960,17 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 					bboss_xprofile_set_field_visibility_level( $ln, $author, $level );
 
 					// The reference: what an anonymous visitor actually gets.
-					$GLOBALS['bb_default_display_avatar'] = true;
+					$GLOBALS['bboss_bb_default_display_avatar'] = true;
 					$this->set_current_user( 0 );
 					$anonymous = bboss_core_get_user_displayname( $author );
 
 					// The same question asked while the profile owner is the one logged in - the
 					// invitation case. Without the sentinel this returns the self view, in full.
-					$GLOBALS['bb_default_display_avatar'] = true;
+					$GLOBALS['bboss_bb_default_display_avatar'] = true;
 					$this->set_current_user( $author );
 					$self = bboss_core_get_user_displayname( $author );
 
-					$GLOBALS['bb_default_display_avatar'] = true;
+					$GLOBALS['bboss_bb_default_display_avatar'] = true;
 					$sentinel = bboss_core_get_user_displayname( $author, bboss_core_guest_viewer_id() );
 
 					$this->assertSame(
@@ -1992,7 +1992,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				}
 			}
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			bboss_update_option( 'bp-display-name-format', $format );
 		}
 	}
@@ -2099,7 +2099,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 		bboss_xprofile_set_field_visibility_level( bboss_xprofile_lastname_field_id(), $u, 'adminsonly' );
 
-		$GLOBALS['bb_default_display_avatar'] = true;
+		$GLOBALS['bboss_bb_default_display_avatar'] = true;
 
 		return $u;
 	}
@@ -2321,7 +2321,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 
 		try {
 			foreach ( array( 'admin' => $admin, 'inviter' => $inviter ) as $label => $viewer ) {
-				$GLOBALS['bb_default_display_avatar'] = true;
+				$GLOBALS['bboss_bb_default_display_avatar'] = true;
 				$this->set_current_user( $viewer );
 
 				ob_start();
@@ -2341,7 +2341,7 @@ class BP_Tests_Activity_Functions_BbActivityNamePrivacy extends BP_UnitTestCase 
 				);
 			}
 		} finally {
-			$GLOBALS['bb_default_display_avatar'] = false;
+			$GLOBALS['bboss_bb_default_display_avatar'] = false;
 			remove_filter( 'invite_anyone_is_accept_invitation_page', $on_invite_page );
 			$_GET = $get_backup;
 

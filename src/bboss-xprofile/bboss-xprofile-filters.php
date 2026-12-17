@@ -814,11 +814,11 @@ function bboss_xprofile_filter_get_user_display_name( $full_name, $user_id, $cur
 		return $full_name;
 	}
 
-	global $bb_default_display_avatar;
+	global $bboss_bb_default_display_avatar;
 
 	$cache_key = 'bb_xprofile_filter_get_user_display_name_' . trim( $user_id ) . '_' . trim( $current_user_id ) . '_' . bboss_xprofile_member_display_name_cache_version( $user_id );
 
-	if ( isset( $cache[ $cache_key ] ) && ! $bb_default_display_avatar ) {
+	if ( isset( $cache[ $cache_key ] ) && ! $bboss_bb_default_display_avatar ) {
 		return $cache[ $cache_key ];
 	}
 
@@ -861,7 +861,7 @@ function bboss_xprofile_filter_get_user_display_name( $full_name, $user_id, $cur
 			// shape and wrong for another.
 			$full_name = bboss_core_build_visible_display_name( $user_id, $list_fields );
 		}
-		$bb_default_display_avatar = false;
+		$bboss_bb_default_display_avatar = false;
 
 		// Not cached while the self-heal is suspended, as in bp_xprofile_get_member_display_name():
 		// that answer can fall back to user meta not yet synced with the profile, and caching it
@@ -1639,7 +1639,7 @@ function bboss_xprofile_remove_default_png_avatar_on_update_user_details( $field
 		return;
 	}
 
-	global $bb_default_display_avatar;
+	global $bboss_bb_default_display_avatar;
 
 	$current_value = get_option( 'bp-display-name-format' );
 	$field_ids     = array();
@@ -1664,9 +1664,9 @@ function bboss_xprofile_remove_default_png_avatar_on_update_user_details( $field
 	$old_value = bboss_xprofile_get_field_data( $field->field_id, $field->user_id );
 	$old_value = ( ! empty( $old_value ) ? bboss_core_get_first_character( $old_value ) : '' );
 
-	$bb_default_display_avatar = false;
+	$bboss_bb_default_display_avatar = false;
 	if ( $new_value !== $old_value ) {
-		$bb_default_display_avatar = true;
+		$bboss_bb_default_display_avatar = true;
 		bboss_delete_default_user_png_avatar( array( $field->user_id ) );
 	}
 }
