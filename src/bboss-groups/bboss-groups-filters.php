@@ -1350,9 +1350,13 @@ add_action( 'bp_enqueue_scripts', 'bb_load_group_type_label_custom_css', 12 );
  * @return void
  */
 function bboss_group_single_left_header_actions() {
-	if ( 'left' === bboss_platform_group_header_style() ) {
-		bboss_group_single_header_actions();
+	// @bbwt-com-start paid-extras
+	if ( 'left' !== bboss_platform_group_header_style() ) {
+		return;
 	}
+	// @bbwt-com-end paid-extras
+
+	bboss_group_single_header_actions();
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -1370,6 +1374,7 @@ if ( function_exists( 'bboss_group_single_left_header_actions' ) && ! function_e
 
 add_action( 'bb_group_single_top_header_action', 'bb_group_single_left_header_actions' );
 
+// @bbwt-com-start paid-extras
 /**
  * Display group header action button when layout is center.
  *
@@ -1397,6 +1402,7 @@ if ( function_exists( 'bboss_group_single_center_header_actions' ) && ! function
 // @bbwt-com-end compat-layer
 
 add_action( 'bb_group_single_bottom_header_action', 'bb_group_single_center_header_actions' );
+// @bbwt-com-end paid-extras
 
 /**
  * Filters the Where SQL statement.

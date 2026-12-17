@@ -7345,6 +7345,7 @@ if ( function_exists( 'bboss_is_online_user' ) && ! function_exists( 'bb_is_onli
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Get profile cover image width.
  *
@@ -7356,14 +7357,12 @@ if ( function_exists( 'bboss_is_online_user' ) && ! function_exists( 'bb_is_onli
  * @return string Return profile cover image width.
  */
 function bboss_get_profile_cover_image_width( $default = 'default' ) {
-	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bboss_get_option( 'bb-pro-cover-profile-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
-	// @bbwt-com-end paid-extras
 	return $default;
 }
 // @bbwt-com-start compat-layer
@@ -7380,7 +7379,9 @@ if ( function_exists( 'bboss_get_profile_cover_image_width' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
+// @bbwt-com-start paid-extras
 /**
  * Get profile cover image height.
  *
@@ -7392,14 +7393,12 @@ if ( function_exists( 'bboss_get_profile_cover_image_width' ) && ! function_exis
  * @return string Return profile cover image height.
  */
 function bboss_get_profile_cover_image_height( $default = 'small' ) {
-	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bboss_get_option( 'bb-pro-cover-profile-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
-	// @bbwt-com-end paid-extras
 	return $default;
 }
 // @bbwt-com-start compat-layer
@@ -7416,7 +7415,9 @@ if ( function_exists( 'bboss_get_profile_cover_image_height' ) && ! function_exi
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
+// @bbwt-com-start paid-extras
 /**
  * Get profile header layout style.
  *
@@ -7428,11 +7429,9 @@ if ( function_exists( 'bboss_get_profile_cover_image_height' ) && ! function_exi
  * @return string Return profile header layout style.
  */
 function bboss_get_profile_header_layout_style( $default = 'left' ) {
-	// @bbwt-com-start paid-extras
 	if ( function_exists( 'bb_platform_pro_profile_headers_style' ) ) {
 		return bb_platform_pro_profile_headers_style( $default );
 	}
-	// @bbwt-com-end paid-extras
 
 	return $default;
 }
@@ -7450,6 +7449,7 @@ if ( function_exists( 'bboss_get_profile_header_layout_style' ) && ! function_ex
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Get profile header layout style.
@@ -7468,7 +7468,15 @@ function bboss_enabled_profile_header_layout_element( $element = 'online-status'
 	}
 	// @bbwt-com-end paid-extras
 
-	return true;
+	/**
+	 * Filters whether an element of the member profile header is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'online-status'.
+	 */
+	return (bool) apply_filters( 'bboss_profile_header_element_enabled', true, $element );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
@@ -7502,7 +7510,15 @@ function bboss_enabled_member_directory_element( $element = 'online-status' ) {
 	}
 	// @bbwt-com-end paid-extras
 
-	return true;
+	/**
+	 * Filters whether an element of the member directory card is shown.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool   $enabled Whether the element is shown. Default true.
+	 * @param string $element Element name, for example 'online-status'.
+	 */
+	return (bool) apply_filters( 'bboss_member_directory_element_enabled', true, $element );
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

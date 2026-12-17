@@ -6573,6 +6573,7 @@ if ( function_exists( 'bboss_groups_loop_members' ) && ! function_exists( 'bb_gr
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Get group cover image width.
  *
@@ -6584,14 +6585,12 @@ if ( function_exists( 'bboss_groups_loop_members' ) && ! function_exists( 'bb_gr
  * @return string Return group cover image width.
  */
 function bboss_get_group_cover_image_width( $default = 'default' ) {
-	// @bbwt-com-start paid-extras
 	$width = $default;
 	// @bbwt-com-start pro-gates
 	$width = bboss_get_option( 'bb-pro-cover-group-width', $default );
 	// @bbwt-com-end pro-gates
 
 	return $width;
-	// @bbwt-com-end paid-extras
 	return $default;
 }
 // @bbwt-com-start compat-layer
@@ -6608,7 +6607,9 @@ if ( function_exists( 'bboss_get_group_cover_image_width' ) && ! function_exists
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
+// @bbwt-com-start paid-extras
 /**
  * Get group cover image height.
  *
@@ -6620,14 +6621,12 @@ if ( function_exists( 'bboss_get_group_cover_image_width' ) && ! function_exists
  * @return string Return group cover image height.
  */
 function bboss_get_group_cover_image_height( $default = 'small' ) {
-	// @bbwt-com-start paid-extras
 	$height = $default;
 	// @bbwt-com-start pro-gates
 	$height = bboss_get_option( 'bb-pro-cover-group-height', $default );
 	// @bbwt-com-end pro-gates
 
 	return $height;
-	// @bbwt-com-end paid-extras
 	return $default;
 }
 // @bbwt-com-start compat-layer
@@ -6644,6 +6643,7 @@ if ( function_exists( 'bboss_get_group_cover_image_height' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Function will return label background and text color's for specific group type.

@@ -4453,6 +4453,7 @@ if ( function_exists( 'bboss_is_reaction_activity_comments_enabled' ) && ! funct
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start emotions
 /**
  * Get currently active reaction mode.
  *
@@ -4465,7 +4466,6 @@ if ( function_exists( 'bboss_is_reaction_activity_comments_enabled' ) && ! funct
 function bboss_get_reaction_mode( $default = 'likes' ) {
 
 	$mode = 'likes';
-	// @bbwt-com-start emotions
 	$mode = bboss_get_option( 'bb_reaction_mode', $default );
 
 	if ( 'emotions' === $mode ) {
@@ -4508,11 +4508,8 @@ function bboss_get_reaction_mode( $default = 'likes' ) {
 			$mode = 'likes';
 		}
 	}
-	// @bbwt-com-end emotions
 
-	// @bbwt-com-start emotions
 	$mode = apply_filters( 'bb_get_reaction_mode', $mode );
-	// @bbwt-com-end emotions
 
 	return $mode;
 }
@@ -4530,6 +4527,7 @@ if ( function_exists( 'bboss_get_reaction_mode' ) && ! function_exists( 'bb_get_
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end emotions
 
 // @bbwt-com-start emotions
 /**
@@ -4596,7 +4594,7 @@ if ( function_exists( 'bboss_reaction_button_options' ) && ! function_exists( 'b
 // @bbwt-com-end emotions
 
 /**
- * Fetch the enabled reactions based on mode.
+ * Fetch the enabled reactions.
  *
  * @since BuddyBoss 2.5.20
  *
@@ -4608,14 +4606,12 @@ function bboss_active_reactions() {
 		return array();
 	}
 
-	$mode = 'likes';
+	$active_reactions = $reaction->bb_get_reactions();
 	// @bbwt-com-start emotions
 	if ( bboss_is_reaction_emotions_enabled() ) {
-		$mode = 'emotions';
+		$active_reactions = $reaction->bb_get_reactions( 'emotions' );
 	}
 	// @bbwt-com-end emotions
-
-	$active_reactions = $reaction->bb_get_reactions( $mode );
 
 	return ( ! empty( $active_reactions ) ? array_column( $active_reactions, null, 'id' ) : array() );
 }

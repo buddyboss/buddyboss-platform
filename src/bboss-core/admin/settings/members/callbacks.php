@@ -301,6 +301,7 @@ if ( function_exists( 'bboss_members_sanitize_toggle_list' ) && ! function_exist
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize profile header style setting.
  *
@@ -336,6 +337,7 @@ if ( function_exists( 'bboss_members_sanitize_header_style' ) && ! function_exis
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 // @bbwt-com-start paid-extras
 /**

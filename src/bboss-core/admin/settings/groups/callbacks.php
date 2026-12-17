@@ -155,6 +155,7 @@ if ( function_exists( 'bboss_groups_sanitize_cover_type' ) && ! function_exists(
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group header style setting.
  *
@@ -190,7 +191,9 @@ if ( function_exists( 'bboss_groups_sanitize_header_style' ) && ! function_exist
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
+// @bbwt-com-start paid-extras
 /**
  * Sanitize group grid style setting.
  *
@@ -226,6 +229,7 @@ if ( function_exists( 'bboss_groups_sanitize_grid_style' ) && ! function_exists(
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end paid-extras
 
 /**
  * Sanitize group toggle list elements (headers, directory elements).
