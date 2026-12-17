@@ -2028,7 +2028,9 @@ function bp_get_current_member_type_message() {
 	$type_object = bp_get_member_type_object( bp_get_current_member_type() );
 
 	/* translators: %s: member type label. */
-	$message = sprintf( __( 'Viewing all members who are %s', 'buddyboss' ), '<strong>' . $type_object->labels['name'] . '</strong>' );
+	// The profile type can be one that is not registered, for example a mistyped type in the shortcode.
+	$type_name = ! empty( $type_object->labels['name'] ) ? $type_object->labels['name'] : '';
+	$message   = sprintf( __( 'Viewing all members who are %s', 'buddyboss' ), '<strong>' . $type_name . '</strong>' );
 
 	/**
 	 * Filters the current profile type message.
