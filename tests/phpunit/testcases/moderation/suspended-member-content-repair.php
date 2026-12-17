@@ -50,7 +50,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 	public function tear_down() {
 		remove_filter( 'bp_is_active', array( $this, 'moderation_inactive' ), 10 );
 		remove_filter( 'bb_repair_suspended_member_content_members_per_batch', array( $this, 'filter_members_per_batch' ) );
-		remove_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type, array( $this, 'assert_queue_is_empty' ), 1 );
+		remove_action( 'bb_suspend_before_add_suspend', array( $this, 'assert_queue_is_empty' ), 1 );
 		delete_transient( 'bb_update_to_repair_suspended_member_content' );
 
 		parent::tear_down();
@@ -594,7 +594,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$this->set_members_per_batch( 1 );
 
 		bb_background_repair_suspended_member_content();
-		add_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type, array( $this, 'assert_queue_is_empty' ), 1 );
+		add_action( 'bb_suspend_before_add_suspend', array( $this, 'assert_queue_is_empty' ), 1 );
 		$this->run_queue();
 
 		$this->assertSame( 3, $this->members_started, 'Each member was started once.' );
@@ -611,12 +611,19 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 	protected $members_started = 0;
 
 	/**
-	 * `bp_suspend_hide_user` action at priority 1, before the member's suspend process is
-	 * queued: when a batch starts a member, no job of a member started earlier is left in
-	 * the queue. run_queue() has already removed the job of the running batch.
+	 * `bb_suspend_before_add_suspend` action at priority 1, for a member record, before the
+	 * member's suspend process is queued: when a batch starts a member, no job of a member
+	 * started earlier is left in the queue. run_queue() has already removed the job of the
+	 * running batch.
+	 *
+	 * @param array $args Suspend record data.
 	 */
-	public function assert_queue_is_empty() {
+	public function assert_queue_is_empty( $args ) {
 		global $wpdb, $bb_background_updater;
+
+		if ( empty( $args['item_type'] ) || BP_Suspend_Member::$type !== $args['item_type'] ) {
+			return;
+		}
 
 		++$this->members_started;
 
@@ -825,5 +832,118 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		bb_repair_suspended_member_content_batch();
 		$this->assertCount( 0, $this->get_batch_jobs() );
 		$this->assertSame( array(), $this->get_members_with_queued_walk() );
+	}
+	/**
+	 * The repair only hides content. A member who was suspended before and still organises
+	 * groups keeps their role, no site admin is added to the groups, and the listeners of
+	 * a new suspension (`bp_suspend_hide_user`) do not run again.
+	 */
+	public function test_repair_leaves_group_organisers_and_suspension_listeners_alone() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			$this->markTestSkipped( 'Groups is not active.' );
+		}
+
+		list( $member_id, $activity_id ) = $this->create_member_with_activity();
+		$owner_id                        = self::factory()->user->create();
+
+		// Sole organiser of one group, co-organiser of another.
+		$sole_group_id = self::factory()->group->create( array( 'creator_id' => $member_id ) );
+		$co_group_id   = self::factory()->group->create( array( 'creator_id' => $owner_id ) );
+		groups_join_group( $co_group_id, $member_id );
+		$co_member = new BP_Groups_Member( $member_id, $co_group_id );
+		$co_member->promote( 'admin' );
+
+		$this->assertNotEmpty( groups_is_user_admin( $member_id, $sole_group_id ) );
+		$this->assertNotEmpty( groups_is_user_admin( $member_id, $co_group_id ) );
+
+		$this->mark_member_suspended( $member_id );
+
+		$site_admins   = get_users(
+			array(
+				'role'    => 'administrator',
+				'fields'  => 'id',
+				'number'  => 1,
+				'orderby' => 'ID',
+				'exclude' => array( $member_id ),
+			)
+		);
+		$site_admin_id = (int) current( $site_admins );
+		$hide_actions  = did_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type );
+
+		bb_background_repair_suspended_member_content();
+		$this->run_queue();
+
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $activity_id, BP_Suspend_Activity::$type, true ), 'The activity is hidden.' );
+		$this->assertSame( $hide_actions, did_action( 'bp_suspend_hide_' . BP_Suspend_Member::$type ), 'The suspension listeners did not run again.' );
+		$this->assertNotEmpty( groups_is_user_admin( $member_id, $sole_group_id ), 'The member still organises the group they created.' );
+		$this->assertNotEmpty( groups_is_user_admin( $member_id, $co_group_id ), 'The member still co-organises the other group.' );
+		$this->assertFalse( (bool) groups_is_user_member( $site_admin_id, $sole_group_id ), 'No site admin was added to the group.' );
+		$this->assertEmpty( groups_get_groupmeta( $sole_group_id, 'bb_suspended_users' ), 'The group did not record the member as a suspended organiser.' );
+	}
+	/**
+	 * A suspended member whose only visible content is forum topics and replies, for example
+	 * suspended while Forums was inactive and Forums switched on again since, is picked and the
+	 * topics and replies get hidden.
+	 */
+	public function test_batch_hides_forum_content_of_member_with_only_forum_content() {
+		if ( ! bp_is_active( 'forums' ) || ! function_exists( 'bbp_get_topic_post_type' ) ) {
+			$this->markTestSkipped( 'Forums is not active.' );
+		}
+
+		$member_id = self::factory()->user->create();
+		$forum_id  = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$topic_id  = self::factory()->post->create(
+			array(
+				'post_type'   => bbp_get_topic_post_type(),
+				'post_author' => $member_id,
+				'post_parent' => $forum_id,
+			)
+		);
+		$reply_id  = self::factory()->post->create(
+			array(
+				'post_type'   => bbp_get_reply_post_type(),
+				'post_author' => $member_id,
+				'post_parent' => $topic_id,
+			)
+		);
+
+		$this->mark_member_suspended( $member_id );
+		$this->assertTrue( bb_moderation_suspended_member_has_visible_content( $member_id ), 'The topic and the reply are visible.' );
+
+		bb_repair_suspended_member_content_batch();
+		$this->assertSame( array( $member_id ), $this->get_members_with_queued_walk(), 'The member is picked.' );
+		$this->run_queue();
+
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $topic_id, BP_Suspend_Forum_Topic::$type, true ), 'The topic is hidden.' );
+		$this->assertTrue( BP_Core_Suspend::check_suspended_content( $reply_id, BP_Suspend_Forum_Reply::$type, true ), 'The reply is hidden.' );
+		$this->assertFalse( bb_moderation_suspended_member_has_visible_content( $member_id ), 'Nothing is visible after the repair.' );
+	}
+
+	/**
+	 * Checking a member whose content is all hidden reads each content type with two queries,
+	 * not one query for each hidden item.
+	 */
+	public function test_visible_content_check_does_not_query_each_hidden_item() {
+		global $wpdb;
+
+		$member_id = self::factory()->user->create();
+		for ( $i = 0; $i < 30; $i++ ) {
+			self::factory()->activity->create(
+				array(
+					'user_id'   => $member_id,
+					'component' => 'activity',
+					'type'      => 'activity_update',
+				)
+			);
+		}
+
+		BP_Suspend_Member::suspend_user( $member_id );
+		$this->run_queue();
+
+		$queries = $wpdb->num_queries;
+		$this->assertFalse( bb_moderation_suspended_member_has_visible_content( $member_id ) );
+
+		// At most two queries for each of the 10 content types, whatever the number of hidden items.
+		$this->assertLessThanOrEqual( 20, $wpdb->num_queries - $queries );
 	}
 }

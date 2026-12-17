@@ -5610,8 +5610,11 @@ function bb_background_repair_suspended_member_content( $last_suspend_id = 0, $p
  * Hide the content of one batch of suspended members that was left visible.
  *
  * Reads the member suspend records in ID order and picks members who are suspended now and
- * still own content that is not marked as suspended. For each of them it starts the normal
- * suspend process again, so the content is hidden the same way a new suspension hides it.
+ * still own content that is not marked as suspended. For each of them it starts the hiding
+ * of the member's content again, the same background walk a new suspension runs, so the
+ * content is hidden the same way. It does not fire the `bp_suspend_hide_user` action: the
+ * member was suspended before, so its listeners already ran, and running them again would,
+ * for example, take a member who organises a group out of it on an update.
  * A member whose suspend or unsuspend process is still running is skipped.
  *
  * A batch starts the suspend process of a few members only (5 by default) and registers the
@@ -5630,9 +5633,14 @@ function bb_background_repair_suspended_member_content( $last_suspend_id = 0, $p
  * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
  */
 function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $pass = 1, $started = 0 ) {
-	global $wpdb;
+	global $wpdb, $moderation_suspend;
 
-	if ( ! bp_is_active( 'moderation' ) || ! class_exists( 'BP_Suspend_Member' ) ) {
+	if (
+		! bp_is_active( 'moderation' ) ||
+		! class_exists( 'BP_Suspend_Member' ) ||
+		empty( $moderation_suspend['user'] ) ||
+		! $moderation_suspend['user'] instanceof BP_Suspend_Member
+	) {
 		return;
 	}
 
@@ -5687,9 +5695,8 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $pass =
 			continue;
 		}
 
-		/** This action is documented in bp-moderation/classes/suspend/class-bp-suspend-member.php */
-		do_action(
-			'bp_suspend_hide_' . BP_Suspend_Member::$type,
+		// Only the hiding of the member's content, in the background: the listeners of a new suspension already ran.
+		$moderation_suspend['user']->manage_hidden_member(
 			$member_id,
 			1,
 			array(
@@ -5712,9 +5719,10 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $pass =
 /**
  * Check whether a suspended member still owns content that the suspension did not hide.
  *
- * Looks at the first page of each content type handled after the forum steps of the suspend
- * process, which are the types left visible by PROD-11082. An item hidden for another reason,
- * such as a report, is not counted, because the suspend process leaves it as it is.
+ * Looks at the first page of each content type of the suspend process after the blog comment
+ * step, the page the suspend process starts with. An item hidden for another reason, such as a
+ * report, is not counted, because the suspend process leaves it as it is. Each type costs two
+ * queries: the page of the member's items, and the suspend records of those items.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5723,7 +5731,14 @@ function bb_repair_suspended_member_content_batch( $last_suspend_id = 0, $pass =
  * @return bool True when at least one item is neither marked as suspended nor hidden.
  */
 function bb_moderation_suspended_member_has_visible_content( $member_id ) {
+	global $wpdb;
+
 	$checks = array(
+		'forums'   => array(
+			'BP_Suspend_Forum'       => 'get_member_forum_ids',
+			'BP_Suspend_Forum_Topic' => 'get_member_topic_ids',
+			'BP_Suspend_Forum_Reply' => 'get_member_reply_ids',
+		),
 		'activity' => array(
 			'BP_Suspend_Activity'         => 'get_member_activity_ids',
 			'BP_Suspend_Activity_Comment' => 'get_member_activity_comment_ids',
@@ -5741,6 +5756,8 @@ function bb_moderation_suspended_member_has_visible_content( $member_id ) {
 		),
 	);
 
+	$table_name = buddypress()->moderation->table_name;
+
 	foreach ( $checks as $component => $classes ) {
 		if ( ! bp_is_active( $component ) ) {
 			continue;
@@ -5751,13 +5768,23 @@ function bb_moderation_suspended_member_has_visible_content( $member_id ) {
 				continue;
 			}
 
-			// With the hide action, items already marked as suspended are left out.
-			$item_ids = (array) call_user_func( array( $class, $method ), (int) $member_id, 'hide', 1 );
+			// Without an action the page is not filtered item by item; one query below reads the suspend records of all its items.
+			$item_ids = wp_parse_id_list( call_user_func( array( $class, $method ), (int) $member_id, '', 1 ) );
+			if ( empty( $item_ids ) ) {
+				continue;
+			}
 
-			foreach ( $item_ids as $item_id ) {
-				if ( ! BP_Core_Suspend::check_hidden_content( $item_id, $class::$type, true ) ) {
-					return true;
-				}
+			// Items marked as suspended, or hidden for another reason, are not visible.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$hidden_ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT item_id FROM {$table_name} WHERE item_type = %s AND item_id IN ( " . implode( ',', $item_ids ) . ' ) AND ( user_suspended = 1 OR hide_sitewide = 1 OR hide_parent = 1 )', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+					$class::$type
+				)
+			);
+
+			if ( array_diff( $item_ids, wp_parse_id_list( $hidden_ids ) ) ) {
+				return true;
 			}
 		}
 	}
