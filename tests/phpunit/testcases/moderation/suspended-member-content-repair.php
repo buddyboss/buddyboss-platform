@@ -756,6 +756,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 
 		$this->assertSame( 1, $status['status'] );
 		$this->assertStringContainsString( 'hidden content of suspended members', $status['message'] );
+		$this->assertStringContainsString( 'Started in the background', $status['message'] );
 
 		$jobs = $this->get_batch_jobs();
 		$this->assertCount( 1, $jobs );
@@ -769,7 +770,7 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 
 	/**
 	 * The Tools item does not queue a second chain while a repair job is in the queue,
-	 * whatever record that job is at.
+	 * whatever record that job is at, and says the repair is already running.
 	 */
 	public function test_tools_item_does_not_queue_a_second_chain() {
 		bb_moderation_admin_repair_suspended_member_content();
@@ -778,6 +779,8 @@ class BB_Tests_Moderation_Suspended_Member_Content_Repair extends BP_UnitTestCas
 		$status = bb_moderation_admin_repair_suspended_member_content();
 
 		$this->assertSame( 1, $status['status'] );
+		$this->assertStringContainsString( 'Already running in the background', $status['message'] );
+		$this->assertStringNotContainsString( 'Started in the background', $status['message'] );
 		$this->assertCount( 1, $this->get_batch_jobs() );
 
 		// A job in the middle of a later pass counts as well.

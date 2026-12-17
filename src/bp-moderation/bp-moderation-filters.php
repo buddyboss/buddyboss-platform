@@ -730,7 +730,8 @@ add_filter( 'bp_repair_list', 'bb_moderation_add_suspended_member_content_repair
  * Admin repair tool that hides content left visible for suspended members.
  *
  * Starts the background repair of bb_repair_suspended_member_content_batch() from the first
- * suspend record. Nothing is queued while a repair job is already in the queue.
+ * suspend record. Nothing is queued while a repair job is already in the queue, and the
+ * message says the repair is already running.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -744,12 +745,18 @@ function bb_moderation_admin_repair_suspended_member_content() {
 		);
 	}
 
-	if ( ! bb_repair_suspended_member_content_queued_jobs() ) {
-		bb_background_repair_suspended_member_content();
-	}
-
 	/* translators: %s: Status of the repair. */
 	$statement = __( 'Repairing hidden content of suspended members &hellip; %s', 'buddyboss' );
+
+	// A repair is in the queue already. Say so, because this request starts nothing.
+	if ( bb_repair_suspended_member_content_queued_jobs() ) {
+		return array(
+			'status'  => 1,
+			'message' => sprintf( $statement, __( 'Already running in the background.', 'buddyboss' ) ),
+		);
+	}
+
+	bb_background_repair_suspended_member_content();
 
 	return array(
 		'status'  => 1,
