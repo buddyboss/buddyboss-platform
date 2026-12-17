@@ -171,6 +171,32 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Render the RSS item of an activity for a viewer, the way BP_Activity_Feed::output() does, without its die().
+	 *
+	 * @return string Feed XML.
+	 */
+	private function render_feed_item( $activity_id, $user_id ) {
+		self::set_current_user( $user_id );
+
+		$feed = ( new ReflectionClass( 'BP_Activity_Feed' ) )->newInstanceWithoutConstructor();
+		foreach ( array( 'id' => 'sitewide', 'title' => 'Feed', 'link' => home_url(), 'description' => 'Feed', 'ttl' => 30, 'update_period' => 'hourly', 'update_frequency' => 2 ) as $key => $value ) {
+			$feed->{$key} = $value;
+		}
+		$feed->activity_args = array(
+			'include'          => $activity_id,
+			'display_comments' => 'threaded',
+		);
+
+		$output = new ReflectionMethod( $feed, 'output' );
+		$output->setAccessible( true );
+
+		ob_start();
+		@$output->invoke( $feed ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- header() calls after test output has started.
+
+		return ob_get_clean();
+	}
+
+	/**
 	 * Throw while a view check is running; hooked to 'bp_activity_can_comment' after the group rule.
 	 *
 	 * @param bool $can_comment Whether a comment can be made on the activity.
@@ -351,5 +377,46 @@ class BP_Tests_Activity_Comments_View extends BP_UnitTestCase {
 
 		$this->assertStringContainsString( 'activity-state-comments', $state );
 		$this->assertStringContainsString( '2 Comments', $state );
+	}
+
+	public function test_activity_css_class_marks_the_comments_for_a_non_member() {
+		$g = $this->create_group();
+		$a = $this->create_group_post( $g );
+		$this->create_comment( $a );
+
+		$this->assertTrue( $this->start_loop( $a, $this->outsider ) );
+
+		$this->assertStringContainsString( 'has-comments', bp_get_activity_css_class() );
+	}
+
+	public function test_readylaunch_comment_shows_the_reply_count_to_a_non_member() {
+		if ( ! bb_is_readylaunch_enabled() ) {
+			$this->markTestSkipped( 'ReadyLaunch is not enabled in this install.' );
+		}
+
+		$g = $this->create_group();
+		$a = $this->create_group_post( $g );
+		$c = $this->create_comment( $a );
+		$this->create_comment( $a, $c );
+
+		$this->use_template_stack( true );
+		$outsider = $this->render_entry( $a, $this->outsider );
+
+		$this->assertStringContainsString( 'PROD10276-COMMENT', $outsider );
+
+		// The reply count under the comment, not the "View 1 reply" link of the collapsed replies.
+		$this->assertMatchesRegularExpression( '/<span class="acomments-count" data-comments-count="1">\s*1 reply\s*<\/span>/', $outsider, 'A non-member sees the reply count under the comment.' );
+	}
+
+	public function test_rss_item_shows_the_comment_count_to_a_non_member() {
+		$g = $this->create_group();
+		$a = $this->create_group_post( $g );
+		$c = $this->create_comment( $a );
+		$this->create_comment( $a, $c );
+
+		$feed = $this->render_feed_item( $a, $this->outsider );
+
+		$this->assertStringContainsString( 'PROD10276-POST', $feed );
+		$this->assertStringContainsString( '<slash:comments>2</slash:comments>', $feed );
 	}
 }

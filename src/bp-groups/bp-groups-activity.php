@@ -587,7 +587,7 @@ function groups_record_activity( $args = '' ) {
  * Used as a filter callback to 'bp_activity_can_comment'.
  *
  * @since BuddyPress 3.0.0
- * @since BuddyBoss [BBVERSION] Skips the membership check for a public group while only the display of existing comments is checked.
+ * @since BuddyBoss [BBVERSION] Skips the membership and ban checks for a public group while only the display of existing comments is checked.
  *
  * @param  bool                      $retval   True if item can receive comments.
  * @param  null|BP_Activity_Activity $activity Null by default. Pass an activity object to check against that instead.
@@ -659,6 +659,66 @@ function bp_groups_filter_activity_can_comment_reply( $retval, $comment ) {
 	return bp_groups_filter_activity_can_comment( $retval, $parent );
 }
 add_filter( 'bp_activity_can_comment_reply', 'bp_groups_filter_activity_can_comment_reply', 99, 2 );
+
+/**
+ * Only members of a group may post comments and replies on its activity.
+ *
+ * The server-side counterpart of bp_groups_filter_activity_can_comment(), which only hides the
+ * comment form: site moderators and members who are not banned may post, everyone else is refused.
+ * It checks the user making the comment, who need not be the logged-in user.
+ *
+ * Used as a filter callback to 'bb_activity_user_can_post_comment'.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool                 $can_post Whether the user may post the comment.
+ * @param BP_Activity_Activity $activity Activity item the comment is posted on.
+ * @param int                  $user_id  ID of the user making the comment.
+ *
+ * @return bool
+ */
+function bb_groups_filter_activity_user_can_post_comment( $can_post, $activity, $user_id ) {
+	if ( empty( $can_post ) || ! $activity instanceof BP_Activity_Activity ) {
+		return $can_post;
+	}
+
+	// A photo, video or document of a multi-item post has its own hidden activity; when that post
+	// is a comment, the hidden activity is not a group one. Walk up to the post it belongs to.
+	$group_id = 0;
+	$current  = $activity;
+	for ( $hop = 0; $hop < 4 && ! empty( $current->id ); $hop++ ) {
+		if ( 'activity_comment' === $current->type ) {
+			$parent_id = (int) $current->item_id;
+		} elseif ( 'groups' === $current->component ) {
+			$group_id = (int) $current->item_id;
+			break;
+		} elseif (
+			in_array( $current->privacy, array( 'media', 'video', 'document' ), true ) &&
+			! empty( $current->secondary_item_id ) &&
+			(int) $current->secondary_item_id !== (int) $current->id
+		) {
+			$parent_id = (int) $current->secondary_item_id;
+		} else {
+			break;
+		}
+
+		$current = new BP_Activity_Activity( $parent_id );
+	}
+
+	if ( empty( $group_id ) ) {
+		return $can_post;
+	}
+
+	// Ask about the user making the comment, which is not the current user under WP-CLI or an importer.
+	$is_moderator = ( bp_loggedin_user_id() === (int) $user_id ) ? bp_current_user_can( 'bp_moderate' ) : bp_user_can( $user_id, 'bp_moderate' );
+
+	if ( ! $is_moderator && ( ! groups_is_user_member( $user_id, $group_id ) || groups_is_user_banned( $user_id, $group_id ) ) ) {
+		return false;
+	}
+
+	return $can_post;
+}
+add_filter( 'bb_activity_user_can_post_comment', 'bb_groups_filter_activity_user_can_post_comment', 10, 3 );
 
 /**
  * Add an activity feed item when a member joins a group.
