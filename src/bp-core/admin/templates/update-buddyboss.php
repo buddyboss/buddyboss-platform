@@ -70,8 +70,10 @@ if ( false === $bb_changelog_data ) {
 	}
 }
 
+// @bbwt-com-start legacy-fallbacks
 // If you have any video then add url here.
 $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
+// @bbwt-com-end legacy-fallbacks
 ?>
 <div id="bp-hello-backdrop" style="display: none;"></div>
 
@@ -89,6 +91,7 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 		</div>
 		<ul class="bb-hello-tabs">
 			<?php
+			// @bbwt-com-start legacy-fallbacks
 			if ( true === $show_overview ) {
 				?>
 				<li>
@@ -103,6 +106,7 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 					<?php
 				}
 			}
+			// @bbwt-com-end legacy-fallbacks
 			?>
 		</ul>
 	</div>
@@ -110,6 +114,7 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 	<div class="bp-hello-content">
 		<div id="bb-release-content" class="bb-release-content">
 			<?php
+			// @bbwt-com-start legacy-fallbacks
 			if ( true === $show_overview ) {
 				?>
 				<div id="bb-release-overview" class="bb-hello-tabs_content is_active">
@@ -143,6 +148,7 @@ $video_url = 'https://www.youtube-nocookie.com/embed/ThTdHOYwNxU';
 				</div>
 				<?php
 			}
+			// @bbwt-com-end legacy-fallbacks
 			if ( isset( $bb_changelog_data ) && ! empty( $bb_changelog_data ) ) {
 				?>
 				<div id="bb-release-changelog" class="bb-hello-tabs_content bb-release-changelog <?php echo esc_attr( false === $show_overview ? 'is_active' : '' ); ?>">
