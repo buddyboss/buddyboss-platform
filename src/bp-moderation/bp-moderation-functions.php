@@ -2221,45 +2221,9 @@ function bb_moderation_migration_on_update() {
 		$wpdb->query( "CREATE INDEX suspend_conditions ON {$bp_prefix}bp_suspend(user_suspended, hide_parent, hide_sitewide)" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
-	/**
-	 * Backfill the "customised" flag on default reporting categories that
-	 * were already renamed before this flag existed, so their text is not
-	 * reverted to the shipped default on the next render (PROD-10947).
-	 *
-	 * @since BuddyBoss [BBVERSION]
-	 */
-	$category_customized_backfilled = bp_get_option( 'bb_moderation_category_customized_backfill_run', false );
-	if ( true !== $category_customized_backfilled ) {
-		$default_categories = bp_moderation_get_default_report_categories();
-		$category_terms     = get_terms(
-			array(
-				'taxonomy'   => 'bpm_category',
-				'hide_empty' => false,
-			)
-		);
-
-		if ( ! is_wp_error( $category_terms ) && ! empty( $category_terms ) ) {
-			foreach ( $category_terms as $category_term ) {
-				$default_key = get_term_meta( (int) $category_term->term_id, '_bp_moderation_default_key', true );
-
-				if ( empty( $default_key ) && isset( $default_categories[ $category_term->slug ] ) ) {
-					$default_key = $category_term->slug;
-				}
-
-				if ( empty( $default_key ) || ! isset( $default_categories[ $default_key ] ) ) {
-					continue;
-				}
-
-				// Flag only when the stored text matches no known default text.
-				// Unverifiable text (null) is left unflagged.
-				$matches_default = bb_moderation_report_category_matches_default( $default_key, $category_term->name, $category_term->description );
-
-				if ( false === $matches_default ) {
-					update_term_meta( (int) $category_term->term_id, '_bp_moderation_category_customized', 1 );
-				}
-			}
-		}
-
+	// Backfill the "customised" flag on default reporting categories renamed before it existed.
+	// Marked done only when it completed, so a bail-out retries on a later update.
+	if ( ! bp_get_option( 'bb_moderation_category_customized_backfill_run', false ) && bb_moderation_backfill_category_customized_flag() ) {
 		bp_update_option( 'bb_moderation_category_customized_backfill_run', true );
 	}
 }
@@ -2370,11 +2334,67 @@ function bp_moderation_get_default_report_categories() {
 }
 
 /**
+ * Flag default reporting categories that were renamed before the customised flag existed.
+ *
+ * A category is flagged only when its stored text matches no known default
+ * text. Text that can't be checked reliably is left unflagged (PROD-10947).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True if the backfill completed, false if the default text
+ *              couldn't be loaded and it should run again later.
+ */
+function bb_moderation_backfill_category_customized_flag() {
+	$default_categories = bp_moderation_get_default_report_categories();
+	$category_terms     = get_terms(
+		array(
+			'taxonomy'   => 'bpm_category',
+			'hide_empty' => false,
+		)
+	);
+
+	if ( is_wp_error( $category_terms ) ) {
+		return false;
+	}
+
+	if ( empty( $category_terms ) ) {
+		return true;
+	}
+
+	// Build the default text in every language once for all categories.
+	$variants = bb_moderation_get_default_report_category_variants();
+	if ( null === $variants ) {
+		return false;
+	}
+
+	foreach ( $category_terms as $category_term ) {
+		$default_key = get_term_meta( (int) $category_term->term_id, '_bp_moderation_default_key', true );
+
+		if ( empty( $default_key ) && isset( $default_categories[ $category_term->slug ] ) ) {
+			$default_key = $category_term->slug;
+		}
+
+		if ( empty( $default_key ) || ! isset( $default_categories[ $default_key ] ) ) {
+			continue;
+		}
+
+		$matches_default = bb_moderation_report_category_matches_default( $default_key, $category_term->name, $category_term->description, $variants );
+
+		if ( false === $matches_default ) {
+			update_term_meta( (int) $category_term->term_id, '_bp_moderation_category_customized', 1 );
+		}
+	}
+
+	return true;
+}
+
+/**
  * Get the shipped default reporting categories in every language they may be stored in.
  *
  * Returns the current request's translation, the English source strings, and
  * the translations for the site language and every other installed language.
- * Built once per request, because switching locale reloads translations.
+ * Switching locale reloads translations, so callers checking many categories
+ * should build this once and pass it to bb_moderation_report_category_matches_default().
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -2382,12 +2402,6 @@ function bp_moderation_get_default_report_categories() {
  *                    language's translation can't be loaded.
  */
 function bb_moderation_get_default_report_category_variants() {
-	static $cache;
-
-	if ( isset( $cache ) ) {
-		return false === $cache ? null : $cache;
-	}
-
 	// Current request's translation.
 	$variants = array( bp_moderation_get_default_report_categories() );
 
@@ -2412,7 +2426,6 @@ function bb_moderation_get_default_report_category_variants() {
 		if ( ! switch_to_locale( $locale ) ) {
 			// Without the site language's text the result can't be trusted.
 			if ( $site_locale === $locale ) {
-				$cache = false;
 				return null;
 			}
 			continue;
@@ -2422,9 +2435,7 @@ function bb_moderation_get_default_report_category_variants() {
 		restore_previous_locale();
 	}
 
-	$cache = $variants;
-
-	return $cache;
+	return $variants;
 }
 
 /**
@@ -2437,20 +2448,24 @@ function bb_moderation_get_default_report_category_variants() {
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param string $default_key Default category key.
- * @param string $name        Category name.
- * @param string $description Category description.
+ * @param string     $default_key Default category key.
+ * @param string     $name        Category name.
+ * @param string     $description Category description.
+ * @param array|null $variants    Optional. Result of bb_moderation_get_default_report_category_variants().
+ *                                Built on demand when not given.
  *
  * @return bool|null True if the text matches a default, false if it matches
  *                   none, null if it can't be checked reliably.
  */
-function bb_moderation_report_category_matches_default( $default_key, $name, $description ) {
+function bb_moderation_report_category_matches_default( $default_key, $name, $description, $variants = null ) {
 	$defaults = bp_moderation_get_default_report_categories();
 	if ( ! isset( $defaults[ $default_key ] ) ) {
 		return null;
 	}
 
-	$variants = bb_moderation_get_default_report_category_variants();
+	if ( null === $variants ) {
+		$variants = bb_moderation_get_default_report_category_variants();
+	}
 	if ( null === $variants ) {
 		return null;
 	}
