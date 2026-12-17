@@ -1584,6 +1584,7 @@ function bp_media_delete_orphaned_attachments() {
 	}
 }
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Download an image from the specified URL and attach it to a post.
  *
@@ -1716,6 +1717,7 @@ function bp_media_handle_sideload( $file_array, $post_data = array() ) {
 
 	return $id;
 }
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Import BuddyBoss Media plugin db tables into Media Component
