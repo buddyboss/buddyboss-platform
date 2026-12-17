@@ -1593,7 +1593,7 @@ class BBoss_Admin_Settings_Ajax {
 		$index    = array();
 
 		// Non-interactive field types to exclude from search (notices, status displays, info blocks).
-		$excluded_types = array( 'notice', 'info', 'status', 'reaction_migration', 'reaction_notice', 'reaction_info', 'html' );
+		$excluded_types = array( 'notice', 'info', 'status', 'html' );
 
 		/**
 		 * Filters the field types excluded from the settings search index.

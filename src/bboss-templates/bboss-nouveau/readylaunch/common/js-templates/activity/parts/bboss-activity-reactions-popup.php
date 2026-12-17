@@ -53,13 +53,7 @@ defined( 'ABSPATH' ) || exit;
 									<# } #>
 										<img class="avatar" src="{{ user.avatar }}" alt="{{ user.name }}" />
 										<div class="activity-state_user__reaction">
-											<# if ( 'bb-icons' === user.reaction.type ) { #>
-												<i class="bb-icon-{{ user.reaction.icon }}" style="font-weight:200;color:{{ user.reaction.icon_color }};"></i>
-											<# } else if ( 0 < user.reaction.icon_path.length ) { #>
-												<img src="{{ user.reaction.icon_path }}" class="{{ user.reaction.type }}" alt="{{ user.reaction.icon_text }}" />
-											<# } else { #>
 												<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
-											<# } #>
 										</div>
 									<# if ( '' !== user.profile_url ) { #>
 										</a>
@@ -97,86 +91,6 @@ defined( 'ABSPATH' ) || exit;
 			<# } #>
 		</div>
 		<#
-	} else {
-		var isFirstItem = true;
-
-		jQuery.each(
-			data.reacted_tabs,
-			function( key, reaction )
-			{
-				var current_reaction_id = reaction.id ? reaction.id : 0;
-				#>
-				<div class="activity-state-popup_tab_item activity-state_{{key}} {{isFirstItem ? 'active' : ''}}" data-reaction-id="{{reaction.id ? reaction.id : '0'}}" data-paged="{{reaction.paged}}" data-total-pages="{{reaction.total_pages}}">
-					<#
-					if ( data_reaction_id === current_reaction_id ) {
-						if ( 0 < users.length ) {
-							#>
-							<ul class="activity-state_users">
-								<#
-								jQuery.each(
-									users,
-									function( key, user )
-									{
-										#>
-										<li class="activity-state_user">
-											<div class="activity-state_user__avatar">
-												<# if ( '' !== user.profile_url ) { #>
-													<a href="{{ user.profile_url }}">
-												<# } #>
-													<img class="avatar" src="{{ user.avatar }}" alt="{{ user.name }}" />
-													<div class="activity-state_user__reaction">
-														<# if ( user.reaction.type === 'bb-icons' ) { #>
-														<i class="bb-icon-{{ user.reaction.icon }}" style="font-weight:200;color:{{ user.reaction.icon_color }};"></i>
-														<# } else if ( user.reaction.icon_path !== '' ) { #>
-														<img src="{{ user.reaction.icon_path }}" class="{{ user.reaction.type }}" alt="{{ user.reaction.icon_text }}" />
-														<# } else { #>
-														<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
-														<# } #>
-													</div>
-												<# if ( '' !== user.profile_url ) { #>
-													</a>
-												<# } #>
-											</div>
-											<div class="activity-state_user__info">
-												<div class="activity-state_user__data">
-													<div class="activity-state_user__name">
-														<# if ( '' !== user.profile_url ) { #>
-															<a href="{{ user.profile_url }}">{{ user.name }}</a>
-														<# } else { #>
-															{{ user.name }}
-														<# } #>
-													</div>
-													<# if ( '' !== user.profile_url && user.member_type && user.member_type.label ) { #>
-														<div class="activity-state_user__role" style="color:{{user.member_type.color.text}}; background-color:{{user.member_type.color.background}};">
-															{{ user.member_type.label }}
-														</div>
-													<# } #>
-												</div>
-												<div class="activity-state_user__data">
-													<# if ( user.followers_count ) { #>
-														<span class="followers-count">{{ user.followers_count }}</span>
-													<# } #>
-												</div>
-											</div>
-										</li>
-										<#
-									}
-								);
-								#>
-							</ul>
-						<# } else { #>
-							<div class="activity-state_no_users">
-								{{ data.no_users }}
-							</div>
-						<# }
-					} else { #>
-						<ul class="activity-state_users"></ul>
-					<# } #>
-				</div>
-				<#
-				isFirstItem = false;
-			}
-		);
 	}
 	#>
 </script>
@@ -188,13 +102,7 @@ defined( 'ABSPATH' ) || exit;
 		<# } #>
 			<img class="avatar" src="{{ data.avatar }}" alt="{{ data.name }}" />
 			<div class="activity-state_user__reaction">
-				<# if ( 'bb-icons' === data.reaction.type ) { #>
-					<i class="bb-icon-{{ data.reaction.icon }}" style="font-weight:200;color:{{ data.reaction.icon_color }};"></i>
-				<# } else if ( 0 < data.reaction.icon_path.length ) { #>
-					<img src="{{ data.reaction.icon_path }}" class="{{ data.reaction.type }}" alt="{{ data.reaction.icon_text }}" />
-				<# } else { #>
 					<i class="bb-icon-thumbs-up" style="font-weight:200;color:#385DFF;"></i>
-				<# } #>
 			</div>
 		<# if ( '' !== data.profile_url ) { #>
 			</a>
