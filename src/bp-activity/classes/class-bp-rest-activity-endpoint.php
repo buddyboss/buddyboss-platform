@@ -3260,6 +3260,23 @@ class BP_REST_Activity_Endpoint extends WP_REST_Controller {
 		}
 
 		foreach ( $activities as $item ) {
+			// An activity that is not published (scheduled or draft) is readable by its author and by
+			// moderators only, like on the activity page, which loads published activities.
+			$bb_unpublished_blocked = (
+				! empty( $item->status ) &&
+				bb_get_activity_published_status() !== $item->status &&
+				(int) $item->user_id !== (int) $user_id &&
+				! bp_current_user_can( 'bp_moderate' )
+			);
+			// @bbwt-com-start legacy-fallbacks
+			if ( ! bb_rest_strict_access() ) {
+				$bb_unpublished_blocked = false;
+			}
+			// @bbwt-com-end legacy-fallbacks
+			if ( $bb_unpublished_blocked ) {
+				return false;
+			}
+
 			// Check if the user can read the activity as per privacy settings. A comment copies its
 			// root's privacy but keeps the commenter as user_id, so its own check would test
 			// friendship with the commenter. The root on the chain decides.
