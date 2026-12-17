@@ -2405,7 +2405,7 @@ function bb_moderation_report_category_matches_default( $default_key, $name, $de
 
 	// Site language's translation, when it differs from the current request's.
 	$site_locale = get_locale();
-	if ( function_exists( 'determine_locale' ) && $site_locale !== determine_locale() ) {
+	if ( function_exists( 'determine_locale' ) && determine_locale() !== $site_locale ) {
 		if ( ! switch_to_locale( $site_locale ) ) {
 			return null;
 		}
