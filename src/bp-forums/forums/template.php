@@ -2341,7 +2341,7 @@ function bbp_get_forum_class( $forum_id = 0, $classes = array() ) {
 
 	// Filter the results
 	$classes = apply_filters( 'bbp_get_forum_class', $classes, $forum_id );
-	$retval  = 'class="' . implode( ' ', $classes ) . '"';
+	$retval  = 'class="' . esc_attr( implode( ' ', $classes ) ) . '"';
 
 	return $retval;
 }

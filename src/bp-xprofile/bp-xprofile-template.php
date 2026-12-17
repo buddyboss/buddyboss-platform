@@ -200,7 +200,7 @@ function bp_get_field_css_class( $class = false ) {
 	 *
 	 * @param string $value class HTML attribute with imploded classes.
 	 */
-	return apply_filters( 'bp_get_field_css_class', ' class="' . implode( ' ', $css_classes ) . '"' );
+	return apply_filters( 'bp_get_field_css_class', ' class="' . esc_attr( implode( ' ', $css_classes ) ) . '"' );
 }
 
 /**
@@ -1723,7 +1723,7 @@ function bp_get_field_data_attribute( $attribute = false ) {
 
 	$data_attribute = array();
 
-	$data_attribute[] = ' data-index="' . $profile_template->field->field_order . '" ';
+	$data_attribute[] = ' data-index="' . esc_attr( $profile_template->field->field_order ) . '" ';
 
 	/**
 	 * Filters the field data to be applied to a field.

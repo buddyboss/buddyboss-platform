@@ -2523,7 +2523,7 @@ function bb_nouveau_activity_comment_is_edited( $activity_comment_id = 0, $echo 
 	$is_edited      = $activity_metas['_is_edited'][0] ?? '';
 
 	if ( $is_edited ) {
-		$activity_comment_text = '<span class="bb-activity-edited-text" data-balloon-pos="up" data-balloon="' . bp_core_time_since( $is_edited ) . '"> ' . __( '(edited)', 'buddyboss' ) . ' </span>';
+		$activity_comment_text = '<span class="bb-activity-edited-text" data-balloon-pos="up" data-balloon="' . esc_attr( bp_core_time_since( $is_edited ) ) . '"> ' . __( '(edited)', 'buddyboss' ) . ' </span>';
 	}
 
 	$rendered_text = apply_filters( 'bb_nouveau_activity_comment_is_edited', $activity_comment_text, $activity_comment_id );

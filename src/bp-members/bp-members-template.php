@@ -658,7 +658,7 @@ function bp_get_member_class( $classes = array() ) {
 	 */
 	$classes = apply_filters( 'bp_get_member_class', $classes );
 	$classes = array_merge( $classes, array() );
-	$retval  = 'class="' . join( ' ', $classes ) . '"';
+	$retval  = 'class="' . esc_attr( join( ' ', $classes ) ) . '"';
 
 	return $retval;
 }

@@ -1885,7 +1885,7 @@ function bbp_get_topic_author_role( $args = array() ) {
 
 	$topic_id    = bbp_get_topic_id( $r['topic_id'] );
 	$role        = bbp_get_user_display_role( bbp_get_topic_author_id( $topic_id ) );
-	$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $r['before'], $r['class'], $role, $r['after'] );
+	$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $r['before'], esc_attr( $r['class'] ), esc_html( $role ), $r['after'] );
 
 	return apply_filters( 'bbp_get_topic_author_role', $author_role, $r );
 }
@@ -2648,7 +2648,7 @@ function bbp_get_topic_class( $topic_id = 0, $classes = array() ) {
 	$classes   = array_filter( $classes );
 	$classes   = get_post_class( $classes, $topic_id );
 	$classes   = apply_filters( 'bbp_get_topic_class', $classes, $topic_id );
-	$retval    = 'class="' . implode( ' ', $classes ) . '"';
+	$retval    = 'class="' . esc_attr( implode( ' ', $classes ) ) . '"';
 
 	return $retval;
 }
