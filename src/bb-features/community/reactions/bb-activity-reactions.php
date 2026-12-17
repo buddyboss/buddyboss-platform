@@ -575,7 +575,9 @@ function bb_get_activity_reaction_ajax_callback() {
 
 		$popup_heading_count = 0;
 		$total_pages         = 0;
-		if ( 1 === count( $tabs ) ) {
+		$tab_content         = array();
+		$single_tab          = ( 1 === count( $tabs ) );
+		if ( $single_tab ) {
 			$current_tabs = current( $tabs );
 
 			if ( 0 === $reaction_id ) {
@@ -605,7 +607,10 @@ function bb_get_activity_reaction_ajax_callback() {
 
 			// No required tab when only 1 tab available.
 			$tabs = array();
-		} else {
+		}
+
+		// @bbwt-com-start emotions
+		if ( ! $single_tab ) {
 			$all_reacted = bb_activity_get_reacted_users_data(
 				array(
 					'item_id'   => $item_id,
@@ -630,6 +635,7 @@ function bb_get_activity_reaction_ajax_callback() {
 				)
 			);
 		}
+		// @bbwt-com-end emotions
 
 		wp_send_json_success(
 			array(
