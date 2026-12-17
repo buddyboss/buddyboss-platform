@@ -251,6 +251,12 @@ class BB_Admin_Moderation_Ajax {
 			$default_key = $existing_term->slug;
 		}
 
+		// Site-created categories are never translated, so they need no flag.
+		$default_categories = function_exists( 'bp_moderation_get_default_report_categories' ) ? bp_moderation_get_default_report_categories() : array();
+		if ( empty( $default_key ) || ! isset( $default_categories[ $default_key ] ) ) {
+			$default_key = '';
+		}
+
 		// The check loads every installed language, so run it only when the text
 		// changed or the term is already flagged.
 		$is_flagged      = (bool) get_term_meta( $term_id, '_bp_moderation_category_customized', true );
@@ -262,7 +268,7 @@ class BB_Admin_Moderation_Ajax {
 		if ( true === $matches_default ) {
 			// Default text restored: translate this category again.
 			delete_term_meta( $term_id, '_bp_moderation_category_customized' );
-		} elseif ( $name_changed ) {
+		} elseif ( $name_changed && ! empty( $default_key ) ) {
 			// Only stop re-translating this default category once its name or
 			// description has actually been customised, not on every save.
 			update_term_meta( $term_id, '_bp_moderation_category_customized', 1 );
