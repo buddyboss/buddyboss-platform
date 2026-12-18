@@ -3042,6 +3042,12 @@ function bp_media_move_media_to_album( $media_id = 0, $album_id = 0, $group_id =
 		$destination_privacy = 'loggedin';
 	}
 
+	// Save the album of the original multi-media post while its media are still in place.
+	$multi_media_parent = bb_media_get_multi_media_parent_activity( new BP_Media( $media_id ) );
+	if ( ! empty( $multi_media_parent ) ) {
+		bb_media_save_activity_album_before_move( $multi_media_parent->id );
+	}
+
 	$media               = new BP_Media( $media_id );
 	$media->album_id     = $album_id;
 	$media->group_id     = $group_id;
@@ -3194,9 +3200,10 @@ function bb_media_get_multi_media_parent_activity( $media ) {
 /**
  * Get the album an activity post was created in.
  *
- * Uses the 'bp_media_album_activity' meta. Older posts may not have that meta, so it falls back
- * to the album shared by every media of the activity. A media that was moved to an album later
- * does not make the whole post an album post.
+ * Uses the 'bp_media_album_activity' meta. Once a media of the post was moved, the
+ * 'bb_media_root_activity' meta marks a post that was not created in an album.
+ * Older posts with neither meta fall back to the album shared by every media of the activity,
+ * which is only reliable while none of its media were moved.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -3215,6 +3222,11 @@ function bb_media_get_activity_album_id( $activity_id, $media_ids = array() ) {
 	$album_id = (int) bp_activity_get_meta( $activity_id, 'bp_media_album_activity', true );
 	if ( ! empty( $album_id ) ) {
 		return $album_id;
+	}
+
+	// Media of this post were moved, so the current album of its media says nothing about the post.
+	if ( bp_activity_get_meta( $activity_id, 'bb_media_root_activity', true ) ) {
+		return 0;
 	}
 
 	if ( empty( $media_ids ) ) {
@@ -3238,6 +3250,43 @@ function bb_media_get_activity_album_id( $activity_id, $media_ids = array() ) {
 	}
 
 	return $album_id;
+}
+
+/**
+ * Save the album an activity post belongs to before one of its media is moved.
+ *
+ * After a move, the album of the post's media no longer shows where the post was created
+ * (for example, when every media of a post is moved into the same album). So the post's album
+ * is resolved once, while its media are still in place, and saved:
+ * - 'bp_media_album_activity' for a post created in an album;
+ * - 'bb_media_root_activity' for a post that was not created in an album.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $activity_id Activity ID.
+ */
+function bb_media_save_activity_album_before_move( $activity_id ) {
+	$activity_id = (int) $activity_id;
+
+	if ( empty( $activity_id ) || ! bp_is_active( 'activity' ) ) {
+		return;
+	}
+
+	// Already saved.
+	if (
+		bp_activity_get_meta( $activity_id, 'bp_media_album_activity', true ) ||
+		bp_activity_get_meta( $activity_id, 'bb_media_root_activity', true )
+	) {
+		return;
+	}
+
+	$album_id = bb_media_get_activity_album_id( $activity_id );
+
+	if ( ! empty( $album_id ) ) {
+		bp_activity_update_meta( $activity_id, 'bp_media_album_activity', $album_id );
+	} else {
+		bp_activity_update_meta( $activity_id, 'bb_media_root_activity', 1 );
+	}
 }
 
 /**
@@ -4457,6 +4506,60 @@ function bb_media_migration() {
 }
 
 /**
+ * Get the media privacy levels the current user can view in an activity.
+ *
+ * Each media of an activity keeps its own privacy. A media moved from the activity into an
+ * album takes the album's privacy, so the activity's media must be filtered by these levels.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Activity_Activity|object $activity Activity object.
+ *
+ * @return array Privacy levels.
+ */
+function bb_media_get_activity_media_privacy( $activity ) {
+	if ( empty( $activity ) || empty( $activity->id ) ) {
+		return array();
+	}
+
+	// Media of a group activity comment take the group privacy too.
+	if ( 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		$parent_activity  = new BP_Activity_Activity( $activity->item_id );
+		$is_group_context = bp_is_active( 'groups' ) && ! empty( $parent_activity->component ) && 'groups' === $parent_activity->component;
+	} else {
+		$is_group_context = bp_is_active( 'groups' ) && 'groups' === $activity->component;
+	}
+
+	if ( $is_group_context ) {
+		$privacy = bp_is_group_media_support_enabled() ? array( 'grouponly' ) : array( '0' );
+	} else {
+		$privacy = bp_media_query_privacy( $activity->user_id, 0, $activity->component );
+	}
+
+	if ( 'activity_comment' === $activity->type && ! in_array( '0', $privacy, true ) ) {
+		$privacy[] = 'comment';
+	}
+
+	if (
+		bp_is_active( 'forums' ) &&
+		in_array( $activity->type, array( 'bbp_forum_create', 'bbp_topic_create', 'bbp_reply_create' ), true ) &&
+		bp_is_forums_media_support_enabled()
+	) {
+		$privacy[] = 'forums';
+	}
+
+	/**
+	 * Filters the media privacy levels the current user can view in an activity.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array                       $privacy  Privacy levels.
+	 * @param BP_Activity_Activity|object $activity Activity object.
+	 */
+	return apply_filters( 'bb_media_get_activity_media_privacy', array_values( array_unique( $privacy ) ), $activity );
+}
+
+/**
  * Get activity media.
  *
  * @BuddyBoss 2.5.50
@@ -4542,26 +4645,14 @@ function bb_media_get_activity_media( $activity = '', $args = array() ) {
 		$is_group_context = bp_is_active( 'groups' ) && 'groups' === $activity->component;
 	}
 
+	// Only show the media the current user can view.
+	$media_args['privacy'] = bb_media_get_activity_media_privacy( $activity );
+
 	if ( $is_group_context ) {
-		if ( bp_is_group_media_support_enabled() ) {
-			$media_args['privacy'] = array( 'grouponly' );
-			if ( 'activity_comment' === $activity->type ) {
-				$media_args['privacy'][] = 'comment';
-			}
-			if ( ! bp_is_group_albums_support_enabled() ) {
-				$media_args['album_id'] = 'existing-media';
-			}
-		} else {
-			$media_args['privacy']  = array( '0' );
+		if ( ! bp_is_group_media_support_enabled() || ! bp_is_group_albums_support_enabled() ) {
 			$media_args['album_id'] = 'existing-media';
 		}
 	} else {
-		$media_args['privacy'] = bp_media_query_privacy( $activity->user_id, 0, $activity->component );
-
-		if ( 'activity_comment' === $activity->type ) {
-			$media_args['privacy'][] = 'comment';
-		}
-
 		if ( ! bp_is_profile_media_support_enabled() ) {
 			$media_args['user_id'] = 'null';
 		}
@@ -4585,7 +4676,6 @@ function bb_media_get_activity_media( $activity = '', $args = array() ) {
 		&& bp_is_forums_media_support_enabled()
 	) {
 		$is_forum_activity = true;
-		$media_args['privacy'][] = 'forums';
 	}
 
 	/**

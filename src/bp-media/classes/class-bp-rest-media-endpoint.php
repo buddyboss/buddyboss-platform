@@ -2428,6 +2428,8 @@ class BP_REST_Media_Endpoint extends WP_REST_Controller {
 				'sort'      => 'ASC',
 				'order_by'  => 'menu_order',
 				'status'    => function_exists( 'bb_get_activity_scheduled_status' ) && bb_get_activity_scheduled_status() === $value->status ? bb_media_get_scheduled_status() : bb_media_get_published_status(),
+				// Same privacy scope as the web feed, e.g. a photo moved to an "Only Me" album stays hidden from others.
+				'privacy'   => bb_media_get_activity_media_privacy( $value ),
 			)
 		);
 
