@@ -42,6 +42,7 @@ window.bp = window.bp || {};
 			this.initMediumEditor();
 			this.forumSelect2();
 			this.forumEmoji();
+			this.forumEmojiOnEditScreen();
 			this.bb_rl_forums_quick_reply();
 			this.bbp_quick_reply.init();
 		},
@@ -1121,6 +1122,23 @@ window.bp = window.bp || {};
 					} );
 				}
 			}
+		},
+
+		/**
+		 * Set up the emoji button on the edit discussion and edit reply screens.
+		 *
+		 * These screens fire no form-load event, and start() runs before the emoji script has loaded.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		forumEmojiOnEditScreen: function () {
+			$(
+				function () {
+					if ( $( '#bbp_post_action[value="bbp-edit-topic"], #bbp_post_action[value="bbp-edit-reply"]' ).length ) {
+						bp.Readylaunch.Forums.initialize_emoji_for_modal();
+					}
+				}
+			);
 		},
 
 		initialize_emoji_for_modal: function() {
