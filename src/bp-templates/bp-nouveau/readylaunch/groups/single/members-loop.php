@@ -358,7 +358,12 @@ if ( bp_group_has_members( bp_ajax_querystring( 'group_members' ) . '&type=group
 		</div>
 	</transition>
 </div> <!-- .bb-remove-connection -->
+<?php endif; ?>
 
+<?php
+// The block member popup is only needed when the member block button can be shown.
+if ( ! $bb_is_load_more_request && bp_is_active( 'moderation' ) && is_user_logged_in() && bp_is_moderation_member_blocking_enable() ) :
+	?>
 <!-- Block member popup -->
 <div id="bb-rl-block-member" class="bb-rl-block-modal bb-rl-modal" style="display: none;">
 	<transition name="modal">

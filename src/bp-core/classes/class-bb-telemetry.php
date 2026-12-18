@@ -209,6 +209,9 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				'is_multisite'  => is_multisite(),
 			);
 
+			// Date this site switched from the WordPress.org edition. Sent on every report, empty when it never ran that edition.
+			$bb_telemetry_data['bb_wporg_origin'] = (string) get_site_option( 'bb_wporg_origin', '' );
+
 			if ( 'complete' === self::$bb_telemetry_option ) {
 				$bb_telemetry_data['admin_email'] = get_option( 'admin_email' );
 			}
@@ -561,7 +564,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bp_media_profile_media_support',
 					'bp_media_profile_albums_support',
 					'bp_media_group_media_support',
-					'bp_media_group_albums',
+					'bp_media_group_albums_support',
 					'bp_media_forums_media_support',
 					'bp_media_messages_media_support',
 					'_bbp_enable_favorites',
@@ -617,6 +620,19 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					'bb_enable_activity_search',
 					'bb_enable_activity_topics',
 					'bb_activity_topic_required',
+					'bb_media_photos_support',
+					'bb_media_emoji_support',
+					'bpm_blocking_member_blocking',
+					'bb_blocking_member_reporting',
+					'bp_restrict_group_creation',
+					'bp-enable-group-hierarchies',
+					'bb-enable-private-rest-apis',
+					'_bp_enable_relevant_feed',
+					'bb_activity_post_title_enabled',
+					'_bp_enable_heartbeat_refresh',
+					'_bbp_allow_threaded_replies',
+					'_bbp_allow_anonymous',
+					'bp-enable-profile-search',
 				)
 			);
 
@@ -625,6 +641,66 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			$bb_telemetry_data['active_integrations'] = $this->bb_active_integrations();
 			$bb_telemetry_data['bb_license']          = $this->bb_get_license_data();
 			$bb_telemetry_data['bb_drm']              = $this->bb_get_drm_data();
+
+			// The reporting mode this report was built under, after the `bb_advanced_telemetry_reporting_value` filter.
+			$bb_telemetry_data['bb_telemetry_mode'] = (string) self::$bb_telemetry_option;
+
+			// Where reactions are switched on, as a plain comma-separated list (for example "activity,activity_comment"). Empty when off everywhere.
+			$bb_telemetry_data['bb_all_reactions'] = implode( ',', array_keys( array_filter( (array) bp_get_option( 'bb_all_reactions', array() ) ) ) );
+
+			// Whether these are set up, as '1' or '0' only. The saved domains, email addresses, page and URL are never sent.
+			$bb_telemetry_data['bb_domain_restrictions_enabled'] = ! empty( bp_get_option( 'bb-domain-restrictions', array() ) ) ? '1' : '0';
+			$bb_telemetry_data['bb_email_restrictions_enabled']  = ! empty( bp_get_option( 'bb-email-restrictions', array() ) ) ? '1' : '0';
+
+			// Login redirection counts as set for a chosen page, or for the custom URL choice ('0') once a URL is entered.
+			$bb_login_redirection = bp_get_option( 'bb-login-redirection', '' );
+			$bb_login_redirection = is_scalar( $bb_login_redirection ) ? (string) $bb_login_redirection : '';
+			if ( '0' === $bb_login_redirection ) {
+				$bb_login_redirection = trim( (string) bp_get_option( 'bb-custom-login-redirection', '' ) );
+			}
+			$bb_telemetry_data['bb_login_redirection_enabled'] = '' !== $bb_login_redirection ? '1' : '0';
+			unset( $bb_login_redirection );
+
+			/*
+			 * Whether API caching is on for at least one component, as '1' or '0'.
+			 * '0' when the cache is not running on this site at all: it only starts when
+			 * the API caching must-use plugin loads it (`rest_cache_loaded`). Otherwise the
+			 * settings are read the way the cache reads them, from the BuddyBoss root site:
+			 * the BuddyBoss App group, else the default group, and a switch nobody saved
+			 * counts as on.
+			 */
+			$bb_api_cache_running  = (bool) did_action( 'rest_cache_loaded' );
+			$bb_api_cache_settings = $bb_api_cache_running ? bp_get_option( '_bb_performance_settings', array() ) : array();
+			$bb_api_cache_settings = is_array( $bb_api_cache_settings ) ? $bb_api_cache_settings : array();
+			$bb_api_cache_group    = array();
+			if ( ! empty( $bb_api_cache_settings['buddyboss-app'] ) && is_array( $bb_api_cache_settings['buddyboss-app'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['buddyboss-app'];
+			} elseif ( ! empty( $bb_api_cache_settings['default'] ) && is_array( $bb_api_cache_settings['default'] ) ) {
+				$bb_api_cache_group = $bb_api_cache_settings['default'];
+			}
+
+			$bb_api_cache_enabled = '0';
+			if ( $bb_api_cache_running && ( ! isset( $bb_api_cache_group['cache_component'] ) || ! empty( $bb_api_cache_group['cache_component'] ) ) ) {
+				$bb_api_cache_switches = array(
+					'cache_bb_activity_feeds',
+					'cache_bb_members',
+					'cache_bb_member_connections',
+					'cache_bb_social_groups',
+					'cache_bb_private_messaging',
+					'cache_bb_forum_discussions',
+					'cache_bb_notifications',
+					'cache_bb_media',
+					'cache_bb_subscription',
+				);
+				foreach ( $bb_api_cache_switches as $bb_api_cache_switch ) {
+					if ( ! isset( $bb_api_cache_group[ $bb_api_cache_switch ] ) || ! empty( $bb_api_cache_group[ $bb_api_cache_switch ] ) ) {
+						$bb_api_cache_enabled = '1';
+						break;
+					}
+				}
+			}
+			$bb_telemetry_data['bb_api_cache_enabled'] = $bb_api_cache_enabled;
+			unset( $bb_api_cache_running, $bb_api_cache_settings, $bb_api_cache_group, $bb_api_cache_enabled, $bb_api_cache_switches, $bb_api_cache_switch );
 
 			if (
 				function_exists( 'bb_topics_manager_instance' ) &&
@@ -655,8 +731,14 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			}
 			$bb_telemetry_data['bp-active-components'] = $active_components;
 
-			// Fetch options from the database using parameterized query.
-			$bp_prefix    = bp_core_get_table_prefix();
+			/*
+			 * Fetch options from the database using parameterized query, from the
+			 * options table of the site BuddyBoss stores its settings on (the one
+			 * bp_get_option() reads). bp_core_get_table_prefix() is `base_prefix`,
+			 * which on a network where BuddyBoss runs on a site other than the
+			 * main one is the main site's table instead.
+			 */
+			$bp_prefix    = $wpdb->get_blog_prefix( bp_get_root_blog_id() );
 			$sanitized    = array_map( 'sanitize_key', $bb_platform_db_options );
 			$placeholders = implode( ', ', array_fill( 0, count( $sanitized ), '%s' ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table prefix is safe; placeholders are parameterized.
@@ -667,6 +749,23 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 					$bb_telemetry_data[ $result['option_name'] ] = $result['option_value'];
 				}
 			}
+
+			// A setting nobody saved has no row. Send the default the site runs on instead, or '' when it has none.
+			$bb_option_defaults = $this->bb_get_platform_option_defaults();
+			foreach ( $sanitized as $bb_option_name ) {
+				if ( array_key_exists( $bb_option_name, $bb_telemetry_data ) ) {
+					continue;
+				}
+
+				$bb_option_default = isset( $bb_option_defaults[ $bb_option_name ] ) ? $bb_option_defaults[ $bb_option_name ] : '';
+				if ( is_bool( $bb_option_default ) ) {
+					$bb_option_default = $bb_option_default ? '1' : '0';
+				}
+
+				// Same shape as a saved row: a string, serialized when the default is an array.
+				$bb_telemetry_data[ $bb_option_name ] = (string) maybe_serialize( $bb_option_default );
+			}
+			unset( $bb_option_defaults, $bb_option_name, $bb_option_default );
 
 			/*
 			 * Declare which option names were actually queried.
@@ -705,6 +804,145 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		}
 
 		/**
+		 * Default values of the reported Platform options, used when an option was never saved.
+		 *
+		 * Registered defaults come first: bp_get_default_options() and, with Forums active,
+		 * bbp_get_default_options(). The other options only have a default in the function
+		 * that reads them, so those are listed here. Settings 2.0 field defaults cannot be
+		 * used, because fields are registered in admin and AJAX requests only and the report
+		 * is built in cron.
+		 *
+		 * @since BuddyBoss 3.8.2
+		 *
+		 * @return array Option name => default value.
+		 */
+		protected function bb_get_platform_option_defaults() {
+			// The upload size limits default to the server's limit, in MB.
+			$max_upload_size = function_exists( 'bp_media_format_size_units' ) ? bp_media_format_size_units( bp_core_upload_max_size(), false, 'MB' ) : '';
+
+			$defaults = array(
+				'bb_presence_interval_mu'                 => 60,
+				'bb_presence_time_span_mu'                => 20,
+				'_bb_enable_activity_schedule_posts'      => false,
+				'_bb_enable_activity_comment_threading'   => true,
+				'_bb_activity_comment_threading_depth'    => 3,
+				'_bb_enable_activity_comments'            => true,
+				'_bb_activity_comment_visibility'         => 2,
+				'_bb_activity_comment_loading'            => 10,
+				'_bp_enable_activity_like'                => true,
+				'bp_activity_favorites'                   => false,
+				'bp-enable-site-registration'             => false,
+				'allow-custom-registration'               => false,
+				'_bp_enable_activity_autoload'            => true,
+				'_bp_enable_activity_follow'              => false,
+				'_bp_enable_activity_link_preview'        => false,
+				'bp_media_profiles_emoji_support'         => 0,
+				'bp_media_groups_emoji_support'           => 0,
+				'bp_media_messages_emoji_support'         => 0,
+				'bp_media_forums_emoji_support'           => 0,
+				'bp_media_profiles_gif_support'           => 0,
+				'bp_media_groups_gif_support'             => 0,
+				'bp_media_messages_gif_support'           => 0,
+				'bp_media_forums_gif_support'             => 0,
+				'bp_search_members'                       => 1,
+				'bp_search_number_of_results'             => 5,
+				'bp_media_profile_media_support'          => 1,
+				'bp_media_profile_albums_support'         => 1,
+				'bp_media_group_media_support'            => 1,
+				'bp_media_group_albums_support'           => 1,
+				'bp_media_forums_media_support'           => 0,
+				'bp_media_messages_media_support'         => 0,
+				'bp-disable-group-messages'               => false,
+				'bp_media_symlink_support'                => false,
+				'_bp_enable_activity_edit'                => false,
+				'bp_media_allowed_per_batch'              => 10,
+				'bp_media_allowed_size'                   => $max_upload_size,
+				'bp_document_allowed_per_batch'           => 10,
+				'bp_document_allowed_size'                => $max_upload_size,
+				'bp_document_extensions_support'          => function_exists( 'bp_media_allowed_document_type' ) ? bp_media_allowed_document_type() : array(),
+				'bp_media_profile_document_support'       => 0,
+				'bp_media_group_document_support'         => 0,
+				'bp_media_messages_document_support'      => 0,
+				'bp_media_forums_document_support'        => 0,
+				'bp_video_profile_video_support'          => 0,
+				'bp_video_group_video_support'            => 0,
+				'bp_video_messages_video_support'         => 0,
+				'bp_video_forums_video_support'           => 0,
+				'bp_video_allowed_per_batch'              => 10,
+				'bp_video_allowed_size'                   => $max_upload_size,
+				'bp_video_extensions_support'             => function_exists( 'bp_video_allowed_video_type' ) ? bp_video_allowed_video_type() : array(),
+				'_bp_on_screen_notifications_enable'      => 0,
+				'_bp_on_screen_notifications_position'    => 'right',
+				'_bp_on_screen_notifications_mobile_support' => 0,
+				'_bp_on_screen_notifications_visibility'  => 'never',
+				'_bp_on_screen_notifications_browser_tab' => 0,
+				'bb_pinned_post'                          => 0,
+				'_bb_enable_activity_post_polls'          => false,
+				'bb_activity_filter_options'              => array(
+					'all'        => 1,
+					'just-me'    => 1,
+					'favorites'  => 1,
+					'groups'     => 1,
+					'friends'    => 1,
+					'mentions'   => 1,
+					'following'  => 1,
+					'unanswered' => 1,
+				),
+				'bb_activity_timeline_filter_options'     => array(
+					'just-me'   => 1,
+					'favorites' => 1,
+					'groups'    => 1,
+					'friends'   => 1,
+					'mentions'  => 1,
+					'following' => 1,
+				),
+				'bb_activity_sorting_options'             => array(
+					'date_recorded' => 1,
+					'date_updated'  => 1,
+				),
+				'bb_enable_activity_search'               => true,
+				'bb_enable_activity_topics'               => false,
+				'bb_activity_topic_required'              => false,
+				'bb_media_photos_support'                 => 1,
+				'bb_media_emoji_support'                  => 1,
+				'bpm_blocking_member_blocking'            => false,
+				'bb_blocking_member_reporting'            => false,
+				'bp_restrict_group_creation'              => false,
+				'bp-enable-group-hierarchies'             => false,
+				'bb-enable-private-rest-apis'             => false,
+				'_bp_enable_relevant_feed'                => false,
+				'bb_activity_post_title_enabled'          => false,
+				'_bp_enable_heartbeat_refresh'            => true,
+				'bp-enable-profile-search'                => false,
+				'bb_rl_enabled'                           => false,
+				'bb_rl_onboarding_completed'              => false,
+				// Forums defaults, for sites where Forums is off and bbp_get_default_options() is not loaded.
+				'_bbp_enable_favorites'                   => 1,
+				'_bbp_enable_subscriptions'               => 1,
+				'_bbp_allow_topic_tags'                   => 1,
+				'_bbp_allow_threaded_replies'             => 1,
+				'_bbp_thread_replies_depth'               => 6,
+				'_bbp_allow_anonymous'                    => 0,
+				'_bbp_forums_per_page'                    => 15,
+				'_bbp_topics_per_page'                    => 15,
+				'_bbp_replies_per_page'                   => 15,
+				'_bbp_enable_group_forums'                => 1,
+			);
+
+			// Registered defaults win over the list above.
+			if ( function_exists( 'bbp_get_default_options' ) ) {
+				$defaults = array_merge( $defaults, bbp_get_default_options() );
+			}
+
+			$defaults = array_merge( $defaults, bp_get_default_options() );
+
+			// Pinned Posts is registered as on, but the feature itself reads an unsaved switch as off.
+			$defaults['_bb_enable_activity_pinned_posts'] = false;
+
+			return $defaults;
+		}
+
+		/**
 		 * Read a Platform license option from the scope the licence is stored in.
 		 *
 		 * Network-wide when Platform is network-activated, per site otherwise.
@@ -731,7 +969,10 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 		 * `bb-platform-pro-5-sites` or `bb-web-plus` encode both product and seat
 		 * count — and it is a plain option, so it is always available without a
 		 * network call. Richer plan detail (product name, activation counts) comes
-		 * from the locally cached licence-details transient when present.
+		 * from the locally cached licence-details transient. When that cache is empty
+		 * on an activated site it is refreshed here during the scheduled (cron)
+		 * report, with the call the licence screen makes. When the detail is still
+		 * not available it is reported as empty strings.
 		 *
 		 * The raw licence key is only included in `complete` mode. In `anonymous`
 		 * mode the plan and status are still reported, but nothing that ties the
@@ -774,6 +1015,37 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 
 			if ( '' === $platform_key && ! empty( $platform_id ) ) {
 				$platform_key = (string) get_option( $platform_id . '_license_key', '' );
+			}
+
+			/*
+			 * The plan detail cache is only filled when an admin opens the licence
+			 * screen, and it lasts 12 hours. Fill it here when it is empty, so the
+			 * weekly report still carries the product, status and activation counts.
+			 * Only in the scheduled (cron) report: the sends made during an admin
+			 * request (opt-in save, setup wizard, onboarding) use the cache as it is,
+			 * so a slow licence server never holds up an admin page.
+			 * A lookup that failed is not tried again for 12 hours, so an unreachable
+			 * licence server cannot slow down every send.
+			 */
+			if (
+				wp_doing_cron() &&
+				'' !== $platform_key &&
+				! empty( $platform_id ) &&
+				! get_site_transient( 'bb_telemetry_license_refresh_failed' ) &&
+				self::bb_get_license_option( $platform_id . '_license_activation_status', false ) &&
+				class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_License_Manager' ) &&
+				! is_array( \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector::get_license_transient( $platform_id . '_license_details' ) )
+			) {
+				try {
+					$bb_license_details = \BuddyBoss\Core\Admin\Mothership\BB_License_Manager::bb_refresh_license_details();
+				} catch ( \Throwable $e ) {
+					$bb_license_details = false; // The detail is reported empty below.
+				}
+
+				if ( ! is_array( $bb_license_details ) ) {
+					set_site_transient( 'bb_telemetry_license_refresh_failed', 1, 12 * HOUR_IN_SECONDS );
+				}
+				unset( $bb_license_details );
 			}
 
 			$data = array(
@@ -841,7 +1113,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			 * Cache-only, deliberately. BB_Addons_Manager::checkProductBySlug()
 			 * fetches from the Mothership API on a cold cache, and this runs on
 			 * the telemetry send path — cron and the synchronous wizard sends —
-			 * where no network call may happen. A cold or errored cache reports
+			 * where this add-ons lookup is not worth a network call. A cold or errored cache reports
 			 * the theme's own licence state instead, which self-corrects on the
 			 * next send after an admin visit warms the add-ons cache.
 			 */
@@ -910,14 +1182,15 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				$data['license_key'] = $license_key;
 			}
 
-			// Cached plan detail, populated when the licence screen was last loaded.
+			// Cached plan detail, filled by the licence screen or by bb_get_license_data().
 			$details = class_exists( '\BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector' ) ? \BuddyBoss\Core\Admin\Mothership\BB_Plugin_Connector::get_license_transient( $plugin_id . '_license_details' ) : get_transient( $plugin_id . '_license_details' );
-			if ( is_array( $details ) ) {
-				$data['product']             = isset( $details['product'] ) ? $details['product'] : '';
-				$data['status']              = isset( $details['status'] ) ? $details['status'] : '';
-				$data['activations_allowed'] = isset( $details['total_prod_allowed'] ) ? (int) $details['total_prod_allowed'] : 0;
-				$data['activations_used']    = isset( $details['total_prod_used'] ) ? (int) $details['total_prod_used'] : 0;
-			}
+			$details = is_array( $details ) ? $details : array();
+
+			// Sent on every report, as empty strings when the detail is not available.
+			$data['product']             = isset( $details['product'] ) ? $details['product'] : '';
+			$data['status']              = isset( $details['status'] ) ? $details['status'] : '';
+			$data['activations_allowed'] = isset( $details['total_prod_allowed'] ) ? (int) $details['total_prod_allowed'] : '';
+			$data['activations_used']    = isset( $details['total_prod_used'] ) ? (int) $details['total_prod_used'] : '';
 
 			return $data;
 		}
@@ -1199,6 +1472,11 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			// Check if the notice has already been dismissed.
 			if ( bp_get_option( 'bb_telemetry_notice_dismissed', 0 ) ) {
 				return; // Do not display the notice if it's been dismissed.
+			}
+
+			// Paid sites always report, so there is no choice to offer them.
+			if ( function_exists( 'bb_has_paid_product' ) && bb_has_paid_product() ) {
+				return;
 			}
 			// URL for the telemetry settings page.
 			$settings_url  = admin_url( 'admin.php?page=bb-settings&tab=advanced&panel=telemetry' );
