@@ -706,6 +706,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * @since BuddyBoss [BBVERSION] Continues with the next active component when Forums is inactive.
 	 * @since BuddyBoss [BBVERSION] A paused walk whose stored step belongs to a component switched off since
 	 *                              continues with the next active step.
+	 * @since BuddyBoss [BBVERSION] Deletes the member's cached friendship list before reading the member's friendships.
 	 *
 	 * @param int   $member_id member id.
 	 * @param array $args      parent args.
@@ -728,6 +729,11 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 
 			remove_filter( 'bb_get_friendship_ids_for_user_join_sql', 'bb_moderation_get_friendship_ids_for_user_join_sql', 10, 2 );
 			remove_filter( 'bb_get_friendship_ids_for_user_where_sql', 'bb_moderation_get_friendship_ids_for_user_where_sql', 10, 1 );
+
+			// Read the member's friendships from the database, not from a list cached with the moderation filters.
+			if ( function_exists( 'bb_moderation_clear_friendship_cache' ) ) {
+				bb_moderation_clear_friendship_cache( $member_id );
+			}
 
 			// Update friend count for the suspend users only not for the blocked users.
 			$friend_ids = friends_get_friend_user_ids( $member_id );
@@ -1206,6 +1212,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Update member friend count.
 	 *
 	 * @since BuddyBoss 2.2.9
+	 * @since BuddyBoss [BBVERSION] Deletes the friends' cached friendship lists before counting them.
 	 *
 	 * @param int    $user_id    User ID.
 	 * @param array  $member_ids Array member friend IDs.
@@ -1214,6 +1221,13 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	public function bb_update_member_friend_count( $user_id, $member_ids, $type ) {
 
 		if ( ! empty( $member_ids ) ) {
+			// Count from the database: a friend's cached list can predate the block or suspension,
+			// for example the blocker's own list. This runs per batch of friends, in the background
+			// for members with 50 friends or more.
+			if ( function_exists( 'bb_moderation_clear_friendship_cache' ) ) {
+				bb_moderation_clear_friendship_cache( $member_ids );
+			}
+
 			foreach ( $member_ids as $member_id ) {
 				$friend_ids = friends_get_friend_user_ids( $member_id );
 

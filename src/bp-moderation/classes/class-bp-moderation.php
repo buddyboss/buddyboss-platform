@@ -166,6 +166,14 @@ class BP_Moderation {
 	protected static $bb_request_reported = array();
 
 	/**
+	 * Number of moderation saves running in this request.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var int
+	 */
+	protected static $bb_saves_in_progress = 0;
+
+	/**
 	 * Constructor method.
 	 *
 	 * @since BuddyBoss 1.5.6
@@ -369,6 +377,36 @@ class BP_Moderation {
 	 */
 	public static function bb_reset_reported_in_request() {
 		self::$bb_request_reported = array();
+	}
+
+	/**
+	 * Whether a report or block is being saved in this request.
+	 *
+	 * A save writes the reported member's suspend record more than once, and clears the
+	 * cached lists that depend on it once, when it ends (bp_moderation_after_save).
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return bool
+	 */
+	public static function bb_is_saving() {
+		return self::$bb_saves_in_progress > 0;
+	}
+
+	/**
+	 * End a save that stopped after writing the item's suspend record.
+	 *
+	 * The bp_moderation_after_save action does not fire then, so this clears the cached lists
+	 * that its callbacks would have cleared.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 */
+	protected function bb_end_failed_save() {
+		--self::$bb_saves_in_progress;
+
+		if ( function_exists( 'bb_moderation_clear_cache_on_moderation_change' ) ) {
+			bb_moderation_clear_cache_on_moderation_change( $this );
+		}
 	}
 
 	/**
@@ -1231,6 +1269,8 @@ class BP_Moderation {
 	 * Save the moderation report to the database.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Marks the save as in progress while it writes, and clears the cached
+	 *                              lists when it stops after writing the suspend record.
 	 *
 	 * @return WP_Error|bool True on success.
 	 */
@@ -1335,11 +1375,15 @@ class BP_Moderation {
 			}
 		}
 
+		// The writes below clear the cached lists once, at the end (see self::bb_is_saving()).
+		++self::$bb_saves_in_progress;
+
 		/**
 		 * Manage Moderation report
 		 */
 		$result = $this->store();
 		if ( empty( $result ) ) {
+			$this->bb_end_failed_save();
 			return false;
 		}
 
@@ -1348,6 +1392,7 @@ class BP_Moderation {
 		 */
 		$result = $this->store_report();
 		if ( empty( $result ) ) {
+			$this->bb_end_failed_save();
 			return false;
 		}
 
@@ -1361,6 +1406,8 @@ class BP_Moderation {
 			// Content will be hide when Blocked User for reported.
 			$this->hide_related_content();
 		}
+
+		--self::$bb_saves_in_progress;
 
 		/**
 		 * Fires after an moderation report item has been saved to the database.

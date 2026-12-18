@@ -358,6 +358,7 @@ class BP_Suspend_Group extends BP_Suspend_Abstract {
 	 * Get Activity's comment ids
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Deletes the cached group counts of the group's members on the first page.
 	 *
 	 * @param int   $group_id group id.
 	 * @param array $args     parent args.
@@ -367,6 +368,11 @@ class BP_Suspend_Group extends BP_Suspend_Abstract {
 	protected function get_related_contents( $group_id, $args = array() ) {
 		$related_contents = array();
 		$page             = ! empty( $args['page'] ) ? $args['page'] : - 1;
+
+		// The group was just hidden or unhidden, so its members' group counts changed.
+		if ( $page < 2 && function_exists( 'bb_moderation_clear_group_member_counts' ) ) {
+			bb_moderation_clear_group_member_counts( $group_id );
+		}
 
 		if ( bp_is_active( 'forums' ) && $page < 2 ) {
 			$related_contents[ BP_Suspend_Forum::$type ] = (array) bbp_get_group_forum_ids( $group_id );
