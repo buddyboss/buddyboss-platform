@@ -1348,8 +1348,8 @@ function buddyboss_directory_save_layout() {
 	wp_die();
 }
 
-add_action( 'wp_ajax_buddyboss_directory_save_layout', 'buddyboss_directory_save_layout' );
-add_action( 'wp_ajax_nopriv_buddyboss_directory_save_layout', 'buddyboss_directory_save_layout' );
+add_action( bb_ajax_action_hook( 'buddyboss_directory_save_layout' ), 'buddyboss_directory_save_layout' );
+add_action( bb_ajax_action_hook( 'buddyboss_directory_save_layout', true ), 'buddyboss_directory_save_layout' );
 
 /**
  * Function to load background process log class.
