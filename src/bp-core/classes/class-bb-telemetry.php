@@ -98,19 +98,26 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 				self::$bb_telemetry_option = ( 'anonymous' === $bb_telemetry_saved_mode && 'disable' !== self::$bb_telemetry_option ) ? 'anonymous' : 'disable';
 			}
 
-			// Schedule the CRON event only if it's not already scheduled.
-			if ( ! wp_next_scheduled( 'bb_telemetry_report_cron_event' ) ) {
-				wp_schedule_event(
-					strtotime( 'next Sunday midnight' ),
-					'weekly',
-					'bb_telemetry_report_cron_event'
-				);
-			}
+			if ( 'disable' === self::$bb_telemetry_option ) {
+				// Telemetry is off: nothing is scheduled, and an event scheduled earlier is removed.
+				if ( wp_next_scheduled( 'bb_telemetry_report_cron_event' ) ) {
+					wp_clear_scheduled_hook( 'bb_telemetry_report_cron_event' );
+				}
+			} else {
+				// Schedule the CRON event only if it's not already scheduled.
+				if ( ! wp_next_scheduled( 'bb_telemetry_report_cron_event' ) ) {
+					wp_schedule_event(
+						strtotime( 'next Sunday midnight' ),
+						'weekly',
+						'bb_telemetry_report_cron_event'
+					);
+				}
 
-			// Schedule the single event in next 10 minute.
-			if ( ! bp_get_option( 'bb_telemetry_report_single_cron_event_scheduled', 0 ) && ! wp_next_scheduled( 'bb_telemetry_report_single_cron_event' ) ) {
-				wp_schedule_single_event( time() + ( 10 * MINUTE_IN_SECONDS ), 'bb_telemetry_report_single_cron_event' );
-				bp_update_option( 'bb_telemetry_report_single_cron_event_scheduled', 1 );
+				// Schedule the single event in next 10 minute.
+				if ( ! bp_get_option( 'bb_telemetry_report_single_cron_event_scheduled', 0 ) && ! wp_next_scheduled( 'bb_telemetry_report_single_cron_event' ) ) {
+					wp_schedule_single_event( time() + ( 10 * MINUTE_IN_SECONDS ), 'bb_telemetry_report_single_cron_event' );
+					bp_update_option( 'bb_telemetry_report_single_cron_event_scheduled', 1 );
+				}
 			}
 
 			$this->setup_actions();
@@ -466,7 +473,7 @@ if ( ! class_exists( 'BB_Telemetry' ) ) {
 			}
 			// @bbwt-com-end drm
 
-			// Fallback when DRM is unavailable: the one legacy rule the list
+			// Fallback: the one legacy rule the list
 			// above does not express — a `staging.` host prefix.
 			if ( 0 === strpos( $host, 'staging.' ) ) {
 				return false;

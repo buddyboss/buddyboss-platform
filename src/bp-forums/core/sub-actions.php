@@ -461,6 +461,7 @@ function bbp_generate_rewrite_rules( $wp_rewrite ) {
 	do_action_ref_array( 'bbp_generate_rewrite_rules', array( &$wp_rewrite ) );
 }
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Filter the allowed themes list for Forums specific themes
  *
@@ -470,6 +471,7 @@ function bbp_generate_rewrite_rules( $wp_rewrite ) {
 function bbp_allowed_themes( $themes ) {
 	return apply_filters( 'bbp_allowed_themes', $themes );
 }
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Maps forum/topic/reply caps to built in WordPress caps

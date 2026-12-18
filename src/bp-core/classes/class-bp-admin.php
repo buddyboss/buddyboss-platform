@@ -206,8 +206,10 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 			// Emails
 			add_filter( 'bp_admin_menu_order', array( $this, 'emails_admin_menu_order' ), 20 );
 
+			// @bbwt-com-start legacy-fallbacks
 			// Add the separator above the BuddyBoss in admin.
 			// add_filter( 'menu_order', array( $this, 'buddyboss_menu_order' ) );
+			// @bbwt-com-end legacy-fallbacks
 
 			// Add the separator above the plugins in admin.
 			add_filter( 'menu_order', array( $this, 'buddyboss_plugins_menu_order' ) );
@@ -270,6 +272,7 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 			// @bbwt-com-end mothership-hub
 		}
 
+		// @bbwt-com-start legacy-fallbacks
 		/**
 		 * Add the separator above the BuddyBoss menu in admin.
 		 *
@@ -301,6 +304,7 @@ if ( ! class_exists( 'BP_Admin' ) ) :
 			// Return order.
 			return $buddyboss_menu_order;
 		}
+		// @bbwt-com-end legacy-fallbacks
 
 		/**
 		 * Add the separator above the plugins menu in admin.

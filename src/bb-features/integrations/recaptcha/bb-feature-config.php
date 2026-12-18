@@ -18,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * Uses bb_register_integration() which forces category to 'integrations'
  * and wires the Integration Bridge for legacy BP_Integration sync.
  *
- * The card icon is a bundled font icon; the buddyboss.com build uses the
- * reCAPTCHA logo hosted on the BuddyBoss marketing bucket instead.
+ * The card icon is a bundled font icon unless a hosted reCAPTCHA logo is
+ * configured for it.
  */
 $bb_recaptcha_icon = array(
 	'type'  => 'font',

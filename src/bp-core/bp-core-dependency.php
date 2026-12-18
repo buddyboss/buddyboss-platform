@@ -717,6 +717,7 @@ function bp_generate_rewrite_rules( $wp_rewrite ) {
 	do_action_ref_array( 'bp_generate_rewrite_rules', array( &$wp_rewrite ) );
 }
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Fire the 'bp_allowed_themes' filter.
  *
@@ -738,6 +739,7 @@ function bp_allowed_themes( $themes ) {
 	 */
 	return apply_filters( 'bp_allowed_themes', $themes );
 }
+// @bbwt-com-end legacy-fallbacks
 
 /** Requests ******************************************************************/
 

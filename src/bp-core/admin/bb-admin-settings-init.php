@@ -450,6 +450,7 @@ function bb_flush_feature_caches_on_plugin_change() {
 	// (e.g. from a CLI command that doesn't boot the registry).
 	delete_transient( 'bb_settings_search_index' );
 
+	// @bbwt-com-start pro-gates
 	// 4. Placeholder features catalog — plugin_status fields depend on
 	// is_plugin_active() results which just changed.
 	if ( function_exists( 'bb_placeholder_features_transient_key' ) ) {
@@ -457,6 +458,7 @@ function bb_flush_feature_caches_on_plugin_change() {
 	}
 	// Always delete the legacy unversioned key too, for clean upgrades.
 	delete_transient( 'bb_placeholder_features_data' );
+	// @bbwt-com-end pro-gates
 
 	// Schedule a background refresh so the next admin AJAX call returns data.
 	if ( function_exists( 'bb_schedule_placeholder_features_refresh' ) ) {
@@ -513,6 +515,7 @@ function bb_purge_json_catalogs_on_upgrade( $upgrader, $options ) {
 		return;
 	}
 
+	// @bbwt-com-start pro-gates
 	if ( function_exists( 'bb_flush_field_upgrades_cache_full' ) ) {
 		bb_flush_field_upgrades_cache_full();
 	}
@@ -521,6 +524,7 @@ function bb_purge_json_catalogs_on_upgrade( $upgrader, $options ) {
 		delete_transient( bb_placeholder_features_transient_key() );
 		delete_option( 'bb_placeholder_features_data_stale' );
 	}
+	// @bbwt-com-end pro-gates
 }
 add_action( 'upgrader_process_complete', 'bb_purge_json_catalogs_on_upgrade', 10, 2 );
 

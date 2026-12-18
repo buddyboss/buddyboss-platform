@@ -859,7 +859,9 @@ function bp_media_import_admin_menu() {
 
 }
 
+// @bbwt-com-start legacy-fallbacks
 add_action( bp_core_admin_hook(), 'bp_media_import_admin_menu' );
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Refuse a forged Import Media form post before the admin page prints anything.
