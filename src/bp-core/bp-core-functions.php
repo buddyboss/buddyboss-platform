@@ -5094,7 +5094,7 @@ function bp_core_parse_url( $url ) {
 		// Some firewalls block or challenge the default user agent, so retry once with the fallback user agent.
 		$fallback_user_agent = bb_get_url_preview_fallback_user_agent();
 		if (
-			( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) &&
+			bb_is_url_preview_response_retryable( $response ) &&
 			! empty( $fallback_user_agent ) &&
 			$fallback_user_agent !== $args['user-agent']
 		) {
@@ -12746,6 +12746,7 @@ function bb_get_url_preview_user_agent() {
  *
  * Some firewalls (e.g. SiteGround's anti-bot) block or challenge the default
  * user agent, so a failed or non-200 preview fetch is retried once with this one.
+ * Return an empty string from the `bb_url_preview_fallback_user_agent` filter to turn the retry off.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -12757,9 +12758,32 @@ function bb_get_url_preview_fallback_user_agent() {
 	/**
 	 * Filters the fallback user agent string used to retry URL preview HTTP requests.
 	 *
+	 * Return an empty string to turn the retry off.
+	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
 	 * @param string $user_agent User agent string.
 	 */
 	return apply_filters( 'bb_url_preview_fallback_user_agent', $user_agent );
+}
+
+/**
+ * Check whether a failed URL preview response is worth retrying with the fallback user agent.
+ *
+ * A 404 or 410 page and a timeout (cURL error 28) will not change with another user agent,
+ * so they are not retried. Other non-200 responses (e.g. 403, 429, 5xx, 202) and other
+ * request errors (e.g. a dropped connection) are retried.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array|WP_Error $response Response from wp_safe_remote_get().
+ *
+ * @return bool True if the request should be retried, false otherwise.
+ */
+function bb_is_url_preview_response_retryable( $response ) {
+	if ( is_wp_error( $response ) ) {
+		return false === strpos( $response->get_error_message(), 'cURL error 28:' );
+	}
+
+	return ! in_array( wp_remote_retrieve_response_code( $response ), array( 200, 404, 410 ), true );
 }
