@@ -216,12 +216,14 @@ unset( $bp_active_plugin );
 // A copy that loaded before this file (a folder that sorts first, a must-use plugin, a renamed
 // main file) has already declared its names, whatever it is called. These are the real
 // BuddyPress's and bbPress's symbols on purpose; Platform declares its own only further down.
+// @bbwt-keep-start real BuddyPress / bbPress, not Platform.
 if ( ! $bboss_is_bp_active && ( class_exists( 'BuddyPress', false ) || function_exists( 'buddypress' ) ) ) {
 	$bboss_is_bp_active = true;
 }
 if ( ! $bboss_is_bb_active && ( class_exists( 'bbPress', false ) || function_exists( 'bbpress' ) ) ) {
 	$bboss_is_bb_active = true;
 }
+// @bbwt-keep-end.
 
 /**
  * Prevent running BuddyBoss Community if any incompatible plugins are active.
