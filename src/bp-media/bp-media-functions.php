@@ -3133,10 +3133,22 @@ function bp_media_move_media_to_album( $media_id = 0, $album_id = 0, $group_id =
 		// Keep the destination privacy same as the previous privacy.
 		$media_object        = new BP_Media( $media_id );
 		$destination_privacy = $media_object->privacy;
+
+		// When moved back to root, media that belongs to a multi-media activity inherits the activity privacy.
+		$multi_media_parent = bb_media_get_multi_media_parent_activity( $media_object );
+		if ( ! empty( $multi_media_parent ) && array_key_exists( $multi_media_parent->privacy, bp_media_get_visibility_levels() ) ) {
+			$destination_privacy = $multi_media_parent->privacy;
+		}
 	}
 
 	if ( empty( $destination_privacy ) ) {
 		$destination_privacy = 'loggedin';
+	}
+
+	// Save the album of the original multi-media post while its media are still in place.
+	$multi_media_parent = bb_media_get_multi_media_parent_activity( new BP_Media( $media_id ) );
+	if ( ! empty( $multi_media_parent ) ) {
+		bb_media_save_activity_album_before_move( $multi_media_parent->id );
 	}
 
 	$media               = new BP_Media( $media_id );
@@ -3146,6 +3158,9 @@ function bp_media_move_media_to_album( $media_id = 0, $album_id = 0, $group_id =
 	$media->privacy      = ( $group_id > 0 ) ? 'grouponly' : $destination_privacy;
 	$media->menu_order   = 0;
 	$media->save();
+
+	// Album media lists are cached, so reset them now that the media changed album.
+	bp_media_reset_cache_incrementor();
 
 	// Update media activity privacy.
 	if ( ! empty( $media ) && ! empty( $media->attachment_id ) ) {
@@ -3232,59 +3247,192 @@ function bp_media_move_media_to_album( $media_id = 0, $album_id = 0, $group_id =
 						$parent_activity->title_required = false;
 						$parent_activity->save();
 
-					} elseif ( count( $parent_activity_media_ids ) > 1 ) {
-
-						// Get the child activity.
-						$activity = new BP_Activity_Activity( (int) $child_activity_id );
-
-						// Update activity data.
-						if ( bp_activity_user_can_delete( $activity ) ) {
-
-							// Make the activity media own.
-							$status                      = bp_is_active( 'groups' ) ? bp_get_group_status( groups_get_group( $activity->item_id ) ) : '';
-							$activity->hide_sitewide     = ( 'groups' === $activity->component && ( 'hidden' === $status || 'private' === $status ) ) ? 1 : 0;
-							$activity->secondary_item_id = 0;
-							$activity->privacy           = $destination_privacy;
-							$activity->title_required    = false;
-							$activity->save();
-
-							bp_activity_update_meta( (int) $child_activity_id, 'bp_media_ids', $media_id );
-
-							// Update attachment meta.
-							delete_post_meta( $media_attachment, 'bp_media_activity_id' );
-							update_post_meta( $media_attachment, 'bp_media_parent_activity_id', $child_activity_id );
-							update_post_meta( $media_attachment, 'bp_media_upload', 1 );
-							update_post_meta( $media_attachment, 'bp_media_saved', 1 );
-
-							// Make the child activity as parent activity.
-							bp_activity_delete_meta( $child_activity_id, 'bp_media_activity' );
-
-							bp_activity_delete_meta( (int) $child_activity_id, 'bp_media_album_activity' );
-							if ( $album_id > 0 ) {
-								bp_activity_update_meta( (int) $child_activity_id, 'bp_media_album_activity', (int) $album_id );
-							}
-
-							// Remove the media id from the parent activity meta.
-							$key = array_search( $media_id, $parent_activity_media_ids );
-							if ( false !== $key ) {
-								unset( $parent_activity_media_ids[ $key ] );
-							}
-
-							// Update the activity meta.
-							if ( ! empty( $parent_activity_media_ids ) ) {
-								$activity_media_ids = implode( ',', $parent_activity_media_ids );
-								bp_activity_update_meta( $parent_activity_id, 'bp_media_ids', $activity_media_ids );
-							} else {
-								bp_activity_update_meta( $parent_activity_id, 'bp_media_ids', '' );
-							}
-						}
 					}
+
+					/*
+					 * When the media is part of a multi-media activity, keep the parent activity and
+					 * its media child activity untouched. Only the media album/privacy changes, so the
+					 * original post (and its reposts) keep their structure and privacy.
+					 */
 				}
 			}
 		}
 	}
 
 	return $media_id;
+}
+
+/**
+ * Get the parent activity when the media is one of multiple media attached to that activity.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Media $media Media object.
+ *
+ * @return BP_Activity_Activity|false Parent activity object or false.
+ */
+function bb_media_get_multi_media_parent_activity( $media ) {
+	if (
+		! bp_is_active( 'activity' ) ||
+		empty( $media ) ||
+		empty( $media->id ) ||
+		empty( $media->attachment_id )
+	) {
+		return false;
+	}
+
+	$parent_activity_id = (int) get_post_meta( $media->attachment_id, 'bp_media_parent_activity_id', true );
+	$child_activity_id  = (int) get_post_meta( $media->attachment_id, 'bp_media_activity_id', true );
+
+	if ( empty( $parent_activity_id ) || empty( $child_activity_id ) ) {
+		return false;
+	}
+
+	$parent_media_ids = bp_activity_get_meta( $parent_activity_id, 'bp_media_ids', true );
+	$parent_media_ids = ! empty( $parent_media_ids ) ? wp_parse_id_list( $parent_media_ids ) : array();
+
+	if ( count( $parent_media_ids ) < 2 || ! in_array( (int) $media->id, $parent_media_ids, true ) ) {
+		return false;
+	}
+
+	$parent_activity = new BP_Activity_Activity( $parent_activity_id );
+
+	return ! empty( $parent_activity->id ) ? $parent_activity : false;
+}
+
+/**
+ * Get the album an activity post was created in.
+ *
+ * Uses the 'bp_media_album_activity' meta. Once a media of the post was moved, the
+ * 'bb_media_root_activity' meta marks a post that was not created in an album.
+ * Older posts with neither meta fall back to the album shared by every media of the activity,
+ * which is only reliable while none of its media were moved.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int          $activity_id Activity ID.
+ * @param array|string $media_ids   Optional. Media IDs of the activity. Read from the activity meta when empty.
+ *
+ * @return int Album ID or 0 when the activity was not created in an album.
+ */
+function bb_media_get_activity_album_id( $activity_id, $media_ids = array() ) {
+	$activity_id = (int) $activity_id;
+
+	if ( empty( $activity_id ) || ! bp_is_active( 'activity' ) ) {
+		return 0;
+	}
+
+	$album_id = (int) bp_activity_get_meta( $activity_id, 'bp_media_album_activity', true );
+	if ( ! empty( $album_id ) ) {
+		return $album_id;
+	}
+
+	// Media of this post were moved, so the current album of its media says nothing about the post.
+	if ( bp_activity_get_meta( $activity_id, 'bb_media_root_activity', true ) ) {
+		return 0;
+	}
+
+	if ( empty( $media_ids ) ) {
+		$media_ids = bp_activity_get_meta( $activity_id, 'bp_media_ids', true );
+	}
+
+	$media_ids = ! empty( $media_ids ) ? wp_parse_id_list( $media_ids ) : array();
+	if ( empty( $media_ids ) ) {
+		return 0;
+	}
+
+	foreach ( $media_ids as $media_id ) {
+		$media = new BP_Media( $media_id );
+
+		// Every media must be in the same album.
+		if ( empty( $media->album_id ) || ( ! empty( $album_id ) && (int) $media->album_id !== $album_id ) ) {
+			return 0;
+		}
+
+		$album_id = (int) $media->album_id;
+	}
+
+	return $album_id;
+}
+
+/**
+ * Save the album an activity post belongs to before one of its media is moved.
+ *
+ * After a move, the album of the post's media no longer shows where the post was created
+ * (for example, when every media of a post is moved into the same album). So the post's album
+ * is resolved once, while its media are still in place, and saved:
+ * - 'bp_media_album_activity' for a post created in an album;
+ * - 'bb_media_root_activity' for a post that was not created in an album.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $activity_id Activity ID.
+ */
+function bb_media_save_activity_album_before_move( $activity_id ) {
+	$activity_id = (int) $activity_id;
+
+	if ( empty( $activity_id ) || ! bp_is_active( 'activity' ) ) {
+		return;
+	}
+
+	// Already saved.
+	if (
+		bp_activity_get_meta( $activity_id, 'bp_media_album_activity', true ) ||
+		bp_activity_get_meta( $activity_id, 'bb_media_root_activity', true )
+	) {
+		return;
+	}
+
+	$album_id = bb_media_get_activity_album_id( $activity_id );
+
+	if ( ! empty( $album_id ) ) {
+		bp_activity_update_meta( $activity_id, 'bp_media_album_activity', $album_id );
+	} else {
+		bp_activity_update_meta( $activity_id, 'bb_media_root_activity', 1 );
+	}
+}
+
+/**
+ * Check whether a media of a multi-media activity was moved into an album other than the activity's album.
+ *
+ * Such media stays in the original post, but its privacy follows its album, not the post.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Media|int $media              Media object or media ID.
+ * @param int          $parent_activity_id Optional. Parent activity ID. Read from the attachment meta when empty.
+ *
+ * @return bool True when the media was moved to another album, otherwise false.
+ */
+function bb_media_is_moved_from_parent_activity( $media, $parent_activity_id = 0 ) {
+	if ( ! bp_is_active( 'activity' ) ) {
+		return false;
+	}
+
+	if ( is_numeric( $media ) ) {
+		$media = new BP_Media( (int) $media );
+	}
+
+	if ( empty( $media->id ) || empty( $media->album_id ) || empty( $media->attachment_id ) ) {
+		return false;
+	}
+
+	if ( empty( $parent_activity_id ) ) {
+		$parent_activity_id = (int) get_post_meta( $media->attachment_id, 'bp_media_parent_activity_id', true );
+	}
+
+	if ( empty( $parent_activity_id ) ) {
+		return false;
+	}
+
+	$parent_media_ids = bp_activity_get_meta( $parent_activity_id, 'bp_media_ids', true );
+	$parent_media_ids = ! empty( $parent_media_ids ) ? wp_parse_id_list( $parent_media_ids ) : array();
+
+	if ( count( $parent_media_ids ) < 2 || ! in_array( (int) $media->id, $parent_media_ids, true ) ) {
+		return false;
+	}
+
+	return (int) $media->album_id !== bb_media_get_activity_album_id( $parent_activity_id, $parent_media_ids );
 }
 
 /**
@@ -4656,6 +4804,60 @@ function bb_media_migration() {
 }
 
 /**
+ * Get the media privacy levels the current user can view in an activity.
+ *
+ * Each media of an activity keeps its own privacy. A media moved from the activity into an
+ * album takes the album's privacy, so the activity's media must be filtered by these levels.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Activity_Activity|object $activity Activity object.
+ *
+ * @return array Privacy levels.
+ */
+function bb_media_get_activity_media_privacy( $activity ) {
+	if ( empty( $activity ) || empty( $activity->id ) ) {
+		return array();
+	}
+
+	// Media of a group activity comment take the group privacy too.
+	if ( 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+		$parent_activity  = new BP_Activity_Activity( $activity->item_id );
+		$is_group_context = bp_is_active( 'groups' ) && ! empty( $parent_activity->component ) && 'groups' === $parent_activity->component;
+	} else {
+		$is_group_context = bp_is_active( 'groups' ) && 'groups' === $activity->component;
+	}
+
+	if ( $is_group_context ) {
+		$privacy = bp_is_group_media_support_enabled() ? array( 'grouponly' ) : array( '0' );
+	} else {
+		$privacy = bp_media_query_privacy( $activity->user_id, 0, $activity->component );
+	}
+
+	if ( 'activity_comment' === $activity->type && ! in_array( '0', $privacy, true ) ) {
+		$privacy[] = 'comment';
+	}
+
+	if (
+		bp_is_active( 'forums' ) &&
+		in_array( $activity->type, array( 'bbp_forum_create', 'bbp_topic_create', 'bbp_reply_create' ), true ) &&
+		bp_is_forums_media_support_enabled()
+	) {
+		$privacy[] = 'forums';
+	}
+
+	/**
+	 * Filters the media privacy levels the current user can view in an activity.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array                       $privacy  Privacy levels.
+	 * @param BP_Activity_Activity|object $activity Activity object.
+	 */
+	return apply_filters( 'bb_media_get_activity_media_privacy', array_values( array_unique( $privacy ) ), $activity );
+}
+
+/**
  * Get activity media.
  *
  * @BuddyBoss 2.5.50
@@ -4741,26 +4943,14 @@ function bb_media_get_activity_media( $activity = '', $args = array() ) {
 		$is_group_context = bp_is_active( 'groups' ) && 'groups' === $activity->component;
 	}
 
+	// Only show the media the current user can view.
+	$media_args['privacy'] = bb_media_get_activity_media_privacy( $activity );
+
 	if ( $is_group_context ) {
-		if ( bp_is_group_media_support_enabled() ) {
-			$media_args['privacy'] = array( 'grouponly' );
-			if ( 'activity_comment' === $activity->type ) {
-				$media_args['privacy'][] = 'comment';
-			}
-			if ( ! bp_is_group_albums_support_enabled() ) {
-				$media_args['album_id'] = 'existing-media';
-			}
-		} else {
-			$media_args['privacy']  = array( '0' );
+		if ( ! bp_is_group_media_support_enabled() || ! bp_is_group_albums_support_enabled() ) {
 			$media_args['album_id'] = 'existing-media';
 		}
 	} else {
-		$media_args['privacy'] = bp_media_query_privacy( $activity->user_id, 0, $activity->component );
-
-		if ( 'activity_comment' === $activity->type ) {
-			$media_args['privacy'][] = 'comment';
-		}
-
 		if ( ! bp_is_profile_media_support_enabled() ) {
 			$media_args['user_id'] = 'null';
 		}
@@ -4784,7 +4974,6 @@ function bb_media_get_activity_media( $activity = '', $args = array() ) {
 		&& bp_is_forums_media_support_enabled()
 	) {
 		$is_forum_activity = true;
-		$media_args['privacy'][] = 'forums';
 	}
 
 	/**
