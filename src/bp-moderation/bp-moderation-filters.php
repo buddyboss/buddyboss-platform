@@ -554,6 +554,7 @@ add_action( 'suspend_after_delete', 'bb_moderation_suspend_after_delete' );
  * Function to clear the cache data on item suspend.
  *
  * @since BuddyBoss 1.6.2
+ * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys instead of flushing the whole object cache.
  *
  * @param array $moderation_data moderation item data.
  */
@@ -562,15 +563,8 @@ function bb_moderation_clear_suspend_cache( $moderation_data ) {
 		return;
 	}
 
-	// Needs to flush all cache with other component as well.
-	wp_cache_flush();
-
-	// wp_cache_delete( 'bb_check_moderation_' . $moderation_data['item_type'] . '_' . $moderation_data['item_id'], 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_hidden_content_' . $moderation_data['item_type'] . '_' . $moderation_data['item_id'], 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_suspended_content_' . $moderation_data['item_type'] . '_' . $moderation_data['item_id'], 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_user_suspend_user_' . $moderation_data['item_type'] . '_' . md5( serialize( $moderation_data['item_id'] ) ), 'bp_moderation' );
-	// wp_cache_delete( 'bb_get_recode_' . $moderation_data['item_type'] . '_' . $moderation_data['item_id'], 'bp_moderation' );
-	// wp_cache_delete( 'bb_get_specific_moderation_' . $moderation_data['item_type'] . '_' . $moderation_data['item_id'], 'bp_moderation' );
+	// The suspend record is read right after this hook, so it must come from the database.
+	bb_moderation_clear_item_cache( $moderation_data['item_type'], $moderation_data['item_id'] );
 }
 
 add_action( 'bb_suspend_before_add_suspend', 'bb_moderation_clear_suspend_cache' );
@@ -583,6 +577,7 @@ add_action( 'bb_suspend_before_remove_suspend', 'bp_core_clear_cache' );
  * Function to clear cache on suspend item delete.
  *
  * @since BuddyBoss 1.6.2
+ * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys instead of flushing the whole object cache.
  *
  * @param object $suspend_record suspend item record.
  */
@@ -596,20 +591,19 @@ function bb_moderation_clear_delete_cache( $suspend_record ) {
 		return;
 	}
 
-	// Needs to flush all cache with other component as well.
-	wp_cache_flush();
-
-	// wp_cache_delete( 'bb_check_moderation_' . $suspend_record->item_type . '_' . $suspend_record->item_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_hidden_content_' . $suspend_record->item_type . '_' . $suspend_record->item_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_suspended_content_' . $suspend_record->item_type . '_' . $suspend_record->item_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_user_suspend_user_' . $suspend_record->item_type . '_' . md5( serialize( $suspend_record->user_id ) ), 'bp_moderation' );
-	// wp_cache_delete( 'bb_get_recode_' . $suspend_record->item_type . '_' . $suspend_record->item_id, 'bp_moderation' );
+	bb_moderation_clear_item_cache(
+		$suspend_record->item_type,
+		$suspend_record->item_id,
+		! empty( $suspend_record->user_id ) ? $suspend_record->user_id : array(),
+		! empty( $suspend_record->id ) ? $suspend_record->id : 0
+	);
 }
 
 add_action( 'bp_moderation_after_save', 'bb_moderation_clear_delete_cache' );
 add_action( 'suspend_after_delete', 'bb_moderation_clear_delete_cache' );
 add_action( 'bp_moderation_after_hide', 'bb_moderation_clear_delete_cache' );
 add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_delete_cache' );
+add_action( 'bb_moderation_after_delete', 'bb_moderation_clear_delete_cache' );
 
 add_action( 'bp_moderation_after_save', 'bp_core_clear_cache' );
 add_action( 'suspend_after_delete', 'bp_core_clear_cache' );
@@ -620,6 +614,7 @@ add_action( 'bp_moderation_after_unhide', 'bp_core_clear_cache' );
  * Function to clear cache when item hide/unhide
  *
  * @since BuddyBoss 1.6.2
+ * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys instead of flushing the whole object cache.
  *
  * @param string $content_type content type.
  * @param int    $content_id   content id.
@@ -630,20 +625,7 @@ function bb_moderation_clear_status_change_cache( $content_type, $content_id, $a
 		return;
 	}
 
-	// Needs to flush all cache with other component as well.
-	wp_cache_flush();
-
-	// wp_cache_delete( 'bb_check_moderation_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_hidden_content_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_suspended_content_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_get_recode_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	// wp_cache_delete( 'bb_check_user_suspend_user_' . $content_type . '_' . md5( serialize( $content_id ) ), 'bp_moderation' );
-	// wp_cache_delete( 'bb_is_content_reported_hidden_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	//
-	// $blocked_user = ! empty( $args['blocked_user'] ) ? $args['blocked_user'] : '';
-	// if ( ! empty( $blocked_user ) ) {
-	// wp_cache_delete( 'bb_check_blocked_user_content_' . $blocked_user . '_' . $content_type . '_' . $content_id, 'bp_moderation' );
-	// }
+	bb_moderation_clear_item_cache( $content_type, $content_id, ! empty( $args['blocked_user'] ) ? $args['blocked_user'] : array() );
 }
 
 add_action( 'bb_suspend_hide_before', 'bb_moderation_clear_status_change_cache', 10, 3 );
@@ -651,6 +633,133 @@ add_action( 'bb_suspend_unhide_before', 'bb_moderation_clear_status_change_cache
 
 add_action( 'bb_suspend_hide_before', 'bp_core_clear_cache' );
 add_action( 'bb_suspend_unhide_before', 'bp_core_clear_cache' );
+
+/**
+ * Clear the cached lists and counts that a block, report, hide or unhide changes.
+ *
+ * Runs after the moderation records are written, so the next read builds the lists
+ * from the new moderation state.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Moderation $moderation Moderation object.
+ */
+function bb_moderation_clear_cache_on_moderation_change( $moderation ) {
+	if ( empty( $moderation->item_type ) || empty( $moderation->item_id ) ) {
+		return;
+	}
+
+	// A member block or report changes what both members see.
+	$user_ids = array();
+	if ( in_array( $moderation->item_type, array( BP_Moderation_Members::$moderation_type, BP_Moderation_Members::$moderation_type_report ), true ) ) {
+		$user_ids = array( $moderation->item_id, ! empty( $moderation->user_id ) ? $moderation->user_id : 0 );
+	}
+
+	bb_moderation_clear_visibility_cache( $user_ids );
+
+	// Counts cached per group that the item is counted in. The group counts of a hidden group's
+	// members are cleared by the group's background job (BP_Suspend_Group::get_related_contents()).
+	bb_moderation_clear_item_count_cache( $moderation->item_type, $moderation->item_id );
+}
+
+add_action( 'bp_moderation_after_save', 'bb_moderation_clear_cache_on_moderation_change' );
+add_action( 'bb_moderation_after_delete', 'bb_moderation_clear_cache_on_moderation_change' );
+add_action( 'bp_moderation_after_hide', 'bb_moderation_clear_cache_on_moderation_change' );
+add_action( 'bp_moderation_after_unhide', 'bb_moderation_clear_cache_on_moderation_change' );
+
+/**
+ * Store a member's change between hidden and visible before their suspend record is written.
+ *
+ * A member's suspend record is written on every block, unblock, report, suspension and
+ * unsuspension, often twice per action. Only a suspension or unsuspension changes the friend
+ * lists and follow counts of the member's connections, so the stored record is compared with
+ * the new one: an auto-suspension, an admin hide or unhide and the repair tool all go through here.
+ *
+ * Those lists leave out a member whose record has user_suspended, hide_sitewide or hide_parent
+ * set, so the change is when the member goes from none of them set to any of them, or back. An
+ * unsuspension writes user_suspended = 0 first and hide_sitewide = 0 after it
+ * (BP_Suspend_Member::unsuspend_user()), so the member becomes visible, and the lists are
+ * cleared, at the second write: a list read between the two writes leaves the member out.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $args Suspend record arguments.
+ */
+function bb_moderation_detect_member_suspension_change( $args ) {
+	global $wpdb;
+
+	$columns = array( 'user_suspended', 'hide_sitewide', 'hide_parent' );
+
+	if (
+		empty( $args['item_id'] ) ||
+		empty( $args['item_type'] ) ||
+		BP_Suspend_Member::$type !== $args['item_type'] ||
+		! array_intersect( $columns, array_keys( $args ) )
+	) {
+		return;
+	}
+
+	$bp = buddypress();
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The cached record is what the write is about to replace.
+	$stored = $wpdb->get_row( $wpdb->prepare( "SELECT user_suspended, hide_sitewide, hide_parent FROM {$bp->table_prefix}bp_suspend WHERE item_id = %d AND item_type = %s LIMIT 1", $args['item_id'], BP_Suspend_Member::$type ), ARRAY_A );
+
+	// BP_Core_Suspend::remove_suspend() writes nothing when the member has no suspend record.
+	if ( null === $stored && doing_action( 'bb_suspend_before_remove_suspend' ) ) {
+		return;
+	}
+
+	$was_hidden = false;
+	$hidden     = false;
+	foreach ( $columns as $column ) {
+		$stored_value = ! empty( $stored[ $column ] );
+		$was_hidden   = $was_hidden || $stored_value;
+
+		// A column the write leaves out keeps its stored value.
+		$hidden = $hidden || ( array_key_exists( $column, $args ) ? ! empty( $args[ $column ] ) : $stored_value );
+	}
+
+	if ( $was_hidden !== $hidden ) {
+		bb_moderation_member_suspension_change( $args['item_id'], $hidden );
+	}
+}
+
+add_action( 'bb_suspend_before_add_suspend', 'bb_moderation_detect_member_suspension_change', 5 );
+add_action( 'bb_suspend_before_remove_suspend', 'bb_moderation_detect_member_suspension_change', 5 );
+
+/**
+ * Clear the cached lists and counts that a member's moderation status changes.
+ *
+ * Runs after the member's suspend record is written: when the member is blocked,
+ * unblocked, reported, suspended or unsuspended.
+ *
+ * The friend lists and follow counts of the member's connections are cleared once, at the
+ * write that hides or unhides the member (see bb_moderation_detect_member_suspension_change()).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id Member ID.
+ */
+function bb_moderation_clear_cache_on_member_status_change( $user_id ) {
+
+	// A report or block being saved writes this record more than once; the save clears these when it ends.
+	if ( ! BP_Moderation::bb_is_saving() ) {
+		bb_moderation_clear_visibility_cache( $user_id );
+	}
+
+	if ( null === bb_moderation_member_suspension_change( $user_id ) ) {
+		return;
+	}
+
+	// A suspended member leaves the friend lists of their connections, and an unsuspended one returns to them.
+	bb_moderation_clear_friendship_cache( bb_moderation_get_friendship_user_ids( $user_id ) );
+
+	// They also leave, or return to, the follow counts of every member they follow or who follows them.
+	bb_moderation_queue_follow_cache_clear( $user_id );
+}
+
+add_action( 'bp_suspend_user_suspended', 'bb_moderation_clear_cache_on_member_status_change' );
+add_action( 'bp_suspend_user_unsuspended', 'bb_moderation_clear_cache_on_member_status_change' );
 
 /**
  * Add moderation repair list.
