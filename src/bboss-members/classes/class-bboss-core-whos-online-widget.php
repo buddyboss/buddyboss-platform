@@ -337,7 +337,7 @@ if ( ! function_exists( 'bboss_get_total_online_member_count' ) ) {
  *
  * @since BuddyBoss 1.0.0
  */
-function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
+function bboss_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
 	global $bboss_members_template;
 
 	if ( empty( $data['boss_whos_online_widget'] ) ) {
@@ -478,5 +478,5 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	return $response;
 }
 
-add_filter( 'heartbeat_received', 'buddyboss_theme_whos_online_widget_heartbeat', 10, 2 );
-add_filter( 'heartbeat_nopriv_received', 'buddyboss_theme_whos_online_widget_heartbeat', 10, 2 );
+add_filter( 'heartbeat_received', 'bboss_whos_online_widget_heartbeat', 10, 2 );
+add_filter( 'heartbeat_nopriv_received', 'bboss_whos_online_widget_heartbeat', 10, 2 );

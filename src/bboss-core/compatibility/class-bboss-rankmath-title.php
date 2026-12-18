@@ -1,6 +1,6 @@
 <?php
 /**
- * The BP_RankMath_Title paper.
+ * The BBoss_RankMath_Title paper.
  *
  * @since      1.0.22
  * @package    RankMath
@@ -13,9 +13,9 @@ namespace RankMath\Paper;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * BP_RankMath_Title Error.
+ * BBoss_RankMath_Title Error.
  */
-class BP_RankMath_Title implements IPaper {
+class BBoss_RankMath_Title implements IPaper {
 
 	/**
 	 * Retrieves the SEO title.
@@ -99,7 +99,7 @@ class BP_RankMath_Title implements IPaper {
 /**
  * Add Page Title on Platform Group Page in Rank Math Plugin
  */
-function bp_helper_rankmath_group_page_support( $title ) {
+function bboss_helper_rankmath_group_page_support( $title ) {
 
 	if ( bboss_is_current_component( 'activate' ) || bboss_is_current_component( 'register' ) ) {
 		return;
@@ -112,11 +112,11 @@ function bp_helper_rankmath_group_page_support( $title ) {
 			bboss_is_current_component( 'groups' )
 		)
 	) {
-		$group_page = new BP_RankMath_Title();
+		$group_page = new BBoss_RankMath_Title();
 		$title      = $group_page->title( $title );
 	}
 
 	return $title;
 }
 
-add_filter( 'rank_math/frontend/title', 'RankMath\Paper\bp_helper_rankmath_group_page_support' );
+add_filter( 'rank_math/frontend/title', 'RankMath\Paper\bboss_helper_rankmath_group_page_support' );

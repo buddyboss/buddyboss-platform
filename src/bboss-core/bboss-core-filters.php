@@ -1618,8 +1618,8 @@ add_filter( 'bp_attachments_get_cover_image_dimensions', 'bboss_core_get_cover_i
 /**
  * Admin notice to update to BuddyBoss Theme 1.5.0 to fix fonts issues.
  */
-if ( ! function_exists( 'buddyboss_platform_plugin_update_notice' ) ) {
-	function buddyboss_platform_plugin_update_notice() {
+if ( ! function_exists( 'bboss_platform_plugin_update_notice' ) ) {
+	function bboss_platform_plugin_update_notice() {
 		$buddyboss_theme = wp_get_theme( 'buddyboss-theme' );
 		if ( $buddyboss_theme->exists() && $buddyboss_theme->get( 'Version' ) && function_exists( 'buddyboss_theme' ) && version_compare( $buddyboss_theme->get( 'Version' ), '1.5.0', '<' ) ) {
 			$class   = 'notice notice-error';
@@ -1627,7 +1627,7 @@ if ( ! function_exists( 'buddyboss_platform_plugin_update_notice' ) ) {
 			printf( '<div class="%1$s"><p>%2$s</p></div>', esc_attr( $class ), esc_html( $message ) );
 		}
 	}
-	add_action( 'admin_notices', 'buddyboss_platform_plugin_update_notice' );
+	add_action( 'admin_notices', 'bboss_platform_plugin_update_notice' );
 }
 
 /**
@@ -2499,7 +2499,7 @@ add_filter( 'heartbeat_settings', 'bboss_heartbeat_settings', PHP_INT_MAX, 1 );
  *
  * @return array
  */
-function buddyboss_menu_order( $menu_order ) {
+function bboss_menu_order( $menu_order ) {
 	global $submenu;
 	$buddyboss_theme_options_menu = array();
 	$buddyboss_theme_font_menu    = array();
@@ -2646,7 +2646,7 @@ function buddyboss_menu_order( $menu_order ) {
 	return $menu_order;
 }
 
-add_filter( 'menu_order', 'buddyboss_menu_order' );
+add_filter( 'menu_order', 'bboss_menu_order' );
 
 /**
  * Function to remove html entity from number format.

@@ -197,7 +197,7 @@ class BBoss_Core_Recently_Active_Widget extends WP_Widget {
  *
  * @since BuddyBoss 1.0.0
  */
-function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), $data = array() ) {
+function bboss_recently_active_widget_heartbeat( $response = array(), $data = array() ) {
 	global $bboss_members_template;
 
 	if ( empty( $data['boss_recently_active_widget'] ) ) {
@@ -260,5 +260,5 @@ function buddyboss_theme_recently_active_widget_heartbeat( $response = array(), 
 	return $response;
 }
 
-add_filter( 'heartbeat_received', 'buddyboss_theme_recently_active_widget_heartbeat', 10, 2 );
-add_filter( 'heartbeat_nopriv_received', 'buddyboss_theme_recently_active_widget_heartbeat', 10, 2 );
+add_filter( 'heartbeat_received', 'bboss_recently_active_widget_heartbeat', 10, 2 );
+add_filter( 'heartbeat_nopriv_received', 'bboss_recently_active_widget_heartbeat', 10, 2 );

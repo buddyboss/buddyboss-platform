@@ -320,7 +320,7 @@ class BBoss_Core_Members_Widget extends WP_Widget {
  *
  * @return array The Heartbeat response.
  */
-function buddyboss_members_widget_active_heartbeat( $response = array(), $data = array() ) {
+function bboss_members_widget_active_heartbeat( $response = array(), $data = array() ) {
 	global $bboss_members_template;
 
 	if ( empty( $data['buddyboss_members_widget_active'] ) ) {
@@ -385,5 +385,5 @@ function buddyboss_members_widget_active_heartbeat( $response = array(), $data =
 	return $response;
 }
 
-add_filter( 'heartbeat_received', 'buddyboss_members_widget_active_heartbeat', 10, 2 );
-add_filter( 'heartbeat_nopriv_received', 'buddyboss_members_widget_active_heartbeat', 10, 2 );
+add_filter( 'heartbeat_received', 'bboss_members_widget_active_heartbeat', 10, 2 );
+add_filter( 'heartbeat_nopriv_received', 'bboss_members_widget_active_heartbeat', 10, 2 );
