@@ -81,7 +81,7 @@ if ( ! class_exists( 'BBoss_BB_Background_Updater' ) ) {
 		 * place and the queue never moves past that row. Such a job is logged and
 		 * removed instead, like a callback that cannot be found.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param mixed $callback Queued item, or the callback taken from it.
 		 *

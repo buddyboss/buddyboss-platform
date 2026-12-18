@@ -5487,7 +5487,7 @@ function bboss_enabled_profile_header_layout_element( $element = 'online-status'
 	/**
 	 * Filters whether an element of the member profile header is shown.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool   $enabled Whether the element is shown. Default true.
 	 * @param string $element Element name, for example 'online-status'.
@@ -5510,7 +5510,7 @@ function bboss_enabled_member_directory_element( $element = 'online-status' ) {
 	/**
 	 * Filters whether an element of the member directory card is shown.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool   $enabled Whether the element is shown. Default true.
 	 * @param string $element Element name, for example 'online-status'.

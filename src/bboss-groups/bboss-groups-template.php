@@ -7839,7 +7839,7 @@ function bboss_platform_group_headers_element_enable( $element ) {
 	/**
 	 * Filters whether an element of the single group header is shown.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool   $enabled Whether the element is shown. Default true.
 	 * @param string $element Element name, for example 'group-type'.
@@ -7862,7 +7862,7 @@ function bboss_platform_group_element_enable( $element ) {
 	/**
 	 * Filters whether an element of the group directory card is shown.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool   $enabled Whether the element is shown. Default true.
 	 * @param string $element Element name, for example 'last-activity'.

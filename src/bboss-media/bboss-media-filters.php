@@ -848,7 +848,6 @@ function bboss_media_import_admin_menu() {
 
 }
 
-add_action( bboss_core_admin_hook(), 'bboss_media_import_admin_menu' );
 
 /**
  * Refuse a forged Import Media form post before the admin page prints anything.

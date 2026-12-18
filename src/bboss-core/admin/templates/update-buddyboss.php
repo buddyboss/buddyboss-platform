@@ -109,7 +109,7 @@ if ( false === $bb_changelog_data ) {
 				<div id="bb-release-changelog" class="bb-hello-tabs_content bb-release-changelog is_active">
 					<p><?php esc_html_e( 'Release notes are not available at this time. Please visit the BuddyBoss website for the latest information.', 'buddyboss-community-social-network-groups-forums' ); ?></p>
 					<p>
-						<a href="https://www.buddyboss.com/resources/buddyboss-platform-releases/" target="_blank">
+						<a href="https://wordpress.org/plugins/buddyboss-community-social-network-groups-forums/#developers" target="_blank">
 							<?php esc_html_e( 'View Release Notes', 'buddyboss-community-social-network-groups-forums' ); ?>
 						</a>
 					</p>

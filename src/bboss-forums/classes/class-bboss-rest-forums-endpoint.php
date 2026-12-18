@@ -1337,7 +1337,7 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 	 * This is the forum part of the single forum, topic and reply permission checks, so that the
 	 * collections can apply the same rule.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param int $forum_id Forum ID.
 	 *
@@ -1365,7 +1365,7 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 	 * item routes. The list is added to the forums that bboss_bbp_exclude_forum_ids() already excludes, which
 	 * knows forum statuses and capabilities but not group access.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @return array Forum IDs.
 	 */
@@ -1423,7 +1423,7 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 	 * list bboss_bbp_pre_get_posts_normalize_forum_visibility() already excludes in the query, so totals and
 	 * paging stay right.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param bool $enable True to start, false to stop.
 	 */
@@ -1446,7 +1446,7 @@ class BBoss_REST_Forums_Endpoint extends WP_REST_Controller {
 	 *
 	 * Callback for the bbp_exclude_forum_ids filter; see bb_rest_exclude_unreadable_forums().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string|array $retval    Excluded forums in the requested format.
 	 * @param array        $forum_ids Excluded forum IDs.

@@ -299,7 +299,7 @@ class BBoss_Feature_Autoloader {
 	 * feature would load until the transient expired.
 	 *
 	 * @since BuddyBoss 3.0.0
-	 * @since BuddyBoss [BBVERSION] The key includes the scanned base directory.
+	 * @since BuddyBoss 3.8.3 The key includes the scanned base directory.
 	 *
 	 * @return string Transient key.
 	 */

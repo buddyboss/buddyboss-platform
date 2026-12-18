@@ -557,9 +557,8 @@ class BBoss_ReadyLaunch_Onboarding extends BBoss_Setup_Wizard_Manager {
 	 * @return array Localised data array.
 	 */
 	protected function localize_wizard_data() {
-		// BuddyBoss Theme purchase links for the splash screen. Builds without
-		// upsell links (the wordpress.org edition) send them empty, and the
-		// onboarding app then shows no "Buy Theme" button.
+		// BuddyBoss Theme links for the splash screen. When none are set they are
+		// sent empty, and the onboarding app then shows no theme button.
 		$buy_theme_url  = '';
 		$theme_info_url = '';
 

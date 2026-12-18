@@ -28,7 +28,7 @@ if ( ! class_exists( 'BBoss_Background_Updater' ) ) {
 
 			parent::__construct();
 
-			// A queue left under the other edition's name is processed under this one.
+			// A queue left under the other queue name is processed under this one.
 			$this->bb_adopt_queue_from_other_edition();
 		}
 
@@ -145,7 +145,7 @@ if ( ! class_exists( 'BBoss_Background_Updater' ) ) {
 		 * place and the queue never moves past that row. Such a job is logged and
 		 * removed instead, like a callback that cannot be found.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.3
 		 *
 		 * @param mixed $callback Queued item, or the callback taken from it.
 		 *

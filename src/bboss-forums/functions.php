@@ -1291,7 +1291,7 @@ function bboss_is_forum_group_forum( $forum_id = 0 ) {
  * AJAX endpoint for link preview URL parser.
  *
  * @since BuddyBoss 2.3.60
- * @since BuddyBoss [BBVERSION] Checks the link preview nonce.
+ * @since BuddyBoss 3.8.3 Checks the link preview nonce.
  */
 function bboss_forums_link_preview_parse_url() {
 	// Only a request from one of our own forms may ask the server to fetch a URL.

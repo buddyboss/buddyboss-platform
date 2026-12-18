@@ -883,7 +883,7 @@ add_action( 'bp_admin_notices', 'bboss_core_settings_saved_notice', 1010 );
  * The callback is recognised by its method name on an object of the theme's
  * namespace, so no theme class is named or loaded here.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return array{0:object,1:string,2:int}|null Callback and priority, or null.
  */
@@ -917,7 +917,7 @@ function bboss_theme_admin_header_callback() {
  * Mirrors the theme's screen test, so Platform's legacy header can stand down
  * where the theme prints one and the page does not show two branding bars.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param WP_Screen|null $screen Current screen.
  * @return bool
@@ -944,7 +944,7 @@ function bboss_theme_renders_admin_header( $screen ) {
  * app, so a second bar printed in `in_admin_header` only adds dead space above
  * it. Runs before the theme's callback (priority 999) and unhooks it there.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @return void
  */

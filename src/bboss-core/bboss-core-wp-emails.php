@@ -1188,7 +1188,7 @@ if ( ! function_exists( 'bboss_email_wp_user_confirmed_action_email_content' ) )
 	 * WordPress 5.8 split `user_confirmed_action_email_content` (now deprecated) into one filter for the
 	 * administrator's request-confirmed email and one for the member's erasure-fulfillment email.
 	 *
-	 * @since BuddyBoss [BBVERSION] Hooked to the two replacement filters instead of the deprecated one.
+	 * @since BuddyBoss 3.8.3 Hooked to the two replacement filters instead of the deprecated one.
 	 */
 	add_filter( 'user_request_confirmed_email_content', 'bboss_email_wp_user_confirmed_action_email_content', 10, 2 );
 	add_filter( 'user_erasure_fulfillment_email_content', 'bboss_email_wp_user_confirmed_action_email_content', 10, 2 );

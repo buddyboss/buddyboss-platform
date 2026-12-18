@@ -812,7 +812,7 @@ JS;
 		$params['nonces']  = $object_nonces;
 
 		// Nonce for the cover image reposition AJAX action (bb_save_cover_position).
-		// @since BuddyBoss [BBVERSION].
+		// @since BuddyBoss 3.8.3.
 		$params['coverPositionNonce'] = wp_create_nonce( 'bb_save_cover_position' );
 
 		// Used to transport the settings inside the Ajax requests

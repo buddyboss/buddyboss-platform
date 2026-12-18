@@ -48,7 +48,7 @@ class BBoss_Block {
 	 * Construct the BuddyBoss Block.
 	 *
 	 * @since BuddyBoss 2.9.00 Add support for WP Block API v2 { apiVersion: 2 }.
-	 * @since BuddyBoss [BBVERSION] The minified stylesheet is looked up only for files inside this plugin.
+	 * @since BuddyBoss 3.8.3 The minified stylesheet is looked up only for files inside this plugin.
 	 *
 	 * @param array $args {
 	 *     The registration arguments for the BB Block. Part of the arguments are the ones

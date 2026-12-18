@@ -2523,7 +2523,7 @@ function bboss_core_get_minified_asset_suffix() {
  * under the prefixed names a generated edition uses (`bboss-{id}/bboss-{id}-loader.php`); a
  * provider plugin that keeps the original names is found either way.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param string $component Component id, e.g. 'activity'.
  * @return string Absolute path, or '' when none of the candidates exists.
@@ -9174,7 +9174,7 @@ if ( ! function_exists( 'bboss_filter_var_string' ) ) {
  * validation, the hooks and the save-time filters that follow receive the text as
  * it was typed. Values that are not strings are returned unchanged.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $content Posted value.
  *
@@ -9191,7 +9191,7 @@ function bboss_sanitize_posted_content( $content ) {
  * removes the characters that percent-encoded data never contains (control
  * characters, space, double quote, less-than and greater-than).
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $value Percent-encoded value.
  *
@@ -9207,7 +9207,7 @@ function bboss_sanitize_encoded_string( $value ) {
  * Strings go through sanitize_text_field(); numbers, booleans and null keep
  * their type, for decoded values that are compared strictly.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $value Value to sanitize.
  *
@@ -9220,7 +9220,7 @@ function bboss_sanitize_text_keep_type( $value ) {
 /**
  * Decodes a JSON string that came from the request and sanitizes every decoded value.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed    $json        JSON string (already unslashed).
  * @param callable $callback    Sanitizer for each value. 'sanitize_text_field' also turns numbers and
@@ -9249,7 +9249,7 @@ function bboss_sanitize_json_input( $json, $callback = 'sanitize_text_field', $a
  * Removes invalid UTF-8, tags and surrounding whitespace, none of which a recipient
  * can hold. Percent-encoded characters are kept for username compatibility mode.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $recipient Recipient as posted.
  *

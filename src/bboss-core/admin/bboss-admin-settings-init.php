@@ -312,10 +312,6 @@ add_action( 'bp_loaded', 'bboss_integration_bridge_early_init', 2 );
  *  3. **Settings search index** — `bb_settings_search_index` transient.
  *     Built from the registered feature/panel/section/field graph; a plugin
  *     that registers or removes features invalidates the index.
- *  4. **Placeholder features catalog** — `bb_placeholder_features_data_v_*`
- *     transient plus the `bb_placeholder_features_data_stale` option. A
- *     plugin install/activate/deactivate changes the `plugin_status` of
- *     catalog entries, so cached upgrade cards become wrong.
  *
  * The registry getters rebuild lazily, so clearing here simply forces the
  * next admin AJAX / page load to re-read fresh state. No request-time cost.
@@ -338,13 +334,6 @@ function bboss_flush_feature_caches_on_plugin_change() {
 	// (e.g. from a CLI command that doesn't boot the registry).
 	delete_transient( 'bb_settings_search_index' );
 
-	// 4. Placeholder features catalog — plugin_status fields depend on
-	// is_plugin_active() results which just changed.
-	if ( function_exists( 'bboss_placeholder_features_transient_key' ) ) {
-		delete_transient( bboss_placeholder_features_transient_key() );
-	}
-	// Always delete the legacy unversioned key too, for clean upgrades.
-	delete_transient( 'bb_placeholder_features_data' );
 
 	// Schedule a background refresh so the next admin AJAX call returns data.
 	if ( function_exists( 'bboss_schedule_placeholder_features_refresh' ) ) {
@@ -401,14 +390,6 @@ function bboss_purge_json_catalogs_on_upgrade( $upgrader, $options ) {
 		return;
 	}
 
-	if ( function_exists( 'bboss_flush_field_upgrades_cache_full' ) ) {
-		bboss_flush_field_upgrades_cache_full();
-	}
-
-	if ( function_exists( 'bboss_placeholder_features_transient_key' ) ) {
-		delete_transient( bboss_placeholder_features_transient_key() );
-		delete_option( 'bb_placeholder_features_data_stale' );
-	}
 }
 add_action( 'upgrader_process_complete', 'bboss_purge_json_catalogs_on_upgrade', 10, 2 );
 

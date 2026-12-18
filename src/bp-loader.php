@@ -60,7 +60,7 @@ if ( version_compare( phpversion(), '7.4.0', '<' ) ) {
 	 * @since BuddyPress 2.8.0
 	 * @since BuddyBoss 3.8.3 Declared before the Composer autoloader and the plugin hooks
 	 *                              load, and loads the bundled translations itself.
-	 * @since BuddyBoss [BBVERSION] Shows Platform's own minimum, not a BP_REQUIRED_PHP_VERSION set by BuddyPress.
+	 * @since BuddyBoss 3.8.3 Shows Platform's own minimum, not a BP_REQUIRED_PHP_VERSION set by BuddyPress.
 	 */
 	function bboss_php_requirements_notice() {
 		if ( ! current_user_can( 'update_core' ) ) {
@@ -167,7 +167,7 @@ if ( ! function_exists( 'bboss_core_active_plugin_is' ) ) {
 	 * suggests one of the two, so no request pays a header read per installed plugin. Platform's
 	 * own entry never matches, whichever folder it is installed in.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param string $plugin Plugin file relative to the plugins directory, as stored in `active_plugins`.
 	 * @param string $name   'BuddyPress' or 'bbPress'.
@@ -216,14 +216,12 @@ unset( $bp_active_plugin );
 // A copy that loaded before this file (a folder that sorts first, a must-use plugin, a renamed
 // main file) has already declared its names, whatever it is called. These are the real
 // BuddyPress's and bbPress's symbols on purpose; Platform declares its own only further down.
-// @bbwt-keep-start real BuddyPress / bbPress, not Platform (ROADMAP B4).
 if ( ! $bboss_is_bp_active && ( class_exists( 'BuddyPress', false ) || function_exists( 'buddypress' ) ) ) {
 	$bboss_is_bp_active = true;
 }
 if ( ! $bboss_is_bb_active && ( class_exists( 'bbPress', false ) || function_exists( 'bbpress' ) ) ) {
 	$bboss_is_bb_active = true;
 }
-// @bbwt-keep-end.
 
 /**
  * Prevent running BuddyBoss Community if any incompatible plugins are active.

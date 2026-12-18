@@ -4398,7 +4398,7 @@ function bboss_media_delete_older_symlinks() {
 
 	/*
 	 * Document and video previews are created by BuddyBoss Add-ons, which also schedules
-	 * their cleanup. When that code is not loaded (no entitlement, Add-ons inactive or
+	 * their cleanup. When that code is not loaded (Add-ons inactive or
 	 * outdated), the symlinks it created earlier would never expire. Expire them here,
 	 * only while the Add-ons cleanup is missing, so the two never run side by side.
 	 */

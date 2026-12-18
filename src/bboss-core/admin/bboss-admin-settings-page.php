@@ -248,8 +248,8 @@ function bboss_admin_settings_page() {
 		// Pass the user's legacy groups-per-page screen option so GroupsListScreen
 		// can honour the preference set in the old WP admin list table.
 		'groupsPerPage'             => $groups_per_page,
-		// Support Access (time-boxed BuddyBoss support login) ships only in the
-		// buddyboss.com build; the Help screen hides its card and route otherwise.
+		// Support Access (time-boxed BuddyBoss support login) is an optional module;
+		// the Help screen hides its card and route when it is not loaded.
 		'supportAccessAvailable'    => class_exists( 'BBoss_Support_Access' ),
 	);
 

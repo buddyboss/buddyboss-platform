@@ -202,8 +202,6 @@ if ( ! class_exists( 'BBoss_Admin' ) ) :
 			// Emails
 			add_filter( 'bp_admin_menu_order', array( $this, 'emails_admin_menu_order' ), 20 );
 
-			// Add the separator above the BuddyBoss in admin.
-			// add_filter( 'menu_order', array( $this, 'buddyboss_menu_order' ) );
 
 			// Add the separator above the plugins in admin.
 			add_filter( 'menu_order', array( $this, 'buddyboss_plugins_menu_order' ) );
@@ -218,37 +216,6 @@ if ( ! class_exists( 'BBoss_Admin' ) ) :
 
 		}
 
-		/**
-		 * Add the separator above the BuddyBoss menu in admin.
-		 *
-		 * @param int $menu_order Menu order.
-		 *
-		 * @since BuddyBoss 1.0.0
-		 *
-		 * @return array
-		 */
-		public function buddyboss_menu_order( $menu_order ) {
-			// Initialize our custom order array.
-			$buddyboss_menu_order = array();
-
-			// Get the index of our custom separator.
-			$buddyboss_separator = array_search( 'separator-buddyboss-platform', $menu_order, true );
-
-			// Loop through menu order and do some rearranging.
-			foreach ( $menu_order as $index => $item ) {
-
-				if ( 'buddyboss-platform' === $item ) {
-					$buddyboss_menu_order[] = 'separator-buddyboss';
-					$buddyboss_menu_order[] = $item;
-					unset( $menu_order[ $buddyboss_separator ] );
-				} elseif ( ! in_array( $item, array( 'separator-buddyboss' ), true ) ) {
-					$buddyboss_menu_order[] = $item;
-				}
-			}
-
-			// Return order.
-			return $buddyboss_menu_order;
-		}
 
 		/**
 		 * Add the separator above the plugins menu in admin.

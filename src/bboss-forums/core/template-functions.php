@@ -498,8 +498,8 @@ function bboss_bbp_get_template_locations( $templates = array() ) {
  * Get the subdirectories of the active theme (parent and child) to check for forum template overrides in.
  *
  * The plugin's own template pack keeps bboss_bbp_get_template_locations(); this list applies to the theme
- * directories only. Templates in a theme's bbPress-era folders call the bbp_* names, which only the
- * buddyboss.com edition declares, so those folders are searched there alone.
+ * directories only. Templates in a theme's bbPress-era folders call the bbp_* names, so those
+ * folders are searched only while the bbp_* names are declared.
  *
  * @since BuddyBoss 3.7.2
  *
@@ -526,8 +526,8 @@ function bboss_bbp_get_theme_template_locations( $templates = array() ) {
 /**
  * Get the wrapper templates a theme can provide for forum pages.
  *
- * The bbPress-era names (bbpress.php and friends) call the bbp_* names, which only the
- * buddyboss.com edition declares, so they are accepted there alone.
+ * The bbPress-era names (bbpress.php and friends) call the bbp_* names, so they are
+ * accepted only while the bbp_* names are declared.
  *
  * @since BuddyBoss 3.7.2
  *

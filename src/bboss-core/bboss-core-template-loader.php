@@ -481,8 +481,8 @@ function bboss_get_template_locations( $templates = array() ) {
  * Get the subdirectories of the active theme (parent and child) to check for template overrides in.
  *
  * The plugin's own template packs keep bboss_get_template_locations(); this list applies to the theme
- * directories only. Templates in a theme's BuddyPress-era folders call the bp_* names, which only
- * the buddyboss.com edition declares, so those folders are searched there alone.
+ * directories only. Templates in a theme's BuddyPress-era folders call the bp_* names, so those
+ * folders are searched only while the bp_* names are declared.
  *
  * @since BuddyBoss 3.7.2
  *
@@ -528,8 +528,8 @@ function bboss_is_theme_template_stack( $stack ) {
 /**
  * Get the wrapper templates a theme can provide for BuddyBoss pages.
  *
- * The BuddyPress-era names (buddypress.php and friends) call the bp_* names, which only the
- * buddyboss.com edition declares, so they are accepted there alone.
+ * The BuddyPress-era names (buddypress.php and friends) call the bp_* names, so they are
+ * accepted only while the bp_* names are declared.
  *
  * @since BuddyBoss 3.7.2
  *

@@ -102,7 +102,7 @@ function bboss_advanced_register_general_fields() {
 			'name'              => 'bb-enable-content-counts',
 			'label'             => __( 'Content Counts', 'buddyboss-community-social-network-groups-forums' ),
 			'description'       => __( 'Enable content counts across your site', 'buddyboss-community-social-network-groups-forums' ),
-			'help_text'         => __( 'Disabling content counts removes counts from pages like the Members Directory, Groups Directory, and Media pages (Photos & Videos). It also removes counts under profile tabs and can improve page load performance.', 'buddyboss-community-social-network-groups-forums' ),
+			'help_text'         => __( 'Disabling content counts removes counts from pages like the Members Directory, Groups Directory, and Photos pages. It also removes counts under profile tabs and can improve page load performance.', 'buddyboss-community-social-network-groups-forums' ),
 			'type'              => 'toggle',
 			'default'           => bboss_enable_content_counts(),
 			'sanitize_callback' => 'absint',

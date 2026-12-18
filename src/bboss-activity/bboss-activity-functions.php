@@ -5651,7 +5651,7 @@ function bboss_update_activity_feed_of_post( $post, $request, $action ) {
  * AJAX endpoint for link preview URL parser.
  *
  * @since BuddyBoss 1.0.0
- * @since BuddyBoss [BBVERSION] Checks the link preview nonce.
+ * @since BuddyBoss 3.8.3 Checks the link preview nonce.
  */
 function bboss_activity_action_parse_url() {
 	// Only a request from one of our own forms may ask the server to fetch a URL.
@@ -6186,7 +6186,7 @@ function bboss_bp_get_add_follow_button( $button ) {
  * Function to send email and notification to followers when new activity post created.
  *
  * @since BuddyBoss 2.2.3
- * @since BuddyBoss [BBVERSION] Accepts 'activity_id' and loads the activity from it when no
+ * @since BuddyBoss 3.8.3 Accepts 'activity_id' and loads the activity from it when no
  *                              'activity' object is passed (queued jobs store the id).
  *
  * @param array $args Array of arguments.
@@ -6368,7 +6368,7 @@ function bboss_is_group_activity_comment( $comment = 0 ) {
  *
  * @since BuddyBoss 2.3.70
  * @since BuddyBoss 2.4.70 removed the $paged parameter.
- * @since BuddyBoss [BBVERSION] Queues the activity id instead of the activity object.
+ * @since BuddyBoss 3.8.3 Queues the activity id instead of the activity object.
  *
  * @param array $args  Array of arguments.
  */
@@ -7634,7 +7634,7 @@ if ( ! function_exists( 'bboss_activity_user_can_view' ) ) {
 	 * @since BuddyBoss 3.7.1 Walks a comment to its root before the sub-activity hop and skips the privacy check on comment rows.
 	 * @since BuddyBoss 3.7.1 The moderator bypass checks the given user, not the current one.
 	 * @since BuddyBoss 3.8.3 Forum access is checked for forum topic and reply activity.
-	 * @since BuddyBoss [BBVERSION] A scheduled activity is viewable only by its author or a site moderator.
+	 * @since BuddyBoss 3.8.3 A scheduled activity is viewable only by its author or a site moderator.
 	 *
 	 * @param int|object $activity Activity ID, BBoss_Activity_Activity, or an activity row object with an `id`.
 	 * @param int        $user_id  User ID. Default the logged-in user.

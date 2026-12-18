@@ -717,27 +717,6 @@ function bboss_generate_rewrite_rules( $wp_rewrite ) {
 	do_action_ref_array( 'bp_generate_rewrite_rules', array( &$wp_rewrite ) );
 }
 
-/**
- * Fire the 'bp_allowed_themes' filter.
- *
- * Filter the allowed themes list for BuddyPress-specific themes.
- *
- * @since BuddyPress 1.7.0
- *
- * @param array $themes The path of the template to include.
- * @return array
- */
-function bboss_allowed_themes( $themes ) {
-
-	/**
-	 * Filters the allowed themes list for BuddyPress-specific themes.
-	 *
-	 * @since BuddyPress 1.7.0
-	 *
-	 * @param string $template The path of the template to include.
-	 */
-	return apply_filters( 'bp_allowed_themes', $themes );
-}
 
 /** Requests ******************************************************************/
 

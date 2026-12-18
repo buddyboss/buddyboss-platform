@@ -630,7 +630,7 @@ class BBoss_Platform {
 
 		$class_parts = explode( '_', strtolower( $class ) );
 
-		// bbwt-rename:autoload-prefix — renamed classes load from files named by the same convention.
+		// renamed classes load from files named by the same convention.
 		$bb_requested = $class;
 		if ( 'bboss' !== $class_parts[0] ) {
 			return;
@@ -824,13 +824,13 @@ class BBoss_Platform {
 
 		// Sanitize class name.
 		$class = strtolower( str_replace( '_', '-', $class ) );
-		if ( 'bboss-rest-attachments' === $class ) { // bbwt-rename:autoload-trait
+		if ( 'bboss-rest-attachments' === $class ) {
 			$path = "{$component_dir}/classes/trait-bboss-rest-attachments.php";
 		} elseif ( 'gdpr' === $component ) {
 			$path = dirname( __FILE__ ) . "/bboss-core/gdpr/class-{$class}.php";
 		} elseif ( 'suspend' === $component ) {
 			$path = dirname( __FILE__ ) . "/bboss-moderation/classes/suspend/class-{$class}.php";
-		} elseif ( 'bboss-phpmailer' === $class ) { // bbwt-rename:autoload-mailer
+		} elseif ( 'bboss-phpmailer' === $class ) {
 			// File deliberately named without the "phpmailer.php" suffix so it is not mistaken
 			// for the bundled PHPMailer library; the class name BP_PHPMailer is unchanged.
 			$path = "{$component_dir}/classes/class-bboss-php-mailer.php";

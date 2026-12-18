@@ -1855,7 +1855,7 @@ add_action( 'admin_notices', 'bboss_member_type_invalid_role_extended_profile_er
  * Catch and process an admin directory page.
  *
  * @since BuddyBoss 1.0.0
- * @since BuddyBoss [BBVERSION] Checks a nonce.
+ * @since BuddyBoss 3.8.3 Checks a nonce.
  */
 function bboss_core_admin_create_background_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {

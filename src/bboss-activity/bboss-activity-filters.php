@@ -284,7 +284,7 @@ function bboss_activity_check_blacklist_keys( $activity ) {
  * Adds the http:// scheme when the URL has no host of its own and returns the URL
  * only when it is a valid URL. A valid URL is returned as it was sent.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $link_url Posted link URL.
  *

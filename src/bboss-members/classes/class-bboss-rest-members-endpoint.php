@@ -833,7 +833,7 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 		$user_roles = ! empty( $user->ID ) ? $user_data->roles : '';
 		if ( ! empty( $user_roles ) ) {
 			// If user is admin then set true, otherwise it should be false.
-			$data['is_wp_admin'] = in_array( 'administrator', $user_roles, true ) ? true : false;
+			$data['is_wp_admin'] = is_user_logged_in() && in_array( 'administrator', $user_roles, true );
 		}
 
 		// Load xprofile data when required.

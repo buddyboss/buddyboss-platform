@@ -82,6 +82,5 @@ add_action( 'bb_register_features', 'bboss_admin_settings_register_emails_featur
 // sites the placeholder exists for. At file scope the listener is registered long before
 // `bb_register_features` fires at all, and the order no longer matters.
 //
-// Not loaded on the WordPress.org build: every state of the stand-in is a licence or plan
-// prompt for an add-on that build never runs beside, so the Emails tab simply has no
-// Email Digest entry there.
+// Not loaded in every build: the stand-in only describes a separate add-on, so without
+// it the Emails tab simply has no Email Digest entry.

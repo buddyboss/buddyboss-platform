@@ -1064,7 +1064,7 @@ function bboss_nouveau_ajax_groups_get_group_members_listing() {
  * URLs go through esc_url_raw(), other strings through sanitize_text_field();
  * values that are not strings are returned unchanged.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $value Decoded JSON value.
  *
@@ -1083,7 +1083,7 @@ function bboss_sanitize_group_message_value( $value ) {
  *
  * Used as the callback that reads the `media`, `document`, `video` and `gif_data` request fields.
  *
- * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss 3.8.3
  *
  * @param mixed $json JSON string as it was posted.
  *

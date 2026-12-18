@@ -97,7 +97,7 @@ class BBoss_Email_Queue {
 	 * name exists, so the queue keeps the id and loads the group again when
 	 * the email is sent (see restore_tokens()).
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $args Email arguments.
 	 *
@@ -123,7 +123,7 @@ class BBoss_Email_Queue {
 	/**
 	 * Load the group object token again for a record stored by compact_tokens().
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.3
 	 *
 	 * @param array $args Stored email arguments.
 	 *

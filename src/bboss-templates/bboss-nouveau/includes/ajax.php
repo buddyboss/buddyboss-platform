@@ -338,7 +338,7 @@ add_action( bboss_ajax_action_hook( 'bb_save_cover_position' ), 'bboss_nouveau_a
  * logged-in user who can edit the group's or member's cover image.
  *
  * @since BuddyBoss 1.5.1
- * @since BuddyBoss [BBVERSION] Added the `bb_save_cover_position` action; both actions require a nonce.
+ * @since BuddyBoss 3.8.3 Added the `bb_save_cover_position` action; both actions require a nonce.
  */
 function bboss_nouveau_ajax_save_cover_position() {
 

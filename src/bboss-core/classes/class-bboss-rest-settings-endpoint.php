@@ -132,7 +132,7 @@ class BBoss_REST_Settings_Endpoint extends WP_REST_Controller {
 	 * @since 0.1.0
 	 */
 	public function get_items_permissions_check( $request ) {
-		$retval = true;
+		$retval = is_user_logged_in() ? true : new WP_Error( 'bp_rest_authorization_required', __( 'Sorry, you need to be logged in to perform this action.', 'buddyboss-community-social-network-groups-forums' ), array( 'status' => rest_authorization_required_code() ) );
 
 		/**
 		 * Filter the settings `get_items` permissions check.

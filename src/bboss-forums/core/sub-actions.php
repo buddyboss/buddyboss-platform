@@ -461,15 +461,6 @@ function bboss_bbp_generate_rewrite_rules( $wp_rewrite ) {
 	do_action_ref_array( 'bbp_generate_rewrite_rules', array( &$wp_rewrite ) );
 }
 
-/**
- * Filter the allowed themes list for Forums specific themes
- *
- * @since bbPress (r2944)
- * @uses apply_filters() Calls 'bbp_allowed_themes' with the allowed themes list
- */
-function bboss_bbp_allowed_themes( $themes ) {
-	return apply_filters( 'bbp_allowed_themes', $themes );
-}
 
 /**
  * Maps forum/topic/reply caps to built in WordPress caps
