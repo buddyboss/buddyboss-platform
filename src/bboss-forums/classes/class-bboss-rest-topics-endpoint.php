@@ -257,7 +257,7 @@ class BBoss_REST_Topics_Endpoint extends WP_REST_Controller {
 			$default['perm'] = 'readable';
 		}
 
-		$tag = sanitize_title( $request->get_param( 'tag' ) );
+		$tag = sanitize_title( (string) $request->get_param( 'tag' ) );
 
 		if ( bboss_bbp_allow_topic_tags() && ! empty( $tag ) ) {
 			$default['term']     = bboss_bbp_get_topic_tag_slug( $tag );

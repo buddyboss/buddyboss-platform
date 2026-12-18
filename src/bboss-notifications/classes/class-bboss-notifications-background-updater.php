@@ -28,7 +28,7 @@ if ( ! class_exists( 'BBoss_Notifications_Background_Updater' ) ) {
 
 			parent::__construct();
 
-			// A queue left under the other edition's name is processed under this one.
+			// A queue left under the other queue name is processed under this one.
 			$this->bb_adopt_queue_from_other_edition();
 		}
 

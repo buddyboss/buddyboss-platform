@@ -965,6 +965,7 @@ if ( function_exists( 'bboss_bbp_generate_rewrite_rules' ) && ! function_exists(
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Filter the allowed themes list for Forums specific themes
  *
@@ -988,6 +989,7 @@ if ( function_exists( 'bboss_bbp_allowed_themes' ) && ! function_exists( 'bbp_al
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Maps forum/topic/reply caps to built in WordPress caps

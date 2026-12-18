@@ -1277,6 +1277,7 @@ if ( function_exists( 'bboss_generate_rewrite_rules' ) && ! function_exists( 'bp
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Fire the 'bp_allowed_themes' filter.
  *
@@ -1312,6 +1313,7 @@ if ( function_exists( 'bboss_allowed_themes' ) && ! function_exists( 'bp_allowed
 }
 // @bbwt-com-end compat-layer
 
+// @bbwt-com-end legacy-fallbacks
 
 /** Requests ******************************************************************/
 

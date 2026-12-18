@@ -506,6 +506,7 @@ function bboss_flush_feature_caches_on_plugin_change() {
 	// (e.g. from a CLI command that doesn't boot the registry).
 	delete_transient( 'bb_settings_search_index' );
 
+	// @bbwt-com-start pro-gates
 	// 4. Placeholder features catalog — plugin_status fields depend on
 	// is_plugin_active() results which just changed.
 	if ( function_exists( 'bboss_placeholder_features_transient_key' ) ) {
@@ -513,6 +514,7 @@ function bboss_flush_feature_caches_on_plugin_change() {
 	}
 	// Always delete the legacy unversioned key too, for clean upgrades.
 	delete_transient( 'bb_placeholder_features_data' );
+	// @bbwt-com-end pro-gates
 
 	// Schedule a background refresh so the next admin AJAX call returns data.
 	if ( function_exists( 'bboss_schedule_placeholder_features_refresh' ) ) {
@@ -583,6 +585,7 @@ function bboss_purge_json_catalogs_on_upgrade( $upgrader, $options ) {
 		return;
 	}
 
+	// @bbwt-com-start pro-gates
 	if ( function_exists( 'bboss_flush_field_upgrades_cache_full' ) ) {
 		bboss_flush_field_upgrades_cache_full();
 	}
@@ -591,6 +594,7 @@ function bboss_purge_json_catalogs_on_upgrade( $upgrader, $options ) {
 		delete_transient( bboss_placeholder_features_transient_key() );
 		delete_option( 'bb_placeholder_features_data_stale' );
 	}
+	// @bbwt-com-end pro-gates
 }
 // @bbwt-com-start compat-layer
 // bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.

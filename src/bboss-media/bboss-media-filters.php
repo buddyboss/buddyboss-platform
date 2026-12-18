@@ -1097,7 +1097,9 @@ if ( function_exists( 'bboss_media_import_admin_menu' ) && ! function_exists( 'b
 // @bbwt-com-end compat-layer
 
 
+// @bbwt-com-start legacy-fallbacks
 add_action( bboss_core_admin_hook(), 'bp_media_import_admin_menu' );
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Refuse a forged Import Media form post before the admin page prints anything.
