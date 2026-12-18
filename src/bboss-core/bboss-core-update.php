@@ -1416,8 +1416,13 @@ function bboss_add_activation_redirect() {
 			)
 		);
 
-		// If found the topics then go ahead.
-		if ( ! empty( $topics ) ) {
+		// If found the topics then go ahead, on the first activation only.
+		// This function stores `_bbp_topic_archive_slug` further down on every
+		// activation that finds no stored topic slug. So a stored archive slug
+		// next to a missing topic slug means the plugin was active on this site
+		// before and its discussions were created with the plugin's own default
+		// slug: switching it now would move their links.
+		if ( ! empty( $topics ) && empty( $topic_archive_slug ) ) {
 
 			// Topics found so set the _bbp_topic_slug to "topic" instead of "discussion" otherwise it will create the issue who used previously BBPress.
 			update_option( '_bbp_topic_slug', 'topic' );
