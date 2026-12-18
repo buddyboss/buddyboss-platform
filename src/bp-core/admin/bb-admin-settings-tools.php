@@ -410,6 +410,7 @@ function bb_admin_repair_categorize_item( $item_id ) {
 	);
 	$moderation         = array(
 		'bp-repair-moderation-data',
+		'bb-repair-suspended-member-content',
 	);
 	$groups             = array(
 		'bp-group-count',

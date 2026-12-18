@@ -703,6 +703,9 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Get Activity's comment ids
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Continues with the next active component when Forums is inactive.
+	 * @since BuddyBoss [BBVERSION] A paused walk whose stored step belongs to a component switched off since
+	 *                              continues with the next active step.
 	 *
 	 * @param int   $member_id member id.
 	 * @param array $args      parent args.
@@ -796,7 +799,18 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			$current_process = BP_Suspend_Comment::$type;
 		}
 
-		if ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) {
+		// A paused walk resumes on its stored step. When that step's component was switched off since, continue with the next active step from its first page.
+		foreach ( $components as $component => $items ) {
+			if ( in_array( $current_process, $items, true ) ) {
+				if ( ! bp_is_active( $component ) ) {
+					$current_process = self::find_active_component( $components, $current_process );
+					bb_suspend_delete_meta( $suspend_id, $meta_key . '_page' );
+				}
+				break;
+			}
+		}
+
+		if ( ! empty( $current_process ) && ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) ) {
 			$meta_value[] = $current_process;
 		}
 
@@ -841,7 +855,8 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 			$related_contents[ BP_Suspend_Comment::$type ] = BP_Suspend_Comment::get_member_comment_ids( $member_id, $action, $page );
 
 			if ( empty( $related_contents[ BP_Suspend_Comment::$type ] ) ) {
-				$current_process = 'forum';
+				// Forums can be inactive, so continue with the first step of the next active component.
+				$current_process = bp_is_active( 'forums' ) ? BP_Suspend_Forum::$type : self::find_active_component( $components, BP_Suspend_Forum::$type );
 
 				if ( empty( $meta_value ) || ! in_array( $current_process, $meta_value, true ) ) {
 					$meta_value[] = $current_process;
@@ -1356,6 +1371,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Finds the next active component item after the current process.
 	 *
 	 * @since BuddyBoss 2.7.30
+	 * @since BuddyBoss [BBVERSION] The current process may belong to an inactive component.
 	 *
 	 * @param array  $components      An associative array of components and their items.
 	 * @param string $current_process The current process or item to match against.
@@ -1366,12 +1382,11 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 		$found_current = false;
 
 		foreach ( $components as $component => $items ) {
-			if ( ! bp_is_active( $component ) ) {
-				continue; // Skip the inactive components.
-			}
+			// Steps of inactive components are never returned, but the current step is still located in them.
+			$is_active = bp_is_active( $component );
 
 			foreach ( $items as $item ) {
-				if ( $found_current ) {
+				if ( $found_current && $is_active ) {
 					return $item; // Return the next item type after the current one.
 				}
 
