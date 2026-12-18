@@ -23,6 +23,17 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases-pre — pluggable functions (decision 0013): a site that defined the
+// pre-rename name first keeps its override, and Platform's guarded declaration below stands down.
+if ( function_exists( 'buddyboss_platform_plugin_update_notice' ) && ! function_exists( 'bboss_platform_plugin_update_notice' ) ) {
+	// Pluggable: buddyboss_platform_plugin_update_notice() was defined first (bp-custom.php, a plugin); bboss_platform_plugin_update_notice() delegates to it.
+	function bboss_platform_plugin_update_notice() {
+		return buddyboss_platform_plugin_update_notice();
+	}
+}
+// @bbwt-com-end compat-layer
+
 /**
  * Attach BuddyPress to WordPress.
  *
@@ -2098,8 +2109,8 @@ add_filter( 'bp_attachments_get_cover_image_dimensions', 'bp_core_get_cover_imag
 /**
  * Admin notice to update to BuddyBoss Theme 1.5.0 to fix fonts issues.
  */
-if ( ! function_exists( 'buddyboss_platform_plugin_update_notice' ) ) {
-	function buddyboss_platform_plugin_update_notice() {
+if ( ! function_exists( 'bboss_platform_plugin_update_notice' ) ) {
+	function bboss_platform_plugin_update_notice() {
 		$buddyboss_theme = wp_get_theme( 'buddyboss-theme' );
 		if ( $buddyboss_theme->exists() && $buddyboss_theme->get( 'Version' ) && function_exists( 'buddyboss_theme' ) && version_compare( $buddyboss_theme->get( 'Version' ), '1.5.0', '<' ) ) {
 			$class   = 'notice notice-error';
@@ -2107,6 +2118,20 @@ if ( ! function_exists( 'buddyboss_platform_plugin_update_notice' ) ) {
 			printf( '<div class="%1$s"><p>%2$s</p></div>', esc_attr( $class ), esc_html( $message ) );
 		}
 	}
+	// @bbwt-com-start compat-layer
+	// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+	if ( function_exists( 'bboss_platform_plugin_update_notice' ) && ! function_exists( 'buddyboss_platform_plugin_update_notice' ) ) {
+		/**
+		 * Backward-compatible alias of {@see bboss_platform_plugin_update_notice()}.
+		 *
+		 * @deprecated Use bboss_platform_plugin_update_notice() instead.
+		 */
+		function buddyboss_platform_plugin_update_notice() {
+			return bboss_platform_plugin_update_notice();
+		}
+	}
+	// @bbwt-com-end compat-layer
+
 	add_action( 'admin_notices', 'buddyboss_platform_plugin_update_notice' );
 }
 
@@ -3331,7 +3356,7 @@ add_filter( 'heartbeat_settings', 'bb_heartbeat_settings', PHP_INT_MAX, 1 );
  *
  * @return array
  */
-function buddyboss_menu_order( $menu_order ) {
+function bboss_menu_order( $menu_order ) {
 	global $submenu;
 	$buddyboss_theme_options_menu = array();
 	$buddyboss_theme_font_menu    = array();
@@ -3477,6 +3502,20 @@ function buddyboss_menu_order( $menu_order ) {
 
 	return $menu_order;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_menu_order' ) && ! function_exists( 'buddyboss_menu_order' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_menu_order()}.
+	 *
+	 * @deprecated Use bboss_menu_order() instead.
+	 */
+	function buddyboss_menu_order( $menu_order ) {
+		return bboss_menu_order( $menu_order );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_filter( 'menu_order', 'buddyboss_menu_order' );
 

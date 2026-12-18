@@ -362,7 +362,7 @@ if ( ! function_exists( 'bboss_get_total_online_member_count' ) ) {
  *
  * @since BuddyBoss 1.0.0
  */
-function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
+function bboss_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
 	global $members_template;
 
 	if ( empty( $data['boss_whos_online_widget'] ) ) {
@@ -502,6 +502,20 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	$response['boss_whos_online_widget_total_connection'] = $connection_count;
 	return $response;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_whos_online_widget_heartbeat' ) && ! function_exists( 'buddyboss_theme_whos_online_widget_heartbeat' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_whos_online_widget_heartbeat()}.
+	 *
+	 * @deprecated Use bboss_whos_online_widget_heartbeat() instead.
+	 */
+	function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
+		return bboss_whos_online_widget_heartbeat( $response, $data );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_filter( 'heartbeat_received', 'buddyboss_theme_whos_online_widget_heartbeat', 10, 2 );
 add_filter( 'heartbeat_nopriv_received', 'buddyboss_theme_whos_online_widget_heartbeat', 10, 2 );

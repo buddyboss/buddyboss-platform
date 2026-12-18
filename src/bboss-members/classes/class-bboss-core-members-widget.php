@@ -320,7 +320,7 @@ class BBoss_Core_Members_Widget extends WP_Widget {
  *
  * @return array The Heartbeat response.
  */
-function buddyboss_members_widget_active_heartbeat( $response = array(), $data = array() ) {
+function bboss_members_widget_active_heartbeat( $response = array(), $data = array() ) {
 	global $members_template;
 
 	if ( empty( $data['buddyboss_members_widget_active'] ) ) {
@@ -384,6 +384,20 @@ function buddyboss_members_widget_active_heartbeat( $response = array(), $data =
 
 	return $response;
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_members_widget_active_heartbeat' ) && ! function_exists( 'buddyboss_members_widget_active_heartbeat' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_members_widget_active_heartbeat()}.
+	 *
+	 * @deprecated Use bboss_members_widget_active_heartbeat() instead.
+	 */
+	function buddyboss_members_widget_active_heartbeat( $response = array(), $data = array() ) {
+		return bboss_members_widget_active_heartbeat( $response, $data );
+	}
+}
+// @bbwt-com-end compat-layer
+
 
 add_filter( 'heartbeat_received', 'buddyboss_members_widget_active_heartbeat', 10, 2 );
 add_filter( 'heartbeat_nopriv_received', 'buddyboss_members_widget_active_heartbeat', 10, 2 );

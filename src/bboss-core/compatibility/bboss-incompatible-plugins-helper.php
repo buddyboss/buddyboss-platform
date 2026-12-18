@@ -47,7 +47,7 @@ function bboss_helper_plugins_loaded_callback() {
 	 * Support Rank Math SEO
 	 */
 	if ( class_exists( 'RankMath' ) && interface_exists( 'RankMath\Paper\IPaper' ) && ! is_admin() ) {
-		require bboss()->compatibility_dir . '/class-bp-rankmath-title.php';
+		require bboss()->compatibility_dir . '/class-bboss-rankmath-title.php';
 	}
 
 	/**

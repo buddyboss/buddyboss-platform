@@ -1659,7 +1659,7 @@ add_action( 'bb_async_request_batch_process', 'bb_background_remove_duplicate_as
  *
  * @since BuddyBoss 2.5.11
  */
-function buddyboss_directory_save_layout() {
+function bboss_directory_save_layout() {
 	$object = bboss_filter_input_string( INPUT_POST, 'object' );
 	if ( empty( $object ) ) {
 		wp_send_json_error( array(
@@ -1711,9 +1711,23 @@ function buddyboss_directory_save_layout() {
 	wp_send_json_success();
 	wp_die();
 }
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_directory_save_layout' ) && ! function_exists( 'buddyboss_directory_save_layout' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_directory_save_layout()}.
+	 *
+	 * @deprecated Use bboss_directory_save_layout() instead.
+	 */
+	function buddyboss_directory_save_layout() {
+		return bboss_directory_save_layout();
+	}
+}
+// @bbwt-com-end compat-layer
 
-add_action( 'wp_ajax_buddyboss_directory_save_layout', 'buddyboss_directory_save_layout' );
-add_action( 'wp_ajax_nopriv_buddyboss_directory_save_layout', 'buddyboss_directory_save_layout' );
+
+add_action( bboss_ajax_action_hook( 'buddyboss_directory_save_layout' ), 'buddyboss_directory_save_layout' );
+add_action( bboss_ajax_action_hook( 'buddyboss_directory_save_layout', true ), 'buddyboss_directory_save_layout' );
 
 /**
  * Function to load background process log class.
