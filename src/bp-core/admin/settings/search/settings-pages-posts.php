@@ -70,8 +70,8 @@ function bb_search_register_pages_posts_fields() {
 			? $toggle_descriptions[ $post_type ]
 			: '';
 
-		// Determine default value (post and page default to 1, others to 0).
-		$default = in_array( $post_type, array( 'post', 'page' ), true ) ? 1 : 0;
+		// Default to enabled, matching bp_is_search_post_type_enable() used by search.
+		$default = 1;
 
 		// FIELD: Post type toggle (parent).
 		bb_register_feature_field(
@@ -257,7 +257,7 @@ function bb_search_lazy_register_cpt_fields( $feature_id ) {
 				'name'              => 'bp_search_post_type_' . $post_type,
 				'label'             => $label,
 				'type'              => 'toggle',
-				'default'           => absint( bp_get_option( 'bp_search_post_type_' . $post_type, 0 ) ),
+				'default'           => absint( bp_get_option( 'bp_search_post_type_' . $post_type, 1 ) ),
 				'sanitize_callback' => 'absint',
 				'parent_field'      => 'bp_search_custom_post_types',
 				'order'             => $child_order,
