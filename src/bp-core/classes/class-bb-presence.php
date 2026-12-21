@@ -690,7 +690,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			}
 
 			if ( function_exists( 'bp_get_removed_member_types' ) && did_action( 'bp_init' ) ) {
-				self::$hidden_member_type_ids = array_values( array_filter( wp_parse_id_list( self::bb_build_hidden_member_type_ids() ) ) );
+				self::$hidden_member_type_ids = self::bb_get_cached_hidden_member_type_ids();
 			} else {
 				self::bb_load_early_hidden_member_type_ids();
 			}
@@ -726,6 +726,42 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public static function bb_reset_hidden_member_types() {
 			self::$hidden_member_type_ids   = null;
 			self::$hidden_member_type_users = array();
+		}
+
+		/**
+		 * Term taxonomy IDs of the hidden profile types on a full request, from the object cache.
+		 *
+		 * Building the list (bb_build_hidden_member_type_ids()) reads a profile type query and
+		 * each type's key and term. Its result, a short list of IDs, is kept in the object cache
+		 * (`bb_presence_hidden_member_type_ids` in `bp_member_member_type`), so with a persistent
+		 * object cache the next requests read it without a query. "No hidden type" is kept as
+		 * well, as an empty list. bb_reset_presence_hidden_member_types() deletes the entry
+		 * whenever a profile type's hide setting, key, status or term changes.
+		 *
+		 * The list is only kept on the blog that holds the BuddyBoss settings: the group is
+		 * shared by the network, and the profile type query reads the current blog.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int[]
+		 */
+		private static function bb_get_cached_hidden_member_type_ids() {
+			$use_cache = self::bb_is_settings_blog();
+
+			if ( $use_cache ) {
+				$cached = wp_cache_get( 'bb_presence_hidden_member_type_ids', 'bp_member_member_type' );
+				if ( is_array( $cached ) ) {
+					return array_values( array_filter( wp_parse_id_list( $cached ) ) );
+				}
+			}
+
+			$type_ids = array_values( array_filter( wp_parse_id_list( self::bb_build_hidden_member_type_ids() ) ) );
+
+			if ( $use_cache ) {
+				wp_cache_set( 'bb_presence_hidden_member_type_ids', $type_ids, 'bp_member_member_type' );
+			}
+
+			return $type_ids;
 		}
 
 		/**

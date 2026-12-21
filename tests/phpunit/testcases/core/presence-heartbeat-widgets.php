@@ -233,4 +233,60 @@ class BB_Tests_Core_Presence_Heartbeat_Widgets extends BP_UnitTestCase {
 		$response = buddyboss_theme_recently_active_widget_heartbeat( array(), array( 'boss_recently_active_widget' => 10 ) );
 		$this->assertStringNotContainsString( $link, $response['boss_recently_active_widget'] );
 	}
+
+	/**
+	 * The hidden profile type list is read from the object cache on the next request, with no
+	 * query, and read again once a profile type's hide setting changes.
+	 *
+	 * A new request is simulated by forget_profile_type_query().
+	 */
+	public function test_hidden_member_type_ids_are_cached_until_a_profile_type_changes() {
+		global $wpdb;
+
+		$type = 'p10923cached';
+		bp_register_member_type( $type );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => bp_get_member_type_post_type(),
+				'post_status' => 'publish',
+				'post_title'  => 'Cached hidden type',
+			)
+		);
+		update_post_meta( $post_id, '_bp_member_type_key', $type );
+		update_post_meta( $post_id, '_bp_member_type_enable_remove', 1 );
+		bp_set_member_type( self::$members[1], $type );
+		$tt_id = (int) bp_member_type_term_taxonomy_id( $type );
+		$this->assertGreaterThan( 0, $tt_id );
+
+		BB_Presence::bb_reset_hidden_member_types();
+		$this->assertContains( $tt_id, BB_Presence::bb_get_hidden_member_type_ids(), 'The first read builds the list.' );
+
+		$this->forget_profile_type_query();
+		$queries = $wpdb->num_queries;
+		$this->assertContains( $tt_id, BB_Presence::bb_get_hidden_member_type_ids() );
+		$this->assertSame( $queries, $wpdb->num_queries, 'The next request reads the list from the object cache.' );
+
+		// Turning "Hide from Members Directory" off resets the list, so the next read builds it again.
+		update_post_meta( $post_id, '_bp_member_type_enable_remove', 0 );
+		BB_Presence::bb_reset_hidden_member_types();
+		$queries = $wpdb->num_queries;
+		$this->assertNotContains( $tt_id, BB_Presence::bb_get_hidden_member_type_ids(), 'A changed hide setting is read again.' );
+		$this->assertGreaterThan( $queries, $wpdb->num_queries, 'The reset makes the next read build the list.' );
+
+		// "No hidden type" is kept as well.
+		$this->forget_profile_type_query();
+		$queries = $wpdb->num_queries;
+		$this->assertNotContains( $tt_id, BB_Presence::bb_get_hidden_member_type_ids() );
+		$this->assertSame( $queries, $wpdb->num_queries, 'An empty list is read from the object cache too.' );
+	}
+
+	/**
+	 * Forget what does not reach the next request: the in-request list, the profile type query
+	 * kept under `bp_get_removed_member_types`, and WordPress's own cache of that query.
+	 */
+	private function forget_profile_type_query() {
+		BB_Presence::bb_reset_hidden_member_types();
+		wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+		wp_cache_delete( 'last_changed', 'posts' );
+	}
 }

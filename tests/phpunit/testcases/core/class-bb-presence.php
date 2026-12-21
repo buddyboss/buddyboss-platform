@@ -66,7 +66,19 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * Users made super admin by a test, revoked in tear_down().
+	 *
+	 * @var int[]
+	 */
+	private $super_admins = array();
+
 	public function tear_down() {
+		foreach ( $this->super_admins as $user_id ) {
+			revoke_super_admin( $user_id );
+		}
+		$this->super_admins = array();
+
 		$_COOKIE = $this->old_cookie;
 		$_SERVER = $this->old_server;
 		unset( $_REQUEST['_wpnonce'] );
@@ -244,6 +256,11 @@ class BB_Tests_Core_Presence extends BP_UnitTestCase {
 
 	public function test_jwt_support_flags_app_view_as() {
 		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			// On a network only a super admin may switch users in the app (SwitchUser::user_can_do_switch()).
+			grant_super_admin( $admin );
+			$this->super_admins[] = $admin;
+		}
 		$member = self::factory()->user->create();
 		$jti    = 'jti-switched';
 		update_user_meta( $admin, '_bbapp_jwt_jti', array( $jti => array() ) );

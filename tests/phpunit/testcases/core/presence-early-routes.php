@@ -106,7 +106,31 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 		$_POST   = array();
 	}
 
+	/**
+	 * Users made super admin by a test, revoked in tear_down().
+	 *
+	 * @var int[]
+	 */
+	private $super_admins = array();
+
+	/**
+	 * On multisite, only a super admin may switch users in the app (as SwitchUser::user_can_do_switch()).
+	 *
+	 * @param int $user_id User ID.
+	 */
+	private function grant_switch_permission_on_network( $user_id ) {
+		if ( is_multisite() ) {
+			grant_super_admin( $user_id );
+			$this->super_admins[] = $user_id;
+		}
+	}
+
 	public function tear_down() {
+		foreach ( $this->super_admins as $user_id ) {
+			revoke_super_admin( $user_id );
+		}
+		$this->super_admins = array();
+
 		list( $_COOKIE, $_SERVER, $_POST, $_GET ) = $this->saved;
 		BB_Presence::$is_switched_user           = false;
 		BB_Presence::bb_reset_hidden_member_types();
@@ -590,6 +614,7 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 
 		// An admin may switch: answered as the member, nothing written.
 		( new WP_User( $owner ) )->set_role( 'administrator' );
+		$this->grant_switch_permission_on_network( $owner );
 		bp_update_user_last_activity( $owner, $before );
 		$answer = $this->request( $entry, array( $member ) );
 		$this->assertSame( 200, $answer->status );

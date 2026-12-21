@@ -6680,6 +6680,7 @@ function bb_reset_presence_online_status_hidden() {
 function bb_reset_presence_hidden_member_types() {
 	BB_Presence::bb_reset_hidden_member_types();
 	wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+	wp_cache_delete( 'bb_presence_hidden_member_type_ids', 'bp_member_member_type' );
 	bp_delete_option( 'bb_presence_hidden_member_types_mu' );
 	bb_queue_presence_early_settings_refresh();
 
