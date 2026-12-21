@@ -34,6 +34,38 @@ add_action( 'deleted_user', 'bb_member_remove_default_png_avatar_on_deleted_user
 // Exclude account related notifications.
 add_filter( 'bp_notifications_get_where_conditions', 'bb_members_hide_account_settings_notifications', 10, 2 );
 
+// Show members offline in REST member data when the admin turned the online status off.
+add_filter( 'bp_rest_members_prepare_value', 'bb_rest_members_hide_online_status', 20 );
+add_filter( 'bp_rest_group_members_prepare_value', 'bb_rest_members_hide_online_status', 20 );
+
+// Read the online status setting again when it or the active plugins change.
+foreach ( array( 'bb-pro-member-directory-elements', 'bb-pro-profile-headers-layout-elements', 'active_plugins' ) as $bb_presence_option ) {
+	add_action( "add_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+	add_action( "update_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+	add_action( "delete_option_{$bb_presence_option}", 'bb_reset_presence_online_status_hidden' );
+}
+unset( $bb_presence_option );
+add_action( 'update_site_option_active_sitewide_plugins', 'bb_reset_presence_online_status_hidden' );
+
+// Read the profile types hidden from the members directory again when a profile type changes.
+add_action( 'added_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'updated_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'deleted_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'transition_post_status', 'bb_presence_member_type_status_changed', 10, 3 );
+add_action( 'created_term', 'bb_presence_member_type_term_created', 10, 3 );
+
+// Look up the hidden profile types of a whole members loop at once, for the presence dots.
+add_action( 'bp_user_query_populate_extras', 'bb_presence_prime_hidden_member_type_users' );
+
+// Keep the values the early presence endpoints cannot work out themselves, from WP-Cron only.
+add_action( 'bb_presence_refresh_early_settings', 'bb_refresh_presence_early_settings' );
+add_action( 'bb_presence_refresh_early_settings_once', 'bb_refresh_presence_early_settings' );
+add_action( 'admin_init', 'bb_schedule_presence_early_settings_refresh' );
+add_action( 'switch_theme', 'bb_queue_presence_early_settings_refresh' );
+add_action( 'upgrader_process_complete', 'bb_queue_presence_early_settings_refresh' );
+add_action( 'bp_deactivation', 'bb_presence_remove_early_settings' );
+add_filter( 'bb_show_online_users', 'bb_members_whos_online_hide_when_status_hidden' );
+
 // Replace plain member switching tokens left in session data whenever a user's sessions are written.
 add_filter( 'sanitize_user_meta_session_tokens', 'bb_member_switching_hash_legacy_sessions' );
 

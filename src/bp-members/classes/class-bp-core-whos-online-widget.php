@@ -336,11 +336,24 @@ if ( ! function_exists( 'bp_get_total_online_member_count' ) ) {
  * Periodically update total number of members online for who's online widget.
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Limits the member count, ignores request overrides of the loop size, skips
+ *                              guests on a private site, applies `bb_show_online_users` to the online list
+ *                              and does not query connections for a guest.
+ *
+ * @param array $response The Heartbeat response.
+ * @param array $data     The $_POST data sent.
+ *
+ * @return array The Heartbeat response.
  */
 function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $data = array() ) {
 	global $members_template;
 
 	if ( empty( $data['boss_whos_online_widget'] ) ) {
+		return $response;
+	}
+
+	// A guest on a private site would get these lists removed, so do not build them.
+	if ( bb_private_network_is_guest_heartbeat_key_restricted( 'boss_whos_online_widget' ) ) {
 		return $response;
 	}
 
@@ -357,10 +370,14 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 		return $response;
 	}
 
-	$number = (int) $data['boss_whos_online_widget'];
+	$number = bb_members_widget_heartbeat_number( $data['boss_whos_online_widget'] );
+	if ( ! $number ) {
+		return $response;
+	}
 
 	// Back up global.
 	$old_members_template = $members_template;
+	$request_overrides    = bb_members_widget_heartbeat_clean_request();
 
 	// Setup args for querying members.
 	$online_args = array(
@@ -377,7 +394,14 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	$connection_count = 0;
 
 	ob_start();
-	if ( bp_has_members( $online_args ) ) {
+	/**
+	 * Filters whether the Who's Online widget lists online members.
+	 *
+	 * @since BuddyBoss [BBVERSION] Also applied to the online list refreshed through Heartbeat.
+	 *
+	 * @param bool $show Whether to list online members. Default true.
+	 */
+	if ( apply_filters( 'bb_show_online_users', true ) && bp_has_members( $online_args ) ) {
 		?>
 		<div class="avatar-block who-is-online-widget-parent-users">
 
@@ -427,7 +451,8 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 	);
 
 	ob_start();
-	if ( bp_has_members( $connection_args ) && apply_filters( 'bb_show_online_users', true ) ) {
+	// A guest has no connections; the widget shows that tab to logged-in members only.
+	if ( is_user_logged_in() && bp_has_members( $connection_args ) && apply_filters( 'bb_show_online_users', true ) ) {
 		?>
 
 		<div class="avatar-block who-is-online-widget-parent-connection">
@@ -470,6 +495,7 @@ function buddyboss_theme_whos_online_widget_heartbeat( $response = array(), $dat
 
 	// Restore the global.
 	$members_template = $old_members_template;
+	bb_members_widget_heartbeat_restore_request( $request_overrides );
 
 	$response['boss_whos_online_widget']                  = $online_html;
 	$response['boss_whos_online_widget_total']            = $online_count;
