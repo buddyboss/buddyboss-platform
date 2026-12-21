@@ -1076,9 +1076,11 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
  * @since BuddyBoss 1.2.9
  * @since BuddyBoss [BBVERSION] The sender must be allowed to send messages to the group. Selected members must be
  *                              given as user IDs of group members, and the message goes to exactly those IDs. An
- *                              existing "All group members" thread is reused only when it qualifies as the group's
- *                              thread, and users who are no longer members are taken out of it first (see
- *                              bb_messages_prepare_group_thread()).
+ *                              group's stored "All group members" thread is reused only when it qualifies as the
+ *                              group's thread, and users who are no longer members are taken out of it first (see
+ *                              bb_messages_prepare_group_thread()). A thread found only by its message meta is taken
+ *                              on only when it passes bb_messages_can_adopt_group_thread(), and nobody is removed
+ *                              from it.
  */
 function bp_nouveau_ajax_groups_send_message() {
 
@@ -1400,8 +1402,8 @@ function bp_nouveau_ajax_groups_send_message() {
 							}
 						}
 
-						// Message meta can be posted by anyone, so the thread itself must qualify as this group's thread.
-						if ( $thread_id && ! bb_messages_prepare_group_thread( $thread_id, $group, bp_loggedin_user_id() ) ) {
+						// Message meta could be posted with any private message, so the thread must qualify on the strict rule; it is never pruned.
+						if ( $thread_id && ! bb_messages_can_adopt_group_thread( $thread_id, $group, bp_loggedin_user_id() ) ) {
 							$thread_id = 0;
 						}
 

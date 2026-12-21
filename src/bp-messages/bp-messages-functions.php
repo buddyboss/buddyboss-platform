@@ -592,11 +592,16 @@ function bb_messages_get_group_message_context() {
  * - is a confirmed member of the group who is not banned, whatever their role (a starter who was demoted, or whose
  *   group later tightened its "Group Messages" setting, keeps the thread),
  * - is no longer a recipient of the thread (they left, were removed or were banned, so nothing reaches them), or
- * - is suspended (suspended users cannot log in and are skipped when a message is sent).
+ * - is an organizer of the group who is suspended (suspension takes organizers out of the group until it is lifted,
+ *   see bb_groups_get_suspended_organizer_ids()).
  *
- * A thread started by anyone else, such as a user who was never a member or is banned and who is still a recipient,
- * or a user whose account was deleted or marked as spam, cannot be used. Recipients other than the starter are not
- * checked here: bb_messages_prepare_group_thread() takes the non-members out of a thread that passes this check.
+ * A thread started by anyone else, such as a user who was never a member or is banned and who is still a recipient
+ * (suspended or not), or a user whose account was deleted or marked as spam, cannot be used. Recipients other than
+ * the starter are not checked here: bb_messages_prepare_group_thread() takes the non-members out of a thread that
+ * passes this check.
+ *
+ * This is the check for the group's stored thread. A thread found only by searching message meta must also pass
+ * bb_messages_can_adopt_group_thread().
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -624,7 +629,7 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
 				( ! empty( $sender_id ) && $starter_id === $sender_id ) ||
 				bp_user_can( $starter_id, 'bp_moderate' ) ||
 				groups_is_user_member( $starter_id, $group_id ) ||
-				( function_exists( 'bp_moderation_is_user_suspended' ) && bp_moderation_is_user_suspended( $starter_id ) )
+				in_array( $starter_id, bb_groups_get_suspended_organizer_ids( $group_id ), true )
 			);
 
 			// A starter who is no longer a recipient receives nothing more from the thread.
@@ -658,8 +663,9 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
  *
  * Runs as one DELETE, whatever the number of recipients. Kept in the thread: confirmed members who are not banned,
  * the given sender, the user who started the thread when they are a site admin (a site admin may message a group
- * without being a member), and suspended users (suspended users receive nothing, and a suspended organizer is put
- * back in the group, still in the thread, when the suspension is lifted).
+ * without being a member), and the group's suspended organizers (see bb_groups_get_suspended_organizer_ids():
+ * suspended users receive nothing, and a suspended organizer is put back in the group, still in the thread, when the
+ * suspension is lifted). Any other suspended user who is not a member is taken out like any other non-member.
  *
  * Only call this for a thread that passed bb_messages_is_valid_group_thread(): a thread started by an outsider must
  * never be cleaned up and reused.
@@ -691,21 +697,13 @@ function bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $send
 		$keep_ids[] = $starter_id;
 	}
 
-	$suspended_sql = '';
-	if ( function_exists( 'bp_moderation_is_user_suspended' ) && ! empty( $bp->moderation->table_name ) && class_exists( 'BP_Suspend_Member' ) ) {
-		$suspended_sql = $wpdb->prepare(
-			" AND NOT EXISTS ( SELECT 1 FROM {$bp->moderation->table_name} s WHERE s.item_id = r.user_id AND s.item_type = %s AND s.user_suspended = 1 )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			BP_Suspend_Member::$type
-		);
-	}
+	// The group's suspended organizers: a short list (organizers only), so the placeholders stay bounded.
+	$keep_ids = array_values( array_unique( array_merge( $keep_ids, bb_groups_get_suspended_organizer_ids( $group_id ) ) ) );
 
 	$deleted = (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			"DELETE r FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$bp->groups->table_name_members} m ON m.user_id = r.user_id AND m.group_id = %d AND m.is_confirmed = 1 AND m.is_banned = 0 WHERE r.thread_id = %d AND m.id IS NULL AND r.user_id NOT IN ( %d, %d )" . $suspended_sql, // phpcs:ignore WordPress.DB.PreparedSQL
-			$group_id,
-			$thread_id,
-			$keep_ids[0],
-			isset( $keep_ids[1] ) ? $keep_ids[1] : 0
+			"DELETE r FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$bp->groups->table_name_members} m ON m.user_id = r.user_id AND m.group_id = %d AND m.is_confirmed = 1 AND m.is_banned = 0 WHERE r.thread_id = %d AND m.id IS NULL AND r.user_id NOT IN ( " . implode( ', ', array_fill( 0, count( $keep_ids ), '%d' ) ) . ' )', // phpcs:ignore WordPress.DB.PreparedSQL
+			array_merge( array( $group_id, $thread_id ), $keep_ids )
 		)
 	);
 
@@ -742,6 +740,65 @@ function bb_messages_prepare_group_thread( $thread_id, $group_id, $sender_id = n
 	bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $sender_id );
 
 	return true;
+}
+
+/**
+ * Check whether a thread found by searching message meta can be taken on as a group's "All group members" thread.
+ *
+ * Before the group stored its thread ID, the thread was found by the group data on its first message. That data
+ * could be posted with any private message, so a thread found this way is held to a stricter rule than the group's
+ * stored thread, and nobody is ever taken out of it. It can be taken on only when:
+ *
+ * - it passes bb_messages_is_valid_group_thread() (filter included),
+ * - its starter is the user sending the message now, or may send messages to the group now
+ *   (bb_groups_user_can_send_message()), and
+ * - every recipient other than the sender and the starter is a confirmed member of the group who is not banned.
+ *
+ * A thread that fails is left as it is, and the message to all members starts a new thread.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $thread_id ID of the thread.
+ * @param int      $group_id  ID of the group.
+ * @param int|null $sender_id ID of the user sending the message now, or 0 for nobody. Default null: the logged-in
+ *                            user.
+ *
+ * @return bool
+ */
+function bb_messages_can_adopt_group_thread( $thread_id, $group_id, $sender_id = null ) {
+	global $wpdb;
+
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+	$sender_id = null === $sender_id ? (int) bp_loggedin_user_id() : (int) $sender_id;
+
+	if ( ! bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id ) ) {
+		return false;
+	}
+
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+	$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+
+	if ( empty( $starter_id ) ) {
+		return false;
+	}
+
+	if ( ( empty( $sender_id ) || $starter_id !== $sender_id ) && ! bb_groups_user_can_send_message( $starter_id, $group_id ) ) {
+		return false;
+	}
+
+	$bp         = buddypress();
+	$non_member = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT r.user_id FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$bp->groups->table_name_members} m ON m.user_id = r.user_id AND m.group_id = %d AND m.is_confirmed = 1 AND m.is_banned = 0 WHERE r.thread_id = %d AND m.id IS NULL AND r.user_id NOT IN ( %d, %d ) LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$group_id,
+			$thread_id,
+			$sender_id,
+			$starter_id
+		)
+	);
+
+	return empty( $non_member );
 }
 
 /**

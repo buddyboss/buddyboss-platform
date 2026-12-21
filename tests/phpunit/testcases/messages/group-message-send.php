@@ -1792,4 +1792,201 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertSame( $counts[3], $counts[60], 'Query count: ' . wp_json_encode( $counts ) );
 		$this->assertSame( $sql_sizes[3], $sql_sizes[60], 'No per-recipient placeholders in the SQL: ' . wp_json_encode( $sql_sizes ) );
 	}
+
+	/* Suspended users: only the group's own suspended organizers keep the thread -- */
+
+	/**
+	 * A thread an outsider took over before the fix stays refused after the outsider is suspended: the next message
+	 * to all starts a new thread, and the outsider never receives it, during or after the suspension.
+	 *
+	 * @return void
+	 */
+	public function test_suspended_outsider_starter_thread_is_not_reused() {
+		$f        = $this->fixture( 'admins' );
+		$hijacked = $this->store_hijacked_thread( $f );
+
+		BP_Suspend_Member::suspend_user( $f['outsider'] );
+		wp_cache_flush();
+
+		$this->assertFalse( bb_messages_is_valid_group_thread( $hijacked, $f['group_id'], $f['organizer'] ), 'Suspension does not make an outsider a valid starter.' );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'], array( 'content' => 'Sent during the suspension' ) )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertNotSame( $hijacked, $thread, 'The hijacked thread must not be reused.' );
+		$this->assertSame( 1, $this->count_thread_messages( $hijacked ), 'Nothing is added to the hijacked thread.' );
+		$this->assertNotContains( $f['outsider'], $this->thread_recipient_ids( $thread ) );
+		$this->assertContains( $f['member1'], $this->thread_recipient_ids( $thread ) );
+
+		// A member who joins during the suspension is not added to the hijacked thread either.
+		$joiner = self::factory()->user->create();
+		self::set_current_user( $joiner );
+		groups_join_group( $f['group_id'], $joiner );
+		wp_cache_flush();
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $hijacked ) );
+
+		BP_Suspend_Member::unsuspend_user( $f['outsider'] );
+		wp_cache_flush();
+		$this->assertFalse( (bool) messages_check_thread_access( $thread, $f['outsider'] ), 'After the suspension the outsider cannot read the group thread.' );
+	}
+
+	/**
+	 * A suspended outsider who is a recipient of a valid group thread is taken out of it like any other non-member.
+	 *
+	 * @return void
+	 */
+	public function test_suspended_outsider_recipient_is_pruned() {
+		$f       = $this->fixture( 'admins' );
+		$members = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$thread  = $this->flagged_thread( $f['organizer'], array_merge( array_diff( $members, array( $f['organizer'] ) ), array( $f['outsider'] ) ), $f['group_id'], $members );
+
+		BP_Suspend_Member::suspend_user( $f['outsider'] );
+		wp_cache_flush();
+
+		$this->assertTrue( bb_messages_prepare_group_thread( $thread, $f['group_id'], $f['organizer'] ) );
+		$this->assertNotContains( $f['outsider'], $this->thread_recipient_ids( $thread ), 'Suspension does not keep an outsider in the thread.' );
+		$this->assertContains( $f['member1'], $this->thread_recipient_ids( $thread ) );
+
+		BP_Suspend_Member::unsuspend_user( $f['outsider'] );
+		wp_cache_flush();
+		$this->assertFalse( (bool) messages_check_thread_access( $thread, $f['outsider'] ) );
+	}
+
+	/**
+	 * Owner decision: an organizer of the group who is suspended (suspension takes them out of the group and lists
+	 * them in the group's bb_suspended_users meta) keeps the thread they started and stays a recipient; once the
+	 * suspension is lifted they are back in the group and still in the thread.
+	 *
+	 * @return void
+	 */
+	public function test_suspended_organizer_keeps_thread_through_unsuspension() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $org2, $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		BP_Suspend_Member::suspend_user( $org2 );
+		wp_cache_flush();
+		$this->assertFalse( (bool) groups_is_user_member( $org2, $f['group_id'] ), 'Suspension took the organizer out of the group.' );
+		$this->assertContains( $org2, bb_groups_get_suspended_organizer_ids( $f['group_id'] ) );
+
+		$this->assertTrue( bb_messages_is_valid_group_thread( $thread, $f['group_id'], $f['organizer'] ), 'The suspended organizer still counts as a valid starter.' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The thread is kept.' );
+		$this->assertContains( $org2, $this->thread_recipient_ids( $thread ), 'The suspended organizer stays a recipient.' );
+
+		BP_Suspend_Member::unsuspend_user( $org2 );
+		wp_cache_flush();
+		$this->assertTrue( (bool) groups_is_user_member( $org2, $f['group_id'] ), 'The organizer is back in the group.' );
+		$this->assertSame( array(), bb_groups_get_suspended_organizer_ids( $f['group_id'] ) );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
+		$this->assertContains( $org2, $this->thread_recipient_ids( $thread ), 'Still in the thread after the suspension.' );
+	}
+
+	/**
+	 * bb_groups_get_suspended_organizer_ids() lists only users the group's meta names who are suspended now, and
+	 * reads the "admins" key as well as "admin".
+	 *
+	 * @return void
+	 */
+	public function test_get_suspended_organizer_ids() {
+		$f = $this->fixture( 'admins' );
+
+		$this->assertSame( array(), bb_groups_get_suspended_organizer_ids( $f['group_id'] ) );
+		$this->assertSame( array(), bb_groups_get_suspended_organizer_ids( 0 ) );
+
+		BP_Suspend_Member::suspend_user( $f['outsider'] );
+		BP_Suspend_Member::suspend_user( $f['member1'] );
+		groups_update_groupmeta( $f['group_id'], 'bb_suspended_users', array( 'admin' => array( $f['outsider'], 'x' ), 'admins' => array( (string) $f['member1'], $f['member2'] ) ) );
+		wp_cache_flush();
+
+		$ids = bb_groups_get_suspended_organizer_ids( $f['group_id'] );
+		sort( $ids );
+		$expected = array( $f['outsider'], $f['member1'] );
+		sort( $expected );
+		$this->assertSame( $expected, $ids, 'Listed and suspended; member2 is listed but not suspended.' );
+
+		// A suspended member who still has a membership row is a member: nothing special is needed for them.
+		$this->assertTrue( (bool) groups_is_user_member( $f['member1'], $f['group_id'] ) );
+
+		BP_Suspend_Member::unsuspend_user( $f['outsider'] );
+		BP_Suspend_Member::unsuspend_user( $f['member1'] );
+	}
+
+	/* Threads found by searching message meta --------------------------------- */
+
+	/**
+	 * Before the fix, a member could flag a private conversation with a non-member as the group thread. When the
+	 * group has no stored thread, the message meta search finds it: it must not be adopted, and nobody is taken out
+	 * of it. The message to all starts a new thread.
+	 *
+	 * @return void
+	 */
+	public function test_meta_found_thread_with_non_member_is_not_adopted() {
+		foreach ( array( 'admins', 'members' ) as $setting ) {
+			$f = $this->fixture( $setting );
+			groups_delete_groupmeta( $f['group_id'], 'group_message_thread' );
+			$list   = array_values( array_diff( BP_Groups_Member::get_group_member_ids( $f['group_id'] ), array( $f['organizer'] ) ) );
+			$friend = self::factory()->user->create();
+			$forged = $this->flagged_thread( $f['member1'], array( $f['organizer'], $friend ), $f['group_id'], $list );
+
+			$this->assertFalse( bb_messages_can_adopt_group_thread( $forged, $f['group_id'], $f['organizer'] ), "$setting: not adoptable." );
+
+			$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'], array( 'content' => 'Broadcast' ) )['success'] );
+			$thread = $this->group_thread( $f['group_id'] );
+			$this->assertNotSame( $forged, $thread, "$setting: the private conversation is not adopted." );
+			$this->assertContains( $friend, $this->thread_recipient_ids( $forged ), "$setting: nobody is taken out of the private conversation." );
+			$this->assertSame( 1, $this->count_thread_messages( $forged ), "$setting: nothing is added to it." );
+			$this->assertContains( $f['member2'], $this->thread_recipient_ids( $thread ), "$setting: the members receive the message." );
+			$this->assertNotContains( $friend, $this->thread_recipient_ids( $thread ) );
+		}
+	}
+
+	/**
+	 * A thread found by the meta search is adopted, as before, when its starter can message the group now and all
+	 * its recipients are members.
+	 *
+	 * @return void
+	 */
+	public function test_meta_found_clean_group_thread_is_adopted() {
+		$f = $this->fixture( 'admins' );
+		groups_delete_groupmeta( $f['group_id'], 'group_message_thread' );
+		$list   = array_values( array_diff( BP_Groups_Member::get_group_member_ids( $f['group_id'] ), array( $f['organizer'] ) ) );
+		$legacy = $this->flagged_thread( $f['organizer'], $list, $f['group_id'], $list );
+
+		$this->assertTrue( bb_messages_can_adopt_group_thread( $legacy, $f['group_id'], $f['organizer'] ) );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $legacy, $this->group_thread( $f['group_id'] ) );
+		$this->assertSame( 2, $this->count_thread_messages( $legacy ) );
+	}
+
+	/**
+	 * bb_messages_can_adopt_group_thread(): the starter must be the sender or allowed to message the group now, and
+	 * no recipient other than them may be a non-member. It never changes the recipients.
+	 *
+	 * @return void
+	 */
+	public function test_can_adopt_group_thread() {
+		$f       = $this->fixture( 'admins' );
+		$members = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$others  = array_values( array_diff( $members, array( $f['organizer'] ) ) );
+
+		// Banned is a non-member for this purpose; drop them from the clean list.
+		$clean = array_values( array_diff( $others, array( $f['banned'] ) ) );
+
+		$by_org = $this->flagged_thread( $f['organizer'], $clean, $f['group_id'], $clean );
+		$this->assertTrue( bb_messages_can_adopt_group_thread( $by_org, $f['group_id'], $f['moderator'] ), 'Starter allowed now.' );
+
+		$by_member = $this->flagged_thread( $f['member1'], array( $f['organizer'], $f['moderator'] ), $f['group_id'], $clean );
+		$this->assertFalse( bb_messages_can_adopt_group_thread( $by_member, $f['group_id'], $f['organizer'] ), 'Starter not allowed by the setting.' );
+		$this->assertTrue( bb_messages_can_adopt_group_thread( $by_member, $f['group_id'], $f['member1'] ), 'Starter is the sender.' );
+
+		$with_banned = $this->flagged_thread( $f['moderator'], array( $f['organizer'], $f['banned'] ), $f['group_id'], $clean );
+		$before      = $this->thread_recipient_ids( $with_banned );
+		$this->assertFalse( bb_messages_can_adopt_group_thread( $with_banned, $f['group_id'], $f['organizer'] ), 'A banned recipient makes it a non-group thread.' );
+		$this->assertSame( $before, $this->thread_recipient_ids( $with_banned ), 'Nothing is removed.' );
+
+		$this->assertFalse( bb_messages_can_adopt_group_thread( 0, $f['group_id'], $f['organizer'] ) );
+	}
 }

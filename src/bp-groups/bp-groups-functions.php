@@ -4665,6 +4665,47 @@ function bb_groups_user_can_send_message( $user_id, $group_id ) {
 }
 
 /**
+ * Get the organizers of a group who are suspended right now.
+ *
+ * Suspending a member takes them out of every group they organize and lists them in the group's
+ * "bb_suspended_users" meta (see bb_group_remove_suspended_user()); lifting the suspension puts the listed users back
+ * (see bb_group_add_unsuspended_user()). Suspended members who are not organizers keep their membership, so they
+ * are still members and are not listed here. Only users the meta lists who are suspended now are returned.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id ID of the group.
+ *
+ * @return int[] User IDs.
+ */
+function bb_groups_get_suspended_organizer_ids( $group_id ) {
+	$group_id = (int) $group_id;
+
+	if ( empty( $group_id ) || ! function_exists( 'bp_moderation_is_user_suspended' ) ) {
+		return array();
+	}
+
+	$suspended_users = groups_get_groupmeta( $group_id, 'bb_suspended_users' );
+
+	if ( empty( $suspended_users ) || ! is_array( $suspended_users ) ) {
+		return array();
+	}
+
+	$user_ids = array();
+
+	// The list is written under "admin"; "admins" is read as well in case it was ever stored under that key.
+	foreach ( array( 'admin', 'admins' ) as $key ) {
+		if ( ! empty( $suspended_users[ $key ] ) && is_array( $suspended_users[ $key ] ) ) {
+			$user_ids = array_merge( $user_ids, $suspended_users[ $key ] );
+		}
+	}
+
+	$user_ids = array_filter( wp_parse_id_list( $user_ids ) );
+
+	return array_values( array_filter( $user_ids, 'bp_moderation_is_user_suspended' ) );
+}
+
+/**
  * Turn the members picked for a group message into the user IDs the message is sent to.
  *
  * Every entry must be a positive whole number (an int, or a string of digits that does not start with 0), and every
