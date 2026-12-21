@@ -563,6 +563,78 @@ class BB_Tests_Moderation_Background_Senders_Actor extends BP_UnitTestCase_Email
 	}
 
 	/**
+	 * Delayed email for a one-to-one thread: the block rule reads each message's meta, and the
+	 * cron has just cleared that cache by writing bb_sent_digest_email. The meta of every message
+	 * is loaded in one query, not one per message, and the email still goes out.
+	 */
+	public function test_delayed_private_message_email_loads_message_meta_once() {
+		if ( ! bp_is_active( 'messages' ) ) {
+			$this->markTestSkipped( 'Messages component is required.' );
+		}
+		$this->install_emails( array( 'messages-unread' ) );
+
+		$sender    = self::factory()->user->create();
+		$recipient = self::factory()->user->create();
+		$thread_id = (int) messages_new_message(
+			array(
+				'sender_id'  => $sender,
+				'recipients' => array( $recipient ),
+				'subject'    => 'Hi',
+				'content'    => 'First',
+			)
+		);
+		$this->assertNotEmpty( $thread_id );
+
+		self::set_current_user( $sender );
+		$rows = array();
+		for ( $i = 1; $i <= 5; $i++ ) {
+			messages_new_message(
+				array(
+					'sender_id' => $sender,
+					'thread_id' => $thread_id,
+					'content'   => 'Reply ' . $i,
+				)
+			);
+			$message_id = (int) BP_Messages_Thread::get_last_message( $thread_id )->id;
+
+			$rows[] = array(
+				'message_id'    => $message_id,
+				'sender_id'     => $sender,
+				'recipients_id' => $recipient,
+				'message'       => 'Reply ' . $i,
+				'subject'       => 'Hi',
+				'thread_id'     => $thread_id,
+			);
+		}
+		$this->assertCount( 5, array_unique( wp_list_pluck( $rows, 'message_id' ) ) );
+
+		// What the cron does to each unread message just before this runs. Done once every
+		// reply exists: loading the thread for a new reply fills the meta cache of the earlier ones.
+		foreach ( $rows as $row ) {
+			bp_messages_update_meta( $row['message_id'], 'bb_sent_digest_email', 'yes' );
+		}
+
+		$meta_table = buddypress()->messages->table_name_meta;
+		$meta_reads = 0;
+		$count      = function ( $query ) use ( $meta_table, &$meta_reads ) {
+			if ( 0 === stripos( ltrim( $query ), 'SELECT' ) && false !== strpos( $query, $meta_table ) ) {
+				++$meta_reads;
+			}
+			return $query;
+		};
+
+		self::set_current_user( 0 );
+		$this->sent = array();
+		add_filter( 'query', $count );
+		bb_render_digest_messages_template( array( $recipient => $rows ), $thread_id );
+		remove_filter( 'query', $count );
+
+		// One read for the thread's first message, one for the five unread messages.
+		$this->assertLessThanOrEqual( 2, $meta_reads, 'The delayed email reads message meta once per unread message.' );
+		$this->assertSame( array( $recipient ), array_values( array_unique( $this->sent_to() ) ) );
+	}
+
+	/**
 	 * Queued group message email (email queue): checked against the sender, not user 0.
 	 */
 	public function test_queued_group_message_email_checks_sender() {

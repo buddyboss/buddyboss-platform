@@ -2392,6 +2392,24 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 
 	$message_slug = bp_get_messages_slug();
 
+	// Outside a group's shared thread the block rule below reads each message's meta. The
+	// caller has just written bb_sent_digest_email, which clears that cache, so load the meta
+	// of every message in one query instead of one query per message.
+	if ( empty( $group_id ) ) {
+		$message_ids = array();
+		foreach ( $recipient_messages as $messages ) {
+			foreach ( (array) $messages as $message ) {
+				if ( ! empty( $message['message_id'] ) ) {
+					$message_ids[] = (int) $message['message_id'];
+				}
+			}
+		}
+
+		if ( ! empty( $message_ids ) ) {
+			bp_messages_update_meta_cache( array_unique( $message_ids ) );
+		}
+	}
+
 	static $moderation = array();
 	foreach ( $recipient_messages as $messages ) {
 
