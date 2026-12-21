@@ -47,6 +47,15 @@ foreach ( array( 'bb-pro-member-directory-elements', 'bb-pro-profile-headers-lay
 unset( $bb_presence_option );
 add_action( 'update_site_option_active_sitewide_plugins', 'bb_reset_presence_online_status_hidden' );
 
+// Read the profile types hidden from the members directory again when a profile type changes.
+add_action( 'added_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'updated_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'deleted_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
+add_action( 'transition_post_status', 'bb_presence_member_type_status_changed', 10, 3 );
+
+// Look up the hidden profile types of a whole members loop at once, for the presence dots.
+add_action( 'bp_user_query_populate_extras', 'bb_presence_prime_hidden_member_type_users' );
+
 // Keep the values the early presence endpoints cannot work out themselves, from WP-Cron only.
 add_action( 'bb_presence_refresh_early_settings', 'bb_refresh_presence_early_settings' );
 add_action( 'bb_presence_refresh_early_settings_once', 'bb_refresh_presence_early_settings' );

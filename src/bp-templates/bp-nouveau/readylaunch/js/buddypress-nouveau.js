@@ -4408,7 +4408,8 @@ window.bp = window.bp || {};
 		 *   `?bypass=1`, so this costs nothing for a forged cookie.
 		 * - When the refreshed nonce is refused by the full REST API too, WordPress sends no nonce,
 		 *   the nonce request fails, or a request sent to the full REST API as a fallback fails for
-		 *   any reason, the page stops refreshing and falling back for 10 minutes. It tries again
+		 *   any reason or answers with something that is not a list of members, the page stops
+		 *   refreshing and falling back for 10 minutes. It tries again
 		 *   sooner when a presence request succeeds or Heartbeat brings a new nonce, for example
 		 *   after the member signed in again in another tab.
 		 *
@@ -4427,8 +4428,7 @@ window.bp = window.bp || {};
 			var url             = native_presence ? BB_Nouveau_Presence.native_presence_url : BB_Nouveau_Presence.presence_rest_url;
 
 			if ( full_route ) {
-				url = BB_Nouveau_Presence.presence_rest_url;
-				url = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
+				url = bp.Nouveau.getPresenceFullRouteUrl();
 			}
 
 			// The wait after a failure is over: refresh and fall back again.
@@ -4455,6 +4455,9 @@ window.bp = window.bp || {};
 				stopRefreshing();
 			};
 
+			// Set when a successful response does not carry presence data.
+			var invalid_answer = false;
+
 			$.ajax(
 				{
 					type: 'POST',
@@ -4464,14 +4467,25 @@ window.bp = window.bp || {};
 						xhr.setRequestHeader( 'X-WP-Nonce', BB_Nouveau_Presence.rest_nonce );
 					},
 					success: function ( data ) {
-						// Check for our data, and use it.
-						if ( ! data ) {
+						// Only a list of members is a presence answer. A page served instead, for example by a
+						// server that does not pass the URL to WordPress, is handled as a failure in `complete`.
+						if ( ! Array.isArray( data ) ) {
+							invalid_answer = true;
 							return;
 						}
 
 						bp.Nouveau.updateUsersPresence( data );
 					},
 					complete: function ( xhr ) {
+						// The full REST API answered something that is not presence: stop falling back to it.
+						if ( invalid_answer ) {
+							if ( full_route ) {
+								BB_Nouveau_Presence.presence_full_route = false;
+								stopRetrying();
+							}
+							return;
+						}
+
 						if ( xhr && 200 <= xhr.status && 300 > xhr.status ) {
 							// The nonce works again, so a later expiry can be refreshed.
 							bp.Nouveau.resetPresenceRetries();
@@ -4559,6 +4573,27 @@ window.bp = window.bp || {};
 					}
 				}
 			);
+		},
+
+		/**
+		 * URL of the presence route on the full REST API, which the presence API mu-plugin does not answer.
+		 *
+		 * Built by the server from rest_url(), so it also works with plain permalinks
+		 * (`?rest_route=`) or a custom REST prefix. A page localized by an older version has no
+		 * such URL: the presence REST URL with `bypass=1` is used then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {string} URL.
+		 */
+		getPresenceFullRouteUrl: function () {
+			if ( 'string' === typeof BB_Nouveau_Presence.presence_full_route_url && '' !== BB_Nouveau_Presence.presence_full_route_url ) {
+				return BB_Nouveau_Presence.presence_full_route_url;
+			}
+
+			var url = BB_Nouveau_Presence.presence_rest_url;
+
+			return url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'bypass=1';
 		},
 
 		/**

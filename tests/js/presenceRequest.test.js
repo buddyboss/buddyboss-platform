@@ -49,6 +49,13 @@ const UNAUTHORIZED = {
 	json: { code: 'bp_rest_authorization_required', data: { status: 401 } },
 };
 const OK = { status: 200, json: [ { id: 1, status: 'online' } ] };
+// A page served for the presence URL, for example by a server that does not pass it to WordPress.
+const HTML_PAGE = { status: 200, body: '<!DOCTYPE html><html><body>Home</body></html>' };
+const FULL_ROUTE_PLAIN =
+	'https://site.test/?rest_route=/buddyboss/v1/members/presence&bypass=1';
+
+// Errors thrown by a `success` callback during the last run().
+const errors = [];
 
 /**
  * Load a bundle and the presence settings.
@@ -88,7 +95,15 @@ function boot( bundle, settings ) {
 	} catch ( e ) {
 		// start() wires page features that jsdom does not have; the methods under test are defined before it runs.
 	}
+	window.bp.Nouveau.realUpdateUsersPresence = window.bp.Nouveau.updateUsersPresence;
 	window.bp.Nouveau.updateUsersPresence = () => {};
+}
+
+/**
+ * Use the bundle's own updateUsersPresence(), which reads every member of the answer.
+ */
+function useRealUpdater() {
+	window.bp.Nouveau.updateUsersPresence = window.bp.Nouveau.realUpdateUsersPresence;
 }
 
 /**
@@ -101,6 +116,7 @@ function boot( bundle, settings ) {
 function run( server, polls ) {
 	const perPoll = [];
 	let current = null;
+	errors.length = 0;
 
 	window.jQuery.ajax = ( options ) => {
 		const answer = server( options );
@@ -124,9 +140,15 @@ function run( server, polls ) {
 		}
 		if ( answer.status >= 200 && answer.status < 300 ) {
 			if ( options.success ) {
-				options.success(
-					undefined !== answer.body ? answer.body : answer.json
-				);
+				try {
+					options.success(
+						undefined !== answer.body ? answer.body : answer.json
+					);
+				} catch ( e ) {
+					// As in jQuery: an error thrown by `success` ends the request before `complete`.
+					errors.push( e.message );
+					return;
+				}
 			}
 		} else if ( options.error ) {
 			options.error( xhr );
@@ -432,5 +454,69 @@ describeWithLibs.each( BUNDLES )( 'Presence polling (%s)', ( label, bundle ) => 
 		expect(
 			document.querySelector( '.member-status' ).className
 		).toContain( 'offline' );
+	} );
+
+	test( 'the fallback uses the full REST API URL given by the server, such as a plain permalink URL', () => {
+		boot( bundle, { presence_full_route_url: FULL_ROUTE_PLAIN } );
+		const polls = run(
+			( o ) => ( o.url === FULL_ROUTE_PLAIN ? OK : UNAUTHORIZED ),
+			2
+		);
+
+		expect( polls[ 0 ][ 1 ] ).toBe(
+			'POST /?rest_route=/buddyboss/v1/members/presence&bypass=1 -> 200'
+		);
+		expect( counts( polls ) ).toEqual( [ 2, 1 ] );
+		expect( polls[ 1 ][ 0 ] ).toContain( 'bypass=1 -> 200' );
+	} );
+
+	test( 'a full REST API fallback answered with a page is not tried again', () => {
+		boot( bundle );
+		useRealUpdater();
+		const polls = run(
+			( o ) => ( -1 !== o.url.indexOf( 'bypass=1' ) ? HTML_PAGE : UNAUTHORIZED ),
+			3
+		);
+
+		expect( errors ).toEqual( [] );
+		expect( counts( polls ) ).toEqual( [ 2, 1, 1 ] );
+		expect( polls[ 1 ][ 0 ] ).toBe(
+			'POST /wp-json/buddyboss/v1/members/presence -> 401'
+		);
+		expect( window.BB_Nouveau_Presence.presence_full_route ).not.toBe( true );
+		expect( window.BB_Nouveau_Presence.presence_full_route_failed ).toBe( true );
+	} );
+
+	test( 'a kept full REST API route that starts answering with a page goes back to the early route', () => {
+		boot( bundle, { presence_full_route: true } );
+		useRealUpdater();
+		const polls = run(
+			( o ) => ( -1 !== o.url.indexOf( 'bypass=1' ) ? HTML_PAGE : UNAUTHORIZED ),
+			3
+		);
+
+		expect( errors ).toEqual( [] );
+		expect( counts( polls ) ).toEqual( [ 1, 1, 1 ] );
+		expect( polls[ 0 ][ 0 ] ).toContain( 'bypass=1 -> 200' );
+		expect( polls[ 1 ][ 0 ] ).toBe(
+			'POST /wp-json/buddyboss/v1/members/presence -> 401'
+		);
+	} );
+
+	test( 'an early route answered with a page changes nothing and throws nothing', () => {
+		boot( bundle );
+		useRealUpdater();
+
+		expect( counts( run( () => HTML_PAGE, 3 ) ) ).toEqual( [ 1, 1, 1 ] );
+		expect( errors ).toEqual( [] );
+		expect( window.BB_Nouveau_Presence.presence_full_route ).not.toBe( true );
+	} );
+
+	test( 'an empty list is a valid answer', () => {
+		boot( bundle );
+		useRealUpdater();
+
+		expect( counts( run( () => ( { status: 200, json: [] } ), 2 ) ) ).toEqual( [ 1, 1 ] );
+		expect( errors ).toEqual( [] );
 	} );
 } );

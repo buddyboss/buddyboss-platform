@@ -104,6 +104,29 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		private static $users_without_last_activity = null;
 
 		/**
+		 * Term taxonomy IDs of the profile types hidden from the members directory.
+		 *
+		 * Worked out once per request by bb_get_hidden_member_type_ids(). Null until then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var int[]|null
+		 */
+		private static $hidden_member_type_ids = null;
+
+		/**
+		 * Whether a member has a profile type hidden from the members directory, by member ID.
+		 *
+		 * Filled by bb_get_hidden_member_type_user_ids() for the members it was asked about, so a
+		 * member is looked up once per request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var bool[]
+		 */
+		private static $hidden_member_type_users = array();
+
+		/**
 		 * Whether the early presence endpoint should leave the request to the full REST API.
 		 *
 		 * Set by bb_get_presence_user_id() when an app token is valid except for its issuer,
@@ -115,6 +138,18 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @var bool
 		 */
 		private $defer_to_rest_api = false;
+
+		/**
+		 * ID of the member who owns the app access token of this request.
+		 *
+		 * Set by bb_jwt_auth_support() once the token is verified, also when the request is
+		 * answered as another member through app View As. 0 when there is no verified token.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @var int
+		 */
+		private $app_token_owner_id = 0;
 
 		/**
 		 * Whether this request loaded pluggable.php and the cookie constants for the cookie check.
@@ -558,6 +593,251 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Members whose profile type is hidden from the members directory.
+		 *
+		 * The members directory and the member widgets leave out members of a profile type with
+		 * "Hide from Members Directory" turned on (`_bp_member_type_enable_remove`, see
+		 * bp_get_removed_member_types() and bp_has_members()), for every viewer, admins included.
+		 * Presence follows the same rule, so it does not tell who is online among members the
+		 * directory hides. The viewer is never left out: a member always sees their own status.
+		 *
+		 * One query for the members not looked up yet in this request, and none when no profile
+		 * type is hidden. Works on the early presence endpoints too (see
+		 * bb_get_hidden_member_type_ids()).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $user_ids  Member IDs.
+		 * @param int   $viewer_id ID of the member asking. 0 for a guest.
+		 *
+		 * @return int[] IDs from $user_ids to report as offline.
+		 */
+		public static function bb_get_hidden_member_type_user_ids( $user_ids, $viewer_id = 0 ) {
+			global $wpdb;
+
+			$viewer_id = (int) $viewer_id;
+			$user_ids  = array_values( array_diff( wp_parse_id_list( $user_ids ), array( $viewer_id ) ) );
+			if ( empty( $user_ids ) ) {
+				return array();
+			}
+
+			$type_ids = self::bb_get_hidden_member_type_ids();
+			if ( empty( $type_ids ) ) {
+				return array();
+			}
+
+			$lookup = array_values( array_diff( $user_ids, array_keys( self::$hidden_member_type_users ) ) );
+			if ( ! empty( $lookup ) ) {
+				// Profile types are terms of the blog that holds the BuddyBoss settings, as bp_set_member_type() saves them.
+				$table = $wpdb->get_blog_prefix( self::bb_get_settings_blog_id() ) . 'term_relationships';
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Cached per request below; placeholders are built for each ID.
+				$found = $wpdb->get_col(
+					$wpdb->prepare(
+						"SELECT DISTINCT object_id FROM {$table} WHERE term_taxonomy_id IN (" . implode( ',', array_fill( 0, count( $type_ids ), '%d' ) ) . ') AND object_id IN (' . implode( ',', array_fill( 0, count( $lookup ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+						array_merge( $type_ids, $lookup )
+					)
+				);
+				$found = array_flip( array_map( 'intval', (array) $found ) );
+
+				foreach ( $lookup as $user_id ) {
+					self::$hidden_member_type_users[ $user_id ] = isset( $found[ $user_id ] );
+				}
+			}
+
+			$hidden = array();
+			foreach ( $user_ids as $user_id ) {
+				if ( ! empty( self::$hidden_member_type_users[ $user_id ] ) ) {
+					$hidden[] = $user_id;
+				}
+			}
+
+			return $hidden;
+		}
+
+		/**
+		 * Whether presence must show a member as offline because their profile type is hidden
+		 * from the members directory.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $user_id   Member ID.
+		 * @param int $viewer_id ID of the member asking. 0 for a guest.
+		 *
+		 * @return bool
+		 */
+		public static function bb_is_hidden_member_type_user( $user_id, $viewer_id = 0 ) {
+			return ! empty( self::bb_get_hidden_member_type_user_ids( array( $user_id ), $viewer_id ) );
+		}
+
+		/**
+		 * Term taxonomy IDs of the profile types hidden from the members directory.
+		 *
+		 * On a full request they come from bp_get_removed_member_types(), the list the members
+		 * directory uses, with its filters. The early presence endpoints run before Platform
+		 * loads and read the list bb_refresh_early_presence_settings() kept for them
+		 * (`bb_presence_hidden_member_types_mu`). Until a list is kept, after a profile type
+		 * changed for example, they read the saved profile types with one query instead, so a
+		 * hidden profile type is never answered as visible.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int[]
+		 */
+		public static function bb_get_hidden_member_type_ids() {
+			if ( null !== self::$hidden_member_type_ids ) {
+				return self::$hidden_member_type_ids;
+			}
+
+			if ( function_exists( 'bp_get_removed_member_types' ) && did_action( 'bp_init' ) ) {
+				self::$hidden_member_type_ids = array_values( array_filter( wp_parse_id_list( self::bb_build_hidden_member_type_ids() ) ) );
+			} else {
+				self::bb_load_early_hidden_member_type_ids();
+			}
+
+			return self::$hidden_member_type_ids;
+		}
+
+		/**
+		 * Work out the hidden profile types on the early presence endpoints.
+		 *
+		 * Reads the list WP-Cron kept (`bb_presence_hidden_member_types_mu`), or the saved profile
+		 * types with one query when none is kept. Does nothing when the list was already worked out
+		 * in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_load_early_hidden_member_type_ids() {
+			if ( null !== self::$hidden_member_type_ids ) {
+				return;
+			}
+
+			$kept     = self::bb_get_root_blog_option( 'bb_presence_hidden_member_types_mu', false );
+			$type_ids = is_array( $kept ) ? $kept : self::bb_read_hidden_member_type_ids();
+
+			self::$hidden_member_type_ids = array_values( array_filter( wp_parse_id_list( $type_ids ) ) );
+		}
+
+		/**
+		 * Forget the hidden profile types and the members looked up for them in this request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 */
+		public static function bb_reset_hidden_member_types() {
+			self::$hidden_member_type_ids   = null;
+			self::$hidden_member_type_users = array();
+		}
+
+		/**
+		 * Term taxonomy IDs of the hidden profile types, from the list the members directory uses.
+		 *
+		 * Needs Platform loaded. Reads the same profile type query as bp_get_removed_member_types(),
+		 * from the same cache entry, and each type's key with bp_get_member_type_key(), then finds
+		 * each type's term with bp_member_type_term_taxonomy_id() on the blog that holds the
+		 * BuddyBoss settings. bp_get_removed_member_types() itself is not called: it walks its
+		 * results with the_post() and wp_reset_query(), which would reset the global post of a
+		 * loop that renders a presence dot.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int[]
+		 */
+		private static function bb_build_hidden_member_type_ids() {
+			$query = wp_cache_get( 'bp_get_removed_member_types', 'bp_member_member_type' );
+
+			if ( ! $query instanceof WP_Query ) {
+				// The arguments of bp_get_removed_member_types(), which caches the query under the same key.
+				$query = new WP_Query(
+					array(
+						'post_type'  => bp_get_member_type_post_type(),
+						'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+							array(
+								'key'     => '_bp_member_type_enable_remove',
+								'value'   => 1,
+								'compare' => '=',
+							),
+						),
+						'nopaging'   => true,
+					)
+				);
+				wp_cache_set( 'bp_get_removed_member_types', $query, 'bp_member_member_type' );
+			}
+
+			if ( empty( $query->posts ) ) {
+				return array();
+			}
+
+			$names = array();
+			foreach ( $query->posts as $post ) {
+				$post_id = is_object( $post ) ? (int) $post->ID : (int) $post;
+				$names[] = bp_get_member_type_key( $post_id );
+			}
+
+			$switched = is_multisite() && get_current_blog_id() !== self::bb_get_settings_blog_id();
+			if ( $switched ) {
+				switch_to_blog( self::bb_get_settings_blog_id() );
+			}
+
+			$type_ids = array();
+			foreach ( array_filter( $names ) as $name ) {
+				$type_ids[] = (int) bp_member_type_term_taxonomy_id( $name );
+			}
+
+			if ( $switched ) {
+				restore_current_blog();
+			}
+
+			sort( $type_ids );
+
+			return array_values( array_unique( array_filter( $type_ids ) ) );
+		}
+
+		/**
+		 * Term taxonomy IDs of the hidden profile types, read from the database with one query.
+		 *
+		 * Used by the early presence endpoints until bb_refresh_early_presence_settings() kept the
+		 * list for them. Reads the saved profile types as bp_get_removed_member_types() does,
+		 * without its filters: published `bp-member-type` posts with "Hide from Members
+		 * Directory" on, and the `bp_member_type` term of each type's key (or post slug).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int[]
+		 */
+		private static function bb_read_hidden_member_type_ids() {
+			global $wpdb;
+
+			$prefix = $wpdb->get_blog_prefix( self::bb_get_settings_blog_id() );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read once per request, only until WP-Cron keeps the list.
+			$type_ids = $wpdb->get_col(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from the blog prefix.
+					"SELECT DISTINCT tt.term_taxonomy_id FROM {$prefix}posts p INNER JOIN {$prefix}postmeta r ON r.post_id = p.ID AND r.meta_key = %s AND r.meta_value = %s LEFT JOIN {$prefix}postmeta k ON k.post_id = p.ID AND k.meta_key = %s INNER JOIN {$prefix}terms t ON t.slug = COALESCE( NULLIF( k.meta_value, '' ), p.post_name ) INNER JOIN {$prefix}term_taxonomy tt ON tt.term_id = t.term_id AND tt.taxonomy = %s WHERE p.post_type = %s AND p.post_status = %s",
+					'_bp_member_type_enable_remove',
+					'1',
+					'_bp_member_type_key',
+					'bp_member_type',
+					'bp-member-type',
+					'publish'
+				)
+			);
+
+			return array_map( 'intval', (array) $type_ids );
+		}
+
+		/**
+		 * ID of the blog that holds the BuddyBoss settings, on any request.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int
+		 */
+		private static function bb_get_settings_blog_id() {
+			return function_exists( 'bp_get_root_blog_id' ) ? (int) bp_get_root_blog_id() : self::bb_get_root_blog_id();
+		}
+
+		/**
 		 * Whether the Moderation component is active.
 		 *
 		 * @since BuddyBoss [BBVERSION]
@@ -742,6 +1022,33 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		}
 
 		/**
+		 * Keep the hidden profile types for the early presence endpoints when they changed.
+		 *
+		 * Stored in `bb_presence_hidden_member_types_mu` of the blog that holds the BuddyBoss
+		 * settings (bp_update_option()), where the profile types live. An empty list is kept too,
+		 * so the early endpoints know that no profile type is hidden and skip the lookup.
+		 * bb_reset_presence_hidden_member_types() removes it when a profile type changes.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $type_ids Term taxonomy IDs of the hidden profile types.
+		 */
+		private static function bb_save_hidden_member_types( $type_ids ) {
+			$option   = 'bb_presence_hidden_member_types_mu';
+			$type_ids = array_map( 'intval', (array) $type_ids );
+
+			if ( self::bb_get_root_blog_option( $option, null ) === $type_ids ) {
+				return;
+			}
+
+			if ( function_exists( 'bp_update_option' ) ) {
+				bp_update_option( $option, $type_ids );
+			} else {
+				update_option( $option, $type_ids );
+			}
+		}
+
+		/**
 		 * Save a value kept for the early presence endpoints, only when it changed.
 		 *
 		 * @since BuddyBoss [BBVERSION]
@@ -767,6 +1074,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * - `bb_presence_max_user_ids_mu`: the `bb_presence_max_user_ids` limit.
 		 * - `bb_presence_app_token_issuers_mu`: the issuers BuddyBoss App tokens of this site carry,
 		 *   with `bbapp_jwt_rest_issuer` and plugins that filter the home URL.
+		 * - `bb_presence_hidden_member_types_mu`: the profile types hidden from the members
+		 *   directory (see bb_get_hidden_member_type_ids()), kept on the blog that holds the
+		 *   BuddyBoss settings.
 		 *
 		 * Runs on WP-Cron (`bb_presence_refresh_early_settings`). The values are the same for every
 		 * visitor, so they are worked out as a guest even when WP-Cron runs inside a signed-in
@@ -797,6 +1107,11 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 					self::bb_is_settings_blog()
 				) {
 					self::bb_save_online_status_hidden( self::bb_is_online_status_off_in_pro() );
+				}
+
+				// Profile types are kept once, on the blog that holds them and the BuddyBoss settings.
+				if ( function_exists( 'bp_get_removed_member_types' ) && self::bb_is_settings_blog() ) {
+					self::bb_save_hidden_member_types( self::bb_build_hidden_member_type_ids() );
 				}
 
 				/** This filter is documented in bp-core/classes/class-bb-presence.php */
@@ -964,7 +1279,9 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * Get the online or offline status of members for the viewer.
 		 *
 		 * Shared by the REST route, Heartbeat and the early presence endpoints. Cleans and limits
-		 * the IDs, reads every last activity in one batch and reports hidden members as offline.
+		 * the IDs, reads every last activity in one batch and reports hidden members as offline:
+		 * those of bb_get_presence_hidden_user_ids() and members of a profile type hidden from
+		 * the members directory (bb_get_hidden_member_type_user_ids()).
 		 * Reports every member as offline, without reading anything, when the admin turned the
 		 * online status off (see bb_is_online_status_hidden()).
 		 *
@@ -1000,7 +1317,12 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 				$callback = array( __CLASS__, 'bb_get_user_presence' );
 			}
 
-			$hidden = array_flip( self::bb_get_presence_hidden_user_ids( $user_ids, $viewer_id ) );
+			$hidden = array_flip(
+				array_merge(
+					self::bb_get_presence_hidden_user_ids( $user_ids, $viewer_id ),
+					self::bb_get_hidden_member_type_user_ids( $user_ids, $viewer_id )
+				)
+			);
 
 			self::bb_start_presence_lookup( array_diff( $user_ids, array_keys( $hidden ) ) );
 
@@ -1580,12 +1902,16 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Marks a token that is valid except for its issuer, so the early
 		 *                              presence endpoint leaves it to the app on the full REST API.
 		 * @since BuddyBoss [BBVERSION] Trusts a token only while BuddyBoss App is active, as the full REST API does.
+		 * @since BuddyBoss [BBVERSION] Follows an app View As switch only while the token owner may switch
+		 *                              users, as the app's SwitchUser::user_can_do_switch() checks, and
+		 *                              remembers the token owner (see bb_get_app_token_owner_id()).
 		 *
 		 * @param int $user_id User ID.
 		 *
 		 * @return int|void
 		 */
 		public function bb_jwt_auth_support( $user_id ) {
+			$this->app_token_owner_id = 0;
 
 			$jwt_token = $this->bb_get_access_token();
 
@@ -1664,14 +1990,22 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 						return $user_id;
 					}
 
-					$user_id = $token_user_id;
+					$user_id                  = $token_user_id;
+					$this->app_token_owner_id = $token_user_id;
 
 					// Check if there is any switch user.
 					$switch_data = get_user_meta( $user_id, '_bbapp_jwt_switch_user', true );
 					$switch_data = ( ! is_array( $switch_data ) ) ? array() : $switch_data;
 
-					// if switch user is found for current access token pass it.
-					if ( $jti && isset( $switch_data[ $jti ] ) && is_numeric( $switch_data[ $jti ] ) ) {
+					// if switch user is found for current access token pass it. Like the app's
+					// SwitchUser::do_switch_user(), only while the token owner may still switch users:
+					// an admin demoted after an unfinished View As is answered as themselves.
+					if (
+						$jti &&
+						isset( $switch_data[ $jti ] ) &&
+						is_numeric( $switch_data[ $jti ] ) &&
+						self::bb_can_app_switch_user( $user_id )
+					) {
 						// An admin is viewing the app as this member, so the request is not their own activity.
 						self::$is_switched_user = true;
 
@@ -1685,6 +2019,49 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			}
 
 			return $user_id;
+		}
+
+		/**
+		 * ID of the member who owns the verified app access token of the last bb_jwt_auth_support() call.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return int 0 when no verified token was found.
+		 */
+		public function bb_get_app_token_owner_id() {
+			return (int) $this->app_token_owner_id;
+		}
+
+		/**
+		 * Whether a member may use app View As, the same rule as the app's SwitchUser::user_can_do_switch().
+		 *
+		 * The app allows it to super admins on a network and to members who can `edit_users`
+		 * otherwise. Worked out without user_can() and is_super_admin(), which need get_userdata()
+		 * from pluggable.php: the presence API mu-plugin route checks an app token before
+		 * pluggable.php is loaded, so the request can still be left to the full REST API.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int $user_id Member ID.
+		 *
+		 * @return bool
+		 */
+		private static function bb_can_app_switch_user( $user_id ) {
+			$user_id = (int) $user_id;
+			if ( $user_id < 1 ) {
+				return false;
+			}
+
+			if ( is_multisite() ) {
+				$user         = WP_User::get_data_by( 'id', $user_id );
+				$super_admins = get_super_admins();
+
+				return ! empty( $user->user_login ) && is_array( $super_admins ) && in_array( $user->user_login, $super_admins, true );
+			}
+
+			$user = new WP_User( $user_id );
+
+			return $user->exists() && $user->has_cap( 'edit_users' );
 		}
 
 		/**
@@ -2036,7 +2413,8 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 *
 		 * A missing, invalid, expired or forged cookie gives 0, so the endpoint answers 401 at once.
 		 * So does a spam, deleted or suspended member: the full site signs them out on their next
-		 * page load, and the early endpoints answer before that check runs.
+		 * page load, and the early endpoints answer before that check runs. Under app View As the
+		 * token owner must pass that check too, as the app refuses a suspended owner's token.
 		 * Handing such a request to the full REST API would not help a plugin that replaces the
 		 * cookie check: pluggable.php is already loaded here, so the REST API would run the same
 		 * core check again, after loading the whole site.
@@ -2068,8 +2446,14 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			// App requests: the token is the credential, and the app sends no nonce.
 			if ( '' !== $this->bb_get_access_token() ) {
 				$user_id = (int) $this->bb_jwt_auth_support( 0 );
+				if ( ! $user_id ) {
+					return 0;
+				}
 
-				return $user_id && ! self::bb_get_presence_hidden_user_ids( array( $user_id ) ) ? $user_id : 0;
+				// The token owner too, under app View As: the app refuses a token of a suspended owner.
+				$check_ids = array_unique( array_filter( array( $user_id, $this->bb_get_app_token_owner_id() ) ) );
+
+				return self::bb_get_presence_hidden_user_ids( $check_ids ) ? 0 : $user_id;
 			}
 
 			// Cookie constants and pluggable.php; an app token needs neither, so its request can still
@@ -2300,6 +2684,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		 * @since BuddyBoss [BBVERSION] Accepts a WP_Error for a failed nonce check, limits the number of
 		 *                              IDs and reports hidden members as offline.
 		 * @since BuddyBoss [BBVERSION] Follows the online status rule saved by the last full request.
+		 * @since BuddyBoss [BBVERSION] Reports members of a profile type hidden from the members directory as offline.
 		 * @since BuddyBoss [BBVERSION] Sends every answer through bb_send_presence_response(), and builds no
 		 *                              translated string on a successful answer.
 		 * @since BuddyBoss [BBVERSION] Reads a JSON body only after the member check, and validates only the
@@ -2313,6 +2698,7 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 		public function bb_endpoint_render( $user_id, $ids ) {
 			// Already done on the presence API mu-plugin route; the native presence file needs it here.
 			self::bb_load_early_online_status_hidden();
+			self::bb_load_early_hidden_member_type_ids();
 
 			if ( is_wp_error( $user_id ) ) {
 				$error_data = rest_convert_error_to_response( $user_id );

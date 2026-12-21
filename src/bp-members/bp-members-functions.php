@@ -5859,6 +5859,8 @@ function bb_profile_drop_down_order_metabox_translate_order_text( $translated_te
  * @since BuddyBoss 2.1.4
  * @since BuddyBoss [BBVERSION] Returns 'offline' for every member when the admin turned the online
  *              status off in both the member directory and the profile header.
+ * @since BuddyBoss [BBVERSION] Returns 'offline' for a member of a profile type hidden from the members
+ *              directory, except to that member.
  *
  * @param int      $user_id User id.
  * @param bool|int $expiry  Given time or whether to check the default timeframe.
@@ -5867,6 +5869,11 @@ function bb_profile_drop_down_order_metabox_translate_order_text( $translated_te
  */
 function bb_get_user_presence( $user_id, $expiry = false ) {
 	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return 'offline';
+	}
+
+	// Same rule as the members directory, which leaves these members out for every viewer.
+	if ( BB_Presence::bb_is_hidden_member_type_user( $user_id, bp_loggedin_user_id() ) ) {
 		return 'offline';
 	}
 
@@ -6604,10 +6611,12 @@ function bb_members_widget_heartbeat_restore_request( $saved ) {
 }
 
 /**
- * Report a member as offline in REST member data when the admin turned the online status off.
+ * Report a member as offline in REST member data when the admin turned the online status off,
+ * or when the member's profile type is hidden from the members directory.
  *
  * The members and group members REST responses carry `is_online`, which the app uses to draw the
- * presence dot. It follows the same rule as the presence endpoints and the dots on the web.
+ * presence dot. It follows the same rules as the presence endpoints and the dots on the web; a
+ * member always sees their own status.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -6616,12 +6625,19 @@ function bb_members_widget_heartbeat_restore_request( $saved ) {
  * @return WP_REST_Response
  */
 function bb_rest_members_hide_online_status( $response ) {
-	if ( ! $response instanceof WP_REST_Response || ! BB_Presence::bb_is_online_status_hidden() ) {
+	if ( ! $response instanceof WP_REST_Response ) {
 		return $response;
 	}
 
 	$data = $response->get_data();
-	if ( is_array( $data ) && array_key_exists( 'is_online', $data ) ) {
+	if ( ! is_array( $data ) || empty( $data['is_online'] ) ) {
+		return $response;
+	}
+
+	if (
+		BB_Presence::bb_is_online_status_hidden() ||
+		( ! empty( $data['id'] ) && BB_Presence::bb_is_hidden_member_type_user( $data['id'], bp_loggedin_user_id() ) )
+	) {
 		$data['is_online'] = false;
 		$response->set_data( $data );
 	}
@@ -6650,6 +6666,77 @@ function bb_reset_presence_online_status_hidden() {
 		bb_queue_presence_early_settings_refresh();
 		restore_current_blog();
 	}
+}
+
+/**
+ * Read the profile types hidden from the members directory again after a profile type changed.
+ *
+ * Removes the list kept for the early presence endpoints, so they read the saved profile types
+ * until WP-Cron keeps the list again, and asks WP-Cron to do that soon. The list is kept on the
+ * blog that holds the BuddyBoss settings, so the refresh is queued there too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_reset_presence_hidden_member_types() {
+	BB_Presence::bb_reset_hidden_member_types();
+	wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+	bp_delete_option( 'bb_presence_hidden_member_types_mu' );
+	bb_queue_presence_early_settings_refresh();
+
+	if ( ! BB_Presence::bb_is_settings_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		bb_queue_presence_early_settings_refresh();
+		restore_current_blog();
+	}
+}
+
+/**
+ * Read the hidden profile types again when the "Hide from Members Directory" setting or the key
+ * of a profile type is added, changed or removed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|int[] $meta_id   Meta ID, or IDs when meta is deleted.
+ * @param int       $object_id Post ID.
+ * @param string    $meta_key  Meta key.
+ */
+function bb_presence_member_type_meta_changed( $meta_id, $object_id, $meta_key ) {
+	if ( in_array( $meta_key, array( '_bp_member_type_enable_remove', '_bp_member_type_key' ), true ) ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
+ * Read the hidden profile types again when a profile type is published, unpublished or trashed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string  $new_status New post status.
+ * @param string  $old_status Old post status.
+ * @param WP_Post $post       Post object.
+ */
+function bb_presence_member_type_status_changed( $new_status, $old_status, $post ) {
+	if ( $new_status !== $old_status && $post instanceof WP_Post && bp_get_member_type_post_type() === $post->post_type ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
+ * Look up which members of a members loop have a profile type hidden from the members directory.
+ *
+ * One query for the whole loop, so the presence dot of each member (bb_get_user_presence()) does
+ * not look the member up on its own. Does nothing when no profile type is hidden.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_User_Query $bp_user_query Members query.
+ */
+function bb_presence_prime_hidden_member_type_users( $bp_user_query ) {
+	if ( empty( $bp_user_query->user_ids ) ) {
+		return;
+	}
+
+	BB_Presence::bb_get_hidden_member_type_user_ids( $bp_user_query->user_ids, bp_loggedin_user_id() );
 }
 
 /**
@@ -6706,10 +6793,10 @@ function bb_refresh_presence_early_settings() {
  * Without Platform no callback handles the events, and the native presence file, which can
  * still be requested directly, must not answer from values kept by an older setup. Once
  * Platform is active again the endpoints use their fallbacks (the saved Pro settings, the
- * default limit of 100 and the issuers built for the request) until WP-Cron keeps the values
- * again; the daily event is added back on the next admin page. On a network this removes the
- * current site's events and kept values, and the online status answer kept on the blog that
- * holds the BuddyBoss settings.
+ * default limit of 100, the issuers built for the request and the saved profile types) until
+ * WP-Cron keeps the values again; the daily event is added back on the next admin page. On a
+ * network this removes the current site's events and kept values, and the online status answer
+ * and hidden profile types kept on the blog that holds the BuddyBoss settings.
  *
  * @since BuddyBoss [BBVERSION]
  */
@@ -6719,6 +6806,7 @@ function bb_presence_remove_early_settings() {
 	delete_option( 'bb_presence_max_user_ids_mu' );
 	delete_option( 'bb_presence_app_token_issuers_mu' );
 	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
+	bp_delete_option( 'bb_presence_hidden_member_types_mu' );
 }
 
 /**

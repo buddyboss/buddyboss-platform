@@ -97,6 +97,7 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 		$this->saved = array( $_COOKIE, $_SERVER, $_POST, $_GET );
 
 		BB_Presence::$is_switched_user = false;
+		BB_Presence::bb_reset_hidden_member_types();
 		update_option( 'bbapp_jwt_secret', $this->secret );
 		add_filter( 'option_active_plugins', array( $this, 'with_app_active' ) );
 
@@ -108,6 +109,8 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 	public function tear_down() {
 		list( $_COOKIE, $_SERVER, $_POST, $_GET ) = $this->saved;
 		BB_Presence::$is_switched_user           = false;
+		BB_Presence::bb_reset_hidden_member_types();
+		bp_delete_option( 'bb_presence_hidden_member_types_mu' );
 		delete_option( 'bbapp_jwt_secret' );
 		wp_set_current_user( 0 );
 
@@ -554,6 +557,173 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 		$this->send_cookie( $member );
 		$this->assertSame( 200, $this->request( $entry, array( $member ) )->status );
 		$this->assertNotSame( $before, $this->last_activity_row( $member ), 'Own session: written.' );
+	}
+
+	/**
+	 * App View As is followed only while the token owner may still switch users, as the app's
+	 * SwitchUser::user_can_do_switch() checks: an admin demoted after an unfinished View As is
+	 * answered as themselves. A spam owner gets the shared 401 even under a switch.
+	 *
+	 * @dataProvider entry_points
+	 *
+	 * @param string $entry Entry point.
+	 */
+	public function test_app_view_as_needs_the_owner_switch_permission( $entry ) {
+		global $wpdb;
+
+		$owner  = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$member = self::factory()->user->create();
+		$before = '2020-01-01 00:00:00';
+		bp_update_user_last_activity( $owner, $before );
+		bp_update_user_last_activity( $member, $before );
+
+		$jti                         = 'jti-demoted-' . $entry;
+		$_SERVER['HTTP_ACCESSTOKEN'] = $this->make_jwt( $owner, $jti );
+		update_user_meta( $owner, '_bbapp_jwt_switch_user', array( $jti => $member ) );
+
+		// A subscriber with a switch left in the map: answered as themselves.
+		$answer = $this->request( $entry, array( $member ) );
+		$this->assertSame( 200, $answer->status );
+		$this->assertFalse( BB_Presence::$is_switched_user, 'The switch is not followed.' );
+		$this->assertNotSame( $before, $this->last_activity_row( $owner ), 'The owner\'s own request writes the owner\'s last activity.' );
+		$this->assertSame( $before, $this->last_activity_row( $member ), 'Nothing written for the member.' );
+
+		// An admin may switch: answered as the member, nothing written.
+		( new WP_User( $owner ) )->set_role( 'administrator' );
+		bp_update_user_last_activity( $owner, $before );
+		$answer = $this->request( $entry, array( $member ) );
+		$this->assertSame( 200, $answer->status );
+		$this->assertTrue( BB_Presence::$is_switched_user, 'An admin\'s switch is followed.' );
+		$this->assertSame( $before, $this->last_activity_row( $member ) );
+		BB_Presence::$is_switched_user = false;
+
+		// A spam owner is refused even though the switched member is not.
+		$wpdb->update( $wpdb->users, array( 'user_status' => 1 ), array( 'ID' => $owner ) );
+		clean_user_cache( $owner );
+		$answer = $this->request( $entry, array( $member ) );
+		$this->assertSame( 401, $answer->status );
+		$this->assertSame( $before, $this->last_activity_row( $member ) );
+		BB_Presence::$is_switched_user = false;
+	}
+
+	/**
+	 * Create a profile type with "Hide from Members Directory" on.
+	 *
+	 * @param string $key Profile type key.
+	 *
+	 * @return int Profile type post ID.
+	 */
+	protected function make_hidden_member_type( $key ) {
+		bp_register_member_type( $key, array( 'labels' => array( 'name' => $key ) ) );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => bp_get_member_type_post_type(),
+				'post_status' => 'publish',
+				'post_title'  => $key,
+			)
+		);
+		update_post_meta( $post_id, '_bp_member_type_key', $key );
+		update_post_meta( $post_id, '_bp_member_type_enable_remove', 1 );
+
+		return $post_id;
+	}
+
+	/**
+	 * Members of a profile type hidden from the members directory are offline on the early
+	 * endpoints, with the list WP-Cron kept and, until one is kept, with the saved profile types.
+	 * The member asking always sees their own status.
+	 *
+	 * @dataProvider entry_points
+	 *
+	 * @param string $entry Entry point.
+	 */
+	public function test_hidden_member_type_is_offline_on_early_routes( $entry ) {
+		$viewer  = self::factory()->user->create();
+		$hidden  = self::factory()->user->create();
+		$visible = self::factory()->user->create();
+		$this->make_hidden_member_type( 'presencehidden' );
+		bp_set_member_type( $hidden, 'presencehidden' );
+		bp_set_member_type( $viewer, 'presencehidden' );
+		bp_update_user_last_activity( $hidden, gmdate( 'Y-m-d H:i:s' ) );
+		bp_update_user_last_activity( $visible, gmdate( 'Y-m-d H:i:s' ) );
+
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( array( (int) bp_member_type_term_taxonomy_id( 'presencehidden' ) ), bp_get_option( 'bb_presence_hidden_member_types_mu' ), 'WP-Cron keeps the hidden profile types.' );
+
+		$cases = array(
+			'kept list'           => null,
+			'saved profile types' => false,
+		);
+		foreach ( $cases as $label => $kept ) {
+			if ( false === $kept ) {
+				bp_delete_option( 'bb_presence_hidden_member_types_mu' );
+			}
+			BB_Presence::bb_reset_hidden_member_types();
+
+			$this->send_cookie( $viewer );
+			$answer   = $this->request( $entry, array( $hidden, $visible, $viewer ) );
+			$statuses = wp_list_pluck( $answer->body, 'status', 'id' );
+
+			$this->assertSame( 200, $answer->status, $label );
+			$this->assertSame( 'offline', $statuses[ $hidden ], $label . ': a hidden profile type is offline.' );
+			$this->assertSame( 'online', $statuses[ $visible ], $label );
+			$this->assertSame( 'online', $statuses[ $viewer ], $label . ': the member asking sees their own status.' );
+		}
+
+		// The kept list is what the early endpoints follow.
+		bp_update_option( 'bb_presence_hidden_member_types_mu', array() );
+		BB_Presence::bb_reset_hidden_member_types();
+		$this->send_cookie( $viewer );
+		$statuses = wp_list_pluck( $this->request( $entry, array( $hidden ) )->body, 'status', 'id' );
+		$this->assertSame( 'online', $statuses[ $hidden ], 'An empty kept list hides nobody.' );
+	}
+
+	/**
+	 * Full requests follow the members directory's own list: the REST route and Heartbeat
+	 * (bb_get_users_presence()), the dots rendered on the page (bb_get_user_presence()) and
+	 * `is_online` in REST member data. Changing the profile type takes effect at once and removes
+	 * the list kept for the early endpoints.
+	 */
+	public function test_hidden_member_type_is_offline_on_full_requests() {
+		$viewer = self::factory()->user->create();
+		$hidden = self::factory()->user->create();
+		$type   = $this->make_hidden_member_type( 'presencehiddenfull' );
+		bp_set_member_type( $hidden, 'presencehiddenfull' );
+		bp_update_user_last_activity( $hidden, gmdate( 'Y-m-d H:i:s' ) );
+		BB_Presence::bb_reset_hidden_member_types();
+		wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+
+		// A dot rendered inside a post loop must leave the loop's post alone.
+		$loop_post       = self::factory()->post->create();
+		$GLOBALS['post'] = get_post( $loop_post ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->set_current_user( $viewer );
+		$this->assertSame( 'offline', bb_get_user_presence( $hidden ) );
+		$this->assertSame( $loop_post, $GLOBALS['post']->ID, 'The global post is not reset.' );
+		$statuses = wp_list_pluck( bb_get_users_presence( array( $hidden ) ), 'status', 'id' );
+		$this->assertSame( 'offline', $statuses[ $hidden ] );
+
+		$response = bb_rest_members_hide_online_status(
+			new WP_REST_Response(
+				array(
+					'id'        => $hidden,
+					'is_online' => true,
+				)
+			)
+		);
+		$this->assertFalse( $response->get_data()['is_online'] );
+
+		$this->set_current_user( $hidden );
+		$this->assertSame( 'online', bb_get_user_presence( $hidden ), 'A member sees their own status.' );
+
+		// Showing the type in the directory again shows its members online again.
+		bp_update_option( 'bb_presence_hidden_member_types_mu', array( 1 ) );
+		update_post_meta( $type, '_bp_member_type_enable_remove', 0 );
+		$this->assertFalse( bp_get_option( 'bb_presence_hidden_member_types_mu', false ), 'The kept list is removed.' );
+
+		$this->set_current_user( $viewer );
+		$this->assertSame( 'online', bb_get_user_presence( $hidden ) );
 	}
 
 	/**
