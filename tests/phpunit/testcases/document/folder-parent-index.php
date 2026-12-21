@@ -644,11 +644,47 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	}
 
 	/**
-	 * bp_version_updater() runs the step for sites below db version 23691 only (including sites
-	 * already on 23681, which another upgrade step uses), and its schema install does not add the
-	 * index to the existing table on its own.
+	 * While a retry of a busy table is pending, a component install (a component save or a
+	 * Settings 2.0 feature toggle in admin-ajax) leaves the index to the retry and does not run
+	 * the ALTER. Once the flag is gone, the install hook adds the index again.
 	 */
-	public function test_version_updater_runs_step_below_23691() {
+	public function test_install_hook_skips_while_retry_is_pending() {
+		$this->drop_parent_index();
+
+		$bp                 = buddypress();
+		$raw                = $bp->db_version_raw;
+		$bp->db_version_raw = $bp->db_version;
+
+		$pending = array(
+			'attempts' => 1,
+			'next'     => time() + HOUR_IN_SECONDS,
+		);
+		bp_update_option( 'bb_document_folder_parent_index_pending', $pending );
+
+		$queries = $this->queries_of(
+			function () {
+				do_action( 'bp_core_install', array( 'media' => 1 ) );
+				do_action( 'activated_plugin', 'buddyboss-addons/buddyboss-addons.php', false );
+			}
+		);
+
+		$this->assertSame( array(), $this->folder_alters( $queries ), 'no ALTER while the retry is pending' );
+		$this->assertFalse( $this->has_parent_index(), 'the index is left to the retry' );
+		$this->assertSame( $pending, bp_get_option( 'bb_document_folder_parent_index_pending' ), 'retry time kept' );
+
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+		do_action( 'bp_core_install', array( 'media' => 1 ) );
+		$bp->db_version_raw = $raw;
+
+		$this->assertTrue( $this->has_parent_index(), 'added once no retry is pending' );
+	}
+
+	/**
+	 * bp_version_updater() runs the step for sites below db version 23721 only (including sites
+	 * already on 23681, 23701 or 23711, which other upgrade steps use), and its schema install does
+	 * not add the index to the existing table on its own.
+	 */
+	public function test_version_updater_runs_step_below_23721() {
 		$components          = bp_get_option( 'bp-active-components', array() );
 		$components['media'] = 1;
 		bp_update_option( 'bp-active-components', $components );
@@ -657,13 +693,17 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		$alters = $this->folder_alters(
 			$this->queries_of(
 				function () {
-					$this->run_updater_from( 23691 );
+					$this->run_updater_from( 23721 );
 				}
 			)
 		);
-		$this->assertSame( array(), $alters, 'a site already on 23691 does not alter the folder table' );
-		$this->assertFalse( $this->has_parent_index(), 'a site already on 23691 does not run the step' );
+		$this->assertSame( array(), $alters, 'a site already on 23721 does not alter the folder table' );
+		$this->assertFalse( $this->has_parent_index(), 'a site already on 23721 does not run the step' );
 
+		$this->run_updater_from( 23711 );
+		$this->assertSame( array( 'parent' ), $this->parent_indexes(), 'a site on 23711 gets one index' );
+
+		$this->drop_parent_index();
 		$this->run_updater_from( 23681 );
 		$this->assertSame( array( 'parent' ), $this->parent_indexes(), 'a site on 23681 gets one index' );
 
@@ -676,7 +716,7 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	 * The db version is at least the step's version, so the updater runs on update.
 	 */
 	public function test_db_version_reaches_step() {
-		$this->assertGreaterThanOrEqual( 23691, (int) buddypress()->db_version );
+		$this->assertGreaterThanOrEqual( 23721, (int) buddypress()->db_version );
 	}
 
 	/**

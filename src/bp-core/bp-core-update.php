@@ -773,10 +773,11 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
-		// DB version 23691 — sub-folder lookups read bp_document_folder one level at a time by
+		// DB version 23721 — sub-folder lookups read bp_document_folder one level at a time by
 		// parent; without an index on parent every level reads the whole table (PROD-10930).
-		// 23681 is taken by another upgrade step, so sites already on 23681 still run this one.
-		if ( $raw_db_version < 23691 ) {
+		// 23681, 23701 and 23711 are taken by other upgrade steps, so sites already on any of
+		// them still run this one.
+		if ( $raw_db_version < 23721 ) {
 			bb_update_to_document_folder_parent_index();
 		}
 
@@ -5647,7 +5648,8 @@ function bb_maybe_retry_document_folder_parent_index() {
  * The upgrade step skips a site that has no folder table yet. When Documents is turned on later,
  * or the Add-ons plugin is activated, an Add-ons version older than the index creates the table
  * without it. This runs the step after those installs, so the new table gets the index too. It
- * costs two quick queries when the index is already there.
+ * costs two quick queries when the index is already there. While a retry of a busy table is
+ * pending, it leaves the retry to bb_maybe_retry_document_folder_parent_index().
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5677,6 +5679,13 @@ function bb_maybe_add_document_folder_parent_index_after_install( $arg = array()
 	// bp_version_updater() runs the schema install too; its own upgrade step adds the index, so the
 	// request does not wait for the table's lock twice.
 	if ( (int) bp_get_db_version_raw() < (int) bp_get_db_version() ) {
+		return;
+	}
+
+	// An earlier try found the table busy: bb_maybe_retry_document_folder_parent_index() tries again
+	// at the stored time, in an admin page request. A component save or feature toggle (admin-ajax)
+	// does not wait for the table's lock again in the meantime.
+	if ( bp_get_option( 'bb_document_folder_parent_index_pending' ) ) {
 		return;
 	}
 
