@@ -680,6 +680,51 @@ class BB_Tests_Core_Presence_Early_Routes extends BP_UnitTestCase {
 	}
 
 	/**
+	 * A profile type hidden before it had any member has no term yet, so WP-Cron keeps no ID for
+	 * it. When the first member gets the type, its term is created and the kept list is read
+	 * again: the early endpoints answer that member offline at once, not after the daily refresh.
+	 *
+	 * @dataProvider entry_points
+	 *
+	 * @param string $entry Entry point.
+	 */
+	public function test_hidden_member_type_given_after_the_list_was_kept_is_offline_on_early_routes( $entry ) {
+		$viewer = self::factory()->user->create();
+		$hidden = self::factory()->user->create();
+		bp_update_user_last_activity( $hidden, gmdate( 'Y-m-d H:i:s' ) );
+
+		$this->make_hidden_member_type( 'presencehiddenlater' );
+		$this->assertSame( 0, (int) bp_member_type_term_taxonomy_id( 'presencehiddenlater' ), 'No member has the type yet, so it has no term.' );
+
+		BB_Presence::bb_reset_hidden_member_types();
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( array(), bp_get_option( 'bb_presence_hidden_member_types_mu' ), 'WP-Cron keeps no ID for a type without a term.' );
+
+		// The first member gets the type: its term is created.
+		bp_set_member_type( $hidden, 'presencehiddenlater' );
+		$this->assertNotSame( 0, (int) bp_member_type_term_taxonomy_id( 'presencehiddenlater' ) );
+
+		BB_Presence::bb_reset_hidden_member_types();
+		$this->send_cookie( $viewer );
+		$answer   = $this->request( $entry, array( $hidden, $viewer ) );
+		$statuses = wp_list_pluck( $answer->body, 'status', 'id' );
+
+		$this->assertSame( 200, $answer->status );
+		$this->assertSame( 'offline', $statuses[ $hidden ], 'The member of the newly used hidden type is offline.' );
+		$this->assertSame( 'online', $statuses[ $viewer ] );
+		$this->assertFalse( bp_get_option( 'bb_presence_hidden_member_types_mu', false ), 'Creating the term removed the kept list.' );
+
+		// WP-Cron then keeps the new term, and the early endpoints still answer offline.
+		BB_Presence::bb_reset_hidden_member_types();
+		BB_Presence::bb_refresh_early_presence_settings();
+		$this->assertSame( array( (int) bp_member_type_term_taxonomy_id( 'presencehiddenlater' ) ), bp_get_option( 'bb_presence_hidden_member_types_mu' ) );
+		BB_Presence::bb_reset_hidden_member_types();
+		$this->send_cookie( $viewer );
+		$statuses = wp_list_pluck( $this->request( $entry, array( $hidden ) )->body, 'status', 'id' );
+		$this->assertSame( 'offline', $statuses[ $hidden ], 'Kept list with the new term.' );
+	}
+
+	/**
 	 * Full requests follow the members directory's own list: the REST route and Heartbeat
 	 * (bb_get_users_presence()), the dots rendered on the page (bb_get_user_presence()) and
 	 * `is_online` in REST member data. Changing the profile type takes effect at once and removes

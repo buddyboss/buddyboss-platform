@@ -52,6 +52,7 @@ add_action( 'added_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
 add_action( 'updated_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
 add_action( 'deleted_post_meta', 'bb_presence_member_type_meta_changed', 10, 3 );
 add_action( 'transition_post_status', 'bb_presence_member_type_status_changed', 10, 3 );
+add_action( 'created_term', 'bb_presence_member_type_term_created', 10, 3 );
 
 // Look up the hidden profile types of a whole members loop at once, for the presence dots.
 add_action( 'bp_user_query_populate_extras', 'bb_presence_prime_hidden_member_type_users' );

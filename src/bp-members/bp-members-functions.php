@@ -6707,6 +6707,27 @@ function bb_presence_member_type_meta_changed( $meta_id, $object_id, $meta_key )
 }
 
 /**
+ * Read the hidden profile types again when the term of a profile type is created.
+ *
+ * The list kept for the early presence endpoints stores term taxonomy IDs, and a profile type's
+ * term is only created when the first member gets the type. A profile type hidden before it had
+ * any member is kept as no ID, so the list is read again once its term exists. Fires once per
+ * profile type. Deleted or renamed terms need no reset: a kept ID that no longer exists matches
+ * no member, and a renamed term keeps its term taxonomy ID.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $term_id  Term ID.
+ * @param int    $tt_id    Term taxonomy ID.
+ * @param string $taxonomy Taxonomy slug.
+ */
+function bb_presence_member_type_term_created( $term_id, $tt_id, $taxonomy ) {
+	if ( bp_get_member_type_tax_name() === $taxonomy ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
  * Read the hidden profile types again when a profile type is published, unpublished or trashed.
  *
  * @since BuddyBoss [BBVERSION]
