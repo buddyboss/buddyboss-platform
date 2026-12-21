@@ -1063,8 +1063,18 @@ window.bp = window.bp || {};
 						objectData = self.getStorage( 'bp-' + object );
 					}
 
+					// A #following or #followers hash opens that tab, but only when the directory shows it.
+					// objectRequest() swaps a scope with no tab for All and saves that, so the member's
+					// remembered tab would be lost.
 					var typeType = window.location.hash.substr( 1 );
-					if ( undefined !== typeType && ( 'following' === typeType || 'followers' === typeType ) ) {
+					if (
+						undefined !== typeType &&
+						( 'following' === typeType || 'followers' === typeType ) &&
+						(
+							! [ 'members', 'media', 'activity', 'document', 'video', 'groups' ].includes( object ) ||
+							$( self.objectNavParent + ' [data-bp-scope="' + typeType + '"]' ).length
+						)
+					) {
 						scope = typeType;
 					} else if ( undefined !== objectData.scope ) {
 						scope = objectData.scope;
@@ -1082,6 +1092,27 @@ window.bp = window.bp || {};
 					if ( 'activity' === object && $( 'body' ).hasClass( 'activity-singular' ) ) {
 						scope      = 'all';
 						save_scope = false;
+					}
+
+					// A ?bb-rl-scope=followers|following link (emails, widgets) opens that list. Unlike the
+					// hash, the query argument survives a login redirect. It is removed once read, as in
+					// ReadyLaunch, so a later reload keeps the tab the member picks. It is used only when
+					// the directory shows that tab: a visitor, or a member with no followers, has none,
+					// and objectRequest() would swap it for All and save that over the remembered tab.
+					if ( 'members' === object && self.querystring && self.querystring[ 'bb-rl-scope' ] ) {
+						var urlScope = self.querystring[ 'bb-rl-scope' ];
+						if (
+							( 'followers' === urlScope || 'following' === urlScope ) &&
+							$( self.objectNavParent + ' [data-bp-scope="' + urlScope + '"]' ).length
+						) {
+							scope = urlScope;
+						}
+
+						if ( window.URL && window.history && window.history.replaceState ) {
+							var scopeUrl = new URL( window.location.href );
+							scopeUrl.searchParams.delete( 'bb-rl-scope' );
+							window.history.replaceState( {}, '', scopeUrl.toString() );
+						}
 					}
 
 					// Notifications always need to start with Newest ones.

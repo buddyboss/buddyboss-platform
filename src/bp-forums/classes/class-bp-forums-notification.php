@@ -857,6 +857,7 @@ class BP_Forums_Notification extends BP_Core_Notification_Abstract {
 	 *
 	 * @since BuddyBoss 2.2.6
 	 * @since BuddyBoss 3.6.1 Claims the chunk before sending (concurrent re-run guard) and returns false on completion so the background queue row is removed instead of re-queued.
+	 * @since BuddyBoss [BBVERSION] Checks each subscriber's blocks against the author, not the current user.
 	 *
 	 * @param array $args Array of arguments.
 	 *
@@ -928,6 +929,9 @@ class BP_Forums_Notification extends BP_Core_Notification_Abstract {
 						'group_id'          => $group_id,
 						'recipient_user_id' => $user_id,
 						'sender_id'         => bbp_get_topic_author_id( $r['item_id'] ),
+						// This chunk runs in the background, where the current user is 0 or an
+						// unrelated member: check the recipient's blocks against the author.
+						'actor_id'          => $author_id,
 					)
 				)
 			) {
@@ -1016,6 +1020,7 @@ class BP_Forums_Notification extends BP_Core_Notification_Abstract {
 	 *
 	 * @since BuddyBoss 2.2.6
 	 * @since BuddyBoss 3.6.1 Claims the chunk before sending (concurrent re-run guard) and returns false on completion so the background queue row is removed instead of re-queued.
+	 * @since BuddyBoss [BBVERSION] Checks each subscriber's blocks against the author, not the current user.
 	 *
 	 * @param array $args Array of arguments.
 	 *
@@ -1087,6 +1092,9 @@ class BP_Forums_Notification extends BP_Core_Notification_Abstract {
 						'group_id'          => $group_id,
 						'recipient_user_id' => $user_id,
 						'sender_id'         => bbp_get_topic_author_id( $r['item_id'] ),
+						// This chunk runs in the background, where the current user is 0 or an
+						// unrelated member: check the recipient's blocks against the author.
+						'actor_id'          => $author_id,
 					)
 				)
 			) {
