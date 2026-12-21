@@ -5590,7 +5590,8 @@ function bb_update_to_document_folder_parent_index() {
 		return;
 	}
 
-	bb_error_log( sprintf( 'BuddyBoss: could not add the parent index to %1$s: %2$s', $table, $error ) );
+	// Always logged: without BB_DEBUG_LOG a failure that is not retried would leave no trace.
+	bb_error_log( sprintf( 'BuddyBoss: could not add the parent index to %1$s: %2$s', $table, $error ), true );
 
 	// 1205 lock wait timeout, 1213 deadlock: the table was busy, a later try can work.
 	$busy = in_array( (int) $errno, array( 1205, 1213 ), true ) || ( ! $errno && false !== stripos( $error, 'lock wait timeout' ) );
