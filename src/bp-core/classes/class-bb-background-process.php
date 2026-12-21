@@ -784,8 +784,6 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		 * @return string|false The timestamp, or false when none is stored.
 		 */
 		protected function get_lock_timestamp( $fresh = false ) {
-			global $wpdb;
-
 			$key = $this->identifier . '_process_lock';
 
 			if ( ! $fresh ) {
@@ -1143,7 +1141,7 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 			$in = implode( ', ', array_fill( 0, count( $values ), '%s' ) );
 
 			if ( is_multisite() ) {
-				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d AND meta_value IN ( {$in} )", array_merge( array( $key, get_current_network_id() ), $values ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d AND meta_value IN ( {$in} )", array_merge( array( $key, get_current_network_id() ), $values ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			} else {
 				$sql = $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value IN ( {$in} )", array_merge( array( $key ), $values ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
