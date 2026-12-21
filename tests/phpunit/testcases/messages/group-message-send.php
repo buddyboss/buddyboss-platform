@@ -1252,6 +1252,221 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
 	}
 
+	/* Stored group thread: a thread that is not the group's thread ---------- */
+
+	/**
+	 * Store a private conversation between a member and a user outside the group as the group's thread.
+	 *
+	 * @param array  $f       Fixture.
+	 * @param int    $victim  The other participant, who is not a member of the group.
+	 * @param string $markers Group data on its first message: 'none', 'other group', 'individual', 'private' or
+	 *                        'personal'.
+	 *
+	 * @return int Thread ID.
+	 */
+	protected function store_private_conversation( $f, $victim, $markers ) {
+		self::set_current_user( $f['member1'] );
+
+		$thread_id = messages_new_message(
+			array(
+				'sender_id'  => $f['member1'],
+				'recipients' => array( $victim ),
+				'subject'    => 'Private',
+				'content'    => 'Private conversation',
+			)
+		);
+		$this->assertIsInt( $thread_id );
+
+		$first_id = $this->first_message_id( $thread_id );
+
+		// Any message meta, here the digest-email flag, makes the first message readable by get_first_message().
+		bp_messages_update_meta( $first_id, 'bb_sent_digest_email', 'yes' );
+
+		if ( 'none' !== $markers ) {
+			bp_messages_update_meta( $first_id, 'group_id', 'other group' === $markers ? self::factory()->group->create() : $f['group_id'] );
+			bp_messages_update_meta( $first_id, 'group_message_users', 'individual' === $markers ? 'individual' : 'all' );
+			bp_messages_update_meta( $first_id, 'group_message_type', 'private' === $markers ? 'private' : 'open' );
+			bp_messages_update_meta( $first_id, 'message_from', 'personal' === $markers ? 'personal' : 'group' );
+		}
+
+		groups_update_groupmeta( $f['group_id'], 'group_message_thread', $thread_id );
+		wp_cache_flush();
+
+		return (int) $thread_id;
+	}
+
+	/**
+	 * Data: group data on the first message of a stored thread that is not the group's "All group members" thread.
+	 *
+	 * @return array
+	 */
+	public function data_not_group_thread_markers() {
+		return array(
+			'no group data'           => array( 'none' ),
+			'another group'           => array( 'other group' ),
+			'selected members only'   => array( 'individual' ),
+			'private group message'   => array( 'private' ),
+			'personal reply in group' => array( 'personal' ),
+		);
+	}
+
+	/**
+	 * A join, accept, membership request or unban never takes anyone out of, or adds anyone to, a stored thread whose
+	 * first message does not mark it as this group's "All group members" thread.
+	 *
+	 * @dataProvider data_not_group_thread_markers
+	 *
+	 * @param string $markers Group data on the first message.
+	 *
+	 * @return void
+	 */
+	public function test_join_leaves_stored_private_conversation_alone( $markers ) {
+		$f      = $this->fixture( 'members' );
+		$victim = self::factory()->user->create();
+		$thread = $this->store_private_conversation( $f, $victim, $markers );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$recipients = $this->thread_recipient_ids( $thread );
+		sort( $recipients );
+		$expected = array( $f['member1'], $victim );
+		sort( $expected );
+		$this->assertSame( $expected, $recipients, 'Nobody is taken out of the conversation and the new member is not added.' );
+		$this->assertSame( 1, $this->count_thread_messages( $thread ), 'No join notice is posted in the conversation.' );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'], $joiner ) );
+		$this->assertFalse( bb_messages_prepare_group_thread( $thread, $f['group_id'], $f['member1'] ) );
+	}
+
+	/**
+	 * A message to all members sent by the starter of such a conversation starts a new group thread and leaves the
+	 * conversation alone.
+	 *
+	 * @dataProvider data_not_group_thread_markers
+	 *
+	 * @param string $markers Group data on the first message.
+	 *
+	 * @return void
+	 */
+	public function test_send_leaves_stored_private_conversation_alone( $markers ) {
+		$f      = $this->fixture( 'members' );
+		$victim = self::factory()->user->create();
+		$thread = $this->store_private_conversation( $f, $victim, $markers );
+
+		$this->assertTrue( $this->ajax_send( $f['member1'], $f['group_id'] )['success'] );
+
+		$this->assertContains( $victim, $this->thread_recipient_ids( $thread ), 'The other participant stays in the conversation.' );
+		$this->assertSame( 1, $this->count_thread_messages( $thread ), 'The group message does not go to the conversation.' );
+		$group_thread = $this->group_thread( $f['group_id'] );
+		$this->assertNotSame( $thread, $group_thread, 'A new group thread is stored.' );
+		$this->assertContains( $f['member2'], $this->thread_recipient_ids( $group_thread ) );
+		$this->assertNotContains( $victim, $this->thread_recipient_ids( $group_thread ) );
+	}
+
+	/**
+	 * Thread IDs are reused: once every message of the group's thread is gone, the next new conversation gets the same
+	 * ID, and the group still points to it. A member joining then must not take the other participant out of that
+	 * conversation or be added to it.
+	 *
+	 * @return void
+	 */
+	public function test_join_leaves_conversation_that_reused_group_thread_id_alone() {
+		global $wpdb;
+
+		$f = $this->fixture( 'members' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$old = $this->group_thread( $f['group_id'] );
+
+		// What deleting the thread for every recipient leaves: no message and no recipient row.
+		$bp = buddypress();
+		$wpdb->query( $wpdb->prepare( "DELETE mm FROM {$bp->messages->table_name_meta} mm INNER JOIN {$bp->messages->table_name_messages} m ON m.id = mm.message_id WHERE m.thread_id = %d", $old ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_messages} WHERE thread_id = %d", $old ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_recipients} WHERE thread_id = %d", $old ) ); // phpcs:ignore WordPress.DB
+		wp_cache_flush();
+
+		$victim = self::factory()->user->create();
+		self::set_current_user( $f['member1'] );
+		$thread = messages_new_message(
+			array(
+				'sender_id'  => $f['member1'],
+				'recipients' => array( $victim ),
+				'subject'    => 'Private',
+				'content'    => 'Private conversation',
+			)
+		);
+		$this->assertSame( $old, $thread, 'The new conversation takes the freed thread ID.' );
+		bp_messages_update_meta( $this->first_message_id( $thread ), 'bb_sent_digest_email', 'yes' );
+		wp_cache_flush();
+		$this->assertSame( $old, $this->group_thread( $f['group_id'] ) );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$this->assertContains( $victim, $this->thread_recipient_ids( $thread ), 'The other participant stays in the conversation.' );
+		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $thread ), 'The new member is not added to the conversation.' );
+	}
+
+	/**
+	 * Group threads whose first message carries this group's data stay usable: one sent from the group page, and one
+	 * stored the way older versions stored it (group ID saved as posted text).
+	 *
+	 * @return void
+	 */
+	public function test_marked_group_threads_still_take_new_members() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertTrue( bb_messages_is_group_all_members_thread( $thread, $f['group_id'] ) );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ) );
+
+		$g       = $this->fixture( 'admins' );
+		$members = BP_Groups_Member::get_group_member_ids( $g['group_id'] );
+		$older   = $this->flagged_thread( $g['organizer'], array_diff( $members, array( $g['organizer'] ) ), $g['group_id'], $members );
+		bp_messages_update_meta( $this->first_message_id( $older ), 'group_id', (string) $g['group_id'] );
+		groups_update_groupmeta( $g['group_id'], 'group_message_thread', $older );
+		wp_cache_flush();
+
+		$late = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $g['group_id'], $late ) );
+		wp_cache_flush();
+		$this->assertContains( $late, $this->thread_recipient_ids( $older ) );
+
+		$this->assertFalse( bb_messages_is_group_all_members_thread( $older, $f['group_id'] ), 'Another group\'s thread.' );
+		$this->assertFalse( bb_messages_is_group_all_members_thread( 0, $g['group_id'] ) );
+		$this->assertFalse( bb_messages_is_group_all_members_thread( $older, 0 ) );
+	}
+
+	/**
+	 * The old "remove from the group thread" function takes out the second member who leaves in a row too, when the
+	 * last message already is a "left" notice.
+	 *
+	 * @return void
+	 */
+	public function test_remove_user_from_group_thread_takes_out_second_leaver() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$before = $this->count_thread_messages( $thread );
+
+		bp_messages_remove_user_to_group_message_thread( $f['group_id'], $f['member1'] );
+		wp_cache_flush();
+		$this->assertNotContains( $f['member1'], $this->thread_recipient_ids( $thread ), 'The first leaver is taken out.' );
+		$this->assertSame( $before + 1, $this->count_thread_messages( $thread ), 'One "left" notice is posted.' );
+		$this->assertSame( 'yes', bp_messages_get_meta( BP_Messages_Thread::get_last_message( $thread, true )->id, 'group_message_group_left', true ) );
+
+		bp_messages_remove_user_to_group_message_thread( $f['group_id'], $f['member2'] );
+		wp_cache_flush();
+		$this->assertNotContains( $f['member2'], $this->thread_recipient_ids( $thread ), 'The second leaver is taken out too.' );
+		$this->assertSame( $before + 1, $this->count_thread_messages( $thread ), 'The second leaver is added to the same notice.' );
+		$this->assertContains( $f['moderator'], $this->thread_recipient_ids( $thread ) );
+	}
+
 	/* Stored group thread: deleted and spammed accounts ---------------------- */
 
 	/**

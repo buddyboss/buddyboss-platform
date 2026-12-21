@@ -667,8 +667,9 @@ function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = 
  * suspended users receive nothing, and a suspended organizer is put back in the group, still in the thread, when the
  * suspension is lifted). Any other suspended user who is not a member is taken out like any other non-member.
  *
- * Only call this for a thread that passed bb_messages_is_valid_group_thread(): a thread started by an outsider must
- * never be cleaned up and reused.
+ * Only call this for a thread that bb_messages_prepare_group_thread() accepts (marked as the group's "All group
+ * members" thread, and passing bb_messages_is_valid_group_thread()): a thread that is not the group's, or that an
+ * outsider started, must never be cleaned up and reused.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -715,11 +716,50 @@ function bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $send
 }
 
 /**
+ * Check whether a thread's first message marks it as a group's "All group members" thread.
+ *
+ * Every message sent to all members of a group from the group's "Send Messages" screen, in the browser or over REST,
+ * stores on its first message the group ID, "all" as the users, "open" as the type and "group" as its origin. A thread
+ * without them is not the group's thread, even when the group points to it: for example a private conversation that
+ * took the ID of a group thread whose messages were all deleted (a new thread takes the highest thread ID plus one).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $thread_id ID of the thread.
+ * @param int $group_id  ID of the group.
+ *
+ * @return bool
+ */
+function bb_messages_is_group_all_members_thread( $thread_id, $group_id ) {
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+
+	if ( empty( $thread_id ) || empty( $group_id ) ) {
+		return false;
+	}
+
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+
+	if ( empty( $first_message->id ) ) {
+		return false;
+	}
+
+	return (
+		(int) bp_messages_get_meta( $first_message->id, 'group_id', true ) === $group_id &&
+		'all' === bp_messages_get_meta( $first_message->id, 'group_message_users', true ) &&
+		'open' === bp_messages_get_meta( $first_message->id, 'group_message_type', true ) &&
+		'group' === bp_messages_get_meta( $first_message->id, 'message_from', true )
+	);
+}
+
+/**
  * Check a thread before it is used as a group's "All group members" thread, and take the non-members out of it.
  *
- * The thread must pass bb_messages_is_valid_group_thread() first. Only then are the users who are no longer members
- * of the group taken out of it (see bb_messages_prune_group_thread_recipients()), so the message that follows does
- * not reach them and a member who left without a leave notice does not make the group start a second thread.
+ * The thread's first message must mark it as this group's "All group members" thread
+ * (bb_messages_is_group_all_members_thread()), and the thread must pass bb_messages_is_valid_group_thread(). Only then
+ * are the users who are no longer members of the group taken out of it (see
+ * bb_messages_prune_group_thread_recipients()), so the message that follows does not reach them and a member who left
+ * without a leave notice does not make the group start a second thread. Nothing is changed in a thread that fails.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -733,7 +773,7 @@ function bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $send
 function bb_messages_prepare_group_thread( $thread_id, $group_id, $sender_id = null ) {
 	$sender_id = null === $sender_id ? (int) bp_loggedin_user_id() : (int) $sender_id;
 
-	if ( ! bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id ) ) {
+	if ( ! bb_messages_is_group_all_members_thread( $thread_id, $group_id ) || ! bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id ) ) {
 		return false;
 	}
 
@@ -805,8 +845,9 @@ function bb_messages_can_adopt_group_thread( $thread_id, $group_id, $sender_id =
  * Get a group's stored "All group members" thread, when a user can be added to it.
  *
  * Members who join the group, accept an invite, are accepted or are unbanned are added to the stored thread. That
- * thread may have been started by someone who was never allowed to message the group, so it is checked first with
- * bb_messages_prepare_group_thread(), which also takes the users who are no longer members out of it. A thread that
+ * thread may not be the group's thread at all, or may have been started by someone who was never allowed to message
+ * the group, so it is checked first with bb_messages_prepare_group_thread(), which also takes the users who are no
+ * longer members out of it. A thread that
  * fails the check stays stored for the group, but nobody is added to it: the next message to all members starts a
  * new thread and stores that one instead.
  *
