@@ -1746,6 +1746,7 @@ function groups_is_user_creator( $user_id, $group_id ) {
  * @since BuddyPress 1.2.0
  * @since BuddyPress 2.6.0 Added 'error_type' parameter to $args.
  * @since BuddyBoss 3.1.0 Added 'post_title_cleared' parameter to $args.
+ * @since BuddyBoss [BBVERSION] Bail before updating the group last activity and firing 'bp_groups_posted_update' when recording the activity returns a WP_Error.
  *
  * @param array|string $args {
  *     Array of arguments.
@@ -1855,6 +1856,11 @@ function groups_post_update( $args = '' ) {
 		$record_args['post_title_cleared'] = true;
 	}
 	$activity_id = groups_record_activity( $record_args );
+
+	// Bail on failure.
+	if ( is_wp_error( $activity_id ) ) {
+		return $activity_id;
+	}
 
 	groups_update_groupmeta( $group_id, 'last_activity', bp_core_current_time() );
 
