@@ -218,6 +218,7 @@ function messages_format_notifications( $action, $item_id, $secondary_item_id, $
  * Send notifications to message recipients.
  *
  * @since BuddyPress 1.9.0
+ * @since BuddyBoss [BBVERSION] Checks a group message recipient's blocks against the sender, not the current user.
  *
  * @param BP_Messages_Message $message Message object.
  */
@@ -282,6 +283,8 @@ function bp_messages_message_sent_add_notification( $message ) {
 							'type'              => buddypress()->messages->id,
 							'group_id'          => $group,
 							'recipient_user_id' => $recipient->user_id,
+							// Group messages can also be sent from a background job.
+							'actor_id'          => $message->sender_id,
 						)
 					)
 				) {

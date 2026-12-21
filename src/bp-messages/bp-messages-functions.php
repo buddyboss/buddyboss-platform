@@ -1056,6 +1056,7 @@ add_action( 'messages_message_sent', 'messages_notification_new_message', 10 );
  * Email message recipients to alert them of a new unread group message.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Checks the recipient's blocks against the sender, not the current user.
  *
  * @param array $raw_args
  */
@@ -1169,7 +1170,8 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 				continue;
 			}
 
-			// Check the sender is blocked by recipient or not.
+			// Check the sender is blocked by recipient or not. bb_send_group_message_background()
+			// also sends from a background job, so pass the sender instead of the current user.
 			if (
 				function_exists( 'bb_moderation_allowed_specific_notification' ) &&
 				bb_moderation_allowed_specific_notification(
@@ -1177,6 +1179,7 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 						'type'              => buddypress()->messages->id,
 						'group_id'          => $group,
 						'recipient_user_id' => $recipient->user_id,
+						'actor_id'          => $sender_id,
 					)
 				)
 			) {
@@ -2029,6 +2032,7 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
  * Send Group email into background.
  *
  * @since BuddyBoss 1.9.0
+ * @since BuddyBoss [BBVERSION] Checks the recipient's blocks against `$sender_id`, not the current user.
  *
  * @param array  $recipients   Message Recipients.
  * @param string $email_type   Email type.
@@ -2060,7 +2064,8 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 		}
 
 		$group = bp_messages_get_meta( $tokens['message_id'], 'group_id', true );
-		// Check the sender is blocked by recipient or not.
+		// Check the sender is blocked by recipient or not. This runs from the email queue,
+		// where the current user is 0 or an unrelated member, so pass the sender.
 		if (
 			function_exists( 'bb_moderation_allowed_specific_notification' ) &&
 			bb_moderation_allowed_specific_notification(
@@ -2068,6 +2073,7 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 					'type'              => buddypress()->messages->id,
 					'group_id'          => $group,
 					'recipient_user_id' => $recipient->user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {
@@ -2333,6 +2339,11 @@ function bb_messages_is_thread_exists_by_recipients( $recipients = array(), $use
  *
  * @since BuddyBoss 2.1.4
  * @since BuddyBoss 3.6.2 Derives each recipient's email type from their own unread count.
+ * @since BuddyBoss [BBVERSION] Messages in a group's shared thread, and the group message itself
+ *                              when it was sent privately, get the group message email's block
+ *                              rule, checked against the sender, so group organizers and
+ *                              moderators keep them. Replies in a private thread keep the
+ *                              one-to-one rule.
  *
  * @param array $recipient_messages Message array.
  * @param int   $thread_id          ID of the thread.
@@ -2386,15 +2397,75 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 
 	$message_slug = bp_get_messages_slug();
 
+	// Outside a group's shared thread the block rule below reads each message's meta. The
+	// caller has just written bb_sent_digest_email, which clears that cache, so load the meta
+	// of every message in one query instead of one query per message.
+	if ( empty( $group_id ) ) {
+		$message_ids = array();
+		foreach ( $recipient_messages as $messages ) {
+			foreach ( (array) $messages as $message ) {
+				if ( ! empty( $message['message_id'] ) ) {
+					$message_ids[] = (int) $message['message_id'];
+				}
+			}
+		}
+
+		if ( ! empty( $message_ids ) ) {
+			bp_messages_update_meta_cache( array_unique( $message_ids ) );
+		}
+	}
+
 	static $moderation = array();
 	foreach ( $recipient_messages as $messages ) {
 
 		foreach ( $messages as $message_key => $message ) {
 
-			// Check the sender is blocked by recipient or not.
-			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'];
+			// The block rule follows the email the message itself triggered. A message sent as a
+			// group message gets the rule of the immediate group message email
+			// (group_messages_notification_new_message()): only a recipient who blocked the
+			// sender is skipped, and never the group's organizers and moderators. That is every
+			// message in the group's shared thread ("open" + "all", $group_id above), and the
+			// group message itself when it was sent privately ("private reply" or "individual
+			// members"), which carries the group_message_fresh marker, or is the first message
+			// of its thread with message_from = group. Every other message keeps the one-to-one
+			// rule, a block either way. That includes the replies in a private thread a group
+			// message started: they carry the group_id meta, but they are sent as one-to-one
+			// messages. The sender is passed explicitly because this runs from cron, where no
+			// member is logged in.
+			$rule_group_id = $group_id;
+			if ( empty( $rule_group_id ) && ! empty( $message['message_id'] ) ) {
+				$message_id       = (int) $message['message_id'];
+				$message_group_id = (int) bp_messages_get_meta( $message_id, 'group_id', true );
+				if (
+					! empty( $message_group_id ) &&
+					(
+						'yes' === bp_messages_get_meta( $message_id, 'group_message_fresh', true ) ||
+						(
+							! empty( $first_message->id ) &&
+							(int) $first_message->id === $message_id &&
+							'group' === bp_messages_get_meta( $message_id, 'message_from', true )
+						)
+					)
+				) {
+					$rule_group_id = $message_group_id;
+				}
+			}
+
+			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'] . '-' . $rule_group_id;
 			if ( ! isset( $moderation[ $cache_key ] ) ) {
-				$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				if ( ! empty( $rule_group_id ) ) {
+					$moderation[ $cache_key ] = function_exists( 'bb_moderation_allowed_specific_notification' ) &&
+						bb_moderation_allowed_specific_notification(
+							array(
+								'type'              => buddypress()->messages->id,
+								'group_id'          => $rule_group_id,
+								'recipient_user_id' => $message['recipients_id'],
+								'actor_id'          => $message['sender_id'],
+							)
+						);
+				} else {
+					$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				}
 			}
 
 			if ( true === $moderation[ $cache_key ] ) {

@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Get the nav items for the Members directory
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Selects the Followers or Following tab a `?bb-rl-scope=` link names.
  *
  * @return array An associative array of nav items.
  */
@@ -72,6 +73,13 @@ function bp_nouveau_get_members_directory_nav_items() {
 				);
 			}
 		}
+	}
+
+	// A link that names the Followers or Following list opens on that tab.
+	$url_scope = bb_nouveau_members_directory_get_url_scope();
+	if ( '' !== $url_scope && isset( $nav_items[ $url_scope ] ) ) {
+		$nav_items['all']['li_class']        = array();
+		$nav_items[ $url_scope ]['li_class'] = array( 'selected' );
 	}
 
 	// Check for the deprecated hook :
@@ -588,4 +596,73 @@ function bp_nouveau_member_localize_scripts( $params = array() ) {
 	}
 
 	return $params;
+}
+
+/**
+ * The Followers or Following list a members directory link names in its URL.
+ *
+ * Links from emails and widgets name the list with `?bb-rl-scope=followers` or
+ * `?bb-rl-scope=following`, the query argument ReadyLaunch already reads. Unlike a `#followers`
+ * hash, it reaches the server, so it works when the list is rendered on page load (Page
+ * Requests set to 1) and survives a login redirect. Only a list the directory shows a tab for
+ * is returned: the logged-in member must have such follows, and follow must be on.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string 'followers', 'following' or '' when the URL names no such list.
+ */
+function bb_nouveau_members_directory_get_url_scope() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list scope from a link.
+	if ( empty( $_GET['bb-rl-scope'] ) || wp_doing_ajax() ) {
+		return '';
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list scope from a link.
+	$scope = sanitize_text_field( wp_unslash( $_GET['bb-rl-scope'] ) );
+
+	if (
+		! in_array( $scope, array( 'followers', 'following' ), true ) ||
+		! is_user_logged_in() ||
+		bp_is_user() ||
+		! bp_is_members_directory() ||
+		! bp_is_active( 'activity' ) ||
+		! function_exists( 'bp_is_activity_follow_active' ) ||
+		! bp_is_activity_follow_active()
+	) {
+		return '';
+	}
+
+	$counts = bp_total_follow_counts();
+
+	return ! empty( $counts[ $scope ] ) ? $scope : '';
+}
+
+/**
+ * Open the members directory on the Followers or Following list named in the URL.
+ *
+ * Sets the scope of the list rendered on page load; bp_add_member_follow_scope_filter() and
+ * bb_add_member_followers_scope_filter() then limit it to the member's follows, as the tab
+ * does. AJAX requests keep the scope they post.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $querystring The members loop querystring.
+ * @param string $loop_object The loop object.
+ *
+ * @return string
+ */
+function bb_nouveau_members_directory_url_scope( $querystring, $loop_object ) {
+	if ( 'members' !== $loop_object ) {
+		return $querystring;
+	}
+
+	$scope = bb_nouveau_members_directory_get_url_scope();
+	if ( '' === $scope ) {
+		return $querystring;
+	}
+
+	$args          = bp_parse_args( $querystring );
+	$args['scope'] = $scope;
+
+	return http_build_query( $args );
 }
