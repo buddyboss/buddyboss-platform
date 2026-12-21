@@ -240,7 +240,7 @@ function bp_group_messages_groups_membership_accepted( $user_id, $group_id, $acc
 
 	global $wpdb, $bp, $messages_template;
 
-	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id, $user_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -485,7 +485,7 @@ add_filter( 'rest_request_after_callbacks', 'bb_messages_rest_clear_group_messag
 function bp_group_messages_join_new_member( $group_id, $user_id ) {
 	global $wpdb, $bp;
 
-	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id, $user_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -538,6 +538,8 @@ function bp_group_messages_join_new_member( $group_id, $user_id ) {
  * Add new message to a existing group thread when someone remove from group.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Takes the member out of the thread also when the last message already is a "left"
+ *                              notice, so a second member leaving in a row no longer stays a recipient.
  *
  * @param int $group_id Group id.
  * @param int $user_id User id.
@@ -559,6 +561,9 @@ function bp_group_messages_remove_group_member_from_thread( $group_id, $user_id 
 		bp_messages_update_meta( $first_message->id, 'message_users_ids', implode( ',', $message_users_ids ) );
 
 		if ( bb_is_last_message_group_left_message( $group_thread, $user_id ) ) {
+			// The member is added to the last "left" notice, but must still be taken out of the thread.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_recipients} WHERE user_id = %d AND thread_id = %d", $user_id, (int) $group_thread ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			bb_clear_group_thread_cache( $group_thread );
 			return;
 		}
 
@@ -607,7 +612,7 @@ function bp_group_messages_accept_new_member( $user_id, $group_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id, $user_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -758,7 +763,7 @@ function bp_group_messages_unbanned_member( $group_id, $user_id ) {
 
 	global $wpdb, $bp;
 
-	$group_thread = bb_groups_get_valid_message_thread_id( $group_id );
+	$group_thread = bb_groups_get_valid_message_thread_id( $group_id, $user_id );
 
 	if ( $group_thread > 0 ) {
 
@@ -791,6 +796,8 @@ function bp_group_messages_unbanned_member( $group_id, $user_id ) {
  * Add member to Group thread when h/she joined the group.
  *
  * @since BuddyBoss 1.3.0
+ * @since BuddyBoss [BBVERSION] Takes the member out of the thread also when the last message already is a "left"
+ *                              notice.
  *
  * @param int $group_id Group id.
  * @param int $user_id  User id.
@@ -817,6 +824,9 @@ function bp_messages_remove_user_to_group_message_thread( $group_id, $user_id ) 
 			bp_messages_update_meta( $first_message->id, 'message_users_ids', implode( ',', $message_users_ids ) );
 
 			if ( bb_is_last_message_group_left_message( $group_thread, $user_id ) ) {
+				// The member is added to the last "left" notice, but must still be taken out of the thread.
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_recipients} WHERE user_id = %d AND thread_id = %d", $user_id, (int) $group_thread ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				bb_clear_group_thread_cache( $group_thread );
 				return;
 			}
 

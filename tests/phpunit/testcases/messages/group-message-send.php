@@ -378,7 +378,7 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 	}
 
 	/**
-	 * A group ID that is not a whole number is refused.
+	 * A group ID that is not a whole number is refused by the sender check, before anything else runs.
 	 *
 	 * @return void
 	 */
@@ -388,6 +388,8 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		foreach ( array( $f['group_id'] . 'abc', '-' . $f['group_id'], '' ) as $group ) {
 			$json = $this->ajax_send( $f['organizer'], 0, array( 'group' => $group ) );
 			$this->assertFalse( $json['success'], $group );
+			// Only the sender check gives this answer; without it the handler fails later with "No group Selected.".
+			$this->assertSame( 'You are not allowed to send messages to this group.', $json['data']['feedback'], $group );
 		}
 
 		$this->assertSame( 0, $this->count_messages() );
@@ -912,7 +914,8 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The thread check accepts the real group thread and refuses one with a non-member or a disallowed starter.
+	 * The thread check judges the user who started the thread: a member (any role), a site admin or the sender
+	 * passes; an outsider or a banned user who is still a recipient fails.
 	 *
 	 * @return void
 	 */
@@ -926,13 +929,97 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 
 		$members   = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
 		$by_member = $this->flagged_thread( $f['member1'], array_diff( $members, array( $f['member1'] ) ), $f['group_id'], $members );
-		$this->assertFalse( bb_messages_is_valid_group_thread( $by_member, $f['group_id'], $f['organizer'] ), 'Started by a member who may not message the group.' );
+		$this->assertTrue( bb_messages_is_valid_group_thread( $by_member, $f['group_id'], $f['organizer'] ), 'Started by a member: receiving group messages is legitimate.' );
 
-		$with_out = $this->flagged_thread( $f['organizer'], array( $f['member1'], $f['outsider'] ), $f['group_id'], $members );
-		$this->assertFalse( bb_messages_is_valid_group_thread( $with_out, $f['group_id'], $f['organizer'] ), 'Reaches a non-member.' );
+		$by_outsider = $this->flagged_thread( $f['outsider'], array( $f['organizer'], $f['member1'] ), $f['group_id'], $members );
+		$this->assertFalse( bb_messages_is_valid_group_thread( $by_outsider, $f['group_id'], $f['organizer'] ), 'Started by an outsider who is still a recipient.' );
+
+		$by_banned = $this->flagged_thread( $f['banned'], array( $f['organizer'], $f['member1'] ), $f['group_id'], $members );
+		$this->assertFalse( bb_messages_is_valid_group_thread( $by_banned, $f['group_id'], $f['organizer'] ), 'Started by a banned user who is still a recipient.' );
 
 		$this->assertFalse( bb_messages_is_valid_group_thread( 0, $f['group_id'] ) );
 		$this->assertFalse( bb_messages_is_valid_group_thread( $thread, 0 ) );
+	}
+
+	/**
+	 * A valid thread loses its non-members (in one query) before it is reused; the sender, a site admin who started
+	 * it and suspended users stay.
+	 *
+	 * @return void
+	 */
+	public function test_prepare_group_thread_prunes_non_members_only() {
+		global $wpdb;
+
+		$f       = $this->fixture( 'admins' );
+		$members = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$thread  = $this->flagged_thread( $f['organizer'], array( $f['member1'], $f['member2'], $f['outsider'], $f['banned'] ), $f['group_id'], $members );
+
+		$this->assertTrue( bb_messages_prepare_group_thread( $thread, $f['group_id'], $f['organizer'] ) );
+		$recipients = $this->thread_recipient_ids( $thread );
+		$this->assertNotContains( $f['outsider'], $recipients, 'The outsider is taken out.' );
+		$this->assertNotContains( $f['banned'], $recipients, 'The banned member is taken out.' );
+		$this->assertContains( $f['member1'], $recipients );
+		$this->assertContains( $f['organizer'], $recipients );
+
+		// Nothing left to take out: one DELETE, nothing else besides the starter check.
+		wp_cache_flush();
+		$this->assertSame( 0, bb_messages_prune_group_thread_recipients( $thread, $f['group_id'], $f['organizer'] ) );
+
+		// A site admin who started a thread without being a member keeps it; so does a non-member sender.
+		$by_admin = $this->flagged_thread( $f['admin'], array( $f['member1'], $f['outsider'] ), $f['group_id'], $members );
+		$this->assertTrue( bb_messages_prepare_group_thread( $by_admin, $f['group_id'], $f['organizer'] ) );
+		$this->assertContains( $f['admin'], $this->thread_recipient_ids( $by_admin ) );
+		$this->assertNotContains( $f['outsider'], $this->thread_recipient_ids( $by_admin ) );
+
+		// Prune is one statement, whatever the number of recipients.
+		$extra = self::factory()->user->create_many( 15 );
+		foreach ( $extra as $user_id ) {
+			$wpdb->insert( buddypress()->messages->table_name_recipients, array( 'user_id' => $user_id, 'thread_id' => $thread, 'unread_count' => 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		$before = $wpdb->num_queries;
+		$this->assertSame( 15, bb_messages_prune_group_thread_recipients( $thread, $f['group_id'], $f['organizer'] ) );
+		$this->assertLessThanOrEqual( 5, $wpdb->num_queries - $before, 'Bounded: the DELETE plus a fixed number of lookups (first message, capabilities, cache).' );
+	}
+
+	/**
+	 * A suspended member who is no longer in the group (suspension takes organizers out without hooks) stays in the
+	 * thread: they receive nothing while suspended, and are back in the thread when put back in the group.
+	 *
+	 * @return void
+	 */
+	public function test_prepare_group_thread_keeps_suspended_users() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		BP_Suspend_Member::suspend_user( $org2 );
+		wp_cache_flush();
+		$this->assertFalse( (bool) groups_is_user_member( $org2, $f['group_id'] ) );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
+		$this->assertContains( $org2, $this->thread_recipient_ids( $thread ), 'The suspended organizer is not taken out.' );
+
+		BP_Suspend_Member::unsuspend_user( $org2 );
+	}
+
+	/**
+	 * Security: a thread an outsider started is refused before anything is taken out of it.
+	 *
+	 * @return void
+	 */
+	public function test_prepare_group_thread_never_prunes_refused_thread() {
+		$f        = $this->fixture( 'admins' );
+		$members  = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
+		$hijacked = $this->flagged_thread( $f['outsider'], array_merge( $members, array( $f['banned'] ) ), $f['group_id'], $members );
+		$before   = $this->thread_recipient_ids( $hijacked );
+		sort( $before );
+
+		$this->assertFalse( bb_messages_prepare_group_thread( $hijacked, $f['group_id'], $f['organizer'] ) );
+		$after = $this->thread_recipient_ids( $hijacked );
+		sort( $after );
+		$this->assertSame( $before, $after, 'Nothing is removed from a refused thread.' );
 	}
 
 	/* Stored group thread: members who join, are invited or are unbanned ------ */
@@ -1000,7 +1087,7 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 
 		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $hijacked ), 'The new member must not be added to the hijacked thread.' );
 		$this->assertSame( 1, $this->count_thread_messages( $hijacked ), 'No join notice is posted in the hijacked thread.' );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+		$this->assertSame( $hijacked, $this->group_thread( $f['group_id'] ), 'The join does not touch the stored thread; the next send replaces it.' );
 	}
 
 	/**
@@ -1027,7 +1114,7 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertTrue( groups_is_user_member( $invitee, $f['group_id'] ) > 0, 'The invite was accepted.' );
 		$this->assertNotContains( $invitee, $this->thread_recipient_ids( $hijacked ), 'The new member must not be added to the hijacked thread.' );
 		$this->assertSame( 1, $this->count_thread_messages( $hijacked ), 'No join notice is posted in the hijacked thread.' );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+		$this->assertSame( $hijacked, $this->group_thread( $f['group_id'] ), 'The join does not touch the stored thread; the next send replaces it.' );
 	}
 
 	/**
@@ -1044,7 +1131,7 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->unban( $f['banned'], $f['group_id'] );
 
 		$this->assertNotContains( $f['banned'], $this->thread_recipient_ids( $hijacked ), 'The unbanned member must not be added to the hijacked thread.' );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ), 'The group no longer stores the hijacked thread.' );
+		$this->assertSame( $hijacked, $this->group_thread( $f['group_id'] ), 'The join does not touch the stored thread; the next send replaces it.' );
 	}
 
 	/**
@@ -1086,15 +1173,16 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		wp_cache_flush();
 
 		$this->assertNotContains( $user_id, $this->thread_recipient_ids( $hijacked ) );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+		$this->assertSame( $hijacked, $this->group_thread( $f['group_id'] ), 'The hook does not delete the stored thread.' );
 	}
 
 	/**
-	 * A thread started by a member who may no longer message the group (strict rule) is no longer stored either.
+	 * A thread started by a member whose role the group's setting no longer allows is still the group's thread: every
+	 * recipient is a member, so a new member is added to it.
 	 *
 	 * @return void
 	 */
-	public function test_join_drops_stored_thread_started_by_disallowed_member() {
+	public function test_join_keeps_stored_thread_started_by_member() {
 		$f       = $this->fixture( 'admins' );
 		$members = BP_Groups_Member::get_group_member_ids( $f['group_id'] );
 		$thread  = $this->flagged_thread( $f['member1'], array_diff( $members, array( $f['member1'] ) ), $f['group_id'], $members );
@@ -1104,8 +1192,8 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		groups_join_group( $f['group_id'], $joiner );
 		wp_cache_flush();
 
-		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $thread ) );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ) );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ) );
 	}
 
 	/**
@@ -1292,7 +1380,12 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		wp_cache_flush();
 
 		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $thread ) );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ) );
+
+		// The next message to all members starts a new thread and stores it.
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertNotSame( $thread, $this->group_thread( $f['group_id'] ) );
+		$this->assertGreaterThan( 0, $this->group_thread( $f['group_id'] ) );
 	}
 
 	/**
@@ -1317,7 +1410,7 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		wp_cache_flush();
 
 		$this->assertNotContains( $joiner, $this->thread_recipient_ids( $hijacked ) );
-		$this->assertSame( 0, $this->group_thread( $f['group_id'] ) );
+		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ) );
 
 		// Another outsider takes over with an accomplice as a recipient. Neither account going away makes the thread
 		// valid, as the thread was still started by someone never allowed to message the group.
@@ -1339,24 +1432,364 @@ class BP_Tests_Messages_Group_Message_Send extends BP_UnitTestCase {
 		$this->assertSame( 0, bb_groups_get_valid_message_thread_id( $f['group_id'] ) );
 	}
 
+	/* PROD-10969 validation: thread continuity (C-1, C-2) --------------------- */
+
 	/**
-	 * Only users whose account exists and is not marked as spam are kept, in one query.
+	 * Run a group-admin action (remove, demote) as the organizer, the way the Manage Members screen does.
+	 *
+	 * @param callable $callback Action to run.
+	 *
+	 * @return mixed What the action returned.
+	 */
+	protected function as_item_admin( $callback ) {
+		$bp                = buddypress();
+		$was_item_admin    = isset( $bp->is_item_admin ) ? $bp->is_item_admin : null;
+		$bp->is_item_admin = true;
+		$result            = call_user_func( $callback );
+		$bp->is_item_admin = $was_item_admin;
+		wp_cache_flush();
+
+		return $result;
+	}
+
+	/**
+	 * Take a member out of the group by leaving or by the organizer removing them.
+	 *
+	 * @param string $how      'leave' or 'remove'.
+	 * @param int    $user_id  Member.
+	 * @param int    $group_id Group ID.
 	 *
 	 * @return void
 	 */
-	public function test_get_active_user_ids() {
-		$f = $this->fixture( 'admins' );
-		$this->remove_account( $f['member1'], 'deleted', $f['admin'] );
-		$this->remove_account( $f['member2'], 'spammed', $f['admin'] );
+	protected function take_out( $how, $user_id, $group_id ) {
+		if ( 'leave' === $how ) {
+			self::set_current_user( $user_id );
+			$this->assertTrue( groups_leave_group( $group_id, $user_id ) );
+		} else {
+			$this->assertTrue(
+				(bool) $this->as_item_admin(
+					function () use ( $user_id, $group_id ) {
+						return groups_remove_member( $user_id, $group_id );
+					}
+				)
+			);
+		}
+		wp_cache_flush();
+		$this->assertFalse( (bool) groups_is_user_member( $user_id, $group_id ) );
+	}
 
-		$this->assertSame( array(), bb_messages_get_active_user_ids( array() ) );
-
-		global $wpdb;
-		$queries = $wpdb->num_queries;
-		$this->assertSame(
-			array( $f['outsider'], $f['organizer'] ),
-			bb_messages_get_active_user_ids( array( $f['outsider'], $f['member1'], $f['member2'], $f['organizer'], 999999 ) )
+	/**
+	 * Data: the two ways a member is taken out of a group with hooks.
+	 *
+	 * @return array
+	 */
+	public function data_take_out() {
+		return array(
+			'leave'  => array( 'leave' ),
+			'remove' => array( 'remove' ),
 		);
-		$this->assertSame( 1, $wpdb->num_queries - $queries );
+	}
+
+	/**
+	 * C-1: when two members leave one after the other, the second is taken out of the group thread as well.
+	 *
+	 * @dataProvider data_take_out
+	 *
+	 * @param string $how 'leave' or 'remove'.
+	 *
+	 * @return void
+	 */
+	public function test_c1_second_leaver_is_removed_from_group_thread( $how ) {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$this->take_out( $how, $f['member1'], $f['group_id'] );
+		$this->assertNotContains( $f['member1'], $this->thread_recipient_ids( $thread ), 'The first leaver is removed.' );
+
+		$this->take_out( $how, $f['member2'], $f['group_id'] );
+		$this->assertNotContains( $f['member2'], $this->thread_recipient_ids( $thread ), 'The second leaver must be removed too.' );
+	}
+
+	/**
+	 * C-1: after two members left in a row, the organizer's next message to all members still goes to the group
+	 * thread, and the next member to join is added to it.
+	 *
+	 * @dataProvider data_take_out
+	 *
+	 * @param string $how 'leave' or 'remove'.
+	 *
+	 * @return void
+	 */
+	public function test_c1_two_leavers_keep_group_thread( $how ) {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$this->take_out( $how, $f['member1'], $f['group_id'] );
+		$this->take_out( $how, $f['member2'], $f['group_id'] );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The organizer\'s next message must reuse the group thread.' );
+		$this->assertCount( 1, array_intersect( $this->user_thread_ids( $f['moderator'] ), $this->user_thread_ids( $f['organizer'] ) ), 'Members see one group thread, not two.' );
+
+		$joiner = self::factory()->user->create();
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The join keeps the group thread.' );
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ), 'The new member is added to the group thread.' );
+	}
+
+	/**
+	 * C-1: the join right after two leavers (no send in between) keeps the stored thread and adds the new member.
+	 *
+	 * @return void
+	 */
+	public function test_c1_join_after_two_leavers_adds_member() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$this->take_out( 'leave', $f['member1'], $f['group_id'] );
+		$this->take_out( 'leave', $f['member2'], $f['group_id'] );
+
+		// The new member joins the group themselves, as on the group page.
+		$joiner = self::factory()->user->create();
+		self::set_current_user( $joiner );
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The join must not delete the group thread.' );
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ), 'The new member must be added to the group thread.' );
+	}
+
+	/**
+	 * Add a second organizer so the first can be demoted or leave.
+	 *
+	 * @param array $f Fixture.
+	 *
+	 * @return int The second organizer.
+	 */
+	protected function add_second_organizer( $f ) {
+		$org2 = self::factory()->user->create();
+		$this->add_user_to_group( $org2, $f['group_id'] );
+		$m = new BP_Groups_Member( $org2, $f['group_id'] );
+		$m->promote( 'admin' );
+		wp_cache_flush();
+
+		return $org2;
+	}
+
+	/**
+	 * Check that a join and the next organizer send both stay on the original thread.
+	 *
+	 * @param array  $f      Fixture.
+	 * @param int    $thread Original group thread.
+	 * @param int    $sender Organizer who sends next.
+	 * @param string $label  Case label.
+	 *
+	 * @return void
+	 */
+	protected function assert_thread_survives( $f, $thread, $sender, $label ) {
+		// The new member joins the group themselves, as on the group page.
+		$joiner = self::factory()->user->create();
+		self::set_current_user( $joiner );
+		$this->assertTrue( (bool) groups_join_group( $f['group_id'], $joiner ) );
+		wp_cache_flush();
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), "$label: the join must keep group_message_thread." );
+		$this->assertContains( $joiner, $this->thread_recipient_ids( $thread ), "$label: the new member must be added to the group thread." );
+
+		$this->assertTrue( $this->ajax_send( $sender, $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), "$label: the next send must reuse the group thread." );
+	}
+
+	/**
+	 * C-2: the organizer who started the group thread is demoted to member; the thread stays the group thread.
+	 *
+	 * @return void
+	 */
+	public function test_c2_demoted_starter_keeps_group_thread() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$organizer = $f['organizer'];
+		$group_id  = $f['group_id'];
+		$this->assertTrue( (bool) $this->as_item_admin( function () use ( $organizer, $group_id ) { return groups_demote_member( $organizer, $group_id ); } ) );
+		$this->assertFalse( (bool) groups_is_user_admin( $f['organizer'], $f['group_id'] ) );
+
+		$this->assert_thread_survives( $f, $thread, $org2, 'demoted' );
+	}
+
+	/**
+	 * C-2: the organizer who started the group thread leaves the group; the thread stays the group thread.
+	 *
+	 * @return void
+	 */
+	public function test_c2_starter_who_left_keeps_group_thread() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$this->take_out( 'leave', $f['organizer'], $f['group_id'] );
+		$this->assertNotContains( $f['organizer'], $this->thread_recipient_ids( $thread ), 'The leaver is no longer a recipient.' );
+
+		$this->assert_thread_survives( $f, $thread, $org2, 'starter left' );
+	}
+
+	/**
+	 * C-2: a member started the thread while members could message the group; the setting is then tightened to
+	 * organizers only. The thread stays the group thread.
+	 *
+	 * @return void
+	 */
+	public function test_c2_tightened_setting_keeps_group_thread() {
+		$f = $this->fixture( 'members' );
+		$this->assertTrue( $this->ajax_send( $f['member1'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+		$this->assertGreaterThan( 0, $thread );
+
+		groups_update_groupmeta( $f['group_id'], 'message_status', 'admins' );
+		wp_cache_flush();
+
+		$this->assert_thread_survives( $f, $thread, $f['organizer'], 'setting tightened' );
+	}
+
+	/**
+	 * C-2: the organizer who started the group thread is suspended (membership deleted without hooks, as
+	 * bb_group_remove_suspended_user() does). The thread stays the group thread.
+	 *
+	 * @return void
+	 */
+	public function test_c2_suspended_starter_keeps_group_thread() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		BP_Suspend_Member::suspend_user( $f['organizer'] );
+		wp_cache_flush();
+		$this->assertFalse( (bool) groups_is_user_member( $f['organizer'], $f['group_id'] ), 'Suspension removed the membership.' );
+
+		$this->assert_thread_survives( $f, $thread, $org2, 'starter suspended' );
+
+		BP_Suspend_Member::unsuspend_user( $f['organizer'] );
+	}
+
+	/**
+	 * C-2: right after the starter is demoted, the next organizer's message (no join in between) reuses the thread.
+	 *
+	 * @return void
+	 */
+	public function test_c2_send_after_demotion_reuses_group_thread() {
+		$f    = $this->fixture( 'admins' );
+		$org2 = $this->add_second_organizer( $f );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		$organizer = $f['organizer'];
+		$group_id  = $f['group_id'];
+		$this->as_item_admin( function () use ( $organizer, $group_id ) { return groups_demote_member( $organizer, $group_id ); } );
+
+		$this->assertTrue( $this->ajax_send( $org2, $f['group_id'] )['success'] );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'The next organizer send must reuse the group thread.' );
+	}
+
+	/**
+	 * C-1 stale data: a recipient who stopped being a member without a leave hook (data left by the C-1 bug before
+	 * the fix, or a hook-less removal) is taken out of the thread by the next send; the thread is not split and the
+	 * ex-member gets nothing new.
+	 *
+	 * @return void
+	 */
+	public function test_c1_stale_non_member_recipient_is_pruned_not_split() {
+		$f = $this->fixture( 'admins' );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$thread = $this->group_thread( $f['group_id'] );
+
+		BP_Groups_Member::delete( $f['member1'], $f['group_id'] );
+		wp_cache_flush();
+		$this->assertContains( $f['member1'], $this->thread_recipient_ids( $thread ), 'Precondition: stale ex-member is still a recipient.' );
+
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+		$this->assertNotContains( $f['member1'], $this->thread_recipient_ids( $this->group_thread( $f['group_id'] ) ), 'Security: the ex-member must not be a recipient of the thread the message went to.' );
+		$this->assertSame( $thread, $this->group_thread( $f['group_id'] ), 'Continuity: the send must reuse the group thread.' );
+		$this->assertNotContains( $f['member1'], $this->thread_recipient_ids( $thread ), 'The ex-member is pruned from the group thread.' );
+	}
+
+	/**
+	 * Guard for the C-2 fix (must stay true on PR head and after the fix): a banned starter never receives a later
+	 * group message, whichever thread it goes to.
+	 *
+	 * @return void
+	 */
+	public function test_c2_guard_banned_starter_receives_nothing() {
+		// Organizers cannot be banned, so the starter is a member who was allowed to message the group.
+		$f = $this->fixture( 'members' );
+		$this->assertTrue( $this->ajax_send( $f['member1'], $f['group_id'] )['success'] );
+		$this->assertGreaterThan( 0, $this->group_thread( $f['group_id'] ) );
+
+		$starter  = $f['member1'];
+		$group_id = $f['group_id'];
+		self::set_current_user( $f['organizer'] );
+		$this->as_item_admin(
+			function () use ( $starter, $group_id ) {
+				$r = groups_ban_member( $starter, $group_id );
+				// The front-end Manage Members screen fires this after the ban.
+				do_action( 'groups_banned_member', $starter, $group_id );
+				return $r;
+			}
+		);
+		$this->assertTrue( (bool) groups_is_user_banned( $starter, $group_id ) );
+
+		$before = $this->user_thread_ids( $starter );
+		$this->assertTrue( $this->ajax_send( $f['organizer'], $group_id )['success'] );
+		$this->assertNotContains( $starter, $this->thread_recipient_ids( $this->group_thread( $group_id ) ), 'The banned starter must not be a recipient of the group thread.' );
+		$this->assertSame( $before, $this->user_thread_ids( $starter ), 'The banned starter gets no new thread.' );
+	}
+
+	/**
+	 * The check run on every join, invite accept and unban costs the same queries whatever the number of recipients:
+	 * no per-recipient IN () list is built.
+	 *
+	 * @return void
+	 */
+	public function test_join_check_query_count_does_not_grow_with_recipients() {
+		global $wpdb;
+
+		$counts    = array();
+		$sql_sizes = array();
+		$sql_size  = 0;
+		$measure   = function ( $query ) use ( &$sql_size ) {
+			// Only the IDs vary between runs, so compare the SQL with the numbers taken out.
+			$sql_size += strlen( preg_replace( '/[0-9]+/', '', $query ) );
+			return $query;
+		};
+
+		foreach ( array( 3, 60 ) as $size ) {
+			$f = $this->fixture( 'admins' );
+			foreach ( self::factory()->user->create_many( $size ) as $user_id ) {
+				$this->add_user_to_group( $user_id, $f['group_id'] );
+			}
+			wp_cache_flush();
+			$this->assertTrue( $this->ajax_send( $f['organizer'], $f['group_id'] )['success'] );
+			$thread = $this->group_thread( $f['group_id'] );
+			$joiner = self::factory()->user->create();
+			$this->add_user_to_group( $joiner, $f['group_id'] );
+			wp_cache_flush();
+
+			$sql_size = 0;
+			$before   = $wpdb->num_queries;
+			add_filter( 'query', $measure );
+			$this->assertSame( $thread, bb_groups_get_valid_message_thread_id( $f['group_id'], $joiner ) );
+			remove_filter( 'query', $measure );
+			$counts[ $size ]    = $wpdb->num_queries - $before;
+			$sql_sizes[ $size ] = $sql_size;
+		}
+
+		$this->assertSame( $counts[3], $counts[60], 'Query count: ' . wp_json_encode( $counts ) );
+		$this->assertSame( $sql_sizes[3], $sql_sizes[60], 'No per-recipient placeholders in the SQL: ' . wp_json_encode( $sql_sizes ) );
 	}
 }

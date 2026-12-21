@@ -2,8 +2,10 @@
 /**
  * Group message sender and recipient checks.
  *
- * PROD-10969: the group "Send Messages" AJAX handler refuses senders that groups_can_user_manage_messages()
- * rejects, and recipients that bb_groups_get_non_member_ids() reports.
+ * PROD-10969: bb_groups_get_non_member_ids(), which the group "Send Messages" handlers use to refuse recipients who
+ * are not members, and bb_groups_user_can_send_message(), the per-user sender rule used where no user is logged in
+ * (the group data stored on a message sent in the background). The AJAX handler's own refusal of senders is covered
+ * in messages/group-message-send.php (test_ajax_send_refuses_sender).
  *
  * @group groups
  * @group prod-10969
@@ -116,7 +118,8 @@ class BP_Tests_Groups_Functions_BbGroupsGetNonMemberIds extends BP_UnitTestCase 
 	}
 
 	/**
-	 * The sender predicate the AJAX handler relies on.
+	 * The per-user sender rule gives the expected answer with nobody logged in, and agrees with
+	 * groups_can_user_manage_messages() for the logged-in user.
 	 *
 	 * @dataProvider data_sender
 	 *
@@ -127,8 +130,10 @@ class BP_Tests_Groups_Functions_BbGroupsGetNonMemberIds extends BP_UnitTestCase 
 	public function test_sender_predicate( $setting, $role, $expected ) {
 		$f = $this->fixture( $setting );
 
-		self::set_current_user( $f[ $role ] );
+		self::set_current_user( 0 );
+		$this->assertSame( $expected, bb_groups_user_can_send_message( $f[ $role ], $f['group_id'] ), 'No session.' );
 
-		$this->assertSame( $expected, (bool) groups_can_user_manage_messages( $f[ $role ], $f['group_id'] ) );
+		self::set_current_user( $f[ $role ] );
+		$this->assertSame( $expected, (bool) groups_can_user_manage_messages( $f[ $role ], $f['group_id'] ), 'Logged-in rule.' );
 	}
 }

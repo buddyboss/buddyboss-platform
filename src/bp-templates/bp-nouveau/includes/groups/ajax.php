@@ -1077,7 +1077,8 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
  * @since BuddyBoss [BBVERSION] The sender must be allowed to send messages to the group. Selected members must be
  *                              given as user IDs of group members, and the message goes to exactly those IDs. An
  *                              existing "All group members" thread is reused only when it qualifies as the group's
- *                              thread (see bb_messages_is_valid_group_thread()).
+ *                              thread, and users who are no longer members are taken out of it first (see
+ *                              bb_messages_prepare_group_thread()).
  */
 function bp_nouveau_ajax_groups_send_message() {
 
@@ -1322,8 +1323,8 @@ function bp_nouveau_ajax_groups_send_message() {
 					}
 				}
 
-				// A thread started by someone who may not message the group, or that reaches non-members, is not reused.
-				if ( empty( $_POST['message_thread_type'] ) && ! bb_messages_is_valid_group_thread( $group_thread, $group, bp_loggedin_user_id() ) ) {
+				// A thread started by someone who may not message the group is not reused; a reused thread loses its non-members first.
+				if ( empty( $_POST['message_thread_type'] ) && ! bb_messages_prepare_group_thread( $group_thread, $group, bp_loggedin_user_id() ) ) {
 					$_POST['message_thread_type'] = 'new';
 				}
 
@@ -1400,7 +1401,7 @@ function bp_nouveau_ajax_groups_send_message() {
 						}
 
 						// Message meta can be posted by anyone, so the thread itself must qualify as this group's thread.
-						if ( $thread_id && ! bb_messages_is_valid_group_thread( $thread_id, $group, bp_loggedin_user_id() ) ) {
+						if ( $thread_id && ! bb_messages_prepare_group_thread( $thread_id, $group, bp_loggedin_user_id() ) ) {
 							$thread_id = 0;
 						}
 
