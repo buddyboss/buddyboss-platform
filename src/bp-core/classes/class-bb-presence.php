@@ -1685,7 +1685,6 @@ if ( ! class_exists( 'BB_Presence' ) ) {
 			}
 
 			return $user_id;
-
 		}
 
 		/**
