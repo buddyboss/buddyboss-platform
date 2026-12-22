@@ -1179,7 +1179,8 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 
 			wp_cache_delete( $key, 'options' );
 
-			$alloptions = wp_load_alloptions();
+			// Force the persistent cache copy, as delete_option() does, so a stale request copy is not written back.
+			$alloptions = wp_load_alloptions( true );
 			if ( isset( $alloptions[ $key ] ) ) {
 				unset( $alloptions[ $key ] );
 				wp_cache_set( 'alloptions', $alloptions, 'options' );
