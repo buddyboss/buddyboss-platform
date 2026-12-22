@@ -784,6 +784,14 @@ function bp_version_updater() {
 			bb_update_to_repair_suspended_member_content();
 		}
 
+		// DB version 23721 — sub-folder lookups read bp_document_folder one level at a time by
+		// parent; without an index on parent every level reads the whole table (PROD-10930).
+		// 23681, 23701 and 23711 are taken by other upgrade steps, so sites already on any of
+		// them still run this one.
+		if ( $raw_db_version < 23721 ) {
+			bb_update_to_document_folder_parent_index();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5840,4 +5848,188 @@ function bb_moderation_suspended_member_has_visible_content( $member_id ) {
 	}
 
 	return false;
+}
+
+/**
+ * Add the index on `parent` to the document folder table.
+ *
+ * Sub-folder lookups (search inside a folder, move, delete) query the table by parent, one
+ * level at a time. New installs create the index with the table; existing sites get it here.
+ * Does nothing when the table does not exist (Documents never turned on) or already has an
+ * index that starts with parent. When another index is already called `parent`, the new one
+ * is called `bb_folder_parent`.
+ *
+ * Adding the index waits for a metadata lock on the table, and while it waits every new read
+ * and write of the folder table queues behind it. A slow folder query that is still running
+ * would hold Documents up for the whole wait, so the ALTER waits at most 10 seconds
+ * (`lock_wait_timeout` for this connection only, put back afterwards). Once the lock is held,
+ * InnoDB builds the index online, so the table stays readable and writable while the index is
+ * built.
+ *
+ * A failed ALTER prints no database error. The time of the next try is stored in the
+ * `bb_document_folder_parent_index_pending` option and bb_maybe_retry_document_folder_parent_index()
+ * runs it in an admin page request. When the table was busy (lock wait timeout or deadlock), the
+ * next try is an hour later, then two, four and so on up to once a day. Any other failure (no ALTER
+ * privilege, for example) is unlikely to pass soon, so it is tried again once a day. While a try is
+ * pending, component installs (component saves, Settings 2.0 feature toggles) do not run the ALTER.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_document_folder_parent_index() {
+	global $wpdb;
+
+	$table = bp_core_get_table_prefix() . 'bp_document_folder';
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+		return;
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name from the BuddyBoss table prefix.
+	$indexes    = (array) $wpdb->get_results( "SHOW INDEX FROM `{$table}`" );
+	$index_name = 'parent';
+	foreach ( $indexes as $index ) {
+		if ( 'parent' === $index->Column_name && 1 === (int) $index->Seq_in_index ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			bp_delete_option( 'bb_document_folder_parent_index_pending' );
+			return;
+		}
+
+		// An index on another column already has the name.
+		if ( 'parent' === $index->Key_name ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			$index_name = 'bb_folder_parent';
+		}
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$lock_wait_timeout = $wpdb->get_var( 'SELECT @@SESSION.lock_wait_timeout' );
+	if ( is_numeric( $lock_wait_timeout ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( 'SET SESSION lock_wait_timeout = 10' );
+	}
+
+	// The failure is handled below; a database error page or notice would only reach the admin's screen or an AJAX response.
+	$suppress = $wpdb->suppress_errors( true );
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table name from the BuddyBoss table prefix; index name is a fixed string.
+	$added = $wpdb->query( "ALTER TABLE `{$table}` ADD INDEX `{$index_name}` (parent)" );
+	$error = $wpdb->last_error;
+	$errno = ( false === $added && $wpdb->dbh instanceof mysqli ) ? mysqli_errno( $wpdb->dbh ) : 0; // phpcs:ignore WordPress.DB.RestrictedFunctions.mysql_mysqli_errno -- wpdb keeps only the message; the error number tells a busy table from a lasting failure.
+
+	$wpdb->suppress_errors( $suppress );
+
+	if ( is_numeric( $lock_wait_timeout ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( 'SET SESSION lock_wait_timeout = %d', (int) $lock_wait_timeout ) );
+	}
+
+	if ( false !== $added ) {
+		bp_delete_option( 'bb_document_folder_parent_index_pending' );
+		return;
+	}
+
+	// Always logged: without BB_DEBUG_LOG a failure would leave no trace. At most once per stored try,
+	// as component installs skip the step while a try is pending.
+	bb_error_log( sprintf( 'BuddyBoss: could not add the parent index to %1$s: %2$s', $table, $error ), true );
+
+	$pending  = bp_get_option( 'bb_document_folder_parent_index_pending' );
+	$attempts = ( is_array( $pending ) && isset( $pending['attempts'] ) ? (int) $pending['attempts'] : 0 ) + 1;
+
+	// 1205 lock wait timeout, 1213 deadlock: the table was busy, a try soon can work.
+	$busy = in_array( (int) $errno, array( 1205, 1213 ), true ) || ( ! $errno && false !== stripos( $error, 'lock wait timeout' ) );
+	if ( $busy ) {
+		// One hour after the first failure, doubling after each one, at most a day.
+		$wait = min( DAY_IN_SECONDS, HOUR_IN_SECONDS * pow( 2, min( $attempts - 1, 5 ) ) );
+	} else {
+		// A missing privilege or a similar lasting failure: once a day, until a site admin fixes it.
+		$wait = DAY_IN_SECONDS;
+	}
+
+	bp_update_option(
+		'bb_document_folder_parent_index_pending',
+		array(
+			'attempts' => $attempts,
+			'next'     => time() + $wait,
+		)
+	);
+}
+
+/**
+ * Try again to add the index on the document folder table's parent column.
+ *
+ * Runs on `bp_admin_init` after bp_setup_updater(), when bb_update_to_document_folder_parent_index()
+ * could not add the index (the table was busy, or a lasting failure such as a missing privilege)
+ * and the time it stored for the next try has passed. Only in an admin page request (not admin-ajax or Heartbeat) by a user who may run DB
+ * updates. The time of the next try is stored on the root site, so on a multisite network one
+ * request tries at most once, whichever site it is for.
+ *
+ * To try at once, run `wp eval 'bb_update_to_document_folder_parent_index();'`.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_maybe_retry_document_folder_parent_index() {
+	$pending = bp_get_option( 'bb_document_folder_parent_index_pending' );
+	if ( empty( $pending ) || wp_doing_ajax() || ! bb_can_run_db_update_in_request() ) {
+		return;
+	}
+
+	if ( is_array( $pending ) && isset( $pending['next'] ) && (int) $pending['next'] > time() ) {
+		return;
+	}
+
+	bb_update_to_document_folder_parent_index();
+}
+
+/**
+ * Add the index on the document folder table's parent column once the table is created.
+ *
+ * The upgrade step skips a site that has no folder table yet. When Documents is turned on later,
+ * or the Add-ons plugin is activated, an Add-ons version older than the index creates the table
+ * without it. This runs the step after those installs, so the new table gets the index too. It
+ * costs two quick queries when the index is already there. While a retry of a failed ALTER is
+ * pending, it leaves the retry to bb_maybe_retry_document_folder_parent_index().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array|string $arg Components being installed (`bp_core_install`) or the activated
+ *                          plugin's basename (`activated_plugin`).
+ *
+ * @return void
+ */
+function bb_maybe_add_document_folder_parent_index_after_install( $arg = array() ) {
+	if ( is_array( $arg ) ) {
+		if ( empty( $arg['document'] ) && empty( $arg['media'] ) ) {
+			return;
+		}
+	} else {
+		// Match the Add-ons plugin by its main file, wherever its folder is (renamed or a release zip
+		// with a version suffix), and by the file it defines once loaded.
+		$plugin    = wp_normalize_path( (string) $arg );
+		$is_addons = 'buddyboss-addons.php' === basename( $plugin );
+		if ( ! $is_addons && defined( 'BB_ADDONS_PLUGIN_FILE' ) ) {
+			$is_addons = plugin_basename( BB_ADDONS_PLUGIN_FILE ) === $plugin;
+		}
+		if ( ! $is_addons ) {
+			return;
+		}
+	}
+
+	// bp_version_updater() runs the schema install too; its own upgrade step adds the index, so the
+	// request does not wait for the table's lock twice.
+	if ( (int) bp_get_db_version_raw() < (int) bp_get_db_version() ) {
+		return;
+	}
+
+	// An earlier try failed: bb_maybe_retry_document_folder_parent_index() tries again at the stored
+	// time, in an admin page request. A component save or feature toggle (admin-ajax) does not wait
+	// for the table's lock or log the failure again in the meantime.
+	if ( bp_get_option( 'bb_document_folder_parent_index_pending' ) ) {
+		return;
+	}
+
+	bb_update_to_document_folder_parent_index();
 }
