@@ -267,15 +267,15 @@ function bbp_new_topic_handler( $action = '' ) {
 				bbp_add_error( 'bbp_new_topic_forum_closed', __( '<strong>ERROR</strong>: This forum has been closed to new discussions.', 'buddyboss' ) );
 			}
 
-			// Forum is private and user cannot access.
+			// Forum is private and user cannot access. Group forums also need group membership.
 			if ( bbp_is_forum_private( $forum_id ) ) {
-				if ( ! current_user_can( 'read_private_forums' ) ) {
+				if ( ! current_user_can( 'read_private_forums' ) || ! bbp_user_can_view_forum( array( 'forum_id' => $forum_id ) ) ) {
 					bbp_add_error( 'bbp_new_topic_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
 
 				// Forum is hidden and user cannot access.
 			} elseif ( bbp_is_forum_hidden( $forum_id ) ) {
-				if ( ! current_user_can( 'read_hidden_forums' ) ) {
+				if ( ! current_user_can( 'read_hidden_forums' ) || ! bbp_user_can_view_forum( array( 'forum_id' => $forum_id ) ) ) {
 					bbp_add_error( 'bbp_new_topic_forum_hidden', __( '<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
 			}
