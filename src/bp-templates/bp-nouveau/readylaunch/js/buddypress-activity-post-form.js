@@ -514,7 +514,8 @@ window.bp = window.bp || {};
 				}
 
 				// A restored draft (no activity ID) stores emoji as characters.
-				if ( ! ( 0 < parseInt( activity_data.id, 10 ) ) ) {
+				var draftActivityId = parseInt( activity_data.id, 10 );
+				if ( isNaN( draftActivityId ) || draftActivityId <= 0 ) {
 					self.wrapDraftEmoji( $whatsNew );
 				}
 			}, 0 );

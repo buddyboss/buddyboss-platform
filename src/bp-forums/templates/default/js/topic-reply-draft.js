@@ -4319,7 +4319,8 @@ window.bp = window.bp || {};
 		var keys = [],
 			ids  = [];
 
-		if ( 'undefined' === typeof BP_Nouveau.forums || ! BP_Nouveau.forums.params || ! ( 0 < parseInt( BP_Nouveau.forums.params.bb_current_user_id, 10 ) ) ) {
+		var bbCurrentUserId = ( 'undefined' !== typeof BP_Nouveau.forums && BP_Nouveau.forums.params ) ? parseInt( BP_Nouveau.forums.params.bb_current_user_id, 10 ) : 0;
+		if ( isNaN( bbCurrentUserId ) || bbCurrentUserId <= 0 ) {
 			return { keys: keys, ids: ids };
 		}
 
