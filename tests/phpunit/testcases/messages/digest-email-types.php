@@ -174,12 +174,14 @@ class BB_Tests_Messages_Digest_Email_Types extends BP_UnitTestCase_Emails {
 			bp_update_user_meta( $user_id, $type_key, 'yes' );
 		}
 
-		// Group ▸ Send Message ▸ all members, open (same POST fields the group message form sends).
+		// Group ▸ Send Message ▸ all members, open (same POST fields the group message form sends, and the group
+		// send mark its handler sets after checking the sender).
 		$_POST = array(
 			'group' => (string) $group_id,
 			'users' => 'all',
 			'type'  => 'open',
 		);
+		bb_messages_set_group_message_context( $group_id );
 
 		$thread_id = messages_new_message(
 			array(
@@ -194,6 +196,7 @@ class BB_Tests_Messages_Digest_Email_Types extends BP_UnitTestCase_Emails {
 
 		// B replies in the thread (no group fields posted; the thread's group meta is inherited).
 		$_POST = array();
+		bb_messages_set_group_message_context( 0 );
 
 		$thread_id_2 = messages_new_message(
 			array(

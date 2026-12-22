@@ -18,6 +18,9 @@ defined( 'ABSPATH' ) || exit;
  * Create a new message.
  *
  * @since BuddyPress 2.4.0 Added 'error_type' as an additional $args parameter.
+ * @since BuddyBoss [BBVERSION] A recipient given as a user ID (an int or a string of digits) is looked up by ID first,
+ *                              so a user whose username is that number no longer receives the message. Usernames
+ *                              and nicknames are still looked up when no user has that ID, or for any other value.
  *
  * @param array|string $args         {
  *                                   Array of arguments.
@@ -28,7 +31,9 @@ defined( 'ABSPATH' ) || exit;
  *                                 create a new thread for the message.
  * @type array         $recipients   IDs or usernames of message recipients. If this
  *                                 is an existing thread, it is unnecessary to pass a $recipients
- *                                 argument - existing thread recipients will be assumed.
+ *                                 argument - existing thread recipients will be assumed. A value made only of
+ *                                 digits is taken as a user ID when that user exists; pass a username that is
+ *                                 all digits as its user ID instead.
  * @type string        $subject      Optional. Subject line for the message. For
  *                                 existing threads, the existing subject will be used. For new
  *                                 threads, 'No Subject' will be used if no $subject is provided.
@@ -250,14 +255,20 @@ function messages_new_message( $args = '' ) {
 			$recipient_id = 0;
 
 			// Trim spaces and skip if empty.
-			$recipient = trim( $recipient );
+			$recipient = trim( (string) $recipient );
 			if ( empty( $recipient ) ) {
 				continue;
 			}
 
+			// A user ID always means that user. Usernames are chosen by users, so an all-digit username must
+			// never take over messages addressed to the user with that ID.
+			if ( ctype_digit( $recipient ) && bp_core_get_core_userdata( (int) $recipient ) ) {
+				$recipient_id = (int) $recipient;
+			}
+
 			// Check user_login / nicename columns first
 			// @see http://buddypress.trac.wordpress.org/ticket/5151.
-			if ( ! bb_is_rest() ) {
+			if ( empty( $recipient_id ) && ! bb_is_rest() ) {
 
 				// Exclude api requests as they pass user ids so it shouldn't conflict with user_login of other.
 				if ( bp_is_username_compatibility_mode() ) {
@@ -505,6 +516,367 @@ function bp_groups_messages_new_message( $args = '' ) {
 	add_action( 'messages_message_sent', 'messages_notification_new_message', 10 );
 
 	return $send;
+}
+
+/**
+ * Turn the usernames given in the compose form into user IDs.
+ *
+ * The compose form sends mention names (the nicename, or the login in username compatibility mode). They are looked
+ * up by name first, then by ID, then by nickname, as messages_new_message() used to look up every recipient. Because
+ * messages_new_message() now takes an all-digit value as a user ID, a username made of digits has to be turned into
+ * its user ID here. Ints are kept, as they already are user IDs. A name nobody has is kept as it is, so
+ * messages_new_message() still reports it as an invalid recipient.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $recipients Usernames, with or without a leading @, or user IDs.
+ *
+ * @return array Recipients, with every username that was found replaced by its user ID.
+ */
+function bb_messages_get_recipient_ids_from_usernames( $recipients ) {
+	$recipient_ids = array();
+
+	foreach ( (array) $recipients as $recipient ) {
+		if ( is_string( $recipient ) && '' !== trim( $recipient ) ) {
+			$user_ids = bb_get_user_id_by_activity_mentionname( $recipient );
+			$user_id  = ! empty( $user_ids ) ? (int) current( $user_ids ) : 0;
+
+			if ( $user_id > 0 ) {
+				$recipient = $user_id;
+			}
+		}
+
+		$recipient_ids[] = $recipient;
+	}
+
+	return $recipient_ids;
+}
+
+/**
+ * Set the group whose message the current request is sending.
+ *
+ * Only the group "Send Messages" handlers set it, after they have checked the sender. While it is set,
+ * bp_media_messages_save_group_data() stores the group data on the messages sent for that group; values posted by
+ * the browser are never enough on their own.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id ID of the group, or 0 to clear it.
+ *
+ * @return void
+ */
+function bb_messages_set_group_message_context( $group_id ) {
+	$GLOBALS['bb_group_message_context'] = absint( $group_id );
+}
+
+/**
+ * Get the group whose message the current request is sending.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int ID of the group, or 0 when the request is not a group message send.
+ */
+function bb_messages_get_group_message_context() {
+	return ! empty( $GLOBALS['bb_group_message_context'] ) ? (int) $GLOBALS['bb_group_message_context'] : 0;
+}
+
+/**
+ * Check whether a thread can be used as a group's "All group members" thread.
+ *
+ * The group's stored thread, or one found by its message meta, is reused for the next message to all members. That
+ * meta can come from a request that was never allowed to message the group, so the user who started the thread is
+ * checked. The thread can be used when its starter:
+ *
+ * - is the user sending the message now,
+ * - is a site admin,
+ * - is a confirmed member of the group who is not banned, whatever their role (a starter who was demoted, or whose
+ *   group later tightened its "Group Messages" setting, keeps the thread),
+ * - is no longer a recipient of the thread (they left, were removed or were banned, so nothing reaches them), or
+ * - is an organizer of the group who is suspended (suspension takes organizers out of the group until it is lifted,
+ *   see bb_groups_get_suspended_organizer_ids()).
+ *
+ * A thread started by anyone else, such as a user who was never a member or is banned and who is still a recipient
+ * (suspended or not), or a user whose account was deleted or marked as spam, cannot be used. Recipients other than
+ * the starter are not checked here: bb_messages_prepare_group_thread() takes the non-members out of a thread that
+ * passes this check.
+ *
+ * This is the check for the group's stored thread. A thread found only by searching message meta must also pass
+ * bb_messages_can_adopt_group_thread().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $thread_id ID of the thread.
+ * @param int      $group_id  ID of the group.
+ * @param int|null $sender_id ID of the user sending the message now, or 0 for nobody. Default null: the logged-in
+ *                            user.
+ *
+ * @return bool
+ */
+function bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id = null ) {
+	global $wpdb;
+
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+	$sender_id = null === $sender_id ? (int) bp_loggedin_user_id() : (int) $sender_id;
+	$is_valid  = false;
+
+	if ( ! empty( $thread_id ) && ! empty( $group_id ) && bp_is_active( 'groups' ) ) {
+		$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+		$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+
+		if ( ! empty( $starter_id ) ) {
+			$is_valid = (
+				( ! empty( $sender_id ) && $starter_id === $sender_id ) ||
+				bp_user_can( $starter_id, 'bp_moderate' ) ||
+				groups_is_user_member( $starter_id, $group_id ) ||
+				in_array( $starter_id, bb_groups_get_suspended_organizer_ids( $group_id ), true )
+			);
+
+			// A starter who is no longer a recipient receives nothing more from the thread.
+			if ( ! $is_valid ) {
+				$is_valid = ! $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare(
+						'SELECT id FROM ' . buddypress()->messages->table_name_recipients . ' WHERE thread_id = %d AND user_id = %d LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+						$thread_id,
+						$starter_id
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Filters whether a thread can be used as a group's "All group members" thread.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $is_valid  Whether the thread can be used.
+	 * @param int  $thread_id ID of the thread.
+	 * @param int  $group_id  ID of the group.
+	 * @param int  $sender_id ID of the user sending the message now.
+	 */
+	return (bool) apply_filters( 'bb_messages_is_valid_group_thread', $is_valid, $thread_id, $group_id, $sender_id );
+}
+
+/**
+ * Take the users who are not members of a group out of the group's "All group members" thread.
+ *
+ * Runs as one DELETE, whatever the number of recipients. Kept in the thread: confirmed members who are not banned,
+ * the given sender, the user who started the thread when they are a site admin (a site admin may message a group
+ * without being a member), and the group's suspended organizers (see bb_groups_get_suspended_organizer_ids():
+ * suspended users receive nothing, and a suspended organizer is put back in the group, still in the thread, when the
+ * suspension is lifted). Any other suspended user who is not a member is taken out like any other non-member.
+ *
+ * Only call this for a thread that bb_messages_prepare_group_thread() accepts (marked as the group's "All group
+ * members" thread, and passing bb_messages_is_valid_group_thread()): a thread that is not the group's, or that an
+ * outsider started, must never be cleaned up and reused.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $thread_id ID of the thread.
+ * @param int $group_id  ID of the group.
+ * @param int $sender_id ID of the user sending the message now, or of the user being added to the thread.
+ *
+ * @return int Number of users taken out of the thread.
+ */
+function bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $sender_id = 0 ) {
+	global $wpdb;
+
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+
+	if ( empty( $thread_id ) || empty( $group_id ) || ! bp_is_active( 'groups' ) ) {
+		return 0;
+	}
+
+	$bp            = buddypress();
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+	$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+	$keep_ids      = array( (int) $sender_id );
+
+	if ( ! empty( $starter_id ) && bp_user_can( $starter_id, 'bp_moderate' ) ) {
+		$keep_ids[] = $starter_id;
+	}
+
+	// The group's suspended organizers: a short list (organizers only), so the placeholders stay bounded.
+	$keep_ids = array_values( array_unique( array_merge( $keep_ids, bb_groups_get_suspended_organizer_ids( $group_id ) ) ) );
+
+	$deleted = (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"DELETE r FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$bp->groups->table_name_members} m ON m.user_id = r.user_id AND m.group_id = %d AND m.is_confirmed = 1 AND m.is_banned = 0 WHERE r.thread_id = %d AND m.id IS NULL AND r.user_id NOT IN ( " . implode( ', ', array_fill( 0, count( $keep_ids ), '%d' ) ) . ' )', // phpcs:ignore WordPress.DB.PreparedSQL
+			array_merge( array( $group_id, $thread_id ), $keep_ids )
+		)
+	);
+
+	if ( $deleted > 0 ) {
+		bb_clear_group_thread_cache( $thread_id );
+	}
+
+	return $deleted;
+}
+
+/**
+ * Check whether a thread's first message marks it as a group's "All group members" thread.
+ *
+ * Every message sent to all members of a group from the group's "Send Messages" screen, in the browser or over REST,
+ * stores on its first message the group ID, "all" as the users, "open" as the type and "group" as its origin. A thread
+ * without them is not the group's thread, even when the group points to it: for example a private conversation that
+ * took the ID of a group thread whose messages were all deleted (a new thread takes the highest thread ID plus one).
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $thread_id ID of the thread.
+ * @param int $group_id  ID of the group.
+ *
+ * @return bool
+ */
+function bb_messages_is_group_all_members_thread( $thread_id, $group_id ) {
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+
+	if ( empty( $thread_id ) || empty( $group_id ) ) {
+		return false;
+	}
+
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+
+	if ( empty( $first_message->id ) ) {
+		return false;
+	}
+
+	return (
+		(int) bp_messages_get_meta( $first_message->id, 'group_id', true ) === $group_id &&
+		'all' === bp_messages_get_meta( $first_message->id, 'group_message_users', true ) &&
+		'open' === bp_messages_get_meta( $first_message->id, 'group_message_type', true ) &&
+		'group' === bp_messages_get_meta( $first_message->id, 'message_from', true )
+	);
+}
+
+/**
+ * Check a thread before it is used as a group's "All group members" thread, and take the non-members out of it.
+ *
+ * The thread's first message must mark it as this group's "All group members" thread
+ * (bb_messages_is_group_all_members_thread()), and the thread must pass bb_messages_is_valid_group_thread(). Only then
+ * are the users who are no longer members of the group taken out of it (see
+ * bb_messages_prune_group_thread_recipients()), so the message that follows does not reach them and a member who left
+ * without a leave notice does not make the group start a second thread. Nothing is changed in a thread that fails.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $thread_id ID of the thread.
+ * @param int      $group_id  ID of the group.
+ * @param int|null $sender_id ID of the user sending the message now, or of the user being added to the thread, or 0
+ *                            for nobody. Default null: the logged-in user.
+ *
+ * @return bool Whether the thread can be used.
+ */
+function bb_messages_prepare_group_thread( $thread_id, $group_id, $sender_id = null ) {
+	$sender_id = null === $sender_id ? (int) bp_loggedin_user_id() : (int) $sender_id;
+
+	if ( ! bb_messages_is_group_all_members_thread( $thread_id, $group_id ) || ! bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id ) ) {
+		return false;
+	}
+
+	bb_messages_prune_group_thread_recipients( $thread_id, $group_id, $sender_id );
+
+	return true;
+}
+
+/**
+ * Check whether a thread found by searching message meta can be taken on as a group's "All group members" thread.
+ *
+ * Before the group stored its thread ID, the thread was found by the group data on its first message. That data
+ * could be posted with any private message, so a thread found this way is held to a stricter rule than the group's
+ * stored thread, and nobody is ever taken out of it. It can be taken on only when:
+ *
+ * - it passes bb_messages_is_valid_group_thread() (filter included),
+ * - its starter is the user sending the message now, or may send messages to the group now
+ *   (bb_groups_user_can_send_message()), and
+ * - every recipient other than the sender and the starter is a confirmed member of the group who is not banned.
+ *
+ * A thread that fails is left as it is, and the message to all members starts a new thread.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $thread_id ID of the thread.
+ * @param int      $group_id  ID of the group.
+ * @param int|null $sender_id ID of the user sending the message now, or 0 for nobody. Default null: the logged-in
+ *                            user.
+ *
+ * @return bool
+ */
+function bb_messages_can_adopt_group_thread( $thread_id, $group_id, $sender_id = null ) {
+	global $wpdb;
+
+	$thread_id = (int) $thread_id;
+	$group_id  = (int) $group_id;
+	$sender_id = null === $sender_id ? (int) bp_loggedin_user_id() : (int) $sender_id;
+
+	if ( ! bb_messages_is_valid_group_thread( $thread_id, $group_id, $sender_id ) ) {
+		return false;
+	}
+
+	$first_message = BP_Messages_Thread::get_first_message( $thread_id );
+	$starter_id    = ! empty( $first_message->sender_id ) ? (int) $first_message->sender_id : 0;
+
+	if ( empty( $starter_id ) ) {
+		return false;
+	}
+
+	if ( ( empty( $sender_id ) || $starter_id !== $sender_id ) && ! bb_groups_user_can_send_message( $starter_id, $group_id ) ) {
+		return false;
+	}
+
+	$bp         = buddypress();
+	$non_member = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT r.user_id FROM {$bp->messages->table_name_recipients} r LEFT JOIN {$bp->groups->table_name_members} m ON m.user_id = r.user_id AND m.group_id = %d AND m.is_confirmed = 1 AND m.is_banned = 0 WHERE r.thread_id = %d AND m.id IS NULL AND r.user_id NOT IN ( %d, %d ) LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$group_id,
+			$thread_id,
+			$sender_id,
+			$starter_id
+		)
+	);
+
+	return empty( $non_member );
+}
+
+/**
+ * Get a group's stored "All group members" thread, when a user can be added to it.
+ *
+ * Members who join the group, accept an invite, are accepted or are unbanned are added to the stored thread. That
+ * thread may not be the group's thread at all, or may have been started by someone who was never allowed to message
+ * the group, so it is checked first with bb_messages_prepare_group_thread(), which also takes the users who are no
+ * longer members out of it. A thread that
+ * fails the check stays stored for the group, but nobody is added to it: the next message to all members starts a
+ * new thread and stores that one instead.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $group_id ID of the group.
+ * @param int $user_id  ID of the user being added to the thread. Default 0.
+ *
+ * @return int ID of the stored thread, or 0 when the group has none or it failed the check.
+ */
+function bb_groups_get_valid_message_thread_id( $group_id, $user_id = 0 ) {
+	$group_id = (int) $group_id;
+
+	if ( empty( $group_id ) || ! bp_is_active( 'groups' ) ) {
+		return 0;
+	}
+
+	$thread_id = (int) groups_get_groupmeta( $group_id, 'group_message_thread' );
+
+	if ( $thread_id <= 0 ) {
+		return 0;
+	}
+
+	// Without a user, nobody counts as the sender, so the result never depends on who happens to be logged in.
+	if ( bb_messages_prepare_group_thread( $thread_id, $group_id, (int) $user_id ) ) {
+		return $thread_id;
+	}
+
+	return 0;
 }
 
 /**
@@ -1895,6 +2267,8 @@ function bb_messages_recipients_per_page() {
  * @param bool   $is_background   Rendered from background process or not.
  *
  * @since BuddyBoss 1.8.0
+ * @since BuddyBoss [BBVERSION] Marks the messages it sends as sent from the group in $post_data['group'], so they
+ *                              keep their group data. The sender must still be allowed to message that group.
  *
  * @return bool|int|void|WP_Error
  */
@@ -1914,6 +2288,12 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
 
 	if ( empty( bp_loggedin_user_id() ) ) {
 		$bp->loggedin_user->id = $current_user_id;
+	}
+
+	// The group send handler that queued this job already checked the sender, so the messages carry the group data.
+	$previous_group_context = bb_messages_get_group_message_context();
+	if ( ! empty( $post_data['group'] ) ) {
+		bb_messages_set_group_message_context( (int) $post_data['group'] );
 	}
 	// We have to send Message to all members to "Individual" message in both cases like "All Group Members" OR "Individual Members" selected.
 	foreach ( $members as $member ) {
@@ -2019,6 +2399,8 @@ function bb_send_group_message_background( $post_data, $members = array(), $curr
 			remove_filter( 'bb_is_email_queue', 'bb_disabled_email_queue' );
 		}
 	}
+
+	bb_messages_set_group_message_context( $previous_group_context );
 
 	return $message;
 }
