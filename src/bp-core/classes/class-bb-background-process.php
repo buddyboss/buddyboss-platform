@@ -769,9 +769,11 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 		/**
 		 * Get the queue lock timestamp.
 		 *
-		 * The cached read is what get_site_option() returns: on a single site the option (stored with
-		 * the default autoload, so it is in the alloptions cache), on multisite the network option.
-		 * Both stay in the object cache for the rest of the request.
+		 * The cached read is what get_site_option() returns: on a single site the option, which
+		 * update_site_option() stores with autoload off, so it is cached under its own name in the
+		 * 'options' group after the first read in a request (for example by is_processing()), not in
+		 * alloptions; on multisite the network option. Both stay in the object cache for the rest of
+		 * the request.
 		 * A fresh read skips that cache (and the pre_site_option filters) and asks the primary
 		 * database, for decisions that must see a timestamp another worker wrote after this request
 		 * loaded its options. On multisite it returns the newest of the stored rows (see
@@ -1165,6 +1167,9 @@ if ( ! class_exists( 'BB_Background_Process' ) ) {
 
 		/**
 		 * Drop the queue lock timestamp from this request's option cache.
+		 *
+		 * On a single site the option is cached under its own name. It is also removed from alloptions
+		 * in case other code stored the row with autoload on; update_site_option() never does.
 		 *
 		 * @since BuddyBoss [BBVERSION]
 		 */
