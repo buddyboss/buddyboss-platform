@@ -451,9 +451,13 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 	}
 
 	/**
-	 * A failure a retry cannot fix (no ALTER privilege) schedules no retry and prints nothing.
+	 * A lasting failure (no ALTER privilege) prints nothing and schedules the next try a day later.
+	 * Until then, component installs (component saves, Settings 2.0 feature toggles in admin-ajax)
+	 * and Add-ons activation do not run the ALTER again, and neither does an administrator's page
+	 * request. Once the day has passed, an administrator's page request tries again, and a second
+	 * lasting failure waits a day again.
 	 */
-	public function test_permanent_failure_is_not_retried() {
+	public function test_lasting_failure_is_retried_once_a_day() {
 		global $wpdb;
 
 		$this->drop_parent_index();
@@ -471,15 +475,52 @@ class BB_Tests_Document_Folder_Parent_Index extends BP_UnitTestCase {
 		bb_update_to_document_folder_parent_index();
 		$output = ob_get_clean();
 		$wpdb->show_errors( $show );
-		remove_filter( 'query', $filter, 20 );
+
+		$pending = bp_get_option( 'bb_document_folder_parent_index_pending' );
 
 		$this->assertSame( '', $output, 'no database error printed' );
 		$this->assertFalse( $this->has_parent_index() );
-		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ), 'no retry scheduled' );
+		$this->assertIsArray( $pending, 'next try stored' );
+		$this->assertSame( 3, $pending['attempts'] );
+		$this->assertEqualsWithDelta( time() + DAY_IN_SECONDS, $pending['next'], 60, 'next try a day later' );
 
+		// Component installs and Add-ons activation leave it to the daily retry.
+		$bp                 = buddypress();
+		$raw                = $bp->db_version_raw;
+		$bp->db_version_raw = $bp->db_version;
+		$alters             = $this->folder_alters(
+			$this->queries_of(
+				function () {
+					do_action( 'bp_core_install', array( 'media' => 1 ) );
+					do_action( 'bp_core_install', array( 'document' => 1 ) );
+					do_action( 'activated_plugin', 'buddyboss-addons/buddyboss-addons.php', false );
+				}
+			)
+		);
+		$bp->db_version_raw = $raw;
+		$this->assertSame( array(), $alters, 'no ALTER from component installs' );
+		$this->assertSame( $pending, bp_get_option( 'bb_document_folder_parent_index_pending' ), 'next try kept' );
+
+		// Within the day, not even an administrator's page request tries again.
 		$this->become_user( 'administrator' );
 		$alters = $this->folder_alters( $this->queries_of( 'bb_maybe_retry_document_folder_parent_index' ) );
-		$this->assertSame( array(), $alters, 'the admin request does not try again' );
+		$this->assertSame( array(), $alters, 'no retry within the day' );
+
+		// Once the day has passed, it does; a second lasting failure waits a day again.
+		$this->make_retry_due();
+		$alters  = $this->folder_alters( $this->queries_of( 'bb_maybe_retry_document_folder_parent_index' ) );
+		$pending = bp_get_option( 'bb_document_folder_parent_index_pending' );
+		remove_filter( 'query', $filter, 20 );
+
+		$this->assertCount( 1, $alters, 'retried once the day has passed' );
+		$this->assertSame( 4, $pending['attempts'] );
+		$this->assertEqualsWithDelta( time() + DAY_IN_SECONDS, $pending['next'], 60, 'a day again' );
+
+		// When the cause is fixed, the next due retry adds the index and clears the flag.
+		$this->make_retry_due();
+		bb_maybe_retry_document_folder_parent_index();
+		$this->assertTrue( $this->has_parent_index(), 'added once the ALTER works' );
+		$this->assertFalse( bp_get_option( 'bb_document_folder_parent_index_pending', false ), 'flag cleared' );
 	}
 
 	/**

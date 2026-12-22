@@ -5528,11 +5528,12 @@ function bb_queue_addons_bundle_update() {
  * InnoDB builds the index online, so the table stays readable and writable while the index is
  * built.
  *
- * A failed ALTER prints no database error. When it failed because the table was busy (lock
- * wait timeout or deadlock), the next try is stored in the `bb_document_folder_parent_index_pending`
- * option and bb_maybe_retry_document_folder_parent_index() runs it: an hour later, then two, four
- * and so on up to once a day. Any other failure (no ALTER privilege, for example) will not
- * succeed on a retry, so no retry is scheduled.
+ * A failed ALTER prints no database error. The time of the next try is stored in the
+ * `bb_document_folder_parent_index_pending` option and bb_maybe_retry_document_folder_parent_index()
+ * runs it in an admin page request. When the table was busy (lock wait timeout or deadlock), the
+ * next try is an hour later, then two, four and so on up to once a day. Any other failure (no ALTER
+ * privilege, for example) is unlikely to pass soon, so it is tried again once a day. While a try is
+ * pending, component installs (component saves, Settings 2.0 feature toggles) do not run the ALTER.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5591,25 +5592,28 @@ function bb_update_to_document_folder_parent_index() {
 		return;
 	}
 
-	// Always logged: without BB_DEBUG_LOG a failure that is not retried would leave no trace.
+	// Always logged: without BB_DEBUG_LOG a failure would leave no trace. At most once per stored try,
+	// as component installs skip the step while a try is pending.
 	bb_error_log( sprintf( 'BuddyBoss: could not add the parent index to %1$s: %2$s', $table, $error ), true );
-
-	// 1205 lock wait timeout, 1213 deadlock: the table was busy, a later try can work.
-	$busy = in_array( (int) $errno, array( 1205, 1213 ), true ) || ( ! $errno && false !== stripos( $error, 'lock wait timeout' ) );
-	if ( ! $busy ) {
-		bp_delete_option( 'bb_document_folder_parent_index_pending' );
-		return;
-	}
 
 	$pending  = bp_get_option( 'bb_document_folder_parent_index_pending' );
 	$attempts = ( is_array( $pending ) && isset( $pending['attempts'] ) ? (int) $pending['attempts'] : 0 ) + 1;
+
+	// 1205 lock wait timeout, 1213 deadlock: the table was busy, a try soon can work.
+	$busy = in_array( (int) $errno, array( 1205, 1213 ), true ) || ( ! $errno && false !== stripos( $error, 'lock wait timeout' ) );
+	if ( $busy ) {
+		// One hour after the first failure, doubling after each one, at most a day.
+		$wait = min( DAY_IN_SECONDS, HOUR_IN_SECONDS * pow( 2, min( $attempts - 1, 5 ) ) );
+	} else {
+		// A missing privilege or a similar lasting failure: once a day, until a site admin fixes it.
+		$wait = DAY_IN_SECONDS;
+	}
 
 	bp_update_option(
 		'bb_document_folder_parent_index_pending',
 		array(
 			'attempts' => $attempts,
-			// One hour after the first failure, doubling after each one, at most a day.
-			'next'     => time() + min( DAY_IN_SECONDS, HOUR_IN_SECONDS * pow( 2, min( $attempts - 1, 5 ) ) ),
+			'next'     => time() + $wait,
 		)
 	);
 }
@@ -5618,8 +5622,8 @@ function bb_update_to_document_folder_parent_index() {
  * Try again to add the index on the document folder table's parent column.
  *
  * Runs on `bp_admin_init` after bp_setup_updater(), when bb_update_to_document_folder_parent_index()
- * could not add the index because the table was busy and the time it stored for the next try has
- * passed. Only in an admin page request (not admin-ajax or Heartbeat) by a user who may run DB
+ * could not add the index (the table was busy, or a lasting failure such as a missing privilege)
+ * and the time it stored for the next try has passed. Only in an admin page request (not admin-ajax or Heartbeat) by a user who may run DB
  * updates. The time of the next try is stored on the root site, so on a multisite network one
  * request tries at most once, whichever site it is for.
  *
@@ -5648,7 +5652,7 @@ function bb_maybe_retry_document_folder_parent_index() {
  * The upgrade step skips a site that has no folder table yet. When Documents is turned on later,
  * or the Add-ons plugin is activated, an Add-ons version older than the index creates the table
  * without it. This runs the step after those installs, so the new table gets the index too. It
- * costs two quick queries when the index is already there. While a retry of a busy table is
+ * costs two quick queries when the index is already there. While a retry of a failed ALTER is
  * pending, it leaves the retry to bb_maybe_retry_document_folder_parent_index().
  *
  * @since BuddyBoss [BBVERSION]
@@ -5682,9 +5686,9 @@ function bb_maybe_add_document_folder_parent_index_after_install( $arg = array()
 		return;
 	}
 
-	// An earlier try found the table busy: bb_maybe_retry_document_folder_parent_index() tries again
-	// at the stored time, in an admin page request. A component save or feature toggle (admin-ajax)
-	// does not wait for the table's lock again in the meantime.
+	// An earlier try failed: bb_maybe_retry_document_folder_parent_index() tries again at the stored
+	// time, in an admin page request. A component save or feature toggle (admin-ajax) does not wait
+	// for the table's lock or log the failure again in the meantime.
 	if ( bp_get_option( 'bb_document_folder_parent_index_pending' ) ) {
 		return;
 	}
