@@ -1396,6 +1396,45 @@ class BB_Tests_Background_Process_Lock extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Without named locks only the timestamp tells the workers apart. Two workers that started at
+	 * the same moment both wrote it; the later write is kept. The worker whose write was replaced,
+	 * back from a task longer than the lock time, must leave the queue to the other one, although
+	 * the other worker's timestamp is newer by less than the lock time.
+	 */
+	public function test_worker_without_named_locks_leaves_the_queue_when_its_timestamp_was_replaced() {
+		add_filter( $this->queue->get_identifier() . '_use_db_lock', '__return_false' );
+
+		$key = $this->queue->get_identifier() . '_process_lock';
+
+		$this->queue_one_batch();
+		$this->queue_one_batch();
+		$block = $this->block_loopbacks( $loopbacks );
+
+		$other = null;
+		BB_Tests_Lock_Queue::$during_task = function ( $queue ) use ( $key, &$other ) {
+			BB_Tests_Lock_Queue::$during_task = null;
+
+			// This worker wrote its timestamp 90 s ago and has been inside this task since.
+			$then = microtime( true ) - 90;
+			$queue->set_lock_refreshed_at( $then );
+
+			// The other worker started at the same moment and its write, 2 s later, was kept.
+			$other = $then + 2;
+			update_site_option( $key, $other );
+		};
+
+		$this->queue->public_handle();
+
+		remove_filter( 'pre_http_request', $block );
+		$this->forget_cached_lock_timestamp();
+
+		$this->assertCount( 1, BB_Tests_Lock_Queue::$runs, 'The worker ran the next batch next to the other worker.' );
+		$this->assertCount( 2, $this->queue->get_batches(), 'The worker changed the queue the other worker runs.' );
+		$this->assertEqualsWithDelta( $other, (float) get_site_option( $key ), 0.01, 'The worker changed the other worker\'s timestamp.' );
+		$this->assertSame( 0, $loopbacks, 'The worker dispatched another worker.' );
+	}
+
+	/**
 	 * Delete the stored lock timestamp as another request does, leaving this request's option cache as it is.
 	 */
 	protected function delete_lock_timestamp_elsewhere() {
