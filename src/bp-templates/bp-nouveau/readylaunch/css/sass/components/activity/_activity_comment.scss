@@ -197,7 +197,8 @@
 					.acomments-view-more {
 						position: relative;
 
-						&:before {
+						// Reply connector; the root list has no parent comment to connect to.
+						&:not(.acomments-view-more--root):before {
 							content: "";
 							background-color: transparent;
 							width: 36px;
@@ -511,6 +512,11 @@
 
 	&.loading:after {
 		display: none;
+	}
+
+	// Keep the root loader skeleton in line with the comment avatars.
+	&.acomments-view-more--root.loading {
+		margin-left: 0;
 	}
 
 	#bb-rl-ajax-loader {

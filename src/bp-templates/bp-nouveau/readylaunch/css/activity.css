@@ -6149,7 +6149,7 @@ body:not(.bb-is-mobile) .bb-rl-activity-list .acomment-display .ac-emotions_list
   position: relative;
 }
 
-.activity-item.has-comments .bb-rl-activity-comments.bb-rl-threaded-level-2 > ul .acomments-view-more:before {
+.activity-item.has-comments .bb-rl-activity-comments.bb-rl-threaded-level-2 > ul .acomments-view-more:not(.acomments-view-more--root):before {
   content: "";
   background-color: transparent;
   width: 36px;
@@ -6427,6 +6427,10 @@ body:not(.bb-is-mobile) .bb-rl-activity-list .acomment-display .ac-emotions_list
 
 .acomments-view-more.loading:after {
   display: none;
+}
+
+.acomments-view-more.acomments-view-more--root.loading {
+  margin-left: 0;
 }
 
 .acomments-view-more #bb-rl-ajax-loader {
