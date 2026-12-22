@@ -744,6 +744,11 @@ window.bp = window.bp || {};
 
 				// Load more activities.
 			} else if ( $( event.currentTarget ).hasClass( 'bb-rl-load-more' ) ) {
+				// Only the button loads more, not the empty space beside it in the row.
+				if ( ! $( event.target ).closest( 'a' ).length ) {
+					return;
+				}
+
 				var nextPage = ( Number( this.current_page ) ) + 1, self = this, searchTerms = '';
 
 				// Stop event propagation.
