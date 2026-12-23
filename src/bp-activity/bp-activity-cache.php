@@ -474,6 +474,7 @@ add_action( 'added_activity_meta', 'bb_activity_clear_metadata', 10, 2 );
  * Clear cached data for activity comment counts.
  *
  * @since BuddyBoss 2.5.80
+ * @since BuddyBoss [BBVERSION] Looks up parents only for comments and photo, video or document activities.
  *
  * @param array $activities Array of activities.
  */
@@ -489,11 +490,17 @@ function bb_activity_comment_reset_count( $activities ) {
 			wp_cache_delete( 'bp_activity_comment_count_' . $activity->id, 'bp_activity_comments' );
 			if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 				BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bp-activity_' . $activity->id );
-				BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bbapp-deeplinking_' . untrailingslashit( bp_activity_get_permalink( $activity->id ) ) );
+				// After a delete the row is gone, so build the permalink from the given activity.
+				BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bbapp-deeplinking_' . untrailingslashit( bp_activity_get_permalink( $activity->id, $activity ) ) );
+			}
+
+			// The parent of a comment can be deleted before the comment, so clear the main activity directly.
+			if ( 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
+				wp_cache_delete( 'bp_activity_comment_count_' . $activity->item_id, 'bp_activity_comments' );
 			}
 
 			// Also clear cache for all top level item.
-			$comments = bb_get_activity_hierarchy( $activity->secondary_item_id );
+			$comments = bb_get_activity_hierarchy( bb_activity_get_parent_activity_id( $activity ) );
 			if ( ! empty( $comments ) ) {
 				$descendants = wp_list_pluck( $comments, 'id' );
 				if ( ! empty( $descendants ) ) {

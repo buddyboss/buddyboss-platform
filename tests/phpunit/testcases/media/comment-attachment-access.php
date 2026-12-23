@@ -471,9 +471,11 @@ class BP_Tests_Media_Comment_Attachment_Access extends BP_UnitTestCase {
 		$this->assertViewers(
 			$this->photo_on_comment( $comment_id, $this->commenter, $group_id ),
 			array(
-				'guest'    => false,
-				'outsider' => false,
-				'member'   => true,
+				'guest'     => false,
+				'outsider'  => false,
+				'member'    => true,
+				'commenter' => true,
+				'admin'     => true,
 			)
 		);
 	}
@@ -508,8 +510,10 @@ class BP_Tests_Media_Comment_Attachment_Access extends BP_UnitTestCase {
 		$this->assertViewers(
 			$this->photo_on_comment( $comment_id, $this->commenter ),
 			array(
-				'guest'    => true,
-				'outsider' => true,
+				'guest'     => true,
+				'outsider'  => true,
+				'commenter' => true,
+				'admin'     => true,
 			)
 		);
 	}

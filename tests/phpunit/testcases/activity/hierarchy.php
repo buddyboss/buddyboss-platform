@@ -1,0 +1,423 @@
+<?php
+/**
+ * Parents above an activity, and the caches that are cleared through them (PROD-11121).
+ *
+ * @package BuddyBoss\Tests\Activity
+ */
+
+/**
+ * Activity hierarchy.
+ *
+ * @group activity
+ * @group cache
+ * @group activity_hierarchy
+ */
+class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
+
+	/**
+	 * Activity author.
+	 *
+	 * @var int
+	 */
+	protected $user_id;
+
+	/**
+	 * Create the author.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->user_id = self::factory()->user->create();
+	}
+
+	/**
+	 * Add an activity.
+	 *
+	 * @param array $args Activity arguments.
+	 * @return int Activity ID.
+	 */
+	protected function activity( $args = array() ) {
+		return (int) bp_activity_add(
+			array_merge(
+				array(
+					'user_id'   => $this->user_id,
+					'component' => 'activity',
+					'type'      => 'activity_update',
+					'content'   => 'post',
+				),
+				$args
+			)
+		);
+	}
+
+	/**
+	 * Add a comment.
+	 *
+	 * @param int $root_id   Top-level activity ID.
+	 * @param int $parent_id Parent activity ID.
+	 * @param int $user_id   Comment author; defaults to the activity author.
+	 * @return int Comment ID.
+	 */
+	protected function comment( $root_id, $parent_id, $user_id = 0 ) {
+		return (int) bp_activity_new_comment(
+			array(
+				'activity_id' => $root_id,
+				'parent_id'   => $parent_id,
+				'content'     => 'comment',
+				'user_id'     => $user_id ? $user_id : $this->user_id,
+			)
+		);
+	}
+
+	/**
+	 * Add the activity of a blog post.
+	 *
+	 * @param int $post_id WordPress post ID.
+	 * @return int Activity ID.
+	 */
+	protected function blog_activity( $post_id ) {
+		global $wpdb;
+
+		$activity_id = $this->activity();
+
+		// The blog post type is not registered as an activity type here, so store it directly.
+		$wpdb->update(
+			buddypress()->activity->table_name,
+			array(
+				'component'         => 'blogs',
+				'type'              => 'new_blog_post',
+				'item_id'           => 1,
+				'secondary_item_id' => $post_id,
+			),
+			array( 'id' => $activity_id )
+		);
+		wp_cache_flush();
+
+		return $activity_id;
+	}
+
+	/**
+	 * Point an activity at another parent without the checks of the API.
+	 *
+	 * @param int $activity_id Activity ID.
+	 * @param int $parent_id   New parent ID.
+	 */
+	protected function set_parent( $activity_id, $parent_id ) {
+		global $wpdb;
+
+		$wpdb->update( buddypress()->activity->table_name, array( 'secondary_item_id' => $parent_id ), array( 'id' => $activity_id ) );
+		wp_cache_flush();
+	}
+
+	/**
+	 * IDs of an uncached hierarchy lookup.
+	 *
+	 * @param int $activity_id Activity ID.
+	 * @return array
+	 */
+	protected function chain( $activity_id ) {
+		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
+
+		return wp_list_pluck( bb_get_activity_hierarchy( $activity_id ), 'id' );
+	}
+
+	/**
+	 * Rows this connection has read so far.
+	 *
+	 * @return int
+	 */
+	protected function read_counter() {
+		global $wpdb;
+
+		return (int) array_sum( wp_list_pluck( $wpdb->get_results( "SHOW SESSION STATUS LIKE 'Handler_read%'" ), 'Value' ) );
+	}
+
+	/**
+	 * Rows the database reads for an uncached hierarchy lookup.
+	 *
+	 * @param int $activity_id Activity ID.
+	 * @return int
+	 */
+	protected function rows_read( $activity_id ) {
+		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
+
+		// Reading the counter adds to it as well; measure that first and leave it out.
+		$first  = $this->read_counter();
+		$before = $this->read_counter();
+		bb_get_activity_hierarchy( $activity_id );
+
+		return $this->read_counter() - $before - ( $before - $first );
+	}
+
+	/**
+	 * Store a comment count so a test can see whether it gets cleared.
+	 *
+	 * @param int[] $activity_ids Activity IDs.
+	 */
+	protected function seed_counts( $activity_ids ) {
+		foreach ( $activity_ids as $activity_id ) {
+			wp_cache_set( 'bp_activity_comment_count_' . $activity_id, 'seeded', 'bp_activity_comments' );
+		}
+	}
+
+	/**
+	 * Whether the seeded comment count is still stored.
+	 *
+	 * @param int $activity_id Activity ID.
+	 * @return bool
+	 */
+	protected function count_is_stale( $activity_id ) {
+		return 'seeded' === wp_cache_get( 'bp_activity_comment_count_' . $activity_id, 'bp_activity_comments' );
+	}
+
+	/**
+	 * Nearest first, starting activity included, IDs as the database returns them.
+	 */
+	public function test_chain_goes_from_the_comment_up_to_the_post() {
+		$post_id = $this->activity();
+		$chain   = array( (string) $post_id );
+		$parent  = $post_id;
+
+		for ( $level = 0; $level < 6; $level++ ) {
+			// Posting a comment limits the depth, older threads can be deeper.
+			$parent = $this->activity(
+				array(
+					'type'              => 'activity_comment',
+					'item_id'           => $post_id,
+					'secondary_item_id' => $parent,
+				)
+			);
+			array_unshift( $chain, (string) $parent );
+		}
+
+		$this->assertSame( $chain, $this->chain( $parent ) );
+		$this->assertSame( array( array( 'id' => (string) $post_id ) ), bb_get_activity_hierarchy( $post_id ) );
+		$this->assertSame( $chain, wp_list_pluck( wp_cache_get( 'bb_activity_hierarchy_' . $parent, 'bp_activity' ), 'id' ) );
+	}
+
+	/**
+	 * Posts have no parent, so the lookup for ID 0 needs no query.
+	 */
+	public function test_no_parent_needs_no_query() {
+		global $wpdb;
+
+		$queries = $wpdb->num_queries;
+
+		$this->assertSame( array(), bb_get_activity_hierarchy( 0 ) );
+		$this->assertSame( array(), bb_get_activity_hierarchy( '' ) );
+		$this->assertSame( array(), bb_get_activity_hierarchy( null ) );
+		$this->assertSame( $queries, $wpdb->num_queries );
+	}
+
+	/**
+	 * The size of the activity table must not matter, also when an activity is gone.
+	 */
+	public function test_lookup_reads_only_the_rows_of_the_chain() {
+		self::factory()->activity->create_many( 60 );
+
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id );
+		$reply_id   = $this->comment( $post_id, $comment_id );
+
+		$this->assertLessThan( 20, $this->rows_read( $reply_id ), 'reply' );
+		$this->assertLessThan( 20, $this->rows_read( $reply_id + 1000 ), 'deleted activity' );
+	}
+
+	/**
+	 * The chain ends at a parent that no longer exists.
+	 */
+	public function test_deleted_parent_ends_the_chain() {
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id );
+
+		$this->set_parent( $comment_id, $comment_id + 1000 );
+
+		$this->assertSame( array( (string) $comment_id ), $this->chain( $comment_id ) );
+		$this->assertSame( array(), $this->chain( $comment_id + 1000 ) );
+	}
+
+	/**
+	 * Every photo, video and document of a post with several files has its own activity below the post.
+	 *
+	 * @dataProvider data_attachment_privacy
+	 *
+	 * @param string $privacy Privacy of the attachment activity.
+	 */
+	public function test_chain_continues_above_an_attachment_activity( $privacy ) {
+		$post_id       = $this->activity();
+		$attachment_id = $this->activity(
+			array(
+				'privacy'           => $privacy,
+				'secondary_item_id' => $post_id,
+			)
+		);
+		$comment_id    = $this->comment( $attachment_id, $attachment_id );
+
+		$this->assertSame( array( (string) $attachment_id, (string) $post_id ), $this->chain( $attachment_id ) );
+		$this->assertSame( array( (string) $comment_id, (string) $attachment_id, (string) $post_id ), $this->chain( $comment_id ) );
+	}
+
+	/**
+	 * Attachment activity privacy values.
+	 *
+	 * @return array
+	 */
+	public function data_attachment_privacy() {
+		return array(
+			array( 'media' ),
+			array( 'video' ),
+			array( 'document' ),
+		);
+	}
+
+	/**
+	 * The secondary item of a blog activity is a WordPress post ID, which can equal an activity ID.
+	 */
+	public function test_chain_ends_at_a_blog_activity() {
+		$unrelated_id = $this->activity();
+		$blog_id      = $this->blog_activity( $unrelated_id );
+		$comment_id   = $this->activity(
+			array(
+				'type'              => 'activity_comment',
+				'item_id'           => $blog_id,
+				'secondary_item_id' => $blog_id,
+			)
+		);
+
+		$this->assertSame( array( (string) $comment_id, (string) $blog_id ), $this->chain( $comment_id ) );
+	}
+
+	/**
+	 * Comments that are their own ancestor are returned once.
+	 */
+	public function test_circular_parents_end_the_chain() {
+		$post_id = $this->activity();
+		$first   = $this->comment( $post_id, $post_id );
+		$second  = $this->comment( $post_id, $first );
+
+		$this->set_parent( $first, $first );
+		$this->assertSame( array( (string) $second, (string) $first ), $this->chain( $second ) );
+
+		$this->set_parent( $first, $second );
+		$this->assertSame( array( (string) $second, (string) $first ), $this->chain( $second ) );
+	}
+
+	/**
+	 * A failed read must not be remembered as "no parents".
+	 */
+	public function test_failed_read_is_not_cached() {
+		global $wpdb;
+
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id );
+		$table      = buddypress()->activity->table_name;
+		$suppress   = $wpdb->suppress_errors( true );
+
+		// Fail on the second level, after the comment itself was read.
+		$break = function ( $query ) use ( $post_id, $table ) {
+			return preg_match( "/WHERE id = {$post_id}\b/", $query ) ? str_replace( $table, $table . '_missing', $query ) : $query;
+		};
+		add_filter( 'query', $break );
+		$failed = $this->chain( $comment_id );
+		remove_filter( 'query', $break );
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertSame( array(), $failed );
+		$this->assertSame( array( (string) $comment_id, (string) $post_id ), wp_list_pluck( bb_get_activity_hierarchy( $comment_id ), 'id' ) );
+	}
+
+	/**
+	 * Deleting, spamming and unspamming a post still clears the post's own count.
+	 */
+	public function test_post_count_is_cleared_on_delete_spam_and_ham() {
+		foreach ( array( 'bp_activity_mark_as_spam', 'bp_activity_mark_as_ham' ) as $callback ) {
+			$activity = new BP_Activity_Activity( $this->activity() );
+			$this->seed_counts( array( $activity->id ) );
+			$callback( $activity );
+			$this->assertFalse( $this->count_is_stale( $activity->id ), $callback );
+		}
+
+		$post_id = $this->activity();
+		$this->seed_counts( array( $post_id ) );
+		bp_activity_delete( array( 'id' => $post_id ) );
+		$this->assertFalse( $this->count_is_stale( $post_id ), 'delete' );
+	}
+
+	/**
+	 * Spamming a reply clears the count of every parent, and so does removing an attachment activity.
+	 */
+	public function test_parent_counts_are_cleared() {
+		$post_id       = $this->activity();
+		$attachment_id = $this->activity(
+			array(
+				'privacy'           => 'media',
+				'secondary_item_id' => $post_id,
+			)
+		);
+		$comment_id    = $this->comment( $attachment_id, $attachment_id );
+		$reply_id      = $this->comment( $attachment_id, $comment_id );
+		$chain         = array( $reply_id, $comment_id, $attachment_id, $post_id );
+
+		$this->seed_counts( $chain );
+		bb_activity_comment_reset_count( new BP_Activity_Activity( $reply_id ) );
+		foreach ( $chain as $activity_id ) {
+			$this->assertFalse( $this->count_is_stale( $activity_id ) );
+		}
+
+		$this->seed_counts( array( $post_id ) );
+		bb_activity_comment_reset_count( new BP_Activity_Activity( $attachment_id ) );
+		$this->assertFalse( $this->count_is_stale( $post_id ) );
+	}
+
+	/**
+	 * A member's posts and comments are deleted in one batch: a post must not end the batch.
+	 */
+	public function test_bulk_delete_handles_every_activity() {
+		$member_id  = self::factory()->user->create();
+		$other_post = $this->activity();
+		$own_post   = $this->activity( array( 'user_id' => $member_id ) );
+		$comment_id = $this->comment( $other_post, $other_post, $member_id );
+
+		$this->seed_counts( array( $own_post, $other_post, $comment_id ) );
+		bp_activity_delete( array( 'user_id' => $member_id ) );
+
+		$this->assertFalse( $this->count_is_stale( $own_post ) );
+		$this->assertFalse( $this->count_is_stale( $comment_id ) );
+		$this->assertFalse( $this->count_is_stale( $other_post ) );
+	}
+
+	/**
+	 * The secondary item of a blog activity is not a parent, so no other activity is cleared.
+	 */
+	public function test_blog_activity_does_not_clear_an_unrelated_activity() {
+		$unrelated_id = $this->activity();
+		$blog_id      = $this->blog_activity( $unrelated_id );
+
+		$this->seed_counts( array( $unrelated_id, $blog_id ) );
+		bb_activity_comment_reset_count( new BP_Activity_Activity( $blog_id ) );
+
+		$this->assertFalse( $this->count_is_stale( $blog_id ) );
+		$this->assertTrue( $this->count_is_stale( $unrelated_id ) );
+	}
+
+	/**
+	 * A reply can outlive its parent comment; deleting it still changes the count of the post.
+	 */
+	public function test_deleting_an_orphaned_reply_clears_the_post_count() {
+		$member_id  = self::factory()->user->create();
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id, $member_id );
+		$reply_id   = $this->comment( $post_id, $comment_id );
+
+		bp_activity_delete( array( 'user_id' => $member_id ) );
+		$this->seed_counts( array( $post_id ) );
+		bp_activity_delete(
+			array(
+				'id'   => $reply_id,
+				'type' => 'activity_comment',
+			)
+		);
+
+		$this->assertFalse( $this->count_is_stale( $post_id ) );
+	}
+}
