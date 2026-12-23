@@ -3019,6 +3019,10 @@ class BP_REST_Moderation_Endpoint extends WP_REST_Controller {
 	/**
 	 * Filters a comment returned from the REST API.
 	 *
+	 * @since BuddyBoss [BBVERSION] A hidden comment returns can_reply, can_delete and can_report
+	 *                              as false, and keeps the hidden message for suspended,
+	 *                              blocked-by and deleted authors.
+	 *
 	 * @param WP_REST_Response $response The response object.
 	 * @param WP_Comment       $comment  The original comment object.
 	 *
@@ -3053,16 +3057,25 @@ class BP_REST_Moderation_Endpoint extends WP_REST_Controller {
 			$user_displayname   = bp_core_get_user_displayname( $comment->user_id );
 			if ( $is_user_suspended ) {
 				$data['author_name'] = bb_moderation_is_suspended_label( $comment->user_id );
-				$content             = bb_moderation_is_suspended_message( $comment->comment_content, $type, $comment->comment_ID );
+				// Keep the hidden message when the comment itself is hidden, same as web.
+				if ( empty( $is_hidden ) ) {
+					$content = bb_moderation_is_suspended_message( $comment->comment_content, $type, $comment->comment_ID );
+				}
 			} elseif ( $is_user_blocked ) {
 				$data['author_name'] = bb_moderation_has_blocked_label( $user_displayname, $comment->user_id );
 				$content             = bb_moderation_has_blocked_message( $comment->comment_content, $type, $comment->comment_ID );
 			} elseif ( $is_blocked_by_user ) {
 				$data['author_name'] = bb_moderation_is_blocked_label( $user_displayname, $comment->user_id );
-				$content             = bb_moderation_is_blocked_message( $comment->comment_content, $type, $comment->comment_ID );
+				// Keep the hidden message when the comment itself is hidden, same as web.
+				if ( empty( $is_hidden ) ) {
+					$content = bb_moderation_is_blocked_message( $comment->comment_content, $type, $comment->comment_ID );
+				}
 			} elseif ( $is_user_inactive ) {
 				$data['author_name'] = bb_moderation_is_deleted_label();
-				$content             = $comment->comment_content;
+				// Keep the hidden message when the comment itself is hidden, same as web.
+				if ( empty( $is_hidden ) ) {
+					$content = $comment->comment_content;
+				}
 			}
 		}
 
@@ -3070,6 +3083,12 @@ class BP_REST_Moderation_Endpoint extends WP_REST_Controller {
 			'raw'      => $content,
 			'rendered' => wpautop( $content ),
 		);
+
+		if ( ! empty( $is_hidden ) ) {
+			$data['can_reply']  = false;
+			$data['can_delete'] = false;
+			$data['can_report'] = false;
+		}
 
 		$response->set_data( $data );
 
