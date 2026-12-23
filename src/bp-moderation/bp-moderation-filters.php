@@ -706,6 +706,65 @@ function bb_moderation_admin_repair_old_moderation_data() {
 }
 
 /**
+ * Add the repair of content left visible for suspended members to the repair list.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $repair_list Repair list.
+ *
+ * @return array Repair list items.
+ */
+function bb_moderation_add_suspended_member_content_repair( $repair_list ) {
+	$repair_list[] = array(
+		'bb-repair-suspended-member-content',
+		esc_html__( 'Hide content still visible for suspended members', 'buddyboss' ),
+		'bb_moderation_admin_repair_suspended_member_content',
+	);
+
+	return $repair_list;
+}
+
+add_filter( 'bp_repair_list', 'bb_moderation_add_suspended_member_content_repair' );
+
+/**
+ * Admin repair tool that hides content left visible for suspended members.
+ *
+ * Starts the background repair of bb_repair_suspended_member_content_batch() from the first
+ * suspend record. Nothing is queued while a repair job is already in the queue, and the
+ * message says the repair is already running.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array Repair status.
+ */
+function bb_moderation_admin_repair_suspended_member_content() {
+	if ( ! bp_is_active( 'moderation' ) ) {
+		return array(
+			'status'  => 0,
+			'message' => __( 'Moderation is not active.', 'buddyboss' ),
+		);
+	}
+
+	/* translators: %s: Status of the repair. */
+	$statement = __( 'Hiding content still visible for suspended members &hellip; %s', 'buddyboss' );
+
+	// A repair is in the queue already. Say so, because this request starts nothing.
+	if ( bb_repair_suspended_member_content_queued_jobs() ) {
+		return array(
+			'status'  => 1,
+			'message' => sprintf( $statement, __( 'Already running in the background.', 'buddyboss' ) ),
+		);
+	}
+
+	bb_background_repair_suspended_member_content();
+
+	return array(
+		'status'  => 1,
+		'message' => sprintf( $statement, __( 'Started in the background.', 'buddyboss' ) ),
+	);
+}
+
+/**
  * Added the popup script as dependencies.
  *
  * @since BuddyBoss 3.8.3 Adds bb-popup instead of bp-nouveau-magnific-popup.
