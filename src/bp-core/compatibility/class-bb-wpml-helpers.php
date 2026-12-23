@@ -311,6 +311,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 *
 		 * @since 2.7.40
 		 * @since BuddyBoss 3.8.3 Sort on English pages when English is not the default language.
+		 * @since BuddyBoss [BBVERSION] Sort accented and lowercase labels by their base letters.
 		 *
 		 * @param string $html      The HTML output of the field.
 		 * @param object $field_obj The field object.
@@ -344,11 +345,13 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 					);
 				}
 
-				// Sort the array by the 'text' element.
+				// Sort by label, ignoring accents and case, so "Écosse" sorts under E and not after Z.
 				usort(
 					$options,
 					function ( $a, $b ) {
-						return strcmp( $a['text'], $b['text'] );
+						$result = strcasecmp( remove_accents( $a['text'] ), remove_accents( $b['text'] ) );
+
+						return 0 !== $result ? $result : strcmp( $a['text'], $b['text'] );
 					}
 				);
 
