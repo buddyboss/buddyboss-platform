@@ -98,6 +98,7 @@ class BP_Core_Suspend {
 	 *
 	 * @since BuddyBoss 1.5.6
 	 * @since BuddyBoss [BBVERSION] Deletes the item's moderation cache keys after the write.
+	 * @since BuddyBoss [BBVERSION] Every details row gets the item's suspend row ID, and that ID is returned.
 	 *
 	 * @return bool|int
 	 */
@@ -159,6 +160,7 @@ class BP_Core_Suspend {
 			$wpdb->insert( $table_name, $args ); // phpcs:ignore
 		}
 
+		// Read the ID once: the details inserts below and the hooks change $wpdb->insert_id.
 		$suspend_id = ! empty( $recode ) ? (int) $recode->id : (int) $wpdb->insert_id;
 
 		if ( ! empty( $members ) && empty( $action_suspend ) ) {
@@ -166,7 +168,7 @@ class BP_Core_Suspend {
 			foreach ( $members as $member ) {
 				self::add_suspend_details(
 					array(
-						'suspend_id' => ! empty( $recode ) ? $recode->id : $wpdb->insert_id,
+						'suspend_id' => $suspend_id,
 						'user_id'    => $member,
 					)
 				);
@@ -190,7 +192,7 @@ class BP_Core_Suspend {
 		 */
 		do_action( "bp_suspend_{$args['item_type']}_suspended", $args['item_id'] );
 
-		return ! empty( $recode ) ? $recode->id : $wpdb->insert_id;
+		return $suspend_id;
 	}
 
 	/**
