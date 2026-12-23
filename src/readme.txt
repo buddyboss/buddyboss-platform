@@ -3,7 +3,7 @@ Contributors: buddyboss
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.3
+Stable tag: 3.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,12 @@ Furthermore, BuddyBoss Platform can be activated and operate in just about any s
 * Extend BuddyBoss Platform with a third-party multi-network plugin to allow each site or network to have an isolated and dedicated community, all from the same WordPress installation.
 
 == Changelog ==
+
+= 3.8.4 =
+* Bug: Forums - Fixed permission checks for marking forum replies as spam
+* Bug: Members - Fixed permission checks for member details in the members list
+* Bug: Members - Fixed permission checks for member connection requests
+* Bug: ReadyLaunch - Fixed an issue where formatting was lost when editing forum topics and replies
 
 = 3.8.3 =
 * Enhancement: Compatibility - Added minimum PHP and WordPress version requirements so the plugin cannot be activated on unsupported versions
