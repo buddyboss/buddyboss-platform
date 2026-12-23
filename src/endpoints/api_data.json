@@ -1731,7 +1731,7 @@
             "type": "Number",
             "optional": false,
             "field": "initiator_id",
-            "description": "<p>User ID of the friendship initiator.</p>"
+            "description": "<p>User ID of the friendship initiator. Must be the current user, unless a site moderator sends the request.</p>"
           },
           {
             "group": "Parameter",
@@ -1745,7 +1745,7 @@
             "type": "Boolean",
             "optional": true,
             "field": "force",
-            "description": "<p>Whether to force friendship acceptance.</p>"
+            "description": "<p>Whether to force friendship acceptance. Only used when a site moderator sends the request.</p>"
           }
         ]
       }
@@ -6901,7 +6901,7 @@
     "version": "1.0.0",
     "permission": [
       {
-        "name": "LoggedInUser if the site is in Private Network."
+        "name": "LoggedInUser if the site is in Private Network. context=edit requires the list_users capability."
       }
     ],
     "parameter": {
