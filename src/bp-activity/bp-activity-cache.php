@@ -485,6 +485,8 @@ function bb_activity_comment_reset_count( $activities ) {
 			$activities = array( $activities );
 		}
 
+		$cleared_parents = array();
+
 		foreach ( $activities as $activity ) {
 			// Clear the comment count cache based on its own id and parent activity ID.
 			wp_cache_delete( 'bp_activity_comment_count_' . $activity->id, 'bp_activity_comments' );
@@ -494,24 +496,27 @@ function bb_activity_comment_reset_count( $activities ) {
 				BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bbapp-deeplinking_' . untrailingslashit( bp_activity_get_permalink( $activity->id, $activity ) ) );
 			}
 
-			// The parent of a comment can be deleted before the comment, so clear the main activity directly.
+			// Also clear cache for all top level item.
+			$parent_ids = wp_list_pluck( bb_get_activity_hierarchy( bb_activity_get_parent_activity_id( $activity ) ), 'id' );
+
+			// The parent of a comment can be deleted before the comment, so always include the main activity.
 			if ( 'activity_comment' === $activity->type && ! empty( $activity->item_id ) ) {
-				wp_cache_delete( 'bp_activity_comment_count_' . $activity->item_id, 'bp_activity_comments' );
+				$parent_ids[] = $activity->item_id;
 			}
 
-			// Also clear cache for all top level item.
-			$comments = bb_get_activity_hierarchy( bb_activity_get_parent_activity_id( $activity ) );
-			if ( ! empty( $comments ) ) {
-				$descendants = wp_list_pluck( $comments, 'id' );
-				if ( ! empty( $descendants ) ) {
-					foreach ( $descendants as $activity_id ) {
-						wp_cache_delete( 'bp_activity_comment_count_' . $activity_id, 'bp_activity_comments' );
+			foreach ( $parent_ids as $activity_id ) {
+				// Comments of the same activity share their parents.
+				if ( isset( $cleared_parents[ $activity_id ] ) ) {
+					continue;
+				}
 
-						if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
-							BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bp-activity_' . $activity_id );
-							BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bbapp-deeplinking_' . untrailingslashit( bp_activity_get_permalink( $activity_id ) ) );
-						}
-					}
+				$cleared_parents[ $activity_id ] = true;
+
+				wp_cache_delete( 'bp_activity_comment_count_' . $activity_id, 'bp_activity_comments' );
+
+				if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+					BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bp-activity_' . $activity_id );
+					BuddyBoss\Performance\Cache::instance()->purge_by_group( 'bbapp-deeplinking_' . untrailingslashit( bp_activity_get_permalink( $activity_id ) ) );
 				}
 			}
 		}

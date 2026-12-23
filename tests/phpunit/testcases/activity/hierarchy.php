@@ -171,6 +171,36 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	}
 
 	/**
+	 * App cache groups that are purged while a callback runs.
+	 *
+	 * @param callable $callback Callback.
+	 * @return string[]
+	 */
+	protected function purged_groups( $callback ) {
+		require_once BP_TESTS_DIR . '/assets/bb-performance-cache-double.php';
+
+		if ( ! property_exists( 'BuddyBoss\\Performance\\Cache', 'purged' ) ) {
+			$this->markTestSkipped( 'The real App cache is loaded.' );
+		}
+
+		BuddyBoss\Performance\Cache::$purged = array();
+		$callback();
+
+		return BuddyBoss\Performance\Cache::$purged;
+	}
+
+	/**
+	 * App cache groups of an activity.
+	 *
+	 * @param int    $activity_id Activity ID.
+	 * @param string $permalink   Permalink of the activity.
+	 * @return string[]
+	 */
+	protected function app_groups( $activity_id, $permalink ) {
+		return array( 'bp-activity_' . $activity_id, 'bbapp-deeplinking_' . untrailingslashit( $permalink ) );
+	}
+
+	/**
 	 * Nearest first, starting activity included, IDs as the database returns them.
 	 */
 	public function test_chain_goes_from_the_comment_up_to_the_post() {
@@ -419,5 +449,70 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 		);
 
 		$this->assertFalse( $this->count_is_stale( $post_id ) );
+	}
+
+	/**
+	 * The permalink of a deleted activity can no longer be looked up, its App cache still has to go.
+	 */
+	public function test_app_cache_of_deleted_activities_is_purged() {
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id );
+		$expected   = array_merge(
+			$this->app_groups( $post_id, bp_activity_get_permalink( $post_id ) ),
+			$this->app_groups( $comment_id, bp_activity_get_permalink( $comment_id ) )
+		);
+
+		$purged = $this->purged_groups(
+			function () use ( $post_id ) {
+				bp_activity_delete( array( 'id' => $post_id ) );
+			}
+		);
+
+		$this->assertSame( array(), array_diff( $expected, $purged ) );
+	}
+
+	/**
+	 * Deleting a reply whose parent comment is gone also purges the App cache of the post.
+	 */
+	public function test_deleting_an_orphaned_reply_purges_the_app_cache_of_the_post() {
+		$member_id  = self::factory()->user->create();
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id, $member_id );
+		$reply_id   = $this->comment( $post_id, $comment_id );
+		$expected   = $this->app_groups( $post_id, bp_activity_get_permalink( $post_id ) );
+
+		bp_activity_delete( array( 'user_id' => $member_id ) );
+		$purged = $this->purged_groups(
+			function () use ( $reply_id ) {
+				bp_activity_delete(
+					array(
+						'id'   => $reply_id,
+						'type' => 'activity_comment',
+					)
+				);
+			}
+		);
+
+		$this->assertSame( array(), array_diff( $expected, $purged ) );
+	}
+
+	/**
+	 * Comments of one post share their parents, which need to be cleared only once.
+	 */
+	public function test_shared_parents_are_purged_once() {
+		$post_id    = $this->activity();
+		$activities = array();
+
+		for ( $i = 0; $i < 3; $i++ ) {
+			$activities[] = new BP_Activity_Activity( $this->comment( $post_id, $post_id ) );
+		}
+
+		$purged = $this->purged_groups(
+			function () use ( $activities ) {
+				bb_activity_comment_reset_count( $activities );
+			}
+		);
+
+		$this->assertCount( 1, array_keys( $purged, 'bp-activity_' . $post_id, true ) );
 	}
 }
