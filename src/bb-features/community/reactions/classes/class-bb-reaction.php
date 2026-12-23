@@ -2342,11 +2342,15 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		}
 
 		/**
-		 * Add or update total reaction count.
+		 * Count every active reaction on the site and save the total.
+		 *
+		 * The count reads the reactions of the whole site, so do not call this when a member
+		 * reacts. The saved `total_reactions_count` is the total at the time of the last call.
 		 *
 		 * @since BuddyBoss 2.4.30
+		 * @since BuddyBoss [BBVERSION] No longer called on every reaction change.
 		 *
-		 * @return false|int|WP_Error
+		 * @return int|string Number of active reactions on the site.
 		 */
 		public function bb_total_reactions_count() {
 			$total_reactions_count = 0;
@@ -2407,19 +2411,19 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		}
 
 		/**
-		 * Add or update total reaction count.
+		 * Save and get the reaction counts of an item.
 		 *
 		 * @since BuddyBoss 2.4.30
+		 * @since BuddyBoss [BBVERSION] No longer updates the site-wide `total_reactions_count`.
 		 *
 		 * @param array $args Args of reaction data.
 		 *
-		 * @return false|int|WP_Error
+		 * @return array Number of reactions keyed by reaction ID, and their sum as `total`.
 		 */
 		public function bb_fetch_reaction_counts( $args ) {
 
 			$this->bb_total_item_reactions_count( $args ); // total_item_reactions_count.
 			$this->bb_total_item_reaction_reactions_count( $args ); // total_item_reaction_count.
-			$this->bb_total_reactions_count(); // total_reactions_count.
 
 			// Calculate total counts of each reaction for the item.
 			$reaction_counts = $this->bb_get_reaction_reactions_count( $args );
