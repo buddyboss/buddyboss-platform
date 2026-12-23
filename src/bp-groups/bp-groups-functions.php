@@ -1746,11 +1746,11 @@ function groups_is_user_creator( $user_id, $group_id ) {
  * @since BuddyPress 1.2.0
  * @since BuddyPress 2.6.0 Added 'error_type' parameter to $args.
  * @since BuddyBoss 3.1.0 Added 'post_title_cleared' parameter to $args.
- * @since BuddyBoss [BBVERSION] Bail before updating the group last activity and firing 'bp_groups_posted_update' when recording the activity returns a WP_Error.
+ * @since BuddyBoss [BBVERSION] Bail before updating the group last activity and firing 'bp_groups_posted_update' when recording the activity fails.
  *
  * @param array|string $args {
  *     Array of arguments.
- *     @type int    $content            ID of the activity to edit.
+ *     @type int    $id                 Optional. ID of the activity to edit.
  *     @type string $content            The content of the update.
  *     @type string $post_title         Optional. The activity post title. Default: empty.
  *     @type bool   $post_title_cleared Optional. Whether the user explicitly cleared an
@@ -1761,8 +1761,10 @@ function groups_is_user_creator( $user_id, $group_id ) {
  *                                      ID of the logged-in user.
  *     @type int    $group_id           Optional. ID of the group to be affiliated with the
  *                                      update. Default: ID of the current group.
+ *     @type string $error_type         Optional. Error type. Either 'bool' or 'wp_error'. Default: 'bool'.
  * }
- * @return WP_Error|bool|int Returns the ID of the new activity item on success, or false on failure.
+ * @return WP_Error|bool|int Returns the ID of the activity item on success. On failure, returns false, or a
+ *                           WP_Error when 'error_type' is 'wp_error' and recording the activity gives an error.
  */
 function groups_post_update( $args = '' ) {
 	if ( ! bp_is_active( 'activity' ) ) {
@@ -1858,7 +1860,7 @@ function groups_post_update( $args = '' ) {
 	$activity_id = groups_record_activity( $record_args );
 
 	// Bail on failure.
-	if ( is_wp_error( $activity_id ) ) {
+	if ( empty( $activity_id ) || is_wp_error( $activity_id ) ) {
 		return $activity_id;
 	}
 
@@ -1872,7 +1874,7 @@ function groups_post_update( $args = '' ) {
 	 * @param string $content     The content of the update.
 	 * @param int    $user_id     ID of the user posting the update.
 	 * @param int    $group_id    ID of the group being posted to.
-	 * @param bool   $activity_id Whether or not the activity recording succeeded.
+	 * @param int    $activity_id ID of the recorded activity item.
 	 */
 	do_action( 'bp_groups_posted_update', $content, $user_id, $group_id, $activity_id );
 
