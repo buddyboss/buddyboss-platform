@@ -291,42 +291,8 @@ function xprofile_filter_kses( $content, $data_obj = null, $field_id = null ) {
 	 */
 	$xprofile_allowedtags = apply_filters( 'xprofile_allowed_tags', $xprofile_allowedtags, $data_obj, $field_id );
 
-	// Profile data is slashed when it is saved, stored and read, and wp_kses() expects unslashed markup.
-	return wp_kses( bb_xprofile_kses_unslash_tag_quotes( $content ), $xprofile_allowedtags );
-}
-
-/**
- * Removes the slash in front of double quotes inside HTML tags, before the value goes to wp_kses().
- *
- * Profile field values reach xprofile_filter_kses() slashed: straight from $_POST on save, and
- * straight from the database on read, where 'stripslashes' runs after it. The legacy wp_kses()
- * parser did this un-slashing itself for every tag. The HTML API parser (the default since
- * WordPress 7.2) does not, so it reads href=\"https://example.com\" as an unquoted value:
- * the protocol is dropped and the quotes become part of the URL, again on every save.
- *
- * Only tags are touched. Slashes in the text between tags stay, so the stored value keeps
- * the format it always had and the 'stripslashes' filters that run later still apply.
- *
- * @since BuddyBoss [BBVERSION]
- *
- * @param mixed $content Profile field value.
- * @return mixed The value with \" turned into " inside tags. Anything but a string is returned as is.
- */
-function bb_xprofile_kses_unslash_tag_quotes( $content ) {
-	if ( ! is_string( $content ) || false === strpos( $content, '\\"' ) ) {
-		return $content;
-	}
-
-	// The same tag-like span the legacy parser used: from "<" to the next ">" or the end of the value.
-	$unslashed = preg_replace_callback(
-		'%<[^>]*(?:>|$)%',
-		static function ( $matches ) {
-			return wp_kses_stripslashes( $matches[0] );
-		},
-		$content
-	);
-
-	return is_string( $unslashed ) ? $unslashed : $content;
+	// Form data arrives slashed, and wp_kses() expects unslashed markup.
+	return wp_kses( bb_kses_unslash_tag_quotes( $content ), $xprofile_allowedtags );
 }
 
 /**

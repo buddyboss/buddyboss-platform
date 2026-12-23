@@ -1,0 +1,229 @@
+<?php
+
+/**
+ * Slashed member content and the wp_kses() parsers.
+ *
+ * @group core
+ * @group kses
+ * @group bb_kses_unslash_tag_quotes
+ */
+class BP_Tests_Core_Kses extends BP_UnitTestCase {
+
+	/**
+	 * Link as typed in an editor.
+	 *
+	 * @var string
+	 */
+	protected $link = '<a href="https://www.example.nl/a?b=1&amp;c=2">my "site"</a>';
+
+	public function tear_down() {
+		remove_filter( 'wp_kses_force_legacy_parser', '__return_true', 999 );
+		remove_filter( 'wp_kses_force_legacy_parser', '__return_false', 999 );
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Choose the wp_kses() parser. No effect before WordPress 7.2, which has only the legacy one.
+	 *
+	 * @param bool $legacy Whether to use the legacy parser.
+	 */
+	protected function use_legacy_parser( $legacy ) {
+		remove_filter( 'wp_kses_force_legacy_parser', '__return_true', 999 );
+		remove_filter( 'wp_kses_force_legacy_parser', '__return_false', 999 );
+		add_filter( 'wp_kses_force_legacy_parser', $legacy ? '__return_true' : '__return_false', 999 );
+	}
+
+	/**
+	 * Both parsers.
+	 */
+	public function data_parsers() {
+		return array(
+			'legacy parser'   => array( true ),
+			'HTML API parser' => array( false ),
+		);
+	}
+
+	/**
+	 * Every kses filter that receives slashed member content, with both parsers.
+	 */
+	public function data_filters_and_parsers() {
+		$data = array();
+
+		foreach ( array( 'bp_activity_filter_kses', 'bp_messages_filter_kses', 'bp_groups_filter_kses', 'xprofile_filter_kses' ) as $filter ) {
+			$data[ $filter . ', legacy parser' ]   = array( $filter, true );
+			$data[ $filter . ', HTML API parser' ] = array( $filter, false );
+		}
+
+		return $data;
+	}
+
+	public function test_only_quotes_inside_tags_lose_their_slash() {
+		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
+		}
+
+		$this->use_legacy_parser( false );
+
+		$this->assertSame(
+			'<p>It\\\'s \\"quoted\\" <a href="https://example.com/a\\\\b" target="_blank">x</a> \\"end\\"</p>',
+			bb_kses_unslash_tag_quotes( '<p>It\\\'s \\"quoted\\" <a href=\\"https://example.com/a\\\\b\\" target=\\"_blank\\">x</a> \\"end\\"</p>' )
+		);
+
+		// An unclosed tag at the end of the content is still a tag.
+		$this->assertSame( 'a <a href="https://example.com', bb_kses_unslash_tag_quotes( 'a <a href=\\"https://example.com' ) );
+	}
+
+	public function test_content_is_untouched_when_the_legacy_parser_is_used() {
+		$this->use_legacy_parser( true );
+
+		$slashed = '<a href=\\"https://example.com/a\\\\\\">x</a>';
+
+		$this->assertSame( $slashed, bb_kses_unslash_tag_quotes( $slashed ) );
+	}
+
+	/**
+	 * @dataProvider data_parsers
+	 */
+	public function test_nothing_to_unslash( $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		foreach ( array( '<a href="https://example.com">x</a>', 'say \\"hi\\"', '', null, array( 'a' ) ) as $content ) {
+			$this->assertSame( $content, bb_kses_unslash_tag_quotes( $content ) );
+		}
+	}
+
+	/**
+	 * @dataProvider data_filters_and_parsers
+	 */
+	public function test_slashed_link_is_kept( $filter, $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		$once = $filter( wp_slash( $this->link ) );
+		$this->assertStringContainsString( '<a href="https://www.example.nl/a?b=1&amp;c=2">', $once );
+
+		// Unslashed content, as it is read from the database, gives the same link.
+		$this->assertStringContainsString( '<a href="https://www.example.nl/a?b=1&amp;c=2">', $filter( $this->link ) );
+	}
+
+	/**
+	 * @dataProvider data_filters_and_parsers
+	 */
+	public function test_disallowed_markup_is_still_removed( $filter, $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		$content = '<a href="javascript:alert(1)" onclick="alert(1)">a</a>'
+			. '<script>alert(1)</script>'
+			. '<a href="https://www.example.nl" onmouseover="alert(1)">b</a>'
+			. '<a href=" &#106;avascript:alert(1)">c</a>'
+			. '<svg onload="alert(1)"><iframe src="https://www.example.nl"></iframe>';
+
+		foreach ( array( $content, wp_slash( $content ), wp_slash( wp_slash( $content ) ) ) as $value ) {
+			$tags = implode( '', $this->get_tags( $filter( $value ) ) );
+
+			$this->assertStringContainsString( '<a', $tags );
+			$this->assertDoesNotMatchRegularExpression( '/javascript|\son\w+\s*=|<script|<svg|<iframe/i', $tags );
+		}
+	}
+
+	/**
+	 * @dataProvider data_parsers
+	 */
+	public function test_activity_and_comment_keep_a_slashed_link( $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		$u = self::factory()->user->create();
+		$a = bp_activity_post_update(
+			array(
+				'user_id' => $u,
+				'content' => wp_slash( $this->link ),
+			)
+		);
+		$c = bp_activity_new_comment(
+			array(
+				'user_id'     => $u,
+				'activity_id' => $a,
+				'content'     => wp_slash( $this->link ),
+			)
+		);
+
+		foreach ( array( $a, $c ) as $id ) {
+			$activity = new BP_Activity_Activity( $id );
+			$this->assert_link_is_intact( $activity->content );
+		}
+	}
+
+	/**
+	 * @dataProvider data_parsers
+	 */
+	public function test_message_keeps_a_slashed_link( $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		$message_id = messages_new_message(
+			array(
+				'sender_id'  => self::factory()->user->create(),
+				'recipients' => array( self::factory()->user->create() ),
+				'subject'    => 'Links',
+				'content'    => wp_slash( $this->link ),
+				'return'     => 'id',
+			)
+		);
+
+		$message = new BP_Messages_Message( $message_id );
+		$this->assert_link_is_intact( $message->message );
+	}
+
+	/**
+	 * @dataProvider data_parsers
+	 */
+	public function test_group_description_keeps_a_slashed_link_when_saved_again( $legacy ) {
+		$this->use_legacy_parser( $legacy );
+
+		$content  = $this->link;
+		$group_id = groups_create_group(
+			array(
+				'creator_id'  => self::factory()->user->create(),
+				'name'        => 'Links',
+				'description' => wp_slash( $content ),
+				'status'      => 'public',
+			)
+		);
+
+		for ( $save = 1; $save <= 3; $save++ ) {
+			$group = new BP_Groups_Group( $group_id );
+			$this->assert_link_is_intact( $group->description );
+
+			// The edit form shows the description without slashes and posts it slashed.
+			groups_edit_base_group_details(
+				array(
+					'group_id'       => $group_id,
+					'name'           => 'Links',
+					'description'    => wp_slash( stripslashes( $group->description ) ),
+					'notify_members' => false,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Check the link in a stored value.
+	 *
+	 * @param string $stored Stored content.
+	 */
+	protected function assert_link_is_intact( $stored ) {
+		$this->assertStringContainsString( 'href="https://www.example.nl/a?b=1&amp;c=2"', stripslashes( $stored ) );
+		$this->assertStringNotContainsString( '&quot;', $stored );
+	}
+
+	/**
+	 * The tags in a piece of HTML.
+	 *
+	 * @param string $html HTML.
+	 * @return string[]
+	 */
+	protected function get_tags( $html ) {
+		preg_match_all( '/<[^>]*>/', $html, $matches );
+
+		return $matches[0];
+	}
+}

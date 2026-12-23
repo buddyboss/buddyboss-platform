@@ -56,35 +56,15 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Only quotes inside tags lose their slash; text between tags keeps it.
-	 *
-	 * @group bb_xprofile_kses_unslash_tag_quotes
-	 */
-	public function test_bb_xprofile_kses_unslash_tag_quotes_only_touches_tags() {
-		$this->assertSame(
-			'<p>It\\\'s \\"quoted\\" <a href="https://example.com/a\\\\b" target="_blank">x</a> \\"end\\"</p>',
-			bb_xprofile_kses_unslash_tag_quotes( '<p>It\\\'s \\"quoted\\" <a href=\\"https://example.com/a\\\\b\\" target=\\"_blank\\">x</a> \\"end\\"</p>' )
-		);
-
-		// An unclosed tag at the end of the value is still a tag.
-		$this->assertSame( 'a <a href="https://example.com', bb_xprofile_kses_unslash_tag_quotes( 'a <a href=\\"https://example.com' ) );
-
-		// Nothing to do: unslashed markup, plain text, and values that are not strings.
-		$this->assertSame( '<a href="https://example.com">x</a>', bb_xprofile_kses_unslash_tag_quotes( '<a href="https://example.com">x</a>' ) );
-		$this->assertSame( 'say \\"hi\\"', bb_xprofile_kses_unslash_tag_quotes( 'say \\"hi\\"' ) );
-		$this->assertSame( '', bb_xprofile_kses_unslash_tag_quotes( '' ) );
-		$this->assertNull( bb_xprofile_kses_unslash_tag_quotes( null ) );
-		$this->assertSame( array( 'a' ), bb_xprofile_kses_unslash_tag_quotes( array( 'a' ) ) );
-	}
-
-	/**
 	 * A link in a rich text field must stay the same however often the profile is saved,
 	 * with the legacy wp_kses() parser and with the HTML API parser (WordPress 7.2+).
 	 *
-	 * @group bb_xprofile_kses_unslash_tag_quotes
+	 * @group bb_kses_unslash_tag_quotes
 	 * @group xprofile_filter_kses
+	 *
+	 * @dataProvider data_field_sets
 	 */
-	public function test_richtext_link_survives_repeated_slashed_saves() {
+	public function test_richtext_link_survives_repeated_slashed_saves( $repeater ) {
 		$u = self::factory()->user->create();
 		$g = self::factory()->xprofile_group->create();
 		$f = self::factory()->xprofile_field->create(
@@ -93,6 +73,18 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 				'type'           => 'textarea',
 			)
 		);
+
+		if ( $repeater ) {
+			bp_xprofile_update_meta( $g, 'group', 'is_repeater_enabled', 'on' );
+			wp_cache_delete( 'all', 'bp_xprofile_groups' );
+			wp_cache_delete( $g, 'bp_xprofile_groups' );
+
+			// Members fill in a clone of the field, made when an admin saves the field set.
+			self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$f = (int) current( bp_get_repeater_clone_field_ids_subset( $g, 1 ) );
+			$this->assertNotEmpty( $f );
+			self::set_current_user( $u );
+		}
 
 		$this->assertTrue( bp_xprofile_is_richtext_enabled_for_field( $f ) );
 
@@ -131,5 +123,15 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 
 		// The stored value does not depend on the parser.
 		$this->assertSame( $stored[0], $stored[1] );
+	}
+
+	/**
+	 * A plain field set, and one that repeats its fields.
+	 */
+	public function data_field_sets() {
+		return array(
+			'plain field set'     => array( false ),
+			'repeating field set' => array( true ),
+		);
 	}
 }
