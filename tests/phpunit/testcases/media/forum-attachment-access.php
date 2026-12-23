@@ -412,6 +412,52 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The lowest post that lists the item is returned, by a query that does not ask for sorted rows (PROD-11106).
+	 *
+	 * ORDER BY p.ID ... LIMIT 1 made the database read the post meta table in post ID order instead of using the
+	 * meta key index, which took seconds per lookup on a large table.
+	 */
+	public function test_lookup_returns_the_lowest_post_without_a_sorted_query() {
+		global $wpdb;
+
+		$forum_id = $this->forum();
+		$topic_id = $this->topic( $forum_id );
+		$first_id = $this->reply( $forum_id, $topic_id, bbp_get_pending_status_id() );
+		$later_id = $this->reply( $forum_id, $topic_id );
+
+		list( $photo_id, $unused_id ) = $this->unused_item_ids( 2 );
+
+		// Two posts list the item; the meta of the later post is written first.
+		update_post_meta( $later_id, 'bp_media_ids', (string) $photo_id );
+		update_post_meta( $first_id, 'bp_media_ids', '1, ' . $photo_id );
+
+		$lookups = array();
+		$capture = function ( $query ) use ( &$lookups ) {
+			if ( false !== strpos( $query, 'FIND_IN_SET' ) ) {
+				$lookups[] = $query;
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $capture );
+		$found  = bb_media_get_forum_post_id( $photo_id, 'photo' );
+		$missed = bb_media_get_forum_post_id( $unused_id, 'photo' );
+		remove_filter( 'query', $capture );
+
+		$this->assertLessThan( $later_id, $first_id );
+		$this->assertSame( $first_id, $found, 'The lowest post ID wins, whatever its status.' );
+		$this->assertSame( 0, $missed, 'No row is 0, not null.' );
+		$this->assertSame( '', $wpdb->last_error );
+
+		$this->assertCount( 2, $lookups );
+		foreach ( $lookups as $lookup ) {
+			$this->assertFalse( stripos( $lookup, 'ORDER BY' ), 'The lookup must not sort: ' . $lookup );
+			$this->assertFalse( stripos( $lookup, 'LIMIT' ), 'The lookup must not use LIMIT: ' . $lookup );
+		}
+	}
+
+	/**
 	 * Item IDs that no forum post lists yet and that bb_media_get_forum_post_id() has not remembered.
 	 *
 	 * The static cache in bb_media_get_forum_post_id() keeps its matches past the database rollback of each

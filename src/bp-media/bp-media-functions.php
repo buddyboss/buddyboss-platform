@@ -3964,6 +3964,7 @@ function bp_media_regenerate_attachment_thumbnails( $attachment_id ) {
  * Matches the exact ID in any post status, so a held, spam or trashed post is found too.
  *
  * @since BuddyBoss 3.8.3
+ * @since BuddyBoss [BBVERSION] The query uses the meta key index instead of reading the whole post meta table.
  *
  * @param int    $id   Media, video or document ID.
  * @param string $type Item type: photo, video or document.
@@ -4007,10 +4008,15 @@ function bb_media_get_forum_post_id( $id, $type ) {
 	}
 
 	if ( empty( $found ) ) {
+		/*
+		 * MIN() gives the lowest matching post ID. Do not write this as ORDER BY p.ID ... LIMIT 1: that makes the
+		 * database read the post meta table in post ID order instead of using the meta key index, and with one
+		 * matching row it reads most of the table.
+		 */
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$post_id = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) ) ORDER BY p.ID ASC LIMIT 1",
+				"SELECT MIN( p.ID ) FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) )",
 				$meta_keys[ $type ],
 				bbp_get_forum_post_type(),
 				bbp_get_topic_post_type(),
