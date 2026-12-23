@@ -54,4 +54,82 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 		$q = "DELETE FROM {$wpdb->xprofile_groupmeta} WHERE xprofile_group_id IN(1,2,3)";
 		$this->assertSame( "DELETE FROM {$wpdb->xprofile_groupmeta} WHERE object_type = 'group' AND object_id IN(1,2,3)", bp_xprofile_filter_meta_query( $q ) );
 	}
+
+	/**
+	 * Only quotes inside tags lose their slash; text between tags keeps it.
+	 *
+	 * @group bb_xprofile_kses_unslash_tag_quotes
+	 */
+	public function test_bb_xprofile_kses_unslash_tag_quotes_only_touches_tags() {
+		$this->assertSame(
+			'<p>It\\\'s \\"quoted\\" <a href="https://example.com/a\\\\b" target="_blank">x</a> \\"end\\"</p>',
+			bb_xprofile_kses_unslash_tag_quotes( '<p>It\\\'s \\"quoted\\" <a href=\\"https://example.com/a\\\\b\\" target=\\"_blank\\">x</a> \\"end\\"</p>' )
+		);
+
+		// An unclosed tag at the end of the value is still a tag.
+		$this->assertSame( 'a <a href="https://example.com', bb_xprofile_kses_unslash_tag_quotes( 'a <a href=\\"https://example.com' ) );
+
+		// Nothing to do: unslashed markup, plain text, and values that are not strings.
+		$this->assertSame( '<a href="https://example.com">x</a>', bb_xprofile_kses_unslash_tag_quotes( '<a href="https://example.com">x</a>' ) );
+		$this->assertSame( 'say \\"hi\\"', bb_xprofile_kses_unslash_tag_quotes( 'say \\"hi\\"' ) );
+		$this->assertSame( '', bb_xprofile_kses_unslash_tag_quotes( '' ) );
+		$this->assertNull( bb_xprofile_kses_unslash_tag_quotes( null ) );
+		$this->assertSame( array( 'a' ), bb_xprofile_kses_unslash_tag_quotes( array( 'a' ) ) );
+	}
+
+	/**
+	 * A link in a rich text field must stay the same however often the profile is saved,
+	 * with the legacy wp_kses() parser and with the HTML API parser (WordPress 7.2+).
+	 *
+	 * @group bb_xprofile_kses_unslash_tag_quotes
+	 * @group xprofile_filter_kses
+	 */
+	public function test_richtext_link_survives_repeated_slashed_saves() {
+		$u = self::factory()->user->create();
+		$g = self::factory()->xprofile_group->create();
+		$f = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => $g,
+				'type'           => 'textarea',
+			)
+		);
+
+		$this->assertTrue( bp_xprofile_is_richtext_enabled_for_field( $f ) );
+
+		$typed  = '<p>It\'s <a href="https://www.example.nl/a?b=1&amp;c=2" target="_blank">my "site"</a> C:\\dir</p>';
+		$stored = array();
+
+		foreach ( array( '__return_true', '__return_false' ) as $force_legacy_parser ) {
+			// The filter exists since WordPress 7.2; on older versions both rounds use the only parser there is.
+			add_filter( 'wp_kses_force_legacy_parser', $force_legacy_parser, 999 );
+
+			$editor = $typed;
+			for ( $save = 1; $save <= 3; $save++ ) {
+				// The value arrives slashed, as it does in $_POST.
+				$this->assertTrue( xprofile_set_field_data( $f, $u, wp_slash( $editor ) ) );
+
+				// What the edit form hands back to the editor for the next save.
+				$editor = apply_filters( 'bp_get_the_profile_field_edit_value', BP_XProfile_ProfileData::get_value_byid( $f, $u ), 'textarea', $f );
+			}
+
+			$raw   = BP_XProfile_ProfileData::get_value_byid( $f, $u );
+			$shown = xprofile_get_field_data( $f, $u );
+
+			remove_filter( 'wp_kses_force_legacy_parser', $force_legacy_parser, 999 );
+
+			foreach ( array( $editor, stripslashes( $raw ), $shown ) as $value ) {
+				$this->assertStringContainsString( 'href="https://www.example.nl/a?b=1&amp;c=2"', $value );
+				$this->assertStringContainsString( 'target="_blank"', $value );
+				$this->assertStringContainsString( 'It\'s', $value );
+				$this->assertStringContainsString( 'my "site"', $value );
+				$this->assertStringContainsString( 'C:\\dir', $value );
+				$this->assertStringNotContainsString( '&quot;', $value );
+			}
+
+			$stored[] = $raw;
+		}
+
+		// The stored value does not depend on the parser.
+		$this->assertSame( $stored[0], $stored[1] );
+	}
 }
