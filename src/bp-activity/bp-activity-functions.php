@@ -4481,7 +4481,7 @@ function bp_activity_at_message_notification( $activity_id, $receiver_user_id ) 
 	if ( true === bb_is_notification_enabled( $receiver_user_id, $type_key ) ) {
 
 		// Check the sender is blocked by recipient or not.
-		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $receiver_user_id, get_current_user_id() ) ) {
+		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $receiver_user_id, $activity->user_id ) ) {
 			return;
 		}
 
@@ -4603,6 +4603,7 @@ function bp_activity_new_comment_notification( $comment_id = 0, $commenter_id = 
 						'group_id'          => 'groups' === $original_activity->component ? $original_activity->item_id : '',
 						'recipient_user_id' => $original_activity->user_id,
 						'sender_id'         => $original_activity->user_id,
+						'actor_id'          => $commenter_id,
 					)
 				)
 			) ||
@@ -4684,6 +4685,7 @@ function bp_activity_new_comment_notification( $comment_id = 0, $commenter_id = 
 						'group_id'          => 'groups' === $original_activity->component ? $original_activity->item_id : '',
 						'recipient_user_id' => $parent_comment->user_id,
 						'sender_id'         => $original_activity->user_id,
+						'actor_id'          => $commenter_id,
 					)
 				)
 			) ||

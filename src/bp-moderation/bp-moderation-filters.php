@@ -744,11 +744,8 @@ function bb_moderation_is_recipient_moderated( $retval, $item_id, $user_id ) {
 	if (
 		// The sender blocked the recipient.
 		bp_moderation_is_user_blocked( $item_id, $user_id ) ||
-		(
-			// The recipient blocked the sender.
-			bp_is_moderation_member_blocking_enable( 0 ) &&
-			in_array( $item_id, bb_moderation_get_blocked_by_user_ids( $user_id ), true )
-		) ||
+		// The recipient blocked the sender.
+		bb_moderation_is_user_blocked_by( $item_id, $user_id ) ||
 		bp_moderation_is_user_suspended( $item_id )
 	) {
 		return true;

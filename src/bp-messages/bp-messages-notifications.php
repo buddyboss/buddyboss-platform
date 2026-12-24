@@ -282,6 +282,7 @@ function bp_messages_message_sent_add_notification( $message ) {
 							'type'              => buddypress()->messages->id,
 							'group_id'          => $group,
 							'recipient_user_id' => $recipient->user_id,
+							'actor_id'          => $message->sender_id,
 						)
 					)
 				) {

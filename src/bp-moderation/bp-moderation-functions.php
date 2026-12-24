@@ -1451,17 +1451,19 @@ function bb_moderation_get_blocked_by_sql( $user_id = 0 ) {
  * Check whether a user has been marked as a blocked by another user.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Added the `$blocked_user_id` parameter.
  *
- * @param int $user_id The ID for the user.
+ * @param int $user_id         The ID for the user who may have blocked.
+ * @param int $blocked_user_id Optional. The ID for the user who may be blocked. Default the logged-in user.
  *
  * @return bool
  */
-function bb_moderation_is_user_blocked_by( $user_id ) {
+function bb_moderation_is_user_blocked_by( $user_id, $blocked_user_id = 0 ) {
 	if ( ! bp_is_moderation_member_blocking_enable( 0 ) ) {
 		return false;
 	}
 
-	$blocked_by_members = bb_moderation_get_blocked_by_user_ids();
+	$blocked_by_members = bb_moderation_get_blocked_by_user_ids( $blocked_user_id );
 
 	return ( ! empty( $blocked_by_members ) && in_array( (int) $user_id, $blocked_by_members, true ) );
 }
@@ -1913,8 +1915,19 @@ function bb_moderation_moderated_user_ids( $user_id = 0 ) {
  * Function will allow to send specific email/notification.
  *
  * @since BuddyBoss 2.2.7
+ * @since BuddyBoss [BBVERSION] Added the `actor_id` argument, so that a block is also found in background jobs.
  *
- * @param array $args It will contain type, recipient id, gorup id and author id.
+ * @param array $args {
+ *     Array of arguments.
+ *
+ *     @type string $type              Component of the email/notification: activity, messages, forums or groups.
+ *     @type int    $group_id          Group ID, empty outside a group.
+ *     @type int    $recipient_user_id Member who would get the email/notification.
+ *     @type int    $sender_id         Member used by the group role and the own discussion checks.
+ *     @type int    $actor_id          Member who caused the email/notification, for example the author of the message
+ *                                     or reply. The block is checked against this member. The logged-in user is used
+ *                                     when it is empty.
+ * }
  *
  * @return bool
  */
@@ -1927,6 +1940,7 @@ function bb_moderation_allowed_specific_notification( $args ) {
 			'group_id'          => '',
 			'recipient_user_id' => '',
 			'sender_id'         => '',
+			'actor_id'          => 0,
 		)
 	);
 
@@ -1934,6 +1948,8 @@ function bb_moderation_allowed_specific_notification( $args ) {
 	if ( empty( $r['recipient_user_id'] ) ) {
 		return $retval;
 	}
+
+	$actor_id = ! empty( $r['actor_id'] ) ? (int) $r['actor_id'] : bp_loggedin_user_id();
 
 	switch ( $r['type'] ) {
 		case 'activity':
@@ -1943,14 +1959,14 @@ function bb_moderation_allowed_specific_notification( $args ) {
 					(
 						empty( $r['group_id'] ) &&
 						(
-							bp_moderation_is_user_blocked( $r['recipient_user_id'] ) ||
-							bb_moderation_is_user_blocked_by( $r['recipient_user_id'] )
+							bp_moderation_is_user_blocked( $r['recipient_user_id'], $actor_id ) ||
+							bb_moderation_is_user_blocked_by( $r['recipient_user_id'], $actor_id )
 						)
 					) ||
 					(
 						bp_is_active( 'groups' ) &&
 						! empty( $r['group_id'] ) &&
-						bb_moderation_is_user_blocked_by( $r['recipient_user_id'] ) &&
+						bb_moderation_is_user_blocked_by( $r['recipient_user_id'], $actor_id ) &&
 						(
 							! groups_is_user_admin( $r['sender_id'], $r['group_id'] ) &&
 							! groups_is_user_mod( $r['sender_id'], $r['group_id'] )
@@ -1968,14 +1984,14 @@ function bb_moderation_allowed_specific_notification( $args ) {
 					(
 						empty( $r['group_id'] ) &&
 						(
-							bp_moderation_is_user_blocked( $r['recipient_user_id'] ) ||
-							bb_moderation_is_user_blocked_by( $r['recipient_user_id'] )
+							bp_moderation_is_user_blocked( $r['recipient_user_id'], $actor_id ) ||
+							bb_moderation_is_user_blocked_by( $r['recipient_user_id'], $actor_id )
 						)
 					) ||
 					(
 						bp_is_active( 'groups' ) &&
 						! empty( $r['group_id'] ) &&
-						bb_moderation_is_user_blocked_by( $r['recipient_user_id'] ) &&
+						bb_moderation_is_user_blocked_by( $r['recipient_user_id'], $actor_id ) &&
 						(
 							! groups_is_user_admin( $r['recipient_user_id'], $r['group_id'] ) &&
 							! groups_is_user_mod( $r['recipient_user_id'], $r['group_id'] )
@@ -1991,7 +2007,7 @@ function bb_moderation_allowed_specific_notification( $args ) {
 			if (
 				bp_moderation_is_user_suspended( $r['recipient_user_id'] ) ||
 				(
-					bb_moderation_is_user_blocked_by( $r['recipient_user_id'] ) &&
+					bb_moderation_is_user_blocked_by( $r['recipient_user_id'], $actor_id ) &&
 					(
 						(
 							empty( $r['group_id'] ) &&

@@ -969,7 +969,7 @@ function messages_notification_new_message( $raw_args = array() ) {
 		}
 
 		// Check the sender is blocked by recipient or not.
-		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, get_current_user_id() ) ) {
+		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, $sender_id ) ) {
 			continue;
 		}
 
@@ -1172,6 +1172,7 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 						'type'              => buddypress()->messages->id,
 						'group_id'          => $group,
 						'recipient_user_id' => $recipient->user_id,
+						'actor_id'          => $sender_id,
 					)
 				)
 			) {
@@ -2063,6 +2064,7 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 					'type'              => buddypress()->messages->id,
 					'group_id'          => $group,
 					'recipient_user_id' => $recipient->user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {

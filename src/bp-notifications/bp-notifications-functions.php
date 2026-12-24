@@ -789,6 +789,7 @@ function bb_add_background_notifications( $user_ids, $item_id, $secondary_item_i
 					'type'              => $component_name,
 					'group_id'          => $group_id,
 					'recipient_user_id' => $user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {
