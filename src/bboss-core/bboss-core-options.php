@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 1.6.0
  * @since BuddyBoss 3.8.3 Removed the unused `_bp_retain_bp_default` option.
- * @since BuddyBoss 3.8.3 The widget options default to an empty multi-widget array instead of false.
+ * @since BuddyBoss 3.8.4 The widget options default to an empty multi-widget array instead of false.
  *
  * @return array Filtered option names and values.
  */

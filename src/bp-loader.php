@@ -4,7 +4,7 @@
  * Description: Build your online community with member profiles, activity feeds, groups, forums and private messaging in one social network plugin.
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
- * Version:     3.8.3
+ * Version:     3.8.4
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Text Domain: buddyboss-community-social-network-groups-forums
@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 
 
 if ( ! defined( 'BBOSS_PLATFORM_VERSION' ) ) {
-	define( 'BBOSS_PLATFORM_VERSION', '3.8.3' );
+	define( 'BBOSS_PLATFORM_VERSION', '3.8.4' );
 }
 
 if ( ! defined( 'BBOSS_PLATFORM_API' ) ) {
@@ -60,7 +60,7 @@ if ( version_compare( phpversion(), '7.4.0', '<' ) ) {
 	 * @since BuddyPress 2.8.0
 	 * @since BuddyBoss 3.8.3 Declared before the Composer autoloader and the plugin hooks
 	 *                              load, and loads the bundled translations itself.
-	 * @since BuddyBoss 3.8.3 Shows Platform's own minimum, not a BP_REQUIRED_PHP_VERSION set by BuddyPress.
+	 * @since BuddyBoss 3.8.4 Shows Platform's own minimum, not a BP_REQUIRED_PHP_VERSION set by BuddyPress.
 	 */
 	function bboss_php_requirements_notice() {
 		if ( ! current_user_can( 'update_core' ) ) {
@@ -167,7 +167,7 @@ if ( ! function_exists( 'bboss_core_active_plugin_is' ) ) {
 	 * suggests one of the two, so no request pays a header read per installed plugin. Platform's
 	 * own entry never matches, whichever folder it is installed in.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param string $plugin Plugin file relative to the plugins directory, as stored in `active_plugins`.
 	 * @param string $name   'BuddyPress' or 'bbPress'.

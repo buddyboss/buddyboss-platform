@@ -6,7 +6,7 @@
  * through bboss_ajax_action_hook().
  *
  * @package BuddyBoss\Core
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Prefix of the AJAX actions the plugin registers from a list of names.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  *
  * @return string Prefix, an empty string when the actions keep the name the scripts send.
  */
@@ -23,7 +23,7 @@ function bboss_ajax_action_prefix() {
 	/**
 	 * Filters the prefix of the AJAX actions the plugin registers from a list of names.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param string $prefix Prefix placed before the action name in the hook name.
 	 */
@@ -36,7 +36,7 @@ function bboss_ajax_action_prefix() {
  * With a prefix the hook is `wp_ajax_{prefix}{action}`: the name is recorded so a request that
  * sends the action without the prefix reaches it (see bboss_ajax_route_request_action()).
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  *
  * @param string $action   Action name as the scripts send it.
  * @param bool   $nopriv   Optional. True for the hook of logged-out requests. Default false.
@@ -76,7 +76,7 @@ function bboss_ajax_action_hook( $action, $nopriv = false, $register = true ) {
  * is changed when the prefix is empty, when the action is not one registered through
  * bboss_ajax_action_hook(), or when something else already answers the name as it was sent.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  */
 function bboss_ajax_route_request_action() {
 	$prefix = bboss_ajax_action_prefix();
@@ -105,7 +105,7 @@ add_action( 'admin_init', 'bboss_ajax_route_request_action', PHP_INT_MAX );
  * The handlers and the code they call compare the posted action with the names of the list, so
  * they must not see the prefix.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  */
 function bboss_ajax_restore_request_action() {
 	$prefix = bboss_ajax_action_prefix();

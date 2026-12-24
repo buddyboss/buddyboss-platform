@@ -1062,7 +1062,7 @@ function bboss_get_profile_field_data( $args = '' ) {
  * Get all profile field groups.
  *
  * @since BuddyPress 2.1.0
- * @since BuddyBoss 3.8.3 The cache holds field properties instead of field objects, and
+ * @since BuddyBoss 3.8.4 The cache holds field properties instead of field objects, and
  *                              every key (also the per-profile-type ones) is invalidated on change.
  *
  * @return array $groups

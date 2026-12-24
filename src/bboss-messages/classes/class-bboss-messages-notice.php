@@ -496,7 +496,7 @@ class BBoss_Messages_Notice {
 	 * Returns the active notice that should be displayed on the front end.
 	 *
 	 * @since BuddyPress 1.0.0
-	 * @since BuddyBoss 3.8.3 The cache holds the notice's properties, not the object.
+	 * @since BuddyBoss 3.8.4 The cache holds the notice's properties, not the object.
 	 *
 	 * @return object The BBoss_Messages_Notice object.
 	 */

@@ -461,7 +461,7 @@ class BBoss_XProfile_Component extends BBoss_Component {
 	 * Setup cache groups.
 	 *
 	 * @since BuddyPress 2.2.0
-	 * @since BuddyBoss 3.8.3 Adds the xprofile group, field and data meta cache groups.
+	 * @since BuddyBoss 3.8.4 Adds the xprofile group, field and data meta cache groups.
 	 */
 	public function setup_cache_groups() {
 

@@ -201,7 +201,7 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 * @apiGroup       Members
 	 * @apiDescription Retrieve Members
 	 * @apiVersion     1.0.0
-	 * @apiPermission  LoggedInUser if the site is in Private Network.
+	 * @apiPermission  LoggedInUser if the site is in Private Network. context=edit requires the list_users capability.
 	 * @apiParam {Number} [page=1] Current page of the collection.
 	 * @apiParam {Number} [per_page=10] Maximum number of items to be returned in result set.
 	 * @apiParam {String} [search] Limit results to those matching a string.
@@ -355,8 +355,9 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @param WP_REST_Request $request Full details about the request.
 	 *
-	 * @return bool
+	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 Requires the list_users capability for context=edit.
 	 */
 	public function get_items_permissions_check( $request ) {
 		$retval = true;
@@ -371,13 +372,11 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 			);
 		}
 
-		// The edit context adds roles, capabilities and the registration date: same rule as the single member.
-		if (
-			true === $retval && 'edit' === $request['context'] && ! current_user_can( 'list_users' )
-		) {
+		// The edit context carries roles and capabilities. Same rule as the core users list route (list_users).
+		if ( true === $retval && 'edit' === $request['context'] && ! current_user_can( 'list_users' ) ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to view members.', 'buddyboss-community-social-network-groups-forums' ),
+				__( 'Sorry, you are not allowed to view members in edit context.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -402,6 +401,7 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 context=edit for another member requires the edit_user capability for that member instead of list_users.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;
@@ -428,12 +428,14 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 			);
 		}
 
+		// The edit context carries roles and capabilities. Same rule as the core single user route
+		// (edit_user), which a temporary list_users grant for user lookups does not open.
 		if ( true === $retval && get_current_user_id() === $user->ID ) {
 			$retval = true;
-		} elseif ( true === $retval && 'edit' === $request['context'] && ! current_user_can( 'list_users' ) ) {
+		} elseif ( true === $retval && 'edit' === $request['context'] && ! current_user_can( 'edit_user', $user->ID ) ) {
 			$retval = new WP_Error(
 				'bp_rest_authorization_required',
-				__( 'Sorry, you are not allowed to view members.', 'buddyboss-community-social-network-groups-forums' ),
+				__( 'Sorry, you are not allowed to view this member in edit context.', 'buddyboss-community-social-network-groups-forums' ),
 				array(
 					'status' => rest_authorization_required_code(),
 				)
@@ -764,6 +766,41 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	}
 
 	/**
+	 * Whether the current user may see a member's edit-only fields (roles and capabilities).
+	 *
+	 * Allowed for the member themselves and for users who can edit that member (edit_user),
+	 * the capability core checks before it returns a single user in edit context.
+	 *
+	 * @since BuddyBoss 3.8.4
+	 *
+	 * @param int                  $user_id ID of the member being returned.
+	 * @param WP_REST_Request|null $request Optional. The request being served.
+	 *
+	 * @return bool
+	 */
+	protected function can_view_edit_fields( $user_id, $request = null ) {
+		$user_id = (int) $user_id;
+		$can     = is_user_logged_in() && (
+			get_current_user_id() === $user_id ||
+			current_user_can( 'edit_user', $user_id )
+		);
+
+		/**
+		 * Filters whether the current user may see a member's edit-only fields (roles and capabilities).
+		 *
+		 * Only decides which fields a response includes. It does not open the members list or the
+		 * single member route in edit context; their permission checks still apply first.
+		 *
+		 * @since BuddyBoss 3.8.4
+		 *
+		 * @param bool                 $can     Whether the edit-only fields are returned.
+		 * @param int                  $user_id ID of the member being returned.
+		 * @param WP_REST_Request|null $request The request being served, when known.
+		 */
+		return (bool) apply_filters( 'bp_rest_members_can_view_edit_fields', $can, $user_id, $request );
+	}
+
+	/**
 	 * Method to facilitate fetching of user data.
 	 *
 	 * This was abstracted to be used in other BuddyPress endpoints.
@@ -773,6 +810,7 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @return array
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 Returns roles and capabilities in edit context only to the member and to users who can edit the member.
 	 */
 	public function user_data( $user, $request ) {
 		$context  = ! empty( $request['context'] ) ? $request['context'] : 'view';
@@ -874,7 +912,8 @@ class BBoss_REST_Members_Endpoint extends WP_REST_Users_Controller {
 
 		$data['can_follow'] = bboss_is_active( 'activity' ) && function_exists( 'bboss_is_activity_follow_active' ) && bboss_is_activity_follow_active();;
 
-		if ( 'edit' === $context ) {
+		// Other routes reuse this output with their own context, so check the caller here as well.
+		if ( 'edit' === $context && $this->can_view_edit_fields( $user->ID, $request ) ) {
 			$data['registered_date']    = bboss_rest_prepare_date_response( $user_data->user_registered );
 			$data['roles']              = (array) array_values( $user_data->roles );
 			$data['capabilities']       = (array) array_keys( $user_data->allcaps );

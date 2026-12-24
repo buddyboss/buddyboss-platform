@@ -137,7 +137,7 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 		 * Used in opt-in only mode, so a "complete" value saved by an earlier
 		 * install is shown and treated as "disable" rather than as consent.
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @param mixed $mode Stored telemetry mode.
 		 *

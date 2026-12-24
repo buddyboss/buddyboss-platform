@@ -27,7 +27,7 @@ class BBoss_Groups_Invitation_Manager extends BBoss_Invitation_Manager {
 	 * (sanitize_key() of the original class name), and the lookups must keep
 	 * matching them whatever the class is called in a given build.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 * @var string
 	 */
 	const CLASS_KEY = 'bp_groups_invitation_manager';

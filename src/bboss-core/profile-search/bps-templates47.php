@@ -386,7 +386,7 @@ function bboss_ps_print_filter( $f ) {
  * the WordPress script API instead of an inline <script> tag.
  *
  * @since BuddyBoss 1.0.0
- * @since BuddyBoss 3.8.3 The field script is added with wp_add_inline_script()
+ * @since BuddyBoss 3.8.4 The field script is added with wp_add_inline_script()
  *                              on a per-field handle that depends on jQuery and on
  *                              the field's script handle.
  *

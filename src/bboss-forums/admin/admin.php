@@ -662,7 +662,7 @@ if ( ! class_exists( 'BBoss_BBP_Admin' ) ) :
 		 *
 		 * @since bbPress (r3689)
 		 * @since BuddyBoss 3.8.3 Runs the updater only with the `manage_network` capability and a valid nonce.
-		 * @since BuddyBoss 3.8.3 Its links open the screen at network/admin.php?page=bbpress-update, where it is served,
+		 * @since BuddyBoss 3.8.4 Its links open the screen at network/admin.php?page=bbpress-update, where it is served,
 		 *                              instead of update-core.php, which answers 404 for it.
 		 *
 		 * @uses get_blog_option()

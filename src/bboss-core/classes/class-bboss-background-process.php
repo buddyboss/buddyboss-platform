@@ -36,7 +36,7 @@ if ( ! class_exists( 'BBoss_Background_Process' ) ) {
 		 * The name in use is remembered per updater in one autoloaded option, so the check costs
 		 * no query once it has run.
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @return int Number of batches taken over.
 		 */

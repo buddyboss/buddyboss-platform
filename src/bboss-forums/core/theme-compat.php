@@ -419,7 +419,7 @@ function bboss_bbp_theme_compat_reset_post( $args = array() ) {
  * template part as needed.
  *
  * @since bbPress (r3032)
- * @since BuddyBoss 3.8.3 The forum archive works without a page at the forums root slug.
+ * @since BuddyBoss 3.8.4 The forum archive works without a page at the forums root slug.
  * @param string $template
  * @uses bboss_bbp_is_single_user() To check if page is single user
  * @uses bboss_bbp_get_single_user_template() To get user template

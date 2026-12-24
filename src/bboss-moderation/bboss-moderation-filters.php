@@ -510,7 +510,7 @@ add_action( 'wp_footer', 'bboss_moderation_content_report_popup' );
  * showed all three as plain text at the bottom of the page. The pop-up script removes
  * the `mfp-hide` class when it opens one, so this rule never keeps an opened pop-up hidden.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  */
 function bboss_moderation_popups_hidden_style() {
 	wp_register_style( 'bb-moderation-popups', false, array(), bboss_get_version() );

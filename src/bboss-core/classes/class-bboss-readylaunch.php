@@ -241,7 +241,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		 * scripts without the ReadyLaunch front script they depend on. Block themes and pages with the
 		 * ReadyLaunch header block keep the ReadyLaunch stack, as before.
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @return void
 		 */
@@ -652,7 +652,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		 * One list for the sidebar and for the settings screen, so the screen shows what the
 		 * sidebar prints. Messages and notifications are off: the header already has them.
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @return array Item id => { enabled, order, icon }.
 		 */
@@ -1496,7 +1496,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 		 * Dequeue all styles and scripts except the ones with the allowed suffix.
 		 *
 		 * @since BuddyBoss 2.9.00
-		 * @since BuddyBoss 3.8.3 Platform's own assets are recognised by the plugin URL, not only by the
+		 * @since BuddyBoss 3.8.4 Platform's own assets are recognised by the plugin URL, not only by the
 		 *                              `buddyboss-platform` folder name.
 		 */
 		public function bb_dequeue_styles() {

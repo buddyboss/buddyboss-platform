@@ -3,7 +3,7 @@
  * Stub for the legacy forum-import converter classes.
  *
  * @package BuddyBoss\Core
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  * @deprecated BuddyBoss 3.1.0
  */
 
@@ -16,14 +16,14 @@ defined( 'ABSPATH' ) || exit;
  * Every legacy name (see bboss_deprecated_forum_import_class_map()) is a class_alias() of this class,
  * so `new Legacy()` and `class X extends Legacy` keep working; every method call returns null.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  */
 class BBoss_Deprecated_Forum_Import_Stub {
 
 	/**
 	 * Emits the deprecation notice.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 */
 	public function __construct() {
 		_deprecated_function( esc_html( get_class( $this ) ), 'BuddyBoss 3.1.0', 'BB_Tools_BBP_Converter (install buddyboss-tools - third-party importers calling parent::* on these classes require Tools active)' );
@@ -32,7 +32,7 @@ class BBoss_Deprecated_Forum_Import_Stub {
 	/**
 	 * Every instance method returns null.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param string $name Method name.
 	 * @param array  $args Arguments.
@@ -45,7 +45,7 @@ class BBoss_Deprecated_Forum_Import_Stub {
 	/**
 	 * Every static method returns null.
 	 *
-	 * @since BuddyBoss 3.8.3
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param string $name Method name.
 	 * @param array  $args Arguments.

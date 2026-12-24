@@ -1786,7 +1786,7 @@ if ( ! class_exists( 'BBoss_Search_Members' ) ) :
 		 * in translation function arguments). The unit is one of the fixed, enumerable
 		 * values defined in bb_translate_time_units().
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @param string $singular The English singular time unit (e.g. "year").
 		 *
@@ -1857,7 +1857,7 @@ if ( ! class_exists( 'BBoss_Search_Members' ) ) :
 		 * translation parser can extract them. The value is one of the fixed string
 		 * time units defined in bb_translate_time_units().
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @param string $unit The English string time unit (e.g. "a year").
 		 *
@@ -1890,7 +1890,7 @@ if ( ! class_exists( 'BBoss_Search_Members' ) ) :
 		 * translation parser can extract them. The direction is one of the fixed set
 		 * used across the elapsed-time parsing helpers ("ago", "since", "from now").
 		 *
-		 * @since BuddyBoss 3.8.3
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @param string $direction The English direction word (e.g. "ago").
 		 *

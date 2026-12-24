@@ -453,7 +453,7 @@ add_action( 'update_option_bp_media_symlink_support', 'bboss_update_media_symlin
  * `update_option_bp_media_symlink_support`, so without this the symlink type options stay
  * empty and no media preview link is ever created.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  *
  * @param string $option Option name.
  * @param mixed  $value  The option value.

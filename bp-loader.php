@@ -4,7 +4,7 @@
  * Description: Build your online community with member profiles, activity feeds, groups, forums and private messaging in one social network plugin.
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
- * Version:     3.8.3
+ * Version:     3.8.4
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Text Domain: buddyboss-community-social-network-groups-forums

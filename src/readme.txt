@@ -4,7 +4,7 @@ Tags: community, social network, groups, forums, messaging
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.3
+Stable tag: 3.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -124,6 +124,12 @@ BuddyBoss Community connects to the services below only in the situations descri
 
 == Changelog ==
 
+= 3.8.4 =
+* Bug: Forums - Fixed permission checks for marking forum replies as spam
+* Bug: Members - Fixed permission checks for member details in the members list
+* Bug: Members - Fixed permission checks for member connection requests
+* Bug: ReadyLaunch - Fixed an issue where formatting was lost when editing forum topics and replies
+
 = 3.8.3 =
 * Enhancement: Compatibility - Added minimum PHP and WordPress version requirements so the plugin cannot be activated on unsupported versions
 * Enhancement: Core - Added extra security checks to several requests that change settings or data
@@ -147,19 +153,6 @@ BuddyBoss Community connects to the services below only in the situations descri
 * Bug: Security - Fixed a privacy issue with files attached to forum replies awaiting moderation
 * Bug: Security - Fixed a privacy issue with the Read more link on activity posts for logged-out visitors
 * Bug: Translations - Fixed an issue where the Settings 2.0 admin screens were not translated
-
-= 3.8.2 =
-* Bug: Media - Fixed an issue where photos and file previews showed as broken on sites using ReadyLaunch with the blog page enabled
-* Bug: Media - Fixed an issue where photos taken on an iPhone in HEIC format failed to upload or showed as broken posts
-* Bug: Messages - Added a lighter inbox API response for faster loading, and archived threads no longer appear in the default inbox
-* Bug: Moderation - Fixed an issue where report and block popups were added to every page for logged-out visitors
-* Bug: ReadyLaunch - Fixed an issue where the More button in the activity topics bar overlapped the filters on member timelines
-* Bug: ReadyLaunch - Fixed an issue where the Shop tab in member profiles was empty on sites using WooCommerce
-* Bug: ReadyLaunch - Fixed an issue where uploaded images showed as broken links in activity posts
-* Bug: Core - Fixed an issue where some community content could still be loaded by logged-out visitors on private websites
-* Bug: Core - Strengthened permission checks for changing group member roles
-* Bug: Core - Strengthened permission checks for editing albums
-* Bug: Core - Strengthened privacy checks so private photos are only shown to members who can see them
 
 = Earlier versions =
 

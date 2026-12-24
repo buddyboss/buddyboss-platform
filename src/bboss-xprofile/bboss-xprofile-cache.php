@@ -229,7 +229,7 @@ add_action( 'xprofile_fields_deleted_field', 'bboss_xprofile_clear_profile_field
  * Clears member_type cache when a field's profile types are updated.
  *
  * @since BuddyPress 2.4.0
- * @since BuddyBoss 3.8.3 Also invalidates the cached profile field groups.
+ * @since BuddyBoss 3.8.4 Also invalidates the cached profile field groups.
  */
 function bboss_xprofile_clear_member_type_cache() {
 	wp_cache_delete( 'field_member_types', 'bp_xprofile' );
@@ -328,7 +328,7 @@ add_action( 'update_option_bp-xprofile-fullname-field-name', 'bboss_xprofile_cle
  * Clear a field's caches.
  *
  * @since BuddyPress 2.4.0
- * @since BuddyBoss 3.8.3 Also invalidates the cached profile field groups, runs after a
+ * @since BuddyBoss 3.8.4 Also invalidates the cached profile field groups, runs after a
  *                              field is deleted, and clears the field meta from its real cache
  *                              group (xprofile_field_meta, was xprofile_meta).
  *

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * WordPress declares dbDelta() in wp-admin/includes/upgrade.php, which it loads only while
  * installing or updating itself, so the file is loaded here, directly before the call.
  *
- * @since BuddyBoss 3.8.3
+ * @since BuddyBoss 3.8.4
  *
  * @param string|string[] $queries One or more CREATE TABLE or other queries, as dbDelta() accepts them.
  *
@@ -37,7 +37,7 @@ function bboss_core_db_delta( $queries ) {
  *
  * @since BuddyPress 1.0.0
  * @since BuddyBoss 3.8.3 Under WP-CLI the rewrite rules are rebuilt on the next web request.
- * @since BuddyBoss 3.8.3 A new install with Activity creates the reaction tables and the default Like.
+ * @since BuddyBoss 3.8.4 A new install with Activity creates the reaction tables and the default Like.
  *
  * @param array|bool $active_components Components to install.
  */
