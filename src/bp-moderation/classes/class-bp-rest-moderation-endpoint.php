@@ -3019,7 +3019,7 @@ class BP_REST_Moderation_Endpoint extends WP_REST_Controller {
 	/**
 	 * Filters a comment returned from the REST API.
 	 *
-	 * @since BuddyBoss [BBVERSION] A hidden comment returns can_reply, can_delete and can_report
+	 * @since BuddyBoss 3.8.4 A hidden comment returns can_reply, can_delete and can_report
 	 *                              as false, and keeps the hidden message for suspended,
 	 *                              blocked-by and deleted authors.
 	 *
