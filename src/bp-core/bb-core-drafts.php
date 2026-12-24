@@ -467,6 +467,7 @@ function bb_draft_max_attachments_per_type( $type = 'media' ) {
  * attachments or force thousands of uncached queries.
  *
  * @since BuddyBoss 3.7.1
+ * @since BuddyBoss [BBVERSION] Skips a file that is already published.
  *
  * @param array $lists   Attachment lists keyed by type ('media'/'document'/'video'),
  *                       each an array of entries carrying an `id`. An unkeyed list
@@ -519,6 +520,12 @@ function bb_draft_protect_payload_attachments( $lists, $user_id ) {
 			}
 
 			if ( ! bb_user_can_manage_draft_attachment( $attachment_id, false, $user_id ) ) {
+				continue;
+			}
+
+			// A late save can still list a file that has been posted since. A
+			// posted file needs no draft mark, and nothing would release it.
+			if ( bb_draft_attachment_is_published( $attachment_id ) ) {
 				continue;
 			}
 
@@ -772,8 +779,9 @@ function bb_draft_attachment_is_published( $attachment_id ) {
  * not the member's. The three cases are reported together so the answer does
  * not tell a member whether someone else's attachment exists or was posted.
  *
- * Costs two queries at most (posts and their meta, each primed in one go),
- * and only when the browser sends a list.
+ * Costs two queries (posts and their meta, each primed in one go) plus one
+ * lookup for each listed file that no longer exists, and only when the browser
+ * sends a list.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -1855,6 +1863,49 @@ function bb_draft_base_matches( $stored, $base ) {
 }
 
 /**
+ * The draft a "remove file" request may set aside in the in-use check.
+ *
+ * The composer names the draft it is editing (`bb_draft_key`) and the
+ * revisions it was built on (`bb_draft_base`). Its draft is set aside only
+ * when the stored version is one the composer showed. When another tab or
+ * device has saved a newer version, that version may still use the file, so
+ * the draft counts like any other and the file is kept. A request that sends
+ * no revisions sets no draft aside.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $owner_id Attachment owner (post author).
+ * @return string Draft key for {@see bb_draft_attachment_is_in_use()}, or ''.
+ */
+function bb_draft_removal_request_key( $owner_id ) {
+	$owner_id = (int) $owner_id;
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside nonce-checked handlers.
+	if ( $owner_id <= 0 || bp_loggedin_user_id() !== $owner_id || ! isset( $_POST['bb_draft_key'] ) || ! is_string( $_POST['bb_draft_key'] ) ) {
+		return '';
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read inside nonce-checked handlers.
+	$draft_key = sanitize_text_field( wp_unslash( $_POST['bb_draft_key'] ) );
+	$base      = bb_draft_request_base();
+
+	if ( null === $base ) {
+		return '';
+	}
+
+	if ( preg_match( '/^draft_(user|group)(_\d+)?$/D', $draft_key ) ) {
+		$stored = bb_draft_fresh_value( $owner_id, $draft_key );
+	} elseif ( preg_match( '/^draft_(discussion|reply|topic)(_\d+){0,2}$/D', $draft_key ) ) {
+		$row    = bb_draft_fresh_value( $owner_id, 'bb_user_topic_reply_draft' );
+		$stored = is_array( $row ) && isset( $row[ $draft_key ] ) ? $row[ $draft_key ] : array();
+	} else {
+		return '';
+	}
+
+	return bb_draft_base_matches( $stored, $base ) ? $draft_key : '';
+}
+
+/**
  * The activity draft key a successful publish may clear.
  *
  * The composer sends the key it was drafting under and the revisions it was
@@ -2506,11 +2557,33 @@ function bb_draft_lock_user_drafts( $user_id ) {
 				add_action( 'shutdown', 'bb_draft_release_held_user_draft_locks' );
 			}
 
+			bb_draft_forget_cached_user_meta( $user_id );
+
 			return true;
 		}
 	}
 
+	bb_draft_forget_cached_user_meta( $user_id );
+
 	return false;
+}
+
+/**
+ * Forget the member's meta this request read before it held the draft lock.
+ *
+ * WordPress loads all of a member's meta while it resolves the current user,
+ * so by the time a request gets the lock its copy can be older than what the
+ * request it waited for has stored. Disposing of, evicting or merging a draft
+ * from that copy would bring back text the other request had replaced.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id User ID.
+ * @return void
+ */
+function bb_draft_forget_cached_user_meta( $user_id ) {
+	wp_cache_delete( (int) $user_id, 'user_meta' );
+	bb_draft_flush_user_meta_sizes( (int) $user_id );
 }
 
 /**
@@ -3016,8 +3089,8 @@ function bb_draft_handback( $user_id, $fresh = array() ) {
  * @param int    $user_id  User ID.
  * @param string $meta_key Logical draft meta key, wrapped here through
  *                         bp_get_user_meta_key() exactly as every writer does.
- * @param bool   $refresh_cache Optional. Also update this key in the member's
- *                              cached meta. Default false.
+ * @param bool   $refresh_cache Optional. Also drop the member's cached meta when
+ *                              its copy of this key is out of date. Default false.
  * @return mixed|null The unserialized value, or null when the row is gone.
  */
 function bb_draft_fresh_value( $user_id, $meta_key, $refresh_cache = false ) {
@@ -3026,18 +3099,21 @@ function bb_draft_fresh_value( $user_id, $meta_key, $refresh_cache = false ) {
 	$stored_key = bp_get_user_meta_key( $meta_key );
 	$raw        = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1", (int) $user_id, $stored_key ) );
 
-	// Bring just this key of the member's cached meta up to date, instead of
-	// dropping the whole entry and reloading every meta row (V28).
+	// Drop the member's cached meta only when its copy of this key differs, so
+	// an unchanged key costs no reload of every meta row (V28). The entry is
+	// never patched and written back: it holds all of the member's meta, and
+	// this request's copy of the other keys can be older than what another
+	// request has stored since.
 	if ( $refresh_cache ) {
 		$cache = wp_cache_get( (int) $user_id, 'user_meta' );
 
 		if ( is_array( $cache ) ) {
-			if ( null === $raw ) {
-				unset( $cache[ $stored_key ] );
-			} else {
-				$cache[ $stored_key ] = array( $raw );
+			$cached = isset( $cache[ $stored_key ][0] ) ? $cache[ $stored_key ][0] : null;
+
+			if ( $cached !== $raw ) {
+				wp_cache_delete( (int) $user_id, 'user_meta' );
+				bb_draft_flush_user_meta_sizes( (int) $user_id );
 			}
-			wp_cache_set( (int) $user_id, $cache, 'user_meta' );
 		}
 	}
 
@@ -5836,9 +5912,12 @@ function bb_draft_reference_scan_is_incomplete( $token ) {
  * autoloaded option is also answered from the request's `alloptions` copy, so
  * dropping the option's own cache key is not enough. The scan ledger and its
  * incomplete flag are written by other requests while a sweep runs, so they
- * are read here straight from the database. The request's cached copy is then
- * brought in line with what was read, so a later update_site_option() compares
- * against the stored value and does not skip a write it needs.
+ * are read here straight from the database. This option's own cached value is
+ * then dropped or replaced, so a later update_site_option() compares against
+ * the stored value and does not skip a write it needs. The shared
+ * `alloptions` and `notoptions` lists hold every other option too, so they
+ * are touched only when they are wrong about this one, and only after being
+ * read again from the cache server.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5854,27 +5933,15 @@ function bb_draft_fresh_site_option( $name, $default_value = false ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the point is to bypass every cache.
 		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d LIMIT 1", $name, $network_id ) );
 
-		$notoptions_key = $network_id . ':notoptions';
-		$notoptions     = wp_cache_get( $notoptions_key, 'site-options' );
-
 		if ( null === $raw ) {
 			wp_cache_delete( $network_id . ':' . $name, 'site-options' );
-
-			if ( ! is_array( $notoptions ) ) {
-				$notoptions = array();
-			}
-			$notoptions[ $name ] = true;
-			wp_cache_set( $notoptions_key, $notoptions, 'site-options' );
 
 			return $default_value;
 		}
 
 		$value = maybe_unserialize( $raw );
 
-		if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
-			unset( $notoptions[ $name ] );
-			wp_cache_set( $notoptions_key, $notoptions, 'site-options' );
-		}
+		bb_draft_forget_option_in_shared_cache( $name, $network_id . ':notoptions', 'site-options' );
 		wp_cache_set( $network_id . ':' . $name, $value, 'site-options' );
 
 		return $value;
@@ -5883,40 +5950,51 @@ function bb_draft_fresh_site_option( $name, $default_value = false ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the point is to bypass every cache.
 	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) );
 
-	$alloptions = wp_cache_get( 'alloptions', 'options' );
-	$notoptions = wp_cache_get( 'notoptions', 'options' );
-
-	if ( is_array( $alloptions ) && array_key_exists( $name, $alloptions ) ) {
-		if ( null === $raw ) {
-			unset( $alloptions[ $name ] );
-		} else {
-			$alloptions[ $name ] = $raw;
-		}
-		wp_cache_set( 'alloptions', $alloptions, 'options' );
-	}
+	// These options are stored without autoload; an entry in `alloptions` is a
+	// leftover that would hide the stored value.
+	bb_draft_forget_option_in_shared_cache( $name, 'alloptions', 'options', $raw );
 
 	if ( null === $raw ) {
 		wp_cache_delete( $name, 'options' );
 
-		if ( ! is_array( $notoptions ) ) {
-			$notoptions = array();
-		}
-		$notoptions[ $name ] = true;
-		wp_cache_set( 'notoptions', $notoptions, 'options' );
-
 		return $default_value;
 	}
 
-	if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
-		unset( $notoptions[ $name ] );
-		wp_cache_set( 'notoptions', $notoptions, 'options' );
-	}
-
-	if ( ! is_array( $alloptions ) || ! array_key_exists( $name, $alloptions ) ) {
-		wp_cache_set( $name, $raw, 'options' );
-	}
+	bb_draft_forget_option_in_shared_cache( $name, 'notoptions', 'options' );
+	wp_cache_set( $name, $raw, 'options' );
 
 	return maybe_unserialize( $raw );
+}
+
+/**
+ * Take one option out of a cached list shared by every option.
+ *
+ * Does nothing when this request's copy of the list does not name the option.
+ * Otherwise the list is read again from the cache server first, so entries
+ * other requests have added or removed since are not written back.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string      $name     Option name.
+ * @param string      $list_key Cache key of the list.
+ * @param string      $group    Cache group of the list.
+ * @param string|null $current  Optional. The stored raw value; an entry that
+ *                              already holds it is left alone. Default null.
+ * @return void
+ */
+function bb_draft_forget_option_in_shared_cache( $name, $list_key, $group, $current = null ) {
+	$cached = wp_cache_get( $list_key, $group );
+
+	if ( ! is_array( $cached ) || ! array_key_exists( $name, $cached ) || ( null !== $current && $cached[ $name ] === $current ) ) {
+		return;
+	}
+
+	$cached = wp_cache_get( $list_key, $group, true );
+
+	if ( is_array( $cached ) && array_key_exists( $name, $cached ) ) {
+		unset( $cached[ $name ] );
+		wp_cache_set( $list_key, $cached, $group );
+	}
 }
 
 /**
@@ -6943,7 +7021,9 @@ add_action( 'updated_post_meta', 'bb_draft_release_mark_of_published_file', 10, 
  * ago - the same rule the crons always used. This walks those attachments by
  * ID in batches, re-checks each one against fresh meta just before deleting
  * it (a draft save or a publish can land between the select and the delete),
- * and checks the time budget before every delete.
+ * and checks the time budget before every delete. The budget starts once the
+ * first batch is selected, so a slow query on a large site still leaves time
+ * to delete.
  *
  * A run that can stop early schedules `$continue_hook` before it deletes
  * anything, so a run killed part-way (a PHP time limit, a remote delete that
@@ -6993,7 +7073,8 @@ function bb_delete_orphaned_uploads( $saved_key, $type, $continue_hook ) {
 	/**
 	 * Filters how many seconds one orphan cron run may spend deleting.
 	 *
-	 * The budget is checked before each delete. When it runs out the run
+	 * The budget starts after the first batch is selected and is checked
+	 * before each delete. When it runs out the run
 	 * stops and a follow-up event carries on about a minute later. Return 0
 	 * for no limit.
 	 *
@@ -7016,7 +7097,7 @@ function bb_delete_orphaned_uploads( $saved_key, $type, $continue_hook ) {
 		return $result;
 	}
 
-	$started   = microtime( true );
+	$started   = 0;
 	$cutoff    = gmdate( 'Y-m-d H:i:s', time() - 6 * HOUR_IN_SECONDS );
 	$scheduled = 0;
 
@@ -7059,9 +7140,23 @@ function bb_delete_orphaned_uploads( $saved_key, $type, $continue_hook ) {
 				)
 			);
 
+			// A failed query returns no IDs either, but it does not mean there
+			// is nothing left: keep the follow-up event. A follow-up that fails
+			// too ends the chain, and the daily run starts again.
+			if ( '' !== $wpdb->last_error ) {
+				if ( $scheduled && doing_action( $continue_hook ) ) {
+					wp_unschedule_event( $scheduled, $continue_hook );
+				}
+				break;
+			}
+
 			if ( empty( $ids ) ) {
 				$result['complete'] = true;
 				break;
+			}
+
+			if ( ! $started ) {
+				$started = microtime( true );
 			}
 
 			$ids = array_map( 'intval', $ids );

@@ -250,4 +250,23 @@ class BB_Tests_Media_Attachment_In_Use extends BP_UnitTestCase {
 		$this->assertTrue( $result );
 		$this->assertSame( array( false, $attachment_id, $user_id ), $seen );
 	}
+
+	/**
+	 * A group draft and a new-topic draft can be the requesting draft too: a
+	 * file only that draft lists is not in use.
+	 */
+	public function test_requesting_group_or_topic_draft_is_not_counted() {
+		$user_id = self::factory()->user->create();
+		$group   = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+		$topic   = $this->make_attachment( $user_id, array( 'bp_media_saved' => '0' ) );
+
+		bp_update_user_meta( $user_id, 'draft_group_5', array( 'data' => array( 'media' => array( array( 'id' => $group ) ) ) ) );
+		bp_update_user_meta( $user_id, 'bb_user_topic_reply_draft', array( 'draft_topic' => array( 'data' => array( 'bbp_media' => wp_json_encode( array( array( 'id' => $topic ) ) ) ) ) ) );
+		bb_draft_flush_user_meta_sizes( $user_id );
+
+		$this->assertTrue( bb_draft_attachment_is_in_use( $group, $user_id ), 'Premise.' );
+		$this->assertFalse( bb_draft_attachment_is_in_use( $group, $user_id, 'draft_group_5' ) );
+		$this->assertTrue( bb_draft_attachment_is_in_use( $topic, $user_id ), 'Premise.' );
+		$this->assertFalse( bb_draft_attachment_is_in_use( $topic, $user_id, 'draft_topic' ) );
+	}
 }

@@ -1211,14 +1211,11 @@ function bp_nouveau_ajax_media_delete_attachment() {
 		wp_send_json_error( $response );
 	}
 
-	// The composer names the draft it is editing. Only the owner's own draft
-	// is set aside: a file only that draft lists is deleted now, while one
-	// another draft or published content still uses is kept.
-	$draft_key = '';
-
-	if ( isset( $_POST['bb_draft_key'] ) && is_string( $_POST['bb_draft_key'] ) && bp_loggedin_user_id() === (int) $attachment->post_author ) {
-		$draft_key = sanitize_text_field( wp_unslash( $_POST['bb_draft_key'] ) );
-	}
+	// The composer names the draft it is editing. Only the owner's own draft,
+	// in the version the composer showed, is set aside: a file only that draft
+	// lists is deleted now, while one another draft, a newer version of this
+	// one or published content still uses is kept.
+	$draft_key = bb_draft_removal_request_key( (int) $attachment->post_author );
 
 	// A file already posted elsewhere (another tab, another device) is kept;
 	// the composer has already dropped it from its own list.

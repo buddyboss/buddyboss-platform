@@ -2237,4 +2237,387 @@ class BB_Tests_Activity_Draft_Ajax extends BP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'draft_topic', $row, 'The draft the form posted is cleared.' );
 		$this->assertArrayHasKey( 'draft_discussion_' . $forum, $row, 'The forum\'s own draft stays.' );
 	}
+
+	/**
+	 * Run $callback once, on the given attempt of this request to take the
+	 * member's draft lock, as another request working at that moment would.
+	 *
+	 * @param int      $user_id  Member.
+	 * @param int      $attempt  Attempt number, from 1.
+	 * @param callable $callback Work of the other request.
+	 * @return callable The query filter, to be removed by the test.
+	 */
+	protected function on_draft_lock_attempt( $user_id, $attempt, $callback ) {
+		$count  = 0;
+		$filter = function ( $sql ) use ( &$count, $attempt, $user_id, $callback ) {
+			if ( false !== strpos( $sql, 'INSERT IGNORE' ) && false !== strpos( $sql, 'bb_draft_save_lock_' . $user_id ) ) {
+				++$count;
+				if ( $attempt === $count ) {
+					$callback();
+				}
+			}
+			return $sql;
+		};
+
+		add_filter( 'query', $filter );
+
+		return $filter;
+	}
+
+	/**
+	 * A save that finds the lock taken waits for it, then sees what the other
+	 * request stored.
+	 */
+	public function test_save_waits_for_a_running_save_and_sees_its_revision() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->save_rev_draft( $user_id, 'first', 'revAAAAAAAA' );
+
+		$newer               = bp_get_user_meta( $user_id, 'draft_user', true );
+		$newer['_draft_rev'] = 'revBBBBBBBB';
+		$newer['data']       = array( 'content' => 'newer' );
+
+		$this->hold_foreign_draft_lock( $user_id );
+		$filter = $this->on_draft_lock_attempt(
+			$user_id,
+			3,
+			function () use ( $user_id, $newer ) {
+				$this->write_draft_row_behind_cache( $user_id, 'draft_user', $newer );
+				$this->free_foreign_draft_lock( $user_id );
+			}
+		);
+
+		$late = $this->save_rev_draft( $user_id, 'older', 'revCCCCCCCC', 'revAAAAAAAA' );
+
+		remove_filter( 'query', $filter );
+		bb_draft_release_held_user_draft_locks();
+		$this->free_foreign_draft_lock( $user_id );
+
+		$this->assertFalse( $late['success'] );
+		$this->assertSame( 'newer', bb_draft_fresh_value( $user_id, 'draft_user' )['data']['content'] );
+	}
+
+	/**
+	 * A forum save waits for the lock too.
+	 */
+	public function test_forum_save_waits_for_a_running_save_and_sees_its_revision() {
+		if ( ! function_exists( 'bb_post_topic_reply_draft' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$forum   = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$key     = 'draft_discussion_' . $forum;
+		$entry   = function ( $text, $rev ) use ( $key ) {
+			return array(
+				'data_key'    => $key,
+				'object'      => 'topic',
+				'post_action' => 'update',
+				'_draft_rev'  => $rev,
+				'data'        => array( 'bbp_topic_content' => $text ),
+			);
+		};
+
+		$this->invoke_forum_draft_handler( $user_id, $entry( 'first', 'revAAAAAAAA' ) );
+
+		$row                                      = bp_get_user_meta( $user_id, 'bb_user_topic_reply_draft', true );
+		$row[ $key ]['_draft_rev']                = 'revBBBBBBBB';
+		$row[ $key ]['data']['bbp_topic_content'] = 'newer';
+
+		$this->hold_foreign_draft_lock( $user_id );
+		$filter = $this->on_draft_lock_attempt(
+			$user_id,
+			3,
+			function () use ( $user_id, $row ) {
+				$this->write_draft_row_behind_cache( $user_id, 'bb_user_topic_reply_draft', $row );
+				$this->free_foreign_draft_lock( $user_id );
+			}
+		);
+
+		$late = $this->invoke_forum_draft_handler( $user_id, $entry( 'older', 'revCCCCCCCC' ), array( 'bb_draft_base' => 'revAAAAAAAA' ) );
+
+		remove_filter( 'query', $filter );
+		bb_draft_release_held_user_draft_locks();
+		$this->free_foreign_draft_lock( $user_id );
+
+		$this->assertFalse( $late['success'] );
+		$this->assertSame( 'newer', bb_draft_fresh_value( $user_id, 'bb_user_topic_reply_draft' )[ $key ]['data']['bbp_topic_content'] );
+	}
+
+	/**
+	 * Publishing waits for an autosave that is still running, then clears
+	 * what that autosave stored.
+	 */
+	public function test_publish_waits_for_a_running_autosave() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->save_rev_draft( $user_id, 'first', 'revAAAAAAAA' );
+
+		$newer               = bp_get_user_meta( $user_id, 'draft_user', true );
+		$newer['_draft_rev'] = 'revBBBBBBBB';
+		$waited              = false;
+
+		$this->hold_foreign_draft_lock( $user_id );
+		$filter = $this->on_draft_lock_attempt(
+			$user_id,
+			3,
+			function () use ( $user_id, $newer, &$waited ) {
+				$waited = true;
+				$this->write_draft_row_behind_cache( $user_id, 'draft_user', $newer );
+				$this->free_foreign_draft_lock( $user_id );
+			}
+		);
+
+		$this->publish_update(
+			$user_id,
+			array(
+				'object'        => 'user',
+				'bb_draft_key'  => 'draft_user',
+				'bb_draft_base' => 'revAAAAAAAA,revBBBBBBBB',
+			)
+		);
+
+		remove_filter( 'query', $filter );
+		bb_draft_release_held_user_draft_locks();
+		$this->free_foreign_draft_lock( $user_id );
+
+		$this->assertTrue( $waited );
+		$this->assertNull( bb_draft_fresh_value( $user_id, 'draft_user' ) );
+	}
+
+	/**
+	 * The member's first autosave finishes while the publish waits for the
+	 * lock. The request cached the member's meta before that row existed, and
+	 * the posted text must still be cleared.
+	 */
+	public function test_publish_clears_a_first_autosave_stored_while_it_waited() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$filter  = $this->on_draft_lock_attempt(
+			$user_id,
+			1,
+			function () use ( $user_id ) {
+				global $wpdb;
+
+				get_user_meta( $user_id );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- the row must appear behind the cache.
+				$wpdb->insert( $wpdb->usermeta, array( 'user_id' => $user_id, 'meta_key' => 'draft_user', 'meta_value' => maybe_serialize( array( 'data_key' => 'draft_user', 'object' => 'user', '_draft_rev' => 'revAAAAAAAA', 'data' => array( 'content' => 'typed' ) ) ) ) );
+			}
+		);
+
+		$response = $this->publish_update(
+			$user_id,
+			array(
+				'object'        => 'user',
+				'bb_draft_key'  => 'draft_user',
+				'bb_draft_base' => 'none,revAAAAAAAA',
+			)
+		);
+
+		remove_filter( 'query', $filter );
+
+		$this->assertTrue( $response['success'] );
+		$this->assertNull( bb_draft_fresh_value( $user_id, 'draft_user' ), 'The posted text is not offered again as a draft.' );
+	}
+
+	/**
+	 * Publishing a reply takes the draft lock before it rewrites the shared
+	 * forum row, so a sibling draft saved meanwhile is kept. The published
+	 * file keeps its mark while a group draft still uses it.
+	 */
+	public function test_forum_publish_takes_the_lock_and_keeps_files_of_other_rows() {
+		if ( ! function_exists( 'bb_forums_delete_published_draft_key' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$posted  = $this->make_draft_marked_attachment( $user_id );
+		$shared  = $this->make_draft_marked_attachment( $user_id );
+		$row     = array(
+			'draft_reply_5' => array(
+				'data_key'   => 'draft_reply_5',
+				'_draft_rev' => 'revAAAAAAAA',
+				'data'       => array( 'bbp_media' => wp_json_encode( array( array( 'id' => $posted ), array( 'id' => $shared ) ) ) ),
+			),
+		);
+
+		bp_update_user_meta( $user_id, 'bb_user_topic_reply_draft', wp_slash( $row ) );
+		$this->store_media_draft( $user_id, 'draft_group_5', array( $shared ) );
+
+		$row['draft_reply_6'] = array(
+			'data_key' => 'draft_reply_6',
+			'data'     => array( 'bbp_reply_content' => 'sibling' ),
+		);
+		$waited               = false;
+
+		$this->hold_foreign_draft_lock( $user_id );
+		$filter = $this->on_draft_lock_attempt(
+			$user_id,
+			3,
+			function () use ( $user_id, $row, &$waited ) {
+				$waited = true;
+				$this->write_draft_row_behind_cache( $user_id, 'bb_user_topic_reply_draft', $row );
+				$this->free_foreign_draft_lock( $user_id );
+			}
+		);
+
+		bb_forums_delete_published_draft_key( $user_id, 'draft_reply_5' );
+
+		remove_filter( 'query', $filter );
+		$this->free_foreign_draft_lock( $user_id );
+
+		$this->assertTrue( $waited, 'The publish waits for the lock.' );
+		$this->assertSame( array( 'draft_reply_6' ), array_keys( bb_draft_fresh_value( $user_id, 'bb_user_topic_reply_draft' ) ) );
+		$this->assertSame( '', get_post_meta( $posted, 'bb_media_draft', true ) );
+		$this->assertSame( '1', get_post_meta( $shared, 'bb_media_draft', true ), 'The group draft still uses it.' );
+	}
+
+	/**
+	 * The published revisions another request recorded are read from the
+	 * database, and stop applying after ten minutes.
+	 */
+	public function test_published_revisions_are_read_from_storage_and_expire() {
+		global $wpdb;
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$record  = function ( $rev, $age ) {
+			return array(
+				'revs' => array( $rev ),
+				'at'   => time() - $age,
+			);
+		};
+
+		get_user_meta( $user_id );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- the row must appear behind the cache.
+		$wpdb->insert( $wpdb->usermeta, array( 'user_id' => $user_id, 'meta_key' => 'bb_draft_published_revs', 'meta_value' => maybe_serialize( array( 'draft_user' => $record( 'revBBBBBBBB', 5 ), 'draft_group_3' => $record( 'revCCCCCCCC', 11 * MINUTE_IN_SECONDS ) ) ) ) );
+
+		$this->assertTrue( bb_draft_revision_was_published( $user_id, 'draft_user', 'revBBBBBBBB' ) );
+		$this->assertFalse( bb_draft_revision_was_published( $user_id, 'draft_group_3', 'revCCCCCCCC' ), 'Recorded more than ten minutes ago.' );
+	}
+
+	/**
+	 * A fetch drops posted documents, videos and feature images, in the
+	 * activity and the forum list shapes.
+	 */
+	public function test_posted_documents_videos_and_feature_images_leave_the_draft() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$ids     = array();
+
+		foreach ( array( 'bp_document_saved', 'bp_video_saved', 'bb_activity_post_feature_image_saved' ) as $flag ) {
+			$ids[ $flag ] = $this->make_draft_marked_attachment( $user_id );
+			update_post_meta( $ids[ $flag ], $flag, '1' );
+		}
+
+		$document = array( array( 'id' => $ids['bp_document_saved'] ) );
+		$video    = array( array( 'id' => $ids['bp_video_saved'] ) );
+		$entries  = bb_draft_drop_published_attachments(
+			array(
+				'entry' => array(
+					'data' => array(
+						'document'                       => $document,
+						'video'                          => $video,
+						'bbp_document'                   => wp_json_encode( $document ),
+						'bbp_video'                      => wp_json_encode( $video ),
+						'bb_activity_post_feature_image' => array( 'id' => $ids['bb_activity_post_feature_image_saved'] ),
+					),
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'document'     => array(),
+				'video'        => array(),
+				'bbp_document' => '[]',
+				'bbp_video'    => '[]',
+			),
+			$entries['entry']['data']
+		);
+	}
+
+	/**
+	 * An autosave that reaches the server after the post was published does
+	 * not mark the posted photo or feature image as draft files again.
+	 */
+	public function test_late_autosave_does_not_mark_a_posted_file_again() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$file    = $this->make_draft_marked_attachment( $user_id );
+		$feature = $this->make_draft_marked_attachment( $user_id );
+		$unsent  = $this->make_draft_marked_attachment( $user_id );
+
+		update_post_meta( $file, 'bp_media_saved', '1' );
+		update_post_meta( $feature, 'bb_activity_post_feature_image_saved', '1' );
+		delete_post_meta( $unsent, 'bb_media_draft' );
+		$this->assertSame( '', get_post_meta( $file, 'bb_media_draft', true ), 'Premise: posting dropped the mark.' );
+
+		$this->invoke_draft_handler(
+			$user_id,
+			array(
+				'data_key'    => 'draft_user',
+				'object'      => 'user',
+				'post_action' => 'update',
+				'_draft_rev'  => 'revBBBBBBBB',
+				'data'        => array(
+					'content'                        => 'typed',
+					'media'                          => array( array( 'id' => $file ), array( 'id' => $unsent ) ),
+					'bb_activity_post_feature_image' => array( 'id' => $feature ),
+				),
+			)
+		);
+
+		$this->assertSame( '', get_post_meta( $file, 'bb_media_draft', true ) );
+		$this->assertSame( '', get_post_meta( $feature, 'bb_activity_post_feature_image_draft', true ) );
+		$this->assertSame( '1', get_post_meta( $unsent, 'bb_media_draft', true ), 'An unsent file is still marked.' );
+	}
+
+	/**
+	 * The same for a forum save, including the marks it repeats for the
+	 * sibling drafts kept in the row.
+	 */
+	public function test_forum_save_does_not_mark_a_posted_file_again() {
+		if ( ! function_exists( 'bb_post_topic_reply_draft' ) ) {
+			$this->markTestSkipped( 'Forums component is not loaded.' );
+		}
+
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$forum   = self::factory()->post->create( array( 'post_type' => bbp_get_forum_post_type() ) );
+		$key     = 'draft_discussion_' . $forum;
+		$own     = $this->make_draft_marked_attachment( $user_id );
+		$sibling = $this->make_draft_marked_attachment( $user_id );
+		$unsent  = $this->make_draft_marked_attachment( $user_id );
+
+		update_post_meta( $own, 'bp_media_saved', '1' );
+		update_post_meta( $sibling, 'bp_media_saved', '1' );
+		delete_post_meta( $unsent, 'bb_media_draft' );
+
+		bp_update_user_meta(
+			$user_id,
+			'bb_user_topic_reply_draft',
+			wp_slash(
+				array(
+					'draft_topic' => array(
+						'data_key'   => 'draft_topic',
+						'_draft_rev' => 'revAAAAAAAA',
+						'data'       => array( 'bbp_media' => wp_json_encode( array( array( 'id' => $sibling ) ) ) ),
+					),
+				)
+			)
+		);
+
+		$response = $this->invoke_forum_draft_handler(
+			$user_id,
+			array(
+				'data_key'    => $key,
+				'object'      => 'topic',
+				'post_action' => 'update',
+				'_draft_rev'  => 'revBBBBBBBB',
+				'data'        => array(
+					'bbp_topic_content' => 'typed',
+					'bbp_media'         => wp_json_encode( array( array( 'id' => $own ), array( 'id' => $unsent ) ) ),
+				),
+			)
+		);
+
+		$this->assertTrue( $response['success'] );
+		$this->assertSame( '', get_post_meta( $own, 'bb_media_draft', true ) );
+		$this->assertSame( '', get_post_meta( $sibling, 'bb_media_draft', true ) );
+		$this->assertSame( '1', get_post_meta( $unsent, 'bb_media_draft', true ), 'An unsent file is still marked.' );
+	}
 }

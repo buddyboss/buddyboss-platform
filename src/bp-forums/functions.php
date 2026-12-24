@@ -1211,6 +1211,9 @@ function bb_nouveau_forum_localize_scripts( $params = array() ) {
 	// indistinguishable from a successful save (H1).
 	$params['forums']['draft_save_failed_message'] = __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss' );
 
+	// The browser's storage is full, so it no longer keeps a copy of the draft.
+	$params['forums']['draft_local_storage_full_message'] = __( 'Your draft is too large to keep in this browser. It is still saved to your account.', 'buddyboss' );
+
 	// Shown when a DISCARD is refused (e.g. an expired nonce, or the forum made
 	// private mid-session). The save message would wrongly say the draft "could
 	// not be saved" when the member was trying to remove it.

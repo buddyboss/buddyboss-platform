@@ -117,6 +117,20 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Request fields of a composer that shows $key at revision $base.
+	 *
+	 * @param string $key  Draft key.
+	 * @param string $base Optional. Revisions the composer is built on.
+	 * @return array
+	 */
+	protected function from_draft( $key, $base = 'revAAAAAAAA' ) {
+		return array(
+			'bb_draft_key'  => $key,
+			'bb_draft_base' => $base,
+		);
+	}
+
+	/**
 	 * An attachment owned by $user_id.
 	 *
 	 * @param int   $user_id Owner.
@@ -229,7 +243,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 			)
 		);
 
-		$response = $this->remove_file( $user_id, $id, array( 'bb_draft_key' => 'draft_reply_1' ) );
+		$response = $this->remove_file( $user_id, $id, $this->from_draft( 'draft_reply_1' ) );
 
 		$this->assertTrue( $response['success'] );
 		$this->assertNotNull( get_post( $id ), 'Reply 2 still uses it.' );
@@ -257,7 +271,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 		$id      = $this->make_attachment( $user_id, array( 'bb_media_draft' => '1' ) );
 		$this->store_activity_draft( $user_id, 'draft_user', array( $id ) );
 
-		$response = $this->remove_file( $user_id, $id, array( 'bb_draft_key' => 'draft_user' ) );
+		$response = $this->remove_file( $user_id, $id, $this->from_draft( 'draft_user' ) );
 
 		$this->assertTrue( $response['success'] );
 		$this->assertNull( get_post( $id ), 'Deleted now, not after the retention window.' );
@@ -293,8 +307,8 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 		);
 		$this->store_activity_draft( $user_id, 'draft_group_4', array() );
 
-		$this->remove_file( $user_id, $only, array( 'bb_draft_key' => 'draft_reply_1' ) );
-		$this->remove_file( $user_id, $shared, array( 'bb_draft_key' => 'draft_reply_1' ) );
+		$this->remove_file( $user_id, $only, $this->from_draft( 'draft_reply_1' ) );
+		$this->remove_file( $user_id, $shared, $this->from_draft( 'draft_reply_1' ) );
 
 		$this->assertNull( get_post( $only ) );
 		$this->assertNotNull( get_post( $shared ), 'Its sibling reply still uses it.' );
@@ -316,8 +330,8 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 			)
 		);
 
-		$this->remove_file( $user_id, $only, array( 'bb_draft_key' => 'draft_reply_12_34' ) );
-		$this->remove_file( $user_id, $shared, array( 'bb_draft_key' => 'draft_reply_12_34' ) );
+		$this->remove_file( $user_id, $only, $this->from_draft( 'draft_reply_12_34' ) );
+		$this->remove_file( $user_id, $shared, $this->from_draft( 'draft_reply_12_34' ) );
 
 		$this->assertNull( get_post( $only ) );
 		$this->assertNotNull( get_post( $shared ), 'The topic-level reply draft still uses it.' );
@@ -333,7 +347,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 		$this->store_activity_draft( $user_id, 'draft_user', array( $id ) );
 		$this->store_activity_draft( $user_id, 'draft_group_7', array( $id ) );
 
-		$this->remove_file( $user_id, $id, array( 'bb_draft_key' => 'draft_user' ) );
+		$this->remove_file( $user_id, $id, $this->from_draft( 'draft_user' ) );
 
 		$this->assertNotNull( get_post( $id ) );
 	}
@@ -352,7 +366,7 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 			grant_super_admin( $admin );
 		}
 
-		$this->remove_file( $admin, $id, array( 'bb_draft_key' => 'draft_user' ) );
+		$this->remove_file( $admin, $id, $this->from_draft( 'draft_user' ) );
 
 		$this->assertNotNull( get_post( $id ) );
 	}
@@ -369,5 +383,63 @@ class BB_Tests_Media_Delete_Attachment_Ajax extends BP_UnitTestCase {
 
 		$this->assertFalse( $response['success'] );
 		$this->assertNotNull( get_post( $id ) );
+	}
+
+	/**
+	 * Another tab or device has saved a newer version of the draft. That
+	 * version may still use the file, so it is kept.
+	 */
+	public function test_file_is_kept_when_the_stored_draft_is_newer() {
+		$user_id  = self::factory()->user->create();
+		$activity = $this->make_attachment( $user_id );
+		$forum    = $this->make_attachment( $user_id );
+		$this->store_activity_draft( $user_id, 'draft_user', array( $activity ) );
+		$this->store_forum_drafts( $user_id, array( 'draft_reply_1' => array( $forum ) ) );
+
+		$this->remove_file( $user_id, $activity, $this->from_draft( 'draft_user', 'revOLDEROLD' ) );
+		$this->remove_file( $user_id, $forum, $this->from_draft( 'draft_reply_1', 'none,revOLDEROLD' ) );
+
+		$this->assertNotNull( get_post( $activity ), 'activity' );
+		$this->assertNotNull( get_post( $forum ), 'forum' );
+	}
+
+	/**
+	 * The version check reads the database, not this request's cached copy.
+	 */
+	public function test_stored_revision_is_read_from_the_database() {
+		global $wpdb;
+
+		$user_id = self::factory()->user->create();
+		$id      = $this->make_attachment( $user_id );
+		$this->store_activity_draft( $user_id, 'draft_user', array( $id ) );
+
+		// Sign in first: that reloads the member's meta.
+		self::set_current_user( $user_id );
+		$newer               = bp_get_user_meta( $user_id, 'draft_user', true );
+		$newer['_draft_rev'] = 'revBBBBBBBB';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- another request's save.
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( $newer ) ), array( 'user_id' => $user_id, 'meta_key' => 'draft_user' ) );
+
+		$cached = bp_get_user_meta( $user_id, 'draft_user', true );
+		$_POST  = $this->from_draft( 'draft_user' );
+
+		$this->assertSame( 'revAAAAAAAA', $cached['_draft_rev'], 'Premise: this request still has the older copy.' );
+		$this->assertSame( '', bb_draft_removal_request_key( $user_id ) );
+	}
+
+	/**
+	 * A request that names a draft but sends no revisions sets nothing aside,
+	 * and so does one that names no draft key.
+	 */
+	public function test_file_is_kept_without_revisions_or_with_another_key() {
+		$user_id = self::factory()->user->create();
+		$id      = $this->make_attachment( $user_id );
+		$this->store_activity_draft( $user_id, 'draft_user', array( $id ) );
+
+		$this->remove_file( $user_id, $id, array( 'bb_draft_key' => 'draft_user' ) );
+		$this->assertNotNull( get_post( $id ), 'no revisions' );
+
+		$this->remove_file( $user_id, $id, $this->from_draft( 'wp_capabilities' ) );
+		$this->assertNotNull( get_post( $id ), 'not a draft key' );
 	}
 }

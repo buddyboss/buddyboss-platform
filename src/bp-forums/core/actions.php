@@ -1592,7 +1592,7 @@ function bb_post_topic_reply_draft() {
 			// Kept deliberately: the merged row is reachable from client JSON, so
 			// a crafted sibling entry could name another member's attachment. The
 			// stamp must never be applied on that basis.
-			if ( bb_user_can_manage_draft_attachment( $restamp_attachment_id, false, $user_id ) ) {
+			if ( bb_user_can_manage_draft_attachment( $restamp_attachment_id, false, $user_id ) && ! bb_draft_attachment_is_published( $restamp_attachment_id ) ) {
 				update_post_meta( $restamp_attachment_id, 'bb_media_draft', '1' );
 			}
 		}

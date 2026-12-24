@@ -223,4 +223,21 @@ class BB_Tests_Media_Draft_Upload_Protection extends BP_UnitTestCase {
 		$this->assertNotNull( get_post( $flagged->ID ), 'flagged upload kept' );
 		$this->assertNull( get_post( $unflagged->ID ), 'unflagged upload reaped' );
 	}
+
+	/**
+	 * Posting a document or a video drops its draft mark too; an unsent flag
+	 * written after the mark keeps it.
+	 */
+	public function test_posting_a_document_or_video_drops_its_mark() {
+		foreach ( array( 'bp_document_saved', 'bp_video_saved' ) as $flag ) {
+			$attachment = $this->make_upload( $this->user_id );
+			update_post_meta( $attachment->ID, 'bb_media_draft', '1' );
+
+			update_post_meta( $attachment->ID, $flag, '0' );
+			$this->assertTrue( $this->is_marked( $attachment ), $flag . ' unsent' );
+
+			update_post_meta( $attachment->ID, $flag, '1' );
+			$this->assertFalse( $this->is_marked( $attachment ), $flag . ' posted' );
+		}
+	}
 }

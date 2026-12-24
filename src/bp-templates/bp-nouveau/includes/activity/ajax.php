@@ -1569,7 +1569,9 @@ function bb_nouveau_ajax_post_draft_activity() {
 				$feature_image_id = (int) $draft_activity['data']['bb_activity_post_feature_image']['id'];
 
 				if ( bb_user_can_manage_draft_attachment( $feature_image_id, false, $draft_user_id ) ) {
-					update_post_meta( $feature_image_id, 'bb_activity_post_feature_image_draft', '1' );
+					if ( ! bb_draft_attachment_is_published( $feature_image_id ) ) {
+						update_post_meta( $feature_image_id, 'bb_activity_post_feature_image_draft', '1' );
+					}
 				} elseif ( ! function_exists( 'bb_pro_activity_post_feature_image_instance' ) ) {
 					// Core-only: no Pro per-object check will run, so a foreign
 					// or unknown id must not be stored.
@@ -1870,9 +1872,11 @@ function bb_nouveau_ajax_post_draft_activity() {
 
 			// Every cap accepted the save - apply the deferred protection stamps now.
 			foreach ( array_unique( $stamp_attachment_ids ) as $stamp_attachment_id ) {
-				update_post_meta( $stamp_attachment_id, 'bb_media_draft', '1' );
+				if ( ! bb_draft_attachment_is_published( $stamp_attachment_id ) ) {
+					update_post_meta( $stamp_attachment_id, 'bb_media_draft', '1' );
+				}
 			}
-			if ( $stamp_feature_image_id ) {
+			if ( $stamp_feature_image_id && ! bb_draft_attachment_is_published( $stamp_feature_image_id ) ) {
 				update_post_meta( $stamp_feature_image_id, 'bb_activity_post_feature_image_draft', '1' );
 			}
 

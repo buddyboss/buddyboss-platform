@@ -12497,4 +12497,287 @@ class BP_Tests_Core_Drafts extends BP_UnitTestCase {
 
 		$this->assertSame( array( $a, $b, $c ), $ids );
 	}
+
+	/**
+	 * Change a member's meta row without touching the cached copy, the way
+	 * another request does.
+	 *
+	 * @param int    $user_id Member.
+	 * @param string $key     Stored meta key.
+	 * @param mixed  $value   New value.
+	 */
+	protected function update_user_meta_behind_cache( $user_id, $key, $value ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- the cached copy must stay stale.
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( $value ) ), array( 'user_id' => $user_id, 'meta_key' => $key ) );
+	}
+
+	/**
+	 * Once the lock call returns, the member's meta is read again, whether
+	 * the lock was taken or the wait timed out.
+	 */
+	public function test_draft_lock_forgets_meta_cached_before_the_wait() {
+		$user_id = self::factory()->user->create();
+		$once    = function () {
+			return 1;
+		};
+
+		bp_update_user_meta( $user_id, 'draft_user', array( 'data' => array( 'content' => 'old' ) ) );
+		bp_get_user_meta( $user_id, 'draft_user', true );
+		$this->update_user_meta_behind_cache( $user_id, 'draft_user', array( 'data' => array( 'content' => 'new' ) ) );
+
+		$locked = bb_draft_lock_user_drafts( $user_id );
+		$seen   = bp_get_user_meta( $user_id, 'draft_user', true );
+		bb_draft_unlock_user_drafts( $user_id, $locked );
+
+		$this->assertTrue( $locked );
+		$this->assertSame( 'new', $seen['data']['content'] );
+
+		$this->update_user_meta_behind_cache( $user_id, 'draft_user', array( 'data' => array( 'content' => 'newest' ) ) );
+		$this->hold_foreign_lock( 'bb_draft_save_lock_' . $user_id );
+		add_filter( 'bb_draft_user_lock_attempts', $once );
+		$timed_out = bb_draft_lock_user_drafts( $user_id );
+		remove_filter( 'bb_draft_user_lock_attempts', $once );
+		$this->free_foreign_lock( 'bb_draft_save_lock_' . $user_id );
+
+		$this->assertFalse( $timed_out );
+		$this->assertSame( 'newest', bp_get_user_meta( $user_id, 'draft_user', true )['data']['content'] );
+	}
+
+	/**
+	 * Bringing one draft key up to date does not store this request's old
+	 * copy of the member's other meta again; an unchanged key leaves the
+	 * cached entry alone.
+	 */
+	public function test_fresh_value_never_writes_back_the_other_meta() {
+		$user_id = self::factory()->user->create();
+
+		bp_update_user_meta( $user_id, 'draft_user', array( 'data' => array( 'content' => 'old' ) ) );
+		update_user_meta( $user_id, 'bb_test_other', 'old' );
+		get_user_meta( $user_id );
+
+		bb_draft_fresh_value( $user_id, 'draft_user', true );
+		$this->assertIsArray( wp_cache_get( $user_id, 'user_meta' ), 'Nothing changed, so the entry stays.' );
+
+		$this->update_user_meta_behind_cache( $user_id, 'draft_user', array( 'data' => array( 'content' => 'new' ) ) );
+		$this->update_user_meta_behind_cache( $user_id, 'bb_test_other', 'new' );
+
+		$value = bb_draft_fresh_value( $user_id, 'draft_user', true );
+
+		$this->assertSame( 'new', $value['data']['content'] );
+		$this->assertSame( 'new', get_user_meta( $user_id, 'bb_test_other', true ) );
+	}
+
+	/**
+	 * Reading one option from the database does not put this request's old
+	 * copy of the shared option lists back into a persistent cache.
+	 */
+	public function test_fresh_site_option_leaves_the_shared_option_lists_alone() {
+		$name  = 'bb_test_fresh_option';
+		$group = is_multisite() ? 'site-options' : 'options';
+		$list  = is_multisite() ? get_current_network_id() . ':notoptions' : 'notoptions';
+
+		delete_site_option( $name );
+		get_site_option( $name );
+		$before = wp_cache_get( $list, $group );
+		$this->assertArrayHasKey( $name, $before, 'Premise: the option is known to be missing.' );
+
+		$real                       = $GLOBALS['wp_object_cache'];
+		$cache                      = new class( $real ) {
+			public $real;
+			public $server = array();
+			public $sets   = array();
+			public function __construct( $real ) {
+				$this->real = $real;
+			}
+			public function get( $key, $group = 'default', $force = false, &$found = null ) {
+				if ( $force && isset( $this->server[ $group . '|' . $key ] ) ) {
+					$found = true;
+					return $this->server[ $group . '|' . $key ];
+				}
+				return $this->real->get( $key, $group, $force, $found );
+			}
+			public function set( $key, $data, $group = 'default', $expire = 0 ) {
+				$this->sets[ $group . '|' . $key ] = $data;
+				return $this->real->set( $key, $data, $group, $expire );
+			}
+			public function __call( $method, $args ) {
+				return call_user_func_array( array( $this->real, $method ), $args );
+			}
+		};
+		$GLOBALS['wp_object_cache'] = $cache;
+
+		$missing      = bb_draft_fresh_site_option( $name, 'fallback' );
+		$missing_sets = $cache->sets;
+
+		// Another request stores the option, and changes the shared list.
+		$GLOBALS['wp_object_cache'] = $real;
+		$this->insert_site_option_row( $name, 'stored' );
+		$cache->server[ $group . '|' . $list ] = array(
+			$name                   => true,
+			'bb_test_other_request' => true,
+		);
+		$GLOBALS['wp_object_cache']            = $cache;
+
+		$stored = bb_draft_fresh_site_option( $name, 'fallback' );
+
+		$GLOBALS['wp_object_cache'] = $real;
+		delete_site_option( $name );
+		wp_cache_set( $list, $before, $group );
+
+		$this->assertSame( 'fallback', $missing );
+		$this->assertArrayNotHasKey( $group . '|' . $list, $missing_sets, 'A missing option writes no shared list.' );
+		$this->assertSame( 'stored', $stored );
+		$this->assertSame( array( 'bb_test_other_request' => true ), $cache->sets[ $group . '|' . $list ], 'Only this option leaves the list; the other request\'s entry stays.' );
+		$this->assertArrayNotHasKey( 'options|alloptions', $cache->sets );
+	}
+
+	/**
+	 * Store a network option straight in the database.
+	 *
+	 * @param string $name  Option name.
+	 * @param string $value Value.
+	 */
+	protected function insert_site_option_row( $name, $value ) {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+		if ( is_multisite() ) {
+			$wpdb->insert( $wpdb->sitemeta, array( 'site_id' => get_current_network_id(), 'meta_key' => $name, 'meta_value' => $value ) );
+		} else {
+			$wpdb->insert( $wpdb->options, array( 'option_name' => $name, 'option_value' => $value, 'autoload' => 'no' ) );
+		}
+		// phpcs:enable
+	}
+
+	/**
+	 * The sweep reads the pending-reference ledger from the database, so an ID
+	 * another request recorded is seen even when this request has it cached.
+	 */
+	public function test_pending_references_are_read_from_storage() {
+		global $wpdb;
+
+		$token = bb_draft_reference_scan_begin();
+		bb_draft_record_pending_reference_ids( array( 5 ) );
+		bb_draft_peek_pending_reference_ids();
+
+		$ledger = maybe_serialize(
+			array(
+				'ids' => array(
+					5  => true,
+					99 => true,
+				),
+			)
+		);
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+		if ( is_multisite() ) {
+			$wpdb->update( $wpdb->sitemeta, array( 'meta_value' => $ledger ), array( 'meta_key' => 'bb_draft_pending_reference_ids' ) );
+		} else {
+			$wpdb->update( $wpdb->options, array( 'option_value' => $ledger ), array( 'option_name' => 'bb_draft_pending_reference_ids' ) );
+		}
+		// phpcs:enable
+
+		$ids = bb_draft_peek_pending_reference_ids()['ids'];
+		bb_draft_reference_scan_end( $token );
+
+		$this->assertContains( 99, $ids );
+	}
+
+	/**
+	 * A stamp pass whose candidate query fails is reported incomplete.
+	 */
+	public function test_cleanup_passes_report_a_failed_stamp_query() {
+		global $wpdb;
+
+		$this->isolate_draft_maintenance();
+		add_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+		$break_query = function ( $sql ) {
+			return false !== strpos( $sql, 'SELECT DISTINCT p.ID' ) && false !== strpos( $sql, 'bb_draft_evicted_at' ) ? 'SELECT * FROM bb_draft_no_such_table' : $sql;
+		};
+		add_filter( 'query', $break_query );
+		$suppress = $wpdb->suppress_errors( true );
+
+		$result = bb_drafts_run_cleanup_passes();
+
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break_query );
+		remove_filter( 'bb_draft_retention_days', array( $this, 'filter_one_day_retention' ) );
+		$this->isolate_draft_maintenance();
+
+		$this->assertSame( array( 'stamps' ), $result['incomplete'] );
+	}
+
+	/**
+	 * Two requests find the same expired lock; the slower one does not take it
+	 * from the faster one.
+	 */
+	public function test_expired_lock_goes_to_one_request_only() {
+		$name  = 'bb_test_expired_lock';
+		$taken = false;
+		$this->hold_foreign_lock( $name, -5 );
+		$faster = function ( $sql ) use ( &$taken, $name ) {
+			if ( ! $taken && 0 === strpos( ltrim( $sql ), 'UPDATE' ) && false !== strpos( $sql, $name ) ) {
+				$taken = true;
+				$this->hold_foreign_lock( $name, 10 );
+			}
+			return $sql;
+		};
+		add_filter( 'query', $faster );
+
+		$got = bb_draft_acquire_mutex( $name, 10 );
+
+		remove_filter( 'query', $faster );
+		bb_draft_release_mutex( $name );
+		$this->free_foreign_lock( $name );
+
+		$this->assertTrue( $taken, 'Premise: the other request took it first.' );
+		$this->assertFalse( $got );
+	}
+
+	/**
+	 * Healing members one by one keeps the maintenance lock alive.
+	 */
+	public function test_member_healing_refreshes_the_maintenance_lock() {
+		$this->isolate_draft_maintenance();
+		update_site_option(
+			'bb_draft_oneshot_state',
+			array(
+				'cursor'      => 0,
+				'scan_done'   => true,
+				'heavy_users' => self::factory()->user->create_many( 3 ),
+			)
+		);
+		$this->maintenance_lock_sets = 0;
+		add_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+
+		bb_drafts_oneshot_batch( 0 );
+
+		remove_filter( 'pre_set_site_transient_bb_draft_maintenance_lock', array( $this, 'count_maintenance_lock_set' ) );
+		$this->isolate_draft_maintenance();
+
+		$this->assertGreaterThanOrEqual( 3, $this->maintenance_lock_sets, 'Once per member.' );
+	}
+
+	/**
+	 * A sweep whose recording window was taken over just before it releases
+	 * anything stops and releases nothing.
+	 */
+	public function test_sweep_stops_when_its_window_is_replaced_before_the_release() {
+		$this->isolate_draft_maintenance();
+		$orphan  = $this->make_stamped_unsaved_attachment( self::factory()->user->create() );
+		$replace = function ( $batch_size ) {
+			set_site_transient( 'bb_draft_reference_scan_active', 'someone-else', 1800 );
+			return $batch_size;
+		};
+		add_filter( 'bb_draft_stamp_sweep_batch_size', $replace );
+
+		$result = $this->run_stamp_sweep_one_day();
+
+		remove_filter( 'bb_draft_stamp_sweep_batch_size', $replace );
+		$this->isolate_draft_maintenance();
+
+		$this->assertSame( 'scan_window_lost', $result['reason'] );
+		$this->assertSame( '1', (string) get_post_meta( $orphan, 'bb_media_draft', true ) );
+	}
 }

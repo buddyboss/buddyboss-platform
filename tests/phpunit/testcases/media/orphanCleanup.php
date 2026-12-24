@@ -482,4 +482,124 @@ class BB_Tests_Media_Orphan_Cleanup extends BP_UnitTestCase {
 		$this->assertFalse( $result['locked'] );
 		$this->assertNull( get_post( $id ) );
 	}
+
+	/**
+	 * A file another request publishes while the batch is being deleted is
+	 * kept.
+	 */
+	public function test_file_published_during_the_batch_is_kept() {
+		$first = $this->make_upload();
+		$late  = $this->make_upload();
+		$this->limits( 10, 0 );
+		get_post_meta( $late, 'bp_media_saved', true );
+
+		$publish = function ( $post_id ) use ( $first, $late ) {
+			global $wpdb;
+			if ( (int) $post_id === $first ) {
+				$wpdb->update( $wpdb->postmeta, array( 'meta_value' => '1' ), array( 'post_id' => $late, 'meta_key' => 'bp_media_saved' ) );
+			}
+		};
+		add_action( 'delete_attachment', $publish );
+
+		bp_media_delete_orphaned_attachments();
+
+		remove_action( 'delete_attachment', $publish );
+
+		$this->assertNull( get_post( $first ) );
+		$this->assertNotNull( get_post( $late ) );
+	}
+
+	/**
+	 * The daily run starts from the first file, whatever cursor an earlier
+	 * chain left behind.
+	 */
+	public function test_daily_run_ignores_a_leftover_cursor() {
+		$id = $this->make_upload();
+		update_option( 'bb_media_orphan_cleanup_cursor', $id + 5, false );
+
+		bp_media_delete_orphaned_attachments();
+
+		$this->assertNull( get_post( $id ) );
+	}
+
+	/**
+	 * The lock outlives the time budget, and the follow-up runs only after a
+	 * lock left by a dead run has expired.
+	 */
+	public function test_follow_up_is_scheduled_after_the_lock_expires() {
+		$this->make_upload();
+		$this->limits( 10, 20 );
+		$expires   = 0;
+		$scheduled = 0;
+		$spy       = function () use ( &$expires, &$scheduled ) {
+			global $wpdb;
+			$expires   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->base_prefix}options WHERE option_name = %s", '_bb_lock_bb_media_orphan_cleanup_lock_' . get_current_blog_id() ) );
+			$scheduled = (int) wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' );
+		};
+		add_action( 'delete_attachment', $spy );
+
+		bp_media_delete_orphaned_attachments();
+
+		remove_action( 'delete_attachment', $spy );
+
+		$this->assertGreaterThan( time() + 20, $expires );
+		$this->assertGreaterThan( $expires, $scheduled );
+	}
+
+	/**
+	 * On a large site the first query alone can take longer than the budget.
+	 * The run still deletes, instead of stopping before the first file every
+	 * day.
+	 */
+	public function test_slow_query_does_not_use_up_the_budget() {
+		$ids = array( $this->make_upload(), $this->make_upload() );
+		$this->limits( 2, 1 );
+		$this->filter(
+			'query',
+			function ( $sql ) {
+				if ( false !== strpos( $sql, 'mark.post_id IS NULL' ) ) {
+					usleep( 1100000 );
+				}
+				return $sql;
+			}
+		);
+
+		bp_media_delete_orphaned_attachments();
+
+		$this->assertSame( 0, $this->remaining( $ids ) );
+	}
+
+	/**
+	 * A failed query is not taken for "nothing left": the daily run keeps its
+	 * follow-up. A follow-up that fails too ends the chain, so a lasting
+	 * database problem does not queue an event every minute.
+	 */
+	public function test_failed_query_keeps_one_follow_up() {
+		global $wpdb;
+
+		$id = $this->make_upload();
+		$this->limits( 2, 20 );
+		$this->filter(
+			'query',
+			function ( $sql ) {
+				return false !== strpos( $sql, 'mark.post_id IS NULL' ) ? 'SELECT * FROM bb_draft_no_such_table' : $sql;
+			}
+		);
+		$suppress = $wpdb->suppress_errors( true );
+
+		$daily       = bb_delete_orphaned_uploads( 'bp_media_saved', 'media', 'bb_media_delete_orphaned_attachments_continue' );
+		$after_daily = wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' );
+		wp_clear_scheduled_hook( 'bb_media_delete_orphaned_attachments_continue' );
+
+		$follow_up       = $this->run_as_follow_up();
+		$after_follow_up = wp_next_scheduled( 'bb_media_delete_orphaned_attachments_continue' );
+
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertFalse( $daily['complete'] );
+		$this->assertNotFalse( $after_daily );
+		$this->assertFalse( $follow_up['complete'] );
+		$this->assertFalse( $after_follow_up );
+		$this->assertNotNull( get_post( $id ) );
+	}
 }
