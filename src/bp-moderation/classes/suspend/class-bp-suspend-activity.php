@@ -294,12 +294,7 @@ class BP_Suspend_Activity extends BP_Suspend_Abstract {
 
 		if (
 			'activity_comment' !== $activity->type &&
-			BP_Core_Suspend::check_suspended_content( (int) $activity->id, self::$type ) &&
-			(
-				// Allow comment to group activity.
-				! bp_is_active( 'groups' ) ||
-				'groups' !== $activity->component
-			)
+			BP_Core_Suspend::check_suspended_content( (int) $activity->id, self::$type )
 		) {
 			return false;
 		}
