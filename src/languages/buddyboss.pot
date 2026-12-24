@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.4\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-24 11:19:17+00:00\n"
+"POT-Creation-Date: 2026-12-24 13:32:30+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -2713,7 +2713,7 @@ msgstr ""
 
 #: bb-features/integrations/recaptcha/admin/settings.php:507
 #: bp-core/admin/settings/forums/meta-fields-topics.php:155
-#: bp-forums/topics/functions.php:2210
+#: bp-forums/topics/functions.php:2239
 msgid "Normal"
 msgstr ""
 
@@ -2747,7 +2747,7 @@ msgstr ""
 #: bp-core/admin/bp-core-admin-tools.php:987
 #: bp-core/classes/class-bb-readylaunch.php:4623
 #: bp-forums/admin/tools.php:2134
-#: bp-forums/functions.php:975
+#: bp-forums/functions.php:1028
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:148
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:218
 #: bp-templates/bp-nouveau/includes/follow/ajax.php:52
@@ -3640,14 +3640,14 @@ msgid "View Post"
 msgstr ""
 
 #: bp-activity/bp-activity-functions.php:5686
-#: bp-forums/functions.php:1303
+#: bp-forums/functions.php:1356
 msgid "URL is not valid."
 msgstr ""
 
 #: bp-activity/bp-activity-functions.php:5694
 #: bp-activity/classes/class-bp-rest-activity-link-preview-endpoint.php:116
 #: bp-forums/classes/class-bb-rest-forums-link-preview-endpoint.php:106
-#: bp-forums/functions.php:1311
+#: bp-forums/functions.php:1364
 #: bp-templates/bp-nouveau/buddypress-functions.php:816
 msgid "There was a problem generating a link preview."
 msgstr ""
@@ -3943,7 +3943,7 @@ msgstr ""
 #: bp-forums/replies/template.php:2261
 #: bp-forums/templates/default/bbpress/form-topic-tag.php:90
 #: bp-forums/templates/default/bbpress/form-topic-tag.php:105
-#: bp-forums/topics/template.php:2930
+#: bp-forums/topics/template.php:2936
 #: bp-groups/classes/class-bb-group-readylaunch.php:114
 #: bp-groups/classes/class-bp-groups-component.php:1026
 #: bp-members/classes/class-bp-members-list-table.php:177
@@ -4154,7 +4154,7 @@ msgstr ""
 #: bp-forums/replies/template.php:51
 #: bp-forums/replies/template.php:1803
 #: bp-forums/replies/template.php:1846
-#: bp-forums/topics/template.php:3384
+#: bp-forums/topics/template.php:3390
 #: bp-moderation/classes/class-bp-moderation-activity.php:529
 #: bp-moderation/classes/class-bp-moderation-forum-replies.php:275
 #: bp-templates/bp-nouveau/buddypress/assets/emails/single-bp-email.php:408
@@ -4996,7 +4996,7 @@ msgstr ""
 #: bp-core/admin/classes/class-bb-admin-topics-ajax.php:287
 #: bp-forums/classes/class-bbpress.php:574
 #: bp-forums/replies/template.php:2383
-#: bp-forums/topics/template.php:3275
+#: bp-forums/topics/template.php:3281
 #: js/admin/settings/screens/ActivityListScreen.js:590
 #: js/admin/settings/screens/ActivityListScreen.js:681
 #: js/admin/settings/screens/DiscussionsListScreen.js:765
@@ -6620,7 +6620,7 @@ msgstr ""
 #: bp-forums/admin.php:331
 #: bp-forums/admin/tools.php:1948
 #: bp-forums/templates/default/bbpress/content-statistics.php:38
-#: bp-forums/topics/template.php:3814
+#: bp-forums/topics/template.php:3820
 #: bp-templates/bp-nouveau/readylaunch/forums/content-statistics.php:43
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:426
 msgid "Discussion Tags"
@@ -8289,7 +8289,7 @@ msgstr ""
 #: bp-forums/replies/template.php:55
 #: bp-forums/replies/template.php:2120
 #: bp-forums/topics/template.php:55
-#: bp-forums/topics/template.php:2787
+#: bp-forums/topics/template.php:2793
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:929
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:57
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/bb-topic-lists.php:58
@@ -12019,7 +12019,7 @@ msgid "Permalink"
 msgstr ""
 
 #: bp-core/admin/settings/forums/meta-fields-topics.php:159
-#: bp-forums/topics/functions.php:2211
+#: bp-forums/topics/functions.php:2240
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:68
 msgid "Sticky"
 msgstr ""
@@ -12047,7 +12047,7 @@ msgstr ""
 
 #: bp-core/admin/settings/forums/meta-fields.php:165
 #: bp-forums/forums/functions.php:1739
-#: bp-forums/topics/template.php:3052
+#: bp-forums/topics/template.php:3058
 #: js/admin/settings/screens/DiscussionsListScreen.js:858
 #: js/admin/settings/screens/ForumsListScreen.js:832
 msgid "Open"
@@ -12188,7 +12188,7 @@ msgid "Custom URL slugs for Forum content. Slugs should be all lowercase and con
 msgstr ""
 
 #: bp-core/admin/settings/forums/settings-forum-permalinks.php:75
-#: bp-forums/topics/template.php:3815
+#: bp-forums/topics/template.php:3821
 msgid "Discussion Tag"
 msgstr ""
 
@@ -13843,7 +13843,7 @@ msgstr ""
 #: bp-core/bp-core-cssjs.php:326
 #: bp-core/classes/class-bp-admin-tab.php:185
 #: bp-forums/core/actions.php:1832
-#: bp-forums/topics/template.php:3051
+#: bp-forums/topics/template.php:3057
 #: bp-templates/bp-nouveau/buddypress-functions.php:709
 #: bp-templates/bp-nouveau/buddypress/activity/activity-modal.php:16
 #: bp-templates/bp-nouveau/buddypress/common/notices/template-notices.php:18
@@ -17047,7 +17047,7 @@ msgid "<span>Active</span> %s"
 msgstr ""
 
 #: bp-core/classes/class-bb-readylaunch.php:4287
-#: bp-forums/topics/functions.php:2212
+#: bp-forums/topics/functions.php:2241
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:66
 msgid "Super Sticky"
 msgstr ""
@@ -18829,7 +18829,7 @@ msgstr ""
 #. translators: %s: number of replies
 #: bp-core/deprecated/buddyboss/1.0.php:727
 #: bp-forums/templates/default/bbpress/feedback-forum-category.php:16
-#: bp-forums/topics/template.php:2357
+#: bp-forums/topics/template.php:2363
 #: bp-templates/bp-nouveau/readylaunch/forums/feedback-forum-category.php:22
 msgid "%s reply"
 msgid_plural "%s replies"
@@ -21453,11 +21453,11 @@ msgstr ""
 #. translators: Topic Title.
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:449
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:848
-#: bp-forums/replies/functions.php:1456
+#: bp-forums/replies/functions.php:1479
 #: bp-forums/replies/template.php:617
 #: bp-forums/templates/default/bbpress/form-reply.php:28
-#: bp-forums/topics/functions.php:1475
-#: bp-forums/topics/functions.php:1841
+#: bp-forums/topics/functions.php:1498
+#: bp-forums/topics/functions.php:1870
 msgid "Reply To: %s"
 msgstr ""
 
@@ -21934,7 +21934,7 @@ msgstr ""
 
 #. translators: user role
 #: bp-forums/common/locale.php:46
-#: bp-forums/replies/functions.php:2689
+#: bp-forums/replies/functions.php:2712
 #: bp-groups/bp-groups-functions.php:1429
 #: bp-groups/bp-groups-functions.php:4402
 #: bp-groups/bp-groups-functions.php:4421
@@ -22232,7 +22232,7 @@ msgid "Your draft could not be saved because you have too many saved drafts. Ple
 msgstr ""
 
 #: bp-forums/core/actions.php:1450
-#: bp-forums/functions.php:1212
+#: bp-forums/functions.php:1265
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:1407
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:1435
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:1848
@@ -22311,16 +22311,16 @@ msgstr ""
 #: bp-forums/groups.php:407
 #: bp-forums/groups.php:638
 #: bp-forums/notifications.php:676
-#: bp-forums/replies/functions.php:124
-#: bp-forums/replies/functions.php:612
-#: bp-forums/replies/functions.php:1403
-#: bp-forums/topics/functions.php:134
-#: bp-forums/topics/functions.php:612
-#: bp-forums/topics/functions.php:1305
-#: bp-forums/topics/functions.php:1646
-#: bp-forums/topics/functions.php:2026
-#: bp-forums/topics/functions.php:2071
-#: bp-forums/topics/functions.php:2135
+#: bp-forums/replies/functions.php:125
+#: bp-forums/replies/functions.php:624
+#: bp-forums/replies/functions.php:1416
+#: bp-forums/topics/functions.php:135
+#: bp-forums/topics/functions.php:622
+#: bp-forums/topics/functions.php:1328
+#: bp-forums/topics/functions.php:1670
+#: bp-forums/topics/functions.php:2055
+#: bp-forums/topics/functions.php:2100
+#: bp-forums/topics/functions.php:2164
 #: bp-forums/users/functions.php:932
 #: bp-forums/users/functions.php:1036
 msgid "<strong>ERROR</strong>: Are you sure you wanted to do that?"
@@ -22352,8 +22352,8 @@ msgid "This forum is hidden and you do not have the capability to read or create
 msgstr ""
 
 #: bp-forums/forums/functions.php:211
-#: bp-forums/replies/functions.php:340
-#: bp-forums/topics/functions.php:319
+#: bp-forums/replies/functions.php:352
+#: bp-forums/topics/functions.php:327
 msgid "<strong>ERROR</strong>: Slow down; you move too fast."
 msgstr ""
 
@@ -22366,8 +22366,8 @@ msgid "<strong>ERROR</strong>: Your forum cannot be created at this time."
 msgstr ""
 
 #: bp-forums/forums/functions.php:347
-#: bp-forums/replies/functions.php:543
-#: bp-forums/topics/functions.php:514
+#: bp-forums/replies/functions.php:555
+#: bp-forums/topics/functions.php:522
 msgid "<strong>Error</strong>: The following problem(s) occurred: %s"
 msgstr ""
 
@@ -22466,13 +22466,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bp-forums/forums/template.php:1146
-#: bp-forums/topics/template.php:2074
+#: bp-forums/topics/template.php:2080
 #: bp-forums/users/template.php:1078
 msgid "Subscribe"
 msgstr ""
 
 #: bp-forums/forums/template.php:1147
-#: bp-forums/topics/template.php:2075
+#: bp-forums/topics/template.php:2081
 #: bp-forums/users/template.php:1079
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/members/settings/bb-subscription-item.php:37
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/members/settings/bb-subscription-item.php:35
@@ -22481,7 +22481,7 @@ msgid "Unsubscribe"
 msgstr ""
 
 #: bp-forums/forums/template.php:1652
-#: bp-forums/topics/template.php:2376
+#: bp-forums/topics/template.php:2382
 msgid "(+%s hidden)"
 msgid_plural "(+%s hidden)"
 msgstr[0] ""
@@ -22493,7 +22493,7 @@ msgstr[1] ""
 msgid "View more"
 msgstr ""
 
-#: bp-forums/functions.php:1127
+#: bp-forums/functions.php:1180
 #: bp-forums/templates/default/bbpress/form-reply.php:186
 #: bp-forums/templates/default/bbpress/form-topic.php:242
 #: bp-templates/bp-nouveau/includes/activity/functions.php:262
@@ -22503,44 +22503,44 @@ msgid "Discard Draft"
 msgstr ""
 
 #. translators: %s: Number of days a draft is kept.
-#: bp-forums/functions.php:1189
+#: bp-forums/functions.php:1242
 #: bp-templates/bp-nouveau/includes/activity/functions.php:368
 msgid "Drafts are kept for %s day."
 msgid_plural "Drafts are kept for %s days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-forums/functions.php:1196
+#: bp-forums/functions.php:1249
 #: bp-templates/bp-nouveau/includes/activity/functions.php:332
 msgid "Pasting images isn't supported. Please use the photo button to attach images."
 msgstr ""
 
-#: bp-forums/functions.php:1197
+#: bp-forums/functions.php:1250
 #: bp-templates/bp-nouveau/includes/activity/functions.php:374
 msgid "You had too many saved drafts, so your oldest draft is now saved only in this browser."
 msgstr ""
 
-#: bp-forums/functions.php:1202
+#: bp-forums/functions.php:1255
 #: bp-templates/bp-nouveau/includes/activity/functions.php:339
 msgid "We could not load your saved draft. Reload the page before writing here, or your saved draft may be replaced."
 msgstr ""
 
-#: bp-forums/functions.php:1206
+#: bp-forums/functions.php:1259
 #: bp-templates/bp-nouveau/includes/activity/functions.php:350
 msgid "Loading your saved draft. You can start writing in a moment."
 msgstr ""
 
-#: bp-forums/functions.php:1215
+#: bp-forums/functions.php:1268
 #: bp-templates/bp-nouveau/includes/activity/functions.php:379
 msgid "Your draft is too large to keep in this browser. It is still saved to your account."
 msgstr ""
 
-#: bp-forums/functions.php:1220
+#: bp-forums/functions.php:1273
 #: bp-templates/bp-nouveau/includes/activity/functions.php:347
 msgid "Your draft could not be discarded. Please reload the page and try again."
 msgstr ""
 
-#: bp-forums/functions.php:1225
+#: bp-forums/functions.php:1278
 #: bp-templates/bp-nouveau/includes/activity/functions.php:357
 msgid "You have a saved draft. It was not loaded because you had already started writing here."
 msgstr ""
@@ -22668,227 +22668,232 @@ msgstr ""
 msgid "<strong>ERROR</strong>: You do not have permission to mark notifications for that user."
 msgstr ""
 
-#: bp-forums/replies/functions.php:150
+#: bp-forums/replies/functions.php:151
 msgid "<strong>ERROR</strong>: You do not have permission to reply."
 msgstr ""
 
-#: bp-forums/replies/functions.php:162
+#: bp-forums/replies/functions.php:163
 msgid "<strong>ERROR</strong>: Discussion ID is missing."
 msgstr ""
 
-#: bp-forums/replies/functions.php:166
+#: bp-forums/replies/functions.php:167
 msgid "<strong>ERROR</strong>: Discussion ID must be a number."
 msgstr ""
 
-#: bp-forums/replies/functions.php:176
+#: bp-forums/replies/functions.php:177
 msgid "<strong>ERROR</strong>: Discussion ID cannot be a negative number."
 msgstr ""
 
-#: bp-forums/replies/functions.php:180
+#: bp-forums/replies/functions.php:181
 msgid "<strong>ERROR</strong>: Discussion does not exist."
 msgstr ""
 
-#: bp-forums/replies/functions.php:199
-#: bp-forums/replies/functions.php:213
-#: bp-forums/topics/functions.php:227
-#: bp-forums/topics/functions.php:241
-#: bp-forums/topics/functions.php:627
+#: bp-forums/replies/functions.php:200
+#: bp-forums/replies/functions.php:214
+#: bp-forums/topics/functions.php:228
+#: bp-forums/topics/functions.php:242
+#: bp-forums/topics/functions.php:637
 msgid "<strong>ERROR</strong>: Forum ID is missing."
 msgstr ""
 
-#: bp-forums/replies/functions.php:203
-#: bp-forums/topics/functions.php:231
+#: bp-forums/replies/functions.php:204
+#: bp-forums/topics/functions.php:232
 msgid "<strong>ERROR</strong>: Forum ID must be a number."
 msgstr ""
 
-#: bp-forums/replies/functions.php:217
-#: bp-forums/topics/functions.php:245
+#: bp-forums/replies/functions.php:218
+#: bp-forums/topics/functions.php:246
 msgid "<strong>ERROR</strong>: Forum ID cannot be a negative number."
 msgstr ""
 
-#: bp-forums/replies/functions.php:221
-#: bp-forums/topics/functions.php:249
+#: bp-forums/replies/functions.php:222
+#: bp-forums/topics/functions.php:250
 msgid "<strong>ERROR</strong>: Forum does not exist."
 msgstr ""
 
-#: bp-forums/replies/functions.php:235
-#: bp-forums/replies/functions.php:664
+#: bp-forums/replies/functions.php:226
+msgid "<strong>ERROR</strong>: Forum ID does not match the discussion."
+msgstr ""
+
+#: bp-forums/replies/functions.php:240
+#: bp-forums/replies/functions.php:676
 msgid "<strong>ERROR</strong>: This forum is a category. No replies can be created in this forum."
 msgstr ""
 
-#: bp-forums/replies/functions.php:242
-#: bp-forums/replies/functions.php:671
+#: bp-forums/replies/functions.php:247
+#: bp-forums/replies/functions.php:683
 msgid "<strong>ERROR</strong>: This forum has been closed to new replies."
 msgstr ""
 
-#: bp-forums/replies/functions.php:248
-#: bp-forums/replies/functions.php:677
+#: bp-forums/replies/functions.php:256
+#: bp-forums/replies/functions.php:272
+#: bp-forums/replies/functions.php:689
 msgid "<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new replies in it."
 msgstr ""
 
-#: bp-forums/replies/functions.php:257
-#: bp-forums/replies/functions.php:683
+#: bp-forums/replies/functions.php:265
+#: bp-forums/replies/functions.php:695
 msgid "<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new replies in it."
 msgstr ""
 
-#: bp-forums/replies/functions.php:302
-#: bp-forums/replies/functions.php:718
+#: bp-forums/replies/functions.php:314
+#: bp-forums/replies/functions.php:730
 msgid "<strong>ERROR</strong>: Your reply cannot be empty."
 msgstr ""
 
-#: bp-forums/replies/functions.php:312
-#: bp-forums/topics/functions.php:291
+#: bp-forums/replies/functions.php:324
+#: bp-forums/topics/functions.php:299
 msgid "<strong>ERROR</strong>: You don't have access to send the media."
 msgstr ""
 
-#: bp-forums/replies/functions.php:319
-#: bp-forums/topics/functions.php:298
+#: bp-forums/replies/functions.php:331
+#: bp-forums/topics/functions.php:306
 msgid "<strong>ERROR</strong>: You don't have access to send the document."
 msgstr ""
 
-#: bp-forums/replies/functions.php:326
-#: bp-forums/topics/functions.php:305
+#: bp-forums/replies/functions.php:338
+#: bp-forums/topics/functions.php:313
 msgid "<strong>ERROR</strong>: You don't have access to send the video."
 msgstr ""
 
-#: bp-forums/replies/functions.php:333
-#: bp-forums/topics/functions.php:312
+#: bp-forums/replies/functions.php:345
+#: bp-forums/topics/functions.php:320
 msgid "<strong>ERROR</strong>: You don't have access to send the gif."
 msgstr ""
 
-#: bp-forums/replies/functions.php:354
+#: bp-forums/replies/functions.php:366
 msgid "<strong>ERROR</strong>: Duplicate reply detected; it looks as though you've already said that!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:360
+#: bp-forums/replies/functions.php:372
 msgid "<strong>ERROR</strong>: Your reply cannot be created at this time."
 msgstr ""
 
-#: bp-forums/replies/functions.php:385
+#: bp-forums/replies/functions.php:397
 msgid "<strong>ERROR</strong>: Discussion is closed."
 msgstr ""
 
-#: bp-forums/replies/functions.php:453
-#: bp-forums/replies/functions.php:825
+#: bp-forums/replies/functions.php:465
+#: bp-forums/replies/functions.php:837
 msgid "<strong>ERROR</strong>: There was a problem adding the tags to the topic."
 msgstr ""
 
-#: bp-forums/replies/functions.php:547
+#: bp-forums/replies/functions.php:559
 msgid "<strong>Error</strong>: The reply was not created."
 msgstr ""
 
-#: bp-forums/replies/functions.php:601
+#: bp-forums/replies/functions.php:613
 msgid "<strong>ERROR</strong>: Reply ID not found."
 msgstr ""
 
-#: bp-forums/replies/functions.php:618
+#: bp-forums/replies/functions.php:630
 msgid "<strong>ERROR</strong>: The reply you want to edit was not found."
 msgstr ""
 
-#: bp-forums/replies/functions.php:629
+#: bp-forums/replies/functions.php:641
 msgid "<strong>ERROR</strong>: You do not have permission to edit that reply."
 msgstr ""
 
-#: bp-forums/replies/functions.php:724
+#: bp-forums/replies/functions.php:736
 msgid "<strong>ERROR</strong>: Your reply cannot be edited at this time."
 msgstr ""
 
-#: bp-forums/replies/functions.php:729
-#: bp-forums/topics/functions.php:717
+#: bp-forums/replies/functions.php:741
+#: bp-forums/topics/functions.php:739
 msgid "<strong>ERROR</strong>: Your reply cannot be edited now."
 msgstr ""
 
-#: bp-forums/replies/functions.php:881
+#: bp-forums/replies/functions.php:893
 msgid "<strong>ERROR</strong>: The following problem(s) have been found with your reply:"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1379
+#: bp-forums/replies/functions.php:1392
 msgid "<strong>ERROR</strong>: Reply ID to move not found!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1388
+#: bp-forums/replies/functions.php:1401
 msgid "<strong>ERROR</strong>: The reply you want to move was not found."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1398
+#: bp-forums/replies/functions.php:1411
 msgid "<strong>ERROR</strong>: The discussion you want to move from was not found."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1409
-#: bp-forums/topics/functions.php:1316
-#: bp-forums/topics/functions.php:1652
+#: bp-forums/replies/functions.php:1422
+#: bp-forums/topics/functions.php:1339
+#: bp-forums/topics/functions.php:1676
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the source discussion."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1419
+#: bp-forums/replies/functions.php:1437
 msgid "<strong>ERROR</strong>: You need to choose a valid move option."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1431
-#: bp-forums/topics/functions.php:1674
+#: bp-forums/replies/functions.php:1449
+#: bp-forums/topics/functions.php:1703
 msgid "<strong>ERROR</strong>: Destination discussion ID not found!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1441
+#: bp-forums/replies/functions.php:1459
 msgid "<strong>ERROR</strong>: The discussion you want to move to was not found!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1446
-#: bp-forums/topics/functions.php:1689
+#: bp-forums/replies/functions.php:1464
+#: bp-forums/topics/functions.php:1718
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1503
-#: bp-forums/topics/functions.php:1728
+#: bp-forums/replies/functions.php:1526
+#: bp-forums/topics/functions.php:1757
 msgid "<strong>ERROR</strong>: There was a problem converting the reply into the discussion. Please try again."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1508
+#: bp-forums/replies/functions.php:1531
 msgid "<strong>ERROR</strong>: You do not have the permissions to create new discussions. The reply could not be converted into a discussion."
 msgstr ""
 
-#: bp-forums/replies/functions.php:1703
-#: bp-forums/replies/functions.php:1708
-#: bp-forums/topics/functions.php:2347
-#: bp-forums/topics/functions.php:2352
+#: bp-forums/replies/functions.php:1726
+#: bp-forums/replies/functions.php:1731
+#: bp-forums/topics/functions.php:2376
+#: bp-forums/topics/functions.php:2381
 msgid "<strong>ERROR:</strong> You do not have the permission to do that!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1723
+#: bp-forums/replies/functions.php:1746
 msgid "<strong>ERROR</strong>: There was a problem unmarking the reply as spam!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1723
+#: bp-forums/replies/functions.php:1746
 msgid "<strong>ERROR</strong>: There was a problem marking the reply as spam!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1742
+#: bp-forums/replies/functions.php:1765
 msgid "<strong>ERROR</strong>: There was a problem trashing the reply!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1750
+#: bp-forums/replies/functions.php:1773
 msgid "<strong>ERROR</strong>: There was a problem untrashing the reply!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:1758
+#: bp-forums/replies/functions.php:1781
 msgid "<strong>ERROR</strong>: There was a problem deleting the reply!"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2317
+#: bp-forums/replies/functions.php:2340
 msgid "All Posts"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2319
+#: bp-forums/replies/functions.php:2342
 #: bp-forums/replies/template.php:52
 msgid "All Replies"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2365
-#: bp-forums/topics/functions.php:3892
+#: bp-forums/replies/functions.php:2388
+#: bp-forums/topics/functions.php:3921
 msgid "Replies: %s"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2655
+#: bp-forums/replies/functions.php:2678
 #: bp-forums/users/template.php:532
 #: bp-groups/bp-groups-functions.php:1437
 #: bp-groups/bp-groups-functions.php:4404
@@ -22907,12 +22912,12 @@ msgstr ""
 msgid "Member"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2676
+#: bp-forums/replies/functions.php:2699
 #: bp-forums/users/template.php:518
 msgid "Guest"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2680
+#: bp-forums/replies/functions.php:2703
 #: bp-members/bp-members-functions.php:714
 #: bp-messages/bp-messages-functions.php:3076
 #: bp-messages/bp-messages-template.php:1826
@@ -22922,7 +22927,7 @@ msgstr ""
 msgid "Deleted User"
 msgstr ""
 
-#: bp-forums/replies/functions.php:2685
+#: bp-forums/replies/functions.php:2708
 msgid "Administrator"
 msgstr ""
 
@@ -22993,37 +22998,37 @@ msgid "Visit %s's website"
 msgstr ""
 
 #: bp-forums/replies/template.php:2259
-#: bp-forums/topics/template.php:2928
+#: bp-forums/topics/template.php:2934
 msgid "Trash"
 msgstr ""
 
 #: bp-forums/replies/template.php:2260
-#: bp-forums/topics/template.php:2929
+#: bp-forums/topics/template.php:2935
 msgid "Restore"
 msgstr ""
 
 #: bp-forums/replies/template.php:2288
-#: bp-forums/topics/template.php:2957
+#: bp-forums/topics/template.php:2963
 msgid "Restore this item from the Trash"
 msgstr ""
 
 #: bp-forums/replies/template.php:2301
-#: bp-forums/topics/template.php:2970
+#: bp-forums/topics/template.php:2976
 msgid "Move this item to the Trash"
 msgstr ""
 
 #: bp-forums/replies/template.php:2316
-#: bp-forums/topics/template.php:2985
+#: bp-forums/topics/template.php:2991
 msgid "Delete this item permanently"
 msgstr ""
 
 #: bp-forums/replies/template.php:2327
-#: bp-forums/topics/template.php:2996
+#: bp-forums/topics/template.php:3002
 msgid "Are you sure you want to delete that permanently?"
 msgstr ""
 
 #: bp-forums/replies/template.php:2384
-#: bp-forums/topics/template.php:3276
+#: bp-forums/topics/template.php:3282
 msgid "Unspam"
 msgstr ""
 
@@ -23804,7 +23809,7 @@ msgstr ""
 
 #: bp-forums/templates/default/bbpress/form-topic-tag.php:60
 #: bp-forums/templates/default/bbpress/form-topic-tag.php:75
-#: bp-forums/topics/template.php:3212
+#: bp-forums/topics/template.php:3218
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic-tag.php:68
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic-tag.php:83
 msgid "Merge"
@@ -24032,213 +24037,216 @@ msgstr ""
 msgid "<p>This is a collection of tags that are currently popular on our forums.</p>"
 msgstr ""
 
-#: bp-forums/topics/functions.php:162
+#: bp-forums/topics/functions.php:163
 msgid "<strong>ERROR</strong>: You do not have permission to create new discussions."
 msgstr ""
 
-#: bp-forums/topics/functions.php:188
-#: bp-forums/topics/functions.php:678
+#: bp-forums/topics/functions.php:189
+#: bp-forums/topics/functions.php:700
 msgid "<strong>ERROR</strong>: Your discussion needs a subject."
 msgstr ""
 
-#: bp-forums/topics/functions.php:217
-#: bp-forums/topics/functions.php:706
+#: bp-forums/topics/functions.php:218
+#: bp-forums/topics/functions.php:728
 msgid "<strong>ERROR</strong>: Your discussion cannot be empty."
 msgstr ""
 
-#: bp-forums/topics/functions.php:263
+#: bp-forums/topics/functions.php:264
 msgid "<strong>ERROR</strong>: This forum is a category. No discussions can be created in this forum."
 msgstr ""
 
-#: bp-forums/topics/functions.php:270
-#: bp-forums/topics/functions.php:649
+#: bp-forums/topics/functions.php:271
+#: bp-forums/topics/functions.php:664
 msgid "<strong>ERROR</strong>: This forum has been closed to new discussions."
 msgstr ""
 
-#: bp-forums/topics/functions.php:276
-#: bp-forums/topics/functions.php:655
+#: bp-forums/topics/functions.php:280
+#: bp-forums/topics/functions.php:291
+#: bp-forums/topics/functions.php:673
+#: bp-forums/topics/functions.php:684
 msgid "<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:282
-#: bp-forums/topics/functions.php:661
+#: bp-forums/topics/functions.php:286
+#: bp-forums/topics/functions.php:679
 msgid "<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new discussions in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:332
+#: bp-forums/topics/functions.php:340
 msgid "<strong>ERROR</strong>: Duplicate discussion detected; it looks as though you've already said that!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:338
+#: bp-forums/topics/functions.php:346
 msgid "<strong>ERROR</strong>: Your discussion cannot be created at this time."
 msgstr ""
 
-#: bp-forums/topics/functions.php:518
+#: bp-forums/topics/functions.php:526
 msgid "<strong>Error</strong>: The topic was not created."
 msgstr ""
 
-#: bp-forums/topics/functions.php:574
-#: bp-forums/topics/functions.php:1298
+#: bp-forums/topics/functions.php:584
+#: bp-forums/topics/functions.php:1321
 msgid "<strong>ERROR</strong>: Discussion ID not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:585
+#: bp-forums/topics/functions.php:595
 msgid "<strong>ERROR</strong>: The discussion you want to edit was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:596
+#: bp-forums/topics/functions.php:606
+#: bp-forums/topics/functions.php:652
 msgid "<strong>ERROR</strong>: You do not have permission to edit that discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:642
+#: bp-forums/topics/functions.php:657
 msgid "<strong>ERROR</strong>: This forum is a category. No topics can be created in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:712
+#: bp-forums/topics/functions.php:734
 msgid "<strong>ERROR</strong>: Your discussion cannot be edited at this time."
 msgstr ""
 
-#: bp-forums/topics/functions.php:911
+#: bp-forums/topics/functions.php:933
 msgid "<strong>ERROR</strong>: The following problem(s) have been found with your topic:"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1310
+#: bp-forums/topics/functions.php:1333
 msgid "<strong>ERROR</strong>: The discussion you want to merge was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1324
+#: bp-forums/topics/functions.php:1347
 msgid "<strong>ERROR</strong>: Destination discussion ID not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1331
+#: bp-forums/topics/functions.php:1354
 msgid "<strong>ERROR</strong>: The discussion you want to merge to was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1336
+#: bp-forums/topics/functions.php:1359
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1622
+#: bp-forums/topics/functions.php:1646
 msgid "<strong>ERROR</strong>: Reply ID to split the topic from not found!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1631
+#: bp-forums/topics/functions.php:1655
 msgid "<strong>ERROR</strong>: The reply you want to split from was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1641
+#: bp-forums/topics/functions.php:1665
 msgid "<strong>ERROR</strong>: The topic you want to split was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1662
+#: bp-forums/topics/functions.php:1691
 msgid "<strong>ERROR</strong>: You need to choose a valid split option."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1684
+#: bp-forums/topics/functions.php:1713
 msgid "<strong>ERROR</strong>: The discussion you want to split to was not found!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1733
+#: bp-forums/topics/functions.php:1762
 msgid "<strong>ERROR</strong>: You do not have the permissions to create new topics. The reply could not be converted into a discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2015
+#: bp-forums/topics/functions.php:2044
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while getting the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2032
-#: bp-forums/topics/functions.php:2077
+#: bp-forums/topics/functions.php:2061
+#: bp-forums/topics/functions.php:2106
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the discussion tags."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2038
-#: bp-forums/topics/functions.php:2083
+#: bp-forums/topics/functions.php:2067
+#: bp-forums/topics/functions.php:2112
 msgid "<strong>ERROR</strong>: You need to enter a tag name."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2055
+#: bp-forums/topics/functions.php:2084
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while updating the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2094
-#: bp-forums/topics/functions.php:2119
+#: bp-forums/topics/functions.php:2123
+#: bp-forums/topics/functions.php:2148
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while merging the tags: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2103
+#: bp-forums/topics/functions.php:2132
 msgid "<strong>ERROR</strong>: The tags which are being merged can not be the same."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2141
+#: bp-forums/topics/functions.php:2170
 msgid "<strong>ERROR</strong>: You do not have the permissions to delete the discussion tags."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2150
+#: bp-forums/topics/functions.php:2179
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while deleting the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2187
+#: bp-forums/topics/functions.php:2216
 msgctxt "Open the topic"
 msgid "Open"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2188
+#: bp-forums/topics/functions.php:2217
 msgctxt "Close the topic"
 msgid "Closed"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2189
+#: bp-forums/topics/functions.php:2218
 msgctxt "Spam the topic"
 msgid "Spam"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2190
+#: bp-forums/topics/functions.php:2219
 msgctxt "Trash the topic"
 msgid "Trash"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2191
+#: bp-forums/topics/functions.php:2220
 msgctxt "Unapprove the topic"
 msgid "Pending"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2367
+#: bp-forums/topics/functions.php:2396
 msgid "<strong>ERROR</strong>: There was a problem closing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2367
+#: bp-forums/topics/functions.php:2396
 msgid "<strong>ERROR</strong>: There was a problem opening the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2378
+#: bp-forums/topics/functions.php:2407
 msgid "<strong>ERROR</strong>: There was a problem unsticking the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2378
+#: bp-forums/topics/functions.php:2407
 msgid "<strong>ERROR</strong>: There was a problem sticking the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2388
+#: bp-forums/topics/functions.php:2417
 msgid "<strong>ERROR</strong>: There was a problem unmarking the discussion as spam."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2388
+#: bp-forums/topics/functions.php:2417
 msgid "<strong>ERROR</strong>: There was a problem marking the discussion as spam."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2407
+#: bp-forums/topics/functions.php:2436
 msgid "<strong>ERROR</strong>: There was a problem trashing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2418
+#: bp-forums/topics/functions.php:2447
 msgid "<strong>ERROR</strong>: There was a problem untrashing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2426
+#: bp-forums/topics/functions.php:2455
 msgid "<strong>ERROR</strong>: There was a problem deleting the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:3864
+#: bp-forums/topics/functions.php:3893
 #: bp-forums/topics/template.php:52
 msgid "All Discussions"
 msgstr ""
@@ -24268,93 +24276,93 @@ msgstr ""
 msgid "This discussion was modified %1$s by %2$s."
 msgstr ""
 
-#: bp-forums/topics/template.php:2123
+#: bp-forums/topics/template.php:2129
 #: bp-forums/users/template.php:925
 msgid "Favorite"
 msgstr ""
 
-#: bp-forums/topics/template.php:2124
+#: bp-forums/topics/template.php:2130
 #: bp-forums/users/template.php:926
 msgid "Unfavorite"
 msgstr ""
 
-#: bp-forums/topics/template.php:2316
+#: bp-forums/topics/template.php:2322
 #: js/admin/settings/screens/DiscussionsListScreen.js:711
 msgid "No Replies"
 msgstr ""
 
-#: bp-forums/topics/template.php:2567
+#: bp-forums/topics/template.php:2573
 msgid "Tagged:"
 msgstr ""
 
-#: bp-forums/topics/template.php:3123
+#: bp-forums/topics/template.php:3129
 msgid "Stick"
 msgstr ""
 
-#: bp-forums/topics/template.php:3124
+#: bp-forums/topics/template.php:3130
 msgid "Unstick"
 msgstr ""
 
-#: bp-forums/topics/template.php:3125
+#: bp-forums/topics/template.php:3131
 msgid "(to front)"
 msgstr ""
 
-#: bp-forums/topics/template.php:3481
+#: bp-forums/topics/template.php:3487
 msgid "Viewing %1$s discussion"
 msgid_plural "Viewing %1$s discussions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-forums/topics/template.php:3485
+#: bp-forums/topics/template.php:3491
 msgid "Viewing %2$s of %4$s discussions"
 msgid_plural "Viewing %2$s - %3$s of %4$s discussions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-forums/topics/template.php:3548
+#: bp-forums/topics/template.php:3554
 msgid "This topic is marked as spam."
 msgstr ""
 
-#: bp-forums/topics/template.php:3553
+#: bp-forums/topics/template.php:3559
 msgid "This topic is in the trash."
 msgstr ""
 
-#: bp-forums/topics/template.php:3681
+#: bp-forums/topics/template.php:3687
 msgid "Type: "
 msgstr ""
 
-#: bp-forums/topics/template.php:3816
+#: bp-forums/topics/template.php:3822
 msgid "Search Tags"
 msgstr ""
 
-#: bp-forums/topics/template.php:3817
+#: bp-forums/topics/template.php:3823
 msgid "Popular Tags"
 msgstr ""
 
-#: bp-forums/topics/template.php:3818
+#: bp-forums/topics/template.php:3824
 msgid "All Tags"
 msgstr ""
 
-#: bp-forums/topics/template.php:3819
+#: bp-forums/topics/template.php:3825
 #: js/admin/settings/components/forums/TagCreateModal.js:157
 msgid "Edit Tag"
 msgstr ""
 
-#: bp-forums/topics/template.php:3820
+#: bp-forums/topics/template.php:3826
 msgid "Update Tag"
 msgstr ""
 
-#: bp-forums/topics/template.php:3821
+#: bp-forums/topics/template.php:3827
 #: js/admin/settings/components/forums/TagCreateModal.js:158
 #: js/admin/settings/screens/DiscussionTagsListScreen.js:437
 msgid "Add New Tag"
 msgstr ""
 
-#: bp-forums/topics/template.php:3822
+#: bp-forums/topics/template.php:3828
 msgid "New Tag Name"
 msgstr ""
 
-#: bp-forums/topics/template.php:3823
+#: bp-forums/topics/template.php:3829
 msgid "View Discussion Tag"
 msgstr ""
 
