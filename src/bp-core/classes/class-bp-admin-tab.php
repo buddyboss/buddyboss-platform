@@ -99,6 +99,11 @@ if ( ! class_exists( 'BP_Admin_Tab' ) ) :
 
 		public function register_admin_script() {
 
+			// With the admin assets limited to the plugin's own screens, the settings script stays off the others.
+			if ( function_exists( 'bb_admin_limit_assets' ) && bb_admin_limit_assets() && ! bb_admin_is_plugin_screen() ) {
+				return;
+			}
+
 			$screen    = get_current_screen();
 			$screen_id = $screen ? $screen->id : '';
 
