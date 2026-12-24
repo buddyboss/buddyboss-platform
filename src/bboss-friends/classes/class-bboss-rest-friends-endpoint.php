@@ -335,18 +335,33 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 Members can only send requests as themselves, and only site moderators can force acceptance.
+	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/friends/ Create Friendship
 	 * @apiName        CreateBBFriendship
 	 * @apiGroup       Connections
 	 * @apiDescription Create friendship
 	 * @apiVersion     1.0.0
 	 * @apiPermission  LoggedInUser
-	 * @apiParam {Number} initiator_id User ID of the friendship initiator.
+	 * @apiParam {Number} initiator_id User ID of the friendship initiator. Must be the current user, unless a site moderator sends the request.
 	 * @apiParam {Number} friend_id User ID of the `friend` - the one invited to the friendship.
-	 * @apiParam {Boolean} [force] Whether to force friendship acceptance.
+	 * @apiParam {Boolean} [force] Whether to force friendship acceptance. Only used when a site moderator sends the request.
 	 */
 	public function create_item( $request ) {
 		$request->set_param( 'context', 'edit' );
+
+		$is_moderator = bboss_current_user_can( 'bp_moderate' );
+
+		// Members can only send requests as themselves. Checked before any lookup so a refused request reveals nothing about other users.
+		if ( ! $is_moderator && bboss_loggedin_user_id() !== (int) $request['initiator_id'] ) {
+			return new WP_Error(
+				'bp_rest_friends_create_item_failed',
+				__( 'You are not allowed to perform this action.', 'buddyboss' ),
+				array(
+					'status' => 403,
+				)
+			);
+		}
 
 		$initiator_id = get_user_by( 'id', $request['initiator_id'] );
 		$friend_id    = get_user_by( 'id', $request['friend_id'] );
@@ -373,36 +388,11 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 			);
 		}
 
-		$is_moderator = bboss_current_user_can( 'bp_moderate' );
-
-		// Only admins can create friendship requests for other people. A request the current user did not
-		// initiate is one: as its receiver they could accept it themselves.
-		if (
-			// @bbwt-com-start legacy-fallbacks
-			( bboss_rest_strict_access() || ! in_array( bboss_loggedin_user_id(), array( $initiator_id->ID, $friend_id->ID ), true ) ) &&
-			// @bbwt-com-end legacy-fallbacks
-			bboss_loggedin_user_id() !== $initiator_id->ID && ! $is_moderator
-		) {
-			return new WP_Error(
-				'bp_rest_friends_create_item_failed',
-				__( 'You are not allowed to perform this action.', 'buddyboss' ),
-				array(
-					'status' => 403,
-				)
-			);
-		}
-
 		// Only admins can force a friendship request.
 		$force = false;
 		if ( true === $request->get_param( 'force' ) && $is_moderator ) {
 			$force = true;
 		}
-
-		// @bbwt-com-start legacy-fallbacks
-		if ( ! bboss_rest_strict_access() ) {
-			$force = $request['force'];
-		}
-		// @bbwt-com-end legacy-fallbacks
 
 		// Adding friendship.
 		if ( ! bboss_friends_add_friend( $initiator_id->ID, $friend_id->ID, $force ) ) {
@@ -842,12 +832,13 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 			unset( $args['id'] );
 
 			// Those fields are required.
-			$args['initiator_id']['required'] = true;
-			$args['friend_id']['required']    = true;
+			$args['initiator_id']['required']    = true;
+			$args['initiator_id']['description'] = __( 'User ID of the friendship initiator. Must be the current user, unless a site moderator sends the request.', 'buddyboss' );
+			$args['friend_id']['required']       = true;
 
 			// This one is optional.
 			$args['force'] = array(
-				'description'       => __( 'Whether to force friendship acceptance.', 'buddyboss' ),
+				'description'       => __( 'Whether to force friendship acceptance. Only used when a site moderator sends the request; otherwise the request stays pending.', 'buddyboss' ),
 				'default'           => false,
 				'type'              => 'boolean',
 				'sanitize_callback' => 'rest_sanitize_boolean',
