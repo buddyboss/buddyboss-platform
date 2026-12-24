@@ -1533,8 +1533,8 @@ function bboss_load_emoji_detection_script() {
 		// has turned WordPress emoji off. The filters below can point it to another copy of the images.
 		$emoji_url     = '';
 		$emoji_svg_url = '';
-
 		// @bbwt-com-start legacy-fallbacks
+
 		// Pinned to the emoji set in WP core's _print_emoji_detection_script(); bump it when core bumps twemoji.
 		$emoji_cdn_url = 'https://s.w.org/images/core/emoji/17.0.2/'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- WordPress core's own emoji CDN, the same URL _print_emoji_detection_script() uses.
 
