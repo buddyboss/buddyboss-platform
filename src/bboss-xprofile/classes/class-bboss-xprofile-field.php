@@ -534,7 +534,7 @@ class BBoss_XProfile_Field {
 				$parent_id = $this->id;
 
 				// Allow plugins to filter the field's child options (i.e. the items in a selectbox).
-				$post_option  = ! empty( $_POST[ "{$this->type}_option" ] ) ? map_deep( $_POST[ "{$this->type}_option" ], 'bboss_sanitize_posted_content' ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- posted by BB_Admin_Profile_Fields_Ajax::save_profile_field() after bb_verify_request(); option names are sanitised by bp_xprofile_sanitize_field_options() on xprofile_field_options_before_save.
+				$post_option  = ! empty( $_POST[ "{$this->type}_option" ] ) ? bboss_sanitize_posted_content( $_POST[ "{$this->type}_option" ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- posted by BB_Admin_Profile_Fields_Ajax::save_profile_field() after bb_verify_request(); option names are sanitised by bp_xprofile_sanitize_field_options() on xprofile_field_options_before_save.
 				$post_default = ! empty( $_POST[ "isDefault_{$this->type}_option" ] ) ? map_deep( wp_unslash( $_POST[ "isDefault_{$this->type}_option" ] ), 'intval' ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- posted by BB_Admin_Profile_Fields_Ajax::save_profile_field() after bb_verify_request(); defaults are cast by bp_xprofile_sanitize_field_default() on xprofile_field_default_before_save.
 
 				/**

@@ -72,11 +72,13 @@ document = window.document || {};
 		);
 	}
 	function getTemplate(template, unicode, shortname) {
-		var imageType = emojione.imageType, imagePath;
+		// The images are the ones WordPress uses for its own emoji script. Without them the device's own emoji are drawn.
+		var imageType = emojione.imageType, imagePath, imageUrl,
+			emojiSettings = typeof _wpemojiSettings !== 'undefined' ? _wpemojiSettings : ( typeof bbemojiFallback !== 'undefined' ? bbemojiFallback : {} );
 		if (imageType == 'svg') {
-			imagePath = typeof _wpemojiSettings !== 'undefined' ? _wpemojiSettings.svgUrl : 'https://s.w.org/images/core/emoji/12.0.0-1/svg/';
+			imagePath = emojiSettings.svgUrl;
 		} else {
-			imagePath = typeof _wpemojiSettings !== 'undefined' ? _wpemojiSettings.baseUrl : 'https://s.w.org/images/core/emoji/12.0.0-1/72x72/';
+			imagePath = emojiSettings.baseUrl;
 		}
 		var friendlyName = '';
 		if (shortname) {
@@ -95,9 +97,14 @@ document = window.document || {};
 		} else {
 			var altAlt = friendlyName;
 		}
+		if ( imagePath ) {
+			imageUrl = imagePath + (emojioneSupportMode < 2 ? fname.toUpperCase() : originalUnicode.uc_output ) + '.' + imageType;
+		} else {
+			imageUrl = 'data:image/svg+xml,' + encodeURIComponent( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><text x="36" y="38" font-size="56" text-anchor="middle" dominant-baseline="central">' + ( shortname ? emojione.shortnameToUnicode( shortname ) : emojione.convert( unicode ) ) + '</text></svg>' );
+		}
 		template = template.replace( '{name}', shortname || '' )
 			.replace( '{friendlyName}', friendlyName )
-			.replace( '{img}', imagePath + (emojioneSupportMode < 2 ? fname.toUpperCase() : originalUnicode.uc_output ) + '.' + imageType )
+			.replace( '{img}', imageUrl )
 			.replace( '{uni}', unicode )
 			.replace( '{alt}', altAlt );
 

@@ -157,7 +157,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 	}
 
 	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = filter_input( INPUT_POST, 'message_content', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_posted_content' ) );
+	$content = bboss_filter_input_callback( INPUT_POST, 'message_content', 'bb_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
@@ -172,7 +172,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, bboss_sanitize_posted_content( $_POST ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Your message was not sent. Please enter some content.', 'buddyboss' );
@@ -473,7 +473,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 
 	$hash    = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : '';
 	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_posted_content' ) );
+	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bb_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
@@ -506,7 +506,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, bboss_sanitize_posted_content( $_POST ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Please add some content to your message.', 'buddyboss' );

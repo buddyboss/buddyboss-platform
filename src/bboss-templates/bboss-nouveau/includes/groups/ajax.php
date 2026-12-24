@@ -363,7 +363,7 @@ function bboss_nouveau_ajax_get_users_to_invite() {
 	}
 
 	$request = bboss_parse_args(
-		map_deep( $_POST, 'bboss_sanitize_posted_content' ),
+		bboss_sanitize_posted_content( $_POST ),
 		array(
 			'scope' => 'members',
 		)
@@ -1228,12 +1228,12 @@ function bboss_nouveau_ajax_groups_send_message() {
 
 	// @bbwt-com-start addons-media
 	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
-	$gif_data = filter_input( INPUT_POST, 'gif_data', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$gif_data = bboss_filter_input_callback( INPUT_POST, 'gif_data', 'bb_sanitize_group_message_json' );
 	// @bbwt-com-end addons-media
-	$media    = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$media    = bboss_filter_input_callback( INPUT_POST, 'media', 'bb_sanitize_group_message_json' );
 	// @bbwt-com-start addons-media
-	$document = filter_input( INPUT_POST, 'document', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
-	$video    = filter_input( INPUT_POST, 'video', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_group_message_json' ) );
+	$document = bboss_filter_input_callback( INPUT_POST, 'document', 'bb_sanitize_group_message_json' );
+	$video    = bboss_filter_input_callback( INPUT_POST, 'video', 'bb_sanitize_group_message_json' );
 	// @bbwt-com-end addons-media
 	$message  = '';
 
@@ -1258,7 +1258,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	}
 
 	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = filter_input( INPUT_POST, 'content', FILTER_CALLBACK, array( 'options' => 'bboss_sanitize_posted_content' ) );
+	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bb_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
@@ -1273,7 +1273,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	 *
 	 * @return bool True if message is valid, false otherwise.
 	 */
-	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
+	$validated_content = (bool) apply_filters( 'bp_messages_message_validated_content', ! empty( $content ) && strlen( trim( html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) ) ), $content, bboss_sanitize_posted_content( $_POST ) );
 
 	if ( ! $validated_content ) {
 		$response['feedback'] = __( 'Your message was not sent. Please enter some content.', 'buddyboss' );
@@ -1328,7 +1328,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 		// We get members array from $_POST['users_list'] because user already selected them.
 	} else {
 
-		$members = filter_input( INPUT_POST, 'users_list', FILTER_CALLBACK, array( 'options' => 'absint' ) );
+		$members = bboss_filter_input_callback( INPUT_POST, 'users_list', 'absint' );
 		$members = is_array( $members ) ? $members : array();
 
 		// Check Membership Access.

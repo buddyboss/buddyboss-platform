@@ -911,7 +911,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 			 * @param string $doaction Current bulk action being processed.
 			 * @param array  $_REQUEST Current $_REQUEST global.
 			 */
-			do_action_ref_array( 'bp_members_admin_load', array( $doaction, map_deep( $_REQUEST, 'bboss_sanitize_posted_content' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request, with control characters removed by bb_sanitize_posted_content(), is only passed to the bp_members_admin_load action; changes below are behind check_admin_referer().
+			do_action_ref_array( 'bp_members_admin_load', array( $doaction, bboss_sanitize_posted_content( $_REQUEST ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; the request, with control characters removed by bb_sanitize_posted_content(), is only passed to the bp_members_admin_load action; changes below are behind check_admin_referer().
 
 			/**
 			 * Filters the allowed actions for use in the user admin page.
@@ -1053,7 +1053,7 @@ if ( ! class_exists( 'BBoss_Members_Admin' ) ) :
 				 * @param array  $_REQUEST Current $_REQUEST global.
 				 * @param string $redirect Determined redirect url to send user to.
 				 */
-				do_action_ref_array( 'bp_members_admin_update_user', array( $doaction, $user_id, map_deep( $_REQUEST, 'bboss_sanitize_posted_content' ), $this->redirect ) );
+				do_action_ref_array( 'bp_members_admin_update_user', array( $doaction, $user_id, bboss_sanitize_posted_content( $_REQUEST ), $this->redirect ) );
 
 				bboss_core_redirect( $this->redirect );
 			}

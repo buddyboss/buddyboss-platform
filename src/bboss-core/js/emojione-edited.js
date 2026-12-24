@@ -146,7 +146,7 @@
     ns.greedyMatch = false; // set to true for greedy unicode matching
     ns.blacklistChars = '';
     // Emoji images come from the copy WordPress itself serves, not from a third-party CDN.
-    ns.imagePathPNG = typeof _wpemojiSettings !== 'undefined' ? _wpemojiSettings.baseUrl : 'https://s.w.org/images/core/emoji/12.0.0-1/72x72/';
+    ns.imagePathPNG = typeof _wpemojiSettings !== 'undefined' ? _wpemojiSettings.baseUrl : ( typeof bbemojiFallback !== 'undefined' ? bbemojiFallback.baseUrl : '' );
     ns.defaultPathPNG = '';
     ns.fileExtension = '.png';
     ns.imageTitleTag = true; // set to false to remove title attribute from img tag
