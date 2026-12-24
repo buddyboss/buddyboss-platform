@@ -48,10 +48,10 @@ class BB_Tests_Moderation_Notification_Actor_Block extends BP_UnitTestCase {
 		);
 		update_option(
 			'bb_enabled_notification',
-			array_fill_keys( array( 'bb_new_mention', 'bb_groups_new_message', 'bb_messages_new', 'bb_forums_subscribed_discussion', 'bb_forums_subscribed_reply' ), $on )
+			array_fill_keys( array( 'bb_new_mention', 'bb_activity_comment', 'bb_groups_new_message', 'bb_messages_new', 'bb_forums_subscribed_discussion', 'bb_forums_subscribed_reply' ), $on )
 		);
 
-		foreach ( array( 'new-mention', 'group-message-email', 'messages-unread' ) as $email_type ) {
+		foreach ( array( 'new-mention', 'activity-comment', 'activity-comment-author', 'group-message-email', 'messages-unread' ) as $email_type ) {
 			$email_id = self::factory()->post->create(
 				array(
 					'post_type'   => bp_get_email_post_type(),
@@ -153,6 +153,195 @@ class BB_Tests_Moderation_Notification_Actor_Block extends BP_UnitTestCase {
 
 		$this->assertSame( array( $this->users['member'] ), $this->emailed );
 		$this->assertSame( array( $this->users['member'] ), $this->notified( 'bb_new_mention' ) );
+	}
+
+	/**
+	 * A mention to members who turned the mention emails off: the notification respects the block too.
+	 *
+	 * @ticket PROD-11081
+	 * @dataProvider data_logged_in_user
+	 *
+	 * @param string $logged_in Who is logged in.
+	 */
+	public function test_mention_with_emails_off_skips_a_member_who_blocked_the_author( $logged_in ) {
+		foreach ( array( 'blocker', 'member' ) as $role ) {
+			update_user_meta( $this->users[ $role ], 'bb_new_mention', 'no' );
+			$this->assertFalse( bb_is_notification_enabled( $this->users[ $role ], 'bb_new_mention' ), 'Fixture: the email is off.' );
+		}
+
+		$this->set_current_user( $this->users['author'] );
+		$activity_id = $this->create_activity( 'author' );
+
+		$this->set_current_user( $this->users[ $logged_in ] );
+		bp_activity_at_message_notification( $activity_id, $this->users['blocker'] );
+		bp_activity_at_message_notification( $activity_id, $this->users['member'] );
+
+		$this->assertSame( array(), $this->emailed );
+		$this->assertSame( array( $this->users['member'] ), $this->notified( 'bb_new_mention' ) );
+	}
+
+	/**
+	 * Create an activity, or a comment on one.
+	 *
+	 * @param string $role      Author.
+	 * @param int    $parent_id Optional. Activity to comment on.
+	 *
+	 * @return int
+	 */
+	protected function create_activity( $role, $parent_id = 0 ) {
+		return self::factory()->activity->create(
+			array(
+				'user_id'           => $this->users[ $role ],
+				'component'         => 'activity',
+				'type'              => $parent_id ? 'activity_comment' : 'activity_update',
+				'content'           => 'Hello',
+				'item_id'           => $parent_id,
+				'secondary_item_id' => $parent_id,
+			)
+		);
+	}
+
+	/**
+	 * A comment on a post, and a reply to a comment: the email and the notification, each on its own.
+	 *
+	 * @ticket PROD-11081
+	 * @dataProvider data_logged_in_user
+	 *
+	 * @param string $logged_in Who is logged in.
+	 */
+	public function test_activity_comments_skip_a_member_who_blocked_the_commenter( $logged_in ) {
+		$author = $this->users['author'];
+		$this->set_current_user( $this->users['other'] );
+		$others_post = $this->create_activity( 'other' );
+
+		// The notification callbacks have their own check, they are called separately below.
+		remove_action( 'bp_activity_sent_reply_to_update_notification', 'bp_activity_update_reply_add_notification', 10 );
+		remove_action( 'bp_activity_sent_reply_to_reply_notification', 'bp_activity_comment_reply_add_notification', 10 );
+
+		foreach ( array( 'blocker', 'member' ) as $role ) {
+			$this->set_current_user( $this->users['other'] );
+			$post    = $this->create_activity( $role );
+			$comment = $this->create_activity( $role, $others_post );
+
+			$this->set_current_user( $this->users[ $logged_in ] );
+			$params        = array(
+				'activity_id' => $post,
+				'parent_id'   => $post,
+				'content'     => 'Comment',
+			);
+			$this->emailed = array();
+			bp_activity_new_comment_notification( 900001, $author, $params );
+			$this->assertSame( 'member' === $role ? array( $this->users['member'] ) : array(), $this->emailed, 'Comment on a post: email.' );
+
+			bp_activity_update_reply_add_notification( new BP_Activity_Activity( $post ), 900001, $author, $params );
+			$this->assertSame( 'member' === $role ? array( $this->users['member'] ) : array(), $this->notified( 'bb_activity_comment' ), 'Comment on a post: notification.' );
+
+			$params        = array(
+				'activity_id' => $others_post,
+				'parent_id'   => $comment,
+				'content'     => 'Reply',
+			);
+			$this->emailed = array();
+			bp_activity_new_comment_notification( 900002, $author, $params );
+			$expected = array( $this->users['other'] );
+			if ( 'member' === $role ) {
+				$expected[] = $this->users['member'];
+			}
+			$this->assertSame( $expected, $this->emailed, 'Reply to a comment: email.' );
+
+			bp_activity_comment_reply_add_notification( new BP_Activity_Activity( $comment ), 900002, $author, $params );
+			$this->assertSame( 'member' === $role ? array( $this->users['member'], $this->users['member'] ) : array(), $this->notified( 'bb_activity_comment' ), 'Reply to a comment: notification.' );
+		}
+	}
+
+	/**
+	 * The email and the notification of a group message that are not queued.
+	 *
+	 * @ticket PROD-11081
+	 * @dataProvider data_logged_in_user
+	 *
+	 * @param string $logged_in Who is logged in.
+	 */
+	public function test_group_message_skips_a_member_who_blocked_the_sender( $logged_in ) {
+		update_option( 'delay_email_notification', 0 );
+
+		$group_id = self::factory()->group->create( array( 'creator_id' => $this->users['other'] ) );
+		bp_messages_update_meta( 6, 'group_id', $group_id );
+		bp_messages_update_meta( 6, 'message_from', 'group' );
+
+		$message = array(
+			'id'         => 6,
+			'thread_id'  => 6,
+			'sender_id'  => $this->users['author'],
+			'subject'    => 'Subject',
+			'message'    => 'Message',
+			'recipients' => array(
+				(object) array( 'user_id' => $this->users['blocker'] ),
+				(object) array( 'user_id' => $this->users['member'] ),
+			),
+		);
+
+		$this->set_current_user( $this->users[ $logged_in ] );
+		group_messages_notification_new_message( $message );
+		bp_messages_message_sent_add_notification( (object) $message );
+
+		$this->assertSame( array( $this->users['member'] ), $this->emailed );
+		$this->assertSame( array( $this->users['member'] ), $this->notified( 'bb_groups_new_message' ) );
+	}
+
+	/**
+	 * The delayed email of a group message follows the immediate one: a member who blocked the sender
+	 * does not get it, unless that member organizes the group. In a private thread the block always counts.
+	 *
+	 * @ticket PROD-11081
+	 */
+	public function test_delayed_message_email_follows_the_rule_of_the_immediate_email() {
+		global $wpdb;
+
+		$expected = array(
+			'member blocked, not in charge' => array( 'other', true, array( $this->users['member'] ) ),
+			'organizer blocked'             => array( 'blocker', true, array( $this->users['blocker'], $this->users['member'] ) ),
+			'private thread'                => array( 'blocker', false, array( $this->users['member'] ) ),
+		);
+
+		$thread_id = 700000;
+		foreach ( $expected as $label => $case ) {
+			++$thread_id;
+			$group_id = self::factory()->group->create( array( 'creator_id' => $this->users[ $case[0] ] ) );
+			$wpdb->insert(
+				buddypress()->messages->table_name_messages,
+				array(
+					'thread_id' => $thread_id,
+					'sender_id' => $this->users['author'],
+					'subject'   => 'Subject',
+					'message'   => 'Message',
+					'date_sent' => bp_core_current_time(),
+				)
+			);
+			$message_id = $wpdb->insert_id;
+			if ( $case[1] ) {
+				bp_messages_update_meta( $message_id, 'group_id', $group_id );
+				bp_messages_update_meta( $message_id, 'group_message_users', 'all' );
+				bp_messages_update_meta( $message_id, 'group_message_type', 'open' );
+			}
+
+			$recipients = array();
+			foreach ( array( 'blocker', 'member' ) as $role ) {
+				$recipients[ $this->users[ $role ] ] = array(
+					array(
+						'message_id'    => $message_id,
+						'sender_id'     => $this->users['author'],
+						'recipients_id' => $this->users[ $role ],
+						'message'       => 'Message',
+					),
+				);
+			}
+
+			$this->set_current_user( 0 );
+			$this->emailed = array();
+			bb_render_digest_messages_template( $recipients, $thread_id );
+			$this->assertSame( $case[2], $this->emailed, $label );
+		}
 	}
 
 	/**
