@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.4\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-23 13:05:41+00:00\n"
+"POT-Creation-Date: 2026-12-24 08:05:58+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -1489,12 +1489,12 @@ msgstr ""
 #: bp-activity/classes/class-bb-activity-readylaunch.php:254
 #: bp-activity/classes/class-bb-activity-readylaunch.php:300
 #: bp-core/bp-core-actions.php:1291
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2261
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2270
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2316
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2400
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2409
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2428
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2336
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2345
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2391
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2475
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2484
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2503
 msgid "Invalid request."
 msgstr ""
 
@@ -1907,7 +1907,7 @@ msgstr ""
 
 #: bb-features/integrations/recaptcha/admin/settings.php:507
 #: bp-core/admin/settings/forums/meta-fields-topics.php:155
-#: bp-forums/topics/functions.php:2201
+#: bp-forums/topics/functions.php:2210
 msgid "Normal"
 msgstr ""
 
@@ -1954,7 +1954,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/media/ajax.php:716
 #: bp-templates/bp-nouveau/includes/media/ajax.php:866
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1006
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1768
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1784
 #: bp-templates/bp-nouveau/includes/xprofile/ajax.php:49
 msgid "There was a problem performing this action. Please try again."
 msgstr ""
@@ -2372,7 +2372,7 @@ msgstr ""
 
 #: bp-activity/actions/delete.php:60
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:445
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2601
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2676
 msgid "Activity deleted successfully"
 msgstr ""
 
@@ -2461,7 +2461,7 @@ msgid "Activity feed of %s's saved posts."
 msgstr ""
 
 #: bp-activity/actions/post.php:60
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:991
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:993
 msgid "Please enter some content to post."
 msgstr ""
 
@@ -2857,14 +2857,14 @@ msgid "View Post"
 msgstr ""
 
 #: bp-activity/bp-activity-functions.php:5684
-#: bp-forums/functions.php:1300
+#: bp-forums/functions.php:1303
 msgid "URL is not valid."
 msgstr ""
 
 #: bp-activity/bp-activity-functions.php:5692
 #: bp-activity/classes/class-bp-rest-activity-link-preview-endpoint.php:116
 #: bp-forums/classes/class-bb-rest-forums-link-preview-endpoint.php:106
-#: bp-forums/functions.php:1308
+#: bp-forums/functions.php:1311
 #: bp-templates/bp-nouveau/buddypress-functions.php:816
 msgid "There was a problem generating a link preview."
 msgstr ""
@@ -2943,7 +2943,7 @@ msgstr ""
 
 #: bp-activity/bp-activity-functions.php:7193
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2165
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2225
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2300
 msgid "You turned off commenting for this post"
 msgstr ""
 
@@ -3101,7 +3101,7 @@ msgstr[1] ""
 #: bp-groups/classes/class-bp-groups-invite-template.php:250
 #: bp-groups/classes/class-bp-groups-invite-template.php:263
 #: bp-groups/classes/class-bp-groups-invite-template.php:275
-#: bp-media/classes/class-bp-media-component.php:372
+#: bp-media/classes/class-bp-media-component.php:374
 #: bp-members/bp-members-template.php:826
 #: bp-members/bp-members-template.php:1554
 #: bp-members/bp-members-template.php:1612
@@ -3109,7 +3109,7 @@ msgstr[1] ""
 #: bp-messages/bp-messages-template.php:734
 #: bp-messages/classes/class-bp-messages-component.php:399
 #: bp-notifications/classes/class-bp-notifications-component.php:276
-#: bp-templates/bp-nouveau/includes/activity/functions.php:144
+#: bp-templates/bp-nouveau/includes/activity/functions.php:145
 #: bp-templates/bp-nouveau/readylaunch/moderation/moderation-blocked-members-entry.php:34
 #: bp-xprofile/classes/class-bp-xprofile-component.php:449
 #, php-format
@@ -3324,27 +3324,27 @@ msgid "reactions"
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:262
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2278
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2417
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2353
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2492
 msgid "Activity id cannot be empty."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:270
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2286
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2361
 msgid "Parent comment id cannot be empty."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:290
 #: bp-activity/classes/class-bb-activity-readylaunch.php:313
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2306
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2329
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2381
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2404
 msgid "Sorry, You are not allowed to view more comments."
 msgstr ""
 
 #: bp-activity/classes/class-bb-activity-readylaunch.php:337
 #: bp-activity/classes/class-bb-activity-readylaunch.php:361
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2350
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2376
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2425
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2451
 msgid "No more items to load."
 msgstr ""
 
@@ -3474,8 +3474,8 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1595
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1643
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1648
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1652
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1658
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1668
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1674
 msgid "Add a description"
 msgstr ""
 
@@ -3489,7 +3489,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1546
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1599
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1652
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1662
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1678
 msgid "Done Editing"
 msgstr ""
 
@@ -3523,8 +3523,8 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2055
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2088
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2089
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1625
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1626
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1641
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1642
 #: bp-templates/bp-nouveau/includes/messages/ajax.php:2848
 msgid "Download"
 msgstr ""
@@ -4528,7 +4528,7 @@ msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:732
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1134
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:931
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:933
 msgid "You do not have permission to upload feature image."
 msgstr ""
 
@@ -4548,7 +4548,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:952
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1516
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1546
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1145
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1147
 msgid "Schedule activity settings disabled."
 msgstr ""
 
@@ -4558,8 +4558,8 @@ msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:973
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:1538
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1114
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1134
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1116
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1136
 msgid "Please set a minimum schedule time for at least 1 hour later."
 msgstr ""
 
@@ -4636,11 +4636,11 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2005
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2172
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4211
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2184
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2470
-#: bp-templates/bp-nouveau/includes/activity/functions.php:266
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2259
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2545
 #: bp-templates/bp-nouveau/includes/activity/functions.php:267
-#: bp-templates/bp-nouveau/includes/activity/functions.php:270
+#: bp-templates/bp-nouveau/includes/activity/functions.php:268
+#: bp-templates/bp-nouveau/includes/activity/functions.php:271
 msgid "There was a problem marking this operation. Please try again."
 msgstr ""
 
@@ -4660,12 +4660,12 @@ msgid "Sorry, you are not allowed to perform this action."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2163
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2223
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2298
 msgid "You turned on commenting for this post"
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:2167
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2227
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2302
 msgid "You are not permitted with the requested operation"
 msgstr ""
 
@@ -4955,17 +4955,17 @@ msgid "The action is required."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4202
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2503
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2578
 msgid "Notifications for this activity have been unmuted."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4204
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2505
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2580
 msgid "Notifications for this activity have been muted."
 msgstr ""
 
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:4206
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2507
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2582
 msgid "Notifications for this activity already been muted."
 msgstr ""
 
@@ -6098,8 +6098,8 @@ msgstr ""
 #: bp-core/bp-core-functions.php:796
 #: bp-groups/classes/class-bp-groups-component.php:816
 #: bp-media/bp-media-filters.php:86
-#: bp-media/classes/class-bp-media-component.php:264
-#: bp-media/classes/class-bp-media-component.php:326
+#: bp-media/classes/class-bp-media-component.php:266
+#: bp-media/classes/class-bp-media-component.php:328
 #: bp-media/classes/class-bp-media-theme-compat.php:168
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1265
 #: bp-moderation/classes/class-bp-moderation-media.php:119
@@ -6472,11 +6472,11 @@ msgstr ""
 #: bp-templates/bp-nouveau/buddypress/members/single/cover-image-header.php:102
 #: bp-templates/bp-nouveau/buddypress/members/single/cover-image-header.php:290
 #: bp-templates/bp-nouveau/buddypress/members/single/member-header.php:239
-#: bp-templates/bp-nouveau/includes/activity/functions.php:257
+#: bp-templates/bp-nouveau/includes/activity/functions.php:258
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1547
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1600
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1653
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1663
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1679
 #: bp-templates/bp-nouveau/readylaunch/activity/comment-form.php:158
 #: bp-templates/bp-nouveau/readylaunch/assets/_attachments/avatars/crop.php:35
 #: bp-templates/bp-nouveau/readylaunch/common/search/profile-search.php:400
@@ -7688,7 +7688,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1644
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1814
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2301
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1653
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1669
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:59
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:60
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/bb-topic-lists.php:61
@@ -9391,7 +9391,7 @@ msgstr ""
 #: bp-core/admin/settings/forums/meta-fields-topics.php:33
 #: bp-templates/bp-nouveau/buddypress/media/create-album.php:24
 #: bp-templates/bp-nouveau/buddypress/media/single-album.php:48
-#: bp-templates/bp-nouveau/includes/activity/functions.php:274
+#: bp-templates/bp-nouveau/includes/activity/functions.php:275
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic.php:112
 #: bp-templates/bp-nouveau/readylaunch/media/create-album.php:29
 #: bp-templates/bp-nouveau/readylaunch/media/edit-album.php:38
@@ -11468,7 +11468,7 @@ msgid "Permalink"
 msgstr ""
 
 #: bp-core/admin/settings/forums/meta-fields-topics.php:159
-#: bp-forums/topics/functions.php:2202
+#: bp-forums/topics/functions.php:2211
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:68
 msgid "Sticky"
 msgstr ""
@@ -12100,7 +12100,7 @@ msgstr ""
 #: bp-groups/classes/class-bp-groups-component.php:829
 #: bp-media/bp-media-filters.php:84
 #: bp-media/bp-media-filters.php:965
-#: bp-media/classes/class-bp-media-component.php:291
+#: bp-media/classes/class-bp-media-component.php:293
 #: bp-templates/bp-nouveau/buddypress/media/location-move.php:25
 #: bp-templates/bp-nouveau/includes/groups/classes.php:506
 #: bp-templates/bp-nouveau/includes/media/functions.php:219
@@ -13323,7 +13323,7 @@ msgstr ""
 #: bp-core/admin/templates/update-buddyboss.php:82
 #: bp-core/bp-core-cssjs.php:326
 #: bp-core/classes/class-bp-admin-tab.php:185
-#: bp-forums/core/actions.php:1781
+#: bp-forums/core/actions.php:1832
 #: bp-forums/topics/template.php:3051
 #: bp-templates/bp-nouveau/buddypress-functions.php:709
 #: bp-templates/bp-nouveau/buddypress/activity/activity-modal.php:16
@@ -13554,7 +13554,7 @@ msgstr ""
 msgid "The bookmark could not be removed."
 msgstr ""
 
-#: bp-core/bb-core-drafts.php:1745
+#: bp-core/bb-core-drafts.php:2060
 msgid "A different version of this draft is already saved. Copy your text, then reload the page to see it."
 msgstr ""
 
@@ -14634,8 +14634,8 @@ msgid "My Documents"
 msgstr ""
 
 #: bp-core/bp-core-functions.php:3068
-#: bp-media/classes/class-bp-media-component.php:334
-#: bp-media/classes/class-bp-media-component.php:365
+#: bp-media/classes/class-bp-media-component.php:336
+#: bp-media/classes/class-bp-media-component.php:367
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1271
 #: bp-templates/bp-nouveau/includes/media/functions.php:257
 msgid "My Photos"
@@ -15192,7 +15192,7 @@ msgstr ""
 
 #. translators: Activity filter label shown in dropdown menus
 #: bp-core/bp-core-options.php:3072
-#: bp-templates/bp-nouveau/includes/activity/functions.php:411
+#: bp-templates/bp-nouveau/includes/activity/functions.php:420
 msgid "All Updates"
 msgstr ""
 
@@ -16635,7 +16635,7 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-activity.php:564
 #: bp-moderation/classes/class-bp-moderation-activity.php:578
 #: bp-templates/bp-nouveau/buddypress/activity/activity-modal.php:80
-#: bp-templates/bp-nouveau/includes/activity/functions.php:255
+#: bp-templates/bp-nouveau/includes/activity/functions.php:256
 #: bp-templates/bp-nouveau/includes/functions.php:1618
 #: bp-templates/bp-nouveau/readylaunch/forums/form-reply.php:225
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic.php:280
@@ -16649,7 +16649,7 @@ msgid "<span>Active</span> %s"
 msgstr ""
 
 #: bp-core/classes/class-bb-readylaunch.php:4321
-#: bp-forums/topics/functions.php:2203
+#: bp-forums/topics/functions.php:2212
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:66
 msgid "Super Sticky"
 msgstr ""
@@ -17085,7 +17085,7 @@ msgid "One or more topics not found."
 msgstr ""
 
 #: bp-core/classes/class-bb-rest-topics-endpoint.php:1436
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:861
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:863
 msgid "Please select a topic before posting."
 msgstr ""
 
@@ -21234,8 +21234,8 @@ msgstr ""
 #: bp-forums/replies/functions.php:1456
 #: bp-forums/replies/template.php:617
 #: bp-forums/templates/default/bbpress/form-reply.php:28
-#: bp-forums/topics/functions.php:1466
-#: bp-forums/topics/functions.php:1832
+#: bp-forums/topics/functions.php:1475
+#: bp-forums/topics/functions.php:1841
 #, php-format
 msgid "Reply To: %s"
 msgstr ""
@@ -22008,37 +22008,37 @@ msgstr ""
 msgid "Recent Replies"
 msgstr ""
 
-#: bp-forums/core/actions.php:715
-#: bp-forums/core/actions.php:736
-#: bp-forums/core/actions.php:1018
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1717
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1785
+#: bp-forums/core/actions.php:734
+#: bp-forums/core/actions.php:755
+#: bp-forums/core/actions.php:1037
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1765
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1833
 msgid "Your draft is too large to save. Please remove some content and try again."
 msgstr ""
 
-#: bp-forums/core/actions.php:855
-#: bp-forums/core/actions.php:912
-#: bp-forums/core/actions.php:969
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1508
+#: bp-forums/core/actions.php:874
+#: bp-forums/core/actions.php:931
+#: bp-forums/core/actions.php:988
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1554
 msgid "Your draft has too many attachments to save. Please remove some and try again."
 msgstr ""
 
-#: bp-forums/core/actions.php:1394
-#: bp-forums/core/actions.php:1432
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1807
+#: bp-forums/core/actions.php:1413
+#: bp-forums/core/actions.php:1451
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1855
 msgid "Your draft could not be saved because you have too many saved drafts. Please discard some drafts and try again."
 msgstr ""
 
-#: bp-forums/core/actions.php:1431
+#: bp-forums/core/actions.php:1450
 #: bp-forums/functions.php:1212
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1394
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1422
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1806
-#: bp-templates/bp-nouveau/includes/activity/functions.php:345
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1413
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1441
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1854
+#: bp-templates/bp-nouveau/includes/activity/functions.php:346
 msgid "Your draft could not be saved. Please copy your text before leaving this page."
 msgstr ""
 
-#: bp-forums/core/actions.php:1780
+#: bp-forums/core/actions.php:1831
 msgid "Forum Description"
 msgstr ""
 
@@ -22116,13 +22116,13 @@ msgstr ""
 #: bp-forums/replies/functions.php:124
 #: bp-forums/replies/functions.php:612
 #: bp-forums/replies/functions.php:1403
-#: bp-forums/topics/functions.php:131
-#: bp-forums/topics/functions.php:603
-#: bp-forums/topics/functions.php:1296
-#: bp-forums/topics/functions.php:1637
-#: bp-forums/topics/functions.php:2017
-#: bp-forums/topics/functions.php:2062
-#: bp-forums/topics/functions.php:2126
+#: bp-forums/topics/functions.php:134
+#: bp-forums/topics/functions.php:612
+#: bp-forums/topics/functions.php:1305
+#: bp-forums/topics/functions.php:1646
+#: bp-forums/topics/functions.php:2026
+#: bp-forums/topics/functions.php:2071
+#: bp-forums/topics/functions.php:2135
 #: bp-forums/users/functions.php:932
 #: bp-forums/users/functions.php:1036
 msgid "<strong>ERROR</strong>: Are you sure you wanted to do that?"
@@ -22155,7 +22155,7 @@ msgstr ""
 
 #: bp-forums/forums/functions.php:211
 #: bp-forums/replies/functions.php:340
-#: bp-forums/topics/functions.php:316
+#: bp-forums/topics/functions.php:319
 msgid "<strong>ERROR</strong>: Slow down; you move too fast."
 msgstr ""
 
@@ -22169,7 +22169,7 @@ msgstr ""
 
 #: bp-forums/forums/functions.php:347
 #: bp-forums/replies/functions.php:543
-#: bp-forums/topics/functions.php:505
+#: bp-forums/topics/functions.php:514
 #, php-format
 msgid "<strong>Error</strong>: The following problem(s) occurred: %s"
 msgstr ""
@@ -22302,7 +22302,7 @@ msgstr ""
 #: bp-forums/functions.php:1127
 #: bp-forums/templates/default/bbpress/form-reply.php:186
 #: bp-forums/templates/default/bbpress/form-topic.php:242
-#: bp-templates/bp-nouveau/includes/activity/functions.php:261
+#: bp-templates/bp-nouveau/includes/activity/functions.php:262
 #: bp-templates/bp-nouveau/readylaunch/forums/form-reply.php:223
 #: bp-templates/bp-nouveau/readylaunch/forums/form-topic.php:273
 msgid "Discard Draft"
@@ -22310,7 +22310,7 @@ msgstr ""
 
 #. translators: %s: Number of days a draft is kept.
 #: bp-forums/functions.php:1189
-#: bp-templates/bp-nouveau/includes/activity/functions.php:364
+#: bp-templates/bp-nouveau/includes/activity/functions.php:368
 #, php-format
 msgid "Drafts are kept for %s day."
 msgid_plural "Drafts are kept for %s days."
@@ -22318,31 +22318,37 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bp-forums/functions.php:1196
-#: bp-templates/bp-nouveau/includes/activity/functions.php:331
+#: bp-templates/bp-nouveau/includes/activity/functions.php:332
 msgid "Pasting images isn't supported. Please use the photo button to attach images."
 msgstr ""
 
 #: bp-forums/functions.php:1197
-#: bp-templates/bp-nouveau/includes/activity/functions.php:370
+#: bp-templates/bp-nouveau/includes/activity/functions.php:374
 msgid "You had too many saved drafts, so your oldest draft is now saved only in this browser."
 msgstr ""
 
 #: bp-forums/functions.php:1202
-#: bp-templates/bp-nouveau/includes/activity/functions.php:338
+#: bp-templates/bp-nouveau/includes/activity/functions.php:339
 msgid "We could not load your saved draft. Reload the page before writing here, or your saved draft may be replaced."
 msgstr ""
 
 #: bp-forums/functions.php:1206
+#: bp-templates/bp-nouveau/includes/activity/functions.php:350
 msgid "Loading your saved draft. You can start writing in a moment."
 msgstr ""
 
-#: bp-forums/functions.php:1217
-#: bp-templates/bp-nouveau/includes/activity/functions.php:346
+#: bp-forums/functions.php:1215
+#: bp-templates/bp-nouveau/includes/activity/functions.php:379
+msgid "Your draft is too large to keep in this browser. It is still saved to your account."
+msgstr ""
+
+#: bp-forums/functions.php:1220
+#: bp-templates/bp-nouveau/includes/activity/functions.php:347
 msgid "Your draft could not be discarded. Please reload the page and try again."
 msgstr ""
 
-#: bp-forums/functions.php:1222
-#: bp-templates/bp-nouveau/includes/activity/functions.php:353
+#: bp-forums/functions.php:1225
+#: bp-templates/bp-nouveau/includes/activity/functions.php:357
 msgid "You have a saved draft. It was not loaded because you had already started writing here."
 msgstr ""
 
@@ -22499,24 +22505,24 @@ msgstr ""
 
 #: bp-forums/replies/functions.php:199
 #: bp-forums/replies/functions.php:213
-#: bp-forums/topics/functions.php:224
-#: bp-forums/topics/functions.php:238
-#: bp-forums/topics/functions.php:618
+#: bp-forums/topics/functions.php:227
+#: bp-forums/topics/functions.php:241
+#: bp-forums/topics/functions.php:627
 msgid "<strong>ERROR</strong>: Forum ID is missing."
 msgstr ""
 
 #: bp-forums/replies/functions.php:203
-#: bp-forums/topics/functions.php:228
+#: bp-forums/topics/functions.php:231
 msgid "<strong>ERROR</strong>: Forum ID must be a number."
 msgstr ""
 
 #: bp-forums/replies/functions.php:217
-#: bp-forums/topics/functions.php:242
+#: bp-forums/topics/functions.php:245
 msgid "<strong>ERROR</strong>: Forum ID cannot be a negative number."
 msgstr ""
 
 #: bp-forums/replies/functions.php:221
-#: bp-forums/topics/functions.php:246
+#: bp-forums/topics/functions.php:249
 msgid "<strong>ERROR</strong>: Forum does not exist."
 msgstr ""
 
@@ -22546,22 +22552,22 @@ msgid "<strong>ERROR</strong>: Your reply cannot be empty."
 msgstr ""
 
 #: bp-forums/replies/functions.php:312
-#: bp-forums/topics/functions.php:288
+#: bp-forums/topics/functions.php:291
 msgid "<strong>ERROR</strong>: You don't have access to send the media."
 msgstr ""
 
 #: bp-forums/replies/functions.php:319
-#: bp-forums/topics/functions.php:295
+#: bp-forums/topics/functions.php:298
 msgid "<strong>ERROR</strong>: You don't have access to send the document."
 msgstr ""
 
 #: bp-forums/replies/functions.php:326
-#: bp-forums/topics/functions.php:302
+#: bp-forums/topics/functions.php:305
 msgid "<strong>ERROR</strong>: You don't have access to send the video."
 msgstr ""
 
 #: bp-forums/replies/functions.php:333
-#: bp-forums/topics/functions.php:309
+#: bp-forums/topics/functions.php:312
 msgid "<strong>ERROR</strong>: You don't have access to send the gif."
 msgstr ""
 
@@ -22603,7 +22609,7 @@ msgid "<strong>ERROR</strong>: Your reply cannot be edited at this time."
 msgstr ""
 
 #: bp-forums/replies/functions.php:729
-#: bp-forums/topics/functions.php:708
+#: bp-forums/topics/functions.php:717
 msgid "<strong>ERROR</strong>: Your reply cannot be edited now."
 msgstr ""
 
@@ -22624,8 +22630,8 @@ msgid "<strong>ERROR</strong>: The discussion you want to move from was not foun
 msgstr ""
 
 #: bp-forums/replies/functions.php:1409
-#: bp-forums/topics/functions.php:1307
-#: bp-forums/topics/functions.php:1643
+#: bp-forums/topics/functions.php:1316
+#: bp-forums/topics/functions.php:1652
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the source discussion."
 msgstr ""
 
@@ -22634,7 +22640,7 @@ msgid "<strong>ERROR</strong>: You need to choose a valid move option."
 msgstr ""
 
 #: bp-forums/replies/functions.php:1431
-#: bp-forums/topics/functions.php:1665
+#: bp-forums/topics/functions.php:1674
 msgid "<strong>ERROR</strong>: Destination discussion ID not found!"
 msgstr ""
 
@@ -22643,12 +22649,12 @@ msgid "<strong>ERROR</strong>: The discussion you want to move to was not found!
 msgstr ""
 
 #: bp-forums/replies/functions.php:1446
-#: bp-forums/topics/functions.php:1680
+#: bp-forums/topics/functions.php:1689
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion!"
 msgstr ""
 
 #: bp-forums/replies/functions.php:1503
-#: bp-forums/topics/functions.php:1719
+#: bp-forums/topics/functions.php:1728
 msgid "<strong>ERROR</strong>: There was a problem converting the reply into the discussion. Please try again."
 msgstr ""
 
@@ -22658,8 +22664,8 @@ msgstr ""
 
 #: bp-forums/replies/functions.php:1703
 #: bp-forums/replies/functions.php:1708
-#: bp-forums/topics/functions.php:2338
-#: bp-forums/topics/functions.php:2343
+#: bp-forums/topics/functions.php:2347
+#: bp-forums/topics/functions.php:2352
 msgid "<strong>ERROR:</strong> You do not have the permission to do that!"
 msgstr ""
 
@@ -22693,7 +22699,7 @@ msgid "All Replies"
 msgstr ""
 
 #: bp-forums/replies/functions.php:2365
-#: bp-forums/topics/functions.php:3883
+#: bp-forums/topics/functions.php:3892
 #, php-format
 msgid "Replies: %s"
 msgstr ""
@@ -23874,217 +23880,217 @@ msgstr ""
 msgid "<p>This is a collection of tags that are currently popular on our forums.</p>"
 msgstr ""
 
-#: bp-forums/topics/functions.php:159
+#: bp-forums/topics/functions.php:162
 msgid "<strong>ERROR</strong>: You do not have permission to create new discussions."
 msgstr ""
 
-#: bp-forums/topics/functions.php:185
-#: bp-forums/topics/functions.php:669
+#: bp-forums/topics/functions.php:188
+#: bp-forums/topics/functions.php:678
 msgid "<strong>ERROR</strong>: Your discussion needs a subject."
 msgstr ""
 
-#: bp-forums/topics/functions.php:214
-#: bp-forums/topics/functions.php:697
+#: bp-forums/topics/functions.php:217
+#: bp-forums/topics/functions.php:706
 msgid "<strong>ERROR</strong>: Your discussion cannot be empty."
 msgstr ""
 
-#: bp-forums/topics/functions.php:260
+#: bp-forums/topics/functions.php:263
 msgid "<strong>ERROR</strong>: This forum is a category. No discussions can be created in this forum."
 msgstr ""
 
-#: bp-forums/topics/functions.php:267
-#: bp-forums/topics/functions.php:640
+#: bp-forums/topics/functions.php:270
+#: bp-forums/topics/functions.php:649
 msgid "<strong>ERROR</strong>: This forum has been closed to new discussions."
 msgstr ""
 
-#: bp-forums/topics/functions.php:273
-#: bp-forums/topics/functions.php:646
+#: bp-forums/topics/functions.php:276
+#: bp-forums/topics/functions.php:655
 msgid "<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:279
-#: bp-forums/topics/functions.php:652
+#: bp-forums/topics/functions.php:282
+#: bp-forums/topics/functions.php:661
 msgid "<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new discussions in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:329
+#: bp-forums/topics/functions.php:332
 msgid "<strong>ERROR</strong>: Duplicate discussion detected; it looks as though you've already said that!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:335
+#: bp-forums/topics/functions.php:338
 msgid "<strong>ERROR</strong>: Your discussion cannot be created at this time."
 msgstr ""
 
-#: bp-forums/topics/functions.php:509
+#: bp-forums/topics/functions.php:518
 msgid "<strong>Error</strong>: The topic was not created."
 msgstr ""
 
-#: bp-forums/topics/functions.php:565
-#: bp-forums/topics/functions.php:1289
+#: bp-forums/topics/functions.php:574
+#: bp-forums/topics/functions.php:1298
 msgid "<strong>ERROR</strong>: Discussion ID not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:576
+#: bp-forums/topics/functions.php:585
 msgid "<strong>ERROR</strong>: The discussion you want to edit was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:587
+#: bp-forums/topics/functions.php:596
 msgid "<strong>ERROR</strong>: You do not have permission to edit that discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:633
+#: bp-forums/topics/functions.php:642
 msgid "<strong>ERROR</strong>: This forum is a category. No topics can be created in it."
 msgstr ""
 
-#: bp-forums/topics/functions.php:703
+#: bp-forums/topics/functions.php:712
 msgid "<strong>ERROR</strong>: Your discussion cannot be edited at this time."
 msgstr ""
 
-#: bp-forums/topics/functions.php:902
+#: bp-forums/topics/functions.php:911
 msgid "<strong>ERROR</strong>: The following problem(s) have been found with your topic:"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1301
+#: bp-forums/topics/functions.php:1310
 msgid "<strong>ERROR</strong>: The discussion you want to merge was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1315
+#: bp-forums/topics/functions.php:1324
 msgid "<strong>ERROR</strong>: Destination discussion ID not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1322
+#: bp-forums/topics/functions.php:1331
 msgid "<strong>ERROR</strong>: The discussion you want to merge to was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1327
+#: bp-forums/topics/functions.php:1336
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1613
+#: bp-forums/topics/functions.php:1622
 msgid "<strong>ERROR</strong>: Reply ID to split the topic from not found!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1622
+#: bp-forums/topics/functions.php:1631
 msgid "<strong>ERROR</strong>: The reply you want to split from was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1632
+#: bp-forums/topics/functions.php:1641
 msgid "<strong>ERROR</strong>: The topic you want to split was not found."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1653
+#: bp-forums/topics/functions.php:1662
 msgid "<strong>ERROR</strong>: You need to choose a valid split option."
 msgstr ""
 
-#: bp-forums/topics/functions.php:1675
+#: bp-forums/topics/functions.php:1684
 msgid "<strong>ERROR</strong>: The discussion you want to split to was not found!"
 msgstr ""
 
-#: bp-forums/topics/functions.php:1724
+#: bp-forums/topics/functions.php:1733
 msgid "<strong>ERROR</strong>: You do not have the permissions to create new topics. The reply could not be converted into a discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2006
+#: bp-forums/topics/functions.php:2015
 #, php-format
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while getting the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2023
-#: bp-forums/topics/functions.php:2068
+#: bp-forums/topics/functions.php:2032
+#: bp-forums/topics/functions.php:2077
 msgid "<strong>ERROR</strong>: You do not have the permissions to edit the discussion tags."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2029
-#: bp-forums/topics/functions.php:2074
+#: bp-forums/topics/functions.php:2038
+#: bp-forums/topics/functions.php:2083
 msgid "<strong>ERROR</strong>: You need to enter a tag name."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2046
+#: bp-forums/topics/functions.php:2055
 #, php-format
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while updating the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2085
-#: bp-forums/topics/functions.php:2110
+#: bp-forums/topics/functions.php:2094
+#: bp-forums/topics/functions.php:2119
 #, php-format
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while merging the tags: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2094
+#: bp-forums/topics/functions.php:2103
 msgid "<strong>ERROR</strong>: The tags which are being merged can not be the same."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2132
+#: bp-forums/topics/functions.php:2141
 msgid "<strong>ERROR</strong>: You do not have the permissions to delete the discussion tags."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2141
+#: bp-forums/topics/functions.php:2150
 #, php-format
 msgid "<strong>ERROR</strong>: The following problem(s) have been found while deleting the tag: %s"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2178
+#: bp-forums/topics/functions.php:2187
 msgctxt "Open the topic"
 msgid "Open"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2179
+#: bp-forums/topics/functions.php:2188
 msgctxt "Close the topic"
 msgid "Closed"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2180
+#: bp-forums/topics/functions.php:2189
 msgctxt "Spam the topic"
 msgid "Spam"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2181
+#: bp-forums/topics/functions.php:2190
 msgctxt "Trash the topic"
 msgid "Trash"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2182
+#: bp-forums/topics/functions.php:2191
 msgctxt "Unapprove the topic"
 msgid "Pending"
 msgstr ""
 
-#: bp-forums/topics/functions.php:2358
+#: bp-forums/topics/functions.php:2367
 msgid "<strong>ERROR</strong>: There was a problem closing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2358
+#: bp-forums/topics/functions.php:2367
 msgid "<strong>ERROR</strong>: There was a problem opening the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2369
+#: bp-forums/topics/functions.php:2378
 msgid "<strong>ERROR</strong>: There was a problem unsticking the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2369
+#: bp-forums/topics/functions.php:2378
 msgid "<strong>ERROR</strong>: There was a problem sticking the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2379
+#: bp-forums/topics/functions.php:2388
 msgid "<strong>ERROR</strong>: There was a problem unmarking the discussion as spam."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2379
+#: bp-forums/topics/functions.php:2388
 msgid "<strong>ERROR</strong>: There was a problem marking the discussion as spam."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2398
+#: bp-forums/topics/functions.php:2407
 msgid "<strong>ERROR</strong>: There was a problem trashing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2409
+#: bp-forums/topics/functions.php:2418
 msgid "<strong>ERROR</strong>: There was a problem untrashing the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:2417
+#: bp-forums/topics/functions.php:2426
 msgid "<strong>ERROR</strong>: There was a problem deleting the discussion."
 msgstr ""
 
-#: bp-forums/topics/functions.php:3855
+#: bp-forums/topics/functions.php:3864
 #: bp-forums/topics/template.php:52
 msgid "All Discussions"
 msgstr ""
@@ -27488,7 +27494,7 @@ msgid "Re-Run Migration"
 msgstr ""
 
 #: bp-media/bp-media-filters.php:1012
-#: bp-media/bp-media-functions.php:2513
+#: bp-media/bp-media-functions.php:2475
 msgid "BuddyBoss Media data update is complete! Any previously uploaded member photos should display in their profiles now."
 msgstr ""
 
@@ -27565,15 +27571,15 @@ msgstr ""
 msgid "Error while uploading media."
 msgstr ""
 
-#: bp-media/bp-media-functions.php:2408
+#: bp-media/bp-media-functions.php:2370
 msgid "You do not have permission to run the media import."
 msgstr ""
 
-#: bp-media/bp-media-functions.php:2417
+#: bp-media/bp-media-functions.php:2379
 msgid "Your session has expired. Please reload the page and try again."
 msgstr ""
 
-#: bp-media/bp-media-functions.php:2514
+#: bp-media/bp-media-functions.php:2476
 msgid "BuddyBoss Media data update is failing!"
 msgstr ""
 
@@ -27581,7 +27587,7 @@ msgstr ""
 msgid "Search Photos&hellip;"
 msgstr ""
 
-#: bp-media/classes/class-bp-media-component.php:344
+#: bp-media/classes/class-bp-media-component.php:346
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:1281
 msgid "My Albums"
 msgstr ""
@@ -28905,7 +28911,7 @@ msgid "A member is mentioned in a group"
 msgstr ""
 
 #: bp-members/classes/class-bp-members-mentions-notification.php:135
-#: bp-templates/bp-nouveau/includes/activity/functions.php:652
+#: bp-templates/bp-nouveau/includes/activity/functions.php:661
 msgid "New mentions"
 msgstr ""
 
@@ -31251,7 +31257,7 @@ msgstr ""
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1741
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2222
 #: bp-templates/bp-nouveau/includes/groups/template-tags.php:559
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1618
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1634
 #: bp-templates/bp-nouveau/includes/members/template-tags.php:224
 #: bp-templates/bp-nouveau/readylaunch/forums/content-single-topic-lead.php:90
 #: bp-templates/bp-nouveau/readylaunch/forums/loop-single-topic.php:84
@@ -32622,7 +32628,7 @@ msgid "Failed to load data."
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress-functions.php:733
-#: bp-templates/bp-nouveau/includes/activity/functions.php:260
+#: bp-templates/bp-nouveau/includes/activity/functions.php:261
 #: js/admin/rl-onboarding/components/BaseStepLayout.js:107
 #: js/admin/rl-onboarding/components/BaseStepLayout.js:126
 #: js/admin/settings/components/SettingsForm.js:605
@@ -32840,13 +32846,13 @@ msgid "Select Topic"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-edit-postin.php:16
-#: bp-templates/bp-nouveau/includes/activity/functions.php:208
+#: bp-templates/bp-nouveau/includes/activity/functions.php:209
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-edit-postin.php:19
 msgid "Post in: Group"
 msgstr ""
 
 #: bp-templates/bp-nouveau/buddypress/common/js-templates/activity/parts/bp-activity-edit-postin.php:19
-#: bp-templates/bp-nouveau/includes/activity/functions.php:199
+#: bp-templates/bp-nouveau/includes/activity/functions.php:200
 #: bp-templates/bp-nouveau/readylaunch/common/js-templates/activity/parts/bp-activity-edit-postin.php:22
 msgid "Post in: Profile"
 msgstr ""
@@ -34606,14 +34612,14 @@ msgid "Sorry, there was no activity found."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:305
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2528
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2603
 msgid "There was a problem when deleting. Please try again."
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/ajax.php:529
 #: bp-templates/bp-nouveau/includes/media/ajax.php:1077
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1229
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1502
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1245
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1518
 msgid "There was a problem displaying the content. Please try again."
 msgstr ""
 
@@ -34621,204 +34627,204 @@ msgstr ""
 msgid "No activities were found."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:888
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:890
 msgid "The topic does not exist."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:894
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:902
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:896
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:904
 msgid "You do not have permission to post in this topic."
 msgstr ""
 
 #. translators: 1: string or media and medias. 2: group text.
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1037
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1060
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1039
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1062
 #, php-format
 msgid "You don't have access to upload %1$s%2$s."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1038
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1040
 msgid "media"
 msgid_plural "medias"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1039
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1062
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1041
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1064
 msgid " inside group"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1061
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1063
 msgid "document"
 msgid_plural "documents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1123
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1125
 msgid "Please set a schedule date between next three months."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1155
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1157
 msgid "You don't have access to do a activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1168
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1170
 msgid "You don't have access to schedule the activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1219
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1221
 msgid "You don't have permission to schedule activity in particular group."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1265
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1267
 msgid "There was a problem posting your update. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1316
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1333
 msgid "Update posted."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:1316
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:1333
 msgid "View activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2058
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2133
 msgid "There was a problem marking this activity as spam. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2108
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2183
 msgid "This activity has been marked as spam and is no longer visible."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2190
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2265
 msgid "There was a problem marking this operation. Close comments setting is disabled."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/ajax.php:2574
+#: bp-templates/bp-nouveau/includes/activity/ajax.php:2649
 msgid "You don't have permission to delete scheduled activity."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:118
+#: bp-templates/bp-nouveau/includes/activity/functions.php:119
 msgid "Sorry, Your update cannot be empty."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:119
+#: bp-templates/bp-nouveau/includes/activity/functions.php:120
 msgid "An error occurred while saving your post."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:120
+#: bp-templates/bp-nouveau/includes/activity/functions.php:121
 #: bp-templates/bp-nouveau/includes/messages/functions.php:164
 msgid "To change the media type, remove existing media from your post."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:124
+#: bp-templates/bp-nouveau/includes/activity/functions.php:125
 msgid "Please enter a title"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:209
+#: bp-templates/bp-nouveau/includes/activity/functions.php:210
 #: js/admin/settings/screens/GroupsListScreen.js:661
 msgid "Search groups"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:211
+#: bp-templates/bp-nouveau/includes/activity/functions.php:212
 msgid "Loading groups..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:212
+#: bp-templates/bp-nouveau/includes/activity/functions.php:213
 msgid "Finding groups..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:213
+#: bp-templates/bp-nouveau/includes/activity/functions.php:214
 #: js/admin/settings/screens/GroupsListScreen.js:696
 msgid "No groups found."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:252
+#: bp-templates/bp-nouveau/includes/activity/functions.php:253
 #, php-format
 msgid "Share what's on your mind, %s..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:253
+#: bp-templates/bp-nouveau/includes/activity/functions.php:254
 msgid "Post what's new"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:254
+#: bp-templates/bp-nouveau/includes/activity/functions.php:255
 msgid "Post in"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:256
+#: bp-templates/bp-nouveau/includes/activity/functions.php:257
 msgid "Update Post"
-msgstr ""
-
-#: bp-templates/bp-nouveau/includes/activity/functions.php:258
-#, php-format
-msgid "%d Comment"
 msgstr ""
 
 #: bp-templates/bp-nouveau/includes/activity/functions.php:259
 #, php-format
+msgid "%d Comment"
+msgstr ""
+
+#: bp-templates/bp-nouveau/includes/activity/functions.php:260
+#, php-format
 msgid "%d Comments"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:262
+#: bp-templates/bp-nouveau/includes/activity/functions.php:263
 msgid "Pin to Feed"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:263
+#: bp-templates/bp-nouveau/includes/activity/functions.php:264
 msgid "Unpin from Feed"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:264
+#: bp-templates/bp-nouveau/includes/activity/functions.php:265
 msgid "Pin to Group"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:265
+#: bp-templates/bp-nouveau/includes/activity/functions.php:266
 msgid "Unpin from Group"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:268
+#: bp-templates/bp-nouveau/includes/activity/functions.php:269
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1951
 msgid "Turn off commenting"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:269
+#: bp-templates/bp-nouveau/includes/activity/functions.php:270
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:1967
 msgid "Turn on commenting"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:271
+#: bp-templates/bp-nouveau/includes/activity/functions.php:272
 msgid "There was a problem posting your comment."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:272
+#: bp-templates/bp-nouveau/includes/activity/functions.php:273
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2101
 msgid "Turn off notifications"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:273
+#: bp-templates/bp-nouveau/includes/activity/functions.php:274
 #: bp-templates/bp-nouveau/includes/activity/template-tags.php:2105
 msgid "Turn on notifications"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:274
+#: bp-templates/bp-nouveau/includes/activity/functions.php:275
 msgid "Title (optional)"
 msgstr ""
 
 #. translators: %s = user name
-#: bp-templates/bp-nouveau/includes/activity/functions.php:279
+#: bp-templates/bp-nouveau/includes/activity/functions.php:280
 #, php-format
 msgid "Write something to %s..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:283
+#: bp-templates/bp-nouveau/includes/activity/functions.php:284
 msgid "Share something with the group..."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:657
+#: bp-templates/bp-nouveau/includes/activity/functions.php:666
 msgid "New update replies"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/activity/functions.php:662
+#: bp-templates/bp-nouveau/includes/activity/functions.php:671
 msgid "New update comment replies"
 msgstr ""
 
@@ -35614,69 +35620,69 @@ msgstr ""
 msgid "You do not have permission to delete this album."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1161
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1164
 msgid "There was a problem deleting the content. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1183
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1187
 msgid "Please provide attachment id to delete."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1194
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1198
 msgid "Please provide valid attachment id to delete."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1204
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1208
 msgid "You do not have permission to delete this attachment."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1247
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1263
 msgid "Please provide media id to update."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1258
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1274
 msgid "Please provide privacy to update."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1267
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1283
 msgid "Privacy option is not valid."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1276
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1292
 msgid "You don't have a permission to update privacy."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1312
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1328
 msgid "There was a problem. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1335
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1346
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1351
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1362
 msgid "There was an error in updating a description. Please try again."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1382
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1398
 msgid "You do not have permission to update this media's description."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1390
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1406
 msgid "You do not have permission to update this video's description."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1394
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1410
 msgid "You do not have permission to update this document's description."
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1641
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1657
 msgid "uploaded an image"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1739
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1755
 msgid " Medias"
 msgstr ""
 
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1809
-#: bp-templates/bp-nouveau/includes/media/ajax.php:1817
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1825
+#: bp-templates/bp-nouveau/includes/media/ajax.php:1833
 msgid "You don't have permission to move this media."
 msgstr ""
 

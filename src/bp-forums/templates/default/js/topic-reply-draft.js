@@ -44,7 +44,7 @@ window.bp = window.bp || {};
 
 			// Marks a form whose files belong to the member's draft, so a
 			// Remove file request can name that draft (bp.Nouveau.Media.forumDraftKey()).
-			this.currentForm.data( 'bbDraftComposer', true );
+			this.currentForm.data( 'bbDraftComposer', true ).data( 'bbDraftInstance', this );
 
 			this.setupGlobals();
 			this.snapshotInitialContent();
@@ -129,6 +129,8 @@ window.bp = window.bp || {};
 			this.draft_shown_handback       = {};
 			this.draft_held_retry_keys      = {};
 			this.draft_unconfirmed_keys     = {};
+			// Keys whose local copy the browser refused to update (settleRefusedLocalDraft()).
+			this.draft_local_refused_keys = {};
 			this.bbp_lead_topic_tags        = '';
 			this.bp_nouveau_forums_data     = ( 'undefined' !== typeof BP_Nouveau.forums.draft ) ? BP_Nouveau.forums.draft : {};
 			this.topic_reply_draft          = {
@@ -552,6 +554,7 @@ window.bp = window.bp || {};
 				}
 
 				localStorage.setItem( this.topic_reply_draft.data_key, JSON.stringify( draft_to_store ) );
+				delete this.draft_local_refused_keys[ this.topic_reply_draft.data_key ];
 			} catch ( quota_error ) {
 				try {
 					var slim = JSON.parse( JSON.stringify( draft_to_store ) );
@@ -576,10 +579,59 @@ window.bp = window.bp || {};
 					}
 
 					localStorage.setItem( this.topic_reply_draft.data_key, JSON.stringify( slim ) );
+					delete this.draft_local_refused_keys[ this.topic_reply_draft.data_key ];
 				} catch ( retry_error ) {
-					// Still over quota - skip the local cache this round; the
-					// server save keeps the draft.
+					// Still over quota. The stored copy is older than the form, and a
+					// reload would restore it: remove it when the server has that
+					// text, otherwise keep it until a save is confirmed
+					// (settleRefusedLocalDraft()).
+					if ( bb_previous_copy && false === bb_previous_copy._draft_unsynced && true !== bb_previous_copy.bb_draft_pending_sync ) {
+						localStorage.removeItem( this.topic_reply_draft.data_key );
+					}
+
+					this.draft_local_refused_keys[ this.topic_reply_draft.data_key ] = true;
 				}
+			}
+		};
+
+		/**
+		 * Settle a refused local copy once the server has confirmed a save.
+		 *
+		 * The server now holds newer text than the copy that could not be
+		 * updated, whatever that copy was marked. It is removed, which may also
+		 * free enough space to store the current draft. When it does not, the
+		 * member is told once per page view that only the account keeps the
+		 * draft.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {string} key Draft key the server confirmed.
+		 *
+		 * @return {void}
+		 */
+		this.settleRefusedLocalDraft = function ( key ) {
+			if ( ! this.draft_local_refused_keys[ key ] ) {
+				return;
+			}
+
+			delete this.draft_local_refused_keys[ key ];
+
+			try {
+				localStorage.removeItem( key );
+			} catch ( e ) {
+				// Storage is blocked altogether.
+				return;
+			}
+
+			if ( key !== this.topic_reply_draft.data_key || ! this.topic_reply_draft.data ) {
+				return;
+			}
+
+			this.storeTopicReplyDraftLocal();
+
+			if ( this.draft_local_refused_keys[ key ] && ! window.bbDraftLocalFullNotice && BP_Nouveau.forums.draft_local_storage_full_message ) {
+				window.bbDraftLocalFullNotice = true;
+				this.showTransientDraftFeedback( BP_Nouveau.forums.draft_local_storage_full_message );
 			}
 		};
 
@@ -695,8 +747,18 @@ window.bp = window.bp || {};
 			this.clearTopicReplyDraftIntervals();
 			setTimeout(
 				function() {
-					this.resetTopicReplyDraftLinkPreview();
-					this.resetTopicReplyDraftPostForm();
+					// Closing is not discarding: emptying the form must not delete
+					// files the draft just saved. A flag on this form, because
+					// reply_topic_display_post is shared by every form on the page
+					// and the first one to reset turns deleting on again.
+					this.currentForm.data( 'bbDraftClosing', true );
+
+					try {
+						this.resetTopicReplyDraftLinkPreview();
+						this.resetTopicReplyDraftPostForm();
+					} finally {
+						this.currentForm.removeData( 'bbDraftClosing' );
+					}
 				}.bind( this ),
 				500
 			);
@@ -1418,6 +1480,15 @@ window.bp = window.bp || {};
 									return;
 								}
 
+								// The form published this text while the save was on its
+								// way, so there is nothing left to save and no failure to
+								// report.
+								if ( ! is_discard_request && response && response.data && response.data.published ) {
+									delete self.draft_unconfirmed_keys[ draft_key ];
+
+									return;
+								}
+
 								// A refused save was not stored; keeping its revision in
 								// the base is harmless and matches the lost-response
 								// path below.
@@ -1465,6 +1536,7 @@ window.bp = window.bp || {};
 							if ( ! is_discard_request ) {
 								delete self.draft_held_retry_keys[ draft_key ];
 								delete self.draft_unconfirmed_keys[ draft_key ];
+								self.settleRefusedLocalDraft( draft_key );
 								self.markLocalDraftSynced( draft_key, draft_sent_data );
 							}
 
@@ -1696,6 +1768,28 @@ window.bp = window.bp || {};
 			}
 
 			return [ 'none' ];
+		};
+
+		/**
+		 * Revisions to send with a Remove file request.
+		 *
+		 * The server sets this form's draft aside only when the stored version
+		 * is one of these, so a file a newer version from another tab or device
+		 * uses is kept. A save still in flight may be the stored one by then.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {string} Comma-separated revisions.
+		 */
+		this.removalDraftBase = function () {
+			var key  = this.topic_reply_draft.data_key,
+				base = this.draftBaseFor( key );
+
+			if ( this.draft_inflight && this.draft_inflight.key === key ) {
+				base.push( this.draft_inflight.rev );
+			}
+
+			return _.uniq( base ).slice( -8 ).join( ',' );
 		};
 
 		/**
@@ -4250,7 +4344,9 @@ window.bp = window.bp || {};
 	 *
 	 * A Remove file request sends it (bb_draft_key on media_delete_attachment)
 	 * so the server sets this draft aside when it checks whether the file is
-	 * still in use: a file only this draft lists is deleted at once.
+	 * still in use: a file only this draft lists is deleted at once. The key is
+	 * the one the form saves under, which stays the same when the member picks
+	 * another forum in it.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -4258,7 +4354,23 @@ window.bp = window.bp || {};
 	 * @return {string} The key, or ''.
 	 */
 	bp.Nouveau.TopicReplyDraftFormKey = function ( $form ) {
-		return bbDraftFormKey( $( $form ) );
+		var composer = $( $form ).data( 'bbDraftInstance' );
+
+		return ( composer && composer.topic_reply_draft && composer.topic_reply_draft.data_key ) ? String( composer.topic_reply_draft.data_key ) : '';
+	};
+
+	/**
+	 * Revisions a forum form was built on, sent with TopicReplyDraftFormKey().
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param {jQuery} $form Topic or reply form.
+	 * @return {string} Comma-separated revisions, or ''.
+	 */
+	bp.Nouveau.TopicReplyDraftFormBase = function ( $form ) {
+		var composer = $( $form ).data( 'bbDraftInstance' );
+
+		return composer ? composer.removalDraftBase() : '';
 	};
 
 	/**
@@ -4324,15 +4436,35 @@ window.bp = window.bp || {};
 			return { keys: keys, ids: ids };
 		}
 
+		// The key each form has now, then the drafts of replies to a reply: a reply
+		// form switches to one of those when the member clicks Reply on it.
+		var page_keys = [],
+			nested    = [],
+			i, stored_key;
+
 		forms.each(
 			function () {
-				var key = bbDraftFormKey( $( this ) ),
-					copy,
-					found;
+				page_keys.push( bbDraftFormKey( $( this ) ) );
+			}
+		);
 
-				if ( ! key || -1 !== keys.indexOf( key ) ) {
-					return;
+		try {
+			for ( i = 0; i < localStorage.length; i++ ) {
+				stored_key = String( localStorage.key( i ) );
+
+				if ( /^draft_reply_\d+_\d+$/.test( stored_key ) && -1 !== _.indexOf( bbDraftKeyPrefixes(), stored_key.replace( /_\d+$/, '' ) ) ) {
+					nested.push( stored_key );
 				}
+			}
+		} catch ( e ) {
+			nested = [];
+		}
+
+		_.each(
+			_.uniq( _.compact( page_keys.concat( nested ) ) ),
+			function ( key ) {
+				var copy,
+					found;
 
 				try {
 					copy = JSON.parse( localStorage.getItem( key ) || 'null' );

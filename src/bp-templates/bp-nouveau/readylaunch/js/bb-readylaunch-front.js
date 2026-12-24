@@ -911,21 +911,22 @@ window.bp = window.bp || {};
 								if ( true === bp.draft_activity.allow_delete_media ) {
 									// The composer's own draft is set aside when the
 									// server checks whether the file is still in use.
-									var removalDraftKey = ( bp.Nouveau.Activity && bp.Nouveau.Activity.postForm && 'function' === typeof bp.Nouveau.Activity.postForm.removalDraftKey ) ? bp.Nouveau.Activity.postForm.removalDraftKey() : '';
+									var removalDraftKey = ( bp.Nouveau.Activity && bp.Nouveau.Activity.postForm && 'function' === typeof bp.Nouveau.Activity.postForm.removalDraftKey ) ? bp.Nouveau.Activity.postForm.removalDraftKey() : '',
+										removalDraftBase = removalDraftKey ? bp.Nouveau.Activity.postForm.removalDraftBase() : '';
 
 									// Remove logic for media items.
 									if ( view[ modelKey ] && view[ modelKey ].length ) {
 										for ( var i in view[ modelKey ] ) {
 											if ( file.id === view[ modelKey ][i].id ) {
 												if ( ! _.isUndefined( view[ modelKey ][i].saved ) && ! view[ modelKey ][i].saved ) {
-													bp.Nouveau.Media.removeAttachment( file.id, removalDraftKey );
+													bp.Nouveau.Media.removeAttachment( file.id, removalDraftKey, removalDraftBase );
 												}
 											} else if ( file[ mediaType + '_edit_data' ] ) {
 												// Removed medias after draft is restored.
 												var attachment_id = file[ mediaType + '_edit_data' ].id;
 												if ( attachment_id === view[ modelKey ][i].id ) {
 													if ( ! _.isUndefined( view[ modelKey ][i].saved ) && ! view[ modelKey ][i].saved ) {
-														bp.Nouveau.Media.removeAttachment( attachment_id, removalDraftKey );
+														bp.Nouveau.Media.removeAttachment( attachment_id, removalDraftKey, removalDraftBase );
 													}
 												}
 											}

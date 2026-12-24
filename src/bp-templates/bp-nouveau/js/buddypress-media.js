@@ -2960,8 +2960,8 @@ window.bp = window.bp || {};
 
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
-											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
+											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post && ! target.closest( 'form' ).data( 'bbDraftClosing' ) ) {
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ), self.forumDraftBase( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -3775,8 +3775,8 @@ window.bp = window.bp || {};
 
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
-											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
+											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post && ! target.closest( 'form' ).data( 'bbDraftClosing' ) ) {
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ), self.forumDraftBase( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -4118,8 +4118,8 @@ window.bp = window.bp || {};
 
 											if ( (
 											     ! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
-											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ) );
+											     ) && typeof self.dropzone_media[ dropzone_obj_key ][ i ].saved !== 'undefined' && ! self.dropzone_media[ dropzone_obj_key ][ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post && ! target.closest( 'form' ).data( 'bbDraftClosing' ) ) {
+												self.removeAttachment( self.dropzone_media[ dropzone_obj_key ][ i ].id, self.forumDraftKey( target ), self.forumDraftBase( target ) );
 											}
 
 											self.dropzone_media[ dropzone_obj_key ].splice( i, 1 );
@@ -5407,16 +5407,32 @@ window.bp = window.bp || {};
 		},
 
 		/**
+		 * Draft revisions of the forum composer a file is removed from.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {jQuery} $target An element inside the composer form.
+		 * @return {string} Comma-separated revisions, or ''.
+		 */
+		forumDraftBase: function ( $target ) {
+			var $form = $( $target ).closest( 'form' );
+
+			return ( this.forumDraftKey( $target ) && 'function' === typeof bp.Nouveau.TopicReplyDraftFormBase ) ? bp.Nouveau.TopicReplyDraftFormBase( $form ) : '';
+		},
+
+		/**
 		 * Delete an upload the member removed from a composer.
 		 *
-		 * @since BuddyBoss [BBVERSION] Accepts the composer's draft key.
+		 * @since BuddyBoss [BBVERSION] Accepts the composer's draft key and revisions.
 		 *
-		 * @param {number} id        Attachment ID.
-		 * @param {string} draft_key Optional. Draft key of the composer the file is
-		 *                           removed from; the server then deletes a file only
-		 *                           that draft lists instead of keeping it for it.
+		 * @param {number} id         Attachment ID.
+		 * @param {string} draft_key  Optional. Draft key of the composer the file is
+		 *                            removed from; the server then deletes a file only
+		 *                            that draft lists instead of keeping it for it.
+		 * @param {string} draft_base Optional. Revisions that composer was built on. The
+		 *                            server keeps the file when a newer version is stored.
 		 */
-		removeAttachment: function ( id, draft_key ) {
+		removeAttachment: function ( id, draft_key, draft_base ) {
 			var data = {
 				'action': 'media_delete_attachment',
 				'_wpnonce': BP_Nouveau.nonces.media,
@@ -5424,7 +5440,8 @@ window.bp = window.bp || {};
 			};
 
 			if ( draft_key && 'string' === typeof draft_key ) {
-				data.bb_draft_key = draft_key;
+				data.bb_draft_key  = draft_key;
+				data.bb_draft_base = 'string' === typeof draft_base ? draft_base : '';
 			}
 
 			$.ajax(
