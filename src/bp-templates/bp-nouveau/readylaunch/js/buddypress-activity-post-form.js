@@ -1077,6 +1077,31 @@ window.bp = window.bp || {};
 			return bp.draft_activity;
 		},
 
+		/**
+		 * Reset a draft saved on the "Select a group" step before a group was chosen.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} data The draft data.
+		 *
+		 * @return {Object} The draft data.
+		 */
+		resetUnconfirmedGroupDraft: function ( data ) {
+			if ( ! data || 'group' === bbRlActivity.params.object || 0 < parseInt( data.item_id, 10 ) ) {
+				return data;
+			}
+
+			// No group was chosen, so the draft is still a profile post.
+			if ( 'group' === data.object || 'groups' === data.object ) {
+				data.object = 'user';
+			}
+			if ( 'group' === data.privacy ) {
+				data.privacy = 'public';
+			}
+
+			return data;
+		},
+
 		isProfileDraftActivity: function ( activity_data ) {
 			// A stored draft carries the composer model's object, 'group'. Only
 			// edit data, or a draft already passed through
@@ -1250,6 +1275,8 @@ window.bp = window.bp || {};
 					activity_data.group_avatar = this.sanitizeDraftUrl( activity_data.group_avatar );
 				}
 			}
+
+			activity_data = this.resetUnconfirmedGroupDraft( activity_data );
 
 			bp.draft_activity.allow_delete_media = true;
 
@@ -3301,6 +3328,11 @@ window.bp = window.bp || {};
 				}
 			);
 
+			// The privacy screen is open, so the checked option is not confirmed yet.
+			if ( self.postForm.$el.hasClass( 'bb-rl-focus-in--privacy' ) ) {
+				delete meta.privacy;
+			}
+
 			// Add valid line breaks.
 			// Convert emoji images to their unicode character before storing, the
 			// same way the publish path does. The stored draft otherwise keeps the
@@ -3464,6 +3496,8 @@ window.bp = window.bp || {};
 				);
 				self.postForm.model.set( data );
 			}
+
+			data = self.resetUnconfirmedGroupDraft( data );
 
 			// Form link preview data to pass in request if available.
 			if ( self.postForm.model.get( 'link_success' ) ) {
