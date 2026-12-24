@@ -6013,17 +6013,50 @@ function bp_activity_comment_get_report_link( $args = array() ) {
 }
 
 /**
+ * Get the ID of the activity that an activity belongs to.
+ *
+ * Only comments, and the hidden activity of each photo, video or document in a post, store a parent
+ * activity in `secondary_item_id`. Other activities use it for something else, such as a WordPress
+ * post ID for blog posts or a topic ID for forum replies.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param object $activity Activity object or database row with type, privacy and secondary_item_id.
+ *
+ * @return int Parent activity ID, 0 when the activity has no parent activity.
+ */
+function bb_activity_get_parent_activity_id( $activity ) {
+	if ( empty( $activity->secondary_item_id ) ) {
+		return 0;
+	}
+
+	$is_comment    = isset( $activity->type ) && 'activity_comment' === $activity->type;
+	$is_attachment = isset( $activity->privacy ) && in_array( $activity->privacy, array( 'media', 'video', 'document' ), true );
+
+	return $is_comment || $is_attachment ? (int) $activity->secondary_item_id : 0;
+}
+
+/**
  * This function will give the activity hierarchy
+ *
+ * The given activity comes first and its topmost parent last.
  *
  * @param int $activity_id Activity ID.
  *
  * @return array
  *
  * @since BuddyBoss 1.7.0
+ * @since BuddyBoss [BBVERSION] Reads one row per level and stops at an activity that has no parent activity.
  */
 function bb_get_activity_hierarchy( $activity_id ) {
 
 	global $wpdb, $bp;
+
+	$current_id = (int) $activity_id;
+
+	if ( $current_id <= 0 ) {
+		return array();
+	}
 
 	$activity_table = $bp->activity->table_name;
 
@@ -6031,10 +6064,29 @@ function bb_get_activity_hierarchy( $activity_id ) {
 	$data      = wp_cache_get( $cache_key, 'bp_activity' );
 
 	if ( false === $data ) {
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$activity_query = $wpdb->prepare( "SELECT c.id FROM ( SELECT @r AS _id, (SELECT @r := secondary_item_id FROM {$activity_table} WHERE id = _id) AS secondary_item_id, @l := @l + 1 AS level FROM (SELECT @r := %d, @l := 0) vars, {$activity_table} m WHERE @r <> 0) d JOIN {$activity_table} c ON d._id = c.id ORDER BY d.level ASC", $activity_id );
+		$data    = array();
+		$visited = array();
 
-		$data = $wpdb->get_results( $activity_query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// Stop at an ID that was already read, parents can point back at each other.
+		while ( $current_id > 0 && ! isset( $visited[ $current_id ] ) ) {
+			$visited[ $current_id ] = true;
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$activity = $wpdb->get_row( $wpdb->prepare( "SELECT id, type, privacy, secondary_item_id FROM {$activity_table} WHERE id = %d", $current_id ) );
+
+			// Do not cache an incomplete hierarchy when the read failed.
+			if ( ! empty( $wpdb->last_error ) ) {
+				return array();
+			}
+
+			if ( empty( $activity ) ) {
+				break;
+			}
+
+			$data[]     = array( 'id' => $activity->id );
+			$current_id = bb_activity_get_parent_activity_id( $activity );
+		}
+
 		wp_cache_set( $cache_key, $data, 'bp_activity' );
 	}
 
