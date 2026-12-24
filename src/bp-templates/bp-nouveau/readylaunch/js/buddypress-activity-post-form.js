@@ -100,6 +100,10 @@ window.bp = window.bp || {};
 	bp.draft_suspended       = false;
 	bp.draft_suspend_timer   = false;
 
+	// Set when a borrow ends (resumeDraft()) until the member's draft is back in
+	// the editor (displayEditDraftActivityData()), or there is none to show.
+	bp.draft_awaiting_open   = false;
+
 	// Local copy state (watchOtherTabDrafts(), checkAndStoreDraftToLocalStorage()):
 	// the draft data this tab held when another tab stored a newer copy, whether
 	// this tab now leaves the local copy to that tab, and whether a refused
@@ -507,6 +511,14 @@ window.bp = window.bp || {};
 			self.postForm.$el.parent( '#bb-rl-activity-form' ).removeClass( 'bp-hide' );
 			// Delay content application to ensure emojioneArea should not override the content.
 			setTimeout( function() {
+				// The composer was closed (Esc) before a draft was restored: leave it
+				// empty, the next open restores the draft.
+				var draftActivityId = parseInt( activity_data.id, 10 ),
+					isDraft         = isNaN( draftActivityId ) || draftActivityId <= 0;
+				if ( isDraft && ! $( 'body' ).hasClass( 'bb-rl-activity-modal-open' ) ) {
+					return;
+				}
+
 				var $whatsNew = self.postForm.$el.find( '#bb-rl-whats-new' );
 				$whatsNew.html( activity_data.content );
 
@@ -521,9 +533,9 @@ window.bp = window.bp || {};
 				}
 
 				// A restored draft (no activity ID) stores emoji as characters.
-				var draftActivityId = parseInt( activity_data.id, 10 );
-				if ( isNaN( draftActivityId ) || draftActivityId <= 0 ) {
+				if ( isDraft ) {
 					self.wrapDraftEmoji( $whatsNew );
+					bp.draft_awaiting_open = false;
 				}
 			}, 0 );
 
@@ -1389,6 +1401,12 @@ window.bp = window.bp || {};
 
 			// The composer was opened in this page view (collectDraftActivity()).
 			bp.draft_composer_opened = true;
+
+			// With a draft to show, the editor stays empty until the restore below
+			// has run, and Esc can collect it before that.
+			if ( ! activity_data ) {
+				bp.draft_awaiting_open = false;
+			}
 
 			// The local copy of the draft is member-editable storage - scrub
 			// scriptable markup before it reaches listeners or the editor.
@@ -3495,6 +3513,12 @@ window.bp = window.bp || {};
 				return;
 			}
 
+			// The composer was emptied when a borrow ended and the member's draft is
+			// not back in it yet, so its content says nothing about that draft.
+			if ( bp.draft_awaiting_open ) {
+				return;
+			}
+
 			// The stored draft is not on screen yet (checkLocalDraftAttachments()),
 			// so the composer's content says nothing about it.
 			if ( 'pending' === bp.draft_attachment_check ) {
@@ -4862,6 +4886,10 @@ window.bp = window.bp || {};
 		 * @since BuddyBoss [BBVERSION]
 		 */
 		resumeDraft: function () {
+			if ( bp.draft_suspended ) {
+				bp.draft_awaiting_open = true;
+			}
+
 			bp.draft_suspended = false;
 
 			clearTimeout( bp.draft_suspend_timer );
