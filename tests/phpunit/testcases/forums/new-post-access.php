@@ -483,6 +483,9 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 			)
 		);
 		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $public_child ) );
+
+		bbp_update_forum_group_ids( $this->hidden_forum, array( 999999 ) );
+		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $this->hidden_forum ) );
 	}
 
 	/**
