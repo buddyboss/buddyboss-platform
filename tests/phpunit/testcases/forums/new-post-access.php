@@ -466,6 +466,23 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 		$this->assertTrue( bb_forums_user_can_post_in_group_forum( $this->open_forum ) );
 		$this->assertContains( 'bbp_new_topic_forum_private', $this->post_topic( $this->private_forum ) );
 		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $this->private_forum, 0 ) );
+
+		// A public parent does not open a private forum, and a private parent closes a public one.
+		wp_update_post(
+			array(
+				'ID'          => $this->private_forum,
+				'post_parent' => bbp_insert_forum( array( 'post_title' => 'Public parent' ) ),
+			)
+		);
+		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $this->private_forum ) );
+
+		$public_child = bbp_insert_forum(
+			array(
+				'post_title'  => 'Public child',
+				'post_parent' => $this->private_forum,
+			)
+		);
+		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $public_child ) );
 	}
 
 	/**

@@ -923,8 +923,8 @@ function bb_forums_user_can_post_in_group_forum( $forum_id, $user_id = null ) {
 		}
 	}
 
-	// Every linked group is gone: a public forum stays open, a private or hidden one stays closed.
-	return ! $group_exists && bbp_is_forum_public( $forum_id );
+	// Every linked group is gone: the forum stays open, unless it or a parent forum is private or hidden.
+	return ! $group_exists && ! bbp_is_forum_private( $forum_id ) && ! bbp_is_forum_hidden( $forum_id );
 }
 
 /**
