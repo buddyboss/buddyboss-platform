@@ -748,6 +748,7 @@ function bb_notifications_background_enabled() {
  * Add notification using background process.
  *
  * @since BuddyBoss 1.9.0
+ * @since BuddyBoss [BBVERSION] Checks the recipient's blocks against `$sender_id`, not the current user.
  *
  * @param array  $user_ids          User ids.
  * @param int    $item_id           Item id.
@@ -780,7 +781,8 @@ function bb_add_background_notifications( $user_ids, $item_id, $secondary_item_i
 			continue;
 		}
 
-		// Check the sender is blocked by/blocked/suspended recipient or not.
+		// Check the sender is blocked by/blocked/suspended recipient or not. This runs in the
+		// background, where the current user is 0 or an unrelated member, so pass the sender.
 		if (
 			! empty( $sender_id ) &&
 			function_exists( 'bb_moderation_allowed_specific_notification' ) &&
@@ -789,6 +791,7 @@ function bb_add_background_notifications( $user_ids, $item_id, $secondary_item_i
 					'type'              => $component_name,
 					'group_id'          => $group_id,
 					'recipient_user_id' => $user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {
