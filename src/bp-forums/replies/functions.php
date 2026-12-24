@@ -84,6 +84,7 @@ function bbp_insert_reply( $reply_data = array(), $reply_meta = array() ) {
  * Handles the front end reply submission
  *
  * @since bbPress (r2574)
+ * @since BuddyBoss [BBVERSION] Group forums need group membership, and a sent forum ID must be the discussion's own.
  *
  * @param string $action The requested action to compare this function to
  * @uses bbp_add_error() To add an error message
@@ -246,9 +247,12 @@ function bbp_new_reply_handler( $action = '' ) {
 				bbp_add_error( 'bbp_new_reply_forum_closed', __( '<strong>ERROR</strong>: This forum has been closed to new replies.', 'buddyboss' ) );
 			}
 
-			// Forum is private and user cannot access. Group forums also need group membership.
+			// Group forums also need group membership, whatever the forum's own status is.
+			$can_post_in_group = bb_forums_user_can_post_in_group_forum( $forum_id );
+
+			// Forum is private and user cannot access.
 			if ( bbp_is_forum_private( $forum_id ) ) {
-				if ( ! current_user_can( 'read_private_forums' ) || ! bbp_user_can_view_forum( array( 'forum_id' => $forum_id ) ) ) {
+				if ( ! current_user_can( 'read_private_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_new_reply_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new replies in it.', 'buddyboss' ) );
 				}
 
@@ -257,11 +261,15 @@ function bbp_new_reply_handler( $action = '' ) {
 
 				add_filter( 'bbp_map_meta_caps', 'bb_map_group_forum_reply_meta_caps', 10, 4 );
 
-				if ( ! current_user_can( 'read_hidden_forums' ) || ! bbp_user_can_view_forum( array( 'forum_id' => $forum_id ) ) ) {
+				if ( ! current_user_can( 'read_hidden_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_new_reply_forum_hidden', __( '<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new replies in it.', 'buddyboss' ) );
 				}
 
 				remove_filter( 'bbp_map_meta_caps', 'bb_map_group_forum_reply_meta_caps', 10, 4 );
+
+				// Forum is public but its group is not.
+			} elseif ( ! $can_post_in_group ) {
+				bbp_add_error( 'bbp_new_reply_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new replies in it.', 'buddyboss' ) );
 			}
 		}
 	}
@@ -1339,6 +1347,7 @@ function bbp_update_reply_revision_log( $args = '' ) {
  * Handles the front end move reply submission
  *
  * @since bbPress (r4521)
+ * @since BuddyBoss [BBVERSION] Both forums need group membership, and nothing is saved when there is an error.
  *
  * @param string $action The requested action to compare this function to.
  *
@@ -1409,8 +1418,13 @@ function bbp_move_reply_handler( $action = '' ) {
 	}
 
 	// Use cannot edit topic.
-	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) ) {
+	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $source_topic->ID ) ) ) {
 		bbp_add_error( 'bbp_move_reply_source_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the source discussion.', 'buddyboss' ) );
+	}
+
+	// Stop here, as the next step saves the reply.
+	if ( bbp_has_errors() ) {
+		return;
 	}
 
 	// How to move.
@@ -1446,8 +1460,13 @@ function bbp_move_reply_handler( $action = '' ) {
 				}
 
 				// User cannot edit the destination topic.
-				if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) ) {
+				if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $destination_topic->ID ) ) ) {
 					bbp_add_error( 'bbp_move_reply_destination_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion!', 'buddyboss' ) );
+				}
+
+				// Stop here, as the next step saves the reply.
+				if ( bbp_has_errors() ) {
+					return;
 				}
 
 				// Bump the reply position.

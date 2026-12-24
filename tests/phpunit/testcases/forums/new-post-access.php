@@ -1,7 +1,7 @@
 <?php
 /**
- * PROD-11134: the website reply and new-discussion forms check group membership
- * for private and hidden group forums, and replies use the discussion's own forum.
+ * PROD-11134: posting, moving, splitting and merging on the website need membership of the
+ * forum's private or hidden group, and replies use the discussion's own forum.
  *
  * @group forums
  * @group prod_11134
@@ -115,6 +115,9 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 		};
 		add_filter( 'wp_redirect', $stop );
 
+		// Saving can leave this off for the rest of the request; each submit stands for its own request.
+		wp_suspend_cache_invalidation( false );
+
 		try {
 			$handler( $action );
 		} catch ( Exception $e ) {
@@ -123,6 +126,7 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 			}
 		} finally {
 			remove_filter( 'wp_redirect', $stop );
+			wp_suspend_cache_invalidation( false );
 		}
 
 		return bbpress()->errors->get_error_codes();
@@ -150,7 +154,7 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 				'action'            => 'bbp-new-topic',
 				'bbp_forum_id'      => $forum_id,
 				'bbp_topic_title'   => 'Discussion ' . uniqid( '', true ),
-				'bbp_topic_content' => 'Discussion content',
+				'bbp_topic_content' => 'Discussion content ' . uniqid( '', true ),
 			)
 		);
 	}
@@ -253,5 +257,333 @@ class BB_Tests_Forums_New_Post_Access extends BP_UnitTestCase {
 		$this->assertSame( 3, $this->count_posts( bbp_get_topic_post_type(), $this->private_forum ) );
 		$this->assertSame( 2, $this->count_posts( bbp_get_topic_post_type(), $this->hidden_forum ) );
 		$this->assertSame( 2, $this->count_posts( bbp_get_topic_post_type(), $this->site_private_forum ) );
+	}
+
+	/**
+	 * A discussion by the given user, saved without going through the form.
+	 */
+	protected function create_topic_by( $user_id, $forum_id ) {
+		return bbp_insert_topic(
+			array(
+				'post_parent'  => $forum_id,
+				'post_author'  => $user_id,
+				'post_title'   => 'Own discussion',
+				'post_content' => 'Discussion content',
+			),
+			array( 'forum_id' => $forum_id )
+		);
+	}
+
+	protected function create_reply_by( $user_id, $topic_id ) {
+		return bbp_insert_reply(
+			array(
+				'post_parent'  => $topic_id,
+				'post_author'  => $user_id,
+				'post_content' => 'Own reply',
+			),
+			array(
+				'topic_id' => $topic_id,
+				'forum_id' => bbp_get_topic_forum_id( $topic_id ),
+			)
+		);
+	}
+
+	protected function edit_topic( $topic_id, $forum_id ) {
+		return $this->submit(
+			'bbp_edit_topic_handler',
+			'bbp-edit-topic',
+			array(
+				'_wpnonce'          => wp_create_nonce( 'bbp-edit-topic_' . $topic_id ),
+				'bbp_topic_id'      => $topic_id,
+				'bbp_forum_id'      => $forum_id,
+				'bbp_topic_title'   => 'Edited ' . uniqid( '', true ),
+				'bbp_topic_content' => 'Edited content',
+			)
+		);
+	}
+
+	/**
+	 * Move a reply into the given discussion, or into a new one when there is none.
+	 */
+	protected function move_reply( $reply_id, $topic_id = 0 ) {
+		return $this->submit(
+			'bbp_move_reply_handler',
+			'bbp-move-reply',
+			array(
+				'_wpnonce'              => wp_create_nonce( 'bbp-move-reply_' . $reply_id ),
+				'bbp_reply_id'          => $reply_id,
+				'bbp_reply_move_option' => $topic_id ? 'existing' : 'topic',
+				'bbp_destination_topic' => $topic_id,
+			)
+		);
+	}
+
+	/**
+	 * Split a discussion from the given reply, into the given discussion or a new one when there is none.
+	 */
+	protected function split_topic( $reply_id, $topic_id = 0 ) {
+		return $this->submit(
+			'bbp_split_topic_handler',
+			'bbp-split-topic',
+			array(
+				'_wpnonce'               => wp_create_nonce( 'bbp-split-topic_' . get_post_field( 'post_parent', $reply_id ) ),
+				'bbp_reply_id'           => $reply_id,
+				'bbp_topic_split_option' => $topic_id ? 'existing' : 'reply',
+				'bbp_destination_topic'  => $topic_id,
+			)
+		);
+	}
+
+	protected function merge_topic( $topic_id, $destination_id ) {
+		return $this->submit(
+			'bbp_merge_topic_handler',
+			'bbp-merge-topic',
+			array(
+				'_wpnonce'              => wp_create_nonce( 'bbp-merge-topic_' . $topic_id ),
+				'bbp_topic_id'          => $topic_id,
+				'bbp_destination_topic' => $destination_id,
+			)
+		);
+	}
+
+	/**
+	 * The saved fields that a move, split or merge changes.
+	 */
+	protected function saved( $post_id ) {
+		clean_post_cache( $post_id );
+		$post = get_post( $post_id );
+
+		return array( $post->post_type, (int) $post->post_parent, $post->post_title, (int) $post->menu_order );
+	}
+
+	/**
+	 * Another plugin answering "yes" to the view check does not let a non-member post.
+	 */
+	public function test_view_filter_does_not_let_non_member_post() {
+		add_filter( 'bbp_user_can_view_forum', '__return_true' );
+		self::set_current_user( $this->outsider );
+
+		$this->assertContains( 'bbp_new_reply_forum_private', $this->post_reply( $this->private_topic ) );
+		$this->assertContains( 'bbp_new_reply_forum_hidden', $this->post_reply( $this->hidden_topic ) );
+		$this->assertContains( 'bbp_new_topic_forum_private', $this->post_topic( $this->private_forum ) );
+		$this->assertContains( 'bbp_new_topic_forum_hidden', $this->post_topic( $this->hidden_forum ) );
+	}
+
+	/**
+	 * A public forum of a private group, and a public forum below it, follow the group.
+	 */
+	public function test_public_forums_of_private_group_follow_group() {
+		$forum_id  = $this->create_group_forum( 'private', bbp_get_public_status_id() );
+		$sub_forum = bbp_insert_forum(
+			array(
+				'post_title'  => 'Sub-forum',
+				'post_parent' => $forum_id,
+			)
+		);
+
+		foreach ( array( $forum_id, $sub_forum ) as $id ) {
+			$topic_id = $this->create_topic( $id );
+
+			self::set_current_user( $this->outsider );
+			$this->assertContains( 'bbp_new_reply_forum_private', $this->post_reply( $topic_id ), "forum $id" );
+			$this->assertContains( 'bbp_new_topic_forum_private', $this->post_topic( $id ), "forum $id" );
+
+			self::set_current_user( $this->member );
+			$this->assertSame( array(), $this->post_reply( $topic_id ), "forum $id" );
+			$this->assertSame( array(), $this->post_topic( $id ), "forum $id" );
+		}
+	}
+
+	/**
+	 * Being allowed to read hidden forums is not enough: a hidden group's forum also needs membership.
+	 */
+	public function test_hidden_forum_capability_does_not_replace_membership() {
+		$moderator = self::factory()->user->create();
+		bbp_set_user_role( $moderator, bbp_get_moderator_role() );
+		get_user_by( 'id', $this->member )->add_cap( 'read_hidden_forums' );
+
+		self::set_current_user( $moderator );
+		$this->assertTrue( current_user_can( 'read_hidden_forums' ) );
+		$this->assertContains( 'bbp_new_reply_forum_hidden', $this->post_reply( $this->hidden_topic ) );
+		$this->assertContains( 'bbp_new_topic_forum_hidden', $this->post_topic( $this->hidden_forum ) );
+		$this->assertContains( 'bbp_edit_topic_forum_hidden', $this->edit_topic( $this->create_topic_by( $moderator, $this->open_forum ), $this->hidden_forum ) );
+
+		self::set_current_user( $this->member );
+		$this->assertSame( array(), $this->post_reply( $this->hidden_topic ) );
+		$this->assertSame( array(), $this->post_topic( $this->hidden_forum ) );
+	}
+
+	/**
+	 * Public groups and forums outside groups stay open to any participant.
+	 */
+	public function test_participant_can_post_in_public_group_and_open_forum() {
+		self::set_current_user( $this->outsider );
+
+		foreach ( array( $this->create_group_forum( 'public', bbp_get_public_status_id() ), $this->open_forum ) as $forum_id ) {
+			$this->assertSame( array(), $this->post_topic( $forum_id ), "forum $forum_id" );
+			$this->assertSame( array(), $this->post_reply( $this->create_topic( $forum_id ) ), "forum $forum_id" );
+		}
+	}
+
+	/**
+	 * With two linked groups, membership of either is enough, also when the first group no longer exists.
+	 */
+	public function test_member_of_any_linked_group_can_post() {
+		$second_member = self::factory()->user->create();
+		bbp_set_user_role( $second_member, bbp_get_participant_role() );
+		$second_group = self::factory()->group->create(
+			array(
+				'creator_id' => $this->owner,
+				'status'     => 'private',
+			)
+		);
+		self::add_user_to_group( $second_member, $second_group );
+		$first_group = current( bbp_get_forum_group_ids( $this->private_forum ) );
+
+		foreach ( array( $first_group, 999999 ) as $group_id ) {
+			bbp_update_forum_group_ids( $this->private_forum, array( $group_id, $second_group ) );
+
+			$this->assertTrue( bb_forums_user_can_post_in_group_forum( $this->private_forum, $second_member ), "group $group_id" );
+			$this->assertFalse( bb_forums_user_can_post_in_group_forum( $this->private_forum, $this->outsider ), "group $group_id" );
+
+			self::set_current_user( $this->outsider );
+			$this->assertContains( 'bbp_new_reply_forum_private', $this->post_reply( $this->private_topic ), "group $group_id" );
+		}
+
+		bbp_update_forum_group_ids( $this->private_forum, array( $first_group, $second_group ) );
+		self::set_current_user( $second_member );
+		$this->assertSame( array(), $this->post_reply( $this->private_topic ) );
+	}
+
+	/**
+	 * When every linked group is gone, a public forum stays open and a private one stays closed.
+	 */
+	public function test_forum_of_deleted_group() {
+		bbp_update_forum_group_ids( $this->open_forum, array( 999999 ) );
+		bbp_update_forum_group_ids( $this->private_forum, array( 999999 ) );
+		self::set_current_user( $this->outsider );
+
+		$this->assertTrue( bb_forums_user_can_post_in_group_forum( $this->open_forum ) );
+		$this->assertContains( 'bbp_new_topic_forum_private', $this->post_topic( $this->private_forum ) );
+		$this->assertFalse( bb_forums_user_can_post_in_group_forum( $this->private_forum, 0 ) );
+	}
+
+	/**
+	 * A discussion with no saved forum ID uses its parent forum.
+	 */
+	public function test_topic_without_saved_forum_id_uses_parent_forum() {
+		delete_post_meta( $this->private_topic, '_bbp_forum_id' );
+		$this->assertSame( $this->private_forum, bbp_get_topic_forum_id( $this->private_topic ) );
+
+		self::set_current_user( $this->outsider );
+		$this->assertContains( 'bbp_new_reply_forum_private', $this->post_reply( $this->private_topic ) );
+		$this->assertSame( 0, $this->count_posts( bbp_get_reply_post_type(), $this->private_topic ) );
+	}
+
+	/**
+	 * Editing cannot take a discussion into or out of a group forum without membership.
+	 */
+	public function test_edit_cannot_change_forum_without_membership() {
+		$private_as_public = $this->create_group_forum( 'private', bbp_get_public_status_id() );
+		$open_topic        = $this->create_topic_by( $this->outsider, $this->open_forum );
+		$group_topic       = $this->create_topic_by( $this->outsider, $this->private_forum );
+
+		self::set_current_user( $this->outsider );
+		$this->assertContains( 'bbp_edit_topic_forum_private', $this->edit_topic( $open_topic, $this->private_forum ) );
+		$this->assertContains( 'bbp_edit_topic_forum_hidden', $this->edit_topic( $open_topic, $this->hidden_forum ) );
+		$this->assertContains( 'bbp_edit_topic_forum_private', $this->edit_topic( $open_topic, $private_as_public ) );
+		$this->assertSame( $this->open_forum, $this->saved( $open_topic )[1] );
+
+		$this->assertContains( 'bbp_edit_topic_permissions', $this->edit_topic( $group_topic, $this->open_forum ) );
+		$this->assertSame( $this->private_forum, $this->saved( $group_topic )[1] );
+
+		// The same edits work without a forum change, and for a member with one.
+		$this->assertSame( array(), $this->edit_topic( $open_topic, $this->open_forum ) );
+
+		$member_topic = $this->create_topic_by( $this->member, $this->open_forum );
+		self::set_current_user( $this->member );
+		$this->assertSame( array(), $this->edit_topic( $member_topic, $this->private_forum ) );
+		$this->assertSame( $this->private_forum, $this->saved( $member_topic )[1] );
+	}
+
+	/**
+	 * A reply can't be moved into or out of a group forum without membership, and nothing is saved.
+	 */
+	public function test_move_reply_needs_membership_of_both_groups() {
+		$open_topic  = $this->create_topic_by( $this->outsider, $this->open_forum );
+		$group_topic = $this->create_topic_by( $this->outsider, $this->private_forum );
+		$open_reply  = $this->create_reply_by( $this->outsider, $open_topic );
+		$group_reply = $this->create_reply_by( $this->outsider, $group_topic );
+		$open_saved  = $this->saved( $open_reply );
+		$group_saved = $this->saved( $group_reply );
+
+		self::set_current_user( $this->outsider );
+		$this->assertContains( 'bbp_move_reply_destination_permission', $this->move_reply( $open_reply, $group_topic ) );
+		$this->assertContains( 'bbp_move_reply_source_permission', $this->move_reply( $group_reply, $open_topic ) );
+		$this->assertContains( 'bbp_move_reply_source_permission', $this->move_reply( $group_reply ) );
+		$this->assertSame( $open_saved, $this->saved( $open_reply ) );
+		$this->assertSame( $group_saved, $this->saved( $group_reply ) );
+	}
+
+	/**
+	 * The hidden discussion of someone else is refused too, and the reply stays where it was.
+	 */
+	public function test_move_reply_into_other_users_hidden_topic_saves_nothing() {
+		$open_topic = $this->create_topic_by( $this->outsider, $this->open_forum );
+		$reply_id   = $this->create_reply_by( $this->outsider, $open_topic );
+		$saved      = $this->saved( $reply_id );
+
+		self::set_current_user( $this->outsider );
+		$this->assertContains( 'bbp_move_reply_destination_permission', $this->move_reply( $reply_id, $this->hidden_topic ) );
+		$this->assertSame( $saved, $this->saved( $reply_id ) );
+	}
+
+	/**
+	 * Splitting and merging need membership of both groups, and nothing is saved without it.
+	 */
+	public function test_split_and_merge_need_membership_of_both_groups() {
+		$open_topic  = $this->create_topic_by( $this->outsider, $this->open_forum );
+		$group_topic = $this->create_topic_by( $this->outsider, $this->private_forum );
+		$open_reply  = $this->create_reply_by( $this->outsider, $open_topic );
+		$group_reply = $this->create_reply_by( $this->outsider, $group_topic );
+		$ids         = array( $open_topic, $group_topic, $open_reply, $group_reply );
+		$saved       = array_map( array( $this, 'saved' ), $ids );
+
+		self::set_current_user( $this->outsider );
+		$this->assertContains( 'bbp_split_topic_source_permission', $this->split_topic( $group_reply ) );
+		$this->assertContains( 'bbp_split_topic_source_permission', $this->split_topic( $group_reply, $open_topic ) );
+		$this->assertContains( 'bbp_split_topic_destination_permission', $this->split_topic( $open_reply, $group_topic ) );
+		$this->assertContains( 'bbp_merge_topic_source_permission', $this->merge_topic( $group_topic, $open_topic ) );
+		$this->assertContains( 'bbp_merge_topic_destination_permission', $this->merge_topic( $open_topic, $group_topic ) );
+		$this->assertSame( $saved, array_map( array( $this, 'saved' ), $ids ) );
+	}
+
+	/**
+	 * Members can still move, split and merge their own posts in and out of their group's forum.
+	 */
+	public function test_member_can_move_reply() {
+		self::set_current_user( $this->member );
+		$group_topic = $this->create_topic_by( $this->member, $this->private_forum );
+		$reply_id    = $this->create_reply_by( $this->member, $this->create_topic_by( $this->member, $this->open_forum ) );
+
+		$this->assertSame( array(), $this->move_reply( $reply_id, $group_topic ) );
+		$this->assertSame( $group_topic, $this->saved( $reply_id )[1] );
+	}
+
+	public function test_member_can_split_topic() {
+		self::set_current_user( $this->member );
+		$reply_id = $this->create_reply_by( $this->member, $this->create_topic_by( $this->member, $this->private_forum ) );
+
+		$this->assertSame( array(), $this->split_topic( $reply_id ) );
+		$this->assertSame( array( bbp_get_topic_post_type(), $this->private_forum ), array_slice( $this->saved( $reply_id ), 0, 2 ) );
+	}
+
+	public function test_member_can_merge_topics() {
+		self::set_current_user( $this->member );
+		$open_topic  = $this->create_topic_by( $this->member, $this->open_forum );
+		$group_topic = $this->create_topic_by( $this->member, $this->private_forum );
+
+		$this->assertSame( array(), $this->merge_topic( $open_topic, $group_topic ) );
+		$this->assertSame( array( bbp_get_reply_post_type(), $group_topic ), array_slice( $this->saved( $open_topic ), 0, 2 ) );
 	}
 }

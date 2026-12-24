@@ -875,6 +875,59 @@ function bbp_forum_recursive_group_id( $forum_id ) {
 }
 
 /**
+ * Whether a user may post in the group a forum belongs to.
+ *
+ * A forum belongs to the groups linked to it, or to its nearest linked parent forum. The user may post when one of
+ * those groups is public or has them as a member. Forum keymasters and site moderators may always post. A forum
+ * outside groups is allowed here, because its own status decides.
+ *
+ * This only answers the group question, whatever the forum's own status is, so callers must still check for closed,
+ * private and hidden forums. It does not use bbp_user_can_view_forum(), whose filter can replace the group's answer.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $forum_id Forum ID.
+ * @param int|null $user_id  Optional. User ID, 0 for a logged-out visitor. Default is the current user.
+ *
+ * @return bool
+ */
+function bb_forums_user_can_post_in_group_forum( $forum_id, $user_id = null ) {
+	$forum_id  = (int) $forum_id;
+	$user_id   = null === $user_id ? (int) bbp_get_current_user_id() : (int) $user_id;
+	$group_ids = bp_is_active( 'groups' ) ? bb_get_child_forum_group_ids( $forum_id ) : array();
+
+	if ( empty( $group_ids ) ) {
+		return true;
+	}
+
+	if ( ! empty( $user_id ) && ( bbp_is_user_keymaster( $user_id ) || bp_user_can( $user_id, 'bp_moderate' ) ) ) {
+		return true;
+	}
+
+	$group_exists = false;
+
+	foreach ( $group_ids as $group_id ) {
+		$group = groups_get_group( $group_id );
+
+		if ( empty( $group->id ) ) {
+			continue;
+		}
+
+		$group_exists = true;
+
+		if (
+			'public' === bp_get_group_status( $group ) ||
+			( ! empty( $user_id ) && groups_is_user_member( $user_id, $group->id ) )
+		) {
+			return true;
+		}
+	}
+
+	// Every linked group is gone: a public forum stays open, a private or hidden one stays closed.
+	return ! $group_exists && bbp_is_forum_public( $forum_id );
+}
+
+/**
  * Whether a user may read a forum, its discussions and replies.
  *
  * Group forums and their sub-forums follow access to the group: anyone for a public group, members for a
