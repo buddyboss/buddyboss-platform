@@ -6639,3 +6639,62 @@ if ( function_exists( 'bboss_xprofile_filter_field_search_matches' ) && ! functi
 }
 // @bbwt-com-end compat-layer
 
+
+/**
+ * Sanitize a profile field value posted on a registration form, before it is kept with the signup.
+ *
+ * The sanitizer follows the field type: free text is filtered with the tags the field allows (the same filter
+ * the value passes when it is saved to the profile), web addresses with esc_url_raw(), and every other type
+ * (options, dates, numbers, telephone) with sanitize_text_field(). The value comes in and goes out slashed, as
+ * the signup functions expect.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int          $field_id Profile field ID.
+ * @param string|array $value    Posted value, slashed.
+ *
+ * @return string|array
+ */
+function bboss_xprofile_sanitize_signup_field_value( $field_id, $value ) {
+	// @bbwt-com-start legacy-fallbacks
+	// Unless the stricter checks are on, this edition keeps the value as submitted, cleaned of control
+	// characters; xprofile_set_field_data() filters it when it is saved to the profile.
+	if ( ! bboss_rest_strict_access() ) {
+		return bboss_sanitize_posted_content( $value );
+	}
+	// @bbwt-com-end legacy-fallbacks
+
+	$field_id = (int) $field_id;
+	$field    = bboss_xprofile_get_field( $field_id, null, false );
+	$type     = isset( $field->type ) ? $field->type : '';
+	$value    = wp_unslash( $value );
+
+	if ( in_array( $type, array( 'textbox', 'textarea', 'biography' ), true ) ) {
+		$value = map_deep(
+			$value,
+			static function ( $text ) use ( $field_id ) {
+				return is_string( $text ) ? bboss_xprofile_filter_kses( $text, null, $field_id ) : $text;
+			}
+		);
+	} elseif ( in_array( $type, array( 'url', 'socialnetworks' ), true ) ) {
+		$value = map_deep( $value, 'esc_url_raw' );
+	} else {
+		$value = map_deep( $value, 'sanitize_text_field' );
+	}
+
+	return wp_slash( $value );
+}
+// @bbwt-com-start compat-layer
+// bbwt-rename:compat-aliases — the pre-rename name of the function above (decision 0013): declared right after it, guarded on it, so the old name exists exactly when the new one does.
+if ( function_exists( 'bboss_xprofile_sanitize_signup_field_value' ) && ! function_exists( 'bb_xprofile_sanitize_signup_field_value' ) ) {
+	/**
+	 * Backward-compatible alias of {@see bboss_xprofile_sanitize_signup_field_value()}.
+	 *
+	 * @deprecated Use bboss_xprofile_sanitize_signup_field_value() instead.
+	 */
+	function bb_xprofile_sanitize_signup_field_value( $field_id, $value ) {
+		return bboss_xprofile_sanitize_signup_field_value( $field_id, $value );
+	}
+}
+// @bbwt-com-end compat-layer
+

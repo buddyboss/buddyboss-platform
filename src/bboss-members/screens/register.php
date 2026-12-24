@@ -289,7 +289,7 @@ function bboss_core_screen_signup() {
 						bboss_xprofile_maybe_format_datebox_post_data( $field_id );
 
 						if ( ! empty( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$usermeta[ 'field_' . $field_id ] = bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$usermeta[ 'field_' . $field_id ] = bboss_xprofile_sanitize_signup_field_value( $field_id, $_POST[ 'field_' . $field_id ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						}
 
 						if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.

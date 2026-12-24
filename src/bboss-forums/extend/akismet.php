@@ -379,7 +379,13 @@ if ( ! class_exists( 'BBoss_BBP_Akismet' ) ) :
 			// Loop through _POST args and rekey strings
 			foreach ( bboss_sanitize_posted_content( $_POST ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only copied into the Akismet request; the topic and reply handlers that reach this verify the nonce.
 				if ( is_string( $value ) ) {
-					$post_data[ 'POST_' . $key ] = $value;
+					// @bbwt-com-start legacy-fallbacks
+					if ( ! bboss_rest_strict_access() ) {
+						$post_data[ 'POST_' . $key ] = $value;
+						continue;
+					}
+					// @bbwt-com-end legacy-fallbacks
+					$post_data[ 'POST_' . $key ] = sanitize_text_field( $value );
 				}
 			}
 

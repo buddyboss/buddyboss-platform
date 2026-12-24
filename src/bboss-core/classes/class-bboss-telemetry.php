@@ -1571,6 +1571,11 @@ if ( ! class_exists( 'BBoss_Telemetry' ) ) {
 		 */
 		public function bb_telemetry_admin_notice() {
 
+			// Its styles and its dismiss handler load on the plugin's own screens.
+			if ( function_exists( 'bboss_admin_limit_assets' ) && bboss_admin_limit_assets() && ! bboss_admin_is_plugin_screen() ) {
+				return;
+			}
+
 			// Check if the notice has already been dismissed.
 			if ( bboss_get_option( 'bb_telemetry_notice_dismissed', 0 ) ) {
 				return; // Do not display the notice if it's been dismissed.
