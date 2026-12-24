@@ -969,7 +969,7 @@ function messages_notification_new_message( $raw_args = array() ) {
 		}
 
 		// Check the sender is blocked by recipient or not.
-		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, get_current_user_id() ) ) {
+		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, $sender_id ) ) {
 			continue;
 		}
 
@@ -1172,6 +1172,7 @@ function group_messages_notification_new_message( $raw_args = array() ) {
 						'type'              => buddypress()->messages->id,
 						'group_id'          => $group,
 						'recipient_user_id' => $recipient->user_id,
+						'actor_id'          => $sender_id,
 					)
 				)
 			) {
@@ -2063,6 +2064,7 @@ function bb_render_messages_recipients( $recipients, $email_type, $message_slug,
 					'type'              => buddypress()->messages->id,
 					'group_id'          => $group,
 					'recipient_user_id' => $recipient->user_id,
+					'actor_id'          => $sender_id,
 				)
 			)
 		) {
@@ -2328,6 +2330,7 @@ function bb_messages_is_thread_exists_by_recipients( $recipients = array(), $use
  *
  * @since BuddyBoss 2.1.4
  * @since BuddyBoss 3.6.2 Derives each recipient's email type from their own unread count.
+ * @since BuddyBoss [BBVERSION] A block in a group thread follows the same rule as the immediate group message email.
  *
  * @param array $recipient_messages Message array.
  * @param int   $thread_id          ID of the thread.
@@ -2387,9 +2390,22 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 		foreach ( $messages as $message_key => $message ) {
 
 			// Check the sender is blocked by recipient or not.
-			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'];
+			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'] . '-' . $group_id;
 			if ( ! isset( $moderation[ $cache_key ] ) ) {
-				$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				if ( ! empty( $group_id ) && bp_is_active( 'groups' ) && function_exists( 'bb_moderation_allowed_specific_notification' ) ) {
+					// Same rule as the immediate group message email: organizers and moderators still get it.
+					// Without the groups component there are no roles to read, so every block counts.
+					$moderation[ $cache_key ] = (bool) bb_moderation_allowed_specific_notification(
+						array(
+							'type'              => buddypress()->messages->id,
+							'group_id'          => $group_id,
+							'recipient_user_id' => $message['recipients_id'],
+							'actor_id'          => $message['sender_id'],
+						)
+					);
+				} else {
+					$moderation[ $cache_key ] = (bool) apply_filters( 'bb_is_recipient_moderated', false, $message['recipients_id'], $message['sender_id'] );
+				}
 			}
 
 			if ( true === $moderation[ $cache_key ] ) {
