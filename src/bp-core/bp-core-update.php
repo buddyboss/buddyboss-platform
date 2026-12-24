@@ -1962,6 +1962,7 @@ function bb_update_to_1_8_6() {
 	// Profile Cover.
 	bp_update_option( 'bp-default-profile-cover-type', 'buddyboss' );
 
+	// @bbwt-com-start legacy-fallbacks
 	if ( ! bp_disable_cover_image_uploads() && function_exists( 'buddyboss_theme_get_option' ) && class_exists( 'BP_Attachment_Cover_Image' ) ) {
 
 		$temp_profile_cover = bb_to_1_8_6_upload_temp_cover_file( 'buddyboss_profile_cover_default' );
@@ -2018,10 +2019,12 @@ function bb_update_to_1_8_6() {
 			bp_update_option( 'bp-default-profile-cover-type', 'none' );
 		}
 	}
+	// @bbwt-com-end legacy-fallbacks
 
 	// Group Cover.
 	bp_update_option( 'bp-default-group-cover-type', 'buddyboss' );
 
+	// @bbwt-com-start legacy-fallbacks
 	if ( ! bp_disable_group_cover_image_uploads() && function_exists( 'buddyboss_theme_get_option' ) && class_exists( 'BP_Attachment_Cover_Image' ) ) {
 
 		$temp_group_cover = bb_to_1_8_6_upload_temp_cover_file( 'buddyboss_group_cover_default' );
@@ -2078,12 +2081,14 @@ function bb_update_to_1_8_6() {
 			bp_update_option( 'bp-default-group-cover-type', 'none' );
 		}
 	}
+	// @bbwt-com-end legacy-fallbacks
 
 	if ( ! empty( $buddyboss_theme_options ) ) {
 		update_option( 'buddyboss_theme_options', $buddyboss_theme_options );
 	}
 }
 
+// @bbwt-com-start legacy-fallbacks
 /**
  * Upload default cover image to temp directory.
  *
@@ -2219,6 +2224,7 @@ function bb_to_1_8_6_image_upload_dir( $args ) {
 		'error'   => false,
 	);
 }
+// @bbwt-com-end legacy-fallbacks
 
 /**
  * Clear the scheduled cron job of symlink.

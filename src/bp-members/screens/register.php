@@ -148,7 +148,7 @@ function bp_core_screen_signup() {
 					// Trim post fields.
 					if ( isset( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
 						if ( is_array( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$_POST[ 'field_' . $field_id ] = array_map( 'trim', map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$_POST[ 'field_' . $field_id ] = array_map( 'trim', bb_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						} else {
 							$_POST[ 'field_' . $field_id ] = trim( bb_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						}
@@ -165,7 +165,7 @@ function bp_core_screen_signup() {
 						);
 					} else {
 						// Validate xprofile.
-						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = xprofile_validate_field( $field_id, map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ), '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
+						if ( isset( $_POST[ 'field_' . $field_id ] ) && $message = xprofile_validate_field( $field_id, bb_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ), '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the value is only validated here by the xprofile_validate_field filters.
 							if ( is_array( $message ) ) {
 								$message = implode( '<br>', $message ) . '</br>';
 							}
@@ -189,7 +189,7 @@ function bp_core_screen_signup() {
 					 * for any path that bypasses this validation.
 					 */
 					// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Registration is a public form processed without a nonce by design; the value is rejected outright when it is an array and otherwise passed through absint() below.
-					$bb_submitted_member_type = isset( $_POST[ 'field_' . $field_id ] ) ? map_deep( wp_unslash( $_POST[ 'field_' . $field_id ] ), 'bb_sanitize_posted_content' ) : '';
+					$bb_submitted_member_type = isset( $_POST[ 'field_' . $field_id ] ) ? bb_sanitize_posted_content( wp_unslash( $_POST[ 'field_' . $field_id ] ) ) : '';
 					if (
 						// Guard against the memoized 0 this helper returns when no membertypes
 						// field exists, which would otherwise match a posted field id of "0".
@@ -289,7 +289,7 @@ function bp_core_screen_signup() {
 						bp_xprofile_maybe_format_datebox_post_data( $field_id );
 
 						if ( ! empty( $_POST[ 'field_' . $field_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.
-							$usermeta[ 'field_' . $field_id ] = map_deep( $_POST[ 'field_' . $field_id ], 'bb_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
+							$usermeta[ 'field_' . $field_id ] = bb_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch; the profile field value is kept as submitted and sanitised by xprofile_set_field_data() when it is saved.
 						}
 
 						if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with bp_verify_nonce_request( 'bp_new_signup' ) at the top of this branch.

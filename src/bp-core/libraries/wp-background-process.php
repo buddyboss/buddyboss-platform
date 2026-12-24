@@ -678,14 +678,14 @@ if ( ! class_exists( 'WP_Background_Process' ) ) {
 		 */
 		public function handle_cron_healthcheck() {
 			if ( $this->is_processing() ) {
-				// Background process already running.
-				exit;
+				// Background process already running. Return, so the other events of this WP-Cron run still execute.
+				return;
 			}
 
 			if ( $this->is_queue_empty() ) {
 				// No data to process.
 				$this->clear_scheduled_event();
-				exit;
+				return;
 			}
 
 			$this->dispatch();

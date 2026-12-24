@@ -377,7 +377,7 @@ if ( ! class_exists( 'BBP_Akismet' ) ) :
 			}
 
 			// Loop through _POST args and rekey strings
-			foreach ( map_deep( $_POST, 'bb_sanitize_posted_content' ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only copied into the Akismet request; the topic and reply handlers that reach this verify the nonce.
+			foreach ( bb_sanitize_posted_content( $_POST ) as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only copied into the Akismet request; the topic and reply handlers that reach this verify the nonce.
 				if ( is_string( $value ) ) {
 					$post_data[ 'POST_' . $key ] = $value;
 				}

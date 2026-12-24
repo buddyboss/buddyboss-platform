@@ -240,7 +240,7 @@ function bp_media_activity_comment_entry( $comment_id ) {
 function bp_media_update_activity_media_meta( $content, $user_id, $activity_id ) {
 	global $bp_activity_post_update, $bp_activity_post_update_id, $bp_activity_edit, $bb_activity_comment_edit;
 
-	$medias           = filter_input( INPUT_POST, 'media', FILTER_CALLBACK, array( 'options' => 'sanitize_text_field' ) );
+	$medias           = bb_filter_input_callback( INPUT_POST, 'media', 'sanitize_text_field' );
 	$medias           = is_array( $medias ) ? $medias : array();
 	$actions          = bb_filter_input_string( INPUT_POST, 'action' );
 	$moderated_medias = bp_activity_get_meta( $activity_id, 'bp_media_ids', true );

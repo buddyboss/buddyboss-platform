@@ -280,7 +280,7 @@ if ( ! function_exists( 'bp_search_pagination' ) ) :
 								case 'link':
 									unset( $_GET[ $param_key ] );
 									$base_link = get_bloginfo( 'url' ) . "/$slug?";
-									foreach ( map_deep( $_GET, 'bb_sanitize_posted_content' ) as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; rebuilds the pagination link, escaped with esc_url() below.
+									foreach ( bb_sanitize_posted_content( $_GET ) as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; rebuilds the pagination link, escaped with esc_url() below.
 										$base_link .= "$k=$v&";
 									}
 									$base_link .= "$param_key=$e[1]";

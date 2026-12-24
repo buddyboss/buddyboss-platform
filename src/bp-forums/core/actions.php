@@ -452,7 +452,7 @@ function bb_post_topic_reply_draft() {
 		wp_send_json_error();
 	}
 
-	$draft_topic_reply = map_deep( $_REQUEST['draft_topic_reply'] ?? '', 'bb_sanitize_posted_content' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- string or nested array; unslashed just below per transport and sanitised by bb_forums_sanitize_draft_entry().
+	$draft_topic_reply = bb_sanitize_posted_content( $_REQUEST['draft_topic_reply'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- string or nested array; unslashed just below per transport and sanitised by bb_forums_sanitize_draft_entry().
 	$usermeta_key      = 'bb_user_topic_reply_draft';
 	$user_id           = bp_loggedin_user_id();
 	$all_data          = array();
@@ -1861,7 +1861,7 @@ function bb_forums_save_link_preview_data( $post_id ) {
 		);
 
 		// Filter the $_POST array to only include allowed keys.
-		$link_preview_data = array_filter( map_deep( $_POST, 'bb_sanitize_posted_content' ), function( $key ) use ( $allowed_keys ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_topic / bbp_new_reply / bbp_edit_topic / bbp_edit_reply; the topic and reply handlers verify the nonce before firing them.
+		$link_preview_data = array_filter( bb_sanitize_posted_content( $_POST ), function( $key ) use ( $allowed_keys ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- runs on bbp_new_topic / bbp_new_reply / bbp_edit_topic / bbp_edit_reply; the topic and reply handlers verify the nonce before firing them.
 			return in_array( $key, $allowed_keys );
 		}, ARRAY_FILTER_USE_KEY );
 	}

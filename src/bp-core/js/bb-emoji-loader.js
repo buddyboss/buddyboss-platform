@@ -52,6 +52,17 @@
 				return;
 			}
 
+			// With no image location of its own, the script uses the one WordPress prints for its own emoji script.
+			if ( ! settings || ! settings.baseUrl ) {
+				settings = window._wpemojiSettings;
+			}
+
+			// WordPress emoji images are turned off on this site: the characters stay as they are.
+			if ( ! settings || ! settings.baseUrl ) {
+				loaded = true;
+				return;
+			}
+
 			// Ensure twemoji is available on the global window before proceeding.
 			if ( typeof window.twemoji === 'undefined' ) {
 				// Break if waiting for longer than 30 seconds.

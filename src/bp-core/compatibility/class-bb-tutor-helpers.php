@@ -88,7 +88,9 @@ class BB_Tutor_Plugin_Compatibility {
 	 *                               not authenticated.
 	 */
 	public function bb_remove_tutor_login_authentication( $user ) {
-		if ( Input::has( 'tutor_action' ) ) {
+		// Only while Tutor LMS is running its own sign-in form: any other sign-in request keeps the check,
+		// whatever it sends in `tutor_action`.
+		if ( Input::has( 'tutor_action' ) && doing_action( 'tutor_action_tutor_user_login' ) ) {
 			remove_filter( 'authenticate', 'bb_recaptcha_validate_login', 99999, 1 );
 		}
 

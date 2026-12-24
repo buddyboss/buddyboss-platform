@@ -64,7 +64,10 @@ if ( ! class_exists( 'BP_Background_Updater' ) ) {
 				return;
 			}
 
+			// Do not let handle() end the WP-Cron request with wp_die(): other scheduled events still have to run.
+			add_filter( $this->identifier . '_wp_die', '__return_false' );
 			$this->handle();
+			remove_filter( $this->identifier . '_wp_die', '__return_false' );
 		}
 
 		/**

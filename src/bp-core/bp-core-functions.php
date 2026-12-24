@@ -5124,7 +5124,9 @@ function bp_core_parse_url( $url ) {
 	} else {
 		$args = array( 'user-agent' => $user_agent );
 
-		if ( bb_is_same_site_url( $url ) ) {
+		$bb_same_site = bb_is_same_site_url( $url );
+
+		if ( $bb_same_site ) {
 			if ( ! bp_enable_private_network() ) {
 				// Add the custom header with the JWT token.
 				$args['headers'] = array(
@@ -5138,11 +5140,41 @@ function bp_core_parse_url( $url ) {
 				);
 			}
 			$args['sslverify'] = apply_filters( 'https_local_ssl_verify', false ); // Same-site request (checked above).
+
+			// Redirects are followed below, one at a time, so the token and the relaxed
+			// certificate check above never travel to another site.
+			$args['redirection'] = 0;
 		}
 
 		// safely get URL and response body.
 		$response = wp_safe_remote_get( $url, $args );
-		$body     = wp_remote_retrieve_body( $response );
+
+		if ( $bb_same_site ) {
+			$bb_redirect_from = $url;
+
+			for ( $bb_redirects = 0; $bb_redirects < 5; $bb_redirects++ ) {
+				$bb_redirect_code = (int) wp_remote_retrieve_response_code( $response );
+				$bb_redirect_to   = is_wp_error( $response ) ? '' : wp_remote_retrieve_header( $response, 'location' );
+				$bb_redirect_to   = is_array( $bb_redirect_to ) ? end( $bb_redirect_to ) : $bb_redirect_to;
+
+				if ( $bb_redirect_code < 300 || $bb_redirect_code > 399 || empty( $bb_redirect_to ) ) {
+					break;
+				}
+
+				$bb_redirect_to = WP_Http::make_absolute_url( $bb_redirect_to, $bb_redirect_from );
+
+				if ( ! bb_is_same_site_url( $bb_redirect_to ) ) {
+					// The redirect leaves this site: an ordinary request, without the token and with the certificate checked.
+					$response = wp_safe_remote_get( $bb_redirect_to, array( 'user-agent' => $user_agent ) );
+					break;
+				}
+
+				$bb_redirect_from = $bb_redirect_to;
+				$response         = wp_safe_remote_get( $bb_redirect_to, $args );
+			}
+		}
+
+		$body = wp_remote_retrieve_body( $response );
 
 		// if response is not empty.
 		if ( ! is_wp_error( $body ) && ! empty( $body ) ) {
@@ -9423,16 +9455,39 @@ if ( ! function_exists( 'bb_filter_var_string' ) ) {
  * Removes the control characters that every kses filter removes as its first step
  * (tab, line feed and carriage return are kept). Nothing else is changed, so the
  * validation, the hooks and the save-time filters that follow receive the text as
- * it was typed. Values that are not strings are returned unchanged.
+ * it was typed. An array is sanitized value by value, at every level. Other values
+ * that are not strings are returned unchanged.
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param mixed $content Posted value.
+ * @param mixed $content Posted value, or an array of posted values.
  *
- * @return mixed Sanitized string, or the value unchanged when it is not a string.
+ * @return mixed Sanitized string or array, or the value unchanged when it is neither.
  */
 function bb_sanitize_posted_content( $content ) {
+	if ( is_array( $content ) || is_object( $content ) ) {
+		return map_deep( $content, 'bb_sanitize_posted_content' );
+	}
+
 	return is_string( $content ) ? wp_kses_no_null( $content, array( 'slash_zero' => 'keep' ) ) : $content;
+}
+
+/**
+ * Reads a request variable through a sanitizing callback.
+ *
+ * The callback is applied to the value, or to every value of an array at every
+ * level, before it is returned.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int      $type          One of INPUT_GET, INPUT_POST, INPUT_COOKIE, INPUT_SERVER, or INPUT_ENV.
+ * @param string   $variable_name Name of the variable to read.
+ * @param callable $callback      Sanitizing function applied to each value.
+ *
+ * @return mixed Sanitized value, `null` when the variable is not set.
+ */
+function bb_filter_input_callback( $type, $variable_name, $callback ) {
+	return filter_input( $type, $variable_name, FILTER_CALLBACK, array( 'options' => $callback ) );
 }
 
 /**

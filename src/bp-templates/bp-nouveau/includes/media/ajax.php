@@ -309,7 +309,7 @@ function bp_nouveau_ajax_media_save() {
 		}
 	}
 
-	$medias = filter_input( INPUT_POST, 'medias', FILTER_CALLBACK, array( 'options' => 'sanitize_text_field' ) );
+	$medias = bb_filter_input_callback( INPUT_POST, 'medias', 'sanitize_text_field' );
 	$medias = is_array( $medias ) ? $medias : array();
 	if ( empty( $medias ) ) {
 		$response['feedback'] = sprintf(
@@ -969,7 +969,7 @@ function bp_nouveau_ajax_media_album_save() {
 		wp_send_json_error( $response );
 	}
 
-	$medias = filter_input( INPUT_POST, 'medias', FILTER_CALLBACK, array( 'options' => 'sanitize_text_field' ) );
+	$medias = bb_filter_input_callback( INPUT_POST, 'medias', 'sanitize_text_field' );
 	$medias = is_array( $medias ) ? $medias : array();
 
 	if ( ! empty( $medias ) ) {

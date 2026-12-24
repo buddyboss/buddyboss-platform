@@ -615,7 +615,7 @@ function bbp_get_reply_title_fallback( $post_title = '', $post_id = 0 ) {
 
 	// Get empty reply title fallback.
 	/* translators: %s: discussion title. */
-	$reply_title = sprintf( __( 'Reply To: %s', 'buddyboss' ), $topic_title );
+	$reply_title = sprintf( __( 'Reply To: %s', 'buddyboss' ), esc_html( $topic_title ) );
 
 	return apply_filters( 'bbp_get_reply_title_fallback', $reply_title, $post_id, $topic_title );
 }

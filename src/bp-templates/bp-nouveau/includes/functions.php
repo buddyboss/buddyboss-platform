@@ -80,7 +80,7 @@ function bp_nouveau_ajax_querystring( $query_string, $object ) {
 
 	if ( ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
-		$post_query = bp_parse_args( map_deep( $_POST, 'bb_sanitize_posted_content' ), $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
+		$post_query = bp_parse_args( bb_sanitize_posted_content( $_POST ), $post_query ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only; only builds the loop query string, nothing is changed.
 
 		// Make sure to transport the scope, filter etc.. in HeartBeat Requests
 		if ( ! empty( $post_query['data']['bp_heartbeat'] ) ) {
