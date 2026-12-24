@@ -2381,3 +2381,95 @@ function bboss_core_admin_get_components( $type = 'all' ) {
 	 */
 	return apply_filters( 'bp_core_admin_get_components', $components, $type );
 }
+
+/**
+ * Whether the plugin's general admin styles and scripts are limited to its own admin screens.
+ *
+ * @since BuddyBoss 3.8.4
+ *
+ * @return bool
+ */
+function bboss_admin_limit_assets() {
+	$limit = true;
+
+	/**
+	 * Filters whether the general admin styles and scripts are limited to the plugin's own admin screens.
+	 *
+	 * @since BuddyBoss 3.8.4
+	 *
+	 * @param bool $limit Whether to limit them.
+	 */
+	return (bool) apply_filters( 'bb_admin_limit_assets', $limit );
+}
+
+/**
+ * Whether the current admin screen is one the plugin adds interface to.
+ *
+ * That is every screen, post type and taxonomy the plugin registers, plus the WordPress screens it extends:
+ * the dashboard (widgets), the users and profile screens (columns, actions, profile fields), the menus,
+ * widgets and customizer screens, and the plugins screen (release notes).
+ *
+ * @since BuddyBoss 3.8.4
+ *
+ * @return bool
+ */
+function bboss_admin_is_plugin_screen() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen instanceof WP_Screen ) {
+		return true;
+	}
+
+	$extended = array( 'dashboard', 'users', 'user', 'user-edit', 'profile', 'site-users', 'nav-menus', 'widgets', 'customize', 'plugins' );
+	$is_ours  = in_array( preg_replace( '/-(network|user)$/', '', (string) $screen->id ), $extended, true );
+
+	if ( ! $is_ours ) {
+		$names = array( (string) $screen->id, (string) $screen->post_type, (string) $screen->taxonomy );
+		foreach ( $names as $name ) {
+			if ( '' !== $name && preg_match( '/buddyboss|bboss|(^|[_-])(bp|bb|bbp|bpm)[_-]/i', $name ) ) {
+				$is_ours = true;
+				break;
+			}
+		}
+	}
+
+	if ( ! $is_ours && function_exists( 'bboss_bbp_get_forum_post_type' ) ) {
+		$is_ours = in_array( (string) $screen->post_type, array( bboss_bbp_get_forum_post_type(), bboss_bbp_get_topic_post_type(), bboss_bbp_get_reply_post_type() ), true )
+			|| ( '' !== (string) $screen->taxonomy && bboss_bbp_get_topic_tag_tax_id() === $screen->taxonomy );
+	}
+
+	/**
+	 * Filters whether the current admin screen is one the plugin adds interface to.
+	 *
+	 * @since BuddyBoss 3.8.4
+	 *
+	 * @param bool      $is_ours Whether it is.
+	 * @param WP_Screen $screen  The current screen.
+	 */
+	return (bool) apply_filters( 'bb_admin_is_plugin_screen', $is_ours, $screen );
+}
+
+/**
+ * On admin screens that are not the plugin's own, load only what its menu entry and admin bar items need.
+ *
+ * @since BuddyBoss 3.8.4
+ */
+function bboss_admin_limit_assets_to_plugin_screens() {
+	if ( ! bboss_admin_limit_assets() || bboss_admin_is_plugin_screen() ) {
+		return;
+	}
+
+	foreach ( array( 'bp-admin-common-css', 'bp-hello-css', 'bbp-admin-css', 'bp-nouveau-icons-map' ) as $handle ) {
+		wp_dequeue_style( $handle );
+	}
+	foreach ( array( 'bp-hello-js', 'bp-fitvids-js', 'bp-admin', 'bp-confirm' ) as $handle ) {
+		wp_dequeue_script( $handle );
+	}
+
+	$min = bboss_core_get_minified_asset_suffix();
+	wp_enqueue_style( 'bb-admin-global', bboss()->plugin_url . "bboss-core/admin/css/admin-global{$min}.css", array(), bboss_get_version() );
+	wp_style_add_data( 'bb-admin-global', 'rtl', true );
+	if ( $min ) {
+		wp_style_add_data( 'bb-admin-global', 'suffix', $min );
+	}
+}
+add_action( 'admin_enqueue_scripts', 'bboss_admin_limit_assets_to_plugin_screens', PHP_INT_MAX );
