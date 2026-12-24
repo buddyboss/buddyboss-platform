@@ -498,9 +498,9 @@ if ( ! class_exists( 'BB_Readylaunch' ) ) {
 			add_action( 'wp_enqueue_scripts', array( $this, 'bb_enqueue_scripts' ), 1 );
 			// The inline styles of the active theme are removed from the page through the template
 			// enhancement output buffer of WordPress (6.9 and later).
-			$bb_rl_template_buffer = true;
+			$bb_rl_template_buffer = function_exists( 'wp_start_template_enhancement_output_buffer' );
 			// @bbwt-com-start legacy-fallbacks
-			// This edition also supports the WordPress versions before that buffer existed.
+			// This edition keeps its own buffer, which also covers the WordPress versions before 6.9.
 			$bb_rl_template_buffer = false;
 			add_action( 'wp_head', array( $this, 'bb_rl_start_buffering' ), 0 );
 			add_action( 'wp_footer', array( $this, 'bb_rl_end_buffering' ), 999 );
