@@ -675,8 +675,11 @@ if ( ! class_exists( 'BBoss_Presence' ) ) {
 				$json = file_get_contents( 'php://input' );
 				if ( ! empty( $json ) ) {
 					$json_data = json_decode( $json, true );
-					if ( ! empty( $json_data ) && ! empty( $json_data['ids'] ) ) {
-						$ids = $json_data['ids'];
+					if ( is_array( $json_data ) && ! empty( $json_data['ids'] ) ) {
+						// Only the member IDs are read from the body. Each value is sanitized here, then validated
+						// as a list of integers and passed through wp_parse_id_list() below. This file also runs
+						// without the plugin loaded, so only WordPress functions are used.
+						$ids = map_deep( $json_data['ids'], 'sanitize_text_field' );
 					}
 				}
 			}

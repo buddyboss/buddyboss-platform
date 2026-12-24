@@ -477,7 +477,7 @@ class BBoss_XProfile_Component extends BBoss_Component {
 				'xprofile_group_meta',
 				'xprofile_field_meta',
 				'xprofile_data_meta',
-				'field_children_options',
+				'bboss_field_children_options',
 			)
 		);
 

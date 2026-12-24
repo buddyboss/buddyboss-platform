@@ -474,8 +474,12 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			// Dequeue theme/plugins styles.
 			add_action( 'wp_enqueue_scripts', array( $this, 'bb_dequeue_styles' ), PHP_INT_MAX );
 			add_action( 'wp_enqueue_scripts', array( $this, 'bb_enqueue_scripts' ), 1 );
-			add_action( 'wp_head', array( $this, 'bb_rl_start_buffering' ), 0 );
-			add_action( 'wp_footer', array( $this, 'bb_rl_end_buffering' ), 999 );
+			// The inline styles of the active theme are removed from the page through the template
+			// enhancement output buffer of WordPress (6.9 and later).
+			$bb_rl_template_buffer = true;
+			if ( $bb_rl_template_buffer ) {
+				add_filter( 'wp_template_enhancement_output_buffer', array( $this, 'bb_rl_remove_specific_inline_styles' ) );
+			}
 			add_filter( 'body_class', array( $this, 'bb_rl_theme_body_classes' ) );
 			add_filter( 'script_loader_src', array( $this, 'bb_rl_script_loader_src' ), PHP_INT_MAX, 2 );
 			add_action( 'bb_rl_get_template_part_content', array( $this, 'bb_rl_get_template_part_content' ), 10, 1 );
@@ -1607,23 +1611,6 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			return $buffer;
 		}
 
-		/**
-		 * Start buffering.
-		 *
-		 * @since BuddyBoss 2.9.00
-		 */
-		public function bb_rl_start_buffering() {
-			ob_start( array( $this, 'bb_rl_remove_specific_inline_styles' ) );
-		}
-
-		/**
-		 * End buffering.
-		 *
-		 * @since BuddyBoss 2.9.00
-		 */
-		public function bb_rl_end_buffering() {
-			ob_end_flush();
-		}
 
 		/**
 		 * Fetch header messages.

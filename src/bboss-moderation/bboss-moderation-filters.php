@@ -1074,7 +1074,7 @@ function bboss_moderation_async_request_batch_process( $batch ) {
 		}
 	}
 }
-add_action( 'bb_async_request_batch_process', 'bboss_moderation_async_request_batch_process', 10, 1 );
+add_action( 'bboss_async_request_batch_process', 'bboss_moderation_async_request_batch_process', 10, 1 );
 
 /**
  * Function to exclude suspended users from the friendship query.

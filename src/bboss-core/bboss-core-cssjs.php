@@ -251,6 +251,7 @@ function bboss_core_register_common_scripts() {
 
 	wp_localize_script( 'emojionearea', 'bp_emojionearea', $bp_emojionearea );
 
+
 	/**
 	 * Translate Dropzone
 	 */
@@ -1035,20 +1036,19 @@ function bboss_load_emoji_detection_script() {
 	// Check if the WordPress version is above 6.0.
 	if ( version_compare( $wp_version, '6.0', '>' ) ) {
 
-		// Pinned to the emoji set in WP core's _print_emoji_detection_script(); bump it when core bumps twemoji.
-		$emoji_cdn_url = 'https://s.w.org/images/core/emoji/17.0.2/'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- WordPress core's own emoji CDN, the same URL _print_emoji_detection_script() uses.
+		// The emoji images are the ones WordPress itself uses on this site. With no location given here, the loader
+		// script reads the settings WordPress prints for its own emoji script, and does nothing on a site that
+		// has turned WordPress emoji off. The filters below can point it to another copy of the images.
+		$emoji_url     = '';
+		$emoji_svg_url = '';
 
-		// Respect core's emoji filters, but ignore the falsey values that "disable emojis" options return to drop the DNS prefetch.
-		$emoji_url     = apply_filters( 'emoji_url', $emoji_cdn_url . '72x72/' );
-		$emoji_url     = ( ! empty( $emoji_url ) && is_string( $emoji_url ) ) ? $emoji_url : $emoji_cdn_url . '72x72/';
-		$emoji_svg_url = apply_filters( 'emoji_svg_url', $emoji_cdn_url . 'svg/' );
-		$emoji_svg_url = ( ! empty( $emoji_svg_url ) && is_string( $emoji_svg_url ) ) ? $emoji_svg_url : $emoji_cdn_url . 'svg/';
 
 		$settings = array(
 			/**
 			 * Filters the URL where emoji png images are hosted.
 			 *
-			 * Defaults to the value of WordPress core's `emoji_url` filter.
+			 * Defaults to the value of WordPress core's `emoji_url` filter, or is empty to use the
+			 * settings WordPress prints for its own emoji script.
 			 *
 			 * @since BuddyBoss 2.4.40
 			 *
@@ -1068,7 +1068,8 @@ function bboss_load_emoji_detection_script() {
 			/**
 			 * Filters the URL where emoji SVG images are hosted.
 			 *
-			 * Defaults to the value of WordPress core's `emoji_svg_url` filter.
+			 * Defaults to the value of WordPress core's `emoji_svg_url` filter, or is empty to use the
+			 * settings WordPress prints for its own emoji script.
 			 *
 			 * @since BuddyBoss 2.4.40
 			 *

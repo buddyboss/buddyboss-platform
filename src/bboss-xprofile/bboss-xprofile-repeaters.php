@@ -718,7 +718,7 @@ function bboss_xprofile_repeater_field_get_children( $children, $for_editing, $f
 		return $children;
 	}
 
-	if ( ! ( $template_children = wp_cache_get( $template_field_id, 'field_children_options' ) ) ) {
+	if ( ! ( $template_children = wp_cache_get( $template_field_id, 'bboss_field_children_options' ) ) ) {
 		// This is done here so we don't have problems with sql injection.
 		if ( empty( $for_editing ) && ( 'asc' === $template_field->order_by ) ) {
 			$sort_sql = 'ORDER BY name ASC';
@@ -735,7 +735,7 @@ function bboss_xprofile_repeater_field_get_children( $children, $for_editing, $f
 
 		$template_children = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is $wpdb->prepare()'d above.
 
-		wp_cache_set( $template_field_id, $template_children, 'field_children_options' );
+		wp_cache_set( $template_field_id, $template_children, 'bboss_field_children_options' );
 	}
 
 	if ( ! empty( $template_children ) ) {

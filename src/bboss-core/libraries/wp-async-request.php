@@ -24,7 +24,7 @@ if ( ! class_exists( 'BBoss_WP_Async_Request' ) ) {
 		 * @var string
 		 * @access protected
 		 */
-		protected $prefix = 'wp';
+		protected $prefix = 'bboss';
 
 		/**
 		 * Action

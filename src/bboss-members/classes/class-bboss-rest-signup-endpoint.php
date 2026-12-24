@@ -806,7 +806,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 					// Trim post fields.
 					if ( isset( $_POST[ 'field_' . $field_id ] ) ) {
 						if ( is_array( $_POST[ 'field_' . $field_id ] ) ) {
-							$_POST[ 'field_' . $field_id ] = array_map( 'trim', map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
+							$_POST[ 'field_' . $field_id ] = array_map( 'trim', bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						} else {
 							$_POST[ 'field_' . $field_id ] = trim( bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ) ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						}
@@ -821,7 +821,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 						$bp->signup->errors[ 'field_' . $field_id ] = __( 'This is a required field.', 'buddyboss-community-social-network-groups-forums' );
 					} else {
 						// Validate xprofile.
-						$message = ( function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field_id, map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ), '' ) : '' ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
+						$message = ( function_exists( 'bboss_xprofile_validate_field' ) ? bboss_xprofile_validate_field( $field_id, bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ), '' ) : '' ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 						if ( isset( $_POST[ 'field_' . $field_id ] ) && ! empty( $message ) ) {
 							$bp->signup->errors[ 'field_' . $field_id ] = $message;
 						}
@@ -889,7 +889,7 @@ class BBoss_REST_Signup_Endpoint extends WP_REST_Controller {
 				bboss_xprofile_maybe_format_datebox_post_data( $field_id );
 
 				if ( ! empty( $_POST[ 'field_' . $field_id ] ) ) {
-					$usermeta[ 'field_' . $field_id ] = map_deep( $_POST[ 'field_' . $field_id ], 'bboss_sanitize_posted_content' ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
+					$usermeta[ 'field_' . $field_id ] = bboss_sanitize_posted_content( $_POST[ 'field_' . $field_id ] ); // phpcs:ignore -- Sanitized with bb_sanitize_posted_content(); REST request, authorised by the route permission callback.
 				}
 
 				if ( ! empty( $_POST[ 'field_' . $field_id . '_visibility' ] ) ) {

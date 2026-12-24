@@ -104,7 +104,7 @@ BuddyBoss Community connects to the services below only in the situations descri
 
 = Emoji images (WordPress.org) =
 
-* **What and when:** the emoji picker and emoji rendering use the bundled EmojiOne library, but the emoji artwork itself is not included in the plugin. When a page shows an emoji inserted with the picker, the visitor's browser requests that emoji's image from `https://s.w.org/images/core/emoji/`, the same address WordPress itself uses for emoji. The request carries only the image URL, as for any image on the page.
+* **What and when:** the emoji artwork is not included in the plugin, and the plugin sets no address for it. The emoji picker and emoji rendering use the emoji images WordPress itself is set up to use on the site, read from the settings WordPress prints for its own emoji script. By default that is `https://s.w.org/images/core/emoji/`, and it follows the WordPress `emoji_url` and `emoji_svg_url` filters. On a site that has turned WordPress emoji off, no emoji image is requested: the picker and the content show the device's own emoji. A request carries only the image URL, as for any image on the page.
 * **Who provides it:** WordPress.org. [Privacy Policy](https://wordpress.org/about/privacy/).
 
 = Gravatar (profile photos) =

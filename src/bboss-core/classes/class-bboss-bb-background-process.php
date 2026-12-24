@@ -33,7 +33,7 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 		 * @var string
 		 * @access protected
 		 */
-		protected $prefix = 'bb';
+		protected $prefix = 'bboss';
 
 		/**
 		 * Action.
@@ -175,7 +175,8 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 			// Table already exists, so maybe upgrade instead?
 			$table_exists = $wpdb->query( "SHOW TABLES LIKE '{$table_name}';" ); // phpcs:ignore
 			if ( ! $table_exists ) {
-				$sql[] = "CREATE TABLE IF NOT EXISTS {$table_name} (
+				// dbDelta() reads the table name right after CREATE TABLE, so no IF NOT EXISTS here; the check above already covers it.
+				$sql[] = "CREATE TABLE {$table_name} (
 					id bigint(20) NOT NULL AUTO_INCREMENT,
 					type varchar(255) NOT NULL,
 					`group` varchar(255) DEFAULT NULL,
@@ -185,7 +186,7 @@ if ( ! class_exists( 'BBoss_BB_Background_Process' ) ) {
 					priority tinyint(2) DEFAULT NULL,
 					blog_id bigint(20) NOT NULL,
 					date_created datetime NOT NULL,
-					PRIMARY KEY (id),
+					PRIMARY KEY  (id),
 					KEY type (type),
 					KEY `group` (`group`),
 					KEY data_id (data_id),

@@ -580,7 +580,7 @@ function bboss_nouveau_ajax_new_activity_comment() {
 
 	// Check content empty or not for the media, document and gif.
 	// If content will empty then return true and allow empty content in DB for the media, document and gif.
-	$content = apply_filters( 'bb_is_activity_content_empty', map_deep( $_POST, 'bboss_sanitize_posted_content' ) );
+	$content = apply_filters( 'bb_is_activity_content_empty', bboss_sanitize_posted_content( $_POST ) );
 
 	if ( false === $content ) { // Check if $content will false then content would be empty.
 		wp_send_json_error(
