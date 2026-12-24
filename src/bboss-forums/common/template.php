@@ -4262,6 +4262,9 @@ function bboss_bbp_title( $title = '', $sep = '&raquo;', $seplocation = '' ) {
 		return $title;
 	}
 
+	// The title is built from forum, discussion, tag and member names: escape it for output.
+	$new_title = esc_html( $new_title );
+
 	// Temporary separator, for accurate flipping, if necessary
 	$t_sep  = '%WP_TITILE_SEP%';
 	$prefix = '';

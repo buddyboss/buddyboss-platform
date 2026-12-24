@@ -234,6 +234,26 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 			$retval = true;
 		}
 
+		// A member's confirmed connections can be listed by other members; pending requests only by that member.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval
+			&& ! empty( $request->get_param( 'user_id' ) )
+			&& bboss_loggedin_user_id() !== (int) $request->get_param( 'user_id' )
+			&& empty( $request->get_param( 'is_confirmed' ) )
+			&& ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the friends `get_items` permissions check.
 		 *
@@ -315,6 +335,28 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 
 		if ( is_user_logged_in() ) {
 			$retval = true;
+		}
+
+		// A pending request can be read by its two members only. The other routes call this method for the
+		// sign-in test and add their own rule, so this one applies to the read request.
+		$friendship = ( true === $retval && 'GET' === $request->get_method() ) ? $this->get_friendship_object( $request['id'] ) : false;
+
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! empty( $friendship->id )
+			&& empty( $friendship->is_confirmed )
+			&& ! in_array( bboss_loggedin_user_id(), array( (int) $friendship->initiator_user_id, (int) $friendship->friend_user_id ), true )
+			&& ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
 		}
 
 		/**
@@ -450,6 +492,24 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 	 */
 	public function create_item_permissions_check( $request ) {
 		$retval = $this->get_item_permissions_check( $request );
+
+		// Members can only send requests as themselves.
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			true === $retval
+			&& bboss_loggedin_user_id() !== (int) $request['initiator_id']
+			&& ! bboss_current_user_can( 'bp_moderate' )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
 
 		/**
 		 * Filter the friends `create_item` permissions check.
@@ -770,6 +830,25 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 	 */
 	public function delete_item_permissions_check( $request ) {
 		$retval = $this->get_item_permissions_check( $request );
+
+		// Only the member who sent the request can withdraw it, and only the member who received it can reject it.
+		$friendship = true === $retval ? $this->get_friendship_object( $request['id'] ) : false;
+
+		if (
+			// @bbwt-com-start legacy-fallbacks
+			bboss_rest_strict_access() &&
+			// @bbwt-com-end legacy-fallbacks
+			! empty( $friendship->id )
+			&& ! in_array( bboss_loggedin_user_id(), array( (int) $friendship->initiator_user_id, (int) $friendship->friend_user_id ), true )
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to perform this action.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
 
 		/**
 		 * Filter the friendship `delete_item` permissions check.

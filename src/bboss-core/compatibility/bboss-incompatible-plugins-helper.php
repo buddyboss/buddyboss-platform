@@ -1769,7 +1769,17 @@ function bboss_elementor_library_template() {
 	}
 
 	if ( isset( $_GET['elementor_library'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request; nothing is changed.
-		remove_action( 'template_redirect', 'bp_template_redirect', 10 );
+		// Decided when the template loads, once the member is known: Elementor shows a saved template on the
+		// front end only to members who can edit posts, so only they skip the community redirects.
+		add_action(
+			'template_redirect',
+			static function () {
+				if ( current_user_can( 'edit_posts' ) ) {
+					remove_action( 'template_redirect', 'bp_template_redirect', 10 );
+				}
+			},
+			9
+		);
 	}
 }
 // @bbwt-com-start compat-layer

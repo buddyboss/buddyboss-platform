@@ -621,6 +621,15 @@ class BBoss_REST_Reactions_Endpoint extends WP_REST_Controller {
 						'status' => 404,
 					)
 				);
+			} elseif ( property_exists( $user_reaction, 'user_id' ) && bboss_loggedin_user_id() !== (int) $user_reaction->user_id ) {
+				// Members can only delete their own reaction.
+				$retval = new WP_Error(
+					'bp_rest_authorization_required',
+					__( 'Sorry, you are not allowed to delete user reaction.', 'buddyboss' ),
+					array(
+						'status' => rest_authorization_required_code(),
+					)
+				);
 			}
 		}
 
