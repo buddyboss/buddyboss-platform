@@ -1333,6 +1333,23 @@ function bp_update_user_last_activity( $user_id = 0, $time = '' ) {
 		return false;
 	}
 
+	/**
+	 * Filters whether to skip recording last activity for this user.
+	 *
+	 * The bp_current_member_switched() check above only covers the cookie based member
+	 * switching used on the web. Integrations that implement their own impersonation,
+	 * such as the BuddyBoss App's JWT "View As", can return true here so an admin's
+	 * requests are not recorded as activity for the member they are viewing as.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool $skip    Whether to skip updating last activity. Default false.
+	 * @param int  $user_id ID of the user whose activity would be recorded.
+	 */
+	if ( true === apply_filters( 'bb_pre_update_user_last_activity', false, $user_id ) ) {
+		return false;
+	}
+
 	// Fall back on current time.
 	if ( empty( $time ) ) {
 		$time = bp_core_current_time();
@@ -5840,12 +5857,26 @@ function bb_profile_drop_down_order_metabox_translate_order_text( $translated_te
  * Get the given user ID online/offline status.
  *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss [BBVERSION] Returns 'offline' for every member when the admin turned the online
+ *              status off in both the member directory and the profile header.
+ * @since BuddyBoss [BBVERSION] Returns 'offline' for a member of a profile type hidden from the members
+ *              directory, except to that member.
  *
- * @param int $user_id User id.
+ * @param int      $user_id User id.
+ * @param bool|int $expiry  Given time or whether to check the default timeframe.
  *
  * @return string
  */
 function bb_get_user_presence( $user_id, $expiry = false ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return 'offline';
+	}
+
+	// Same rule as the members directory, which leaves these members out for every viewer.
+	if ( BB_Presence::bb_is_hidden_member_type_user( $user_id, bp_loggedin_user_id() ) ) {
+		return 'offline';
+	}
+
 	if ( bb_is_online_user( $user_id, $expiry ) ) {
 		return 'online';
 	} else {
@@ -6479,4 +6510,345 @@ function bb_get_invite_allowed_member_type( $invite_id ) {
 	}
 
 	return $member_type;
+}
+
+/**
+ * Largest number of members a members widget can ask for through Heartbeat.
+ *
+ * The Members, Recently Active and Who's Online widgets send their "max members" setting with
+ * every Heartbeat. The value comes from the browser, so it is limited to this number, which is
+ * never lower than the largest value saved in any of those widgets.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int
+ */
+function bb_members_widget_heartbeat_max_members() {
+	$max = 50;
+
+	foreach ( array( 'widget_bp_core_members_widget', 'widget_bp_core_recently_active_widget', 'widget_bp_core_whos_online_widget' ) as $option ) {
+		$instances = get_option( $option, array() );
+		if ( ! is_array( $instances ) ) {
+			continue;
+		}
+
+		foreach ( $instances as $instance ) {
+			if ( is_array( $instance ) && ! empty( $instance['max_members'] ) ) {
+				$max = max( $max, absint( $instance['max_members'] ) );
+			}
+		}
+	}
+
+	/**
+	 * Filters the largest number of members a members widget can ask for through Heartbeat.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $max Largest number of members. Default 50, or the largest saved widget setting when higher.
+	 */
+	return max( 1, (int) apply_filters( 'bb_members_widget_heartbeat_max_members', $max ) );
+}
+
+/**
+ * Turn the member count a widget sent with Heartbeat into a safe query size.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $number Count sent by the browser.
+ *
+ * @return int Members to fetch, or 0 when the value is not a positive number.
+ */
+function bb_members_widget_heartbeat_number( $number ) {
+	if ( ! is_scalar( $number ) || ! is_numeric( $number ) ) {
+		return 0;
+	}
+
+	$number = (int) $number;
+	if ( $number < 1 ) {
+		return 0;
+	}
+
+	return min( $number, bb_members_widget_heartbeat_max_members() );
+}
+
+/**
+ * Remove the request values that resize, page or filter a members loop, for a widget Heartbeat query.
+ *
+ * The members loop (bp_has_members()) lets `num`, the page argument (`upage`), `letter` and `member_type` in
+ * $_REQUEST override the loop arguments. A widget refresh must use only the count it was given, so these are taken
+ * out for the query and put back by bb_members_widget_heartbeat_restore_request(). `member_type` also turns off
+ * the exclusion of profile types hidden from the members directory, so a request could otherwise list those members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array The removed values, to pass to bb_members_widget_heartbeat_restore_request().
+ */
+function bb_members_widget_heartbeat_clean_request() {
+	$saved = array();
+
+	foreach ( array( 'num', 'upage', 'letter', 'member_type' ) as $key ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST[ $key ] ) ) {
+			$saved[ $key ] = $_REQUEST[ $key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			unset( $_REQUEST[ $key ] );
+		}
+	}
+
+	return $saved;
+}
+
+/**
+ * Put back the request values removed by bb_members_widget_heartbeat_clean_request().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $saved Values returned by bb_members_widget_heartbeat_clean_request().
+ */
+function bb_members_widget_heartbeat_restore_request( $saved ) {
+	foreach ( (array) $saved as $key => $value ) {
+		$_REQUEST[ $key ] = $value;
+	}
+}
+
+/**
+ * Report a member as offline in REST member data when the admin turned the online status off,
+ * or when the member's profile type is hidden from the members directory.
+ *
+ * The members and group members REST responses carry `is_online`, which the app uses to draw the
+ * presence dot. It follows the same rules as the presence endpoints and the dots on the web; a
+ * member always sees their own status.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param WP_REST_Response $response Member response.
+ *
+ * @return WP_REST_Response
+ */
+function bb_rest_members_hide_online_status( $response ) {
+	if ( ! $response instanceof WP_REST_Response ) {
+		return $response;
+	}
+
+	$data = $response->get_data();
+	if ( ! is_array( $data ) || empty( $data['is_online'] ) ) {
+		return $response;
+	}
+
+	if (
+		BB_Presence::bb_is_online_status_hidden() ||
+		( ! empty( $data['id'] ) && BB_Presence::bb_is_hidden_member_type_user( $data['id'], bp_loggedin_user_id() ) )
+	) {
+		$data['is_online'] = false;
+		$response->set_data( $data );
+	}
+
+	return $response;
+}
+
+/**
+ * Read the online status setting again after it or the active plugins change.
+ *
+ * Also removes the answer kept for the early presence endpoints, so they read the saved
+ * settings until WP-Cron works the rule out again, and asks WP-Cron to do that soon. The
+ * answer is kept on the blog that holds the BuddyBoss settings, so on a network every site
+ * reads the saved settings again at once, whichever site the change was made on. Only that
+ * blog's WP-Cron keeps the answer again, so the refresh is queued there too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_reset_presence_online_status_hidden() {
+	BB_Presence::bb_reset_online_status_hidden();
+	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
+	bb_queue_presence_early_settings_refresh();
+
+	if ( ! BB_Presence::bb_is_settings_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		bb_queue_presence_early_settings_refresh();
+		restore_current_blog();
+	}
+}
+
+/**
+ * Read the profile types hidden from the members directory again after a profile type changed.
+ *
+ * Removes the list kept for the early presence endpoints, so they read the saved profile types
+ * until WP-Cron keeps the list again, and asks WP-Cron to do that soon. The list is kept on the
+ * blog that holds the BuddyBoss settings, so the refresh is queued there too.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_reset_presence_hidden_member_types() {
+	BB_Presence::bb_reset_hidden_member_types();
+	wp_cache_delete( 'bp_get_removed_member_types', 'bp_member_member_type' );
+	wp_cache_delete( 'bb_presence_hidden_member_type_ids', 'bp_member_member_type' );
+	bp_delete_option( 'bb_presence_hidden_member_types_mu' );
+	bb_queue_presence_early_settings_refresh();
+
+	if ( ! BB_Presence::bb_is_settings_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		bb_queue_presence_early_settings_refresh();
+		restore_current_blog();
+	}
+}
+
+/**
+ * Read the hidden profile types again when the "Hide from Members Directory" setting or the key
+ * of a profile type is added, changed or removed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|int[] $meta_id   Meta ID, or IDs when meta is deleted.
+ * @param int       $object_id Post ID.
+ * @param string    $meta_key  Meta key.
+ */
+function bb_presence_member_type_meta_changed( $meta_id, $object_id, $meta_key ) {
+	if ( in_array( $meta_key, array( '_bp_member_type_enable_remove', '_bp_member_type_key' ), true ) ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
+ * Read the hidden profile types again when the term of a profile type is created.
+ *
+ * The list kept for the early presence endpoints stores term taxonomy IDs, and a profile type's
+ * term is only created when the first member gets the type. A profile type hidden before it had
+ * any member is kept as no ID, so the list is read again once its term exists. Fires once per
+ * profile type. Deleted or renamed terms need no reset: a kept ID that no longer exists matches
+ * no member, and a renamed term keeps its term taxonomy ID.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $term_id  Term ID.
+ * @param int    $tt_id    Term taxonomy ID.
+ * @param string $taxonomy Taxonomy slug.
+ */
+function bb_presence_member_type_term_created( $term_id, $tt_id, $taxonomy ) {
+	if ( bp_get_member_type_tax_name() === $taxonomy ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
+ * Read the hidden profile types again when a profile type is published, unpublished or trashed.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string  $new_status New post status.
+ * @param string  $old_status Old post status.
+ * @param WP_Post $post       Post object.
+ */
+function bb_presence_member_type_status_changed( $new_status, $old_status, $post ) {
+	if ( $new_status !== $old_status && $post instanceof WP_Post && bp_get_member_type_post_type() === $post->post_type ) {
+		bb_reset_presence_hidden_member_types();
+	}
+}
+
+/**
+ * Look up which members of a members loop have a profile type hidden from the members directory.
+ *
+ * One query for the whole loop, so the presence dot of each member (bb_get_user_presence()) does
+ * not look the member up on its own. Does nothing when no profile type is hidden.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_User_Query $bp_user_query Members query.
+ */
+function bb_presence_prime_hidden_member_type_users( $bp_user_query ) {
+	if ( empty( $bp_user_query->user_ids ) ) {
+		return;
+	}
+
+	BB_Presence::bb_get_hidden_member_type_user_ids( $bp_user_query->user_ids, bp_loggedin_user_id() );
+}
+
+/**
+ * Ask WP-Cron to work out the values kept for the early presence endpoints again soon.
+ *
+ * Used when something they depend on may have changed: the online status settings, the active
+ * plugins, the theme or a plugin update. The work runs in the cron request, with every plugin
+ * loaded and no signed-in member (see BB_Presence::bb_refresh_early_presence_settings()).
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_queue_presence_early_settings_refresh() {
+	// Platform is being deactivated: its events and kept values were just removed.
+	if ( did_action( 'bp_deactivation' ) ) {
+		return;
+	}
+
+	if ( ! wp_next_scheduled( 'bb_presence_refresh_early_settings_once' ) ) {
+		wp_schedule_single_event( time(), 'bb_presence_refresh_early_settings_once' );
+	}
+}
+
+/**
+ * Keep a daily WP-Cron event that works out the values kept for the early presence endpoints.
+ *
+ * Catches filters that change without any setting or plugin change, such as code in the theme.
+ * Scheduled from an admin page, so a front-end page load never writes it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_schedule_presence_early_settings_refresh() {
+	if ( wp_doing_ajax() ) {
+		return;
+	}
+
+	if ( ! wp_next_scheduled( 'bb_presence_refresh_early_settings' ) ) {
+		wp_schedule_event( time(), 'daily', 'bb_presence_refresh_early_settings' );
+	}
+}
+
+/**
+ * Work out the values kept for the early presence endpoints, on WP-Cron.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_refresh_presence_early_settings() {
+	BB_Presence::bb_refresh_early_presence_settings();
+}
+
+/**
+ * Remove the WP-Cron events and the values kept for the early presence endpoints when
+ * Platform is deactivated.
+ *
+ * Without Platform no callback handles the events, and the native presence file, which can
+ * still be requested directly, must not answer from values kept by an older setup. Once
+ * Platform is active again the endpoints use their fallbacks (the saved Pro settings, the
+ * default limit of 100, the issuers built for the request and the saved profile types) until
+ * WP-Cron keeps the values again; the daily event is added back on the next admin page. On a
+ * network this removes the current site's events and kept values, and the online status answer
+ * and hidden profile types kept on the blog that holds the BuddyBoss settings.
+ *
+ * @since BuddyBoss [BBVERSION]
+ */
+function bb_presence_remove_early_settings() {
+	wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings' );
+	wp_clear_scheduled_hook( 'bb_presence_refresh_early_settings_once' );
+	delete_option( 'bb_presence_max_user_ids_mu' );
+	delete_option( 'bb_presence_app_token_issuers_mu' );
+	bp_delete_option( 'bb_presence_online_status_hidden_mu' );
+	bp_delete_option( 'bb_presence_hidden_member_types_mu' );
+}
+
+/**
+ * Show the Who's Online widget empty while the online status is turned off.
+ *
+ * When BuddyBoss Platform Pro has the online status turned off in both the member directory
+ * and the profile header, every member is shown offline, so the widget lists nobody: its
+ * first render, its Heartbeat refresh and its online counts all show the empty state. The
+ * Recently Active widget is not affected.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $show Whether the widget lists online members.
+ *
+ * @return bool
+ */
+function bb_members_whos_online_hide_when_status_hidden( $show ) {
+	if ( BB_Presence::bb_is_online_status_hidden() ) {
+		return false;
+	}
+
+	return $show;
 }

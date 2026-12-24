@@ -1901,6 +1901,65 @@ function bb_private_network_guest_ajax_video_belongs_to_activity( $activity_id )
 }
 
 /**
+ * Guest Heartbeat response keys that Private Website removes, and the component each depends on.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return array Response key => component whose directory page keeps it.
+ */
+function bb_private_network_guest_heartbeat_keys() {
+	/**
+	 * Filters the guest Heartbeat response keys that Private Website removes.
+	 *
+	 * @since BuddyBoss 3.8.2
+	 * @since BuddyBoss [BBVERSION] Moved to bb_private_network_guest_heartbeat_keys() so Heartbeat
+	 *              callbacks can check a key before building its data.
+	 *
+	 * @param array $keys Response key => component whose directory page keeps it.
+	 */
+	return (array) apply_filters(
+		'bb_private_network_guest_heartbeat_keys',
+		array(
+			'bp_activity_newest_activities'            => 'activity',
+			'buddyboss_members_widget_active'          => 'members',
+			'boss_recently_active_widget'              => 'members',
+			'boss_whos_online_widget'                  => 'members',
+			'boss_whos_online_widget_total'            => 'members',
+			'boss_whos_online_widget_connection'       => 'members',
+			'boss_whos_online_widget_total_connection' => 'members',
+			'users_presence'                           => 'members',
+		)
+	);
+}
+
+/**
+ * Whether Private Website removes a guest Heartbeat response key.
+ *
+ * Heartbeat callbacks check this before building the data, so a guest on a private site does not
+ * make the site run member queries whose result bb_private_network_restrict_guest_heartbeat()
+ * would throw away. Same rule as that function.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $key Heartbeat response key.
+ *
+ * @return bool True when the current visitor must not get this key.
+ */
+function bb_private_network_is_guest_heartbeat_key_restricted( $key ) {
+	// Inverted option: true means the site is public.
+	if ( bp_enable_private_network() || is_user_logged_in() ) {
+		return false;
+	}
+
+	$keys = bb_private_network_guest_heartbeat_keys();
+	if ( ! isset( $keys[ $key ] ) ) {
+		return false;
+	}
+
+	return ! bb_private_network_is_guest_ajax_component_public( $keys[ $key ], 'heartbeat' );
+}
+
+/**
  * Remove community content from guest Heartbeat responses when Private Website is on.
  *
  * Heartbeat is a WordPress AJAX action of its own, so the guest AJAX check does not see it. The
@@ -1920,26 +1979,7 @@ function bb_private_network_restrict_guest_heartbeat( $response ) {
 		return $response;
 	}
 
-	/**
-	 * Filters the guest Heartbeat response keys that Private Website removes.
-	 *
-	 * @since BuddyBoss 3.8.2
-	 *
-	 * @param array $keys Response key => component whose directory page keeps it.
-	 */
-	$keys = (array) apply_filters(
-		'bb_private_network_guest_heartbeat_keys',
-		array(
-			'bp_activity_newest_activities'            => 'activity',
-			'buddyboss_members_widget_active'          => 'members',
-			'boss_recently_active_widget'              => 'members',
-			'boss_whos_online_widget'                  => 'members',
-			'boss_whos_online_widget_total'            => 'members',
-			'boss_whos_online_widget_connection'       => 'members',
-			'boss_whos_online_widget_total_connection' => 'members',
-			'users_presence'                           => 'members',
-		)
-	);
+	$keys = bb_private_network_guest_heartbeat_keys();
 
 	$public = array();
 	foreach ( $keys as $key => $component ) {
