@@ -127,14 +127,14 @@ window.bp = window.bp || {};
 							var topicId = 0;
 							if ( ! _.isUndefined( this.model.get( 'topics' ) ) ) {
 								topicId = ! _.isUndefined( this.model.get( 'topics' ).topic_id ) ? this.model.get( 'topics' ).topic_id : 0;
-							} else if ( ! _.isUndefined( bp.draft_activity.data.topics ) ) {
+							} else if ( ! bp.draft_suspended && ! _.isUndefined( bp.draft_activity.data.topics ) ) {
 								topicId = ! _.isUndefined( bp.draft_activity.data.topics.topic_id ) ? bp.draft_activity.data.topics.topic_id : 0;
 							}
 
 							var topicName = '';
 							if ( ! _.isUndefined( this.model.get( 'topics' ) ) ) {
 								topicName = ! _.isUndefined( this.model.get( 'topics' ).topic_name ) ? this.model.get( 'topics' ).topic_name : '';
-							} else if ( ! _.isUndefined( bp.draft_activity.data.topics ) ) {
+							} else if ( ! bp.draft_suspended && ! _.isUndefined( bp.draft_activity.data.topics ) ) {
 								topicName = ! _.isUndefined( bp.draft_activity.data.topics.topic_name ) ? bp.draft_activity.data.topics.topic_name : '';
 							}
 

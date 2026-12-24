@@ -4158,12 +4158,67 @@ window.bp = window.bp || {};
 			event.preventDefault();
 		},
 
-		removeAttachment: function ( id ) {
+		/**
+		 * Draft key of the forum composer a file is removed from.
+		 *
+		 * Sent with media_delete_attachment (bb_draft_key) so the server sets
+		 * that draft aside when it checks whether the file is still in use: a
+		 * file only this draft lists is deleted at once, one another draft or
+		 * a post uses is kept. Empty for a form the draft script does not
+		 * manage (bp.Nouveau.TopicReplyDraft).
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {jQuery} $target An element inside the composer form.
+		 * @return {string} The draft key, or ''.
+		 */
+		forumDraftKey: function ( $target ) {
+			var $form = $( $target ).closest( 'form' );
+
+			if ( ! $form.length || true !== $form.data( 'bbDraftComposer' ) || 'function' !== typeof bp.Nouveau.TopicReplyDraftFormKey ) {
+				return '';
+			}
+
+			return bp.Nouveau.TopicReplyDraftFormKey( $form ) || '';
+		},
+
+		/**
+		 * Draft revisions of the forum composer a file is removed from.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {jQuery} $target An element inside the composer form.
+		 * @return {string} Comma-separated revisions, or ''.
+		 */
+		forumDraftBase: function ( $target ) {
+			var $form = $( $target ).closest( 'form' );
+
+			return ( this.forumDraftKey( $target ) && 'function' === typeof bp.Nouveau.TopicReplyDraftFormBase ) ? bp.Nouveau.TopicReplyDraftFormBase( $form ) : '';
+		},
+
+		/**
+		 * Delete an upload the member removed from a composer.
+		 *
+		 * @since BuddyBoss [BBVERSION] Accepts the composer's draft key and revisions.
+		 *
+		 * @param {number} id         Attachment ID.
+		 * @param {string} draft_key  Optional. Draft key of the composer the file is
+		 *                            removed from; the server then deletes a file only
+		 *                            that draft lists instead of keeping it for it.
+		 * @param {string} draft_base Optional. Revisions that composer was built on. The
+		 *                            server keeps the file when a newer version is stored.
+		 */
+		removeAttachment: function ( id, draft_key, draft_base ) {
 			var data = {
 				'action'   : 'media_delete_attachment',
 				'_wpnonce' : bbRlNonce.media,
 				'id'       : id
 			};
+
+			if ( draft_key && 'string' === typeof draft_key ) {
+				data.bb_draft_key  = draft_key;
+				data.bb_draft_base = 'string' === typeof draft_base ? draft_base : '';
+			}
 
 			$.ajax(
 				{
@@ -5751,6 +5806,19 @@ window.bp = window.bp || {};
 			}
 		},
 
+		/**
+		 * Whether a forum form keeps drafts: a new topic or reply, not an edit.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} $el Element inside the form.
+		 *
+		 * @return {boolean} True for a new topic or reply form.
+		 */
+		isDraftForumForm: function ( $el ) {
+			return 0 === String( $el.closest( 'form' ).find( '#bbp_post_action' ).val() || '' ).indexOf( 'bbp-new-' );
+		},
+
 		setupForumDropzoneEvents: function ( args ) {
 			var self              = args.self,
 				dropzoneObj       = args.dropzoneObj,
@@ -5792,6 +5860,13 @@ window.bp = window.bp || {};
 					formData.append( 'action', action );
 					var nonce = 'document' === type ? 'media' : type;
 					formData.append( '_wpnonce', bbRlNonce[ nonce ] );
+
+					// A new topic or reply keeps a draft, so mark the upload as a
+					// draft file at once (bb_draft_protect_upload()).
+					if ( self.isDraftForumForm( target ) ) {
+						formData.append( 'bb_draft_upload', 1 );
+					}
+
 					var tool_box = target.closest( 'form' );
 					tool_box.addClass( 'has-media' );
 					['media', 'document', 'video', 'gif'].forEach(
@@ -5970,8 +6045,8 @@ window.bp = window.bp || {};
 								if ( fileMediaId === dropzoneDataObj[ i ].id ) {
 									if ( (
 										! this.bbp_is_reply_edit && ! this.bbp_is_topic_edit && ! this.bbp_is_forum_edit
-										) && typeof dropzoneDataObj[ i ].saved !== 'undefined' && ! dropzoneDataObj[ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post ) {
-										self.removeAttachment( dropzoneDataObj[ i ].id );
+										) && typeof dropzoneDataObj[ i ].saved !== 'undefined' && ! dropzoneDataObj[ i ].saved && 'edit' === bp.Nouveau.Media.reply_topic_display_post && ! target.closest( 'form' ).data( 'bbDraftClosing' ) ) {
+										self.removeAttachment( dropzoneDataObj[ i ].id, self.forumDraftKey( target ), self.forumDraftBase( target ) );
 									}
 									dropzoneDataObj.splice( i, 1 );
 									if ( dropzoneContainer.closest( '#whats-new-attachments' ).find( '#bbp_' + type ).length ) {

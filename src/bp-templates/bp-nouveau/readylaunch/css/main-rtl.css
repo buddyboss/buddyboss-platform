@@ -13732,6 +13732,11 @@ body.bb-rl-activity-modal-open .bb-rl-activity-update-form.modal-popup {
   display: block;
 }
 
+.bb-rl-activity-form.bb-rl-focus-in--privacy .bb-draft-save-feedback,
+.bb-rl-activity-form.bb-rl-focus-in--privacy .bb-draft-retention-note {
+  display: none;
+}
+
 .bb-rl-activity-form.bb-rl-focus-in--privacy:not(.focus-in--group) .bb-rl-privacy-status-form-footer {
   visibility: hidden;
   height: 0;
