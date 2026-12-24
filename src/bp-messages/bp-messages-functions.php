@@ -2392,8 +2392,9 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 			// Check the sender is blocked by recipient or not.
 			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'] . '-' . $group_id;
 			if ( ! isset( $moderation[ $cache_key ] ) ) {
-				if ( ! empty( $group_id ) && function_exists( 'bb_moderation_allowed_specific_notification' ) ) {
+				if ( ! empty( $group_id ) && bp_is_active( 'groups' ) && function_exists( 'bb_moderation_allowed_specific_notification' ) ) {
 					// Same rule as the immediate group message email: organizers and moderators still get it.
+					// Without the groups component there are no roles to read, so every block counts.
 					$moderation[ $cache_key ] = (bool) bb_moderation_allowed_specific_notification(
 						array(
 							'type'              => buddypress()->messages->id,

@@ -291,7 +291,8 @@ class BB_Tests_Moderation_Notification_Actor_Block extends BP_UnitTestCase {
 
 	/**
 	 * The delayed email of a group message follows the immediate one: a member who blocked the sender
-	 * does not get it, unless that member organizes the group. In a private thread the block always counts.
+	 * does not get it, unless that member organizes the group. In a private thread, and with the
+	 * groups component off, the block always counts.
 	 *
 	 * @ticket PROD-11081
 	 */
@@ -302,6 +303,7 @@ class BB_Tests_Moderation_Notification_Actor_Block extends BP_UnitTestCase {
 			'member blocked, not in charge' => array( 'other', true, array( $this->users['member'] ) ),
 			'organizer blocked'             => array( 'blocker', true, array( $this->users['blocker'], $this->users['member'] ) ),
 			'private thread'                => array( 'blocker', false, array( $this->users['member'] ) ),
+			'groups component off'          => array( 'other', true, array( $this->users['member'] ) ),
 		);
 
 		$thread_id = 700000;
@@ -338,8 +340,13 @@ class BB_Tests_Moderation_Notification_Actor_Block extends BP_UnitTestCase {
 			}
 
 			$this->set_current_user( 0 );
-			$this->emailed = array();
+			$this->emailed     = array();
+			$active_components = buddypress()->active_components;
+			if ( 'groups component off' === $label ) {
+				unset( buddypress()->active_components['groups'] );
+			}
 			bb_render_digest_messages_template( $recipients, $thread_id );
+			buddypress()->active_components = $active_components;
 			$this->assertSame( $case[2], $this->emailed, $label );
 		}
 	}
