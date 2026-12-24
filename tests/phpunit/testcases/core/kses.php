@@ -82,6 +82,15 @@ class BP_Tests_Core_Kses extends BP_UnitTestCase {
 		$this->assertSame( $slashed, bb_kses_unslash_tag_quotes( $slashed ) );
 	}
 
+	public function test_content_is_untouched_when_the_default_of_core_is_removed() {
+		// Without this callback wp_kses() goes back to the legacy parser.
+		remove_filter( 'wp_kses_force_legacy_parser', '__return_false' );
+
+		$slashed = '<a title=\\"a \\\\\\"b\\" href=\\"https://example.com\\">x</a>';
+
+		$this->assertSame( $slashed, bb_kses_unslash_tag_quotes( $slashed ) );
+	}
+
 	/**
 	 * @dataProvider data_parsers
 	 */

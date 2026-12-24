@@ -4485,7 +4485,7 @@ function bb_kses_unslash_tag_quotes( $content ) {
 	}
 
 	/** This filter is documented in wp-includes/kses.php */
-	if ( apply_filters( 'wp_kses_force_legacy_parser', false ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter.
+	if ( apply_filters( 'wp_kses_force_legacy_parser', true ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter.
 		return $content;
 	}
 
