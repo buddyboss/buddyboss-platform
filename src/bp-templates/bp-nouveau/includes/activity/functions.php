@@ -83,6 +83,7 @@ function bp_nouveau_activity_enqueue_scripts() {
  * Localize the strings needed for the Activity Post form UI
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Adds draft_local_storage_full_message and draft_loading_message.
  *
  * @param array $params Associative array containing the JS Strings needed by scripts.
  *
@@ -345,6 +346,9 @@ function bp_nouveau_activity_localize_scripts( $params = array() ) {
 	$activity_params['draft_save_failed_message']    = __( 'Your draft could not be saved. Please copy your text before leaving this page.', 'buddyboss' );
 	$activity_params['draft_discard_failed_message'] = __( 'Your draft could not be discarded. Please reload the page and try again.', 'buddyboss' );
 
+	// Shown while the files of a draft kept in this browser are being checked.
+	$activity_params['draft_loading_message'] = __( 'Loading your saved draft. You can start writing in a moment.', 'buddyboss' );
+
 	// The lazy restore is suppressed when the member has already started typing
 	// while the fetch was in flight - overwriting their text would be the real
 	// bug. The forum packs tell the member the stored draft is intact but was
@@ -368,6 +372,11 @@ function bp_nouveau_activity_localize_scripts( $params = array() ) {
 	// Budget eviction removes an OLDER draft to make room for this save. The
 	// member must be told, or drafts appear to vanish at random.
 	$activity_params['draft_evicted_message'] = __( 'You had too many saved drafts, so your oldest draft is now saved only in this browser.', 'buddyboss' );
+
+	// Shown once per page view when the browser refuses to keep the local copy
+	// of a draft (storage full); the server copy is still saved. Both the
+	// classic and ReadyLaunch composers read this from the same params.
+	$activity_params['draft_local_storage_full_message'] = __( 'Your draft is too large to keep in this browser. It is still saved to your account.', 'buddyboss' );
 
 	// The per-draft cap, so the composer can decide what to drop from an
 	// oversized payload instead of guessing at a threshold.
