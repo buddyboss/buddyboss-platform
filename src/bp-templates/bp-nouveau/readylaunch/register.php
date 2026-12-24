@@ -16,8 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 wp_enqueue_script( 'bp-select2' );
 wp_enqueue_style( 'bp-select2' );
-wp_enqueue_script( 'jquery-magnific-popup' );
-wp_enqueue_style( 'jquery-magnific-popup' );
+wp_enqueue_script( 'bb-popup' );
 wp_enqueue_style( 'bb-rl-login-fonts', buddypress()->plugin_url . 'bp-templates/bp-nouveau/readylaunch/assets/fonts/fonts.css', array(), bp_get_version() );
 wp_enqueue_style( 'bb-rl-login-style-icons', buddypress()->plugin_url . 'bp-templates/bp-nouveau/readylaunch/icons/css/bb-icons-rl.min.css', array(), bp_get_version() );
 wp_style_add_data( 'bb-rl-login-style-icons', 'rtl', 'replace' );
@@ -76,7 +75,7 @@ wp_style_add_data( 'bb-rl-login-style', 'rtl', 'replace' );
 			} );
 
 			if ( $( '.popup-modal-register' ).length ) {
-				$( '.popup-modal-register' ).magnificPopup(
+				$( '.popup-modal-register' ).bbPopup(
 					{
 						type            : 'inline',
 						preloader       : false,
