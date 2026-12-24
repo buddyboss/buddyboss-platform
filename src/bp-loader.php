@@ -5,7 +5,7 @@
  * Description: The BuddyBoss Platform adds community features to WordPress. Member Profiles, Activity Feeds, Direct Messaging, Notifications, and more!
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
- * Version:     3.8.3
+ * Version:     3.8.4
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Update URI:  https://buddyboss.com/
@@ -44,7 +44,7 @@ define('PLATFORM_EDITION', 'developer');
 // @bbwt-com-end mothership-hub
 
 if ( ! defined( 'BP_PLATFORM_VERSION' ) ) {
-	define( 'BP_PLATFORM_VERSION', '3.8.3' );
+	define( 'BP_PLATFORM_VERSION', '3.8.4' );
 }
 
 if ( ! defined( 'BP_PLATFORM_API' ) ) {

@@ -2086,6 +2086,8 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 The spam permission counts the organizers and moderators of the reply's group, including in sub-forums,
+	 *                              while group forums are on for the site and for the group.
 	 */
 	public function prepare_item_for_response( $reply, $request ) {
 		$context = ! empty( $request['context'] ) ? $request['context'] : 'view';
@@ -2258,6 +2260,9 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 		remove_filter( 'bbp_map_group_forum_topic_meta_caps', array( $this->forum_endpoint, 'bb_rest_map_group_forum_topic_meta_caps' ), 99, 4 );
 
 		$this->forum_endpoint->group = '';
+
+		// The group above is not found for sub-forums of a group forum; use the same check as the spam action.
+		$data['current_user_permissions']['spam'] = $this->bb_rest_can_moderate_reply( $reply->ID );
 
 		// Revisions.
 		$data['revisions'] = $this->get_reply_revisions( $reply->ID );
@@ -2720,6 +2725,41 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 			'spam'  => ! empty( $reply ) && current_user_can( 'moderate', $reply_id ),
 			'trash' => ! empty( $reply ) && current_user_can( 'delete_reply', $reply_id ),
 		);
+	}
+
+	/**
+	 * Check whether the current user can moderate a reply, counting the organizers and moderators of the reply's group.
+	 *
+	 * @since BuddyBoss 3.8.4
+	 *
+	 * @param int $reply_id Reply ID.
+	 *
+	 * @return bool
+	 */
+	protected function bb_rest_can_moderate_reply( $reply_id ) {
+		if ( current_user_can( 'moderate', $reply_id ) ) {
+			return true;
+		}
+
+		// Sub-forums have no group IDs of their own; they belong to their top forum's group.
+		$group_id = function_exists( 'groups_get_group' ) && bbp_is_group_forums_active() ? bbp_forum_recursive_group_id( bbp_get_reply_forum_id( $reply_id ) ) : 0;
+		$group    = ! empty( $group_id ) ? groups_get_group( $group_id ) : null;
+
+		// Like the website, group roles count only while group forums are on for the site and for the group.
+		if ( empty( $group ) || ! bp_group_is_forum_enabled( $group ) ) {
+			return false;
+		}
+
+		// Hooked directly: a new BBP_Forums_Group_Extension here would map an unspammed reply's activity to the group twice.
+		$this->forum_endpoint->group = $group;
+		add_filter( 'bbp_map_meta_caps', array( $this->forum_endpoint, 'bb_rest_map_group_forum_topic_meta_caps' ), 10, 4 );
+
+		$can_moderate = current_user_can( 'moderate', $reply_id );
+
+		remove_filter( 'bbp_map_meta_caps', array( $this->forum_endpoint, 'bb_rest_map_group_forum_topic_meta_caps' ), 10 );
+		$this->forum_endpoint->group = '';
+
+		return $can_moderate;
 	}
 
 	/**
