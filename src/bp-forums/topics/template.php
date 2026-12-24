@@ -1935,6 +1935,7 @@ function bbp_topic_forum_id( $topic_id = 0 ) {
  * Return the forum id a topic belongs to
  *
  * @since                 bbPress (r2491)
+ * @since BuddyBoss [BBVERSION] Falls back to the parent forum when no forum ID is saved.
  *
  * @param int $topic_id Optional. Topic id
  *
@@ -1947,6 +1948,11 @@ function bbp_topic_forum_id( $topic_id = 0 ) {
 function bbp_get_topic_forum_id( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 	$forum_id = get_post_meta( $topic_id, '_bbp_forum_id', true );
+
+	// Imported discussions may have no saved forum ID. Their parent is the forum.
+	if ( empty( $forum_id ) && ! empty( $topic_id ) ) {
+		$forum_id = get_post_field( 'post_parent', $topic_id );
+	}
 
 	return (int) apply_filters( 'bbp_get_topic_forum_id', (int) $forum_id, $topic_id );
 }
