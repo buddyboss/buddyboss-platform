@@ -1341,7 +1341,7 @@ function messages_notification_new_message( $raw_args = array() ) {
 		}
 
 		// Check the sender is blocked by recipient or not.
-		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, get_current_user_id() ) ) {
+		if ( true === (bool) apply_filters( 'bb_is_recipient_moderated', false, $recipient->user_id, $sender_id ) ) {
 			continue;
 		}
 
@@ -2830,7 +2830,8 @@ function bb_render_digest_messages_template( $recipient_messages, $thread_id ) {
 
 			$cache_key = $message['recipients_id'] . '-' . $message['sender_id'] . '-' . $rule_group_id;
 			if ( ! isset( $moderation[ $cache_key ] ) ) {
-				if ( ! empty( $rule_group_id ) ) {
+				// Without the groups component there are no roles to read, so every block counts.
+				if ( ! empty( $rule_group_id ) && bp_is_active( 'groups' ) ) {
 					$moderation[ $cache_key ] = function_exists( 'bb_moderation_allowed_specific_notification' ) &&
 						bb_moderation_allowed_specific_notification(
 							array(

@@ -92,6 +92,7 @@ function friends_add_friend( $initiator_userid, $friend_userid, $force_accept = 
  * Will also delete the related "friendship_accepted" activity item.
  *
  * @since BuddyPress 1.0.0
+ * @since BuddyBoss [BBVERSION] Returns false without firing the delete hooks when no friendship is found for the pair.
  *
  * @param int $initiator_userid ID of the friendship initiator.
  * @param int $friend_userid    ID of the friend user.
@@ -100,7 +101,18 @@ function friends_add_friend( $initiator_userid, $friend_userid, $force_accept = 
 function friends_remove_friend( $initiator_userid, $friend_userid ) {
 
 	$friendship_id = BP_Friends_Friendship::get_friendship_id( $initiator_userid, $friend_userid );
-	$friendship    = new BP_Friends_Friendship( $friendship_id );
+
+	/*
+	 * No friendship to remove: the members are not connected, or the pair is hidden from
+	 * the lookup (one blocked the other, or one is suspended). The hooks below would fire
+	 * with an empty ID, and listeners that delete by friendship ID would then match every
+	 * friendship.
+	 */
+	if ( empty( $friendship_id ) ) {
+		return false;
+	}
+
+	$friendship = new BP_Friends_Friendship( $friendship_id );
 
 	/**
 	 * Fires before the deletion of a friendship activity item

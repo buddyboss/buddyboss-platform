@@ -474,10 +474,17 @@ add_action( 'friends_remove_data', 'bp_friends_delete_activity_on_user_delete' )
  * Remove friendship activity item when a friendship is deleted.
  *
  * @since BuddyPress 3.2.0
+ * @since BuddyBoss [BBVERSION] Does nothing when the friendship ID is empty.
  *
  * @param int $friendship_id ID of the friendship.
  */
 function bp_friends_delete_activity_on_friendship_delete( $friendship_id ) {
+
+	// Without an item ID the delete would match every 'friendship_created' activity on the site.
+	if ( empty( $friendship_id ) ) {
+		return;
+	}
+
 	friends_delete_activity(
 		array(
 			'item_id' => $friendship_id,
