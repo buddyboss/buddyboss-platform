@@ -5842,7 +5842,7 @@ function bboss_activity_get_edit_data( $activity_id = 0 ) {
 		return false;
 	}
 
-	$edit_data = wp_cache_get( $activity->id, 'activity_edit_data' );
+	$edit_data = wp_cache_get( $activity->id, 'bboss_activity_edit_data' );
 	if ( false === $edit_data ) {
 		// Get activity metas.
 		$activity_metas = bboss_activity_get_metadata( $activity_id );
@@ -5900,7 +5900,7 @@ function bboss_activity_get_edit_data( $activity_id = 0 ) {
 		);
 
 		// Set meta data to cache.
-		wp_cache_set( $activity->id, $edit_data, 'activity_edit_data' );
+		wp_cache_set( $activity->id, $edit_data, 'bboss_activity_edit_data' );
 	}
 
 	/**
@@ -6697,7 +6697,7 @@ function bboss_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
 		return false;
 	}
 
-	$edit_data = wp_cache_get( 'comment_' . $activity_comment_id, 'activity_edit_data' );
+	$edit_data = wp_cache_get( 'comment_' . $activity_comment_id, 'bboss_activity_edit_data' );
 	if ( false === $edit_data ) {
 		// Get activity metas.
 		$activity_comment_metas    = bboss_activity_get_metadata( $activity_comment_id );
@@ -6734,7 +6734,7 @@ function bboss_activity_comment_get_edit_data( $activity_comment_id = 0 ) {
 			'nickname'         => $activity_comment_nickname,
 		);
 
-		wp_cache_set( 'comment_' . $activity_comment_id, $edit_data, 'activity_edit_data' );
+		wp_cache_set( 'comment_' . $activity_comment_id, $edit_data, 'bboss_activity_edit_data' );
 	}
 
 	/**

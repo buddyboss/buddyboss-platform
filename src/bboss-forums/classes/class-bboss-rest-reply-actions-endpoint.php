@@ -542,6 +542,19 @@ class BBoss_REST_Reply_Actions_Endpoint extends BBoss_REST_Reply_Endpoint {
 			$retval = $this->get_item_permissions_check( $request );
 		}
 
+		// Moving a reply needs the edit capability on the discussion it is in.
+		$move_reply = true === $retval ? bboss_bbp_get_reply( (int) $request['id'] ) : false;
+
+		if ( ! empty( $move_reply->post_parent ) && bboss_bbp_get_topic( $move_reply->post_parent ) && ! current_user_can( 'edit_topic', $move_reply->post_parent ) ) {
+			$retval = new WP_Error(
+				'bp_rest_bbp_move_reply_source_permission',
+				__( 'You do not have permission to edit the source topic.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
+
 		/**
 		 * Filter the reply `action_item` permissions check.
 		 *

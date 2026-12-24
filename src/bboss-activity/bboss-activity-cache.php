@@ -49,9 +49,9 @@ function bboss_activity_clear_cache_for_activity( $activity ) {
 	wp_cache_delete( 'bb_activity_hierarchy_' . $activity->id, 'bp_activity' );     // Used in bb_get_activity_hierarchy().
 	wp_cache_delete( 'bp_media_activity_id_' . $activity->id, 'bp_media' );         // Used in get_activity_media_id().
 	wp_cache_delete( 'bp_media_attachment_id_' . $activity->id, 'bp_media' );       // Used in get_activity_attachment_id().
-	wp_cache_delete( $activity->id, 'activity_edit_data' );
+	wp_cache_delete( $activity->id, 'bboss_activity_edit_data' );
 	if ( 'activity_comment' === $activity->type ) {
-		wp_cache_delete( 'comment_' . $activity->id, 'activity_edit_data' );
+		wp_cache_delete( 'comment_' . $activity->id, 'bboss_activity_edit_data' );
 		// Clear comment chain cache. Used in bb_get_activity_comment_chain_info().
 		wp_cache_delete( 'bb_comment_chain_' . $activity->id . '_' . $activity->item_id, 'bp_activity_comments' );
 	}
@@ -76,8 +76,8 @@ function bboss_activity_clear_cache_for_deleted_activity( $deleted_ids ) {
 		wp_cache_delete( 'bb_activity_hierarchy_' . $deleted_id, 'bp_activity' );     // Used in bb_get_activity_hierarchy().
 		wp_cache_delete( 'bp_media_activity_id_' . $deleted_id, 'bp_media' );         // Used in get_activity_media_id().
 		wp_cache_delete( 'bp_media_attachment_id_' . $deleted_id, 'bp_media' );       // Used in get_activity_attachment_id().
-		wp_cache_delete( $deleted_id, 'activity_edit_data' );
-		wp_cache_delete( 'comment_' . $deleted_id, 'activity_edit_data' );
+		wp_cache_delete( $deleted_id, 'bboss_activity_edit_data' );
+		wp_cache_delete( 'comment_' . $deleted_id, 'bboss_activity_edit_data' );
 		wp_cache_delete( 'bb_get_activity_status_' . $deleted_id, 'bp_activity' );
 	}
 }
@@ -97,9 +97,9 @@ function bboss_activity_clear_cache_after_deleted_activity( $activities ) {
 			wp_cache_delete( 'bb_activity_hierarchy_' . $activity->id, 'bp_activity' );     // Used in bb_get_activity_hierarchy().
 			wp_cache_delete( 'bp_media_activity_id_' . $activity->id, 'bp_media' );         // Used in get_activity_media_id().
 			wp_cache_delete( 'bp_media_attachment_id_' . $activity->id, 'bp_media' );       // Used in get_activity_attachment_id().
-			wp_cache_delete( $activity->id, 'activity_edit_data' );
+			wp_cache_delete( $activity->id, 'bboss_activity_edit_data' );
 			if ( 'activity_comment' === $activity->type ) {
-				wp_cache_delete( 'comment_' . $activity->id, 'activity_edit_data' );
+				wp_cache_delete( 'comment_' . $activity->id, 'bboss_activity_edit_data' );
 				// Clear comment chain cache. Used in bb_get_activity_comment_chain_info().
 				wp_cache_delete( 'bb_comment_chain_' . $activity->id . '_' . $activity->item_id, 'bp_activity_comments' );
 			}

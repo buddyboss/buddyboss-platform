@@ -369,7 +369,7 @@ class BBoss_Activity_Component extends BBoss_Component {
 				'bp_activity_comments',
 				'activity_meta',
 				'bp_activity_follow',
-				'activity_edit_data',
+				'bboss_activity_edit_data',
 				'bb_activity_topics',
 				'bb_activity_topic_lists',
 			)

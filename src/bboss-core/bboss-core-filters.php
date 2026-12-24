@@ -660,7 +660,7 @@ function bboss_modify_page_title( $title = '', $sep = '&raquo;', $seplocation = 
 	$prefix = str_pad( $sep, strlen( $sep ) + 2, ' ', STR_PAD_BOTH );
 
 	// Join the parts together.
-	$new_title = join( $prefix, array_filter( $bp_title_parts ) );
+	$new_title = join( $prefix, array_map( 'esc_html', array_filter( $bp_title_parts ) ) );
 
 	// Append the prefix for pre `title-tag` compatibility.
 	if ( false === $title_tag_compatibility ) {
