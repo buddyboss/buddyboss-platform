@@ -89,6 +89,8 @@ function bbp_insert_topic( $topic_data = array(), $topic_meta = array() ) {
 /**
  * Handles the front end topic submission
  *
+ * @since BuddyBoss [BBVERSION] Group forums need group membership.
+ *
  * @param string $action The requested action to compare this function to.
  * @uses bbp_add_error() To add an error message
  * @uses bbp_verify_nonce_request() To verify the nonce and check the referer
@@ -267,17 +269,24 @@ function bbp_new_topic_handler( $action = '' ) {
 				bbp_add_error( 'bbp_new_topic_forum_closed', __( '<strong>ERROR</strong>: This forum has been closed to new discussions.', 'buddyboss' ) );
 			}
 
+			// Group forums also need group membership, whatever the forum's own status is.
+			$can_post_in_group = bb_forums_user_can_post_in_group_forum( $forum_id );
+
 			// Forum is private and user cannot access.
 			if ( bbp_is_forum_private( $forum_id ) ) {
-				if ( ! current_user_can( 'read_private_forums' ) ) {
+				if ( ! current_user_can( 'read_private_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_new_topic_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
 
 				// Forum is hidden and user cannot access.
 			} elseif ( bbp_is_forum_hidden( $forum_id ) ) {
-				if ( ! current_user_can( 'read_hidden_forums' ) ) {
+				if ( ! current_user_can( 'read_hidden_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_new_topic_forum_hidden', __( '<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
+
+				// Forum is public but its group is not.
+			} elseif ( ! $can_post_in_group ) {
+				bbp_add_error( 'bbp_new_topic_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 			}
 		}
 	}
@@ -513,6 +522,8 @@ function bbp_new_topic_handler( $action = '' ) {
 /**
  * Handles the front end edit topic submission
  *
+ * @since BuddyBoss [BBVERSION] Changing the forum needs membership of the group of both forums.
+ *
  * @param string $action The requested action to compare this function to.
  *
  * @uses bbp_add_error() To add an error message
@@ -628,6 +639,11 @@ function bbp_edit_topic_handler( $action = '' ) {
 	// Forum exists.
 	if ( ! empty( $forum_id ) && ( $forum_id !== $current_forum_id ) ) {
 
+		// User cannot take discussions out of the current forum's group.
+		if ( ! bb_forums_user_can_post_in_group_forum( $current_forum_id ) ) {
+			bbp_add_error( 'bbp_edit_topic_permissions', __( '<strong>ERROR</strong>: You do not have permission to edit that discussion.', 'buddyboss' ) );
+		}
+
 		// Forum is a category.
 		if ( bbp_is_forum_category( $forum_id ) ) {
 			bbp_add_error( 'bbp_edit_topic_forum_category', __( '<strong>ERROR</strong>: This forum is a category. No topics can be created in it.', 'buddyboss' ) );
@@ -640,17 +656,24 @@ function bbp_edit_topic_handler( $action = '' ) {
 				bbp_add_error( 'bbp_edit_topic_forum_closed', __( '<strong>ERROR</strong>: This forum has been closed to new discussions.', 'buddyboss' ) );
 			}
 
+			// Group forums also need group membership, whatever the forum's own status is.
+			$can_post_in_group = bb_forums_user_can_post_in_group_forum( $forum_id );
+
 			// Forum is private and user cannot access.
 			if ( bbp_is_forum_private( $forum_id ) ) {
-				if ( ! current_user_can( 'read_private_forums' ) ) {
+				if ( ! current_user_can( 'read_private_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_edit_topic_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
 
 				// Forum is hidden and user cannot access.
 			} elseif ( bbp_is_forum_hidden( $forum_id ) ) {
-				if ( ! current_user_can( 'read_hidden_forums' ) ) {
+				if ( ! current_user_can( 'read_hidden_forums' ) || ! $can_post_in_group ) {
 					bbp_add_error( 'bbp_edit_topic_forum_hidden', __( '<strong>ERROR</strong>: This forum is hidden and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 				}
+
+				// Forum is public but its group is not.
+			} elseif ( ! $can_post_in_group ) {
+				bbp_add_error( 'bbp_edit_topic_forum_private', __( '<strong>ERROR</strong>: This forum is private and you do not have the capability to read or create new discussions in it.', 'buddyboss' ) );
 			}
 		}
 	}
@@ -1237,6 +1260,7 @@ function bbp_move_topic_handler( $topic_id, $old_forum_id, $new_forum_id ) {
  * Handles the front end merge topic submission
  *
  * @since bbPress (r2756)
+ * @since BuddyBoss [BBVERSION] Both forums need group membership.
  *
  * @param string $action The requested action to compare this function to
  * @uses bbp_add_error() To add an error message
@@ -1303,7 +1327,7 @@ function bbp_merge_topic_handler( $action = '' ) {
 	}
 
 	// Cannot edit source topic.
-	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) ) {
+	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $source_topic->ID ) ) ) {
 		bbp_add_error( 'bbp_merge_topic_source_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the source discussion.', 'buddyboss' ) );
 		return;
 	}
@@ -1323,7 +1347,7 @@ function bbp_merge_topic_handler( $action = '' ) {
 	}
 
 	// Cannot edit destination topic.
-	if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) ) {
+	if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $destination_topic->ID ) ) ) {
 		bbp_add_error( 'bbp_merge_topic_destination_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion.', 'buddyboss' ) );
 	}
 
@@ -1559,6 +1583,7 @@ function bbp_merge_topic_count( $destination_topic_id, $source_topic_id, $source
  * Handles the front end split topic submission
  *
  * @since bbPress (r2756)
+ * @since BuddyBoss [BBVERSION] Both forums need group membership, and nothing is saved when there is an error.
  *
  * @param string $action The requested action to compare this function to
  * @uses bbp_add_error() To add an error message
@@ -1639,8 +1664,13 @@ function bbp_split_topic_handler( $action = '' ) {
 	}
 
 	// Use cannot edit topic.
-	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) ) {
+	if ( ! current_user_can( 'edit_topic', $source_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $source_topic->ID ) ) ) {
 		bbp_add_error( 'bbp_split_topic_source_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the source discussion.', 'buddyboss' ) );
+	}
+
+	// Stop here, as the next step saves the new discussion.
+	if ( bbp_has_errors() ) {
+		return;
 	}
 
 	// How to Split.
@@ -1676,7 +1706,7 @@ function bbp_split_topic_handler( $action = '' ) {
 				}
 
 				// User cannot edit the destination topic.
-				if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) ) {
+				if ( ! current_user_can( 'edit_topic', $destination_topic->ID ) || ! bb_forums_user_can_post_in_group_forum( bbp_get_topic_forum_id( $destination_topic->ID ) ) ) {
 					bbp_add_error( 'bbp_split_topic_destination_permission', __( '<strong>ERROR</strong>: You do not have the permissions to edit the destination discussion!', 'buddyboss' ) );
 				}
 
