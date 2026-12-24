@@ -2028,7 +2028,7 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] The spam permission counts the organizers and moderators of the reply's group, including in sub-forums,
+	 * @since BuddyBoss 3.8.4 The spam permission counts the organizers and moderators of the reply's group, including in sub-forums,
 	 *                              while group forums are on for the site and for the group.
 	 */
 	public function prepare_item_for_response( $reply, $request ) {
@@ -2654,7 +2654,7 @@ class BP_REST_Reply_Endpoint extends WP_REST_Controller {
 	/**
 	 * Check whether the current user can moderate a reply, counting the organizers and moderators of the reply's group.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param int $reply_id Reply ID.
 	 *

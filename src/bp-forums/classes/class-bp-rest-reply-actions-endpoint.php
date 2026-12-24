@@ -188,7 +188,7 @@ class BP_REST_Reply_Actions_Endpoint extends BP_REST_Reply_Endpoint {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Group organizers and moderators can unspam a spammed reply they cannot read.
+	 * @since BuddyBoss 3.8.4 Group organizers and moderators can unspam a spammed reply they cannot read.
 	 */
 	public function action_items_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -556,7 +556,7 @@ class BP_REST_Reply_Actions_Endpoint extends BP_REST_Reply_Endpoint {
 	/**
 	 * Update Reply to be in spam.
 	 *
-	 * @since BuddyBoss [BBVERSION] Requires the moderate capability on the reply, like the other moderator actions.
+	 * @since BuddyBoss 3.8.4 Requires the moderate capability on the reply, like the other moderator actions.
 	 *                              In a group forum, group organizers and moderators also have it,
 	 *                              while group forums are on for the site and for the group.
 	 *
