@@ -476,7 +476,7 @@ if ( ! class_exists( 'BBoss_Readylaunch' ) ) {
 			add_action( 'wp_enqueue_scripts', array( $this, 'bb_enqueue_scripts' ), 1 );
 			// The inline styles of the active theme are removed from the page through the template
 			// enhancement output buffer of WordPress (6.9 and later).
-			$bb_rl_template_buffer = true;
+			$bb_rl_template_buffer = function_exists( 'wp_start_template_enhancement_output_buffer' );
 			if ( $bb_rl_template_buffer ) {
 				add_filter( 'wp_template_enhancement_output_buffer', array( $this, 'bb_rl_remove_specific_inline_styles' ) );
 			}

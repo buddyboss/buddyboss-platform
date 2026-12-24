@@ -1042,7 +1042,6 @@ function bboss_load_emoji_detection_script() {
 		$emoji_url     = '';
 		$emoji_svg_url = '';
 
-
 		$settings = array(
 			/**
 			 * Filters the URL where emoji png images are hosted.

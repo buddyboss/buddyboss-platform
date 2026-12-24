@@ -539,18 +539,20 @@ class BBoss_REST_Friends_Endpoint extends WP_REST_Controller {
 	public function update_item_permissions_check( $request ) {
 		$retval = $this->get_item_permissions_check( $request );
 
-			// Only the member who received the request can accept it.
-			$friendship = true === $retval ? $this->get_friendship_object( $request['id'] ) : false;
+		// Only the member who received the request can accept it.
+		$friendship = true === $retval ? $this->get_friendship_object( $request['id'] ) : false;
 
-			if ( ! empty( $friendship->id ) && bboss_loggedin_user_id() !== (int) $friendship->friend_user_id ) {
-				$retval = new WP_Error(
-					'bp_rest_authorization_required',
-					__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
-					array(
-						'status' => rest_authorization_required_code(),
-					)
-				);
-			}
+		if (
+			! empty( $friendship->id ) && bboss_loggedin_user_id() !== (int) $friendship->friend_user_id
+		) {
+			$retval = new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'Sorry, you are not allowed to perform this action.', 'buddyboss-community-social-network-groups-forums' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
 
 		/**
 		 * Filter the friendship `update_item` permissions check.
