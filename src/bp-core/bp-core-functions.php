@@ -5390,11 +5390,25 @@ function bp_core_profile_completion_steps_options() {
  * Deletes Profile Completion Transient here.
  *
  * @since BuddyBoss 1.4.9
+ * @since BuddyBoss [BBVERSION] Deletes the saved data of a member who is not the logged-in user, instead of storing the
+ *                              logged-in user's progress for them.
  */
 function bp_core_xprofile_update_profile_completion_user_progress( $user_id = '', $posted_field_ids = array(), $errors = array(), $old_values = array(), $new_values = array() ) {
 
 	if ( empty( $user_id ) ) {
 		$user_id = get_current_user_id();
+	}
+
+	/*
+	 * Progress is always calculated for the logged-in user. When someone else saves this member's profile,
+	 * uploads their profile or cover photo or deletes their cover photo, drop the member's saved data, so
+	 * their next view builds it from their own profile. The avatar delete hook passes an array, not a member
+	 * ID: nothing is cleared or saved for it, and the photo check in
+	 * bp_xprofile_get_selected_options_user_progress() refreshes that row on the member's next view.
+	 */
+	if ( is_numeric( $user_id ) && get_current_user_id() !== (int) $user_id ) {
+		bp_delete_user_meta( $user_id, 'bp_profile_completion_widgets' );
+		return;
 	}
 
 	$steps_options      = bp_core_profile_completion_steps_options();
