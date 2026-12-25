@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.7.1 Refuses a single-activity context the current user cannot view.
+ * @since BuddyBoss [BBVERSION] Refuses the notification and group member loops to users who cannot view their page.
  *
  * @return string Template loop for the specified object.
  */
@@ -111,23 +112,32 @@ function bp_nouveau_ajax_object_template_loader() {
 		case 'group_members':
 		case 'groups/single/members':
 			$template_part = 'groups/single/members-loop.php';
+			$allowed       = bp_is_group() && bp_group_is_visible( groups_get_current_group() );
 			break;
 
 		case 'manage_group_members':
 			$template_part = 'groups/single/admin/search-manage-members.php';
+			$allowed       = bp_is_group() && bp_is_item_admin();
 			break;
 
 		case 'group_requests':
 			$template_part = 'groups/single/requests-loop.php';
+			$allowed       = bp_is_group() && bp_is_item_admin();
 			break;
 
 		case 'member_notifications':
 			$template_part = 'members/single/notifications/notifications-loop.php';
+			$allowed       = bp_is_user() && bp_core_can_edit_settings();
 			break;
 
 		default:
 			$template_part = $object . '/' . $object . '-loop.php';
+			$allowed       = true;
 			break;
+	}
+
+	if ( ! $allowed ) {
+		wp_send_json_error();
 	}
 
 	ob_start();
