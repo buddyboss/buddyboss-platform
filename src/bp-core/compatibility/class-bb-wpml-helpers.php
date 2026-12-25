@@ -336,19 +336,21 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 
 				preg_match_all( '/<option(.*?)>(.*?)<\/option>/s', $html, $matches, PREG_SET_ORDER );
 
-				$options = array();
+				$options     = array();
+				$placeholder = array();
 				foreach ( $matches as $match ) {
-					$options[] = array(
+					$option = array(
 						'full'       => $match[0],
 						'attributes' => $match[1],
 						'text'       => $match[2],
 					);
-				}
 
-				// The empty "----" option is not part of the list to sort; it always stays first.
-				$placeholder = array();
-				if ( ! empty( $options ) && preg_match( '/\svalue=(""|\'\')/', $options[0]['attributes'] ) ) {
-					$placeholder[] = array_shift( $options );
+					// The empty "----" option is not part of the list to sort; it always comes first.
+					if ( empty( $placeholder ) && preg_match( '/\svalue=(""|\'\')/', $match[1] ) ) {
+						$placeholder[] = $option;
+					} else {
+						$options[] = $option;
+					}
 				}
 
 				$sorted = array();
@@ -428,7 +430,8 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 * @return Collator|null Null when the intl extension is missing or refuses the locale.
 		 */
 		protected function bb_wpml_get_collator( $locale ) {
-			return class_exists( 'Collator' ) ? Collator::create( $locale ) : null;
+			// A polyfill can define the class without the extension, and accepts only English.
+			return extension_loaded( 'intl' ) ? Collator::create( $locale ) : null;
 		}
 
 		/**

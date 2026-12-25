@@ -201,6 +201,31 @@ class BP_Tests_WPML_Profile_Field_Options_Order extends BP_UnitTestCase {
 	}
 
 	/**
+	 * The empty option moves to the top when another callback puts an option before it.
+	 *
+	 * @dataProvider data_intl
+	 *
+	 * @param bool $use_intl Whether the intl extension may be used.
+	 */
+	public function test_empty_option_is_found_after_another_option( $use_intl ) {
+		$any     = '<option value="any">Any</option>';
+		$empty   = '<option value="">----</option>';
+		$germany = '<option value="Germany">Allemagne</option>';
+		$zambia  = '<option value="Zambia">Zambie</option>';
+
+		$helper = $this->get_helper( $use_intl );
+
+		$this->assertSame(
+			$empty . $germany . $any . $zambia,
+			$helper->bb_wpml_profile_field_options_order( $any . $empty . $zambia . $germany, (object) array( 'order_by' => 'asc' ) )
+		);
+		$this->assertSame(
+			$empty . $zambia . $any . $germany,
+			$helper->bb_wpml_profile_field_options_order( $any . $empty . $zambia . $germany, (object) array( 'order_by' => 'desc' ) )
+		);
+	}
+
+	/**
 	 * A list without an empty option is reversed completely for a descending field.
 	 *
 	 * @dataProvider data_intl
