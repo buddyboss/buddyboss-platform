@@ -243,6 +243,64 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Updating from an earlier version clears the saved data of all members once.
+	 *
+	 * @dataProvider data_db_versions
+	 *
+	 * @param int  $from    Stored db version before the update.
+	 * @param bool $cleared Whether the update clears the data.
+	 */
+	public function test_update_clears_saved_progress_once( $from, $cleared ) {
+		$u1 = self::factory()->user->create();
+		$u2 = self::factory()->user->create();
+		$d1 = $this->save_marked_progress( $u1 );
+		$d2 = $this->save_marked_progress( $u2 );
+		bp_update_user_meta( $u1, 'bb_test_other_meta', 'keep' );
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+		bp_update_option( '_bp_db_version', $from );
+		$bp->db_version_raw = $from;
+
+		bp_version_updater();
+
+		$bp->db_version_raw = $raw;
+
+		$this->assertSame( $cleared ? '' : $d1, bp_get_user_meta( $u1, 'bp_profile_completion_widgets', true ) );
+		$this->assertSame( $cleared ? '' : $d2, bp_get_user_meta( $u2, 'bp_profile_completion_widgets', true ) );
+		$this->assertSame( 'keep', bp_get_user_meta( $u1, 'bb_test_other_meta', true ) );
+		$this->assertGreaterThanOrEqual( 23731, bp_get_db_version() );
+	}
+
+	/**
+	 * The clear on update also drops the cached user meta of the members.
+	 */
+	public function test_clear_on_update_drops_cached_progress() {
+		$u = self::factory()->user->create();
+		$this->save_marked_progress( $u );
+
+		// Fill the user meta cache.
+		$this->assertIsArray( bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ) );
+
+		bb_clear_profile_completion_data_on_upgrade();
+
+		$this->assertSame( '', bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ) );
+	}
+
+	/**
+	 * Data provider: stored db versions before the update.
+	 *
+	 * @return array
+	 */
+	public function data_db_versions() {
+		return array(
+			'from the release before'      => array( 23671, true ),
+			'from a later unreleased step' => array( 23721, true ),
+			'already on this version'      => array( 23731, false ),
+		);
+	}
+
+	/**
 	 * Data provider: options read by bp_core_hide_display_name_field().
 	 *
 	 * @return array

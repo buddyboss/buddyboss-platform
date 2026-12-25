@@ -773,6 +773,14 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23731 — earlier versions could save wrong profile completion totals: another
+		// person's progress, or totals from before a display name option changed (PROD-11140).
+		// Clear the saved data once; each member's next view builds it again. 23681 to 23721 are
+		// taken by other upgrade steps, so sites already on any of them still run this one.
+		if ( $raw_db_version < 23731 ) {
+			bb_clear_profile_completion_data_on_upgrade();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5480,6 +5488,60 @@ function bb_update_addons_bundle_to_required_version() {
 	}
 
 	return 'updated';
+}
+
+/**
+ * Clear the saved profile completion data of all members, in batches.
+ *
+ * Before this release, saving another member's profile stored the editor's progress for that
+ * member, and changing a display name option left the old totals in place. A wrong total cannot
+ * be told from a right one, so all saved data is removed. Each member's next view builds it
+ * again from their own profile.
+ *
+ * bp_core_xprofile_clear_all_user_progress_cache() does the same for a settings change, but it
+ * loads the IDs of all rows at once. This runs together with the other upgrade steps, so it
+ * keeps memory flat on large sites. Data saved while it runs is left alone.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_clear_profile_completion_data_on_upgrade() {
+	global $wpdb;
+
+	$meta_key = bp_get_user_meta_key( 'bp_profile_completion_widgets' );
+	$last_id  = 0;
+
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	$max_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(umeta_id) FROM {$wpdb->usermeta} WHERE meta_key = %s", $meta_key ) );
+
+	while ( $last_id < $max_id ) {
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND umeta_id <= %d ORDER BY umeta_id LIMIT 1000",
+				$meta_key,
+				$last_id,
+				$max_id
+			)
+		);
+
+		if ( empty( $rows ) ) {
+			break;
+		}
+
+		$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
+		$last_id  = end( $meta_ids );
+
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->usermeta} WHERE umeta_id IN (" . implode( ',', array_fill( 0, count( $meta_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				$meta_ids
+			)
+		);
+
+		bb_core_cache_delete_multiple( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ), 'user_meta' );
+	}
+	// phpcs:enable
 }
 
 /**
