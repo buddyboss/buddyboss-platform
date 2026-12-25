@@ -105,6 +105,20 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 		if ( is_multisite() ) {
 			grant_super_admin( $this->keymaster );
 		}
+
+		delete_transient( 'bb_postmeta_meta_key_index' );
+		bb_media_postmeta_has_meta_key_index( true );
+	}
+
+	/**
+	 * Forget the index check of the test.
+	 */
+	public function tearDown(): void {
+		// Inside the test transaction, so the transient written by the check is rolled back too.
+		delete_transient( 'bb_postmeta_meta_key_index' );
+		bb_media_postmeta_has_meta_key_index( true );
+
+		parent::tearDown();
 	}
 
 	/**
@@ -412,13 +426,17 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The lowest post that lists the item is returned, by a query that does not ask for sorted rows (PROD-11106).
+	 * The lowest forum post that lists the item is returned, by a query that does not ask for sorted rows and that
+	 * names the meta key index (PROD-11106).
 	 *
-	 * ORDER BY p.ID ... LIMIT 1 made the database read the post meta table in post ID order instead of using the
-	 * meta key index, which took seconds per lookup on a large table.
+	 * ORDER BY p.ID ... LIMIT 1 made MariaDB read the post meta table in post ID order. MIN() alone still let MariaDB
+	 * and MySQL 5.7 start from the posts table when many forum posts list items, so the index is named in the query.
 	 */
 	public function test_lookup_returns_the_lowest_post_without_a_sorted_query() {
 		global $wpdb;
+
+		// A blog post with a lower ID lists the item too; only forum posts count.
+		$blog_post_id = self::factory()->post->create();
 
 		$forum_id = $this->forum();
 		$topic_id = $this->topic( $forum_id );
@@ -430,7 +448,180 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 		// Two posts list the item; the meta of the later post is written first.
 		update_post_meta( $later_id, 'bp_media_ids', (string) $photo_id );
 		update_post_meta( $first_id, 'bp_media_ids', '1, ' . $photo_id );
+		update_post_meta( $blog_post_id, 'bp_media_ids', (string) $photo_id );
 
+		$lookups = $this->capture_lookups(
+			function () use ( $photo_id, $unused_id ) {
+				return array(
+					bb_media_get_forum_post_id( $photo_id, 'photo' ),
+					bb_media_get_forum_post_id( $unused_id, 'photo' ),
+				);
+			},
+			$results
+		);
+
+		$this->assertLessThan( $first_id, $blog_post_id );
+		$this->assertLessThan( $later_id, $first_id );
+		$this->assertSame( $first_id, $results[0], 'The lowest forum post ID wins, whatever its status.' );
+		$this->assertSame( 0, $results[1], 'No row is 0, not null.' );
+		$this->assertSame( '', $wpdb->last_error );
+
+		$this->assertTrue( bb_media_postmeta_has_meta_key_index(), 'The test table has the WordPress meta_key index.' );
+		$this->assertCount( 2, $lookups );
+		foreach ( $lookups as $lookup ) {
+			$this->assertFalse( stripos( $lookup, 'ORDER BY' ), 'The lookup must not sort: ' . $lookup );
+			$this->assertFalse( stripos( $lookup, 'LIMIT' ), 'The lookup must not use LIMIT: ' . $lookup );
+			$this->assertStringContainsString( 'FORCE INDEX ( meta_key )', $lookup );
+		}
+	}
+
+	/**
+	 * Without an index named meta_key the lookup names no index and finds the same post (PROD-11106).
+	 */
+	public function test_lookup_without_the_meta_key_index() {
+		global $wpdb;
+
+		$forum_id = $this->forum();
+		$topic_id = $this->topic( $forum_id );
+		$reply_id = $this->reply( $forum_id, $topic_id );
+
+		list( $photo_id ) = $this->unused_item_ids( 1 );
+		update_post_meta( $reply_id, 'bp_media_ids', '7, ' . $photo_id );
+
+		// The table check finds no index of that name, as on a table whose index was renamed or dropped.
+		$hide_index = function ( $query ) {
+			return str_replace( "WHERE Key_name = 'meta_key'", "WHERE Key_name = 'bb_tests_no_such_index'", $query );
+		};
+		add_filter( 'query', $hide_index );
+		delete_transient( 'bb_postmeta_meta_key_index' );
+		$has_index = bb_media_postmeta_has_meta_key_index( true );
+		remove_filter( 'query', $hide_index );
+
+		$this->assertFalse( $has_index );
+		$stored = get_transient( 'bb_postmeta_meta_key_index' );
+		$this->assertSame( 'no', $stored['index'], 'The answer is kept for later requests.' );
+
+		$lookups = $this->capture_lookups(
+			function () use ( $photo_id ) {
+				return bb_media_get_forum_post_id( $photo_id, 'photo' );
+			},
+			$found
+		);
+
+		$this->assertSame( $reply_id, $found );
+		$this->assertSame( '', $wpdb->last_error );
+		$this->assertCount( 1, $lookups );
+		$this->assertFalse( stripos( $lookups[0], 'INDEX' ), 'No index hint without the index: ' . $lookups[0] );
+
+		// A stored answer older than a day is checked again.
+		set_transient(
+			'bb_postmeta_meta_key_index',
+			array(
+				'index' => 'no',
+				'time'  => time() - DAY_IN_SECONDS - 1,
+			)
+		);
+		$this->assertTrue( bb_media_postmeta_has_meta_key_index( true ) );
+		$stored = get_transient( 'bb_postmeta_meta_key_index' );
+		$this->assertSame( 'yes', $stored['index'] );
+	}
+
+	/**
+	 * When the query with the index hint fails, the same lookup runs without the hint, no error is shown and the
+	 * hint is not used again (PROD-11106).
+	 */
+	public function test_lookup_runs_without_the_hint_when_the_hinted_query_fails() {
+		global $wpdb;
+
+		$forum_id = $this->forum();
+		$topic_id = $this->topic( $forum_id );
+		$reply_id = $this->reply( $forum_id, $topic_id );
+
+		list( $photo_id, $video_id ) = $this->unused_item_ids( 2 );
+		update_post_meta( $reply_id, 'bp_media_ids', (string) $photo_id );
+		update_post_meta( $reply_id, 'bp_video_ids', (string) $video_id );
+
+		// The index was checked earlier and has gone since: the database refuses the hint.
+		$this->assertTrue( bb_media_postmeta_has_meta_key_index() );
+		$break_hint = function ( $query ) {
+			return str_replace( 'FORCE INDEX ( meta_key )', 'FORCE INDEX ( bb_tests_no_such_index )', $query );
+		};
+		$errors     = isset( $GLOBALS['EZSQL_ERROR'] ) ? count( $GLOBALS['EZSQL_ERROR'] ) : 0;
+
+		add_filter( 'query', $break_hint );
+		ob_start();
+		$lookups = $this->capture_lookups(
+			function () use ( $photo_id, $video_id ) {
+				return array(
+					bb_media_get_forum_post_id( $photo_id, 'photo' ),
+					bb_media_get_forum_post_id( $video_id, 'video' ),
+				);
+			},
+			$results
+		);
+		$output  = ob_get_clean();
+		remove_filter( 'query', $break_hint );
+
+		$this->assertSame( array( $reply_id, $reply_id ), $results );
+		$this->assertSame( '', $output, 'The refused hint prints nothing.' );
+		$this->assertSame( '', $wpdb->last_error );
+
+		// Photo: hinted query, then the same query without the hint. Video: no hint any more.
+		$this->assertCount( 3, $lookups );
+		$this->assertStringContainsString( 'FORCE INDEX', $lookups[0] );
+		$this->assertFalse( stripos( $lookups[1], 'INDEX' ) );
+		$this->assertFalse( stripos( $lookups[2], 'INDEX' ) );
+		$this->assertCount( $errors + 1, isset( $GLOBALS['EZSQL_ERROR'] ) ? $GLOBALS['EZSQL_ERROR'] : array(), 'Only the refused hint failed.' );
+
+		$this->assertFalse( bb_media_postmeta_has_meta_key_index() );
+		$stored = get_transient( 'bb_postmeta_meta_key_index' );
+		$this->assertSame( 'no', $stored['index'] );
+
+		// The post found by the query without the hint is cached as usual.
+		$this->assertSame( $reply_id, wp_cache_get( 'bb_media_forum_post_id:photo_' . $photo_id . ':' . wp_cache_get_last_changed( 'posts' ), 'post-queries' ) );
+	}
+
+	/**
+	 * A lookup whose query fails returns 0 but is not cached as a miss, so the next request finds the post.
+	 */
+	public function test_failed_lookup_is_not_cached_as_a_miss() {
+		global $wpdb;
+
+		$forum_id = $this->forum();
+		$topic_id = $this->topic( $forum_id );
+		$reply_id = $this->reply( $forum_id, $topic_id );
+
+		list( $photo_id ) = $this->unused_item_ids( 1 );
+		update_post_meta( $reply_id, 'bp_media_ids', (string) $photo_id );
+
+		$cache_key = 'bb_media_forum_post_id:photo_' . $photo_id . ':' . wp_cache_get_last_changed( 'posts' );
+
+		// Both the hinted query and the query without the hint fail.
+		$break_lookup = function ( $query ) {
+			return str_replace( 'FIND_IN_SET(', 'BB_TESTS_NO_SUCH_FUNCTION(', $query );
+		};
+		add_filter( 'query', $break_lookup );
+		$suppress = $wpdb->suppress_errors( true );
+		$found    = bb_media_get_forum_post_id( $photo_id, 'photo' );
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break_lookup );
+
+		$this->assertSame( 0, $found );
+		$cached = wp_cache_get( $cache_key, 'post-queries', false, $was_cached );
+		$this->assertFalse( $was_cached, 'A failed query is not cached as a miss.' );
+
+		$this->assertSame( $reply_id, bb_media_get_forum_post_id( $photo_id, 'photo' ) );
+		$this->assertSame( $reply_id, wp_cache_get( $cache_key, 'post-queries' ) );
+	}
+
+	/**
+	 * Run a callback and return the lookup queries it ran.
+	 *
+	 * @param callable $callback Callback.
+	 * @param mixed    $result   Set to the return value of the callback.
+	 * @return string[]
+	 */
+	protected function capture_lookups( $callback, &$result ) {
 		$lookups = array();
 		$capture = function ( $query ) use ( &$lookups ) {
 			if ( false !== strpos( $query, 'FIND_IN_SET' ) ) {
@@ -440,21 +631,11 @@ class BP_Tests_Media_Forum_Attachment_Access extends BP_UnitTestCase {
 			return $query;
 		};
 
-		add_filter( 'query', $capture );
-		$found  = bb_media_get_forum_post_id( $photo_id, 'photo' );
-		$missed = bb_media_get_forum_post_id( $unused_id, 'photo' );
-		remove_filter( 'query', $capture );
+		add_filter( 'query', $capture, 20 );
+		$result = call_user_func( $callback );
+		remove_filter( 'query', $capture, 20 );
 
-		$this->assertLessThan( $later_id, $first_id );
-		$this->assertSame( $first_id, $found, 'The lowest post ID wins, whatever its status.' );
-		$this->assertSame( 0, $missed, 'No row is 0, not null.' );
-		$this->assertSame( '', $wpdb->last_error );
-
-		$this->assertCount( 2, $lookups );
-		foreach ( $lookups as $lookup ) {
-			$this->assertFalse( stripos( $lookup, 'ORDER BY' ), 'The lookup must not sort: ' . $lookup );
-			$this->assertFalse( stripos( $lookup, 'LIMIT' ), 'The lookup must not use LIMIT: ' . $lookup );
-		}
+		return $lookups;
 	}
 
 	/**
