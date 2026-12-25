@@ -54,7 +54,7 @@
 		"../common-styles/_bp_layouts.scss",
 		"../common-styles/_bp_forums.scss",
 		"../common-styles/_bp_global_search.scss",
-		"../common-styles/_bp_magnific.scss",
+		"../common-styles/_bb_popup.scss",
 		"../common-styles/_bp_login.scss",
 		"../common-styles/_bp_media.scss",
 		"../common-styles/_bp_dropzone.scss",

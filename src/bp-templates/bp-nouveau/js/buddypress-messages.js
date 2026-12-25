@@ -602,14 +602,14 @@ window.bp = window.bp || {};
 			if ( current.length > 0 ) {
 				var currentHref = current.attr( 'href' );
 				if ( currentHref ) {
-					current.magnificPopup(
+					current.bbPopup(
 						{
 							items: {
 								src: currentHref,
 								type: 'inline'
 							},
 						}
-					).magnificPopup( 'open' );
+					).bbPopup( 'open' );
 
 					bp.Nouveau.Messages.messageMemberList( e );
 				}
@@ -810,14 +810,14 @@ window.bp = window.bp || {};
 				mf_content.find( '.bp-nonce' ).val( nonce );
 			}
 			if ( $( '#mass-user-block-list a.block-member' ).length > 0 ) {
-				$( '#mass-user-block-list a.block-member' ).magnificPopup(
+				$( '#mass-user-block-list a.block-member' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -858,14 +858,14 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				$( '#mass-user-block-list a.report-content' ).magnificPopup(
+				$( '#mass-user-block-list a.report-content' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -873,7 +873,7 @@ window.bp = window.bp || {};
 			e.preventDefault();
 			var contentType = $( this ).attr( 'reported_type' );
 			if ( $( '.reported-content' ).length > 0 ) {
-				$( '.reported-content' ).magnificPopup(
+				$( '.reported-content' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -886,7 +886,7 @@ window.bp = window.bp || {};
 							}
 						}
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -945,14 +945,14 @@ window.bp = window.bp || {};
 					},
 					beforeSend: function () {
 						if ( $( '.mass-block-member' ).length > 0 || $( '.mass-report-member' ).length > 0 ) {
-							$( '.mass-block-member, .mass-report-member' ).magnificPopup(
+							$( '.mass-block-member, .mass-report-member' ).bbPopup(
 								{
 									items: {
 										src: currentHref,
 										type: 'inline'
 									},
 								}
-							).magnificPopup( 'open' );
+							).bbPopup( 'open' );
 						}
 					},
 					success: function ( response ) {
