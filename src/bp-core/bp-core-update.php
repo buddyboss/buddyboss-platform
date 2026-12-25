@@ -5521,15 +5521,22 @@ function bb_update_to_clear_profile_completion_data() {
  * The first batch is cleared at once, so small sites show new totals on the next view. Background
  * jobs clear the rest, so the settings request stays short on sites with many members.
  *
+ * One settings save can change several display name options. The first change clears the rows that
+ * exist and queues one chain for them. A later change in the same request only clears rows saved
+ * after that, so it does not walk the same rows again or queue a second chain for them.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @return void
  */
 function bb_clear_profile_completion_data_on_option_change() {
+	static $cleared_meta_id = 0;
+
 	$max_meta_id = bb_get_last_profile_completion_meta_id();
 
-	if ( $max_meta_id ) {
-		bb_clear_profile_completion_data_batch( 0, $max_meta_id );
+	if ( $max_meta_id > $cleared_meta_id ) {
+		bb_clear_profile_completion_data_batch( $cleared_meta_id, $max_meta_id );
+		$cleared_meta_id = $max_meta_id;
 	}
 }
 

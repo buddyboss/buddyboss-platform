@@ -5400,9 +5400,11 @@ function bp_core_xprofile_update_profile_completion_user_progress( $user_id = ''
 	}
 
 	/*
-	 * Progress is always calculated for the logged-in user. When someone else saves this member's profile
-	 * or photos, drop the member's saved data, so their next view builds it from their own profile.
-	 * The avatar delete hook passes an array here, so compare numeric IDs only.
+	 * Progress is always calculated for the logged-in user. When someone else saves this member's profile,
+	 * uploads their profile or cover photo or deletes their cover photo, drop the member's saved data, so
+	 * their next view builds it from their own profile. The avatar delete hook passes an array, not a member
+	 * ID: nothing is cleared or saved for it, and the photo check in
+	 * bp_xprofile_get_selected_options_user_progress() refreshes that row on the member's next view.
 	 */
 	if ( is_numeric( $user_id ) && get_current_user_id() !== (int) $user_id ) {
 		bp_delete_user_meta( $user_id, 'bp_profile_completion_widgets' );

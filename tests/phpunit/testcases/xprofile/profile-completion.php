@@ -216,6 +216,10 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 			$this->assertIsArray( $saved );
 			$this->assertArrayNotHasKey( 'marker', $saved );
 			$this->assertArrayHasKey( 'total_fields', $saved );
+
+			// The saved data keeps its shape: no language or other extra key that would make reads rebuild it.
+			$this->assertArrayNotHasKey( 'locale', $saved );
+			$this->assertSame( array(), array_diff( array_keys( $saved ), array( 'photo_type', 'groups', 'total_fields', 'completed_fields' ) ) );
 		}
 	}
 
@@ -267,6 +271,51 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 		call_user_func_array( $jobs[0]['callback'], $jobs[0]['args'] );
 		$this->assertSame( 0, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
 		$this->assertCount( 0, $this->get_clear_jobs() );
+	}
+
+	/**
+	 * Changing several display name options in one request clears the rows once and queues one chain.
+	 * A row saved between two changes is still cleared by the later change.
+	 */
+	public function test_several_display_name_option_changes_queue_one_chain() {
+		global $wpdb;
+
+		update_option( 'bp-hide-last-name', 1 );
+		update_option( 'bp-hide-nickname-first-name', 1 );
+		update_option( 'bp-hide-nickname-last-name', 1 );
+		bp_core_xprofile_clear_all_user_progress_cache();
+		$this->get_clear_jobs( true );
+
+		// More than two batches, so a second walk from the start would clear a batch and queue its own chain.
+		$rows = array();
+		for ( $i = 1; $i <= 2500; $i++ ) {
+			$rows[] = '(' . ( 910000 + $i ) . ", 'bp_profile_completion_widgets', 'x')";
+		}
+		$wpdb->query( "INSERT INTO {$wpdb->usermeta} (user_id, meta_key, meta_value) VALUES " . implode( ',', $rows ) ); // phpcs:ignore
+		$count = "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'bp_profile_completion_widgets'";
+
+		update_option( 'bp-hide-last-name', 0 );
+		$this->assertSame( 1500, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
+
+		// Saved after the first change, so the next change must clear it.
+		$u = self::factory()->user->create();
+		$this->save_marked_progress( $u );
+
+		update_option( 'bp-hide-nickname-first-name', 0 );
+		update_option( 'bp-hide-nickname-last-name', 0 );
+		$this->assertSame( '', bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ) );
+		$this->assertSame( 1500, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
+
+		$jobs = $this->get_clear_jobs( true );
+		$this->assertCount( 1, $jobs );
+
+		// The one chain clears the rest and ends.
+		for ( $run = 0; $jobs && $run < 5; $run++ ) {
+			call_user_func_array( $jobs[0]['callback'], $jobs[0]['args'] );
+			$jobs = $this->get_clear_jobs( true );
+		}
+		$this->assertSame( 0, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
+		$this->assertCount( 0, $jobs );
 	}
 
 	/**
