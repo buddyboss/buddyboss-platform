@@ -3964,6 +3964,7 @@ function bp_media_regenerate_attachment_thumbnails( $attachment_id ) {
  * Matches the exact ID in any post status, so a held, spam or trashed post is found too.
  *
  * @since BuddyBoss 3.8.3
+ * @since BuddyBoss [BBVERSION] The lookup selects MIN( p.ID ) and reads post meta through the meta key index when that index exists.
  *
  * @param int    $id   Media, video or document ID.
  * @param string $type Item type: photo, video or document.
@@ -4007,19 +4008,56 @@ function bb_media_get_forum_post_id( $id, $type ) {
 	}
 
 	if ( empty( $found ) ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$post_id = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID WHERE pm.meta_key = %s AND p.post_type IN ( %s, %s, %s ) AND FIND_IN_SET( %d, REPLACE( pm.meta_value, ' ', '' ) ) ORDER BY p.ID ASC LIMIT 1",
-				$meta_keys[ $type ],
-				bbp_get_forum_post_type(),
-				bbp_get_topic_post_type(),
-				bbp_get_reply_post_type(),
-				$id
-			)
+		/*
+		 * MIN() gives the lowest matching post ID. Do not write this as ORDER BY p.ID ... LIMIT 1: that makes
+		 * MariaDB read the post meta table in post ID order. Without a sort, MariaDB and MySQL 5.7 can still start
+		 * from the posts table and look up the meta of every forum post when many posts list items, so post meta
+		 * is read through the meta key index whenever an index with that name exists.
+		 */
+		$query = "SELECT MIN( p.ID ) FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm %s ON pm.post_id = p.ID WHERE pm.meta_key = %%s AND p.post_type IN ( %%s, %%s, %%s ) AND FIND_IN_SET( %%d, REPLACE( pm.meta_value, ' ', '' ) )";
+		$args  = array(
+			$meta_keys[ $type ],
+			bbp_get_forum_post_type(),
+			bbp_get_topic_post_type(),
+			bbp_get_reply_post_type(),
+			$id,
 		);
 
-		if ( ! empty( $object_cache_key ) ) {
+		// $failed stays true until a query has answered.
+		$post_id = null;
+		$failed  = true;
+
+		if ( bb_media_postmeta_has_meta_key_index() ) {
+			// The index can be renamed or dropped after it was checked; that error is handled below, not shown.
+			$suppress = $wpdb->suppress_errors( true );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+			$post_id = $wpdb->get_var( $wpdb->prepare( sprintf( $query, 'FORCE INDEX ( meta_key )' ), $args ) );
+			$failed  = '' !== $wpdb->last_error;
+			$wpdb->suppress_errors( $suppress );
+
+			if ( $failed ) {
+				// Run without the index hint until the table is checked again.
+				set_transient(
+					'bb_postmeta_meta_key_index',
+					array(
+						'index' => 'no',
+						'time'  => time(),
+					)
+				);
+				bb_media_postmeta_has_meta_key_index( true );
+			}
+		}
+
+		if ( $failed ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+			$post_id = $wpdb->get_var( $wpdb->prepare( sprintf( $query, '' ), $args ) );
+			$failed  = '' !== $wpdb->last_error;
+		}
+
+		$post_id = (int) $post_id;
+
+		// A failed query says nothing about the item, so it is not kept as a miss.
+		if ( ! empty( $object_cache_key ) && ! $failed ) {
 			wp_cache_set( $object_cache_key, $post_id, 'post-queries', DAY_IN_SECONDS );
 		}
 	}
@@ -4032,6 +4070,82 @@ function bb_media_get_forum_post_id( $id, $type ) {
 	}
 
 	return $post_id;
+}
+
+/**
+ * Whether the post meta table has an index named meta_key that starts with the meta_key column.
+ *
+ * WordPress creates this index, and index tools such as Index WP MySQL For Speed keep its name. A lookup may name it
+ * in an index hint only when it exists: a hint for a missing index is an SQL error, and a hint name also matches an
+ * index whose name only starts with it. The answer is kept for the request and, in a transient, for a day, so the
+ * table is checked at most once a day.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param bool $refresh Optional. Read the transient and the table again instead of the answer kept for the request.
+ *                      Default false.
+ *
+ * @return bool True when the index exists.
+ */
+function bb_media_postmeta_has_meta_key_index( $refresh = false ) {
+	global $wpdb;
+	static $checked = array();
+
+	// Each site of a network has its own post meta table and its own transients.
+	$table = $wpdb->postmeta;
+	if ( ! $refresh && isset( $checked[ $table ] ) ) {
+		return $checked[ $table ];
+	}
+
+	/*
+	 * Kept without an expiry so the transient is autoloaded and costs no query of its own; the time stored with it
+	 * makes the table be checked again after a day.
+	 */
+	$stored = get_transient( 'bb_postmeta_meta_key_index' );
+	if (
+		is_array( $stored ) &&
+		isset( $stored['index'], $stored['time'] ) &&
+		in_array( $stored['index'], array( 'yes', 'no' ), true ) &&
+		(int) $stored['time'] > time() - DAY_IN_SECONDS
+	) {
+		$checked[ $table ] = 'yes' === $stored['index'];
+
+		return $checked[ $table ];
+	}
+
+	$suppress = $wpdb->suppress_errors( true );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$columns = $wpdb->get_results( "SHOW INDEX FROM {$table} WHERE Key_name = 'meta_key'", ARRAY_A );
+	$failed  = '' !== $wpdb->last_error;
+	$wpdb->suppress_errors( $suppress );
+
+	$has_index = false;
+	foreach ( (array) $columns as $column ) {
+		if (
+			isset( $column['Key_name'], $column['Seq_in_index'], $column['Column_name'] ) &&
+			'meta_key' === strtolower( $column['Key_name'] ) &&
+			1 === (int) $column['Seq_in_index'] &&
+			'meta_key' === strtolower( $column['Column_name'] )
+		) {
+			$has_index = true;
+			break;
+		}
+	}
+
+	$checked[ $table ] = $has_index;
+
+	// When the check itself fails, answer no for this request and check again on the next one.
+	if ( ! $failed ) {
+		set_transient(
+			'bb_postmeta_meta_key_index',
+			array(
+				'index' => $has_index ? 'yes' : 'no',
+				'time'  => time(),
+			)
+		);
+	}
+
+	return $has_index;
 }
 
 /**
