@@ -4463,16 +4463,18 @@ function bp_get_allowedtags() {
  * since WordPress 7.2) does not, so it reads href=\"https://example.com\" as an unquoted value:
  * the protocol is dropped and the quotes become part of the URL, again on every save.
  *
- * Only tags are touched. Slashes in the text between tags stay, because the 'stripslashes'
- * calls that run later on the same content still expect them. Content that is not slashed is
- * returned as is, and so is everything on a site where wp_kses() uses the legacy parser.
+ * Only tag-like spans are touched, split the way the legacy parser split them: from "<" to the
+ * next ">", or to the end of the content when no ">" follows. Slashes in the text outside those
+ * spans stay, because the 'stripslashes' calls that run later on the same content still expect
+ * them. Content that is not slashed is returned as is, and so is everything on a site where
+ * wp_kses() uses the legacy parser.
  *
  * This is not a sanitizer. Always pass the result to wp_kses().
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param mixed $content Content to prepare for wp_kses().
- * @return mixed The content with \" turned into " inside tags. Anything but a string is returned as is.
+ * @return mixed The content with \" turned into " inside tag-like spans. Anything but a string is returned as is.
  */
 function bb_kses_unslash_tag_quotes( $content ) {
 	if ( ! is_string( $content ) || false === strpos( $content, '\\"' ) ) {

@@ -58,13 +58,18 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 	/**
 	 * A link in a rich text field must stay the same however often the profile is saved,
 	 * with the legacy wp_kses() parser and with the HTML API parser (WordPress 7.2+).
+	 * With the HTML API parser the stored value must also equal the one the legacy parser stores.
 	 *
 	 * @group bb_kses_unslash_tag_quotes
 	 * @group xprofile_filter_kses
 	 *
 	 * @dataProvider data_field_sets
 	 */
-	public function test_richtext_link_survives_repeated_slashed_saves( $repeater ) {
+	public function test_richtext_link_survives_repeated_slashed_saves( $repeater, $legacy ) {
+		if ( ! $legacy && ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
+		}
+
 		$u = self::factory()->user->create();
 		$g = self::factory()->xprofile_group->create();
 		$f = self::factory()->xprofile_field->create(
@@ -91,8 +96,10 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 		$typed  = '<p>It\'s <a href="https://www.example.nl/a?b=1&amp;c=2" target="_blank">my "site"</a> C:\\dir</p>';
 		$stored = array();
 
-		foreach ( array( '__return_true', '__return_false' ) as $force_legacy_parser ) {
-			// The filter exists since WordPress 7.2; on older versions both rounds use the only parser there is.
+		// The legacy round always runs, so the HTML API round has a stored value to compare with.
+		$parsers = $legacy ? array( '__return_true' ) : array( '__return_true', '__return_false' );
+
+		foreach ( $parsers as $force_legacy_parser ) {
 			add_filter( 'wp_kses_force_legacy_parser', $force_legacy_parser, 999 );
 
 			$editor = $typed;
@@ -121,17 +128,21 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 			$stored[] = $raw;
 		}
 
-		// The stored value does not depend on the parser.
-		$this->assertSame( $stored[0], $stored[1] );
+		if ( ! $legacy ) {
+			// The stored value does not depend on the parser.
+			$this->assertSame( $stored[0], $stored[1] );
+		}
 	}
 
 	/**
-	 * A plain field set, and one that repeats its fields.
+	 * A plain field set, and one that repeats its fields, with each wp_kses() parser.
 	 */
 	public function data_field_sets() {
 		return array(
-			'plain field set'     => array( false ),
-			'repeating field set' => array( true ),
+			'plain field set, legacy parser'       => array( false, true ),
+			'plain field set, HTML API parser'     => array( false, false ),
+			'repeating field set, legacy parser'   => array( true, true ),
+			'repeating field set, HTML API parser' => array( true, false ),
 		);
 	}
 }

@@ -24,11 +24,18 @@ class BP_Tests_Core_Kses extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Choose the wp_kses() parser. No effect before WordPress 7.2, which has only the legacy one.
+	 * Choose the wp_kses() parser.
+	 *
+	 * WordPress before 7.2 has only the legacy parser, so a test that asks for the HTML API
+	 * parser there is skipped instead of quietly running on the legacy one.
 	 *
 	 * @param bool $legacy Whether to use the legacy parser.
 	 */
 	protected function use_legacy_parser( $legacy ) {
+		if ( ! $legacy && ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
+		}
+
 		remove_filter( 'wp_kses_force_legacy_parser', '__return_true', 999 );
 		remove_filter( 'wp_kses_force_legacy_parser', '__return_false', 999 );
 		add_filter( 'wp_kses_force_legacy_parser', $legacy ? '__return_true' : '__return_false', 999 );
@@ -59,10 +66,6 @@ class BP_Tests_Core_Kses extends BP_UnitTestCase {
 	}
 
 	public function test_only_quotes_inside_tags_lose_their_slash() {
-		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
-			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
-		}
-
 		$this->use_legacy_parser( false );
 
 		$this->assertSame(
