@@ -119,8 +119,8 @@ add_action( 'update_option_bp-disable-cover-image-uploads', 'bp_core_xprofile_cl
 
 // Display name options decide which name fields count. The first save of an option fires add_option_*, not update_option_*.
 foreach ( array( 'bp-display-name-format', 'bp-hide-last-name', 'bp-hide-nickname-first-name', 'bp-hide-nickname-last-name' ) as $bb_pc_option ) {
-	add_action( 'add_option_' . $bb_pc_option, 'bp_core_xprofile_clear_all_user_progress_cache' );
-	add_action( 'update_option_' . $bb_pc_option, 'bp_core_xprofile_clear_all_user_progress_cache' );
+	add_action( 'add_option_' . $bb_pc_option, 'bb_clear_profile_completion_data_on_option_change' );
+	add_action( 'update_option_' . $bb_pc_option, 'bb_clear_profile_completion_data_on_option_change' );
 }
 unset( $bb_pc_option );
 

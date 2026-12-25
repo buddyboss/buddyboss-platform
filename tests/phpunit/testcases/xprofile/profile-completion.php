@@ -243,6 +243,33 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	/**
+	 * On a large site an option change clears one batch at once and leaves the rest to the background queue.
+	 */
+	public function test_display_name_option_change_queues_the_rest_on_a_large_site() {
+		global $wpdb;
+
+		update_option( 'bp-hide-last-name', 1 );
+		bp_core_xprofile_clear_all_user_progress_cache();
+		$this->get_clear_jobs( true );
+
+		$rows = array();
+		for ( $i = 1; $i <= 1001; $i++ ) {
+			$rows[] = '(' . ( 900000 + $i ) . ", 'bp_profile_completion_widgets', 'x')";
+		}
+		$wpdb->query( "INSERT INTO {$wpdb->usermeta} (user_id, meta_key, meta_value) VALUES " . implode( ',', $rows ) ); // phpcs:ignore
+		$count = "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'bp_profile_completion_widgets'";
+
+		update_option( 'bp-hide-last-name', 0 );
+		$this->assertSame( 1, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
+
+		$jobs = $this->get_clear_jobs( true );
+		$this->assertCount( 1, $jobs );
+		call_user_func_array( $jobs[0]['callback'], $jobs[0]['args'] );
+		$this->assertSame( 0, (int) $wpdb->get_var( $count ) ); // phpcs:ignore
+		$this->assertCount( 0, $this->get_clear_jobs() );
+	}
+
+	/**
 	 * Get the queued jobs that clear profile completion data.
 	 *
 	 * @param bool $remove Whether to remove them from the queue.
@@ -341,7 +368,7 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 		$runs    = 0;
 		while ( $jobs && $runs < 10 ) {
 			++$runs;
-			call_user_func( $jobs[0]['callback'], $jobs[0]['args'][0], $jobs[0]['args'][1], 1 );
+			call_user_func( $jobs[0]['callback'], $jobs[0]['args'][0], $jobs[0]['args'][1], $jobs[0]['args'][2], 1 );
 			$jobs      = $this->get_clear_jobs( true );
 			$cleared[] = count(
 				array_filter(
@@ -360,6 +387,69 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 		foreach ( $users as $user_id ) {
 			$this->assertSame( 'keep', bp_get_user_meta( $user_id, 'bb_test_other_meta', true ) );
 		}
+	}
+
+	/**
+	 * A batch whose delete fails is queued again, and is skipped after three tries.
+	 *
+	 * @dataProvider data_failed_deletes
+	 *
+	 * @param int $failures Number of deletes that fail.
+	 * @param int $runs     Expected number of jobs.
+	 * @param int $left     Expected number of members who keep their saved data.
+	 */
+	public function test_failed_clear_batch_is_tried_again( $failures, $runs, $left ) {
+		global $wpdb;
+
+		bp_core_xprofile_clear_all_user_progress_cache();
+		$this->get_clear_jobs( true );
+		foreach ( self::factory()->user->create_many( 4 ) as $user_id ) {
+			bp_delete_user_meta( $user_id, 'bp_profile_completion_widgets' );
+			$this->save_marked_progress( $user_id );
+		}
+
+		bb_update_to_clear_profile_completion_data();
+		$jobs = $this->get_clear_jobs( true );
+
+		add_filter(
+			'query',
+			function ( $query ) use ( &$failures, $wpdb ) {
+				if ( $failures && 0 === strpos( $query, "DELETE FROM {$wpdb->usermeta}" ) ) {
+					--$failures;
+					return 'DELETE FROM bb_test_missing_table';
+				}
+				return $query;
+			}
+		);
+		$suppress = $wpdb->suppress_errors( true );
+
+		$count = 0;
+		while ( $jobs && $count < 20 ) {
+			++$count;
+			call_user_func( $jobs[0]['callback'], $jobs[0]['args'][0], $jobs[0]['args'][1], $jobs[0]['args'][2], 2 );
+			$jobs = $this->get_clear_jobs( true );
+		}
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertSame( $runs, $count );
+		$this->assertSame(
+			$left,
+			(int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = %s", 'bp_profile_completion_widgets' ) ) // phpcs:ignore
+		);
+	}
+
+	/**
+	 * Data provider: failed deletes, for four members in batches of two.
+	 *
+	 * @return array
+	 */
+	public function data_failed_deletes() {
+		return array(
+			'no failure'               => array( 0, 3, 0 ),
+			'fails once'               => array( 1, 4, 0 ),
+			'fails twice'              => array( 2, 5, 0 ),
+			'fails on all three tries' => array( 3, 5, 2 ),
+		);
 	}
 
 	/**

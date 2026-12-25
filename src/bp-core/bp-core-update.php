@@ -5508,19 +5508,49 @@ function bb_update_addons_bundle_to_required_version() {
  * @return void
  */
 function bb_update_to_clear_profile_completion_data() {
-	global $wpdb;
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$max_meta_id = (int) $wpdb->get_var(
-		$wpdb->prepare(
-			"SELECT MAX(umeta_id) FROM {$wpdb->usermeta} WHERE meta_key = %s",
-			bp_get_user_meta_key( 'bp_profile_completion_widgets' )
-		)
-	);
+	$max_meta_id = bb_get_last_profile_completion_meta_id();
 
 	if ( $max_meta_id ) {
 		bb_background_clear_profile_completion_data( 0, $max_meta_id );
 	}
+}
+
+/**
+ * Clear the saved profile completion data of all members after a display name option changed.
+ *
+ * The first batch is cleared at once, so small sites show new totals on the next view. Background
+ * jobs clear the rest, so the settings request stays short on sites with many members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_clear_profile_completion_data_on_option_change() {
+	$max_meta_id = bb_get_last_profile_completion_meta_id();
+
+	if ( $max_meta_id ) {
+		bb_clear_profile_completion_data_batch( 0, $max_meta_id );
+	}
+}
+
+/**
+ * Get the user meta ID of the newest saved profile completion data.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int User meta ID, or 0 when no member has saved data.
+ */
+function bb_get_last_profile_completion_meta_id() {
+	global $wpdb;
+
+	// Not MAX(): that reads every matching row, because the index holds only the start of the key.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	return (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key = %s ORDER BY umeta_id DESC LIMIT 1",
+			bp_get_user_meta_key( 'bp_profile_completion_widgets' )
+		)
+	);
 }
 
 /**
@@ -5530,10 +5560,11 @@ function bb_update_to_clear_profile_completion_data() {
  *
  * @param int $last_meta_id Highest user meta ID already handled.
  * @param int $max_meta_id  Highest user meta ID to clear.
+ * @param int $attempt      Optional. Which try of this batch the job is. Default 1.
  *
  * @return void
  */
-function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id ) {
+function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt = 1 ) {
 	global $bb_background_updater;
 
 	if ( empty( $bb_background_updater ) ) {
@@ -5546,7 +5577,7 @@ function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_i
 			'group'    => 'bb_clear_profile_completion_data',
 			'priority' => 5,
 			'callback' => 'bb_clear_profile_completion_data_batch',
-			'args'     => array( absint( $last_meta_id ), absint( $max_meta_id ) ),
+			'args'     => array( absint( $last_meta_id ), absint( $max_meta_id ), absint( $attempt ) ),
 		)
 	);
 
@@ -5556,17 +5587,20 @@ function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_i
 /**
  * Clear the saved profile completion data of one batch of members, then queue the next batch.
  *
- * Safe to run again with the same arguments: rows that are already deleted are not found.
+ * Safe to run again with the same arguments: rows that are already deleted are not found. When the
+ * delete fails, for example on a deadlock, the same batch is queued again, up to three tries. After
+ * that the job moves on, so it always ends.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $last_meta_id Highest user meta ID already handled.
  * @param int $max_meta_id  Highest user meta ID to clear.
+ * @param int $attempt      Optional. Which try of this batch this is. Default 1.
  * @param int $limit        Optional. Number of rows per batch. Default 1000.
  *
  * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
  */
-function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $limit = 1000 ) {
+function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $attempt = 1, $limit = 1000 ) {
 	global $wpdb;
 
 	$limit = max( 1, absint( $limit ) );
@@ -5589,12 +5623,17 @@ function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $l
 	$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$wpdb->query(
+	$deleted = $wpdb->query(
 		$wpdb->prepare(
 			"DELETE FROM {$wpdb->usermeta} WHERE umeta_id IN (" . implode( ',', array_fill( 0, count( $meta_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			$meta_ids
 		)
 	);
+
+	if ( false === $deleted && $attempt < 3 ) {
+		bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt + 1 );
+		return;
+	}
 
 	bb_core_cache_delete_multiple( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ), 'user_meta' );
 
