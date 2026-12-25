@@ -5390,12 +5390,23 @@ function bp_core_profile_completion_steps_options() {
  * Deletes Profile Completion Transient here.
  *
  * @since BuddyBoss 1.4.9
- * @since BuddyBoss [BBVERSION] Stores the locale the labels were built in.
+ * @since BuddyBoss [BBVERSION] Deletes the saved data of a member who is not the logged-in user, instead of storing the
+ *                              logged-in user's progress for them.
  */
 function bp_core_xprofile_update_profile_completion_user_progress( $user_id = '', $posted_field_ids = array(), $errors = array(), $old_values = array(), $new_values = array() ) {
 
 	if ( empty( $user_id ) ) {
 		$user_id = get_current_user_id();
+	}
+
+	/*
+	 * Progress is always calculated for the logged-in user. When someone else saves this member's profile
+	 * or photos, drop the member's saved data, so their next view builds it from their own profile.
+	 * The avatar delete hook passes an array here, so compare numeric IDs only.
+	 */
+	if ( is_numeric( $user_id ) && get_current_user_id() !== (int) $user_id ) {
+		bp_delete_user_meta( $user_id, 'bp_profile_completion_widgets' );
+		return;
 	}
 
 	$steps_options      = bp_core_profile_completion_steps_options();
@@ -5411,10 +5422,6 @@ function bp_core_xprofile_update_profile_completion_user_progress( $user_id = ''
 
 	// Get logged in user Progress.
 	$user_progress_arr = bp_xprofile_get_user_progress( $profile_groups, $profile_photo_type );
-
-	// Record the language of the labels, so a language change rebuilds only this member's data.
-	$user_progress_arr['locale'] = determine_locale();
-
 	bp_update_user_meta( $user_id, 'bp_profile_completion_widgets', $user_progress_arr );
 
 }
@@ -5428,7 +5435,6 @@ function bp_core_xprofile_update_profile_completion_user_progress( $user_id = ''
  *                              probe alone, so a stale value in either
  *                              direction triggers one recalculation and a
  *                              consistent value serves the cached meter.
- * @since BuddyBoss [BBVERSION] Data saved in another language is rebuilt for the current member.
  *
  * @param array $settings set of fieldset selected to show in progress & profile or cover photo selected to show in
  *                        progress.
@@ -5520,11 +5526,6 @@ function bp_xprofile_get_selected_options_user_progress( $settings ) {
 	if ( ! $bb_pc_stale && isset( $get_user_data['photo_type']['cover_photo']['is_uploaded'] ) ) {
 		$bb_pc_stored_cover = (bool) $get_user_data['photo_type']['cover_photo']['is_uploaded'];
 		$bb_pc_stale        = ( (bool) bp_attachments_get_user_has_cover_image( get_current_user_id() ) !== $bb_pc_stored_cover );
-	}
-
-	// The cached labels are translated, so rebuild this member's data when it was saved in another language.
-	if ( ! $bb_pc_stale && ! empty( $get_user_data ) && ( ! isset( $get_user_data['locale'] ) || determine_locale() !== $get_user_data['locale'] ) ) {
-		$bb_pc_stale = true;
 	}
 
 	if ( $bb_pc_stale ) {

@@ -116,6 +116,14 @@ add_action( 'xprofile_fields_deleted_field', 'bp_core_xprofile_clear_all_user_pr
 add_action( 'xprofile_groups_deleted_group', 'bp_core_xprofile_clear_all_user_progress_cache' ); // On profile group deleted in wp-admin.
 add_action( 'update_option_bp-disable-avatar-uploads', 'bp_core_xprofile_clear_all_user_progress_cache' ); // When avatar photo setting updated in wp-admin > Settings > profile.
 add_action( 'update_option_bp-disable-cover-image-uploads', 'bp_core_xprofile_clear_all_user_progress_cache' ); // When cover photo setting updated in wp-admin > Settings > profile.
+
+// Display name options decide which name fields count. The first save of an option fires add_option_*, not update_option_*.
+foreach ( array( 'bp-display-name-format', 'bp-hide-last-name', 'bp-hide-nickname-first-name', 'bp-hide-nickname-last-name' ) as $bb_pc_option ) {
+	add_action( 'add_option_' . $bb_pc_option, 'bp_core_xprofile_clear_all_user_progress_cache' );
+	add_action( 'update_option_' . $bb_pc_option, 'bp_core_xprofile_clear_all_user_progress_cache' );
+}
+unset( $bb_pc_option );
+
 add_action( 'xprofile_groups_saved_group', 'bb_core_xprofile_clear_group_cache' );
 add_action( 'xprofile_groups_deleted_group', 'bb_core_xprofile_clear_group_cache' );
 add_action( 'xprofile_fields_deleted_field', 'bb_core_xprofile_clear_group_cache' );

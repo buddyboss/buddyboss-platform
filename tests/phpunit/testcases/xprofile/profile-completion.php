@@ -113,4 +113,146 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 		$this->assertSame( 'IT Profile Photo', $formatted['groups'][0]['label'] );
 		$this->assertSame( 'IT Cover Photo', $formatted['groups'][1]['label'] );
 	}
+
+	/**
+	 * Save marked profile completion data for a member, so a test can tell if it was kept.
+	 *
+	 * @param int $user_id Member ID.
+	 *
+	 * @return array Saved data.
+	 */
+	protected function save_marked_progress( $user_id ) {
+		$data = array(
+			'total_fields'     => 9,
+			'completed_fields' => 4,
+			'marker'           => 'member-' . $user_id,
+		);
+		bp_update_user_meta( $user_id, 'bp_profile_completion_widgets', $data );
+
+		return $data;
+	}
+
+	/**
+	 * A WPML language switch keeps the saved data of every member.
+	 */
+	public function test_wpml_language_switch_keeps_saved_progress_of_all_members() {
+		// Only loaded by the plugin when WPML is active.
+		require_once buddypress()->compatibility_dir . '/class-bb-wpml-helpers.php';
+		BB_WPML_Helpers::instance()->compatibility_init();
+
+		$u1 = self::factory()->user->create();
+		$u2 = self::factory()->user->create();
+		$d1 = $this->save_marked_progress( $u1 );
+		$d2 = $this->save_marked_progress( $u2 );
+
+		do_action( 'wpml_language_has_switched', 'fr', 'en' );
+
+		$this->assertSame( $d1, bp_get_user_meta( $u1, 'bp_profile_completion_widgets', true ) );
+		$this->assertSame( $d2, bp_get_user_meta( $u2, 'bp_profile_completion_widgets', true ) );
+	}
+
+	/**
+	 * Viewing the widget in another language serves the saved data without rebuilding it.
+	 */
+	public function test_view_in_another_language_does_not_rebuild_progress() {
+		$u = self::factory()->user->create();
+		self::set_current_user( $u );
+		bp_core_xprofile_update_profile_completion_user_progress();
+
+		$builds = 0;
+		add_filter(
+			'xprofile_pc_user_progress',
+			function ( $progress ) use ( &$builds ) {
+				$builds++;
+				return $progress;
+			}
+		);
+		add_filter(
+			'determine_locale',
+			function () {
+				return 'fr_FR';
+			}
+		);
+
+		bp_xprofile_get_selected_options_user_progress(
+			array(
+				'profile_groups'     => array(),
+				'profile_photo_type' => array( 'profile_photo', 'cover_photo' ),
+			)
+		);
+
+		$this->assertSame( 0, $builds );
+	}
+
+	/**
+	 * Saving another member's profile must not store the editor's progress for that member.
+	 */
+	public function test_saving_another_member_clears_their_progress_only() {
+		$editor = self::factory()->user->create();
+		$member = self::factory()->user->create();
+		$other  = self::factory()->user->create();
+		$this->save_marked_progress( $member );
+		$kept = $this->save_marked_progress( $other );
+
+		self::set_current_user( $editor );
+		bp_core_xprofile_update_profile_completion_user_progress( $member );
+
+		$this->assertSame( '', bp_get_user_meta( $member, 'bp_profile_completion_widgets', true ) );
+		$this->assertSame( $kept, bp_get_user_meta( $other, 'bp_profile_completion_widgets', true ) );
+	}
+
+	/**
+	 * Saving your own profile refreshes your data at once, for an integer or a string ID.
+	 */
+	public function test_saving_own_profile_refreshes_progress() {
+		$u = self::factory()->user->create();
+		self::set_current_user( $u );
+
+		foreach ( array( $u, (string) $u ) as $user_id ) {
+			$this->save_marked_progress( $u );
+			bp_core_xprofile_update_profile_completion_user_progress( $user_id );
+
+			$saved = bp_get_user_meta( $u, 'bp_profile_completion_widgets', true );
+			$this->assertIsArray( $saved );
+			$this->assertArrayNotHasKey( 'marker', $saved );
+			$this->assertArrayHasKey( 'total_fields', $saved );
+		}
+	}
+
+	/**
+	 * Display name options decide which name fields count, so saving them clears the data.
+	 *
+	 * @dataProvider data_display_name_options
+	 *
+	 * @param string $option    Option name.
+	 * @param mixed  $old_value Value before the change.
+	 * @param mixed  $new_value Value after the change.
+	 */
+	public function test_display_name_option_change_clears_progress( $option, $old_value, $new_value ) {
+		$u = self::factory()->user->create();
+
+		// The first save of an option adds it.
+		delete_option( $option );
+		$this->save_marked_progress( $u );
+		update_option( $option, $old_value );
+		$this->assertSame( '', bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ), 'First save did not clear the data.' );
+
+		$this->save_marked_progress( $u );
+		update_option( $option, $new_value );
+		$this->assertSame( '', bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ), 'Change did not clear the data.' );
+	}
+
+	/**
+	 * Data provider: options read by bp_core_hide_display_name_field().
+	 *
+	 * @return array
+	 */
+	public function data_display_name_options() {
+		return array(
+			array( 'bp-display-name-format', 'first_name', 'nickname' ),
+			array( 'bp-hide-last-name', 1, 0 ),
+			array( 'bp-hide-nickname-first-name', 1, 0 ),
+			array( 'bp-hide-nickname-last-name', 1, 0 ),
+		);
+	}
 }
