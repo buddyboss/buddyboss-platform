@@ -5588,8 +5588,8 @@ function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_i
  * Clear the saved profile completion data of one batch of members, then queue the next batch.
  *
  * Safe to run again with the same arguments: rows that are already deleted are not found. When the
- * delete fails, for example on a deadlock, the same batch is queued again, up to three tries. After
- * that the job moves on, so it always ends.
+ * read or the delete fails, for example on a deadlock, the same batch is queued again, up to three
+ * tries. After that a failed delete is skipped and a failed read ends the job, so it always ends.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5617,10 +5617,18 @@ function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $a
 	);
 
 	if ( empty( $rows ) ) {
+		// A failed read also returns no rows.
+		if ( $wpdb->last_error && $attempt < 3 ) {
+			bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt + 1 );
+		}
 		return;
 	}
 
 	$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
+	$user_ids = array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) );
+
+	// Also before the delete: if the job is stopped right after it, a new run no longer finds these members.
+	bb_core_cache_delete_multiple( $user_ids, 'user_meta' );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$deleted = $wpdb->query(
@@ -5635,7 +5643,7 @@ function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $a
 		return;
 	}
 
-	bb_core_cache_delete_multiple( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ), 'user_meta' );
+	bb_core_cache_delete_multiple( $user_ids, 'user_meta' );
 
 	if ( count( $rows ) >= $limit ) {
 		bb_background_clear_profile_completion_data( end( $meta_ids ), $max_meta_id );

@@ -390,15 +390,16 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	/**
-	 * A batch whose delete fails is queued again, and is skipped after three tries.
+	 * A batch whose read or delete fails is queued again, up to three tries.
 	 *
-	 * @dataProvider data_failed_deletes
+	 * @dataProvider data_failed_queries
 	 *
-	 * @param int $failures Number of deletes that fail.
-	 * @param int $runs     Expected number of jobs.
-	 * @param int $left     Expected number of members who keep their saved data.
+	 * @param string $start    Start of the query that fails.
+	 * @param int    $failures Number of times it fails.
+	 * @param int    $runs     Expected number of jobs.
+	 * @param int    $left     Expected number of members who keep their saved data.
 	 */
-	public function test_failed_clear_batch_is_tried_again( $failures, $runs, $left ) {
+	public function test_failed_clear_batch_is_tried_again( $start, $failures, $runs, $left ) {
 		global $wpdb;
 
 		bp_core_xprofile_clear_all_user_progress_cache();
@@ -413,8 +414,8 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 
 		add_filter(
 			'query',
-			function ( $query ) use ( &$failures, $wpdb ) {
-				if ( $failures && 0 === strpos( $query, "DELETE FROM {$wpdb->usermeta}" ) ) {
+			function ( $query ) use ( &$failures, $start, $wpdb ) {
+				if ( $failures && 0 === strpos( $query, "{$start} FROM {$wpdb->usermeta}" ) ) {
 					--$failures;
 					return 'DELETE FROM bb_test_missing_table';
 				}
@@ -439,17 +440,47 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Data provider: failed deletes, for four members in batches of two.
+	 * Data provider: failed queries, for four members in batches of two.
 	 *
 	 * @return array
 	 */
-	public function data_failed_deletes() {
+	public function data_failed_queries() {
 		return array(
-			'no failure'               => array( 0, 3, 0 ),
-			'fails once'               => array( 1, 4, 0 ),
-			'fails twice'              => array( 2, 5, 0 ),
-			'fails on all three tries' => array( 3, 5, 2 ),
+			'no failure'                      => array( 'DELETE', 0, 3, 0 ),
+			'delete fails once'               => array( 'DELETE', 1, 4, 0 ),
+			'delete fails twice'              => array( 'DELETE', 2, 5, 0 ),
+			'delete fails on all three tries' => array( 'DELETE', 3, 5, 2 ),
+			'read fails once'                 => array( 'SELECT umeta_id, user_id', 1, 4, 0 ),
+			'read fails twice'                => array( 'SELECT umeta_id, user_id', 2, 5, 0 ),
+			'read fails on all three tries'   => array( 'SELECT umeta_id, user_id', 3, 3, 4 ),
 		);
+	}
+
+	/**
+	 * The cached copy is gone before the rows are deleted, so a job stopped right after the delete leaves no old total.
+	 */
+	public function test_clear_batch_drops_the_cached_copy_before_the_delete() {
+		global $wpdb;
+
+		$user_id = self::factory()->user->create();
+		$this->save_marked_progress( $user_id );
+		bp_get_user_meta( $user_id, 'bp_profile_completion_widgets', true );
+		$this->assertNotFalse( wp_cache_get( $user_id, 'user_meta' ) );
+
+		$cached = null;
+		add_filter(
+			'query',
+			function ( $query ) use ( &$cached, $user_id, $wpdb ) {
+				if ( 0 === strpos( $query, "DELETE FROM {$wpdb->usermeta}" ) ) {
+					$cached = wp_cache_get( $user_id, 'user_meta' );
+				}
+				return $query;
+			}
+		);
+		bb_clear_profile_completion_data_batch( 0, PHP_INT_MAX );
+
+		$this->assertFalse( $cached );
+		$this->assertSame( '', bp_get_user_meta( $user_id, 'bp_profile_completion_widgets', true ) );
 	}
 
 	/**
