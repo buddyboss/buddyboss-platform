@@ -775,10 +775,11 @@ function bp_version_updater() {
 
 		// DB version 23731 — earlier versions could save wrong profile completion totals: another
 		// person's progress, or totals from before a display name option changed (PROD-11140).
-		// Clear the saved data once; each member's next view builds it again. 23681 to 23721 are
-		// taken by other upgrade steps, so sites already on any of them still run this one.
+		// Clear the saved data once, in background batches; each member's next view builds it
+		// again. 23681 to 23721 are taken by other upgrade steps, so sites already on any of
+		// them still run this one.
 		if ( $raw_db_version < 23731 ) {
-			bb_clear_profile_completion_data_on_upgrade();
+			bb_update_to_clear_profile_completion_data();
 		}
 
 		if ( $raw_db_version !== $current_db ) {
@@ -5491,57 +5492,115 @@ function bb_update_addons_bundle_to_required_version() {
 }
 
 /**
- * Clear the saved profile completion data of all members, in batches.
+ * Queue the clearing of the saved profile completion data of all members.
  *
  * Before this release, saving another member's profile stored the editor's progress for that
  * member, and changing a display name option left the old totals in place. A wrong total cannot
  * be told from a right one, so all saved data is removed. Each member's next view builds it
  * again from their own profile.
  *
- * bp_core_xprofile_clear_all_user_progress_cache() does the same for a settings change, but it
- * loads the IDs of all rows at once. This runs together with the other upgrade steps, so it
- * keeps memory flat on large sites. Data saved while it runs is left alone.
+ * Only a job is queued here, so the update request stays short on sites with many members. The
+ * job stops at the newest row that exists now, so members whose data is saved for the first
+ * time after the update keep it.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @return void
  */
-function bb_clear_profile_completion_data_on_upgrade() {
+function bb_update_to_clear_profile_completion_data() {
 	global $wpdb;
 
-	$meta_key = bp_get_user_meta_key( 'bp_profile_completion_widgets' );
-	$last_id  = 0;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$max_meta_id = (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT MAX(umeta_id) FROM {$wpdb->usermeta} WHERE meta_key = %s",
+			bp_get_user_meta_key( 'bp_profile_completion_widgets' )
+		)
+	);
 
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-	$max_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(umeta_id) FROM {$wpdb->usermeta} WHERE meta_key = %s", $meta_key ) );
-
-	while ( $last_id < $max_id ) {
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND umeta_id <= %d ORDER BY umeta_id LIMIT 1000",
-				$meta_key,
-				$last_id,
-				$max_id
-			)
-		);
-
-		if ( empty( $rows ) ) {
-			break;
-		}
-
-		$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
-		$last_id  = end( $meta_ids );
-
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->usermeta} WHERE umeta_id IN (" . implode( ',', array_fill( 0, count( $meta_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-				$meta_ids
-			)
-		);
-
-		bb_core_cache_delete_multiple( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ), 'user_meta' );
+	if ( $max_meta_id ) {
+		bb_background_clear_profile_completion_data( 0, $max_meta_id );
 	}
-	// phpcs:enable
+}
+
+/**
+ * Register the background job that clears one batch of saved profile completion data.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Highest user meta ID already handled.
+ * @param int $max_meta_id  Highest user meta ID to clear.
+ *
+ * @return void
+ */
+function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id ) {
+	global $bb_background_updater;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'clear_profile_completion_data',
+			'group'    => 'bb_clear_profile_completion_data',
+			'priority' => 5,
+			'callback' => 'bb_clear_profile_completion_data_batch',
+			'args'     => array( absint( $last_meta_id ), absint( $max_meta_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Clear the saved profile completion data of one batch of members, then queue the next batch.
+ *
+ * Safe to run again with the same arguments: rows that are already deleted are not found.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Highest user meta ID already handled.
+ * @param int $max_meta_id  Highest user meta ID to clear.
+ * @param int $limit        Optional. Number of rows per batch. Default 1000.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $limit = 1000 ) {
+	global $wpdb;
+
+	$limit = max( 1, absint( $limit ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND umeta_id <= %d ORDER BY umeta_id ASC LIMIT %d",
+			bp_get_user_meta_key( 'bp_profile_completion_widgets' ),
+			absint( $last_meta_id ),
+			absint( $max_meta_id ),
+			$limit
+		)
+	);
+
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->usermeta} WHERE umeta_id IN (" . implode( ',', array_fill( 0, count( $meta_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$meta_ids
+		)
+	);
+
+	bb_core_cache_delete_multiple( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ), 'user_meta' );
+
+	if ( count( $rows ) >= $limit ) {
+		bb_background_clear_profile_completion_data( end( $meta_ids ), $max_meta_id );
+	}
 }
 
 /**

@@ -243,19 +243,38 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Updating from an earlier version clears the saved data of all members once.
+	 * Get the queued jobs that clear profile completion data.
+	 *
+	 * @param bool $remove Whether to remove them from the queue.
+	 *
+	 * @return array Jobs with `callback` and `args`.
+	 */
+	protected function get_clear_jobs( $remove = false ) {
+		global $wpdb, $bb_background_updater;
+
+		$table = $bb_background_updater::$table_name;
+		$jobs  = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$table} WHERE `group` = %s ORDER BY id", 'bb_clear_profile_completion_data' ) ); // phpcs:ignore
+		if ( $remove ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE `group` = %s", 'bb_clear_profile_completion_data' ) ); // phpcs:ignore
+		}
+
+		return array_map( 'maybe_unserialize', $jobs );
+	}
+
+	/**
+	 * Updating from an earlier version queues one job, and the job clears the saved data of all members.
 	 *
 	 * @dataProvider data_db_versions
 	 *
-	 * @param int  $from    Stored db version before the update.
-	 * @param bool $cleared Whether the update clears the data.
+	 * @param int  $from   Stored db version before the update.
+	 * @param bool $queued Whether the update queues the job.
 	 */
-	public function test_update_clears_saved_progress_once( $from, $cleared ) {
+	public function test_update_queues_clearing_of_saved_progress( $from, $queued ) {
 		$u1 = self::factory()->user->create();
 		$u2 = self::factory()->user->create();
 		$d1 = $this->save_marked_progress( $u1 );
-		$d2 = $this->save_marked_progress( $u2 );
-		bp_update_user_meta( $u1, 'bb_test_other_meta', 'keep' );
+		$this->save_marked_progress( $u2 );
+		$this->get_clear_jobs( true );
 
 		$bp  = buddypress();
 		$raw = $bp->db_version_raw;
@@ -266,25 +285,81 @@ class BP_Tests_XProfile_Profile_Completion extends BP_UnitTestCase {
 
 		$bp->db_version_raw = $raw;
 
-		$this->assertSame( $cleared ? '' : $d1, bp_get_user_meta( $u1, 'bp_profile_completion_widgets', true ) );
-		$this->assertSame( $cleared ? '' : $d2, bp_get_user_meta( $u2, 'bp_profile_completion_widgets', true ) );
-		$this->assertSame( 'keep', bp_get_user_meta( $u1, 'bb_test_other_meta', true ) );
+		// The update request itself deletes nothing.
+		$this->assertSame( $d1, bp_get_user_meta( $u1, 'bp_profile_completion_widgets', true ) );
+
+		$jobs = $this->get_clear_jobs( true );
+		$this->assertCount( $queued ? 1 : 0, $jobs );
+
+		if ( $queued ) {
+			call_user_func_array( $jobs[0]['callback'], $jobs[0]['args'] );
+			$this->assertSame( '', bp_get_user_meta( $u1, 'bp_profile_completion_widgets', true ) );
+			$this->assertSame( '', bp_get_user_meta( $u2, 'bp_profile_completion_widgets', true ) );
+		}
+
 		$this->assertGreaterThanOrEqual( 23731, bp_get_db_version() );
 	}
 
 	/**
-	 * The clear on update also drops the cached user meta of the members.
+	 * A site without saved data queues nothing.
 	 */
-	public function test_clear_on_update_drops_cached_progress() {
-		$u = self::factory()->user->create();
-		$this->save_marked_progress( $u );
+	public function test_update_without_saved_progress_queues_nothing() {
+		bp_core_xprofile_clear_all_user_progress_cache();
+		$this->get_clear_jobs( true );
 
-		// Fill the user meta cache.
-		$this->assertIsArray( bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ) );
+		bb_update_to_clear_profile_completion_data();
 
-		bb_clear_profile_completion_data_on_upgrade();
+		$this->assertCount( 0, $this->get_clear_jobs() );
+	}
 
-		$this->assertSame( '', bp_get_user_meta( $u, 'bp_profile_completion_widgets', true ) );
+	/**
+	 * Each batch clears its rows and queues the next one, and data saved later is kept.
+	 */
+	public function test_clear_batches_continue_and_keep_data_saved_later() {
+		bp_core_xprofile_clear_all_user_progress_cache();
+		$this->get_clear_jobs( true );
+
+		$users = self::factory()->user->create_many( 3 );
+		foreach ( $users as $user_id ) {
+			bp_delete_user_meta( $user_id, 'bp_profile_completion_widgets' );
+			$this->save_marked_progress( $user_id );
+			bp_update_user_meta( $user_id, 'bb_test_other_meta', 'keep' );
+			// Fill the user meta cache.
+			$this->assertIsArray( bp_get_user_meta( $user_id, 'bp_profile_completion_widgets', true ) );
+		}
+
+		bb_update_to_clear_profile_completion_data();
+		$jobs = $this->get_clear_jobs( true );
+		$this->assertCount( 1, $jobs );
+
+		// Saved after the update, before the job runs.
+		$later = self::factory()->user->create();
+		bp_delete_user_meta( $later, 'bp_profile_completion_widgets' );
+		$kept = $this->save_marked_progress( $later );
+
+		$cleared = array();
+		$runs    = 0;
+		while ( $jobs && $runs < 10 ) {
+			++$runs;
+			call_user_func( $jobs[0]['callback'], $jobs[0]['args'][0], $jobs[0]['args'][1], 1 );
+			$jobs      = $this->get_clear_jobs( true );
+			$cleared[] = count(
+				array_filter(
+					$users,
+					function ( $user_id ) {
+						return '' === bp_get_user_meta( $user_id, 'bp_profile_completion_widgets', true );
+					}
+				)
+			);
+			$this->assertLessThanOrEqual( 1, count( $jobs ) );
+		}
+
+		// Three batches of one row, then a last one that finds nothing and queues nothing.
+		$this->assertSame( array( 1, 2, 3, 3 ), $cleared );
+		$this->assertSame( $kept, bp_get_user_meta( $later, 'bp_profile_completion_widgets', true ) );
+		foreach ( $users as $user_id ) {
+			$this->assertSame( 'keep', bp_get_user_meta( $user_id, 'bb_test_other_meta', true ) );
+		}
 	}
 
 	/**
