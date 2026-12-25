@@ -265,6 +265,19 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Switching member blocking off and on again does not keep serving the old list.
+	 */
+	public function test_switching_member_blocking_changes_the_list() {
+		$this->assertSame( $this->ids( 'neutral', 'blocker' ), $this->recent_comments( $this->blocker ) );
+
+		update_option( 'bpm_blocking_member_blocking', 0 );
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $this->blocker ) );
+
+		update_option( 'bpm_blocking_member_blocking', 1 );
+		$this->assertSame( $this->ids( 'neutral', 'blocker' ), $this->recent_comments( $this->blocker ) );
+	}
+
+	/**
 	 * Unblocking changes the list without any cache being cleared.
 	 */
 	public function test_unblock_changes_the_list_without_a_cache_flush() {

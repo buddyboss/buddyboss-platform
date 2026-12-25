@@ -626,9 +626,10 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 	 * Mark the query of the Recent Comments widget and the Latest Comments block.
 	 *
 	 * Only a marked query gets the moderation conditions. WordPress builds the cache
-	 * key of a comment query from its default arguments and not from the SQL, so the
-	 * conditions are also reflected in `cache_domain`. Without it, a list cached by a
-	 * request that skips moderation would be served to members.
+	 * key of a comment query from its default arguments and not from the SQL, so
+	 * `cache_domain` tells a moderated list from one cached by a request that skips
+	 * moderation. It does not hold the suspended members: a suspension has to clear
+	 * the cached comment queries.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *

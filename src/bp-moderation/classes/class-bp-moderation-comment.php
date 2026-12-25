@@ -539,7 +539,8 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 	 * WordPress builds the cache key of a comment query from its default arguments and
 	 * not from the SQL, so viewers with different exclusions would share one list. The
 	 * key holds the excluded members instead of the viewer: viewers without any block
-	 * share an entry, and a block or unblock leads to another one.
+	 * share an entry, and a block or unblock leads to another one. Suspended members
+	 * are not part of the key: a suspension has to clear the cached comment queries.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -581,7 +582,7 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 			if ( ! empty( $sql ) ) {
 				$comment_data['where'] .= ' AND ' . $sql;
 			}
-			// The list the cache key was built from, so that the key always describes this SQL.
+			// Use the list the cache key was built from, so that the key and this condition cannot differ.
 			$blocked_by_ids = wp_parse_id_list( bb_moderation_get_blocked_by_user_ids( bp_loggedin_user_id() ) );
 			if ( ! empty( $blocked_by_ids ) ) {
 				$comment_data['where'] .= ' AND ' . $wpdb->comments . '.user_id NOT IN ( ' . implode( ',', $blocked_by_ids ) . ' )';
