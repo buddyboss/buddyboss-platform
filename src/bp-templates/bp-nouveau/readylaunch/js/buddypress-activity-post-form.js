@@ -9118,6 +9118,10 @@ window.bp = window.bp || {};
 					whats_new_form     = $( '#bb-rl-whats-new-form' ),
 					$showToolbarButton = $( '#bb-rl-show-toolbar-button' );
 
+				// A Ctrl+Enter submit leaves the caret in the editor, so the next
+				// click fires no focus event and the composer would not reopen.
+				$whatsNew.trigger( 'blur' );
+
 				$whatsNew.css(
 					{
 						resize: 'none',
