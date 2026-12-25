@@ -8718,6 +8718,10 @@ window.bp = window.bp || {};
 					}
 				);
 
+				// A Ctrl+Enter submit leaves the caret in the editor, so the next
+				// click fires no focus event and the composer would not reopen.
+				$( '#whats-new' ).trigger( 'blur' );
+
 				$( '#whats-new' ).css(
 					{
 						resize: 'none',
