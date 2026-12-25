@@ -188,6 +188,7 @@ function bp_xprofile_sanitize_field_default( $field_default = '' ) {
  * Run profile field values through kses with filterable allowed tags.
  *
  * @since BuddyPress 1.5.0
+ * @since BuddyBoss [BBVERSION] Slashed quotes inside tags are un-slashed before wp_kses() runs.
  *
  * @param string      $content  Content to filter.
  * @param object|null $data_obj The BP_XProfile_ProfileData object.
@@ -289,7 +290,9 @@ function xprofile_filter_kses( $content, $data_obj = null, $field_id = null ) {
 	 * @param BP_XProfile_ProfileData $data_obj             The BP_XProfile_ProfileData object.
 	 */
 	$xprofile_allowedtags = apply_filters( 'xprofile_allowed_tags', $xprofile_allowedtags, $data_obj, $field_id );
-	return wp_kses( $content, $xprofile_allowedtags );
+
+	// Form data arrives slashed, and wp_kses() expects unslashed markup.
+	return wp_kses( bb_kses_unslash_tag_quotes( $content ), $xprofile_allowedtags );
 }
 
 /**

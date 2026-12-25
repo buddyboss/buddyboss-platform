@@ -4456,6 +4456,54 @@ function bp_get_allowedtags() {
 }
 
 /**
+ * Removes the slash in front of double quotes inside HTML tags, before content goes to wp_kses().
+ *
+ * Member content can reach a kses filter still slashed, as it arrives in $_POST. The legacy
+ * wp_kses() parser removed those slashes itself for every tag. The HTML API parser (the default
+ * since WordPress 7.2) does not, so it reads href=\"https://example.com\" as an unquoted value:
+ * the protocol is dropped and the quotes become part of the URL, again on every save.
+ *
+ * Only tag-like spans are touched, split the way the legacy parser split them: from "<" to the
+ * next ">", or to the end of the content when no ">" follows. Slashes in the text outside those
+ * spans stay, because the 'stripslashes' calls that run later on the same content still expect
+ * them. Content that is not slashed is returned as is, and so is everything on a site where
+ * wp_kses() uses the legacy parser.
+ *
+ * This is not a sanitizer. Always pass the result to wp_kses().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $content Content to prepare for wp_kses().
+ * @return mixed The content with \" turned into " inside tag-like spans. Anything but a string is returned as is.
+ */
+function bb_kses_unslash_tag_quotes( $content ) {
+	if ( ! is_string( $content ) || false === strpos( $content, '\\"' ) ) {
+		return $content;
+	}
+
+	// The HTML API parser arrived in WordPress 7.2 together with this function.
+	if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
+		return $content;
+	}
+
+	/** This filter is documented in wp-includes/kses.php */
+	if ( apply_filters( 'wp_kses_force_legacy_parser', true ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter.
+		return $content;
+	}
+
+	// The same tag-like span the legacy parser used: from "<" to the next ">" or the end of the content.
+	$unslashed = preg_replace_callback(
+		'%<[^>]*(?:>|$)%',
+		static function ( $matches ) {
+			return wp_kses_stripslashes( $matches[0] );
+		},
+		$content
+	);
+
+	return is_string( $unslashed ) ? $unslashed : $content;
+}
+
+/**
  * Remove script and style tags from a string.
  *
  * @since BuddyPress 3.0.1

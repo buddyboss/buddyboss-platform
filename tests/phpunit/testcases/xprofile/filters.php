@@ -54,4 +54,95 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 		$q = "DELETE FROM {$wpdb->xprofile_groupmeta} WHERE xprofile_group_id IN(1,2,3)";
 		$this->assertSame( "DELETE FROM {$wpdb->xprofile_groupmeta} WHERE object_type = 'group' AND object_id IN(1,2,3)", bp_xprofile_filter_meta_query( $q ) );
 	}
+
+	/**
+	 * A link in a rich text field must stay the same however often the profile is saved,
+	 * with the legacy wp_kses() parser and with the HTML API parser (WordPress 7.2+).
+	 * With the HTML API parser the stored value must also equal the one the legacy parser stores.
+	 *
+	 * @group bb_kses_unslash_tag_quotes
+	 * @group xprofile_filter_kses
+	 *
+	 * @dataProvider data_field_sets
+	 */
+	public function test_richtext_link_survives_repeated_slashed_saves( $repeater, $legacy ) {
+		if ( ! $legacy && ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
+		}
+
+		$u = self::factory()->user->create();
+		$g = self::factory()->xprofile_group->create();
+		$f = self::factory()->xprofile_field->create(
+			array(
+				'field_group_id' => $g,
+				'type'           => 'textarea',
+			)
+		);
+
+		if ( $repeater ) {
+			bp_xprofile_update_meta( $g, 'group', 'is_repeater_enabled', 'on' );
+			wp_cache_delete( 'all', 'bp_xprofile_groups' );
+			wp_cache_delete( $g, 'bp_xprofile_groups' );
+
+			// Members fill in a clone of the field, made when an admin saves the field set.
+			self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$f = (int) current( bp_get_repeater_clone_field_ids_subset( $g, 1 ) );
+			$this->assertNotEmpty( $f );
+			self::set_current_user( $u );
+		}
+
+		$this->assertTrue( bp_xprofile_is_richtext_enabled_for_field( $f ) );
+
+		$typed  = '<p>It\'s <a href="https://www.example.nl/a?b=1&amp;c=2" target="_blank">my "site"</a> C:\\dir</p>';
+		$stored = array();
+
+		// The legacy round always runs, so the HTML API round has a stored value to compare with.
+		$parsers = $legacy ? array( '__return_true' ) : array( '__return_true', '__return_false' );
+
+		foreach ( $parsers as $force_legacy_parser ) {
+			add_filter( 'wp_kses_force_legacy_parser', $force_legacy_parser, 999 );
+
+			$editor = $typed;
+			for ( $save = 1; $save <= 3; $save++ ) {
+				// The value arrives slashed, as it does in $_POST.
+				$this->assertTrue( xprofile_set_field_data( $f, $u, wp_slash( $editor ) ) );
+
+				// What the edit form hands back to the editor for the next save.
+				$editor = apply_filters( 'bp_get_the_profile_field_edit_value', BP_XProfile_ProfileData::get_value_byid( $f, $u ), 'textarea', $f );
+			}
+
+			$raw   = BP_XProfile_ProfileData::get_value_byid( $f, $u );
+			$shown = xprofile_get_field_data( $f, $u );
+
+			remove_filter( 'wp_kses_force_legacy_parser', $force_legacy_parser, 999 );
+
+			foreach ( array( $editor, stripslashes( $raw ), $shown ) as $value ) {
+				$this->assertStringContainsString( 'href="https://www.example.nl/a?b=1&amp;c=2"', $value );
+				$this->assertStringContainsString( 'target="_blank"', $value );
+				$this->assertStringContainsString( 'It\'s', $value );
+				$this->assertStringContainsString( 'my "site"', $value );
+				$this->assertStringContainsString( 'C:\\dir', $value );
+				$this->assertStringNotContainsString( '&quot;', $value );
+			}
+
+			$stored[] = $raw;
+		}
+
+		if ( ! $legacy ) {
+			// The stored value does not depend on the parser.
+			$this->assertSame( $stored[0], $stored[1] );
+		}
+	}
+
+	/**
+	 * A plain field set, and one that repeats its fields, with each wp_kses() parser.
+	 */
+	public function data_field_sets() {
+		return array(
+			'plain field set, legacy parser'       => array( false, true ),
+			'plain field set, HTML API parser'     => array( false, false ),
+			'repeating field set, legacy parser'   => array( true, true ),
+			'repeating field set, HTML API parser' => array( true, false ),
+		);
+	}
 }
