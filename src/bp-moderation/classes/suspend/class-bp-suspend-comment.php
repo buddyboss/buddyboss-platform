@@ -57,6 +57,7 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 		add_filter( 'get_comment_time', array( $this, 'blocked_get_comment_time' ), 10, 5 );
 		add_filter( 'comment_reply_link', array( $this, 'blocked_comment_reply_link' ), 10, 3 );
 		add_filter( 'edit_comment_link', array( $this, 'blocked_edit_comment_link' ), 10, 2 );
+		add_filter( 'widget_comments_args', array( $this, 'bb_mark_recent_comments_query' ), PHP_INT_MAX );
 		add_filter( 'comments_clauses', array( $this, 'bb_blocked_comments_pre_query' ), 10, 2 );
 		add_filter( 'get_comment_excerpt', array( $this, 'bb_blocked_get_comment_excerpt' ), 10, 3 );
 
@@ -622,9 +623,33 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 	}
 
 	/**
+	 * Mark the query of the Recent Comments widget and the Latest Comments block.
+	 *
+	 * Only a marked query gets the moderation conditions. WordPress builds the cache
+	 * key of a comment query from its default arguments and not from the SQL, so the
+	 * conditions are also reflected in `cache_domain`. Without it, a list cached by a
+	 * request that skips moderation would be served to members.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array|string $args Arguments used to retrieve the recent comments.
+	 *
+	 * @return array
+	 */
+	public function bb_mark_recent_comments_query( $args ) {
+		$args = wp_parse_args( $args, array( 'cache_domain' => 'core' ) );
+
+		$args['bb_exclude_moderated'] = true;
+		$args['cache_domain']        .= ':bb_suspended';
+
+		return $args;
+	}
+
+	/**
 	 * Function to exclude is_suspended users comment from recent comment widget.
 	 *
 	 * @since BuddyBoss 2.2.5
+	 * @since BuddyBoss [BBVERSION] Runs only for a query marked with `bb_exclude_moderated`.
 	 *
 	 * @param string[] $comment_data An associative array of comment query clauses.
 	 * @param object   $query        Current instance of WP_Comment_Query (passed by reference).
@@ -632,7 +657,7 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 	 * @return mixed
 	 */
 	public function bb_blocked_comments_pre_query( $comment_data, $query ) {
-		if ( function_exists( 'bb_did_filter' ) && bb_did_filter( 'widget_comments_args' ) ) {
+		if ( ! empty( $query->query_vars['bb_exclude_moderated'] ) ) {
 			global $wpdb;
 			$comment_data['join']  .= ' ' . $this->exclude_joint_query( $wpdb->comments . '.user_id', BP_Moderation_Members::$moderation_type );
 			$comment_data['where'] .= ' AND ' . $this->exclude_where_query();
