@@ -2992,6 +2992,7 @@ add_action( 'delete_comment', 'bp_activity_post_type_remove_comment', 10, 1 );
  * @since BuddyPress 2.6.0 Added 'error_type' parameter to $args.
  * @since BuddyBoss 3.7.1 Refuses a new comment when the user cannot view the root activity or the comment being replied to, or when the parent is not in the root's thread.
  *              Also refuses a new comment whose $activity_id is itself a comment.
+ * @since BuddyBoss [BBVERSION] Refuses a new comment when bb_activity_user_can_post_comment() is false for the user making it.
  *
  * @param array|string $args {
  *     An array of arguments.
@@ -3191,6 +3192,21 @@ function bp_activity_new_comment( $args = '' ) {
 			)
 		)
 	) {
+		$error = new WP_Error( 'bp_activity_comment_not_allowed', __( 'Sorry, you are not allowed to create an activity comment.', 'buddyboss' ) );
+
+		if ( 'wp_error' === $r['error_type'] ) {
+			return $error;
+
+			// Backpat.
+		} else {
+			$bp->activity->errors['new_comment'] = $error;
+			return false;
+		}
+	}
+
+	// Seeing a thread is not enough to join it: everyone can read a public group's posts, but
+	// only its members may comment. The form hides itself, so check the user making the comment.
+	if ( empty( $r['id'] ) && ! bb_activity_user_can_post_comment( $activity, (int) $r['user_id'] ) ) {
 		$error = new WP_Error( 'bp_activity_comment_not_allowed', __( 'Sorry, you are not allowed to create an activity comment.', 'buddyboss' ) );
 
 		if ( 'wp_error' === $r['error_type'] ) {
@@ -7880,6 +7896,48 @@ if ( ! function_exists( 'bb_activity_user_can_view' ) ) {
 		 */
 		return (bool) apply_filters( 'bb_activity_user_can_view', $can_view, $activity, $user_id );
 	}
+}
+
+/**
+ * Check whether a user may post a new comment or reply on an activity item.
+ *
+ * Viewing and commenting are separate rules: everyone can read a public group's posts and their
+ * comments, but only the group's members may add to them. Components add their rules through the
+ * filter; the Groups component refuses users who are not members, or who are banned.
+ * Editing an existing comment is not checked here.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int|object $activity Activity ID, BP_Activity_Activity, or an activity row object with an `id`.
+ *                             The post being commented on, or the hidden media, video or document
+ *                             sub-activity of a multi-item post.
+ * @param int        $user_id  ID of the user making the comment. Default the logged-in user.
+ *
+ * @return bool
+ */
+function bb_activity_user_can_post_comment( $activity, $user_id = 0 ) {
+	if ( ! $activity instanceof BP_Activity_Activity ) {
+		// Accept an ID, or a row from bp_activity_get() / bp_activity_get_specific().
+		$activity = new BP_Activity_Activity( is_object( $activity ) && isset( $activity->id ) ? (int) $activity->id : absint( $activity ) );
+	}
+
+	$user_id  = $user_id ? absint( $user_id ) : bp_loggedin_user_id();
+	$can_post = ! empty( $activity->id ) && ! empty( $user_id );
+
+	/**
+	 * Filters whether a user may post a new comment or reply on an activity item.
+	 *
+	 * When this is false, bp_activity_new_comment() refuses the new comment, whichever path the
+	 * request comes from (AJAX, the no-JS form, REST or code). An importer that adds comments to
+	 * group posts for users who are not members of the group can return true here.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param bool                 $can_post Whether the user may post the comment.
+	 * @param BP_Activity_Activity $activity Activity item the comment is posted on.
+	 * @param int                  $user_id  ID of the user making the comment.
+	 */
+	return (bool) apply_filters( 'bb_activity_user_can_post_comment', $can_post, $activity, $user_id );
 }
 
 /**
