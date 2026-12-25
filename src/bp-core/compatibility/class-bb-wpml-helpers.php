@@ -78,9 +78,6 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			add_filter( 'bb_core_get_directory_page_stored_id', array( $this, 'bb_core_get_deleting_page_default_id' ), 10, 1 );
 			add_filter( 'bb_core_directory_pages_cache_key', array( $this, 'bb_core_wpml_directory_pages_cache_key' ), 10, 1 );
 
-			// Trigger function to delete profile completion data when switch language.
-			add_action( 'wpml_language_has_switched', 'bp_core_xprofile_clear_all_user_progress_cache' );
-
 			add_filter( 'bp_profile_search_main_form', array( $this, 'bb_profile_search_main_form' ) );
 
 			// Forum/Topic.

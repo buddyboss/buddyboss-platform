@@ -802,6 +802,15 @@ function bp_version_updater() {
 			bb_purge_members_api_cache_for_edit_context();
 		}
 
+		// DB version 23731 — earlier versions could save wrong profile completion totals: another
+		// person's progress, or totals from before a display name option changed (PROD-11140).
+		// Clear the saved data once, in background batches; each member's next view builds it
+		// again. 23681 to 23721 are taken by other upgrade steps, so sites already on any of
+		// them still run this one.
+		if ( $raw_db_version < 23731 ) {
+			bb_update_to_clear_profile_completion_data();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5577,6 +5586,165 @@ function bb_update_addons_bundle_to_required_version() {
 	}
 
 	return 'updated';
+}
+
+/**
+ * Queue the clearing of the saved profile completion data of all members.
+ *
+ * Before this release, saving another member's profile stored the editor's progress for that
+ * member, and changing a display name option left the old totals in place. A wrong total cannot
+ * be told from a right one, so all saved data is removed. Each member's next view builds it
+ * again from their own profile.
+ *
+ * Only a job is queued here, so the update request stays short on sites with many members. The
+ * job stops at the newest row that exists now, so members whose data is saved for the first
+ * time after the update keep it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_clear_profile_completion_data() {
+	$max_meta_id = bb_get_last_profile_completion_meta_id();
+
+	if ( $max_meta_id ) {
+		bb_background_clear_profile_completion_data( 0, $max_meta_id );
+	}
+}
+
+/**
+ * Clear the saved profile completion data of all members after a display name option changed.
+ *
+ * The first batch is cleared at once, so small sites show new totals on the next view. Background
+ * jobs clear the rest, so the settings request stays short on sites with many members.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_clear_profile_completion_data_on_option_change() {
+	$max_meta_id = bb_get_last_profile_completion_meta_id();
+
+	if ( $max_meta_id ) {
+		bb_clear_profile_completion_data_batch( 0, $max_meta_id );
+	}
+}
+
+/**
+ * Get the user meta ID of the newest saved profile completion data.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return int User meta ID, or 0 when no member has saved data.
+ */
+function bb_get_last_profile_completion_meta_id() {
+	global $wpdb;
+
+	// Not MAX(): that reads every matching row, because the index holds only the start of the key.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	return (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key = %s ORDER BY umeta_id DESC LIMIT 1",
+			bp_get_user_meta_key( 'bp_profile_completion_widgets' )
+		)
+	);
+}
+
+/**
+ * Register the background job that clears one batch of saved profile completion data.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Highest user meta ID already handled.
+ * @param int $max_meta_id  Highest user meta ID to clear.
+ * @param int $attempt      Optional. Which try of this batch the job is. Default 1.
+ *
+ * @return void
+ */
+function bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt = 1 ) {
+	global $bb_background_updater;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'clear_profile_completion_data',
+			'group'    => 'bb_clear_profile_completion_data',
+			'priority' => 5,
+			'callback' => 'bb_clear_profile_completion_data_batch',
+			'args'     => array( absint( $last_meta_id ), absint( $max_meta_id ), absint( $attempt ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Clear the saved profile completion data of one batch of members, then queue the next batch.
+ *
+ * Safe to run again with the same arguments: rows that are already deleted are not found. When the
+ * read or the delete fails, for example on a deadlock, the same batch is queued again, up to three
+ * tries. After that a failed delete is skipped and a failed read ends the job, so it always ends.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $last_meta_id Highest user meta ID already handled.
+ * @param int $max_meta_id  Highest user meta ID to clear.
+ * @param int $attempt      Optional. Which try of this batch this is. Default 1.
+ * @param int $limit        Optional. Number of rows per batch. Default 1000.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_clear_profile_completion_data_batch( $last_meta_id, $max_meta_id, $attempt = 1, $limit = 1000 ) {
+	global $wpdb;
+
+	$limit = max( 1, absint( $limit ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT umeta_id, user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND umeta_id > %d AND umeta_id <= %d ORDER BY umeta_id ASC LIMIT %d",
+			bp_get_user_meta_key( 'bp_profile_completion_widgets' ),
+			absint( $last_meta_id ),
+			absint( $max_meta_id ),
+			$limit
+		)
+	);
+
+	if ( empty( $rows ) ) {
+		// A failed read also returns no rows.
+		if ( $wpdb->last_error && $attempt < 3 ) {
+			bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt + 1 );
+		}
+		return;
+	}
+
+	$meta_ids = array_map( 'intval', wp_list_pluck( $rows, 'umeta_id' ) );
+	$user_ids = array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) );
+
+	// Also before the delete: if the job is stopped right after it, a new run no longer finds these members.
+	bb_core_cache_delete_multiple( $user_ids, 'user_meta' );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$deleted = $wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->usermeta} WHERE umeta_id IN (" . implode( ',', array_fill( 0, count( $meta_ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$meta_ids
+		)
+	);
+
+	if ( false === $deleted && $attempt < 3 ) {
+		bb_background_clear_profile_completion_data( $last_meta_id, $max_meta_id, $attempt + 1 );
+		return;
+	}
+
+	bb_core_cache_delete_multiple( $user_ids, 'user_meta' );
+
+	if ( count( $rows ) >= $limit ) {
+		bb_background_clear_profile_completion_data( end( $meta_ids ), $max_meta_id );
+	}
 }
 
 /**
