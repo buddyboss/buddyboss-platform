@@ -3,7 +3,8 @@
  * Spam comment IDs of a feed page are looked up in one query (PROD-9838).
  *
  * - append_comments() loads the spam comment IDs of every activity on the page in a
- *   single query instead of one query per activity.
+ *   single query instead of one query per activity, and only when a comment tree or count
+ *   that is not cached needs them.
  * - A reply to a spam comment (an orphan) is still shown at the root of its activity and
  *   counted in its top-level count, with and without `exclude_childrens`.
  * - Saving a comment drops the spam IDs kept for its activity, so a comment marked as spam
@@ -54,9 +55,15 @@ class BB_Tests_Activity_Spam_Comment_Ids extends BP_UnitTestCase {
 	 * Clear the spam comment IDs and loaded comments kept for the request.
 	 */
 	protected function reset_request_state() {
-		$property = new ReflectionProperty( 'BP_Activity_Activity', 'spam_comment_ids' );
-		$property->setAccessible( true );
-		$property->setValue( null, array() );
+		foreach ( array( 'spam_comment_ids', 'pending_spam_comment_ids' ) as $name ) {
+			if ( ! property_exists( 'BP_Activity_Activity', $name ) ) {
+				continue;
+			}
+
+			$property = new ReflectionProperty( 'BP_Activity_Activity', $name );
+			$property->setAccessible( true );
+			$property->setValue( null, array() );
+		}
 
 		BP_Activity_Activity::bb_reset_loaded_comments();
 	}
@@ -227,6 +234,44 @@ class BB_Tests_Activity_Spam_Comment_Ids extends BP_UnitTestCase {
 			$this->assertSame( $expected, $root_ids, 'The reply to the spam comment sits at the root, the spam comment is left out.' );
 			$this->assertSame( 2, (int) $activity->top_level_count, 'The reply to the spam comment counts as a top-level comment.' );
 			$this->assertSame( 2, (int) $activity->all_child_count, 'The spam comment is not counted.' );
+		}
+	}
+
+	/**
+	 * In a later request, with the comment trees and counts of the page cached, the spam IDs
+	 * are not looked up for the full tree, and once for a top-level page, whose comments are
+	 * queried each time.
+	 *
+	 * @dataProvider data_exclude_childrens
+	 *
+	 * @param bool $exclude_childrens Whether only top-level comments are loaded.
+	 */
+	public function test_cached_page_looks_up_spam_ids_only_when_comments_are_queried( $exclude_childrens ) {
+		$this->create_fixture( 3 );
+
+		BP_Activity_Activity::append_comments( $this->activities(), 'ham_only', $exclude_childrens );
+
+		// A later request: the request state is gone, the object cache is kept.
+		$this->reset_request_state();
+		$activities = $this->activities();
+
+		list( $activities, $lookups ) = $this->run_capturing_spam_lookups(
+			function () use ( $activities, $exclude_childrens ) {
+				return BP_Activity_Activity::append_comments( $activities, 'ham_only', $exclude_childrens );
+			}
+		);
+
+		$this->assertCount( $exclude_childrens ? 1 : 0, $lookups );
+
+		foreach ( $this->fixture as $index => $ids ) {
+			$root_ids = array_map( 'intval', array_keys( (array) $activities[ $index ]->children ) );
+			sort( $root_ids );
+
+			$expected = array( (int) $ids['r'], (int) $ids['h'] );
+			sort( $expected );
+
+			$this->assertSame( $expected, $root_ids );
+			$this->assertSame( 2, (int) $activities[ $index ]->top_level_count );
 		}
 	}
 

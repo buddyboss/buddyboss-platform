@@ -115,6 +115,18 @@ class BP_Activity_Activity {
 	 */
 	private static $spam_comment_ids = array();
 
+	/**
+	 * Activity IDs of the comments being appended whose spam comment IDs are not loaded yet.
+	 *
+	 * They are loaded together on the first lookup, so a page whose comments are all
+	 * served from the cache runs no spam comment ID query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @var array Activity ID => true.
+	 */
+	private static $pending_spam_comment_ids = array();
+
 	/** Properties ************************************************************/
 
 	/**
@@ -1791,9 +1803,9 @@ class BP_Activity_Activity {
 	public static function append_comments( $activities, $spam = 'ham_only', $exclude_childrens = false, $args = array() ) {
 		$activity_comments = array();
 
-		// Load every activity's spam comment IDs at once rather than one query per activity.
+		// Look every activity's spam comment IDs up in one query, on the first activity that needs them.
 		if ( 'ham_only' === $spam ) {
-			self::prime_spam_comment_ids( wp_list_pluck( (array) $activities, 'id' ) );
+			self::queue_spam_comment_ids( wp_list_pluck( (array) $activities, 'id' ) );
 		}
 
 		// Now fetch the activity comments and parse them into the correct position in the activities array.
@@ -4049,6 +4061,8 @@ class BP_Activity_Activity {
 	 * that should appear at root level when their parent is marked as spam.
 	 *
 	 * @since BuddyBoss 2.21.0
+	 * @since BuddyBoss [BBVERSION] Also loads the spam comment IDs of the activities queued by
+	 *                              append_comments(), in the same query.
 	 *
 	 * @param int $activity_id The activity ID to get spam comment IDs for.
 	 *
@@ -4058,17 +4072,43 @@ class BP_Activity_Activity {
 		$activity_id = absint( $activity_id );
 
 		if ( ! isset( self::$spam_comment_ids[ $activity_id ] ) ) {
-			self::prime_spam_comment_ids( array( $activity_id ) );
+			$activity_ids   = array_keys( self::$pending_spam_comment_ids );
+			$activity_ids[] = $activity_id;
+
+			self::prime_spam_comment_ids( $activity_ids );
 		}
 
 		return self::$spam_comment_ids[ $activity_id ];
 	}
 
 	/**
+	 * Queue activities whose spam comment IDs are loaded together on the first lookup.
+	 *
+	 * Called before a feed's comments are appended. Nothing is queried here, so a page
+	 * whose comment trees and counts all come from the cache runs no spam comment ID query.
+	 * The queue holds only the page being appended, so it stays as small as one page.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array $activity_ids Activity IDs.
+	 *
+	 * @return void
+	 */
+	private static function queue_spam_comment_ids( $activity_ids ) {
+		self::$pending_spam_comment_ids = array();
+
+		foreach ( wp_parse_id_list( $activity_ids ) as $activity_id ) {
+			if ( $activity_id && ! isset( self::$spam_comment_ids[ $activity_id ] ) ) {
+				self::$pending_spam_comment_ids[ $activity_id ] = true;
+			}
+		}
+	}
+
+	/**
 	 * Load the spam comment IDs of several activities in a single query.
 	 *
-	 * Called before a feed's comments are appended so each activity does not
-	 * run its own lookup.
+	 * Called on the first lookup of a page, with every activity queued for it, so each
+	 * activity does not run its own lookup.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
@@ -4079,7 +4119,13 @@ class BP_Activity_Activity {
 	private static function prime_spam_comment_ids( $activity_ids ) {
 		global $wpdb;
 
-		$activity_ids = array_diff( wp_parse_id_list( $activity_ids ), array_keys( self::$spam_comment_ids ) );
+		$activity_ids = wp_parse_id_list( $activity_ids );
+
+		foreach ( $activity_ids as $activity_id ) {
+			unset( self::$pending_spam_comment_ids[ $activity_id ] );
+		}
+
+		$activity_ids = array_diff( $activity_ids, array_keys( self::$spam_comment_ids ) );
 
 		if ( empty( $activity_ids ) ) {
 			return;
