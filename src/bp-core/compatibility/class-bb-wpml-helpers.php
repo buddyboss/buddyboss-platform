@@ -311,6 +311,7 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 		 *
 		 * @since 2.7.40
 		 * @since BuddyBoss 3.8.3 Sort on English pages when English is not the default language.
+		 * @since BuddyBoss [BBVERSION] Sort by the alphabet of the current language and keep the empty option first.
 		 *
 		 * @param string $html      The HTML output of the field.
 		 * @param object $field_obj The field object.
@@ -335,32 +336,35 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 
 				preg_match_all( '/<option(.*?)>(.*?)<\/option>/s', $html, $matches, PREG_SET_ORDER );
 
-				$options = array();
+				$options     = array();
+				$placeholder = array();
 				foreach ( $matches as $match ) {
-					$options[] = array(
+					$option = array(
 						'full'       => $match[0],
 						'attributes' => $match[1],
 						'text'       => $match[2],
 					);
+
+					// The empty "----" option is not part of the list to sort; it always comes first.
+					if ( empty( $placeholder ) && preg_match( '/\svalue=(""|\'\')/', $match[1] ) ) {
+						$placeholder[] = $option;
+					} else {
+						$options[] = $option;
+					}
 				}
 
-				// Sort the array by the 'text' element.
-				usort(
-					$options,
-					function ( $a, $b ) {
-						return strcmp( $a['text'], $b['text'] );
-					}
-				);
+				$sorted = array();
+				foreach ( $this->bb_wpml_sort_labels( wp_list_pluck( $options, 'text' ) ) as $index => $label ) {
+					$sorted[] = $options[ $index ];
+				}
 
 				if ( 'desc' === $order_by ) {
-					$first   = array_shift( $options );
-					$options = array_reverse( $options );
-					array_unshift( $options, $first );
+					$sorted = array_reverse( $sorted );
 				}
 
 				// Rebuild the HTML string.
 				$sorted_options = '';
-				foreach ( $options as $option ) {
+				foreach ( array_merge( $placeholder, $sorted ) as $option ) {
 					$sorted_options .= sprintf( '<option%s>%s</option>', $option['attributes'], $option['text'] );
 				}
 
@@ -368,6 +372,66 @@ if ( ! class_exists( 'BB_WPML_Helpers' ) ) {
 			}
 
 			return $html;
+		}
+
+		/**
+		 * Sort labels in the alphabetical order of the current language.
+		 *
+		 * Uses the intl extension when it is available. Without it, accents and case are ignored, so
+		 * "Écosse" sorts under E, except in languages where accented letters are letters of their own.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param array $labels Escaped labels.
+		 *
+		 * @return array The labels in ascending order, with their keys kept.
+		 */
+		private function bb_wpml_sort_labels( $labels ) {
+			$locale = get_locale();
+
+			foreach ( $labels as $key => $label ) {
+				$labels[ $key ] = html_entity_decode( $label, ENT_QUOTES, 'UTF-8' );
+			}
+
+			// The collator returns false and keeps the order when a label is not valid UTF-8.
+			$collator = $this->bb_wpml_get_collator( $locale );
+			if ( $collator && $collator->asort( $labels, Collator::SORT_STRING ) ) {
+				return $labels;
+			}
+
+			// These alphabets have letters such as "Å" or "Ö" after Z, where the byte order already puts them.
+			$keep_accents = in_array( strtok( $locale, '_' ), array( 'sv', 'da', 'nb', 'nn', 'fi', 'et', 'is' ), true );
+
+			// The fixed locale keeps "Ä" under A in German, where WordPress would turn it into "Ae".
+			$sort_keys = array();
+			foreach ( $labels as $key => $label ) {
+				$sort_keys[ $key ] = $keep_accents ? $label : remove_accents( $label, 'en_US' );
+			}
+
+			uksort(
+				$labels,
+				function ( $a, $b ) use ( $labels, $sort_keys ) {
+					$result = strcasecmp( $sort_keys[ $a ], $sort_keys[ $b ] );
+
+					return 0 !== $result ? $result : strcmp( $labels[ $a ], $labels[ $b ] );
+				}
+			);
+
+			return $labels;
+		}
+
+		/**
+		 * Get the collator that knows the alphabetical order of a locale.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param string $locale Locale code, for example fr_FR.
+		 *
+		 * @return Collator|null Null when the intl extension is missing or refuses the locale.
+		 */
+		protected function bb_wpml_get_collator( $locale ) {
+			// A polyfill can define the class without the extension, and accepts only English.
+			return extension_loaded( 'intl' ) ? Collator::create( $locale ) : null;
 		}
 
 		/**
