@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: BuddyBoss Platform 3.8.4\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-23 13:05:41+00:00\n"
+"POT-Creation-Date: 2026-12-25 09:00:53+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -6900,7 +6900,7 @@ msgstr ""
 
 #: bp-core/admin/bp-core-admin-actions.php:795
 #: bp-members/bp-members-functions.php:1911
-#: bp-settings/actions/general.php:211
+#: bp-settings/actions/general.php:222
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1402
 msgid "This email address or domain has been blacklisted. If you think you are seeing this in error, please contact the site administrator."
 msgstr ""
@@ -32320,69 +32320,73 @@ msgstr ""
 msgid "Please check your email to confirm the data export request."
 msgstr ""
 
-#: bp-settings/actions/general.php:199
+#: bp-settings/actions/general.php:210
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1390
 msgid "That email address is invalid. Check the formatting and try again."
 msgstr ""
 
-#: bp-settings/actions/general.php:202
+#: bp-settings/actions/general.php:213
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1393
 msgid "That email address is currently unavailable for use."
 msgstr ""
 
-#: bp-settings/actions/general.php:205
+#: bp-settings/actions/general.php:216
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1396
 msgid "That email address is already taken."
 msgstr ""
 
-#: bp-settings/actions/general.php:208
+#: bp-settings/actions/general.php:219
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1399
 msgid "Email address cannot be empty."
 msgstr ""
 
-#: bp-settings/actions/general.php:221
+#: bp-settings/actions/general.php:232
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1412
 msgid "Your current password is invalid."
 msgstr ""
 
-#: bp-settings/actions/general.php:224
+#: bp-settings/actions/general.php:235
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1415
 msgid "The new password fields did not match."
 msgstr ""
 
-#: bp-settings/actions/general.php:227
+#: bp-settings/actions/general.php:238
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1418
 msgid "One of the password fields was empty."
 msgstr ""
 
-#: bp-settings/actions/general.php:230
+#: bp-settings/actions/general.php:241
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1421
 msgid "The new password must be different from the current password."
 msgstr ""
 
-#: bp-settings/actions/general.php:295
+#: bp-settings/actions/general.php:244
+msgid "Your password could not be updated. Please try again or contact the site administrator."
+msgstr ""
+
+#: bp-settings/actions/general.php:309
 msgid "Your settings have been saved."
 msgstr ""
 
-#: bp-settings/actions/general.php:306
+#: bp-settings/actions/general.php:320
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1436
 #: bp-settings/classes/class-bp-rest-account-settings-options-endpoint.php:1733
 msgid "No changes were made to your account."
 msgstr ""
 
-#: bp-settings/actions/general.php:308
+#: bp-settings/actions/general.php:322
 msgid "No changes were made to this account."
 msgstr ""
 
-#: bp-settings/actions/general.php:365
+#: bp-settings/actions/general.php:389
 msgid "You have successfully verified your new email address."
 msgstr ""
 
-#: bp-settings/actions/general.php:368
+#: bp-settings/actions/general.php:392
 msgid "There was a problem verifying your new email address. Please try again."
 msgstr ""
 
-#: bp-settings/actions/general.php:380
+#: bp-settings/actions/general.php:404
 msgid "You have successfully dismissed your pending email change."
 msgstr ""
 
