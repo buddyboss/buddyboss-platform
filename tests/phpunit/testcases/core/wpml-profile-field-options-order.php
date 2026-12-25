@@ -23,6 +23,13 @@ class BP_Tests_WPML_Profile_Field_Options_Order extends BP_UnitTestCase {
 	protected $page_locale = 'fr_FR';
 
 	/**
+	 * WPML default language of the site.
+	 *
+	 * @var string
+	 */
+	protected $default_language = 'en';
+
+	/**
 	 * Load the WPML helper and set the page language.
 	 *
 	 * @since BuddyBoss [BBVERSION]
@@ -65,7 +72,7 @@ class BP_Tests_WPML_Profile_Field_Options_Order extends BP_UnitTestCase {
 	 * @since BuddyBoss [BBVERSION]
 	 */
 	public function filter_default_language() {
-		return 'en';
+		return $this->default_language;
 	}
 
 	/**
@@ -77,7 +84,7 @@ class BP_Tests_WPML_Profile_Field_Options_Order extends BP_UnitTestCase {
 	 */
 	protected function get_helper( $use_intl ) {
 		if ( $use_intl ) {
-			if ( ! class_exists( 'Collator' ) ) {
+			if ( ! extension_loaded( 'intl' ) ) {
 				$this->markTestSkipped( 'The intl extension is not loaded.' );
 			}
 
@@ -291,11 +298,48 @@ class BP_Tests_WPML_Profile_Field_Options_Order extends BP_UnitTestCase {
 	/**
 	 * A custom order is returned as it is.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @dataProvider data_intl
+	 *
+	 * @param bool $use_intl Whether the intl extension may be used.
 	 */
-	public function test_custom_order_is_kept() {
+	public function test_custom_order_is_kept( $use_intl ) {
 		$labels = array( 'Zambie', 'Écosse', 'Allemagne' );
 
-		$this->assertSame( array_merge( array( '----' ), $labels ), $this->get_sorted_labels( $labels, 'custom', true ) );
+		$this->assertSame( array_merge( array( '----' ), $labels ), $this->get_sorted_labels( $labels, 'custom', $use_intl ) );
+	}
+
+	/**
+	 * An English page on a site whose default language is English is returned as it is.
+	 *
+	 * @dataProvider data_intl
+	 *
+	 * @param bool $use_intl Whether the intl extension may be used.
+	 */
+	public function test_english_page_on_english_default_site_is_kept( $use_intl ) {
+		$this->page_locale      = 'en_US';
+		$this->default_language = 'en';
+
+		$html = '<option value="">----</option><option value="Zambia">Zambia</option><option value="Scotland">Scotland</option><option value="Austria">Austria</option>';
+
+		foreach ( array( 'asc', 'desc' ) as $order_by ) {
+			$this->assertSame( $html, $this->get_helper( $use_intl )->bb_wpml_profile_field_options_order( $html, (object) array( 'order_by' => $order_by ) ), $order_by );
+		}
+	}
+
+	/**
+	 * An English page is sorted when the default language of the site is not English.
+	 *
+	 * @dataProvider data_intl
+	 *
+	 * @param bool $use_intl Whether the intl extension may be used.
+	 */
+	public function test_english_page_on_other_default_site_is_sorted( $use_intl ) {
+		$this->page_locale      = 'en_US';
+		$this->default_language = 'fr';
+
+		$labels = array( 'Zambia', 'Scotland', 'Austria', 'Germany' );
+
+		$this->assertSame( array( '----', 'Austria', 'Germany', 'Scotland', 'Zambia' ), $this->get_sorted_labels( $labels, 'asc', $use_intl ) );
+		$this->assertSame( array( '----', 'Zambia', 'Scotland', 'Germany', 'Austria' ), $this->get_sorted_labels( $labels, 'desc', $use_intl ) );
 	}
 }
