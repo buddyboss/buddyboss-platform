@@ -540,7 +540,9 @@ class BP_Tests_BP_XProfile_ProfileData_TestCases extends BP_UnitTestCase {
 		BP_XProfile_ProfileData::get_data_for_user( $u, array( $f ) );
 
 		$data = new BP_XProfile_ProfileData( $f, $u );
-		$this->assertEmpty( $data->id );
+		// Same shape as a miss read from the database: no ID and no last-updated date.
+		$this->assertNull( $data->id );
+		$this->assertNull( $data->last_updated );
 		$this->assertEmpty( $data->value );
 		$this->assertSame( (int) $f, $data->field_id );
 		$this->assertFalse( $data->exists() );
