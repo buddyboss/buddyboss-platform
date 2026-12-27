@@ -82,8 +82,8 @@ if ( bp_group_has_members( bp_ajax_querystring( 'manage_group_members' ) . '&per
 						<option value="<?php bp_group_member_promote_admin_link( $bp_member_user_id ); ?>">
 							<?php echo esc_html( get_group_role_label( $group->id, 'organizer_singular_label_name' ) ); ?>
 						</option>
-						<option value="<?php bp_group_member_demote_link( $bp_member_user_id ); ?>">
-							<?php echo esc_html( get_group_role_label( $group->id, 'member_singular_label_name' ) ); ?>
+						<option value="<?php bp_group_member_promote_mod_link( $bp_member_user_id ); ?>">
+							<?php echo esc_html( get_group_role_label( $group->id, 'moderator_singular_label_name' ) ); ?>
 						</option>
 					</select>
 					<div class="bb-rl-group-member-action-wrapper">
