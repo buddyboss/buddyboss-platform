@@ -179,7 +179,7 @@ defined( 'ABSPATH' ) || exit;
 				<?php esc_html_e( 'Media', 'buddyboss' ); ?>
 				</button>
 			<# }
-			var filesActive            = <?php echo wp_json_encode( bp_is_active( 'media' ) && function_exists( 'bp_is_messages_media_support_enabled' ) && bp_is_messages_media_support_enabled() ); ?>;
+			var filesActive            = <?php echo wp_json_encode( bp_is_active( 'document' ) ); ?>;
 			var groupDocumentActive    = <?php echo wp_json_encode( bp_is_active( 'media' ) && function_exists( 'bp_is_group_document_support_enabled' ) && bp_is_group_document_support_enabled() ); ?>;
 			var messagesDocumentActive = <?php echo wp_json_encode( bp_is_active( 'media' ) && function_exists( 'bp_is_messages_document_support_enabled' ) && bp_is_messages_document_support_enabled() ); ?>;
 			if ( 
