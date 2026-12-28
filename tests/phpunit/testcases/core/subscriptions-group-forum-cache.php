@@ -246,4 +246,185 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 			'Single cache deletes do not grow with the number of subscriptions.'
 		);
 	}
+
+	/**
+	 * Insert forum subscription rows directly, as many as a busy forum has, and cache an object for each.
+	 *
+	 * @param int $forum_id Forum ID.
+	 * @param int $count    Number of rows.
+	 *
+	 * @return int[] The new row IDs, ascending.
+	 */
+	protected function seed_subscriptions( $forum_id, $count ) {
+		global $wpdb;
+
+		$table   = BB_Subscriptions::get_subscription_tbl();
+		$blog_id = get_current_blog_id();
+		$member  = self::factory()->user->create();
+
+		for ( $i = 0; $i < $count; $i += 500 ) {
+			$values = array();
+			$end    = min( $count, $i + 500 );
+			for ( $j = $i; $j < $end; $j++ ) {
+				$values[] = $wpdb->prepare( "(%d, %d, 'forum', %d, 0, 1, %s)", $blog_id, $member, $forum_id, current_time( 'mysql', true ) );
+			}
+			$wpdb->query( "INSERT INTO {$table} (blog_id, user_id, type, item_id, secondary_item_id, status, date_recorded) VALUES " . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		}
+
+		$ids = $this->subscription_ids( $forum_id );
+		sort( $ids );
+
+		foreach ( $ids as $id ) {
+			wp_cache_set( $id, (object) array( 'id' => $id ), 'bb_subscriptions' );
+		}
+		wp_cache_set( 'bbp_get_forum_subscribers_' . $forum_id, array( $member ), 'bbpress_users' );
+
+		return $ids;
+	}
+
+	/**
+	 * Record the DELETE statements run on the subscriptions table, optionally rewriting them.
+	 *
+	 * @param callable|null $rewrite Receives ( $query, $delete_number ) and returns the query to run.
+	 *
+	 * @return ArrayObject The DELETE statements as they arrived, filled while the filter is hooked.
+	 */
+	protected function watch_subscription_deletes( $rewrite = null ) {
+		$table   = BB_Subscriptions::get_subscription_tbl();
+		$deletes = new ArrayObject();
+		$selects = 0;
+
+		add_filter(
+			'query',
+			function ( $query ) use ( $table, $deletes, &$selects, $rewrite ) {
+				if ( 0 === strpos( $query, "SELECT id FROM {$table} WHERE item_id IN" ) ) {
+					++$selects;
+					if ( $selects > 50 ) {
+						throw new RuntimeException( 'The subscription cleanup does not stop selecting batches.' );
+					}
+				}
+
+				if ( 0 === strpos( $query, "DELETE FROM {$table}" ) ) {
+					$deletes->append( $query );
+					if ( $rewrite ) {
+						$query = call_user_func( $rewrite, $query, count( $deletes ) );
+					}
+				}
+
+				return $query;
+			}
+		);
+
+		return $deletes;
+	}
+
+	/**
+	 * More rows than one batch are all deleted, in DELETE statements of at most 500 IDs each, with every
+	 * deleted row's cached object cleared and another forum's rows and keys left alone.
+	 */
+	public function test_attaching_forum_deletes_more_than_one_batch() {
+		$forum = $this->create_forum();
+		$other = $this->create_forum();
+
+		$deleted_ids = $this->seed_subscriptions( $forum, 1201 );
+		$kept_ids    = $this->seed_subscriptions( $other, 3 );
+		$this->assertCount( 1201, $deleted_ids );
+
+		$group   = $this->create_group_with_forum_meta();
+		$deletes = $this->watch_subscription_deletes();
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row of the attached forum is deleted.' );
+		$this->assertEqualSets( $kept_ids, $this->subscription_ids( $other ), 'Another forum keeps its rows.' );
+
+		$this->assertCount( 3, $deletes, '1,201 rows are deleted in three batches.' );
+		foreach ( $deletes as $delete ) {
+			$this->assertMatchesRegularExpression( '/WHERE id IN \(([0-9]+,){0,499}[0-9]+\)$/', $delete, 'Each DELETE names at most 500 row IDs.' );
+		}
+
+		foreach ( $deleted_ids as $id ) {
+			$this->assertFalse( wp_cache_get( $id, 'bb_subscriptions' ), "Deleted subscription {$id} is not served from cache." );
+		}
+		foreach ( $kept_ids as $id ) {
+			$this->assertNotFalse( wp_cache_get( $id, 'bb_subscriptions' ), 'Another forum\'s subscription objects stay cached.' );
+		}
+
+		$this->assertFalse( wp_cache_get( 'bbp_get_forum_subscribers_' . $forum, 'bbpress_users' ) );
+		$this->assertNotFalse( wp_cache_get( 'bbp_get_forum_subscribers_' . $other, 'bbpress_users' ), 'Another forum keeps its subscriber list.' );
+	}
+
+	/**
+	 * When a batch DELETE fails, the cleanup stops: later batches are not deleted, the failed batch keeps its
+	 * cached objects, and the call returns.
+	 */
+	public function test_failed_batch_delete_stops_the_cleanup() {
+		global $wpdb;
+
+		$forum = $this->create_forum();
+		$ids   = $this->seed_subscriptions( $forum, 1201 );
+		$group = $this->create_group_with_forum_meta();
+		$table = BB_Subscriptions::get_subscription_tbl();
+
+		$deletes = $this->watch_subscription_deletes(
+			function ( $query, $number ) use ( $table ) {
+				return 2 === $number ? "DELETE FROM {$table} WHERE no_such_column = 1" : $query;
+			}
+		);
+
+		$suppress = $wpdb->suppress_errors( true );
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertCount( 2, $deletes, 'No DELETE runs after the failed one.' );
+
+		$left = $this->subscription_ids( $forum );
+		sort( $left );
+		$this->assertSame( array_slice( $ids, 500 ), $left, 'Only the first batch is deleted.' );
+
+		foreach ( array_slice( $ids, 0, 500 ) as $id ) {
+			$this->assertFalse( wp_cache_get( $id, 'bb_subscriptions' ), 'The deleted batch is cleared from cache.' );
+		}
+		foreach ( $left as $id ) {
+			$this->assertNotFalse( wp_cache_get( $id, 'bb_subscriptions' ), 'Rows that were not deleted keep their cached objects.' );
+		}
+
+		$this->assertFalse( wp_cache_get( 'bbp_get_forum_subscribers_' . $forum, 'bbpress_users' ), 'The subscriber list is still cleared.' );
+	}
+
+	/**
+	 * A row added to the attached forum while the batches run is picked up by a later batch.
+	 */
+	public function test_row_added_during_cleanup_is_deleted() {
+		global $wpdb;
+
+		$forum  = $this->create_forum();
+		$other  = $this->create_forum();
+		$member = self::factory()->user->create();
+		$this->seed_subscriptions( $forum, 501 );
+		$group = $this->create_group_with_forum_meta();
+		$table = BB_Subscriptions::get_subscription_tbl();
+
+		$inserted = false;
+		$deletes  = $this->watch_subscription_deletes();
+		add_filter(
+			'query',
+			function ( $query ) use ( $wpdb, $table, $forum, $other, $member, $deletes, &$inserted ) {
+				// After the first batch, before the next SELECT, a member subscribes to both forums.
+				if ( ! $inserted && 1 === count( $deletes ) && 0 === strpos( $query, "SELECT id FROM {$table} WHERE item_id IN" ) ) {
+					$inserted = true;
+					bbp_add_user_forum_subscription( $member, $forum );
+					bbp_add_user_forum_subscription( $member, $other );
+				}
+
+				return $query;
+			}
+		);
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$this->assertTrue( $inserted );
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'The row added mid-cleanup is deleted too.' );
+		$this->assertCount( 1, $this->subscription_ids( $other ), 'Another forum keeps the row added mid-cleanup.' );
+	}
 }

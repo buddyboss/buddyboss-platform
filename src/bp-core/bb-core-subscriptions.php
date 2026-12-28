@@ -1357,9 +1357,9 @@ function bb_send_notifications_to_subscribers( $args ) {
  * Remove forum and topic subscriptions that assign to the group.
  *
  * @since BuddyBoss 2.2.8
- * @since BuddyBoss [BBVERSION] Clears the deleted subscriptions' object cache entries and the attached forums'
- *                              subscriber lists, in batches, instead of flushing the bbpress_users and bb_subscriptions
- *                              groups.
+ * @since BuddyBoss [BBVERSION] Deletes the subscriptions in batches of 500 by ID, clearing each batch's object cache
+ *                              entries, then the attached forums' subscriber lists, instead of one DELETE for every row
+ *                              and flushing the bbpress_users and bb_subscriptions groups.
  *
  * @param int $group_id The ID of group.
  *
@@ -1392,17 +1392,36 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 		if ( ! empty( $forum_ids ) ) {
 			$forum_ids_sql = implode( ',', $forum_ids );
 
-			// Read the IDs first so their cached subscription objects can be cleared after the delete.
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
-			$subscription_ids = $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
+			$batch_size = 500;
+			$last_id    = 0;
 
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
-			$wpdb->query( "DELETE FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
+			// Delete in short batches by primary key, so no single statement holds row locks on the subscriptions table
+			// for long on a forum with many subscribers. The ID cursor always moves forward, so the loop ends even if a
+			// batch deletes nothing; rows inserted while it runs get higher IDs and are picked up until a short batch.
+			do {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID, cursor and batch size are integers.
+				$subscription_ids = wp_parse_id_list( $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id} AND id > {$last_id} ORDER BY id ASC LIMIT {$batch_size}" ) );
 
-			// Clear only the cache keys these rows fed, instead of flushing whole cache groups.
-			foreach ( array_chunk( wp_parse_id_list( $subscription_ids ), 500 ) as $chunk ) {
-				bb_core_cache_delete_multiple( $chunk, 'bb_subscriptions' );
-			}
+				if ( empty( $subscription_ids ) ) {
+					break;
+				}
+
+				$subscription_ids_sql = implode( ',', $subscription_ids );
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal and the IDs are integers from wp_parse_id_list().
+				$deleted = $wpdb->query( "DELETE FROM {$subscription_tbl} WHERE id IN ({$subscription_ids_sql})" );
+
+				// Stop on a failed delete; the rows of this and later batches stay, and so do their cache entries.
+				if ( false === $deleted ) {
+					break;
+				}
+
+				// Clear only the cache keys these rows fed, instead of flushing whole cache groups.
+				bb_core_cache_delete_multiple( $subscription_ids, 'bb_subscriptions' );
+
+				$last_id     = max( $subscription_ids );
+				$batch_count = count( $subscription_ids );
+			} while ( $batch_size === $batch_count );
 
 			$subscriber_list_keys = array();
 			foreach ( $forum_ids as $forum_id ) {
