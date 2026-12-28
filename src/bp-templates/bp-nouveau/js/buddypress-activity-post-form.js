@@ -6199,6 +6199,15 @@ window.bp = window.bp || {};
 					urlString = this.getURL( 'https://', urlText );
 				} else if ( urlText.indexOf( 'www.' ) >= 0 ) {
 					urlString = this.getURL( 'www', urlText );
+
+					// The content has no scheme here, so keep the one of the preview this post already has.
+					if (
+						'string' === typeof activity_URL_preview &&
+						'' !== urlString &&
+						activity_URL_preview.replace( /^https?:\/\//i, '' ) === urlString.replace( /^https?:\/\//i, '' )
+					) {
+						urlString = activity_URL_preview;
+					}
 				}
 
 				if ( urlString !== '' ) {
@@ -6231,7 +6240,7 @@ window.bp = window.bp || {};
 						if (
 							urlText[ i ] === ' ' ||
 							urlText[ i ] === '\n' ||
-							( urlText[ i ] === '"' && urlText[ i + 1 ] === '>' ) ||
+							urlText[ i ] === '"' ||
 							( urlText[ i ] === '<' && urlText[ i + 1 ] === 'b' && urlText[ i + 2 ] === 'r' )
 						) {
 							break;
@@ -6253,9 +6262,8 @@ window.bp = window.bp || {};
 					elements[ 0 ].parentNode.removeChild( elements[ 0 ] );
 				}
 
-				if ( div.innerHTML.length > 0 ) {
-					responseUrl = div.innerHTML;
-				}
+				// The address as text ("&", not "&amp;"), without a stray quote at either end.
+				responseUrl = div.textContent.replace( /^"+|"+$/g, '' );
 
 				return responseUrl;
 			},
