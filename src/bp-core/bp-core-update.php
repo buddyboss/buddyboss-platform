@@ -5274,7 +5274,7 @@ function bb_update_to_repair_kses_links() {
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param string $source  Where to look: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param string $source  Where to look: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
  * @param int    $last_id Optional. Highest row ID already handled. Default 0.
  *
  * @return void
@@ -5310,7 +5310,7 @@ function bb_queue_repair_kses_links( $source, $last_id = 0 ) {
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param string $source  Where to look: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param string $source  Where to look: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
  * @param int    $last_id Optional. Highest row ID already handled. Default 0.
  * @param int    $scan    Optional. Rows to look at per batch. Default 5000.
  * @param int    $limit   Optional. Rows to repair per batch. Default 200.
@@ -5326,6 +5326,9 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 		'messages' => array( $prefix . 'bp_messages_messages', 'message', 'id, thread_id', 'bp-messages' ),
 		'groups'   => array( $prefix . 'bp_groups', 'description', 'id', 'bp-groups' ),
 		'xprofile' => array( $prefix . 'bp_xprofile_data', 'value', 'id, user_id, field_id', 'bp-members' ),
+		'notices'  => array( $prefix . 'bp_messages_notices', 'message', 'id', 'bp-messages' ),
+		// The Bio field is copied to the "description" user meta when it is saved, with the same damage.
+		'usermeta' => array( $wpdb->usermeta, 'meta_value', 'umeta_id AS id, user_id', 'bp-members', 'umeta_id', "meta_key = 'description'" ),
 	);
 
 	if ( ! isset( $sources[ $source ] ) ) {
@@ -5333,6 +5336,10 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 	}
 
 	list( $table, $column, $fields ) = $sources[ $source ];
+
+	// Primary key, and a condition that keeps the scan on the rows of one meta key (indexed).
+	$key   = isset( $sources[ $source ][4] ) ? $sources[ $source ][4] : 'id';
+	$where = isset( $sources[ $source ][5] ) ? $sources[ $source ][5] . ' AND ' : '';
 
 	$last_id = absint( $last_id );
 	$max_id  = 0;
@@ -5342,7 +5349,7 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 	if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
 		$max_id = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT MAX( id ) FROM ( SELECT id FROM {$table} WHERE id > %d ORDER BY id ASC LIMIT %d ) batch",
+				"SELECT MAX( {$key} ) FROM ( SELECT {$key} FROM {$table} WHERE {$where}{$key} > %d ORDER BY {$key} ASC LIMIT %d ) batch",
 				$last_id,
 				$scan
 			)
@@ -5352,7 +5359,7 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 	if ( $max_id ) {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT {$fields}, {$column} AS html FROM {$table} WHERE id > %d AND id <= %d AND {$column} LIKE %s ORDER BY id ASC LIMIT %d",
+				"SELECT {$fields}, {$column} AS html FROM {$table} WHERE {$where}{$key} > %d AND {$key} <= %d AND {$column} LIKE %s ORDER BY {$key} ASC LIMIT %d",
 				$last_id,
 				$max_id,
 				'%&quot;%',
@@ -5393,7 +5400,7 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 
 				$updated = $wpdb->query(
 					$wpdb->prepare(
-						"UPDATE {$table} SET {$column} = %s WHERE id = %d AND {$column} = CAST( %s AS BINARY )",
+						"UPDATE {$table} SET {$column} = %s WHERE {$key} = %d AND {$column} = CAST( %s AS BINARY )",
 						$fixed,
 						$row->id,
 						$html
@@ -5406,7 +5413,7 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 				}
 
 				// The row changed or is gone: read it again.
-				$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE id = %d", $row->id ) );
+				$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE {$key} = %d", $row->id ) );
 			}
 		}
 
@@ -5439,7 +5446,7 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
  *
  * @since BuddyBoss [BBVERSION]
  *
- * @param string   $source Where the rows are from: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param string   $source Where the rows are from: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
  * @param object[] $rows   Repaired rows.
  *
  * @return void
@@ -5471,6 +5478,10 @@ function bb_repair_kses_links_clear_cache( $source, $rows ) {
 			$threads[] = (int) $row->thread_id;
 		} elseif ( 'groups' === $source ) {
 			wp_cache_delete( $row->id, 'bp_groups' );
+		} elseif ( 'notices' === $source ) {
+			wp_cache_delete( 'active_notice', 'bp_messages' );
+		} elseif ( 'usermeta' === $source ) {
+			wp_cache_delete( $row->user_id, 'user_meta' );
 		} else {
 			wp_cache_delete( "{$row->user_id}:{$row->field_id}", 'bp_xprofile_data' );
 		}

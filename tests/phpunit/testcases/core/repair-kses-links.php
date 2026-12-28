@@ -202,6 +202,70 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		$this->assertSame( stripslashes( $this->repaired ), stripslashes( ( new BP_XProfile_ProfileData( $f, $u ) )->value ) );
 	}
 
+	/**
+	 * A sitewide notice and the "description" copy of the Bio field are repaired, and their caches cleared.
+	 */
+	public function test_notices_and_the_bio_copy_in_user_meta_are_repaired() {
+		global $wpdb;
+
+		$u = self::factory()->user->create();
+		$h = self::factory()->user->create();
+		self::set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		messages_send_notice( 'Subject', 'text' );
+
+		$notices = buddypress()->messages->table_name_notices;
+		$n       = (int) $wpdb->get_var( "SELECT id FROM {$notices} ORDER BY id DESC LIMIT 1" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->damage( $notices, 'message', array( $n ) );
+
+		update_user_meta( $u, 'description', 'text' );
+		update_user_meta( $h, 'description', 'He said &quot;hi&quot; <a href="https://e.com/?q=&quot;foo&quot;">x</a>' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- Stores the damaged value the way the parser left it.
+		$wpdb->update(
+			$wpdb->usermeta,
+			array( 'meta_value' => $this->damaged ),
+			array(
+				'user_id'  => $u,
+				'meta_key' => 'description',
+			)
+		);
+		wp_cache_flush();
+
+		// Prime the caches with the damaged content.
+		$this->assertSame( $this->damaged, BP_Messages_Notice::get_active()->message );
+		$this->assertSame( $this->damaged, get_user_meta( $u, 'description', true ) );
+
+		self::set_current_user( 0 );
+		bb_repair_kses_links_batch( 'notices', $n - 1 );
+		bb_repair_kses_links_batch( 'usermeta', 0 );
+
+		$this->assertSame( $this->repaired, BP_Messages_Notice::get_active()->message );
+		$this->assertSame( $this->repaired, get_user_meta( $u, 'description', true ) );
+		$this->assertSame( 'He said &quot;hi&quot; <a href="https://e.com/?q=&quot;foo&quot;">x</a>', get_user_meta( $h, 'description', true ) );
+	}
+
+	/**
+	 * The user meta scan reads only "description" rows.
+	 */
+	public function test_user_meta_scan_reads_only_description_rows() {
+		$queries = array();
+		$log     = function ( $query ) use ( &$queries ) {
+			if ( false !== strpos( $query, $GLOBALS['wpdb']->usermeta ) && 0 === strpos( $query, 'SELECT' ) ) {
+				$queries[] = $query;
+			}
+			return $query;
+		};
+		add_filter( 'query', $log );
+		bb_repair_kses_links_batch( 'usermeta', 0 );
+		remove_filter( 'query', $log );
+
+		$this->assertNotEmpty( $queries );
+		foreach ( $queries as $query ) {
+			if ( false === strpos( $query, 'SHOW TABLES' ) ) {
+				$this->assertStringContainsString( "meta_key = 'description'", $query );
+			}
+		}
+	}
+
 	public function test_batches_walk_all_rows_and_all_tables() {
 		$ids = self::factory()->activity->create_many( 5 );
 		$this->damage( buddypress()->activity->table_name, 'content', $ids );
@@ -222,7 +286,7 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		}
 
 		$this->assertNull( $args, 'the last batch queues nothing' );
-		$this->assertSame( array( 'activity', 'messages', 'groups', 'xprofile' ), array_values( array_unique( $seen ) ) );
+		$this->assertSame( array( 'activity', 'messages', 'groups', 'xprofile', 'notices', 'usermeta' ), array_values( array_unique( $seen ) ) );
 		foreach ( $ids as $id ) {
 			$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $id ) )->content );
 		}
