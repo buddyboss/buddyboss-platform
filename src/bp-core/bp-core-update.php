@@ -5367,41 +5367,51 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 		$previews = $wpdb->get_results( "SELECT activity_id, meta_value FROM {$table}_meta WHERE activity_id IN ({$ids}) AND meta_key = '_link_preview_data'", OBJECT_K );
 	}
 
-	$repaired = array();
-
+	// Caches are cleared after each row and not after the whole batch: when a batch dies halfway, the next
+	// run no longer finds the rows that were already repaired.
+	// The messages of one thread share their caches, so a thread is cleared once, after its last message.
+	$sets = array();
 	foreach ( (array) $rows as $row ) {
-		$html    = $row->html;
-		$preview = isset( $previews[ $row->id ] ) ? maybe_unserialize( $previews[ $row->id ]->meta_value ) : array();
-		$urls    = is_array( $preview ) && ! empty( $preview['url'] ) ? array( $preview['url'] ) : array();
+		$sets[ 'messages' === $source ? $row->thread_id : $row->id ][] = $row;
+	}
 
-		for ( $attempt = 0; $attempt < 3 && null !== $html; $attempt++ ) {
-			$fixed = bb_repair_kses_links( $html, $urls );
+	foreach ( $sets as $set ) {
+		$repaired = array();
 
-			if ( $fixed === $html ) {
-				break;
+		foreach ( $set as $row ) {
+			$html    = $row->html;
+			$preview = isset( $previews[ $row->id ] ) ? maybe_unserialize( $previews[ $row->id ]->meta_value ) : array();
+			$urls    = is_array( $preview ) && ! empty( $preview['url'] ) ? array( $preview['url'] ) : array();
+
+			for ( $attempt = 0; $attempt < 3 && null !== $html; $attempt++ ) {
+				$fixed = bb_repair_kses_links( $html, $urls );
+
+				if ( $fixed === $html ) {
+					break;
+				}
+
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET {$column} = %s WHERE id = %d AND {$column} = CAST( %s AS BINARY )",
+						$fixed,
+						$row->id,
+						$html
+					)
+				);
+
+				if ( $updated ) {
+					$repaired[] = $row;
+					break;
+				}
+
+				// The row changed or is gone: read it again.
+				$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE id = %d", $row->id ) );
 			}
-
-			$updated = $wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$table} SET {$column} = %s WHERE id = %d AND {$column} = CAST( %s AS BINARY )",
-					$fixed,
-					$row->id,
-					$html
-				)
-			);
-
-			if ( $updated ) {
-				$repaired[] = $row;
-				break;
-			}
-
-			// The row changed or is gone: read it again.
-			$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE id = %d", $row->id ) );
 		}
+
+		bb_repair_kses_links_clear_cache( $source, $repaired );
 	}
 	// phpcs:enable
-
-	bb_repair_kses_links_clear_cache( $source, $repaired );
 
 	if ( count( (array) $rows ) >= $limit ) {
 		$last_row = end( $rows );

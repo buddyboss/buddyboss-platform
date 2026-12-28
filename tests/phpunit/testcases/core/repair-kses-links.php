@@ -236,6 +236,36 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		$this->assertSame( 'edited', $this->row( $table, $a )->content );
 	}
 
+	public function test_a_batch_that_dies_halfway_leaves_no_old_text_in_the_cache() {
+		$ids   = self::factory()->activity->create_many( 2 );
+		$table = buddypress()->activity->table_name;
+		$this->damage( $table, 'content', $ids );
+		$this->assertSame( $this->damaged, ( new BP_Activity_Activity( $ids[0] ) )->content );
+
+		// Stop at the write of the second row.
+		$writes = 0;
+		$stop   = function ( $query ) use ( &$writes, $table ) {
+			if ( 0 === strpos( $query, "UPDATE {$table} SET content" ) && 2 === ++$writes ) {
+				throw new RuntimeException( 'stop' );
+			}
+			return $query;
+		};
+		add_filter( 'query', $stop );
+		try {
+			bb_repair_kses_links_batch( 'activity', $ids[0] - 1 );
+			$this->fail( 'the batch was not stopped' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'stop', $e->getMessage() );
+		}
+		remove_filter( 'query', $stop );
+
+		$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $ids[0] ) )->content );
+
+		// The job runs again and repairs the rest.
+		bb_repair_kses_links_batch( 'activity', $ids[0] - 1 );
+		$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $ids[1] ) )->content );
+	}
+
 	public function test_upgrade_queues_one_job_and_repairs_nothing_itself() {
 		$a = self::factory()->activity->create();
 		$this->damage( buddypress()->activity->table_name, 'content', array( $a ) );
