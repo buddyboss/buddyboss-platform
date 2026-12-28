@@ -122,6 +122,7 @@ add_action(
  * Load the template loop for the albums object.
  *
  * @since BuddyBoss 1.0.0
+ * @since BuddyBoss [BBVERSION] Refuses a group's albums to users who cannot view the group.
  *
  * @return string Template loop for the albums object
  */
@@ -144,6 +145,10 @@ function bp_nouveau_ajax_albums_loader() {
 
 	// Nonce check!
 	if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, $check ) ) {
+		wp_send_json_error( $response );
+	}
+
+	if ( bp_is_group() && ! bp_group_is_visible( groups_get_current_group() ) ) {
 		wp_send_json_error( $response );
 	}
 
@@ -1721,11 +1726,23 @@ function bp_nouveau_ajax_media_get_media_description() {
  * Return the album view.
  *
  * @since BuddyBoss 1.5.6
+ * @since BuddyBoss [BBVERSION] Refuses a group's album tree to users who cannot view the group.
  */
 function bp_nouveau_ajax_media_get_album_view() {
 
 	$type = bb_filter_input_string( INPUT_POST, 'type' );
 	$id   = bb_filter_input_string( INPUT_POST, 'id' );
+
+	if ( 'profile' !== $type && ( ! bp_is_active( 'groups' ) || ! bp_group_is_visible( groups_get_group( (int) $id ) ) ) ) {
+		// The move dialog reads these fields without checking for success.
+		wp_send_json_error(
+			array(
+				'html'            => '',
+				'first_span_text' => '',
+				'create_album'    => false,
+			)
+		);
+	}
 
 	if ( 'profile' === $type ) {
 		$ul = bp_media_user_media_album_tree_view_li_html( $id, 0 );
