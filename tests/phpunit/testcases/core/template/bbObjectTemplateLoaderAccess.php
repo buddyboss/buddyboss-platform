@@ -1,7 +1,8 @@
 <?php
 /**
  * PROD-11150: the AJAX list loader takes the member or group from the Referer, so its
- * notification and group member loops follow the access rules of the pages they refresh.
+ * notification and group loops follow the access rules of the pages they refresh.
+ * The group message member list follows the same group rule.
  *
  * @group core
  * @group PROD-11150
@@ -118,6 +119,17 @@ class BB_Tests_Core_Template_BbObjectTemplateLoaderAccess extends BP_UnitTestCas
 			'template' => $template,
 		);
 
+		return $this->ajax( 'bp_nouveau_ajax_object_template_loader' );
+	}
+
+	/**
+	 * Run an AJAX handler and read its JSON answer.
+	 *
+	 * @param callable $handler AJAX handler.
+	 *
+	 * @return bool The handler's success flag.
+	 */
+	protected function ajax( $handler ) {
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 
 		$die_handler = function () {
@@ -128,13 +140,18 @@ class BB_Tests_Core_Template_BbObjectTemplateLoaderAccess extends BP_UnitTestCas
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', $die_handler );
 
+		$level = ob_get_level();
 		ob_start();
 		try {
-			bp_nouveau_ajax_object_template_loader();
+			call_user_func( $handler );
 		} catch ( WPDieException $e ) {
 			unset( $e );
 		} finally {
-			$output = ob_get_clean();
+			// Some handlers leave their own buffers open, as they exit in production.
+			$output = '';
+			while ( ob_get_level() > $level ) {
+				$output = ob_get_clean() . $output;
+			}
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', $die_handler );
 		}
@@ -142,7 +159,7 @@ class BB_Tests_Core_Template_BbObjectTemplateLoaderAccess extends BP_UnitTestCas
 		$response = json_decode( $output, true );
 
 		// A crash or stray output must not pass as a refusal.
-		$this->assertIsArray( $response, 'The loader did not answer with JSON: ' . $output );
+		$this->assertIsArray( $response, 'The handler did not answer with JSON: ' . $output );
 
 		return $response['success'];
 	}
@@ -181,6 +198,53 @@ class BB_Tests_Core_Template_BbObjectTemplateLoaderAccess extends BP_UnitTestCas
 				'item_admin' => $item_admin,
 			)
 		);
+	}
+
+	/**
+	 * Any other list a group page loads, such as its photos, videos or documents.
+	 * The members object stands in for them: the group check does not depend on the object.
+	 *
+	 * @param int $user_id  Current user.
+	 * @param int $group_id Group of the page.
+	 *
+	 * @return bool The loader's success flag.
+	 */
+	protected function group_page_list( $user_id, $group_id ) {
+		return $this->load(
+			$user_id,
+			'members',
+			'',
+			array(
+				'component' => 'groups',
+				'action'    => 'photos',
+				'group'     => $group_id,
+			)
+		);
+	}
+
+	/**
+	 * The member list of the group message screen, which takes the group from the request.
+	 *
+	 * @param int $user_id  Current user.
+	 * @param int $group_id Posted group.
+	 *
+	 * @return bool The handler's success flag.
+	 */
+	protected function message_members_listing( $user_id, $group_id ) {
+		$this->set_current_user( $user_id );
+
+		$_POST = array(
+			'action' => 'groups_get_group_members_listing',
+			'nonce'  => wp_create_nonce( 'retrieve_group_members' ),
+			'group'  => $group_id,
+			'page'   => 1,
+		);
+
+		add_filter( 'bp_disable_group_messages', '__return_true' );
+		$success = $this->ajax( 'bp_nouveau_ajax_groups_get_group_members_listing' );
+		remove_filter( 'bp_disable_group_messages', '__return_true' );
+
+		return $success;
 	}
 
 	public function test_notifications_refused_to_guest_and_other_members() {
@@ -246,6 +310,32 @@ class BB_Tests_Core_Template_BbObjectTemplateLoaderAccess extends BP_UnitTestCas
 		$this->assertFalse( $this->load( $this->member, 'members', 'manage_group_members', $profile ) );
 		$this->assertFalse( $this->load( $this->member, 'groups', 'group_requests', $profile ) );
 		$this->assertFalse( $this->load( $this->member, 'members', 'group_members', $profile ) );
+	}
+
+	public function test_private_group_page_lists_refused_to_guest_and_non_member() {
+		$this->assertFalse( $this->group_page_list( 0, $this->private_group ) );
+		$this->assertFalse( $this->group_page_list( $this->stranger, $this->private_group ) );
+	}
+
+	public function test_private_group_page_lists_allowed_for_member_and_site_admin() {
+		$this->assertTrue( $this->group_page_list( $this->member, $this->private_group ) );
+		$this->assertTrue( $this->group_page_list( $this->admin, $this->private_group ) );
+	}
+
+	public function test_public_group_page_lists_allowed_for_guest() {
+		$this->assertTrue( $this->group_page_list( 0, $this->public_group ) );
+	}
+
+	public function test_message_members_listing_refused_to_guest_and_non_member() {
+		$this->assertFalse( $this->message_members_listing( 0, $this->private_group ) );
+		$this->assertFalse( $this->message_members_listing( $this->stranger, $this->private_group ) );
+		$this->assertFalse( $this->message_members_listing( $this->member, 0 ) );
+	}
+
+	public function test_message_members_listing_allowed_for_member_and_site_admin() {
+		$this->assertTrue( $this->message_members_listing( $this->member, $this->private_group ) );
+		$this->assertTrue( $this->message_members_listing( $this->admin, $this->private_group ) );
+		$this->assertTrue( $this->message_members_listing( $this->stranger, $this->public_group ) );
 	}
 
 	public function test_directory_list_unchanged_for_guest() {
