@@ -868,6 +868,7 @@ function bp_nouveau_ajax_remove_group_invite() {
  * Retrieve the possible members list to send group message.
  *
  * @since BuddyBoss 1.2.9
+ * @since BuddyBoss [BBVERSION] Refuses the members of a group the current user cannot view.
  */
 function bp_nouveau_ajax_groups_get_group_members_listing() {
 
@@ -889,6 +890,10 @@ function bp_nouveau_ajax_groups_get_group_members_listing() {
 	}
 
 	if ( empty( wp_unslash( $_POST['nonce'] ) ) || ! wp_verify_nonce( wp_unslash( $_POST['nonce'] ), 'retrieve_group_members' ) ) {
+		wp_send_json_error( $response );
+	}
+
+	if ( empty( $_POST['group'] ) || ! bp_group_is_visible( groups_get_group( absint( $_POST['group'] ) ) ) ) {
 		wp_send_json_error( $response );
 	}
 
