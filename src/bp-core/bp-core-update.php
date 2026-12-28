@@ -5321,10 +5321,10 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 
 	$prefix  = bp_core_get_table_prefix();
 	$sources = array(
-		'activity' => array( $prefix . 'bp_activity', 'content', 'id, type, item_id, secondary_item_id' ),
-		'messages' => array( $prefix . 'bp_messages_messages', 'message', 'id, thread_id' ),
-		'groups'   => array( $prefix . 'bp_groups', 'description', 'id' ),
-		'xprofile' => array( $prefix . 'bp_xprofile_data', 'value', 'id, user_id, field_id' ),
+		'activity' => array( $prefix . 'bp_activity', 'content', 'id, type, item_id, secondary_item_id', 'bp-activity' ),
+		'messages' => array( $prefix . 'bp_messages_messages', 'message', 'id, thread_id', 'bp-messages' ),
+		'groups'   => array( $prefix . 'bp_groups', 'description', 'id', 'bp-groups' ),
+		'xprofile' => array( $prefix . 'bp_xprofile_data', 'value', 'id, user_id, field_id', 'bp-members' ),
 	);
 
 	if ( ! isset( $sources[ $source ] ) ) {
@@ -5409,6 +5409,12 @@ function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit
 	} elseif ( $max_id ) {
 		bb_queue_repair_kses_links( $source, $max_id );
 	} else {
+		// The BuddyBoss App API cache holds the rendered content. Clearing it reads its whole table, so
+		// that is done once per source, after the last row.
+		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			BuddyBoss\Performance\Cache::instance()->purge_by_component( $sources[ $source ][3] );
+		}
+
 		$names = array_keys( $sources );
 		$next  = array_search( $source, $names, true ) + 1;
 		if ( isset( $names[ $next ] ) ) {
@@ -5480,28 +5486,20 @@ function bb_repair_kses_links_clear_cache( $source, $rows ) {
 			bb_core_cache_delete_multiple( $chunk, 'bp_messages_threads' );
 		}
 	}
-
-	// The BuddyBoss App API cache holds the rendered content.
-	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
-		$components = array(
-			'activity' => 'bp-activity',
-			'messages' => 'bp-messages',
-			'groups'   => 'bp-groups',
-			'xprofile' => 'bp-members',
-		);
-		BuddyBoss\Performance\Cache::instance()->purge_by_component( $components[ $source ] );
-	}
 }
 
 /**
  * Repair the attributes that the WordPress 7.2 kses parser damaged in stored content.
  *
  * Only a tag with a stray quote at the start or end of its href, src, class, rel, target or id is
- * changed: none of these can hold one otherwise. The quotes are removed from the attributes of that
- * tag, and an address that starts with "//" gets its protocol back. When the host is lost too (an
- * address with a port, or a colon in its path), the address is taken from $urls or from the text
- * of the link if one of them ends in the part that is left. Without a match the address stays as
- * it is. Words that were cut off at a space cannot be restored.
+ * changed. The parser never left an address that begins with a protocol, "/", "#" or "?" and ends
+ * in a quote, so such an address is one a member typed (?q="phrase") and is kept.
+ *
+ * The quotes are removed from the attributes of the tag. An address that starts with "//" gets the
+ * protocol it has in $urls or in the text of the link, or else https:. When the host is lost too (an
+ * address with a port, or a colon in its path), the address is taken from $urls or the link text if
+ * one of them ends in the part that is left. Without a match the address stays as it is. Words that
+ * were cut off at a space cannot be restored.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5517,17 +5515,24 @@ function bb_repair_kses_links( $html, $urls = array() ) {
 
 	$attribute = '/(?<=\s)([a-z][\w:-]*)=(\\\\?)"([^"]*?)\2"/i';
 	$edges     = '/^(?:\\\\*&quot;)+|(?:\\\\*&quot;)+$/';
+	$is_stray  = static function ( $name, $value ) use ( $edges ) {
+		if ( ! preg_match( $edges, $value ) ) {
+			return false;
+		}
+
+		return ! in_array( strtolower( $name ), array( 'href', 'src' ), true ) || ! preg_match( '%^(?:https?://|/(?!/)|[#?]|\{\{)%i', $value );
+	};
 
 	$result = preg_replace_callback(
 		'/<[a-z][^<>]*>(?=([^<]*))/i',
-		static function ( $tag ) use ( $attribute, $edges, $urls ) {
+		static function ( $tag ) use ( $attribute, $edges, $is_stray, $urls ) {
 			if ( ! preg_match_all( $attribute, $tag[0], $found, PREG_SET_ORDER ) ) {
 				return $tag[0];
 			}
 
 			$damaged = false;
 			foreach ( $found as $match ) {
-				if ( in_array( strtolower( $match[1] ), array( 'href', 'src', 'class', 'rel', 'target', 'id' ), true ) && preg_match( $edges, $match[3] ) ) {
+				if ( in_array( strtolower( $match[1] ), array( 'href', 'src', 'class', 'rel', 'target', 'id' ), true ) && $is_stray( $match[1], $match[3] ) ) {
 					$damaged = true;
 					break;
 				}
@@ -5537,14 +5542,18 @@ function bb_repair_kses_links( $html, $urls = array() ) {
 				return $tag[0];
 			}
 
-			$urls[] = trim( stripslashes( $tag[1] ) );
+			$urls[] = trim( str_replace( '\\', '', $tag[1] ) );
 
 			return preg_replace_callback(
 				$attribute,
-				static function ( $attr ) use ( $edges, $urls ) {
+				static function ( $attr ) use ( $edges, $is_stray, $urls ) {
+					if ( ! $is_stray( $attr[1], $attr[3] ) ) {
+						return $attr[0];
+					}
+
 					$value = preg_replace( $edges, '', $attr[3] );
 
-					if ( $value !== $attr[3] && in_array( strtolower( $attr[1] ), array( 'href', 'src' ), true ) ) {
+					if ( in_array( strtolower( $attr[1] ), array( 'href', 'src' ), true ) ) {
 						$value = bb_repair_kses_url( $value, $urls );
 						if ( '' === $value ) {
 							return $attr[0];
@@ -5577,7 +5586,7 @@ function bb_repair_kses_url( $value, $urls ) {
 		$url = is_string( $url ) ? str_replace( '&', '&amp;', wp_specialchars_decode( $url, ENT_QUOTES ) ) : '';
 
 		// The parser dropped everything up to a colon.
-		if ( '' !== $value && preg_match( '%^https?://[^\s"\'<>\\\\]+$%i', $url ) && ':' . $value === substr( $url, -strlen( ':' . $value ) ) ) {
+		if ( '' !== $value && preg_match( '%^https?://[^\s"\'<>\\\\]+$%i', $url ) && substr( $url, -strlen( ':' . $value ) ) === ':' . $value ) {
 			return $url;
 		}
 	}

@@ -79,6 +79,8 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'slashed profile value'      => array( '<a href=\\"//e.com&quot;\\" rel=\\"nofollow\\">x</a>', '<a href=\\"https://e.com\\" rel=\\"nofollow\\">x</a>' ),
 			'mention'                    => array( '<a class="\\&quot;bp-suggestions-mention\\&quot;" href="\\&quot;{{mention_user_id_14}}\\&quot;">@m</a>', '<a class="bp-suggestions-mention" href="{{mention_user_id_14}}">@m</a>' ),
 			'emoji image'                => array( '<img alt="\\&quot;X\\&quot;" class="\\&quot;emojioneemoji\\&quot;" src="//cdn.e.com/1.png\\&quot;">', '<img alt="X" class="emojioneemoji" src="https://cdn.e.com/1.png">' ),
+			'phrase search in the tag'   => array( '<a class="\\&quot;k\\&quot;" href="https://e.com/?q=&quot;foo&quot;">x</a>', '<a class="k" href="https://e.com/?q=&quot;foo&quot;">x</a>' ),
+			'text ends in a slash'       => array( '<a href="//e.com/&quot;">' . str_repeat( 'a', 31 ) . '\\</a>', '<a href="https://e.com/">' . str_repeat( 'a', 31 ) . '\\</a>' ),
 			'relative address'           => array( '<a href="\\&quot;/members/a/\\&quot;">x</a>', '<a href="/members/a/">x</a>' ),
 			'mail address'               => array( '<a href="a@e.com\\&quot;">x</a>', '<a href="mailto:a@e.com">x</a>' ),
 			'http from the preview'      => array( '<a href="//e.com/p\\&quot;">x</a>', '<a href="http://e.com/p">x</a>', array( 'http://e.com/p' ) ),
@@ -100,6 +102,8 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'quotes in a title'   => array( '<a href="https://e.com/" title="&quot;Hi&quot;">x</a>' ),
 			'slash in a title'    => array( '<a title="C:\\&quot;" href="https://e.com/">x</a>' ),
 			'quote in an address' => array( '<a href="https://e.com/?q=&quot;a&quot;b">x</a>' ),
+			'phrase search'       => array( '<a href="https://e.com/?q=&quot;foo&quot;">x</a>' ),
+			'phrase search here'  => array( '<a href=\\"/search/?s=&quot;foo&quot;\\">x</a>' ),
 			'host lost'           => array( '<a href="8080/x\\&quot;">x</a>', array( 'https://e.com/other' ) ),
 			'unsafe preview'      => array( '<a href="alert(1)\\&quot;">x</a>', array( 'javascript:alert(1)' ) ),
 			'serialized value'    => array( serialize( array( '<a href="//e.com/&quot;">x</a>' ) ) ),
@@ -259,11 +263,23 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Text of the first comment, read through the cached comment tree.
+	 * Text of the first comment, read through the comment tree. The tree is cached only on the page of a single post.
 	 */
 	protected function comment_text( $activity_id ) {
+		$bp        = buddypress();
+		$component = $bp->current_component;
+		$action    = $bp->current_action;
+
+		$bp->current_component = 'activity';
+		$bp->current_action    = (string) $activity_id;
+
 		$activity = new BP_Activity_Activity( $activity_id );
 		$tree     = BP_Activity_Activity::get_activity_comments( $activity_id, $activity->mptt_left, $activity->mptt_right, 'ham_only', $activity_id );
+
+		$bp->current_component = $component;
+		$bp->current_action    = $action;
+
+		$this->assertNotFalse( wp_cache_get( $activity_id, 'bp_activity_comments' ), 'the comment tree is cached' );
 
 		return current( $tree )->content;
 	}
