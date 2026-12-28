@@ -773,6 +773,12 @@ function bp_version_updater() {
 			bb_queue_addons_bundle_update();
 		}
 
+		// DB version 23751 — with the WordPress 7.2 kses parser, links saved from a form lost their
+		// https: and gained quotes. Repair the stored ones in background batches (PROD-11144).
+		if ( $raw_db_version < 23751 ) {
+			bb_update_to_repair_kses_links();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5240,6 +5246,352 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 		$last_row = end( $rows );
 		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
 	}
+}
+
+/**
+ * Queue the repair of links that were damaged by the WordPress 7.2 kses parser.
+ *
+ * Content that reached wp_kses() slashed was stored with quotes inside its attribute values, and
+ * links and images lost their protocol: href="//example.com/\&quot;". See bb_kses_unslash_tag_quotes().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_repair_kses_links() {
+	if ( get_transient( 'bb_update_to_repair_kses_links' ) ) {
+		return;
+	}
+
+	bb_queue_repair_kses_links( 'activity' );
+
+	set_transient( 'bb_update_to_repair_kses_links', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Register one background batch of the damaged link repair.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $source  Where to look: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param int    $last_id Optional. Highest row ID already handled. Default 0.
+ *
+ * @return void
+ */
+function bb_queue_repair_kses_links( $source, $last_id = 0 ) {
+	global $bb_background_updater;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'repair_kses_links',
+			'group'    => 'bb_repair_kses_links',
+			'priority' => 5,
+			'callback' => 'bb_repair_kses_links_batch',
+			'args'     => array( $source, absint( $last_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Repair the damaged links in one batch of rows, then register the next batch.
+ *
+ * A batch reads a range of at most $scan rows in primary key order and repairs at most $limit of
+ * them. A row is written only if it still holds, byte for byte, the value that was read, so an
+ * edit made by a member in between is never overwritten. Such a row is read again, up to three
+ * times. Running a batch twice changes nothing the second time. The dates of the row stay as they
+ * are, and no save hook runs, so nobody is notified.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $source  Where to look: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param int    $last_id Optional. Highest row ID already handled. Default 0.
+ * @param int    $scan    Optional. Rows to look at per batch. Default 5000.
+ * @param int    $limit   Optional. Rows to repair per batch. Default 200.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit = 200 ) {
+	global $wpdb;
+
+	$prefix  = bp_core_get_table_prefix();
+	$sources = array(
+		'activity' => array( $prefix . 'bp_activity', 'content', 'id, type, item_id, secondary_item_id' ),
+		'messages' => array( $prefix . 'bp_messages_messages', 'message', 'id, thread_id' ),
+		'groups'   => array( $prefix . 'bp_groups', 'description', 'id' ),
+		'xprofile' => array( $prefix . 'bp_xprofile_data', 'value', 'id, user_id, field_id' ),
+	);
+
+	if ( ! isset( $sources[ $source ] ) ) {
+		return;
+	}
+
+	list( $table, $column, $fields ) = $sources[ $source ];
+
+	$last_id = absint( $last_id );
+	$max_id  = 0;
+	$rows    = array();
+
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table and column names come from the list above.
+	if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		$max_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MAX( id ) FROM ( SELECT id FROM {$table} WHERE id > %d ORDER BY id ASC LIMIT %d ) batch",
+				$last_id,
+				$scan
+			)
+		);
+	}
+
+	if ( $max_id ) {
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT {$fields}, {$column} AS html FROM {$table} WHERE id > %d AND id <= %d AND {$column} LIKE %s ORDER BY id ASC LIMIT %d",
+				$last_id,
+				$max_id,
+				'%&quot;%',
+				$limit
+			)
+		);
+	}
+
+	// The saved link preview of a post still knows the address the member entered.
+	$previews = array();
+	if ( 'activity' === $source && $rows ) {
+		$ids      = implode( ',', wp_parse_id_list( wp_list_pluck( $rows, 'id' ) ) );
+		$previews = $wpdb->get_results( "SELECT activity_id, meta_value FROM {$table}_meta WHERE activity_id IN ({$ids}) AND meta_key = '_link_preview_data'", OBJECT_K );
+	}
+
+	$repaired = array();
+
+	foreach ( (array) $rows as $row ) {
+		$html    = $row->html;
+		$preview = isset( $previews[ $row->id ] ) ? maybe_unserialize( $previews[ $row->id ]->meta_value ) : array();
+		$urls    = is_array( $preview ) && ! empty( $preview['url'] ) ? array( $preview['url'] ) : array();
+
+		for ( $attempt = 0; $attempt < 3 && null !== $html; $attempt++ ) {
+			$fixed = bb_repair_kses_links( $html, $urls );
+
+			if ( $fixed === $html ) {
+				break;
+			}
+
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table} SET {$column} = %s WHERE id = %d AND {$column} = CAST( %s AS BINARY )",
+					$fixed,
+					$row->id,
+					$html
+				)
+			);
+
+			if ( $updated ) {
+				$repaired[] = $row;
+				break;
+			}
+
+			// The row changed or is gone: read it again.
+			$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE id = %d", $row->id ) );
+		}
+	}
+	// phpcs:enable
+
+	bb_repair_kses_links_clear_cache( $source, $repaired );
+
+	if ( count( (array) $rows ) >= $limit ) {
+		$last_row = end( $rows );
+		bb_queue_repair_kses_links( $source, $last_row->id );
+	} elseif ( $max_id ) {
+		bb_queue_repair_kses_links( $source, $max_id );
+	} else {
+		$names = array_keys( $sources );
+		$next  = array_search( $source, $names, true ) + 1;
+		if ( isset( $names[ $next ] ) ) {
+			bb_queue_repair_kses_links( $names[ $next ] );
+		}
+	}
+}
+
+/**
+ * Clear the caches of rows whose links were repaired.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $source Where the rows are from: 'activity', 'messages', 'groups' or 'xprofile'.
+ * @param object[] $rows   Repaired rows.
+ *
+ * @return void
+ */
+function bb_repair_kses_links_clear_cache( $source, $rows ) {
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	global $wpdb;
+
+	$roots   = array();
+	$threads = array();
+
+	// Cached message queries go first, or the thread cache could be filled from them again.
+	if ( 'messages' === $source ) {
+		bp_core_reset_incrementor( 'bp_messages' );
+	}
+
+	foreach ( $rows as $row ) {
+		if ( 'activity' === $source ) {
+			if ( function_exists( 'bp_activity_clear_cache_for_activity' ) ) {
+				bp_activity_clear_cache_for_activity( $row );
+			}
+			if ( 'activity_comment' === $row->type ) {
+				$roots[] = $row->item_id;
+			}
+		} elseif ( 'messages' === $source ) {
+			$threads[] = (int) $row->thread_id;
+		} elseif ( 'groups' === $source ) {
+			wp_cache_delete( $row->id, 'bp_groups' );
+		} else {
+			wp_cache_delete( "{$row->user_id}:{$row->field_id}", 'bp_xprofile_data' );
+		}
+	}
+
+	if ( $roots && function_exists( 'bb_activity_clear_comment_tree_cache' ) ) {
+		bb_activity_clear_comment_tree_cache( $roots );
+	}
+
+	// Each cached page of a thread is keyed by the date of the message before it. bp_messages_delete_thread_paginated_messages_cache()
+	// finds the pages by reading them as the current user, and a background job has none.
+	$per_page = $threads ? apply_filters( 'bp_messages_default_per_page', 10 ) : 0;
+	$table    = bp_core_get_table_prefix() . 'bp_messages_messages';
+
+	foreach ( array_unique( $threads ) as $thread_id ) {
+		$keys = array( "{$thread_id}{$per_page}", "{$thread_id}99999999" );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT date_sent FROM {$table} WHERE thread_id = %d", $thread_id ) ) as $date_sent ) {
+			$keys[] = "{$thread_id}{$date_sent}{$per_page}";
+		}
+
+		foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+			bb_core_cache_delete_multiple( $chunk, 'bp_messages_threads' );
+		}
+	}
+
+	// The BuddyBoss App API cache holds the rendered content.
+	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+		$components = array(
+			'activity' => 'bp-activity',
+			'messages' => 'bp-messages',
+			'groups'   => 'bp-groups',
+			'xprofile' => 'bp-members',
+		);
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( $components[ $source ] );
+	}
+}
+
+/**
+ * Repair the attributes that the WordPress 7.2 kses parser damaged in stored content.
+ *
+ * Only a tag with a stray quote at the start or end of its href, src, class, rel, target or id is
+ * changed: none of these can hold one otherwise. The quotes are removed from the attributes of that
+ * tag, and an address that starts with "//" gets its protocol back. When the host is lost too (an
+ * address with a port, or a colon in its path), the address is taken from $urls or from the text
+ * of the link if one of them ends in the part that is left. Without a match the address stays as
+ * it is. Words that were cut off at a space cannot be restored.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $html Stored content, slashed or not.
+ * @param string[] $urls Optional. Addresses the content is known to link to.
+ *
+ * @return string
+ */
+function bb_repair_kses_links( $html, $urls = array() ) {
+	if ( ! is_string( $html ) || false === strpos( $html, '&quot;' ) || is_serialized( $html ) ) {
+		return $html;
+	}
+
+	$attribute = '/(?<=\s)([a-z][\w:-]*)=(\\\\?)"([^"]*?)\2"/i';
+	$edges     = '/^(?:\\\\*&quot;)+|(?:\\\\*&quot;)+$/';
+
+	$result = preg_replace_callback(
+		'/<[a-z][^<>]*>(?=([^<]*))/i',
+		static function ( $tag ) use ( $attribute, $edges, $urls ) {
+			if ( ! preg_match_all( $attribute, $tag[0], $found, PREG_SET_ORDER ) ) {
+				return $tag[0];
+			}
+
+			$damaged = false;
+			foreach ( $found as $match ) {
+				if ( in_array( strtolower( $match[1] ), array( 'href', 'src', 'class', 'rel', 'target', 'id' ), true ) && preg_match( $edges, $match[3] ) ) {
+					$damaged = true;
+					break;
+				}
+			}
+
+			if ( ! $damaged ) {
+				return $tag[0];
+			}
+
+			$urls[] = trim( stripslashes( $tag[1] ) );
+
+			return preg_replace_callback(
+				$attribute,
+				static function ( $attr ) use ( $edges, $urls ) {
+					$value = preg_replace( $edges, '', $attr[3] );
+
+					if ( $value !== $attr[3] && in_array( strtolower( $attr[1] ), array( 'href', 'src' ), true ) ) {
+						$value = bb_repair_kses_url( $value, $urls );
+						if ( '' === $value ) {
+							return $attr[0];
+						}
+					}
+
+					return $attr[1] . '=' . $attr[2] . '"' . $value . $attr[2] . '"';
+				},
+				$tag[0]
+			);
+		},
+		$html
+	);
+
+	return is_string( $result ) ? $result : $html;
+}
+
+/**
+ * Work out the original address from what is left of it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $value Address as stored, without the stray quotes.
+ * @param string[] $urls  Addresses it may have been.
+ *
+ * @return string The address, or an empty string when it cannot be worked out.
+ */
+function bb_repair_kses_url( $value, $urls ) {
+	foreach ( $urls as $url ) {
+		$url = is_string( $url ) ? str_replace( '&', '&amp;', wp_specialchars_decode( $url, ENT_QUOTES ) ) : '';
+
+		// The parser dropped everything up to a colon.
+		if ( '' !== $value && preg_match( '%^https?://[^\s"\'<>\\\\]+$%i', $url ) && ':' . $value === substr( $url, -strlen( ':' . $value ) ) ) {
+			return $url;
+		}
+	}
+
+	if ( preg_match( '%^//[^/\s]%', $value ) ) {
+		return 'https:' . $value;
+	}
+
+	// Already complete, or relative to this site.
+	if ( preg_match( '%^(?:https?://|[/#?]|\{\{)%i', $value ) ) {
+		return $value;
+	}
+
+	return is_email( $value ) ? 'mailto:' . $value : '';
 }
 
 /**

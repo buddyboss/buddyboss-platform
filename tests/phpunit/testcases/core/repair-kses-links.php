@@ -1,0 +1,276 @@
+<?php
+/**
+ * Repair of links that the WordPress 7.2 kses parser damaged (PROD-11144).
+ *
+ * @group core
+ * @group kses
+ */
+class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
+
+	/**
+	 * A link as it was stored after one save.
+	 *
+	 * @var string
+	 */
+	protected $damaged = '<p>It\\\'s <a href="//example.com/a?b=1&amp;c=2\\&quot;">LINK</a></p>';
+
+	/**
+	 * The same link repaired. The slash in the text stays.
+	 *
+	 * @var string
+	 */
+	protected $repaired = '<p>It\\\'s <a href="https://example.com/a?b=1&amp;c=2">LINK</a></p>';
+
+	/**
+	 * Updater replaced by the test.
+	 *
+	 * @var object
+	 */
+	protected $updater;
+
+	public function set_up() {
+		global $bb_background_updater;
+
+		parent::set_up();
+		require_once buddypress()->plugin_dir . 'bp-core/bp-core-update.php';
+
+		// Record the queued jobs instead of storing them.
+		$this->updater         = $bb_background_updater;
+		$bb_background_updater = new class() {
+			public $jobs = array();
+
+			public function data( $data ) {
+				$this->jobs[] = $data;
+				return $this;
+			}
+
+			public function save() {
+				return $this;
+			}
+
+			public function schedule_event() {}
+		};
+	}
+
+	public function tear_down() {
+		global $bb_background_updater;
+
+		$bb_background_updater = $this->updater;
+		delete_transient( 'bb_update_to_repair_kses_links' );
+
+		parent::tear_down();
+	}
+
+	/**
+	 * @dataProvider data_damaged
+	 */
+	public function test_damaged_content_is_repaired( $stored, $expected, $urls = array() ) {
+		$fixed = bb_repair_kses_links( $stored, $urls );
+
+		$this->assertSame( $expected, $fixed );
+		$this->assertSame( $expected, bb_repair_kses_links( $fixed, $urls ) );
+	}
+
+	public function data_damaged() {
+		return array(
+			'one save'                   => array( $this->damaged, $this->repaired ),
+			'three saves'                => array( '<a href="\\&quot;&quot;//e.com/&quot;&quot;\\&quot;">x</a>', '<a href="https://e.com/">x</a>' ),
+			'edited after the fix'       => array( '<span class="&quot;one&quot;"><a href="//e.com/&quot;">x</a></span>', '<span class="one"><a href="https://e.com/">x</a></span>' ),
+			'slashed profile value'      => array( '<a href=\\"//e.com&quot;\\" rel=\\"nofollow\\">x</a>', '<a href=\\"https://e.com\\" rel=\\"nofollow\\">x</a>' ),
+			'mention'                    => array( '<a class="\\&quot;bp-suggestions-mention\\&quot;" href="\\&quot;{{mention_user_id_14}}\\&quot;">@m</a>', '<a class="bp-suggestions-mention" href="{{mention_user_id_14}}">@m</a>' ),
+			'emoji image'                => array( '<img alt="\\&quot;X\\&quot;" class="\\&quot;emojioneemoji\\&quot;" src="//cdn.e.com/1.png\\&quot;">', '<img alt="X" class="emojioneemoji" src="https://cdn.e.com/1.png">' ),
+			'relative address'           => array( '<a href="\\&quot;/members/a/\\&quot;">x</a>', '<a href="/members/a/">x</a>' ),
+			'mail address'               => array( '<a href="a@e.com\\&quot;">x</a>', '<a href="mailto:a@e.com">x</a>' ),
+			'http from the preview'      => array( '<a href="//e.com/p\\&quot;">x</a>', '<a href="http://e.com/p">x</a>', array( 'http://e.com/p' ) ),
+			'lost host from the preview' => array( '<a href="8080/x?a=1&amp;b=2\\&quot;">x</a>', '<a href="https://e.com:8080/x?a=1&amp;b=2">x</a>', array( 'https://e.com:8080/x?a=1&b=2' ) ),
+			'lost host from the text'    => array( '<a href="Category:Foo\\&quot;">https://e.org/wiki/x:Category:Foo</a>', '<a href="https://e.org/wiki/x:Category:Foo">https://e.org/wiki/x:Category:Foo</a>' ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_untouched
+	 */
+	public function test_other_content_is_not_changed( $stored, $urls = array() ) {
+		$this->assertSame( $stored, bb_repair_kses_links( $stored, $urls ) );
+	}
+
+	public function data_untouched() {
+		return array(
+			'clean link'          => array( '<a href="https://e.com/" rel="nofollow">x</a> &quot;q&quot;' ),
+			'quotes in a title'   => array( '<a href="https://e.com/" title="&quot;Hi&quot;">x</a>' ),
+			'slash in a title'    => array( '<a title="C:\\&quot;" href="https://e.com/">x</a>' ),
+			'quote in an address' => array( '<a href="https://e.com/?q=&quot;a&quot;b">x</a>' ),
+			'host lost'           => array( '<a href="8080/x\\&quot;">x</a>', array( 'https://e.com/other' ) ),
+			'unsafe preview'      => array( '<a href="alert(1)\\&quot;">x</a>', array( 'javascript:alert(1)' ) ),
+			'serialized value'    => array( serialize( array( '<a href="//e.com/&quot;">x</a>' ) ) ),
+			'text that looks so'  => array( 'href="//e.com/\\&quot;"' ),
+		);
+	}
+
+	public function test_activity_batch_repairs_the_row_and_clears_its_cache() {
+		$u = self::factory()->user->create();
+		$a = self::factory()->activity->create( array( 'user_id' => $u, 'type' => 'activity_update' ) );
+		$c = bp_activity_new_comment( array( 'user_id' => $u, 'activity_id' => $a, 'content' => 'text' ) );
+		$n = self::factory()->activity->create( array( 'user_id' => $u, 'content' => 'He said &quot;hi&quot;' ) );
+
+		$table = buddypress()->activity->table_name;
+		$this->damage( $table, 'content', array( $a, $c ) );
+		$before = $this->row( $table, $a );
+
+		// Prime the caches with the damaged content.
+		$this->assertSame( $this->damaged, ( new BP_Activity_Activity( $a ) )->content );
+		$this->assertStringContainsString( '&quot;', $this->comment_text( $a ) );
+
+		bb_repair_kses_links_batch( 'activity', $a - 1 );
+
+		$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $a ) )->content );
+		$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $c ) )->content );
+		$this->assertStringNotContainsString( '&quot;', $this->comment_text( $a ) );
+		$this->assertSame( 'He said &quot;hi&quot;', ( new BP_Activity_Activity( $n ) )->content );
+
+		// Only the content changed.
+		$before->content = $this->repaired;
+		$this->assertEquals( $before, $this->row( $table, $a ) );
+	}
+
+	public function test_activity_batch_takes_a_lost_host_from_the_saved_preview() {
+		$a = self::factory()->activity->create();
+		$this->damage( buddypress()->activity->table_name, 'content', array( $a ), '<a href="8080/x\\&quot;">x</a>' );
+		bp_activity_update_meta( $a, '_link_preview_data', array( 'url' => 'https://e.com:8080/x' ) );
+
+		bb_repair_kses_links_batch( 'activity', $a - 1 );
+
+		$this->assertSame( '<a href="https://e.com:8080/x">x</a>', ( new BP_Activity_Activity( $a ) )->content );
+	}
+
+	public function test_other_tables_are_repaired_and_their_caches_cleared() {
+		$u = self::factory()->user->create();
+		self::set_current_user( $u );
+		$g = self::factory()->group->create( array( 'creator_id' => $u ) );
+		$f = self::factory()->xprofile_field->create( array( 'field_group_id' => self::factory()->xprofile_group->create(), 'type' => 'textarea' ) );
+		xprofile_set_field_data( $f, $u, 'text' );
+		$t = messages_new_message( array( 'sender_id' => $u, 'recipients' => array( self::factory()->user->create() ), 'subject' => 's', 'content' => 'text', 'date_sent' => '2026-01-01 10:00:00' ) );
+		messages_new_message( array( 'sender_id' => $u, 'thread_id' => $t, 'subject' => 's', 'content' => 'newer', 'date_sent' => '2026-01-02 10:00:00' ) );
+
+		$bp = buddypress();
+		$m  = (int) $GLOBALS['wpdb']->get_var( "SELECT id FROM {$bp->messages->table_name_messages} WHERE thread_id = " . (int) $t . ' ORDER BY id ASC LIMIT 1' );
+		$d  = (int) $GLOBALS['wpdb']->get_var( "SELECT id FROM {$bp->profile->table_name_data} WHERE field_id = " . (int) $f );
+
+		$this->damage( $bp->messages->table_name_messages, 'message', array( $m ) );
+		$this->damage( $bp->groups->table_name, 'description', array( $g ) );
+		$this->damage( $bp->profile->table_name_data, 'value', array( $d ) );
+
+		groups_get_group( $g );
+		new BP_XProfile_ProfileData( $f, $u );
+		BP_Messages_Thread::get_messages( $t );
+		BP_Messages_Thread::get_messages( $t, '2026-01-01 10:00:00' );
+
+		// Background jobs run without a logged-in member.
+		self::set_current_user( 0 );
+		bb_repair_kses_links_batch( 'messages', $m - 1 );
+		bb_repair_kses_links_batch( 'groups', $g - 1 );
+		bb_repair_kses_links_batch( 'xprofile', $d - 1 );
+
+		self::set_current_user( $u );
+
+		$this->assertSame( $this->repaired, $this->row( $bp->messages->table_name_messages, $m )->message );
+		$messages = BP_Messages_Thread::get_messages( $t );
+		$this->assertSame( $this->repaired, end( $messages )->message );
+		$messages = BP_Messages_Thread::get_messages( $t, '2026-01-01 10:00:00' );
+		$this->assertSame( $this->repaired, end( $messages )->message, 'an older page of the thread' );
+		$this->assertSame( stripslashes( $this->repaired ), stripslashes( groups_get_group( $g )->description ) );
+		$this->assertSame( stripslashes( $this->repaired ), stripslashes( ( new BP_XProfile_ProfileData( $f, $u ) )->value ) );
+	}
+
+	public function test_batches_walk_all_rows_and_all_tables() {
+		$ids = self::factory()->activity->create_many( 5 );
+		$this->damage( buddypress()->activity->table_name, 'content', $ids );
+
+		// Two rows looked at per batch, one repaired per batch.
+		$args = array( 'activity', $ids[0] - 1 );
+		$seen = array();
+		for ( $i = 0; $i < 40 && $args; $i++ ) {
+			$GLOBALS['bb_background_updater']->jobs = array();
+			bb_repair_kses_links_batch( $args[0], $args[1], 2, 1 );
+			$seen[] = $args[0];
+			$jobs   = $GLOBALS['bb_background_updater']->jobs;
+			$this->assertLessThanOrEqual( 1, count( $jobs ) );
+			$args = $jobs ? $jobs[0]['args'] : null;
+			if ( $args && 'activity' !== $args[0] ) {
+				$args[1] = PHP_INT_MAX; // Skip the rows other tests or the install left there.
+			}
+		}
+
+		$this->assertNull( $args, 'the last batch queues nothing' );
+		$this->assertSame( array( 'activity', 'messages', 'groups', 'xprofile' ), array_values( array_unique( $seen ) ) );
+		foreach ( $ids as $id ) {
+			$this->assertSame( $this->repaired, ( new BP_Activity_Activity( $id ) )->content );
+		}
+	}
+
+	public function test_an_edit_made_during_the_batch_is_kept() {
+		global $wpdb;
+
+		$a     = self::factory()->activity->create();
+		$table = buddypress()->activity->table_name;
+		$this->damage( $table, 'content', array( $a ) );
+
+		// The member saves between the read and the write.
+		$edited = false;
+		$edit   = function ( $query ) use ( &$edited, $wpdb, $table, $a ) {
+			if ( ! $edited && 0 === strpos( $query, "UPDATE {$table} SET content" ) ) {
+				$edited = true;
+				$wpdb->update( $table, array( 'content' => 'edited' ), array( 'id' => $a ) );
+			}
+			return $query;
+		};
+		add_filter( 'query', $edit );
+		bb_repair_kses_links_batch( 'activity', $a - 1 );
+		remove_filter( 'query', $edit );
+
+		$this->assertTrue( $edited );
+		$this->assertSame( 'edited', $this->row( $table, $a )->content );
+	}
+
+	public function test_upgrade_queues_one_job_and_repairs_nothing_itself() {
+		$a = self::factory()->activity->create();
+		$this->damage( buddypress()->activity->table_name, 'content', array( $a ) );
+
+		bb_update_to_repair_kses_links();
+		bb_update_to_repair_kses_links();
+
+		$jobs = $GLOBALS['bb_background_updater']->jobs;
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( 'bb_repair_kses_links_batch', $jobs[0]['callback'] );
+		$this->assertSame( array( 'activity', 0 ), $jobs[0]['args'] );
+		$this->assertSame( $this->damaged, $this->row( buddypress()->activity->table_name, $a )->content );
+	}
+
+	/**
+	 * Store damaged content directly, as the filters no longer produce it.
+	 */
+	protected function damage( $table, $column, $ids, $content = null ) {
+		global $wpdb;
+
+		foreach ( $ids as $id ) {
+			$wpdb->update( $table, array( $column => null === $content ? $this->damaged : $content ), array( 'id' => $id ) );
+		}
+		wp_cache_flush();
+	}
+
+	/**
+	 * Text of the first comment, read through the cached comment tree.
+	 */
+	protected function comment_text( $activity_id ) {
+		$activity = new BP_Activity_Activity( $activity_id );
+		$tree     = BP_Activity_Activity::get_activity_comments( $activity_id, $activity->mptt_left, $activity->mptt_right, 'ham_only', $activity_id );
+
+		return current( $tree )->content;
+	}
+
+	protected function row( $table, $id ) {
+		global $wpdb;
+
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ) );
+	}
+}
