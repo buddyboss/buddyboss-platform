@@ -462,6 +462,10 @@ function bp_group_messages_remove_group_member_from_thread( $group_id, $user_id 
 		bp_messages_update_meta( $first_message->id, 'message_users_ids', implode( ',', $message_users_ids ) );
 
 		if ( bb_is_last_message_group_left_message( $group_thread, $user_id ) ) {
+			// The left notice is merged into the last message, but the member must still be removed from the thread.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$bp->messages->table_name_recipients} WHERE user_id = %d AND thread_id = %d", $user_id, (int) $group_thread ) );
+			bb_clear_group_thread_cache( $group_thread );
+
 			return;
 		}
 
