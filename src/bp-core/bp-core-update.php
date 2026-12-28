@@ -4540,6 +4540,201 @@ function bb_rl_migrate_settings() {
 }
 
 /**
+ * Import BuddyPress member types and group types when Platform is activated.
+ *
+ * BuddyPress 7+ stores types created in wp-admin as `bp_member_type` / `bp_group_type`
+ * terms. Platform reads types only from its `bp-member-type` / `bp-group-type` posts.
+ * The sanitized term slug becomes the type key, so existing assignments keep working.
+ * Each term is handled once, so a type deleted later is not created again.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_import_buddypress_types() {
+	global $wpdb;
+
+	$switched = ! bp_is_root_blog();
+	if ( $switched ) {
+		switch_to_blog( bp_get_root_blog_id() );
+	}
+
+	$types = array(
+		// Taxonomy => post type, meta key part, option which enables the feature.
+		// Literal post types: the members and groups functions are not loaded during activation.
+		'bp_member_type' => array( 'bp-member-type', 'member', 'bp-member-type-enable-disable' ),
+		'bp_group_type'  => array( 'bp-group-type', 'group', 'bp-disable-group-type-creation' ),
+	);
+
+	foreach ( $types as $taxonomy => $config ) {
+		list( $post_type, $object, $option ) = $config;
+
+		// Queried directly: the taxonomy is not registered when its component is inactive.
+		// Only types created through BuddyPress have the `bp_type_singular_name` meta.
+		$terms = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT t.term_id, t.name, t.slug FROM {$wpdb->terms} t
+				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+				INNER JOIN {$wpdb->termmeta} tm ON tm.term_id = t.term_id AND tm.meta_key = 'bp_type_singular_name'
+				WHERE tt.taxonomy = %s",
+				$taxonomy
+			)
+		);
+
+		foreach ( $terms as $term ) {
+			if ( get_term_meta( $term->term_id, 'bb_type_imported', true ) ) {
+				continue;
+			}
+
+			// Assignments are matched by term name against the registered key, which is sanitize_key()'d
+			// (that strips the `%` of an encoded non-Latin slug). Set the term name and slug to the key.
+			// Assignments are linked by ID and stay; the labels are kept in the post meta below.
+			$key    = sanitize_key( $term->slug );
+			$rename = $key !== $term->slug || $key !== $term->name;
+
+			if ( $rename ) {
+				$taken = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT t.term_id FROM {$wpdb->terms} t
+						INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+						WHERE tt.taxonomy = %s AND t.slug = %s LIMIT 1",
+						$taxonomy,
+						$key
+					)
+				);
+
+				// Never give two terms of one taxonomy the same slug.
+				if ( empty( $key ) || ( $taken && (int) $taken !== (int) $term->term_id ) ) {
+					continue;
+				}
+			}
+
+			$exists = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT p.ID FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s
+					WHERE p.post_type = %s AND pm.meta_value = %s LIMIT 1",
+					"_bp_{$object}_type_key",
+					$post_type,
+					$key
+				)
+			);
+
+			if ( ! $exists ) {
+				$singular = get_term_meta( $term->term_id, 'bp_type_singular_name', true );
+				$singular = ! empty( $singular ) ? $singular : $term->name;
+				$plural   = get_term_meta( $term->term_id, 'bp_type_name', true );
+				$plural   = ! empty( $plural ) ? $plural : $singular;
+
+				$post_id = wp_insert_post(
+					array(
+						'post_type'   => $post_type,
+						'post_title'  => wp_slash( $singular ),
+						'post_name'   => $key,
+						'post_status' => 'publish',
+					)
+				);
+
+				if ( empty( $post_id ) || is_wp_error( $post_id ) ) {
+					continue;
+				}
+
+				update_post_meta( $post_id, "_bp_{$object}_type_key", $key );
+				update_post_meta( $post_id, "_bp_{$object}_type_label_name", wp_slash( $plural ) );
+				update_post_meta( $post_id, "_bp_{$object}_type_label_singular_name", wp_slash( $singular ) );
+
+				// The types were in use on BuddyPress, so turn the feature on.
+				bp_update_option( $option, 1 );
+
+				// Keep showing the type on member profiles when BuddyPress listed it there.
+				if ( 'member' === $object && get_term_meta( $term->term_id, 'bp_type_show_in_list', true ) ) {
+					bp_update_option( 'bp-member-type-display-on-profile', 1 );
+				}
+
+				bb_copy_buddypress_type_translations( $term->term_id, $post_id, $object, $singular );
+			}
+
+			if ( $rename ) {
+				$wpdb->update( $wpdb->terms, array( 'name' => $key, 'slug' => $key ), array( 'term_id' => $term->term_id ) );
+				clean_term_cache( (int) $term->term_id, $taxonomy, false );
+			}
+
+			update_term_meta( $term->term_id, 'bb_type_imported', 1 );
+		}
+	}
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
+}
+add_action( 'bp_activation', 'bb_import_buddypress_types' );
+
+/**
+ * Copy the WPML translations of a BuddyPress type's labels to the imported type post.
+ *
+ * WPML keys the string package of a type by term ID on BuddyPress and by post ID on
+ * BuddyBoss Platform, so the translations are not found without copying them.
+ * Does nothing when WPML String Translation is not active.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $term_id BuddyPress type term ID.
+ * @param int    $post_id Imported type post ID.
+ * @param string $object  `member` or `group`.
+ * @param string $title   Title of the new string package.
+ *
+ * @return void
+ */
+function bb_copy_buddypress_type_translations( $term_id, $post_id, $object, $title ) {
+	global $wpdb;
+
+	if ( ! defined( 'WPML_ST_VERSION' ) || ! function_exists( 'icl_add_string_translation' ) ) {
+		return;
+	}
+
+	// Package kinds used by WPML's BuddyPress and BuddyBoss multilingual plugin.
+	$from_kind = 'member' === $object ? 'BuddyPress Profile Type' : 'BuddyPress Group Type';
+	$to_kind   = 'member' === $object ? 'BuddyPress Profile Type' : 'BuddyBoss Group Type';
+
+	$query = "SELECT s.id, s.name, s.value, st.language, st.value AS translation, st.status
+		FROM {$wpdb->prefix}icl_strings s
+		INNER JOIN {$wpdb->prefix}icl_string_packages p ON p.ID = s.string_package_id
+		LEFT JOIN {$wpdb->prefix}icl_string_translations st ON st.string_id = s.id
+		WHERE p.kind = %s AND p.name = %s";
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query holds only the table prefix and placeholders.
+	$strings = $wpdb->get_results( $wpdb->prepare( $query, $from_kind, $term_id ) );
+
+	if ( empty( $strings ) ) {
+		return;
+	}
+
+	$package = array(
+		'kind'      => $to_kind,
+		'name'      => $post_id,
+		'title'     => $title,
+		'edit_link' => '',
+		'view_link' => '',
+	);
+
+	do_action( 'wpml_start_string_package_registration', $package );
+
+	foreach ( $strings as $string ) {
+		do_action( 'wpml_register_string', $string->value, $string->name, $package, $string->name, 'LINE' );
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Same prepared query, for the new package.
+	$new_strings = $wpdb->get_results( $wpdb->prepare( $query, $to_kind, $post_id ) );
+	$new_ids     = wp_list_pluck( $new_strings, 'id', 'name' );
+
+	foreach ( $strings as $string ) {
+		if ( ! empty( $string->language ) && isset( $new_ids[ $string->name ] ) ) {
+			icl_add_string_translation( $new_ids[ $string->name ], $string->language, $string->translation, (int) $string->status );
+		}
+	}
+}
+
+/**
  * Seed media section toggle defaults into the database.
  *
  * Ensures that bb_media_*_support options exist in the DB with a default
