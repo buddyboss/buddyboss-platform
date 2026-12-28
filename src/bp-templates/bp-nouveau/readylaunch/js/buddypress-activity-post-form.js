@@ -5530,11 +5530,13 @@ window.bp = window.bp || {};
 					urlString = $( urlText ).attr( 'href' );
 				} else {
 					var urlTextLength = urlText.length;
+					var quoted        = '"' === urlText[ startIndex - 1 ] || urlText.lastIndexOf( '<', startIndex ) > urlText.lastIndexOf( '>', startIndex );
 					for ( var i = startIndex; i < urlTextLength; i++ ) {
 						if (
 							urlText[ i ] === ' ' ||
 							urlText[ i ] === '\n' ||
-							urlText[ i ] === '"' ||
+							// Inside a tag, or when the address opens after a quote, a bare quote ends it. Otherwise a typed quote is part of the address (?q="foo").
+							( urlText[ i ] === '"' && ( quoted || urlText[ i + 1 ] === '>' ) ) ||
 							( urlText[ i ] === '<' && urlText[ i + 1 ] === 'b' && urlText[ i + 2 ] === 'r' )
 						) {
 							break;
