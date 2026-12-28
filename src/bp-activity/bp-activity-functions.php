@@ -6047,7 +6047,6 @@ function bb_activity_get_parent_activity_id( $activity ) {
  *
  * @since BuddyBoss 1.7.0
  * @since BuddyBoss [BBVERSION] Reads one row per level and stops at an activity that has no parent activity.
- * @since BuddyBoss [BBVERSION] Caches the chain under the bb_activity_hierarchy_v2_ key, so chains cached by earlier versions are not read.
  */
 function bb_get_activity_hierarchy( $activity_id ) {
 
@@ -6061,7 +6060,7 @@ function bb_get_activity_hierarchy( $activity_id ) {
 
 	$activity_table = $bp->activity->table_name;
 
-	$cache_key = 'bb_activity_hierarchy_v2_' . $current_id;
+	$cache_key = 'bb_activity_hierarchy_' . $current_id;
 	$data      = wp_cache_get( $cache_key, 'bp_activity' );
 
 	if ( false === $data ) {

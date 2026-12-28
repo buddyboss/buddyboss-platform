@@ -116,7 +116,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	 * @return array
 	 */
 	protected function chain( $activity_id ) {
-		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $activity_id, 'bp_activity' );
+		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
 
 		return wp_list_pluck( bb_get_activity_hierarchy( $activity_id ), 'id' );
 	}
@@ -139,7 +139,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	 * @return int
 	 */
 	protected function rows_read( $activity_id ) {
-		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $activity_id, 'bp_activity' );
+		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
 
 		// Reading the counter adds to it as well; measure that first and leave it out.
 		$first  = $this->read_counter();
@@ -222,7 +222,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 
 		$this->assertSame( $chain, $this->chain( $parent ) );
 		$this->assertSame( array( array( 'id' => (string) $post_id ) ), bb_get_activity_hierarchy( $post_id ) );
-		$this->assertSame( $chain, wp_list_pluck( wp_cache_get( 'bb_activity_hierarchy_v2_' . $parent, 'bp_activity' ), 'id' ) );
+		$this->assertSame( $chain, wp_list_pluck( wp_cache_get( 'bb_activity_hierarchy_' . $parent, 'bp_activity' ), 'id' ) );
 	}
 
 	/**
@@ -581,15 +581,40 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	}
 
 	/**
-	 * A chain cached under the key of earlier versions is not read.
+	 * A chain cached by an earlier version is gone after the update step, and the lookup builds the right one.
 	 */
-	public function test_chain_cached_under_the_old_key_is_ignored() {
+	public function test_update_step_clears_chains_cached_before_the_update() {
 		$post_id    = $this->activity();
 		$comment_id = $this->comment( $post_id, $post_id );
 
-		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $comment_id, 'bp_activity' );
-		wp_cache_set( 'bb_activity_hierarchy_' . $comment_id, array( array( 'id' => '999999' ) ), 'bp_activity' );
+		// What an earlier version could have cached: the comment, then a WordPress post ID.
+		wp_cache_set( 'bb_activity_hierarchy_' . $comment_id, array( array( 'id' => (string) $comment_id ), array( 'id' => '999999' ) ), 'bp_activity' );
+		wp_cache_set( 'kept', 'yes', 'bp_activity_comments' );
 
-		$this->assertSame( array( (string) $comment_id, (string) $post_id ), $this->chain( $comment_id ) );
+		bb_update_to_activity_hierarchy_cache_reset();
+
+		$this->assertFalse( wp_cache_get( 'bb_activity_hierarchy_' . $comment_id, 'bp_activity' ) );
+		$this->assertSame( array( (string) $comment_id, (string) $post_id ), wp_list_pluck( bb_get_activity_hierarchy( $comment_id ), 'id' ) );
+
+		// With group flush support only the bp_activity group is cleared.
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+			$this->assertSame( 'yes', wp_cache_get( 'kept', 'bp_activity_comments' ) );
+		}
+	}
+
+	/**
+	 * The update step purges the App API caches that hold access results built from the chain.
+	 */
+	public function test_update_step_purges_the_app_cache_of_activities_and_media() {
+		require_once BP_TESTS_DIR . '/assets/bb-performance-cache-double.php';
+
+		if ( ! property_exists( 'BuddyBoss\\Performance\\Cache', 'purged_components' ) ) {
+			$this->markTestSkipped( 'The real App cache is loaded.' );
+		}
+
+		BuddyBoss\Performance\Cache::$purged_components = array();
+		bb_update_to_activity_hierarchy_cache_reset();
+
+		$this->assertSame( array( 'bp-activity', 'bp-media-photos', 'bp-document', 'bp-video' ), BuddyBoss\Performance\Cache::$purged_components );
 	}
 }

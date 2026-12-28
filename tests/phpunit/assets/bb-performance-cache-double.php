@@ -1,6 +1,6 @@
 <?php
 /**
- * Stand-in for the App API cache, which the test suite does not load. It only records the purged groups.
+ * Stand-in for the App API cache, which the test suite does not load. It only records the purged groups and components.
  *
  * @package BuddyBoss\Tests
  */
@@ -10,7 +10,8 @@ namespace BuddyBoss\Performance;
 if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 
 	/**
-	 * Records the groups passed to purge_by_group() and ignores every other call.
+	 * Records the groups passed to purge_by_group() and the components passed to purge_by_component(),
+	 * and ignores every other call.
 	 */
 	class Cache {
 
@@ -20,6 +21,13 @@ if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 		 * @var string[]
 		 */
 		public static $purged = array();
+
+		/**
+		 * Purged components, in order.
+		 *
+		 * @var string[]
+		 */
+		public static $purged_components = array();
 
 		/**
 		 * Get an instance.
@@ -37,6 +45,15 @@ if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 		 */
 		public function purge_by_group( $group_name ) {
 			self::$purged[] = $group_name;
+		}
+
+		/**
+		 * Record a purged component.
+		 *
+		 * @param string $component Component name.
+		 */
+		public function purge_by_component( $component ) {
+			self::$purged_components[] = $component;
 		}
 
 		/**
