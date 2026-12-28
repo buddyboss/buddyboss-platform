@@ -545,11 +545,12 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$request     = $this->add_connection_request( $member, $blocked );
 		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
 
-		// A notification of another type from the blocked member, which stores the sender in secondary_item_id.
+		// A notification of another type whose item_id (an activity ID there) equals the blocked member's user ID,
+		// so only the component_action filter keeps it out of the migration.
 		$mention = (int) bp_notifications_add_notification(
 			array(
 				'user_id'           => $member,
-				'item_id'           => 1,
+				'item_id'           => $blocked,
 				'secondary_item_id' => $blocked,
 				'component_name'    => 'activity',
 				'component_action'  => 'bb_activity_following_post',
