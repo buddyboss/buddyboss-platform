@@ -624,6 +624,36 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
+	 * The migration only marks the current member's own notifications read. Another member's request from the
+	 * same sender stays unread, and that member's cached unread count is not touched.
+	 */
+	public function test_other_members_notifications_are_not_marked_read() {
+		$member  = self::factory()->user->create();
+		$other   = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$request   = $this->add_connection_request( $member, $blocked );
+		$for_other = $this->add_connection_request( $other, $blocked )['notification_id'];
+
+		// Only the member blocks the sender; the other member has not blocked anyone.
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		// Cache the other member's unread count and notification object.
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $other ) );
+		$this->assertSame( 1, (int) bp_notifications_get_notification( $for_other )->is_new );
+		wp_cache_set( $other, 1, 'bbapp_notifications_unread_count' );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ), 'The member\'s own request from the blocked sender is marked read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $for_other ), 'Another member\'s request from the same sender stays unread.' );
+		$this->assertSame( 1, $this->unread_in_db( $other ) );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $other ), 'The other member\'s count is unchanged.' );
+		$this->assertSame( 1, wp_cache_get( $other, 'bbapp_notifications_unread_count' ), 'The other member\'s App count stays.' );
+	}
+
+	/**
 	 * The number of notifications marked read per UPDATE can be changed with the
 	 * bb_notification_read_for_moderated_members_batch_size filter.
 	 */
