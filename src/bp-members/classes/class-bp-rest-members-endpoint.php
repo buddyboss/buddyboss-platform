@@ -357,7 +357,7 @@ class BP_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Requires the list_users capability for context=edit.
+	 * @since BuddyBoss 3.8.4 Requires the list_users capability for context=edit.
 	 */
 	public function get_items_permissions_check( $request ) {
 		$retval = true;
@@ -401,7 +401,7 @@ class BP_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] context=edit for another member requires the edit_user capability for that member instead of list_users.
+	 * @since BuddyBoss 3.8.4 context=edit for another member requires the edit_user capability for that member instead of list_users.
 	 */
 	public function get_item_permissions_check( $request ) {
 		$retval = true;
@@ -771,7 +771,7 @@ class BP_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 * Allowed for the member themselves and for users who can edit that member (edit_user),
 	 * the capability core checks before it returns a single user in edit context.
 	 *
-	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss 3.8.4
 	 *
 	 * @param int                  $user_id ID of the member being returned.
 	 * @param WP_REST_Request|null $request Optional. The request being served.
@@ -791,7 +791,7 @@ class BP_REST_Members_Endpoint extends WP_REST_Users_Controller {
 		 * Only decides which fields a response includes. It does not open the members list or the
 		 * single member route in edit context; their permission checks still apply first.
 		 *
-		 * @since BuddyBoss [BBVERSION]
+		 * @since BuddyBoss 3.8.4
 		 *
 		 * @param bool                 $can     Whether the edit-only fields are returned.
 		 * @param int                  $user_id ID of the member being returned.
@@ -810,7 +810,7 @@ class BP_REST_Members_Endpoint extends WP_REST_Users_Controller {
 	 *
 	 * @return array
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Returns roles and capabilities in edit context only to the member and to users who can edit the member.
+	 * @since BuddyBoss 3.8.4 Returns roles and capabilities in edit context only to the member and to users who can edit the member.
 	 */
 	public function user_data( $user, $request ) {
 		$context  = ! empty( $request['context'] ) ? $request['context'] : 'view';

@@ -335,7 +335,7 @@ class BP_REST_Friends_Endpoint extends WP_REST_Controller {
 	 *
 	 * @return WP_REST_Response | WP_Error
 	 * @since 0.1.0
-	 * @since BuddyBoss [BBVERSION] Members can only send requests as themselves, and only site moderators can force acceptance.
+	 * @since BuddyBoss 3.8.4 Members can only send requests as themselves, and only site moderators can force acceptance.
 	 *
 	 * @api            {POST} /wp-json/buddyboss/v1/friends/ Create Friendship
 	 * @apiName        CreateBBFriendship
