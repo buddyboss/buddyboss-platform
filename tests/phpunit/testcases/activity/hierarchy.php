@@ -116,7 +116,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	 * @return array
 	 */
 	protected function chain( $activity_id ) {
-		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
+		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $activity_id, 'bp_activity' );
 
 		return wp_list_pluck( bb_get_activity_hierarchy( $activity_id ), 'id' );
 	}
@@ -139,7 +139,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 	 * @return int
 	 */
 	protected function rows_read( $activity_id ) {
-		wp_cache_delete( 'bb_activity_hierarchy_' . $activity_id, 'bp_activity' );
+		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $activity_id, 'bp_activity' );
 
 		// Reading the counter adds to it as well; measure that first and leave it out.
 		$first  = $this->read_counter();
@@ -222,7 +222,7 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 
 		$this->assertSame( $chain, $this->chain( $parent ) );
 		$this->assertSame( array( array( 'id' => (string) $post_id ) ), bb_get_activity_hierarchy( $post_id ) );
-		$this->assertSame( $chain, wp_list_pluck( wp_cache_get( 'bb_activity_hierarchy_' . $parent, 'bp_activity' ), 'id' ) );
+		$this->assertSame( $chain, wp_list_pluck( wp_cache_get( 'bb_activity_hierarchy_v2_' . $parent, 'bp_activity' ), 'id' ) );
 	}
 
 	/**
@@ -514,5 +514,82 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 		);
 
 		$this->assertCount( 1, array_keys( $purged, 'bp-activity_' . $post_id, true ) );
+	}
+
+	/**
+	 * Parent lookups run while a callback runs.
+	 *
+	 * @param callable $callback Callback.
+	 * @return int
+	 */
+	protected function parent_lookups( $callback ) {
+		$lookups = 0;
+		$counter = static function ( $query ) use ( &$lookups ) {
+			// The current lookup, and the walk of earlier versions.
+			if ( false !== strpos( $query, 'SELECT id, type, privacy, secondary_item_id FROM' ) || false !== strpos( $query, '@r := secondary_item_id' ) ) {
+				++$lookups;
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $counter );
+		$callback();
+		remove_filter( 'query', $counter );
+
+		return $lookups;
+	}
+
+	/**
+	 * A post or a blog activity has no parent, so clearing its counts reads no parent.
+	 */
+	public function test_activity_without_parent_needs_no_parent_lookup() {
+		foreach ( array( 'bp_activity_mark_as_spam', 'bp_activity_mark_as_ham' ) as $callback ) {
+			$activity = new BP_Activity_Activity( $this->activity() );
+			$this->assertSame(
+				0,
+				$this->parent_lookups(
+					static function () use ( $callback, $activity ) {
+						$callback( $activity );
+					}
+				),
+				$callback
+			);
+		}
+
+		$post_id = $this->activity();
+		$this->assertSame(
+			0,
+			$this->parent_lookups(
+				static function () use ( $post_id ) {
+					bp_activity_delete( array( 'id' => $post_id ) );
+				}
+			),
+			'delete'
+		);
+
+		$blog_activity = new BP_Activity_Activity( $this->blog_activity( $this->activity() ) );
+		$this->assertSame(
+			0,
+			$this->parent_lookups(
+				static function () use ( $blog_activity ) {
+					bb_activity_comment_reset_count( $blog_activity );
+				}
+			),
+			'blog activity'
+		);
+	}
+
+	/**
+	 * A chain cached under the key of earlier versions is not read.
+	 */
+	public function test_chain_cached_under_the_old_key_is_ignored() {
+		$post_id    = $this->activity();
+		$comment_id = $this->comment( $post_id, $post_id );
+
+		wp_cache_delete( 'bb_activity_hierarchy_v2_' . $comment_id, 'bp_activity' );
+		wp_cache_set( 'bb_activity_hierarchy_' . $comment_id, array( array( 'id' => '999999' ) ), 'bp_activity' );
+
+		$this->assertSame( array( (string) $comment_id, (string) $post_id ), $this->chain( $comment_id ) );
 	}
 }
