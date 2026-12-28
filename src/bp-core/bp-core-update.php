@@ -4544,7 +4544,7 @@ function bb_rl_migrate_settings() {
  *
  * BuddyPress 7+ stores types created in wp-admin as `bp_member_type` / `bp_group_type`
  * terms. Platform reads types only from its `bp-member-type` / `bp-group-type` posts.
- * The term slug becomes the type key, so existing assignments keep working.
+ * The sanitized term slug becomes the type key, so existing assignments keep working.
  * Each term is handled once, so a type deleted later is not created again.
  *
  * @since BuddyBoss [BBVERSION]
@@ -4586,6 +4586,29 @@ function bb_import_buddypress_types() {
 				continue;
 			}
 
+			// Assignments are matched by term name against the registered key, which is sanitize_key()'d
+			// (that strips the `%` of an encoded non-Latin slug). Set the term name and slug to the key.
+			// Assignments are linked by ID and stay; the labels are kept in the post meta below.
+			$key    = sanitize_key( $term->slug );
+			$rename = $key !== $term->slug || $key !== $term->name;
+
+			if ( $rename ) {
+				$taken = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT t.term_id FROM {$wpdb->terms} t
+						INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+						WHERE tt.taxonomy = %s AND t.slug = %s LIMIT 1",
+						$taxonomy,
+						$key
+					)
+				);
+
+				// Never give two terms of one taxonomy the same slug.
+				if ( empty( $key ) || ( $taken && (int) $taken !== (int) $term->term_id ) ) {
+					continue;
+				}
+			}
+
 			$exists = $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT p.ID FROM {$wpdb->posts} p
@@ -4593,7 +4616,7 @@ function bb_import_buddypress_types() {
 					WHERE p.post_type = %s AND pm.meta_value = %s LIMIT 1",
 					"_bp_{$object}_type_key",
 					$post_type,
-					$term->slug
+					$key
 				)
 			);
 
@@ -4607,7 +4630,7 @@ function bb_import_buddypress_types() {
 					array(
 						'post_type'   => $post_type,
 						'post_title'  => wp_slash( $singular ),
-						'post_name'   => $term->slug,
+						'post_name'   => $key,
 						'post_status' => 'publish',
 					)
 				);
@@ -4616,12 +4639,17 @@ function bb_import_buddypress_types() {
 					continue;
 				}
 
-				update_post_meta( $post_id, "_bp_{$object}_type_key", $term->slug );
+				update_post_meta( $post_id, "_bp_{$object}_type_key", $key );
 				update_post_meta( $post_id, "_bp_{$object}_type_label_name", wp_slash( $plural ) );
 				update_post_meta( $post_id, "_bp_{$object}_type_label_singular_name", wp_slash( $singular ) );
 
 				// The types were in use on BuddyPress, so turn the feature on.
 				bp_update_option( $option, 1 );
+			}
+
+			if ( $rename ) {
+				$wpdb->update( $wpdb->terms, array( 'name' => $key, 'slug' => $key ), array( 'term_id' => $term->term_id ) );
+				clean_term_cache( (int) $term->term_id, $taxonomy, false );
 			}
 
 			update_term_meta( $term->term_id, 'bb_type_imported', 1 );
