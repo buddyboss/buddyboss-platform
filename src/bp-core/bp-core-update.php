@@ -4540,6 +4540,101 @@ function bb_rl_migrate_settings() {
 }
 
 /**
+ * Import BuddyPress member types and group types when Platform is activated.
+ *
+ * BuddyPress 7+ stores types created in wp-admin as `bp_member_type` / `bp_group_type`
+ * terms. Platform reads types only from its `bp-member-type` / `bp-group-type` posts.
+ * The term slug becomes the type key, so existing assignments keep working.
+ * Each term is handled once, so a type deleted later is not created again.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_import_buddypress_types() {
+	global $wpdb;
+
+	$switched = ! bp_is_root_blog();
+	if ( $switched ) {
+		switch_to_blog( bp_get_root_blog_id() );
+	}
+
+	$types = array(
+		// Taxonomy => post type, meta key part, option which enables the feature.
+		// Literal post types: the members and groups functions are not loaded during activation.
+		'bp_member_type' => array( 'bp-member-type', 'member', 'bp-member-type-enable-disable' ),
+		'bp_group_type'  => array( 'bp-group-type', 'group', 'bp-disable-group-type-creation' ),
+	);
+
+	foreach ( $types as $taxonomy => $config ) {
+		list( $post_type, $object, $option ) = $config;
+
+		// Queried directly: the taxonomy is not registered when its component is inactive.
+		// Only types created through BuddyPress have the `bp_type_singular_name` meta.
+		$terms = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT t.term_id, t.name, t.slug FROM {$wpdb->terms} t
+				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+				INNER JOIN {$wpdb->termmeta} tm ON tm.term_id = t.term_id AND tm.meta_key = 'bp_type_singular_name'
+				WHERE tt.taxonomy = %s",
+				$taxonomy
+			)
+		);
+
+		foreach ( $terms as $term ) {
+			if ( get_term_meta( $term->term_id, 'bb_type_imported', true ) ) {
+				continue;
+			}
+
+			$exists = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT p.ID FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s
+					WHERE p.post_type = %s AND pm.meta_value = %s LIMIT 1",
+					"_bp_{$object}_type_key",
+					$post_type,
+					$term->slug
+				)
+			);
+
+			if ( ! $exists ) {
+				$singular = get_term_meta( $term->term_id, 'bp_type_singular_name', true );
+				$singular = ! empty( $singular ) ? $singular : $term->name;
+				$plural   = get_term_meta( $term->term_id, 'bp_type_name', true );
+				$plural   = ! empty( $plural ) ? $plural : $singular;
+
+				$post_id = wp_insert_post(
+					array(
+						'post_type'   => $post_type,
+						'post_title'  => wp_slash( $singular ),
+						'post_name'   => $term->slug,
+						'post_status' => 'publish',
+					)
+				);
+
+				if ( empty( $post_id ) || is_wp_error( $post_id ) ) {
+					continue;
+				}
+
+				update_post_meta( $post_id, "_bp_{$object}_type_key", $term->slug );
+				update_post_meta( $post_id, "_bp_{$object}_type_label_name", wp_slash( $plural ) );
+				update_post_meta( $post_id, "_bp_{$object}_type_label_singular_name", wp_slash( $singular ) );
+
+				// The types were in use on BuddyPress, so turn the feature on.
+				bp_update_option( $option, 1 );
+			}
+
+			update_term_meta( $term->term_id, 'bb_type_imported', 1 );
+		}
+	}
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
+}
+add_action( 'bp_activation', 'bb_import_buddypress_types' );
+
+/**
  * Seed media section toggle defaults into the database.
  *
  * Ensures that bb_media_*_support options exist in the DB with a default
