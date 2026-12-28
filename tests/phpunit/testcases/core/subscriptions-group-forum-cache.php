@@ -458,4 +458,63 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$this->assertSame( array(), $this->subscription_ids( $forum ), 'The attached forum has no rows left.' );
 		$this->assertSame( array( $moved ), array_map( 'intval', $this->subscription_ids( $other ) ), 'The row moved to another forum is kept.' );
 	}
+
+	/**
+	 * A batch DELETE that succeeds but removes no row does not make the cleanup select the same batch again:
+	 * the ID cursor moves on and the loop ends after the last short batch.
+	 */
+	public function test_batch_delete_removing_no_rows_does_not_repeat_the_batch() {
+		$forum = $this->create_forum();
+		$ids   = $this->seed_subscriptions( $forum, 1201 );
+		$group = $this->create_group_with_forum_meta();
+
+		// Every DELETE succeeds but matches nothing.
+		$deletes = $this->watch_subscription_deletes(
+			function ( $query ) {
+				return $query . ' AND 1 = 0';
+			}
+		);
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$this->assertCount( 3, $deletes, 'Each of the three batches is tried once.' );
+
+		$left = $this->subscription_ids( $forum );
+		sort( $left );
+		$this->assertSame( $ids, $left, 'No row was removed.' );
+	}
+
+	/**
+	 * With a forum and a sub-forum whose subscription IDs interleave across more than one batch, every row
+	 * of both is deleted. Whether a server would return such rows out of ID order without the ORDER BY depends
+	 * on its query plan (MySQL 5.7 here returns them in ID order either way), so this guards the result.
+	 */
+	public function test_interleaved_forum_and_subforum_rows_are_all_deleted() {
+		global $wpdb;
+
+		$forum   = $this->create_forum();
+		$child   = $this->create_forum( $forum );
+		$other   = $this->create_forum();
+		$member  = self::factory()->user->create();
+		$table   = BB_Subscriptions::get_subscription_tbl();
+		$blog_id = get_current_blog_id();
+
+		// 602 rows alternating between the forum and its sub-forum, plus one row on another forum.
+		$values = array();
+		for ( $i = 0; $i < 602; $i++ ) {
+			$values[] = $wpdb->prepare( "(%d, %d, 'forum', %d, 0, 1, %s)", $blog_id, $member, ( 0 === $i % 2 ) ? $child : $forum, current_time( 'mysql', true ) );
+		}
+		$values[] = $wpdb->prepare( "(%d, %d, 'forum', %d, 0, 1, %s)", $blog_id, $member, $other, current_time( 'mysql', true ) );
+		$wpdb->query( "INSERT INTO {$table} (blog_id, user_id, type, item_id, secondary_item_id, status, date_recorded) VALUES " . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$this->assertCount( 301, $this->subscription_ids( $forum ) );
+		$this->assertCount( 301, $this->subscription_ids( $child ) );
+
+		$group = $this->create_group_with_forum_meta();
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row of the forum is deleted.' );
+		$this->assertSame( array(), $this->subscription_ids( $child ), 'Every row of the sub-forum is deleted.' );
+		$this->assertCount( 1, $this->subscription_ids( $other ), 'Another forum keeps its row.' );
+	}
 }
