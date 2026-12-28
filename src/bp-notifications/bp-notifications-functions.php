@@ -2014,6 +2014,8 @@ add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_desc
  * Function will forcely read notification which triggered by blocked/blocked by/suspended member.
  *
  * @since BuddyBoss 2.2.7
+ * @since BuddyBoss [BBVERSION] Clears only the current member's notification caches, and only when rows were
+ *                              marked read, instead of flushing a whole object cache group on every run.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2054,17 +2056,16 @@ function bb_notification_read_for_moderated_members() {
 	}
 
 	// Execute the optimized query.
-	$wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$marked_read = $wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-	// Clear notifications cache.
-	if (
-		function_exists( 'wp_cache_flush_group' ) &&
-		function_exists( 'wp_cache_supports' ) &&
-		wp_cache_supports( 'flush_group' )
-	) {
-		wp_cache_flush_group( 'bp-notifications' );
-	} else {
-		wp_cache_flush();
+	// The UPDATE only touches this member's rows, so only their caches can be stale, and only when a row changed.
+	if ( $marked_read ) {
+		bp_notifications_clear_all_for_user_cache( $current_user_id );
+
+		// The raw UPDATE fires no notification hooks, so purge this member's API notification cache here.
+		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			BuddyBoss\Performance\Cache::instance()->purge_by_user_id( $current_user_id, 'bp-notifications' );
+		}
 	}
 
 	// Mark the notification migration as completed for the current user.
