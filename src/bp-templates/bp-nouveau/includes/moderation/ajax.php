@@ -15,9 +15,10 @@ add_action(
 
 		$ajax_actions = array(
 			array(
+				// The loop lists a member's own blocked members, so there is nothing to load for a logged-out visitor.
 				'moderation_filter' => array(
 					'function' => 'bp_nouveau_ajax_object_template_loader',
-					'nopriv'   => true,
+					'nopriv'   => false,
 				),
 			),
 		);
