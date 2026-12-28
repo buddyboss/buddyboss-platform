@@ -2017,7 +2017,10 @@ add_filter( 'mod_rewrite_rules', 'bp_media_protect_download_rewite_rules' );
  */
 function bp_media_check_download_album_protection() {
 
-	$upload_dir               = wp_get_upload_dir();
+	$upload_dir           = wp_get_upload_dir();
+	$previews_path        = $upload_dir['basedir'] . '/bb-platform-previews';
+	$previews_unprotected = ! file_exists( trailingslashit( $previews_path ) . '.htaccess' );
+
 	$download_protection_rule = '# Apache 2.2
 <IfModule !mod_authz_core.c>
 	Order Deny,Allow
@@ -2107,6 +2110,31 @@ Options -ExecCGI
 				fclose( $file_handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fclose
 			}
 		}
+	}
+
+	/*
+	 * This is the first time bb-platform-previews gets its .htaccess (an existing site
+	 * upgrading into this protection). Symlink delivery mode serves files from that folder
+	 * directly from the webserver, bypassing bb_media_user_can_access(); now that the folder
+	 * is denied at the webserver level, any symlink URL already handed out would 403 for
+	 * every viewer, not just unauthorized ones. Disable symlink delivery the same way its own
+	 * failed-HTTP-check path already does (see bb_media_symlink_validate()), so previews fall
+	 * back immediately to the signed bb-media-preview/... route instead of breaking silently.
+	 */
+	if ( $previews_unprotected && bb_enable_symlinks() ) {
+		$symlink_type_keys = array(
+			'bb_media_symlink_type',
+			'bb_document_symlink_type',
+			'bb_document_video_symlink_type',
+			'bb_video_symlink_type',
+			'bb_video_thumb_symlink_type',
+		);
+
+		bp_update_option( 'bp_media_symlink_support', 0 );
+		foreach ( $symlink_type_keys as $symlink_type_key ) {
+			bp_delete_option( $symlink_type_key );
+		}
+		bp_update_option( 'bb_display_support_error', 1 );
 	}
 }
 add_action( 'bp_init', 'bp_media_check_download_album_protection', 9999 );
