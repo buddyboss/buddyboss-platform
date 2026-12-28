@@ -1393,9 +1393,11 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 			$forum_ids_sql = implode( ',', $forum_ids );
 
 			// Read the IDs first so their cached subscription objects can be cleared after the delete.
-			$subscription_ids = $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" ); // phpcs:ignore
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
+			$subscription_ids = $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
 
-			$wpdb->query( "DELETE FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" ); // phpcs:ignore
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
+			$wpdb->query( "DELETE FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
 
 			// Clear only the cache keys these rows fed, instead of flushing whole cache groups.
 			foreach ( array_chunk( wp_parse_id_list( $subscription_ids ), 500 ) as $chunk ) {
