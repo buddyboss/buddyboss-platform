@@ -156,4 +156,94 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$after = bb_get_subscriptions( $args, true );
 		$this->assertSame( array(), $after['subscriptions'] );
 	}
+
+	/**
+	 * Count the single cache deletes made while attaching a forum with the given number of subscribers.
+	 * Deletes made inside one batched wp_cache_delete_multiple() call are not counted.
+	 *
+	 * @param int $subscribers Number of members subscribed to the forum.
+	 *
+	 * @return int
+	 */
+	protected function single_cache_deletes_for_attach( $subscribers ) {
+		global $wp_object_cache;
+
+		$forum = $this->create_forum();
+		foreach ( self::factory()->user->create_many( $subscribers ) as $member ) {
+			bbp_add_user_forum_subscription( $member, $forum );
+		}
+		$group = $this->create_group_with_forum_meta();
+
+		$counting = new class() extends WP_Object_Cache {
+			/**
+			 * Single deletes made outside a batched delete.
+			 *
+			 * @var int
+			 */
+			public $single_deletes = 0;
+
+			/**
+			 * Whether a batched delete is running.
+			 *
+			 * @var bool
+			 */
+			private $in_batch = false;
+
+			/**
+			 * Count a single delete.
+			 *
+			 * @param int|string $key        Cache key.
+			 * @param string     $group      Cache group.
+			 * @param bool       $deprecated Unused.
+			 *
+			 * @return bool
+			 */
+			public function delete( $key, $group = 'default', $deprecated = false ) {
+				if ( ! $this->in_batch ) {
+					++$this->single_deletes;
+				}
+
+				return parent::delete( $key, $group, $deprecated );
+			}
+
+			/**
+			 * Run a batched delete without counting its keys.
+			 *
+			 * @param array  $keys  Cache keys.
+			 * @param string $group Cache group.
+			 *
+			 * @return bool[]
+			 */
+			public function delete_multiple( array $keys, $group = '' ) {
+				$this->in_batch = true;
+				$result         = parent::delete_multiple( $keys, $group );
+				$this->in_batch = false;
+
+				return $result;
+			}
+		};
+
+		$original        = $wp_object_cache;
+		$wp_object_cache = $counting; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$wp_object_cache = $original; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertSame( array(), $this->subscription_ids( $forum ) );
+
+		return $counting->single_deletes;
+	}
+
+	/**
+	 * The cache keys of the deleted subscriptions are cleared in batches, so the number of cache round trips
+	 * does not grow with the number of subscribers.
+	 */
+	public function test_attaching_forum_clears_subscription_keys_in_batches() {
+		$this->assertSame(
+			$this->single_cache_deletes_for_attach( 2 ),
+			$this->single_cache_deletes_for_attach( 20 ),
+			'Single cache deletes do not grow with the number of subscriptions.'
+		);
+	}
 }

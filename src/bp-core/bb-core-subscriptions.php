@@ -1358,7 +1358,8 @@ function bb_send_notifications_to_subscribers( $args ) {
  *
  * @since BuddyBoss 2.2.8
  * @since BuddyBoss [BBVERSION] Clears the deleted subscriptions' object cache entries and the attached forums'
- *                              subscriber lists instead of flushing the bbpress_users and bb_subscriptions groups.
+ *                              subscriber lists, in batches, instead of flushing the bbpress_users and bb_subscriptions
+ *                              groups.
  *
  * @param int $group_id The ID of group.
  *
@@ -1397,12 +1398,17 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 			$wpdb->query( "DELETE FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" ); // phpcs:ignore
 
 			// Clear only the cache keys these rows fed, instead of flushing whole cache groups.
-			foreach ( $subscription_ids as $subscription_id ) {
-				wp_cache_delete( (int) $subscription_id, 'bb_subscriptions' );
+			foreach ( array_chunk( wp_parse_id_list( $subscription_ids ), 500 ) as $chunk ) {
+				bb_core_cache_delete_multiple( $chunk, 'bb_subscriptions' );
 			}
 
+			$subscriber_list_keys = array();
 			foreach ( $forum_ids as $forum_id ) {
-				wp_cache_delete( 'bbp_get_forum_subscribers_' . $forum_id, 'bbpress_users' );
+				$subscriber_list_keys[] = 'bbp_get_forum_subscribers_' . $forum_id;
+			}
+
+			foreach ( array_chunk( $subscriber_list_keys, 500 ) as $chunk ) {
+				bb_core_cache_delete_multiple( $chunk, 'bbpress_users' );
 			}
 		}
 

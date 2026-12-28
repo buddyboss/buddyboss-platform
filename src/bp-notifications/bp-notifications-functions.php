@@ -2014,8 +2014,9 @@ add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_desc
  * Function will forcely read notification which triggered by blocked/blocked by/suspended member.
  *
  * @since BuddyBoss 2.2.7
- * @since BuddyBoss [BBVERSION] Clears only the current member's notification caches, and only when rows were
- *                              marked read, instead of flushing a whole object cache group on every run.
+ * @since BuddyBoss [BBVERSION] Clears only the current member's notification caches and the cached objects of the
+ *                              notifications it marks read, and only when rows were marked read, instead of flushing a
+ *                              whole object cache group on every run. Leaves the migration open when a query fails.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2035,19 +2036,17 @@ function bb_notification_read_for_moderated_members() {
 	// Get the moderated user IDs using the relevant function, if available.
 	$all_users_sql = function_exists( 'bb_moderation_moderated_user_ids_sql' ) ? bb_moderation_moderated_user_ids_sql() : '';
 
-	// Start building the query with JOINs instead of nested SELECT.
-	$update_query  = "
-		UPDATE {$bp->notifications->table_name} n
-		LEFT JOIN {$wpdb->users} u
-			ON n.secondary_item_id = u.ID
-		SET n.is_new = 0
+	// Find this member's unread notifications that the migration marks read.
+	$select_query = "
+		SELECT n.id
+		FROM {$bp->notifications->table_name} n
 		WHERE n.is_new = 1
 		AND n.user_id = {$current_user_id}
 	";
 
 	// Handle conditions for moderated users IDs if the SQL is provided.
 	if ( ! empty( $all_users_sql ) ) {
-		$update_query .= "
+		$select_query .= "
 			AND (
 				n.secondary_item_id IN ( {$all_users_sql} )
 				AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
@@ -2055,17 +2054,45 @@ function bb_notification_read_for_moderated_members() {
 			)";
 	}
 
-	// Execute the optimized query.
-	$marked_read = $wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$notification_ids = $wpdb->get_col( $select_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-	// The UPDATE only touches this member's rows, so only their caches can be stale, and only when a row changed.
-	if ( $marked_read ) {
+	// The query failed: leave the migration open so it runs again on the next request.
+	if ( ! empty( $wpdb->last_error ) ) {
+		return;
+	}
+
+	$any_marked_read = false;
+	$update_failed   = false;
+
+	foreach ( array_chunk( wp_parse_id_list( $notification_ids ), 500 ) as $chunk ) {
+		$marked_read = $wpdb->query( "UPDATE {$bp->notifications->table_name} SET is_new = 0 WHERE id IN (" . implode( ',', $chunk ) . ') AND is_new = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		if ( false === $marked_read ) {
+			$update_failed = true;
+			break;
+		}
+
+		if ( $marked_read ) {
+			$any_marked_read = true;
+
+			// The cached notification objects of these rows still say is_new = 1.
+			bb_core_cache_delete_multiple( $chunk, 'bp_notifications' );
+		}
+	}
+
+	// Only this member's notifications changed, so only their caches can be stale, and only when a row changed.
+	if ( $any_marked_read ) {
 		bp_notifications_clear_all_for_user_cache( $current_user_id );
 
 		// The raw UPDATE fires no notification hooks, so purge this member's API notification cache here.
 		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 			BuddyBoss\Performance\Cache::instance()->purge_by_user_id( $current_user_id, 'bp-notifications' );
 		}
+	}
+
+	// Leave the migration open after a failed update so the remaining rows are marked read on a later request.
+	if ( $update_failed ) {
+		return;
 	}
 
 	// Mark the notification migration as completed for the current user.
