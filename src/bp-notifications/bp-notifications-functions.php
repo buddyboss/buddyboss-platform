@@ -2017,6 +2017,8 @@ add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_desc
  * @since BuddyBoss [BBVERSION] Clears only the current member's notification caches and the cached objects of the
  *                              notifications it marks read, and only when rows were marked read, instead of flushing a
  *                              whole object cache group on every run. Leaves the migration open when a query fails.
+ * @since BuddyBoss [BBVERSION] Matches connection notifications on the member who sent them (item_id) only. It no longer
+ *                              also requires secondary_item_id, which holds the friendship ID, to be a moderated user ID.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2044,14 +2046,14 @@ function bb_notification_read_for_moderated_members() {
 		AND n.user_id = {$current_user_id}
 	";
 
-	// Handle conditions for moderated users IDs if the SQL is provided.
+	/*
+	 * Connection notifications store the other member in item_id and the friendship ID in secondary_item_id
+	 * (see bp-friends-notifications.php), so match the moderated members on item_id only.
+	 */
 	if ( ! empty( $all_users_sql ) ) {
 		$select_query .= "
-			AND (
-				n.secondary_item_id IN ( {$all_users_sql} )
-				AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
-				AND n.item_id IN ( {$all_users_sql} )
-			)";
+			AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
+			AND n.item_id IN ( {$all_users_sql} )";
 	}
 
 	$notification_ids = $wpdb->get_col( $select_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -2088,6 +2090,10 @@ function bb_notification_read_for_moderated_members() {
 		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 			BuddyBoss\Performance\Cache::instance()->purge_by_user_id( $current_user_id, 'bp-notifications' );
 		}
+
+		// The BuddyBoss App keeps its own unread count per member in this key and clears it only from notification
+		// hooks, which the raw UPDATE does not fire.
+		wp_cache_delete( $current_user_id, 'bbapp_notifications_unread_count' );
 	}
 
 	// Leave the migration open after a failed update so the remaining rows are marked read on a later request.

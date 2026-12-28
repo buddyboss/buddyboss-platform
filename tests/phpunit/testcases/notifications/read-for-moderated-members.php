@@ -25,31 +25,80 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		// Member blocking must be on for bp_moderation_add() to block a member.
 		update_option( 'bpm_blocking_member_blocking', 1 );
+
+		// Connection notifications use the bb_connections_* actions, which the migration matches.
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
 	}
 
 	/**
-	 * Add one notification for a member.
-	 *
-	 * @param int    $user_id   Recipient.
-	 * @param int    $item_id   Item ID (the other member for connection notifications).
-	 * @param string $component Component name.
-	 * @param string $action    Component action.
-	 *
-	 * @return int Notification ID.
+	 * Remove the filter added in setUp().
 	 */
-	protected function add_notification( $user_id, $item_id, $component, $action ) {
-		return (int) bp_notifications_add_notification(
-			array(
-				'user_id'           => $user_id,
-				'item_id'           => $item_id,
-				'secondary_item_id' => $item_id,
-				'component_name'    => $component,
-				'component_action'  => $action,
-				'date_notified'     => bp_core_current_time(),
-				'is_new'            => 1,
-				'allow_duplicate'   => true,
-			)
+	public function tearDown(): void {
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Find a member's connection notification from another member.
+	 *
+	 * @param int    $user_id Recipient.
+	 * @param int    $item_id The other member.
+	 * @param string $action  Component action.
+	 *
+	 * @return object Notification row.
+	 */
+	protected function get_connection_notification( $user_id, $item_id, $action ) {
+		global $wpdb;
+
+		$table = buddypress()->notifications->table_name;
+
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE user_id = %d AND item_id = %d AND component_name = 'friends' AND component_action = %s ORDER BY id DESC LIMIT 1", $user_id, $item_id, $action ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	}
+
+	/**
+	 * Send a connection request through the friends API, which adds the recipient's notification.
+	 *
+	 * @param int $recipient The member who receives the request.
+	 * @param int $sender    The member who sends it.
+	 *
+	 * @return array {
+	 *     @type int $notification_id The recipient's bb_connections_new_request notification.
+	 *     @type int $friendship_id   The friendship the request created.
+	 * }
+	 */
+	protected function add_connection_request( $recipient, $sender ) {
+		$this->assertTrue( friends_add_friend( $sender, $recipient ) );
+
+		$friendship_id = (int) BP_Friends_Friendship::get_friendship_id( $sender, $recipient );
+		$notification  = $this->get_connection_notification( $recipient, $sender, 'bb_connections_new_request' );
+
+		// The shape the friends component stores: the other member in item_id, the friendship in secondary_item_id.
+		$this->assertNotEmpty( $notification );
+		$this->assertSame( $sender, (int) $notification->item_id );
+		$this->assertSame( $friendship_id, (int) $notification->secondary_item_id );
+		$this->assertSame( 1, (int) $notification->is_new );
+
+		return array(
+			'notification_id' => (int) $notification->id,
+			'friendship_id'   => $friendship_id,
 		);
+	}
+
+	/**
+	 * Fail when a friendship ID happens to equal the ID of a member moderated for this member, so that a
+	 * notification can only match the migration through its sender.
+	 *
+	 * @param int $member        The member who runs the migration.
+	 * @param int $friendship_id Friendship ID stored in secondary_item_id.
+	 */
+	protected function assert_friendship_id_is_not_a_moderated_user_id( $member, $friendship_id ) {
+		global $wpdb;
+
+		$moderated = array_map( 'intval', $wpdb->get_col( bb_moderation_moderated_user_ids_sql( $member ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$this->assertNotEmpty( $moderated );
+		$this->assertNotContains( $friendship_id, $moderated, 'The fixture must not depend on a friendship ID that equals a moderated user ID.' );
 	}
 
 	/**
@@ -86,19 +135,21 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
-	 * Add many unread connection-request notifications for a member in one insert.
+	 * Add many unread connection-request notifications for a member in one insert, in the shape the friends
+	 * component stores: the other member in item_id and the friendship ID in secondary_item_id.
 	 *
-	 * @param int $user_id Recipient.
-	 * @param int $item_id The other member.
-	 * @param int $count   How many rows to add.
+	 * @param int $user_id       Recipient.
+	 * @param int $item_id       The other member.
+	 * @param int $friendship_id The friendship between the two members.
+	 * @param int $count         How many rows to add.
 	 *
 	 * @return int[] Notification IDs, ascending.
 	 */
-	protected function add_notifications_in_bulk( $user_id, $item_id, $count ) {
+	protected function add_notifications_in_bulk( $user_id, $item_id, $friendship_id, $count ) {
 		global $wpdb;
 
 		$table = buddypress()->notifications->table_name;
-		$row   = $wpdb->prepare( '( %d, %d, %d, %s, %s, %s, 1 )', $user_id, $item_id, $item_id, 'friends', 'bb_connections_new_request', bp_core_current_time() );
+		$row   = $wpdb->prepare( '( %d, %d, %d, %s, %s, %s, 1 )', $user_id, $item_id, $friendship_id, 'friends', 'bb_connections_new_request', bp_core_current_time() );
 
 		$wpdb->query( "INSERT INTO {$table} ( user_id, item_id, secondary_item_id, component_name, component_action, date_notified, is_new ) VALUES " . implode( ',', array_fill( 0, $count, $row ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
@@ -172,7 +223,7 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$friend = self::factory()->user->create();
 
 		// An unread notification the migration does not touch, with its object cached.
-		$from_friend = $this->add_notification( $member, $friend, 'friends', 'bb_connections_new_request' );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
 		bp_notifications_get_notification( $from_friend );
 		$this->assertNotFalse( wp_cache_get( $from_friend, 'bp_notifications' ) );
 
@@ -180,10 +231,12 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		wp_cache_set( 'bb_sentinel', 'kept', 'bp-notifications' );
 		wp_cache_set( 'all_for_user_' . $member, 'kept', 'bp_notifications' );
 		wp_cache_set( 'all_for_user_' . $other, 'kept', 'bp_notifications' );
+		wp_cache_set( $member, 7, 'bbapp_notifications_unread_count' );
 
 		$this->run_migration_for( $member );
 
 		$this->assertNotFalse( wp_cache_get( $from_friend, 'bp_notifications' ), 'An untouched notification object stays cached.' );
+		$this->assertSame( 7, wp_cache_get( $member, 'bbapp_notifications_unread_count' ), 'Nothing changed, so the App count stays.' );
 
 		$this->assertSame( 'kept', wp_cache_get( 'bb_sentinel', 'bp-notifications' ), 'No cache group may be flushed.' );
 		$this->assertSame( 'kept', wp_cache_get( 'all_for_user_' . $member, 'bp_notifications' ), 'Nothing changed, so the member cache stays.' );
@@ -201,10 +254,13 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$friend  = self::factory()->user->create();
 		$other   = self::factory()->user->create();
 
-		$this->block_member( $member, $blocked );
+		// The requests come first: once a member is blocked, their requests no longer notify.
+		$request      = $this->add_connection_request( $member, $blocked );
+		$from_blocked = $request['notification_id'];
+		$from_friend  = $this->add_connection_request( $member, $friend )['notification_id'];
 
-		$from_blocked = $this->add_notification( $member, $blocked, 'friends', 'bb_connections_new_request' );
-		$from_friend  = $this->add_notification( $member, $friend, 'friends', 'bb_connections_new_request' );
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
 
 		// Cache the unread count, the way a page load with the notification bell does.
 		$this->assertSame( 2, (int) bp_notifications_get_unread_notification_count( $member ) );
@@ -215,6 +271,8 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		wp_cache_set( 'bb_sentinel', 'kept', 'bp-notifications' );
 		wp_cache_set( 'all_for_user_' . $other, 'kept', 'bp_notifications' );
+		wp_cache_set( $member, 2, 'bbapp_notifications_unread_count' );
+		wp_cache_set( $other, 5, 'bbapp_notifications_unread_count' );
 
 		$this->run_migration_for( $member );
 
@@ -225,6 +283,8 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$this->assertNotFalse( wp_cache_get( $from_friend, 'bp_notifications' ), 'The untouched notification object stays cached.' );
 		$this->assertSame( 'kept', wp_cache_get( 'bb_sentinel', 'bp-notifications' ), 'No cache group may be flushed.' );
 		$this->assertSame( 'kept', wp_cache_get( 'all_for_user_' . $other, 'bp_notifications' ), 'Other members keep their cache.' );
+		$this->assertFalse( wp_cache_get( $member, 'bbapp_notifications_unread_count' ), 'The App count of the member is cleared.' );
+		$this->assertSame( 5, wp_cache_get( $other, 'bbapp_notifications_unread_count' ), 'Other members keep their App count.' );
 	}
 
 	/**
@@ -234,14 +294,22 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
-		$this->block_member( $member, $blocked );
+		$request      = $this->add_connection_request( $member, $blocked );
+		$notification = $request['notification_id'];
 
-		$notification = $this->add_notification( $member, $blocked, 'friends', 'bb_connections_new_request' );
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
 		update_user_meta( $member, 'bb_read_notification_migration', true );
 
 		bb_notification_read_for_moderated_members();
 
-		$this->assertSame( 1, $this->is_new_in_db( $notification ) );
+		$this->assertSame( 1, $this->is_new_in_db( $notification ), 'A member who already migrated is skipped.' );
+
+		// The same notification is one the migration marks read when it does run.
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 0, $this->is_new_in_db( $notification ) );
 	}
 
 	/**
@@ -286,14 +354,16 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$add_row( $member, 'bp-activity' );
 		$add_row( $unmoved, 'bp-notifications' );
 
+		$request = $this->add_connection_request( $member, $blocked );
 		$this->block_member( $member, $blocked );
-		$this->add_notification( $member, $blocked, 'friends', 'bb_connections_new_request' );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
 
 		// A member with nothing to migrate leaves the API cache alone.
 		$this->run_migration_for( $unmoved );
 		$this->assertSame( array( 'bp-notifications' ), $rows_for( $unmoved ) );
 
 		$this->run_migration_for( $member );
+		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ) );
 		$this->assertSame( array( 'bp-activity' ), $rows_for( $member ), 'Only the member\'s API notification cache is purged.' );
 		$this->assertSame( array( 'bp-notifications' ), $rows_for( $unmoved ), 'Other members keep their API cache.' );
 	}
@@ -307,8 +377,10 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
+		$request      = $this->add_connection_request( $member, $blocked );
+		$notification = $request['notification_id'];
 		$this->block_member( $member, $blocked );
-		$notification = $this->add_notification( $member, $blocked, 'friends', 'bb_connections_new_request' );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
 		bp_notifications_get_notification( $notification );
 
 		$table = buddypress()->notifications->table_name;
@@ -351,12 +423,17 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$friend  = self::factory()->user->create();
 		$other   = self::factory()->user->create();
 
-		$this->block_member( $member, $blocked );
+		// One real request gives the friendship ID; 500 more rows of the same shape are added in bulk.
+		$request     = $this->add_connection_request( $member, $blocked );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
 
-		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, 501 );
-		$from_friend  = $this->add_notification( $member, $friend, 'friends', 'bb_connections_new_request' );
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 500 );
 
 		$this->assertCount( 501, $from_blocked );
+		$this->assertSame( $request['notification_id'], $from_blocked[0] );
 
 		// Cache the unread count and every notification object.
 		$this->assertSame( 502, (int) bp_notifications_get_unread_notification_count( $member ) );
@@ -403,9 +480,14 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
-		$this->block_member( $member, $blocked );
+		$request = $this->add_connection_request( $member, $blocked );
 
-		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, 501 );
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 500 );
+
+		$this->assertCount( 501, $from_blocked );
 
 		// Cache the unread count and every notification object.
 		$this->assertSame( 501, (int) bp_notifications_get_unread_notification_count( $member ) );
@@ -448,5 +530,95 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$this->assertSame( 0, $this->unread_in_db( $member ) );
 		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $member ) );
 		$this->assertFalse( wp_cache_get( $still_unread[0], 'bp_notifications' ) );
+	}
+
+	/**
+	 * A member blocks another member who had sent them a connection request: the request notification is
+	 * marked read, matched on the sender alone. A request from a member who is not blocked and a notification
+	 * of another type from the blocked member stay unread.
+	 */
+	public function test_request_from_a_member_the_recipient_blocked_is_marked_read() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$friend  = self::factory()->user->create();
+
+		$request     = $this->add_connection_request( $member, $blocked );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
+
+		// A notification of another type from the blocked member, which stores the sender in secondary_item_id.
+		$mention = (int) bp_notifications_add_notification(
+			array(
+				'user_id'           => $member,
+				'item_id'           => 1,
+				'secondary_item_id' => $blocked,
+				'component_name'    => 'activity',
+				'component_action'  => 'bb_activity_following_post',
+				'date_notified'     => bp_core_current_time(),
+				'is_new'            => 1,
+			)
+		);
+		$this->assertGreaterThan( 0, $mention );
+
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		wp_cache_set( $member, 3, 'bbapp_notifications_unread_count' );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ), 'The request from the blocked member is marked read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A request from a member who is not blocked stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $mention ), 'Other notification types are not part of the migration.' );
+		$this->assertSame( 2, (int) bp_notifications_get_unread_notification_count( $member ) );
+		$this->assertFalse( wp_cache_get( $member, 'bbapp_notifications_unread_count' ), 'The App count is cleared after rows were marked read.' );
+		$this->assertTrue( (bool) get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * A member's "request accepted" notification from a member who later blocked them is marked read.
+	 */
+	public function test_accepted_notification_from_a_member_who_blocked_the_recipient_is_marked_read() {
+		$member = self::factory()->user->create();
+		$other  = self::factory()->user->create();
+
+		// The member asks, the other member accepts: the member gets a bb_connections_request_accepted notification.
+		$this->assertTrue( friends_add_friend( $member, $other ) );
+		$friendship_id = (int) BP_Friends_Friendship::get_friendship_id( $member, $other );
+		self::set_current_user( $other );
+		$this->assertTrue( friends_accept_friendship( $friendship_id ) );
+
+		$accepted = $this->get_connection_notification( $member, $other, 'bb_connections_request_accepted' );
+		$this->assertNotEmpty( $accepted );
+		$this->assertSame( $friendship_id, (int) $accepted->secondary_item_id );
+		$this->assertSame( 1, (int) $accepted->is_new );
+
+		// The other member then blocks the member.
+		$this->block_member( $other, $member );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $friendship_id );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 0, $this->is_new_in_db( $accepted->id ), 'A notification from a member who blocked the recipient is marked read.' );
+	}
+
+	/**
+	 * A connection request from a member who was suspended later is marked read.
+	 */
+	public function test_request_from_a_suspended_member_is_marked_read() {
+		$member    = self::factory()->user->create();
+		$suspended = self::factory()->user->create();
+		$friend    = self::factory()->user->create();
+
+		$request     = $this->add_connection_request( $member, $suspended );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
+
+		BP_Suspend_Member::suspend_user( $suspended );
+		$this->assertTrue( bp_moderation_is_user_suspended( $suspended ) );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ), 'The request from the suspended member is marked read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ) );
 	}
 }
