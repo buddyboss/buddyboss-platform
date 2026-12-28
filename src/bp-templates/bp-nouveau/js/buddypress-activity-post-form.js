@@ -6232,6 +6232,7 @@ window.bp = window.bp || {};
 				urlText         = urlText.replace( /&nbsp;/g, '' );
 				var startIndex  = urlText.indexOf( prefix );
 				var responseUrl = '';
+				var noScheme    = 'www' === prefix;
 
 				if ( ! _.isUndefined( $( $.parseHTML( urlText ) ).attr( 'href' ) ) ) {
 					urlString = $( urlText ).attr( 'href' );
@@ -6262,8 +6263,14 @@ window.bp = window.bp || {};
 					elements[ 0 ].parentNode.removeChild( elements[ 0 ] );
 				}
 
-				// The address as text ("&", not "&amp;"), without a stray quote at either end.
-				responseUrl = div.textContent.replace( /^"+|"+$/g, '' );
+				// The address as text ("&", not "&amp;").
+				responseUrl = div.textContent;
+
+				// A link that lost its scheme on save also gained a stray quote at either end. An address
+				// with a scheme keeps a quote typed at its end (?q="phrase").
+				if ( noScheme ) {
+					responseUrl = responseUrl.replace( /^"+|"+$/g, '' );
+				}
 
 				return responseUrl;
 			},
