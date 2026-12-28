@@ -28,10 +28,18 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	 */
 	protected $updater;
 
+	/**
+	 * WordPress version of the test run, restored after each test.
+	 *
+	 * @var string
+	 */
+	protected $wp_version;
+
 	public function set_up() {
 		global $bb_background_updater;
 
 		parent::set_up();
+		$this->wp_version = $GLOBALS['wp_version'];
 		require_once buddypress()->plugin_dir . 'bp-core/bp-core-update.php';
 
 		// Record the queued jobs instead of storing them.
@@ -56,6 +64,7 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		global $bb_background_updater;
 
 		$bb_background_updater = $this->updater;
+		$GLOBALS['wp_version'] = $this->wp_version; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 		delete_transient( 'bb_update_to_repair_kses_links' );
 
 		parent::tear_down();
@@ -347,9 +356,7 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	}
 
 	public function test_upgrade_queues_one_job_and_repairs_nothing_itself() {
-		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
-			$this->markTestSkipped( 'The repair is queued only on WordPress 7.2 or later.' );
-		}
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 
 		$a = self::factory()->activity->create();
 		$this->damage( buddypress()->activity->table_name, 'content', array( $a ) );
@@ -365,17 +372,37 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Before WordPress 7.2 kses never damaged a link, so the update queues no repair.
+	 * Before WordPress 7.2 kses never damaged a link, so the update queues no repair. 7.2 beta and RC builds
+	 * already have the new kses parser, so they queue it.
+	 *
+	 * @dataProvider data_wp_versions
+	 *
+	 * @param string $version  WordPress version string.
+	 * @param int    $expected Number of repair jobs.
 	 */
-	public function test_upgrade_queues_nothing_before_wordpress_7_2() {
-		if ( function_exists( 'wp_sanitize_html_kses' ) ) {
-			$this->markTestSkipped( 'Needs WordPress before 7.2, which has no HTML API kses parser.' );
-		}
+	public function test_upgrade_queues_the_repair_from_wordpress_7_2( $version, $expected ) {
+		$GLOBALS['wp_version'] = $version; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 
 		bb_update_to_repair_kses_links();
 
-		$this->assertSame( array(), $GLOBALS['bb_background_updater']->jobs );
-		$this->assertFalse( get_transient( 'bb_update_to_repair_kses_links' ) );
+		$this->assertCount( $expected, $GLOBALS['bb_background_updater']->jobs );
+		$this->assertSame( (bool) $expected, (bool) get_transient( 'bb_update_to_repair_kses_links' ) );
+	}
+
+	/**
+	 * WordPress version strings and the repair jobs they lead to.
+	 */
+	public function data_wp_versions() {
+		return array(
+			'7.1.2'               => array( '7.1.2', 0 ),
+			'7.1.99'              => array( '7.1.99', 0 ),
+			'7.2-alpha-61000-src' => array( '7.2-alpha-61000-src', 1 ),
+			'7.2-beta2'           => array( '7.2-beta2', 1 ),
+			'7.2-RC1'             => array( '7.2-RC1', 1 ),
+			'7.2'                 => array( '7.2', 1 ),
+			'7.2.1'               => array( '7.2.1', 1 ),
+			'7.3'                 => array( '7.3', 1 ),
+		);
 	}
 
 	/**
@@ -387,9 +414,10 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	 * @param int $expected Number of repair jobs on WordPress 7.2 or later.
 	 */
 	public function test_version_updater_queues_the_repair_below_23751( $from, $expected ) {
-		$bp       = buddypress();
-		$raw      = $bp->db_version_raw;
-		$expected = function_exists( 'wp_sanitize_html_kses' ) ? $expected : 0;
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 
 		bp_update_option( '_bp_db_version', $from );
 		$bp->db_version_raw = $from;

@@ -5259,8 +5259,9 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
  * @return void
  */
 function bb_update_to_repair_kses_links() {
-	// Only the kses parser of WordPress 7.2 (wp_sanitize_html_kses()) damaged links, so an older site has nothing to repair.
-	if ( ! function_exists( 'wp_sanitize_html_kses' ) || get_transient( 'bb_update_to_repair_kses_links' ) ) {
+	// Only the kses parser of WordPress 7.2 damaged links, so an older site has nothing to repair. "7.2-alpha"
+	// is the lowest 7.2 version string, so 7.2 beta and RC builds count as 7.2.
+	if ( version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) || get_transient( 'bb_update_to_repair_kses_links' ) ) {
 		return;
 	}
 
