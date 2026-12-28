@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.7.1 Refuses a single-activity context the current user cannot view.
- * @since BuddyBoss [BBVERSION] Refuses the notification and group member loops to users who cannot view their page.
+ * @since BuddyBoss [BBVERSION] Refuses the notification and group member loops, and any loop of a group, to users who cannot view their page.
  *
  * @return string Template loop for the specified object.
  */
@@ -132,7 +132,7 @@ function bp_nouveau_ajax_object_template_loader() {
 
 		default:
 			$template_part = $object . '/' . $object . '-loop.php';
-			$allowed       = true;
+			$allowed       = ! bp_is_group() || bp_group_is_visible( groups_get_current_group() );
 			break;
 	}
 
