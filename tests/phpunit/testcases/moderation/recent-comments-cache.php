@@ -228,6 +228,26 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Queries after the widget keep the comments of suspended members.
+	 */
+	public function test_queries_after_the_widget_keep_comments_of_suspended_members() {
+		BP_Suspend_Member::suspend_user( $this->neutral );
+
+		$this->recent_comments( $this->blocked );
+
+		$this->assertCount( 3, get_comments( array( 'post_id' => $this->post_id ) ) );
+		$this->assertSame(
+			3,
+			get_comments(
+				array(
+					'post_id' => $this->post_id,
+					'count'   => true,
+				)
+			)
+		);
+	}
+
+	/**
 	 * A list cached by a request that skips moderation is not served to members.
 	 */
 	public function test_list_of_bypass_request_is_not_served_to_members() {
@@ -360,5 +380,61 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		$this->assertSame( 'approve', $args['status'] );
 		$this->assertStringStartsWith( 'custom', $args['cache_domain'] );
 		$this->assertNotSame( 'custom', $args['cache_domain'] );
+	}
+
+	/**
+	 * A cache domain set by a later filter keeps the per-set suffix.
+	 */
+	public function test_cache_domain_of_later_filter_keeps_the_viewers_apart() {
+		$theme_filter = function ( $args ) {
+			$args                 = wp_parse_args( $args );
+			$args['cache_domain'] = 'theme';
+			return $args;
+		};
+		add_filter( 'widget_comments_args', $theme_filter, 20 );
+
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $this->neutral ) );
+		$this->assertSame( $this->ids( 'neutral', 'blocked' ), $this->recent_comments( $this->blocked ) );
+
+		$args = apply_filters( 'widget_comments_args', array(), array() );
+		$this->assertStringStartsWith( 'theme:', $args['cache_domain'] );
+		$this->assertStringContainsString( ':bb_blocked_', $args['cache_domain'] );
+
+		remove_filter( 'widget_comments_args', $theme_filter, 20 );
+	}
+
+	/**
+	 * The list of a guest does not depend on a blocked-by lookup for user 0.
+	 */
+	public function test_guest_list_skips_the_blocked_by_lookup() {
+		global $wpdb;
+
+		$neutral_args = $this->visit_and_get_args( $this->neutral );
+
+		// A block on user ID 0 cannot be saved through the API; written here only to tell a lookup apart from none.
+		$wpdb->update( // phpcs:ignore WordPress.DB
+			buddypress()->moderation->table_name,
+			array( 'item_id' => 0 ),
+			array(
+				'item_type' => BP_Moderation_Members::$moderation_type,
+				'item_id'   => $this->blocked,
+			)
+		);
+
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( 0 ) );
+		$this->assertSame( $neutral_args['cache_domain'], $this->visit_and_get_args( 0 )['cache_domain'] );
+	}
+
+	/**
+	 * Arguments the widget filter returns for a viewer.
+	 *
+	 * @param int $user_id Viewer.
+	 *
+	 * @return array
+	 */
+	protected function visit_and_get_args( $user_id ) {
+		$this->visit_as( $user_id );
+
+		return apply_filters( 'widget_comments_args', array(), array() );
 	}
 }

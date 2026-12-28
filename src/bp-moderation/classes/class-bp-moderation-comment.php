@@ -553,7 +553,7 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 
 		// Same members as the conditions added in bb_blocked_comments_pre_query().
 		$hidden_ids     = $this->is_member_blocking_enabled() ? wp_parse_id_list( bp_moderation_get_hidden_user_ids() ) : array();
-		$blocked_by_ids = wp_parse_id_list( bb_moderation_get_blocked_by_user_ids( bp_loggedin_user_id() ) );
+		$blocked_by_ids = $this->get_viewer_blocked_by_user_ids();
 
 		sort( $hidden_ids );
 		sort( $blocked_by_ids );
@@ -561,6 +561,25 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 		$args['cache_domain'] .= ':bb_blocked_' . md5( wp_json_encode( array( $hidden_ids, $blocked_by_ids ) ) );
 
 		return $args;
+	}
+
+	/**
+	 * Members who blocked the current viewer, for the recent comments cache key and query.
+	 *
+	 * A guest cannot be blocked, so no lookup runs for a logged-out viewer.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return int[]
+	 */
+	protected function get_viewer_blocked_by_user_ids() {
+		$viewer_id = bp_loggedin_user_id();
+
+		if ( empty( $viewer_id ) ) {
+			return array();
+		}
+
+		return wp_parse_id_list( bb_moderation_get_blocked_by_user_ids( $viewer_id ) );
 	}
 
 	/**
@@ -583,7 +602,7 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 				$comment_data['where'] .= ' AND ' . $sql;
 			}
 			// Use the list the cache key was built from, so that the key and this condition cannot differ.
-			$blocked_by_ids = wp_parse_id_list( bb_moderation_get_blocked_by_user_ids( bp_loggedin_user_id() ) );
+			$blocked_by_ids = $this->get_viewer_blocked_by_user_ids();
 			if ( ! empty( $blocked_by_ids ) ) {
 				$comment_data['where'] .= ' AND ' . $wpdb->comments . '.user_id NOT IN ( ' . implode( ',', $blocked_by_ids ) . ' )';
 			}
