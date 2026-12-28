@@ -66,7 +66,7 @@ class BP_Tests_XProfile_Filters extends BP_UnitTestCase {
 	 * @dataProvider data_field_sets
 	 */
 	public function test_richtext_link_survives_repeated_slashed_saves( $repeater, $legacy ) {
-		if ( ! $legacy && ! function_exists( 'wp_sanitize_html_kses' ) ) {
+		if ( ! $legacy && version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ) {
 			$this->markTestSkipped( 'The HTML API parser needs WordPress 7.2.' );
 		}
 
