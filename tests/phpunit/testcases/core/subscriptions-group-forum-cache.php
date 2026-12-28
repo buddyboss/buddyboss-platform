@@ -517,4 +517,26 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$this->assertSame( array(), $this->subscription_ids( $child ), 'Every row of the sub-forum is deleted.' );
 		$this->assertCount( 1, $this->subscription_ids( $other ), 'Another forum keeps its row.' );
 	}
+
+	/**
+	 * The batch size can be changed with the bb_delete_group_forum_subscriptions_batch_size filter.
+	 */
+	public function test_batch_size_filter_sets_rows_per_delete() {
+		$forum = $this->create_forum();
+		$this->seed_subscriptions( $forum, 5 );
+		$group = $this->create_group_with_forum_meta();
+
+		$filter = function () {
+			return 2;
+		};
+		add_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+		$deletes = $this->watch_subscription_deletes();
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		remove_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+
+		$this->assertCount( 3, $deletes, 'Five rows with a batch size of 2 take three DELETEs.' );
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row is deleted.' );
+	}
 }

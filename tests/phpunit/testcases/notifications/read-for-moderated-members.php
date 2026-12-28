@@ -622,4 +622,32 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ), 'The request from the suspended member is marked read.' );
 		$this->assertSame( 1, $this->is_new_in_db( $from_friend ) );
 	}
+
+	/**
+	 * The number of notifications marked read per UPDATE can be changed with the
+	 * bb_notification_read_for_moderated_members_batch_size filter.
+	 */
+	public function test_batch_size_filter_sets_rows_per_update() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $blocked );
+		$this->block_member( $member, $blocked );
+		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 4 );
+		$this->assertCount( 5, $from_blocked );
+
+		$filter = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $filter );
+
+		$updates = array();
+		$watch   = $this->watch_migration_updates( $updates );
+		$this->run_migration_for( $member );
+		remove_filter( 'query', $watch );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $filter );
+
+		$this->assertSame( array( 2, 2, 1 ), array_map( 'count', $updates ), 'Five rows with a batch size of 2 take three UPDATEs.' );
+		$this->assertSame( 0, $this->unread_in_db( $member ), 'Every matching row is marked read.' );
+	}
 }

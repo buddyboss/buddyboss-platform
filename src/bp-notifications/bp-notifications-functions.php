@@ -2066,7 +2066,17 @@ function bb_notification_read_for_moderated_members() {
 	$any_marked_read = false;
 	$update_failed   = false;
 
-	foreach ( array_chunk( wp_parse_id_list( $notification_ids ), 500 ) as $chunk ) {
+	/**
+	 * Filters how many notifications the moderated-members migration marks read per query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $batch_size      Notifications per UPDATE. Default 500.
+	 * @param int $current_user_id The member the migration runs for.
+	 */
+	$batch_size = max( 1, (int) apply_filters( 'bb_notification_read_for_moderated_members_batch_size', 500, $current_user_id ) );
+
+	foreach ( array_chunk( wp_parse_id_list( $notification_ids ), $batch_size ) as $chunk ) {
 		$marked_read = $wpdb->query( "UPDATE {$bp->notifications->table_name} SET is_new = 0 WHERE id IN (" . implode( ',', $chunk ) . ') AND is_new = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( false === $marked_read ) {

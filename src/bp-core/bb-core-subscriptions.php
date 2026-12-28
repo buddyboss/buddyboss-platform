@@ -1357,9 +1357,9 @@ function bb_send_notifications_to_subscribers( $args ) {
  * Remove forum and topic subscriptions that assign to the group.
  *
  * @since BuddyBoss 2.2.8
- * @since BuddyBoss [BBVERSION] Deletes the subscriptions in batches of 500 by ID, clearing each batch's object cache
- *                              entries, then the attached forums' subscriber lists, instead of one DELETE for every row
- *                              and flushing the bbpress_users and bb_subscriptions groups.
+ * @since BuddyBoss [BBVERSION] Deletes the subscriptions in batches by ID (500 by default, filterable), clearing each
+ *                              batch's object cache entries, then the attached forums' subscriber lists, instead of one
+ *                              DELETE for every row and flushing the bbpress_users and bb_subscriptions groups.
  *
  * @param int $group_id The ID of group.
  *
@@ -1392,7 +1392,18 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 		if ( ! empty( $forum_ids ) ) {
 			$forum_ids_sql = implode( ',', $forum_ids );
 
-			$batch_size = 500;
+			/**
+			 * Filters how many subscriptions the group forum cleanup deletes per query.
+			 *
+			 * Each batch is one SELECT and one DELETE by ID, so a smaller value keeps each statement and its row
+			 * locks shorter, and a larger one needs fewer queries.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param int $batch_size Subscriptions per batch. Default 500.
+			 * @param int $group_id   The ID of the group the forums are attached to.
+			 */
+			$batch_size = max( 1, (int) apply_filters( 'bb_delete_group_forum_subscriptions_batch_size', 500, $group_id ) );
 			$last_id    = 0;
 
 			// Delete in short batches by primary key, still limited to the attached forums, so no single statement
@@ -1429,7 +1440,7 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 				$subscriber_list_keys[] = 'bbp_get_forum_subscribers_' . $forum_id;
 			}
 
-			foreach ( array_chunk( $subscriber_list_keys, 500 ) as $chunk ) {
+			foreach ( array_chunk( $subscriber_list_keys, $batch_size ) as $chunk ) {
 				bb_core_cache_delete_multiple( $chunk, 'bbpress_users' );
 			}
 		}
