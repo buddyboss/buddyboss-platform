@@ -5259,7 +5259,8 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
  * @return void
  */
 function bb_update_to_repair_kses_links() {
-	if ( get_transient( 'bb_update_to_repair_kses_links' ) ) {
+	// Only the kses parser of WordPress 7.2 (wp_sanitize_html_kses()) damaged links, so an older site has nothing to repair.
+	if ( ! function_exists( 'wp_sanitize_html_kses' ) || get_transient( 'bb_update_to_repair_kses_links' ) ) {
 		return;
 	}
 
@@ -5502,8 +5503,9 @@ function bb_repair_kses_links_clear_cache( $source, $rows ) {
  * Repair the attributes that the WordPress 7.2 kses parser damaged in stored content.
  *
  * Only a tag with a stray quote at the start or end of its href, src, class, rel, target or id is
- * changed. The parser never left an address that begins with a protocol, "/", "#" or "?" and ends
- * in a quote, so such an address is one a member typed (?q="phrase") and is kept.
+ * changed. An address that begins with a protocol, "/", "#" or "?" and ends in a quote is one a
+ * member typed (?q="phrase") and is kept, unless a backslash comes before that quote: the parser
+ * left one there when it dropped everything up to a colon (/b\&quot; from https://e.com/a:/b).
  *
  * The quotes are removed from the attributes of the tag. An address that starts with "//" gets the
  * protocol it has in $urls or in the text of the link, or else https:. When the host is lost too (an
@@ -5530,7 +5532,12 @@ function bb_repair_kses_links( $html, $urls = array() ) {
 			return false;
 		}
 
-		return ! in_array( strtolower( $name ), array( 'href', 'src' ), true ) || ! preg_match( '%^(?:https?://|/(?!/)|[#?]|\{\{)%i', $value );
+		if ( ! in_array( strtolower( $name ), array( 'href', 'src' ), true ) ) {
+			return true;
+		}
+
+		// An address can not hold a backslash, so a quote with one before it was left by the parser.
+		return ! preg_match( '%^(?:https?://|/(?!/)|[#?]|\{\{)%i', $value ) || preg_match( '/\\\\&quot;$/', $value );
 	};
 
 	$result = preg_replace_callback(

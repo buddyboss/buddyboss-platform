@@ -86,6 +86,11 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'http from the preview'      => array( '<a href="//e.com/p\\&quot;">x</a>', '<a href="http://e.com/p">x</a>', array( 'http://e.com/p' ) ),
 			'lost host from the preview' => array( '<a href="8080/x?a=1&amp;b=2\\&quot;">x</a>', '<a href="https://e.com:8080/x?a=1&amp;b=2">x</a>', array( 'https://e.com:8080/x?a=1&b=2' ) ),
 			'lost host from the text'    => array( '<a href="Category:Foo\\&quot;">https://e.org/wiki/x:Category:Foo</a>', '<a href="https://e.org/wiki/x:Category:Foo">https://e.org/wiki/x:Category:Foo</a>' ),
+			'colon before a slash'       => array( '<a href="/b\\&quot;" rel="\\&quot;nofollow\\&quot;">https://e.com/a:/b</a>', '<a href="https://e.com/a:/b" rel="nofollow">https://e.com/a:/b</a>' ),
+			'colon before a query'       => array( '<a href="?b\\&quot;" rel="\\&quot;nofollow\\&quot;">https://e.com/a:?b</a>', '<a href="https://e.com/a:?b" rel="nofollow">https://e.com/a:?b</a>' ),
+			'colon before a fragment'    => array( '<a href="#b\\&quot;" rel="\\&quot;nofollow\\&quot;">x</a>', '<a href="https://e.com/a:#b" rel="nofollow">x</a>', array( 'https://e.com/a:#b' ) ),
+			'colon, address unknown'     => array( '<a href="/b\\&quot;" rel="\\&quot;nofollow\\&quot;">x</a>', '<a href="/b" rel="nofollow">x</a>' ),
+			'colon, rel repaired before' => array( '<a href="/b\\&quot;" rel="nofollow">https://e.com/a:/b</a>', '<a href="https://e.com/a:/b" rel="nofollow">https://e.com/a:/b</a>' ),
 		);
 	}
 
@@ -108,6 +113,17 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'unsafe preview'      => array( '<a href="alert(1)\\&quot;">x</a>', array( 'javascript:alert(1)' ) ),
 			'serialized value'    => array( serialize( array( '<a href="//e.com/&quot;">x</a>' ) ) ),
 			'text that looks so'  => array( 'href="//e.com/\\&quot;"' ),
+		);
+	}
+
+	/**
+	 * A complete address that starts with "//" and ends in a quote can not be told apart from a damaged
+	 * one: it gets https: and loses its last quote. The link button never saves such an address.
+	 */
+	public function test_protocol_relative_address_ending_in_a_quote_is_taken_for_a_damaged_one() {
+		$this->assertSame(
+			'<a href="https://cdn.e.com/?q=&quot;a">x</a>',
+			bb_repair_kses_links( '<a href="//cdn.e.com/?q=&quot;a&quot;">x</a>' )
 		);
 	}
 
@@ -267,6 +283,10 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	}
 
 	public function test_upgrade_queues_one_job_and_repairs_nothing_itself() {
+		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The repair is queued only on WordPress 7.2 or later.' );
+		}
+
 		$a = self::factory()->activity->create();
 		$this->damage( buddypress()->activity->table_name, 'content', array( $a ) );
 
@@ -278,6 +298,58 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		$this->assertSame( 'bb_repair_kses_links_batch', $jobs[0]['callback'] );
 		$this->assertSame( array( 'activity', 0 ), $jobs[0]['args'] );
 		$this->assertSame( $this->damaged, $this->row( buddypress()->activity->table_name, $a )->content );
+	}
+
+	/**
+	 * Before WordPress 7.2 kses never damaged a link, so the update queues no repair.
+	 */
+	public function test_upgrade_queues_nothing_before_wordpress_7_2() {
+		if ( function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'Needs WordPress before 7.2, which has no HTML API kses parser.' );
+		}
+
+		bb_update_to_repair_kses_links();
+
+		$this->assertSame( array(), $GLOBALS['bb_background_updater']->jobs );
+		$this->assertFalse( get_transient( 'bb_update_to_repair_kses_links' ) );
+	}
+
+	/**
+	 * The update from a DB version below 23751 queues the repair once.
+	 *
+	 * @dataProvider data_db_versions
+	 *
+	 * @param int $from     Stored DB version.
+	 * @param int $expected Number of repair jobs on WordPress 7.2 or later.
+	 */
+	public function test_version_updater_queues_the_repair_below_23751( $from, $expected ) {
+		$bp       = buddypress();
+		$raw      = $bp->db_version_raw;
+		$expected = function_exists( 'wp_sanitize_html_kses' ) ? $expected : 0;
+
+		bp_update_option( '_bp_db_version', $from );
+		$bp->db_version_raw = $from;
+
+		bp_version_updater();
+
+		$bp->db_version_raw = $raw;
+
+		$jobs = wp_list_filter( $GLOBALS['bb_background_updater']->jobs, array( 'type' => 'repair_kses_links' ) );
+		$this->assertCount( $expected, $jobs );
+		if ( $expected ) {
+			$this->assertSame( array( 'activity', 0 ), current( $jobs )['args'] );
+		}
+	}
+
+	/**
+	 * Stored DB versions and the repair jobs they lead to.
+	 */
+	public function data_db_versions() {
+		return array(
+			'23671' => array( 23671, 1 ),
+			'23750' => array( 23750, 1 ),
+			'23751' => array( 23751, 0 ),
+		);
 	}
 
 	/**
