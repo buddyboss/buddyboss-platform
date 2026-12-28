@@ -4645,6 +4645,13 @@ function bb_import_buddypress_types() {
 
 				// The types were in use on BuddyPress, so turn the feature on.
 				bp_update_option( $option, 1 );
+
+				// Keep showing the type on member profiles when BuddyPress listed it there.
+				if ( 'member' === $object && get_term_meta( $term->term_id, 'bp_type_show_in_list', true ) ) {
+					bp_update_option( 'bp-member-type-display-on-profile', 1 );
+				}
+
+				bb_copy_buddypress_type_translations( $term->term_id, $post_id, $object, $singular );
 			}
 
 			if ( $rename ) {
@@ -4661,6 +4668,71 @@ function bb_import_buddypress_types() {
 	}
 }
 add_action( 'bp_activation', 'bb_import_buddypress_types' );
+
+/**
+ * Copy the WPML translations of a BuddyPress type's labels to the imported type post.
+ *
+ * WPML keys the string package of a type by term ID on BuddyPress and by post ID on
+ * BuddyBoss Platform, so the translations are not found without copying them.
+ * Does nothing when WPML String Translation is not active.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int    $term_id BuddyPress type term ID.
+ * @param int    $post_id Imported type post ID.
+ * @param string $object  `member` or `group`.
+ * @param string $title   Title of the new string package.
+ *
+ * @return void
+ */
+function bb_copy_buddypress_type_translations( $term_id, $post_id, $object, $title ) {
+	global $wpdb;
+
+	if ( ! defined( 'WPML_ST_VERSION' ) || ! function_exists( 'icl_add_string_translation' ) ) {
+		return;
+	}
+
+	// Package kinds used by WPML's BuddyPress and BuddyBoss multilingual plugin.
+	$from_kind = 'member' === $object ? 'BuddyPress Profile Type' : 'BuddyPress Group Type';
+	$to_kind   = 'member' === $object ? 'BuddyPress Profile Type' : 'BuddyBoss Group Type';
+
+	$query = "SELECT s.id, s.name, s.value, st.language, st.value AS translation, st.status
+		FROM {$wpdb->prefix}icl_strings s
+		INNER JOIN {$wpdb->prefix}icl_string_packages p ON p.ID = s.string_package_id
+		LEFT JOIN {$wpdb->prefix}icl_string_translations st ON st.string_id = s.id
+		WHERE p.kind = %s AND p.name = %s";
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query holds only the table prefix and placeholders.
+	$strings = $wpdb->get_results( $wpdb->prepare( $query, $from_kind, $term_id ) );
+
+	if ( empty( $strings ) ) {
+		return;
+	}
+
+	$package = array(
+		'kind'      => $to_kind,
+		'name'      => $post_id,
+		'title'     => $title,
+		'edit_link' => '',
+		'view_link' => '',
+	);
+
+	do_action( 'wpml_start_string_package_registration', $package );
+
+	foreach ( $strings as $string ) {
+		do_action( 'wpml_register_string', $string->value, $string->name, $package, $string->name, 'LINE' );
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Same prepared query, for the new package.
+	$new_strings = $wpdb->get_results( $wpdb->prepare( $query, $to_kind, $post_id ) );
+	$new_ids     = wp_list_pluck( $new_strings, 'id', 'name' );
+
+	foreach ( $strings as $string ) {
+		if ( ! empty( $string->language ) && isset( $new_ids[ $string->name ] ) ) {
+			icl_add_string_translation( $new_ids[ $string->name ], $string->language, $string->translation, (int) $string->status );
+		}
+	}
+}
 
 /**
  * Seed media section toggle defaults into the database.
