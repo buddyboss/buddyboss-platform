@@ -194,37 +194,51 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 
 	/**
 	 * Adding, changing and removing a reaction reads the reactions of the item only.
+	 *
+	 * @dataProvider data_item_types
+	 *
+	 * @param string $item_type Item type.
 	 */
-	public function test_reaction_change_does_not_count_the_whole_site() {
+	public function test_reaction_change_does_not_count_the_whole_site( $item_type ) {
 		$item_id = $this->create_activity();
-		$other   = (int) $this->reaction->bb_add_reaction(
+		if ( 'activity_comment' === $item_type ) {
+			$item_id = (int) bp_activity_new_comment(
+				array(
+					'activity_id' => $item_id,
+					'user_id'     => $this->users[0],
+					'content'     => 'PROD-11122 comment',
+				)
+			);
+			$this->assertNotEmpty( $item_id );
+		}
+		$other = (int) $this->reaction->bb_add_reaction(
 			array(
 				'name'              => 'PROD-11122 love',
 				'mode'              => 'emotions',
 				'is_emotion_active' => true,
 			)
 		);
-		$saved   = null;
-		$steps   = array(
-			'add'                 => function () use ( $item_id ) {
-				$this->react( $item_id, $this->users[0] );
+		$saved = null;
+		$steps = array(
+			'add'                 => function () use ( $item_id, $item_type ) {
+				$this->react( $item_id, $this->users[0], 0, $item_type );
 			},
-			'change'              => function () use ( $item_id, $other ) {
-				$this->react( $item_id, $this->users[0], $other );
+			'change'              => function () use ( $item_id, $item_type, $other ) {
+				$this->react( $item_id, $this->users[0], $other, $item_type );
 			},
-			'second member'       => function () use ( $item_id, &$saved ) {
-				$saved = $this->react( $item_id, $this->users[1] );
+			'second member'       => function () use ( $item_id, $item_type, &$saved ) {
+				$saved = $this->react( $item_id, $this->users[1], 0, $item_type );
 			},
 			'remove by ID'        => function () use ( &$saved ) {
 				$this->assertSame( 1, $this->reaction->bb_remove_user_item_reaction( $saved->id ) );
 			},
-			'remove by arguments' => function () use ( $item_id ) {
+			'remove by arguments' => function () use ( $item_id, $item_type ) {
 				$this->assertSame(
 					1,
 					$this->reaction->bb_remove_user_item_reactions(
 						array(
 							'item_id'   => $item_id,
-							'item_type' => 'activity',
+							'item_type' => $item_type,
 							'user_id'   => $this->users[0],
 						)
 					)
