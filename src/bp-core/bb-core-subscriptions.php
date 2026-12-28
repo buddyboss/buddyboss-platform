@@ -1395,9 +1395,10 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 			$batch_size = 500;
 			$last_id    = 0;
 
-			// Delete in short batches by primary key, so no single statement holds row locks on the subscriptions table
-			// for long on a forum with many subscribers. The ID cursor always moves forward, so the loop ends even if a
-			// batch deletes nothing; rows inserted while it runs get higher IDs and are picked up until a short batch.
+			// Delete in short batches by primary key, still limited to the attached forums, so no single statement
+			// holds row locks on the subscriptions table for long on a forum with many subscribers. The ID cursor always
+			// moves forward, so the loop ends even if a batch deletes nothing; rows inserted while it runs get higher IDs
+			// and are picked up until a short batch.
 			do {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID, cursor and batch size are integers.
 				$subscription_ids = wp_parse_id_list( $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id} AND id > {$last_id} ORDER BY id ASC LIMIT {$batch_size}" ) );
@@ -1408,8 +1409,8 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 
 				$subscription_ids_sql = implode( ',', $subscription_ids );
 
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal and the IDs are integers from wp_parse_id_list().
-				$deleted = $wpdb->query( "DELETE FROM {$subscription_tbl} WHERE id IN ({$subscription_ids_sql})" );
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
+				$deleted = $wpdb->query( "DELETE FROM {$subscription_tbl} WHERE id IN ({$subscription_ids_sql}) AND item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
 
 				// Stop on a failed delete; the rows of this and later batches stay, and so do their cache entries.
 				if ( false === $deleted ) {

@@ -340,7 +340,7 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 
 		$this->assertCount( 3, $deletes, '1,201 rows are deleted in three batches.' );
 		foreach ( $deletes as $delete ) {
-			$this->assertMatchesRegularExpression( '/WHERE id IN \(([0-9]+,){0,499}[0-9]+\)$/', $delete, 'Each DELETE names at most 500 row IDs.' );
+			$this->assertMatchesRegularExpression( '/WHERE id IN \(([0-9]+,){0,499}[0-9]+\) AND item_id IN \(/', $delete, 'Each DELETE names at most 500 row IDs, limited to the attached forums.' );
 		}
 
 		foreach ( $deleted_ids as $id ) {
@@ -426,5 +426,36 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$this->assertTrue( $inserted );
 		$this->assertSame( array(), $this->subscription_ids( $forum ), 'The row added mid-cleanup is deleted too.' );
 		$this->assertCount( 1, $this->subscription_ids( $other ), 'Another forum keeps the row added mid-cleanup.' );
+	}
+
+	/**
+	 * A row of the batch that is moved to another forum between the batch SELECT and its DELETE is kept,
+	 * because the DELETE still requires the attached forums.
+	 */
+	public function test_row_moved_to_another_forum_before_its_delete_is_kept() {
+		global $wpdb;
+
+		$forum = $this->create_forum();
+		$other = $this->create_forum();
+		$ids   = $this->seed_subscriptions( $forum, 3 );
+		$group = $this->create_group_with_forum_meta();
+		$table = BB_Subscriptions::get_subscription_tbl();
+		$moved = (int) $ids[1];
+
+		$this->watch_subscription_deletes(
+			function ( $query, $number ) use ( $wpdb, $table, $other, $moved ) {
+				// The batch was already selected; move one of its rows to another forum before the DELETE runs.
+				if ( 1 === $number ) {
+					$wpdb->update( $table, array( 'item_id' => $other ), array( 'id' => $moved ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture: change the row behind the cleanup's back.
+				}
+
+				return $query;
+			}
+		);
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'The attached forum has no rows left.' );
+		$this->assertSame( array( $moved ), array_map( 'intval', $this->subscription_ids( $other ) ), 'The row moved to another forum is kept.' );
 	}
 }
