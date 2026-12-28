@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later (license.txt).
 msgid ""
 msgstr ""
-"Project-Id-Version: BuddyBoss Platform 3.8.3\n"
+"Project-Id-Version: BuddyBoss Platform 3.8.4\n"
 "Report-Msgid-Bugs-To: https://www.buddyboss.com/contact/\n"
-"POT-Creation-Date: 2026-12-10 13:54:35+00:00\n"
+"POT-Creation-Date: 2026-12-23 13:05:41+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -1551,8 +1551,8 @@ msgstr ""
 #: bp-members/classes/class-bp-rest-attachments-member-cover-endpoint.php:164
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:483
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:567
-#: bp-members/classes/class-bp-rest-members-endpoint.php:367
-#: bp-members/classes/class-bp-rest-members-endpoint.php:399
+#: bp-members/classes/class-bp-rest-members-endpoint.php:368
+#: bp-members/classes/class-bp-rest-members-endpoint.php:412
 #: bp-members/classes/class-bp-rest-members-permissions-endpoint.php:170
 #: bp-xprofile/classes/class-bp-rest-xprofile-data-endpoint.php:153
 #: bp-xprofile/classes/class-bp-rest-xprofile-field-groups-endpoint.php:237
@@ -4652,7 +4652,7 @@ msgstr ""
 #: bp-groups/classes/class-bp-rest-group-membership-endpoint.php:592
 #: bp-groups/classes/class-bp-rest-group-membership-endpoint.php:806
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:272
-#: bp-members/classes/class-bp-rest-members-endpoint.php:484
+#: bp-members/classes/class-bp-rest-members-endpoint.php:499
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:315
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:742
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:764
@@ -4843,7 +4843,7 @@ msgstr ""
 #: bp-blogs/classes/class-bp-rest-blogs-endpoint.php:479
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1634
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:389
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1463
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1515
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:2633
 #: bp-notifications/classes/class-bp-rest-notifications-endpoint.php:1104
 #, php-format
@@ -4857,7 +4857,7 @@ msgstr ""
 #: bp-blogs/classes/class-bp-rest-blogs-endpoint.php:487
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1642
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:397
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1471
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1523
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:2640
 #: bp-notifications/classes/class-bp-rest-notifications-endpoint.php:1112
 #, php-format
@@ -4880,7 +4880,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:3695
 #: bp-core/classes/class-bb-rest-subscriptions-endpoint.php:869
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1294
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1567
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1619
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:836
 msgid "Ensure result set excludes specific IDs."
 msgstr ""
@@ -4890,7 +4890,7 @@ msgstr ""
 #: bp-core/classes/class-bb-rest-subscriptions-endpoint.php:878
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1285
 #: bp-media/classes/class-bp-rest-media-endpoint.php:2121
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1558
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1610
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:1523
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:845
 msgid "Ensure result set includes specific IDs."
@@ -4912,7 +4912,7 @@ msgstr ""
 #: bp-activity/classes/class-bp-rest-activity-endpoint.php:3754
 #: bp-groups/classes/class-bp-rest-group-membership-endpoint.php:1210
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1808
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1599
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1651
 msgid "Limit result set to items with a specific scope."
 msgstr ""
 
@@ -5107,7 +5107,7 @@ msgstr ""
 #: bp-groups/classes/class-bp-groups-invite-template.php:283
 #: bp-groups/classes/class-bp-groups-widget.php:169
 #: bp-members/bp-members-template.php:1023
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1995
+#: bp-members/classes/class-bp-rest-members-endpoint.php:2047
 #, php-format
 msgid "active %s"
 msgstr ""
@@ -5115,7 +5115,7 @@ msgstr ""
 #: bp-blogs/bp-blogs-template.php:668
 #: bp-members/bp-members-template.php:1041
 #: bp-members/bp-members-template.php:3071
-#: bp-members/classes/class-bp-rest-members-endpoint.php:2013
+#: bp-members/classes/class-bp-rest-members-endpoint.php:2065
 msgid "Never active"
 msgstr ""
 
@@ -7824,10 +7824,10 @@ msgstr ""
 #: bp-members/classes/class-bp-rest-attachments-member-cover-endpoint.php:176
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:204
 #: bp-members/classes/class-bp-rest-members-details-endpoint.php:235
-#: bp-members/classes/class-bp-rest-members-endpoint.php:411
-#: bp-members/classes/class-bp-rest-members-endpoint.php:497
-#: bp-members/classes/class-bp-rest-members-endpoint.php:565
-#: bp-members/classes/class-bp-rest-members-endpoint.php:577
+#: bp-members/classes/class-bp-rest-members-endpoint.php:424
+#: bp-members/classes/class-bp-rest-members-endpoint.php:512
+#: bp-members/classes/class-bp-rest-members-endpoint.php:580
+#: bp-members/classes/class-bp-rest-members-endpoint.php:592
 #: bp-messages/classes/class-bp-rest-messages-endpoint.php:327
 #: bp-xprofile/classes/class-bp-rest-xprofile-data-endpoint.php:181
 #: bp-xprofile/classes/class-bp-rest-xprofile-data-endpoint.php:402
@@ -9685,7 +9685,8 @@ msgid "Contact Support"
 msgstr ""
 
 #: bp-core/admin/drm/class-bb-drm-controller.php:217
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:586
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:574
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:616
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1276
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1310
 #: bp-forums/classes/class-bp-rest-topics-actions-endpoint.php:1354
@@ -14499,7 +14500,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bp-core/bp-core-functions.php:1708
-#: bp-members/classes/class-bp-rest-members-endpoint.php:2003
+#: bp-members/classes/class-bp-rest-members-endpoint.php:2055
 msgid "Not recently active"
 msgstr ""
 
@@ -18031,7 +18032,7 @@ msgstr ""
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:316
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:441
 #: bp-members/classes/class-bp-rest-members-endpoint.php:108
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1296
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1348
 msgid "A unique numeric ID for the Member."
 msgstr ""
 
@@ -20483,14 +20484,14 @@ msgid "Unique identifier for the Forum."
 msgstr ""
 
 #: bp-forums/classes/class-bp-rest-forums-endpoint.php:689
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2238
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2243
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2155
 #: bp-invites/classes/class-bp-rest-invites-endpoint.php:946
 msgid "The date the object was published, in the site's timezone."
 msgstr ""
 
 #: bp-forums/classes/class-bp-rest-forums-endpoint.php:695
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2244
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2249
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2161
 #: bp-invites/classes/class-bp-rest-invites-endpoint.php:952
 msgid "The date the object was published, as GMT."
@@ -20517,7 +20518,7 @@ msgid "The date for forum was last modified, as GMT."
 msgstr ""
 
 #: bp-forums/classes/class-bp-rest-forums-endpoint.php:733
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2282
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2287
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2199
 msgid "A password to protect access to the post."
 msgstr ""
@@ -20655,13 +20656,13 @@ msgid "Child forums with current forum."
 msgstr ""
 
 #: bp-forums/classes/class-bp-rest-forums-endpoint.php:940
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2489
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2494
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2472
 msgid "Author ID, or comma-separated list of IDs."
 msgstr ""
 
 #: bp-forums/classes/class-bp-rest-forums-endpoint.php:948
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2497
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2502
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2480
 msgid "An array of author IDs not to query from."
 msgstr ""
@@ -20725,48 +20726,48 @@ msgstr ""
 msgid "New Topic Title."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:195
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:520
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:196
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:535
 msgid "Sorry, you need to be logged in to perform the action on the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:241
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:256
 msgid "A reply ID is required."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:256
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:271
 msgid "The reply you want to move was not found."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:271
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:286
 msgid "The topic you want to move from was not found."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:282
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:297
 msgid "You do not have permission to edit the source topic."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:298
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:313
 msgid "You need to choose a valid move option."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:316
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:331
 msgid "A topic ID is required."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:332
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:347
 msgid "The topic you want to move to was not found."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:343
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:358
 msgid "You do not have permission to edit the destination topic."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:410
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:425
 msgid "There was a problem converting the reply into the topic. Please try again."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:421
+#: bp-forums/classes/class-bp-rest-reply-actions-endpoint.php:436
 msgid "You do not have permission to create new topics. The reply could not be converted into a topic."
 msgstr ""
 
@@ -20922,7 +20923,7 @@ msgstr ""
 #: bp-groups/classes/class-bp-rest-attachments-group-cover-endpoint.php:382
 #: bp-members/classes/class-bp-rest-attachments-member-avatar-endpoint.php:303
 #: bp-members/classes/class-bp-rest-attachments-member-cover-endpoint.php:384
-#: bp-members/classes/class-bp-rest-members-endpoint.php:623
+#: bp-members/classes/class-bp-rest-members-endpoint.php:638
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:471
 #: bp-members/classes/class-bp-rest-signup-endpoint.php:543
 msgid "Sorry, you need to be logged in to perform this action."
@@ -20960,196 +20961,196 @@ msgstr ""
 msgid "Keep a log of reply edit."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2232
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2237
 msgid "Unique identifier for the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2250
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2255
 msgid "The url identifier for the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2256
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2261
 msgid "GUID for the reply, as it exists in the database."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2261
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2266
 msgid "GUID for the reply, transformed for display."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2268
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2273
 msgid "The date for reply was last modified, in the site's timezone."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2275
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2280
 msgid "The date for reply was last modified, as GMT."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2287
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2292
 msgid "An alphanumeric unique identifier for the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2295
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2300
 msgid "The current status of the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2300
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2305
 msgid "The permalink to this reply on the site."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2306
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2311
 msgid "The ID for the author of the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2311
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2316
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2228
 msgid "ID of the parent topic."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2316
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2321
 msgid "Depth for the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2321
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2326
 msgid "Parent reply ID."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2326
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2331
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2273
 msgid "Whether the post is by an anonymous user or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2331
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2336
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2278
 msgid "An anonymous users data."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2336
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2341
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2283
 msgid "Name of the anonymous user."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2341
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2346
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2288
 msgid "Email address of the anonymous user."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2346
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2351
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2293
 msgid "Website of the anonymous user."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2351
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2356
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2298
 msgid "Avatar url of the anonymous user."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2358
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2363
 msgid "Classes lists for the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2363
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2368
 msgid "The title of the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2368
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2373
 msgid "Content for the title of the reply, as it exists in the database."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2373
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2378
 msgid "The title of the reply, transformed for display."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2381
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2386
 msgid "The content of the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2385
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2390
 msgid "Content for the reply, as it exists in the database."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2390
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2395
 msgid "HTML content for the reply, transformed for display."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2397
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2402
 msgid "Short content of the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2402
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2407
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2349
 msgid "WordPress Embed and link preview data."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2409
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2414
 #: bp-forums/classes/class-bp-rest-topics-endpoint.php:2356
 msgid "WordPress Embed URL."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2415
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2420
 msgid "Current user's permission with the reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2419
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2424
 msgid "Whether the current user can edit the reply or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2424
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2429
 msgid "Whether the current user can move the reply or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2429
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2434
 msgid "Whether the current user can spit the reply or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2434
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2439
 msgid "Whether the current user can spam the reply or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2439
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2444
 msgid "Whether the current user can trash the reply or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2447
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2452
 msgid "Available actions with current user for reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2451
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2456
 msgid "Check whether the reply status is spam or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2456
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2461
 msgid "Check whether the reply status is trash or not."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2463
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2468
 msgid "Revisions for reply."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2505
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2510
 msgid "An array of reply IDs not to retrieve."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2513
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2518
 msgid "An array of reply IDs to retrieve."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2521
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2526
 msgid "The number of reply to offset before retrieval."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2528
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2533
 msgid "Designates ascending or descending order of replies."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2537
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2542
 msgid "Sort retrieved replies by parameter."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2558
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2563
 msgid "Topic or Reply ID to retrieve all the child replies."
 msgstr ""
 
-#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2566
+#: bp-forums/classes/class-bp-rest-reply-endpoint.php:2571
 msgid "Calculated value and the thread replies depth."
 msgstr ""
 
@@ -23716,7 +23717,7 @@ msgstr ""
 #: bp-moderation/classes/class-bp-moderation-comment.php:586
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:1298
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:1990
-#: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:3049
+#: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:3053
 #: bp-moderation/classes/suspend/class-bp-suspend-comment.php:262
 #: bp-moderation/classes/suspend/class-bp-suspend-comment.php:666
 #: bp-templates/bp-nouveau/buddypress/activity/blocked-comment.php:70
@@ -24620,101 +24621,105 @@ msgid "There was a problem confirming if user is valid."
 msgstr ""
 
 #: bp-friends/classes/class-bp-rest-friends-endpoint.php:272
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:488
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:684
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:490
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:686
 msgid "Invalid friendship ID."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:358
-msgid "There was a problem confirming if user is a valid one."
-msgstr ""
-
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:369
-msgid "Those users are already friends or have sent friendship request(s) recently."
-msgstr ""
-
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:382
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:359
 #: bp-templates/bp-nouveau/includes/groups/functions.php:605
 msgid "You are not allowed to perform this action."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:399
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:373
+msgid "There was a problem confirming if user is a valid one."
+msgstr ""
+
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:384
+msgid "Those users are already friends or have sent friendship request(s) recently."
+msgstr ""
+
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:401
 msgid "There was a problem sending the connection request."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:414
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:416
 msgid "Friendship does not exist."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:499
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:501
 msgid "Could not accept friendship."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:573
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:575
 msgid "Invalid ID of the friend member."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:585
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:587
 msgid "There was a problem confirming if friend user is a valid one."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:607
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:609
 #: bp-templates/bp-nouveau/includes/friends/ajax.php:191
 msgid "Connection could not be cancelled."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:713
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:715
 msgid "Could not delete friendship."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:838
-msgid "Whether to force friendship acceptance."
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:836
+msgid "User ID of the friendship initiator. Must be the current user, unless a site moderator sends the request."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:877
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1419
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:841
+msgid "Whether to force friendship acceptance. Only used when a site moderator sends the request; otherwise the request stays pending."
+msgstr ""
+
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:880
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1471
 msgid "A unique numeric ID for the friendship."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:882
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:885
 msgid "User ID of the friendship initiator."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:887
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:890
 msgid "User ID of the `friend` - the one invited to the friendship."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:892
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:895
 msgid "Whether the friendship been confirmed/accepted."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:898
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:901
 msgid "The date the friendship was created, in the site's timezone."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:929
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:932
 msgid "ID of the user whose friends are being retrieved."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:938
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:941
 msgid "Wether the friendship has been accepted."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:946
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:962
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:949
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:965
 msgid "ID of a specific friendship to retrieve."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:954
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:957
 msgid "ID of the friendship initiator."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:970
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:973
 #: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:827
 msgid "Column name to order the results by."
 msgstr ""
 
-#: bp-friends/classes/class-bp-rest-friends-endpoint.php:979
+#: bp-friends/classes/class-bp-rest-friends-endpoint.php:982
 msgid "Order results ascending or descending."
 msgstr ""
 
@@ -26901,7 +26906,7 @@ msgid "Whether to check the default cover image or not."
 msgstr ""
 
 #: bp-groups/classes/class-bp-rest-groups-endpoint.php:1700
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1532
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1584
 msgid "Shorthand for certain orderby/order combinations."
 msgstr ""
 
@@ -27751,7 +27756,7 @@ msgstr ""
 
 #: bp-media/classes/class-bp-rest-media-albums-endpoint.php:1261
 #: bp-media/classes/class-bp-rest-media-endpoint.php:2063
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1541
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1593
 msgid "Limit results to friends of a user."
 msgstr ""
 
@@ -29044,47 +29049,47 @@ msgid "Display name for the member."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:330
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1310
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1362
 msgid "The name used for that user in @-mentions."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:338
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1318
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1370
 msgid "Profile URL of the member."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:345
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1325
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1377
 msgid "An alphanumeric identifier for the Member."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:354
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1334
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1386
 msgid "Member types associated with the member."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:360
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1394
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1446
 msgid "Member XProfile groups and its fields."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:366
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1412
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1464
 msgid "Friendship relation with, current, logged in user."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:373
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1431
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1483
 msgid "Check if a user is following or not."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:404
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1484
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1536
 msgid "Avatar URLs for the member."
 msgstr ""
 
 #: bp-members/classes/class-bp-rest-members-actions-endpoint.php:413
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1493
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1545
 msgid "Cover images URL for the member."
 msgstr ""
 
@@ -29195,126 +29200,133 @@ msgstr ""
 msgid "Reassign the deleted user's posts and links to this user ID."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:423
-#: bp-members/classes/class-bp-rest-members-endpoint.php:452
-#: bp-members/classes/class-bp-rest-members-endpoint.php:518
+#: bp-members/classes/class-bp-rest-members-endpoint.php:379
+msgid "Sorry, you are not allowed to view members in edit context."
+msgstr ""
+
+#: bp-members/classes/class-bp-rest-members-endpoint.php:438
+msgid "Sorry, you are not allowed to view this member in edit context."
+msgstr ""
+
+#: bp-members/classes/class-bp-rest-members-endpoint.php:467
+#: bp-members/classes/class-bp-rest-members-endpoint.php:533
 msgid "Sorry, you are not allowed to view members."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:639
-#: bp-members/classes/class-bp-rest-members-endpoint.php:647
+#: bp-members/classes/class-bp-rest-members-endpoint.php:654
+#: bp-members/classes/class-bp-rest-members-endpoint.php:662
 msgid "Sorry, you are not allowed to delete this user."
 msgstr ""
 
 #. translators: %s: transport method name
-#: bp-members/classes/class-bp-rest-members-endpoint.php:680
+#: bp-members/classes/class-bp-rest-members-endpoint.php:695
 #, php-format
 msgid "'%s' Transport Method not implemented."
 msgstr ""
 
 #. translators: %s: transport method name
-#: bp-members/classes/class-bp-rest-members-endpoint.php:701
+#: bp-members/classes/class-bp-rest-members-endpoint.php:716
 #, php-format
 msgid "'%s' Transport method not implemented."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1166
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1218
 msgid "No extended profile data available as the component is inactive"
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1207
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1259
 msgid "The data for the user was not found."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1231
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1283
 msgid "Set type(s) for a member."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1250
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1302
 msgid "The email address for the member."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1302
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1354
 msgid "Display name for the member, assembled from the name fields the current user may see: a part withheld by profile field visibility or by the site-wide display name format is left out, and the member's nickname - then their user_nicename - is returned where no permitted part holds a value. Nothing is withheld from the current user returns the stored display name untouched. On write, a value identical to the redacted form just served to the current user is ignored, so that reading a member and sending the object back cannot truncate the stored name - the response then carries an X-BP-Ignored-Fields: name header. Any other value is saved."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1340
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1392
 msgid "Registration date for the member."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1347
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1399
 msgid "Password for the member (never included)."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1356
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1408
 msgid "Roles assigned to the member."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1364
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1416
 msgid "All capabilities assigned to the user."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1370
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1422
 msgid "Any extra capabilities assigned to the user."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1376
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1428
 msgid "Display name for the member based on the privacy setting."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1382
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1434
 msgid "Last Active time for the member."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1388
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1440
 msgid "Whether the member is currently online."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1400
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1452
 msgid "Followers counts for the current user."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1406
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1458
 msgid "Followings counts for the current user."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1425
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1477
 msgid "Logged in user can create friendship with current user."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1437
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1489
 msgid "Whether the member is an administrator."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1443
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1495
 msgid "Check if a user can follow or not."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1449
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1501
 msgid "Logged in user can send message or not."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1478
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1530
 msgid "Whether the member has a default avatar or not."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1500
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1552
 msgid "Whether to check member has default cover image or not."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1549
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1601
 msgid "Pass IDs of users to limit result set."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1576
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1628
 msgid "Limit results set to certain type(s)."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1585
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1637
 msgid "Limit results set to a certain xProfile field."
 msgstr ""
 
-#: bp-members/classes/class-bp-rest-members-endpoint.php:1593
+#: bp-members/classes/class-bp-rest-members-endpoint.php:1645
 msgid "Profile Search form field data(s)."
 msgstr ""
 
@@ -31755,7 +31767,7 @@ msgstr ""
 msgid "Whether the user can reply or not."
 msgstr ""
 
-#: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:3147
+#: bp-moderation/classes/class-bp-rest-moderation-endpoint.php:3166
 msgid "Sorry, you are not allowed to reply on this Comment."
 msgstr ""
 

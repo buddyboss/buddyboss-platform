@@ -188,6 +188,7 @@ class BP_REST_Reply_Actions_Endpoint extends BP_REST_Reply_Endpoint {
 	 *
 	 * @return bool|WP_Error
 	 * @since 0.1.0
+	 * @since BuddyBoss 3.8.4 Group organizers and moderators can unspam a spammed reply they cannot read.
 	 */
 	public function action_items_permissions_check( $request ) {
 		$retval = new WP_Error(
@@ -199,7 +200,21 @@ class BP_REST_Reply_Actions_Endpoint extends BP_REST_Reply_Endpoint {
 		);
 
 		if ( is_user_logged_in() ) {
-			$retval = $this->get_item_permissions_check( $request );
+			$retval   = $this->get_item_permissions_check( $request );
+			$reply_id = (int) $request->get_param( 'id' );
+
+			// Reading a spammed reply needs read_private_replies, which group organizers and moderators lack; let them unspam it like on the website.
+			if (
+				is_wp_error( $retval )
+				&& 'spam' === $request->get_param( 'action' )
+				&& empty( $request->get_param( 'value' ) )
+				&& bbp_is_reply( $reply_id )
+				&& bbp_is_reply_spam( $reply_id )
+				&& $this->forum_endpoint->bb_rest_member_can_read_forum( bbp_get_reply_forum_id( $reply_id ) )
+				&& $this->bb_rest_can_moderate_reply( $reply_id )
+			) {
+				$retval = true;
+			}
 		}
 
 		/**
@@ -541,12 +556,27 @@ class BP_REST_Reply_Actions_Endpoint extends BP_REST_Reply_Endpoint {
 	/**
 	 * Update Reply to be in spam.
 	 *
+	 * @since BuddyBoss 3.8.4 Requires the moderate capability on the reply, like the other moderator actions.
+	 *                              In a group forum, group organizers and moderators also have it,
+	 *                              while group forums are on for the site and for the group.
+	 *
 	 * @param int     $reply_id Reply ID.
 	 * @param boolean $value    Action value.
 	 *
-	 * @return bool|mixed
+	 * @return bool|mixed|WP_Error
 	 */
 	protected function rest_update_reply_spam( $reply_id, $value ) {
+
+		// What is the user doing here?
+		if ( ! $this->bb_rest_can_moderate_reply( $reply_id ) ) {
+			return new WP_Error(
+				'bp_rest_authorization_required',
+				__( 'You do not have permission to do this.', 'buddyboss' ),
+				array(
+					'status' => rest_authorization_required_code(),
+				)
+			);
+		}
 
 		$status   = true;
 		$is_spam  = bbp_is_reply_spam( $reply_id );
