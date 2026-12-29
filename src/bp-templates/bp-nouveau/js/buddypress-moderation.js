@@ -41,6 +41,9 @@ window.bp = window.bp || {};
 		setupGlobals: function () {
 			// Init current page.
 			this.current_page = 1;
+
+			// Rows unblocked since the list was loaded: the members after them move back on the server pages.
+			this.removed_count = 0;
 		},
 
 		/**
@@ -69,6 +72,23 @@ window.bp = window.bp || {};
 					search_terms = $( '#buddypress .dir-search input[type=search]' ).val();
 				}
 
+				// After unblocks, ask for the page holding the first member not listed yet; the rows
+				// of that page that are already listed are dropped once it is appended.
+				var removed_count = this.removed_count;
+
+				if ( 0 < removed_count ) {
+					var shown_rows = currentTarget.closest( '.moderation' ).find( '#moderation-list >tbody >tr' ).length;
+					var per_page   = Math.round( ( shown_rows + removed_count ) / this.current_page );
+
+					next_page = Math.floor( shown_rows / Math.max( 1, per_page ) ) + 1;
+
+					// The first page carries the table itself, so it is loaded again instead of appended.
+					if ( 1 === next_page ) {
+						this.reloadList( currentTarget.closest( '.moderation' ) );
+						return;
+					}
+				}
+
 				var queryData;
 				queryData = {
 					object: 'moderation',
@@ -87,6 +107,29 @@ window.bp = window.bp || {};
 						if ( true === response.success ) {
 							currentTarget.parent( '.pager' ).remove();
 
+							// The Load More of the next page comes with the rows and is lost when they go into
+							// the table body: parse it as the browser would (moved out of the table) and put it
+							// after the table, where the first page has it.
+							var nextPager = $( '<div>' ).html( '<table><tbody>' + response.data.contents + '</tbody></table>' ).children( '.pager' );
+
+							$( queryData.target ).closest( 'table' ).after( nextPager );
+
+							if ( 0 < removed_count ) {
+								var listed = {};
+
+								$( queryData.target ).children( 'tr' ).each( function () {
+									var item_id = $( this ).find( '.moderation-item-actions [data-id]' ).attr( 'data-id' );
+
+									if ( item_id && listed[ item_id ] ) {
+										$( this ).remove();
+									} else {
+										listed[ item_id ] = true;
+									}
+								} );
+
+								self.removed_count -= removed_count;
+							}
+
 							// Update the current page.
 							self.current_page = next_page;
 
@@ -95,6 +138,54 @@ window.bp = window.bp || {};
 					}
 				);
 			}
+		},
+
+		/**
+		 * Load the blocked members list again from its first page.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} moderationList The blocked members list container.
+		 */
+		reloadList: function ( moderationList ) {
+			var store        = bp.Nouveau.getStorage( 'bp-moderation' ),
+				self         = this,
+				search_terms = '';
+
+			if ( $( '#buddypress .dir-search input[type=search]' ).length ) {
+				search_terms = $( '#buddypress .dir-search input[type=search]' ).val();
+			}
+
+			moderationList.find( '.pager a' ).addClass( 'loading' );
+
+			bp.Nouveau.objectRequest(
+				{
+					object: 'moderation',
+					scope: store.scope || null,
+					filter: store.filter || null,
+					search_terms: search_terms,
+					page: 1,
+					method: 'reset',
+					target: '#buddypress [data-bp-list="moderation"]',
+				}
+			).done(
+				function ( response ) {
+					if ( true === response.success ) {
+						self.current_page  = 1;
+						self.removed_count = 0;
+					}
+				}
+			).fail(
+				function ( jqXHR, textStatus ) {
+					// A newer list request took its place.
+					if ( 'abort' === textStatus ) {
+						return;
+					}
+
+					moderationList.find( '.pager a' ).removeClass( 'loading' );
+					moderationList.find( '.bp-feedback' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
+				}
+			);
 		},
 
 		bp_ajax_connection_request: function (event, data) {
@@ -106,6 +197,8 @@ window.bp = window.bp || {};
 		},
 
 		unblockUser: function () {
+			var self = this;
+
 			$( document ).on( 'click', '.moderation-item-actions .bp-unblock-user', function ( event ) {
 
 				if ( !confirm( BP_Nouveau.moderation.unblock_user_msg ) ) {
@@ -134,33 +227,46 @@ window.bp = window.bp || {};
 					curObj.parent().closest('.moderation').find('.bp-feedback').addClass('is_hidden');
 				}
 
+				// Failed requests and answers that are not the JSON reply (logged out, PHP error) end here too.
+				var showError = function ( response ) {
+					var errors = ( response && response.data && response.data.message && response.data.message.errors ) ? response.data.message.errors : {};
+					var msg    = BP_Nouveau.moderation.unblock_error_msg;
+
+					$(event.currentTarget).find('.bb-icon-spinner').remove();
+					if (errors.bp_moderation_missing_data) {
+						msg = errors.bp_moderation_missing_data;
+					} else if (errors.bp_moderation_not_exit) {
+						msg = errors.bp_moderation_not_exit;
+					} else if (errors.bp_rest_invalid_id) {
+						msg = errors.bp_rest_invalid_id;
+					} else if (errors.bp_moderation_block_error) {
+						msg = errors.bp_moderation_block_error;
+					}
+					curObj.parent().closest('.moderation').find('.bp-feedback').removeClass('is_hidden');
+					listNoticeText.html( msg );
+				};
+
 				$.post( ajaxurl, data, function ( response ) {
-					if (true===response.success) {
+					if ( response && true === response.success ) {
 						curObj.parent().closest('.moderation-item-wrp').fadeOut('normal', function () {
 							curObj.parent().closest('.moderation-item-wrp').remove();
+							self.removed_count++;
 							var TableRow = moderationList.find( '#moderation-list >tbody >tr' ).length;
 
-							if ( 0 >= TableRow ) {
+							if ( 0 >= TableRow && moderationList.find( '.pager' ).length ) {
+								// More blocked members are on the next pages: show them instead of the empty state.
+								self.reloadList( moderationList );
+							} else if ( 0 >= TableRow ) {
 								moderationList.find( '#moderation-list' ).remove();
 								listNotice.removeClass( 'error' ).addClass( 'info' ).removeClass( 'is_hidden' );
 								listNoticeText.html( BP_Nouveau.moderation.no_user_msg );
 							}
 						});
 					} else {
-						$(event.currentTarget).find('.bb-icon-spinner').remove();
-						var msg = '';
-						if (response.data.message.errors.bp_moderation_missing_data) {
-							msg = response.data.message.errors.bp_moderation_missing_data;
-						} else if (response.data.message.errors.bp_moderation_not_exit) {
-							msg = response.data.message.errors.bp_moderation_not_exit;
-						} else if (response.data.message.errors.bp_rest_invalid_id) {
-							msg = response.data.message.errors.bp_rest_invalid_id;
-						} else if (response.data.message.errors.bp_moderation_block_error) {
-							msg = response.data.message.errors.bp_moderation_block_error;
-						}
-						curObj.parent().closest('.moderation').find('.bp-feedback').removeClass('is_hidden');
-						listNoticeText.html( msg );
+						showError( response );
 					}
+				} ).fail( function () {
+					showError( null );
 				} );
 			} );
 		},
