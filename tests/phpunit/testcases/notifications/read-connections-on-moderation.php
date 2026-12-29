@@ -141,6 +141,75 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 	}
 
 	/**
+	 * Arguments of the queued background jobs that mark a suspended member's notifications read, oldest first.
+	 *
+	 * @param int $user_id Suspended member.
+	 *
+	 * @return array[]
+	 */
+	protected function queued_job_args_for( $user_id ) {
+		global $wpdb;
+
+		$table = BB_Background_Process::$table_name;
+		$data  = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$table} WHERE `group` = %s ORDER BY id ASC", 'bb_read_connections_suspended_' . $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$args = array();
+		foreach ( $data as $job ) {
+			$job    = maybe_unserialize( $job );
+			$args[] = isset( $job['args'] ) ? $job['args'] : array();
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Run a queued job the way the background updater runs it: the stored callback with the stored arguments.
+	 *
+	 * @param array $args Job arguments.
+	 */
+	protected function run_queued_job( $args ) {
+		global $bb_background_updater;
+
+		$task = new ReflectionMethod( $bb_background_updater, 'task' );
+		$task->setAccessible( true );
+
+		$this->assertFalse(
+			$task->invoke(
+				$bb_background_updater,
+				array(
+					'callback' => 'bb_notifications_read_connections_on_member_suspend',
+					'args'     => $args,
+				)
+			),
+			'The job reports itself as finished, so the updater does not run it again without its arguments.'
+		);
+	}
+
+	/**
+	 * Make every UPDATE that marks notifications read fail, and count the attempts.
+	 *
+	 * @param int $attempts Number of UPDATE attempts, by reference.
+	 *
+	 * @return callable The query filter, to remove afterwards.
+	 */
+	protected function break_mark_read_updates( &$attempts ) {
+		$table = buddypress()->notifications->table_name;
+
+		$break_update = function ( $query ) use ( &$attempts, $table ) {
+			if ( 0 === strpos( ltrim( $query ), "UPDATE {$table} SET is_new = 0" ) ) {
+				++$attempts;
+
+				return 'SELECT * FROM prod_11181_missing_table';
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $break_update );
+
+		return $break_update;
+	}
+
+	/**
 	 * Blocking a member marks the connection notifications between the two members read, in both directions,
 	 * and refreshes both members' caches. Other members, other types and the members' other rows are untouched.
 	 */
@@ -227,6 +296,13 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 		wp_cache_set( $second, 1, 'bbapp_notifications_unread_count' );
 		wp_cache_set( $other, 1, 'bbapp_notifications_unread_count' );
 		wp_cache_set( 'all_for_user_' . $other, 'kept', 'bp_notifications' );
+		wp_cache_set( $other, 'kept', 'bp_notifications_grouped_notifications' );
+
+		// Prime the recipient's notification list and grouped list caches.
+		bp_notifications_get_all_notifications_for_user( $first );
+		bp_notifications_get_grouped_notifications_for_user( $first );
+		$this->assertNotFalse( wp_cache_get( 'all_for_user_' . $first, 'bp_notifications' ), 'The list cache is primed.' );
+		$this->assertNotFalse( wp_cache_get( $first, 'bp_notifications_grouped_notifications' ), 'The grouped list cache is primed.' );
 
 		$marked = bb_notifications_mark_moderated_connections_read(
 			array(
@@ -249,7 +325,10 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 		$this->assertFalse( wp_cache_get( $first, 'bbapp_notifications_unread_count' ) );
 		$this->assertFalse( wp_cache_get( $second, 'bbapp_notifications_unread_count' ) );
 		$this->assertSame( 1, wp_cache_get( $other, 'bbapp_notifications_unread_count' ), 'Other members keep their App count.' );
+		$this->assertFalse( wp_cache_get( 'all_for_user_' . $first, 'bp_notifications' ), 'The recipient\'s notification list cache is cleared.' );
+		$this->assertFalse( wp_cache_get( $first, 'bp_notifications_grouped_notifications' ), 'The recipient\'s grouped list cache is cleared.' );
 		$this->assertSame( 'kept', wp_cache_get( 'all_for_user_' . $other, 'bp_notifications' ), 'Other members keep their cache.' );
+		$this->assertSame( 'kept', wp_cache_get( $other, 'bp_notifications_grouped_notifications' ), 'Other members keep their grouped list cache.' );
 		$this->assertNotFalse( wp_cache_get( $for_other, 'bp_notifications' ), 'Other notification objects stay cached.' );
 
 		// Rows already read: nothing changes, no cache work, no action.
@@ -512,6 +591,211 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
 
 		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+	}
+
+	/**
+	 * Each queued job carries the last notification ID its batch read and starts after it: rows before the cursor
+	 * are not read again, and a batch whose rows were read meanwhile does not stop the chain.
+	 */
+	public function test_queued_jobs_continue_after_the_last_id_of_the_previous_batch() {
+		global $bb_background_updater, $wpdb;
+
+		if ( ! is_object( $bb_background_updater ) ) {
+			$this->markTestSkipped( 'The background updater is not available.' );
+		}
+
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 7 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+		add_filter( 'bb_notifications_background_enabled', '__return_true' );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		$this->assertSame( array( 0, 0, 1, 1, 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The first batch is read in the request.' );
+		$this->assertSame( array( array( $suspended, $rows[1] ) ), $this->queued_job_args_for( $suspended ), 'The job carries the member and the last ID of the first batch.' );
+
+		// A row before the cursor is unread again: the next job does not read it a second time.
+		$table = buddypress()->notifications->table_name;
+		$wpdb->update( $table, array( 'is_new' => 1 ), array( 'id' => $rows[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// The rows of the second batch were read meanwhile (another request): that batch changes nothing.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET is_new = 0 WHERE id IN ( %d, %d )", $rows[2], $rows[3] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$this->run_queued_job( array( $suspended, $rows[1] ) );
+
+		$this->assertSame( array( 1, 0, 0, 0, 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The job reads the rows after the cursor only.' );
+		$jobs = $this->queued_job_args_for( $suspended );
+		$this->assertSame( array( $suspended, $rows[5] ), end( $jobs ), 'The next job starts after the last ID of this batch.' );
+
+		$this->run_queued_job( array( $suspended, $rows[5] ) );
+
+		$this->assertSame( array( 1, 0, 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The last job reads the last row.' );
+		$this->assertCount( 2, $this->queued_job_args_for( $suspended ), 'Nothing is left, so nothing more is queued.' );
+
+		remove_filter( 'bb_notifications_background_enabled', '__return_true' );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+	}
+
+	/**
+	 * Without the background updater, a batch whose rows were read meanwhile does not stop the loop in the request.
+	 */
+	public function test_batch_that_changes_nothing_does_not_stop_the_loop_in_the_request() {
+		global $wpdb;
+
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 5 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+		add_filter( 'bb_notifications_background_enabled', '__return_false' );
+
+		// The first batch's rows are read by another request between that batch's SELECT and its UPDATE.
+		$table      = buddypress()->notifications->table_name;
+		$first_pair = array( $rows[0], $rows[1] );
+		$raced      = false;
+		$race       = function ( $query ) use ( $wpdb, $table, $first_pair, &$raced ) {
+			if ( ! $raced && 0 === strpos( ltrim( $query ), "UPDATE {$table} SET is_new = 0 WHERE id IN (" . implode( ',', $first_pair ) . ')' ) ) {
+				$raced = true;
+				$wpdb->query( "UPDATE {$table} SET is_new = 0 WHERE id IN (" . implode( ',', $first_pair ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $race );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		remove_filter( 'query', $race );
+		remove_filter( 'bb_notifications_background_enabled', '__return_false' );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		$this->assertTrue( $raced, 'The first batch changed nothing.' );
+		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The later batches still run.' );
+	}
+
+	/**
+	 * A queued job in the earlier format, with only the member in its arguments, starts from the first row.
+	 */
+	public function test_queued_job_without_a_cursor_starts_from_the_first_row() {
+		global $bb_background_updater;
+
+		if ( ! is_object( $bb_background_updater ) ) {
+			$this->markTestSkipped( 'The background updater is not available.' );
+		}
+
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 3 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		// Suspended before the callback was hooked: nothing was marked read yet.
+		remove_action( 'bp_suspend_hide_user', 'bb_notifications_read_connections_on_member_suspend', 99 );
+		BP_Suspend_Member::suspend_user( $suspended );
+		add_action( 'bp_suspend_hide_user', 'bb_notifications_read_connections_on_member_suspend', 99, 1 );
+		$this->assertSame( array( 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+
+		$this->run_queued_job( array( $suspended ) );
+
+		$this->assertSame( array( 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+	}
+
+	/**
+	 * A failed UPDATE stops the sweep: no job is queued and, without the background updater, the request does not
+	 * try the next batches. The rows stay unread.
+	 */
+	public function test_failed_update_stops_the_suspend_sweep() {
+		global $bb_background_updater, $wpdb;
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		foreach ( array( '__return_true', '__return_false' ) as $background ) {
+			if ( '__return_true' === $background && ! is_object( $bb_background_updater ) ) {
+				continue;
+			}
+
+			$suspended  = self::factory()->user->create();
+			$recipients = self::factory()->user->create_many( 5 );
+			$rows       = array();
+			foreach ( $recipients as $recipient ) {
+				$rows[] = $this->add_notification( $recipient, $suspended );
+			}
+
+			$attempts = 0;
+			add_filter( 'bb_notifications_background_enabled', $background );
+			$break_update = $this->break_mark_read_updates( $attempts );
+			$suppress     = $wpdb->suppress_errors( true );
+
+			BP_Suspend_Member::suspend_user( $suspended );
+
+			$wpdb->suppress_errors( $suppress );
+			remove_filter( 'query', $break_update );
+			remove_filter( 'bb_notifications_background_enabled', $background );
+
+			$this->assertTrue( bp_moderation_is_user_suspended( $suspended ) );
+			$this->assertSame( 1, $attempts, "Background {$background}: only the first batch is tried." );
+			$this->assertSame( array( 1, 1, 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), "Background {$background}: the rows stay unread." );
+			if ( is_object( $bb_background_updater ) ) {
+				$this->assertSame( 0, $this->queued_jobs_for( $suspended ), "Background {$background}: nothing is queued." );
+			}
+		}
+
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+	}
+
+	/**
+	 * Auto-suspension at the block threshold suspends through BP_Moderation::hide(), which fires the suspend hook
+	 * before the suspension is stored by the priority 10 callback. A third member's request from that member is
+	 * marked read.
+	 */
+	public function test_auto_suspend_at_the_block_threshold_marks_requests_read() {
+		update_option( 'bpm_blocking_auto_suspend', 1 );
+		update_option( 'bpm_blocking_auto_suspend_threshold', 2 );
+
+		$target  = self::factory()->user->create();
+		$first   = self::factory()->user->create();
+		$second  = self::factory()->user->create();
+		$third   = self::factory()->user->create();
+		$request = $this->add_notification( $third, $target );
+
+		$this->block_member( $first, $target );
+		$this->assertFalse( bp_moderation_is_user_suspended( $target ), 'One block is below the threshold.' );
+		$this->assertSame( 1, $this->is_new_in_db( $request ) );
+
+		// The second block reaches the threshold. block_member() is not used: it checks the block afterwards, and a
+		// suspended member no longer reads as blocked.
+		self::set_current_user( $second );
+		$block = bp_moderation_add(
+			array(
+				'content_id'   => $target,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+				'note'         => 'Member block',
+			)
+		);
+		$this->assertNotEmpty( $block->report_id, 'The second block is saved.' );
+		$this->assertTrue( bp_moderation_is_user_suspended( $target ), 'The second block suspends the member.' );
+		$this->assertSame( 0, $this->is_new_in_db( $request ), 'A third member\'s request from the suspended member is read.' );
+
+		delete_option( 'bpm_blocking_auto_suspend' );
+		delete_option( 'bpm_blocking_auto_suspend_threshold' );
 	}
 
 	/**

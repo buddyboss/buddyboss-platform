@@ -2266,17 +2266,20 @@ add_action( 'bp_moderation_after_save', 'bb_notifications_read_connections_on_me
  * Mark every member's connection notifications from a suspended member read.
  *
  * The first batch is marked read in the request that suspends the member. The rest goes to the background updater,
- * one batch per job; each job checks again that the member is still suspended. Without the background updater every
- * batch runs in the request.
+ * one batch per job; each job checks again that the member is still suspended and starts after the last notification
+ * ID the previous batch read. Without the background updater every batch runs in the request.
  *
  * @since BuddyBoss [BBVERSION]
  *
  * @param int $user_id The member who was suspended.
+ * @param int $last_id Optional. Notification ID the previous batch ended at; this batch reads the rows after it.
+ *                     Default 0, from the first row. The suspend hook passes only the member.
  */
-function bb_notifications_read_connections_on_member_suspend( $user_id ) {
+function bb_notifications_read_connections_on_member_suspend( $user_id, $last_id = 0 ) {
 	global $bp, $wpdb, $bb_background_updater;
 
 	$user_id = (int) $user_id;
+	$last_id = max( 0, (int) $last_id );
 	$actions = bb_notifications_moderated_connection_actions();
 
 	if (
@@ -2294,12 +2297,14 @@ function bb_notifications_read_connections_on_member_suspend( $user_id ) {
 	$batch_size = max( 1, (int) apply_filters( 'bb_notification_read_for_moderated_members_batch_size', 500, 0 ) );
 
 	do {
-		// One batch plus one row, to know whether more remain. The item_id index is forced: with is_new in the WHERE,
-		// MySQL otherwise intersects the item_id and is_new indexes, which reads every row of the sender.
+		// One batch plus one row, to know whether more remain, after the rows earlier batches read. The item_id index
+		// is forced: with is_new in the WHERE, MySQL otherwise intersects the item_id and is_new indexes, which reads
+		// every row of the sender. The index holds the ID, so the cursor is a range on it.
 		$notifications = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare(
-				"SELECT id, user_id FROM {$bp->notifications->table_name} FORCE INDEX (item_id) WHERE item_id = %d AND is_new = 1 AND component_action IN ( {$actions_sql} ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT id, user_id FROM {$bp->notifications->table_name} FORCE INDEX (item_id) WHERE item_id = %d AND id > %d AND is_new = 1 AND component_action IN ( {$actions_sql} ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$user_id,
+				$last_id,
 				$batch_size + 1
 			)
 		);
@@ -2308,12 +2313,16 @@ function bb_notifications_read_connections_on_member_suspend( $user_id ) {
 			return;
 		}
 
-		$marked_read = bb_notifications_mark_moderated_connections_read( array_slice( $notifications, 0, $batch_size ) );
+		$batch       = array_slice( $notifications, 0, $batch_size );
+		$marked_read = bb_notifications_mark_moderated_connections_read( $batch );
 
-		// Stop when the batch failed or changed nothing, so a job never queues itself again without progress.
-		if ( empty( $marked_read ) || count( $notifications ) <= $batch_size ) {
+		// Stop when an UPDATE failed, so a failing query is not retried in a loop, or when no rows remain. A batch that
+		// changed nothing (its rows were read meanwhile) goes on: the cursor moves past it either way.
+		if ( false === $marked_read || count( $notifications ) <= $batch_size ) {
 			return;
 		}
+
+		$last_id = (int) end( $batch )->id;
 
 		if ( true === bb_notifications_background_enabled() && is_object( $bb_background_updater ) ) {
 			$bb_background_updater->data(
@@ -2322,7 +2331,7 @@ function bb_notifications_read_connections_on_member_suspend( $user_id ) {
 					'group'    => 'bb_read_connections_suspended_' . $user_id,
 					'data_id'  => $user_id,
 					'callback' => 'bb_notifications_read_connections_on_member_suspend',
-					'args'     => array( $user_id ),
+					'args'     => array( $user_id, $last_id ),
 				)
 			);
 			$bb_background_updater->save()->dispatch();
