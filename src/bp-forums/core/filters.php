@@ -458,14 +458,16 @@ add_action( 'transition_post_status', 'bb_forums_update_subscription_status', 99
  * Remove forum and topic subscriptions when add forum to group.
  *
  * @since BuddyBoss 2.2.8
+ * @since BuddyBoss [BBVERSION] Runs after the group meta is saved and receives the meta ID first.
  *
+ * @param int    $meta_id    The ID of group meta.
  * @param int    $group_id   The ID of group.
  * @param string $meta_key   The meta key of group.
  * @param string $meta_value The meta value of group.
  *
  * @return void
  */
-function bb_remove_group_forum_topic_subscriptions_add_group_meta( $group_id, $meta_key, $meta_value ) {
+function bb_remove_group_forum_topic_subscriptions_add_group_meta( $meta_id, $group_id, $meta_key, $meta_value ) {
 	if (
 		! empty( $group_id ) &&
 		'forum_id' === $meta_key &&
@@ -474,7 +476,8 @@ function bb_remove_group_forum_topic_subscriptions_add_group_meta( $group_id, $m
 		bb_delete_group_forum_topic_subscriptions( $group_id );
 	}
 }
-add_action( 'add_group_meta', 'bb_remove_group_forum_topic_subscriptions_add_group_meta', 10, 3 );
+// The cleanup reads the forum IDs from the group meta, so it must run after the row is inserted.
+add_action( 'added_group_meta', 'bb_remove_group_forum_topic_subscriptions_add_group_meta', 10, 4 );
 
 /**
  * Remove forum and topic subscriptions when update forum to group.
