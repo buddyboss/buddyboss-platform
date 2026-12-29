@@ -141,7 +141,7 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 	/**
 	 * Run the next loops in an AJAX request posting the given object to the template loader.
 	 *
-	 * @param string $loop_object Posted object.
+	 * @param string|array $loop_object Posted object.
 	 */
 	protected function start_ajax( $loop_object = 'moderation' ) {
 		add_filter( 'wp_doing_ajax', '__return_true' );
@@ -575,5 +575,31 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 
 		$this->start_ajax( '' );
 		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+	}
+
+	/**
+	 * A request that posts a list as the object is not the Blocked Members loop, and member names still resolve in it.
+	 *
+	 * The name filters run the screen check on every name lookup of an AJAX request, so the check has to accept
+	 * whatever a request posts.
+	 */
+	public function test_blocked_members_screen_check_with_a_posted_list() {
+		self::set_current_user( $this->member );
+		$this->go_to_page( 0 );
+
+		// The names as a request that posts no object resolves them.
+		$name        = bp_core_get_user_displayname( $this->other );
+		$author_name = get_the_author_meta( 'display_name', $this->other );
+		$this->assertNotEmpty( $name );
+		$this->assertNotEmpty( $author_name );
+
+		foreach ( array( array( 'moderation' ), array( 'a' => array( 'moderation' ) ) ) as $posted ) {
+			$this->start_ajax( $posted );
+
+			$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+			$this->assertSame( $name, bp_core_get_user_displayname( $this->other ) );
+			$this->assertSame( $author_name, get_the_author_meta( 'display_name', $this->other ) );
+			$this->assertSame( array( 'user:' . $this->blocked_by_member ), $this->loop_items() );
+		}
 	}
 }

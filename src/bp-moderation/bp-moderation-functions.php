@@ -401,8 +401,9 @@ function bb_moderation_is_blocked_members_screen() {
 		return true;
 	}
 
+	// A posted list is not a loop type, and sanitize_title() only takes a string.
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only reads the loop type; the template loader checks the nonce.
-	return wp_doing_ajax() && ! empty( $_POST['object'] ) && 'moderation' === sanitize_title( wp_unslash( $_POST['object'] ) );
+	return wp_doing_ajax() && ! empty( $_POST['object'] ) && is_string( $_POST['object'] ) && 'moderation' === sanitize_title( wp_unslash( $_POST['object'] ) );
 }
 
 /**
