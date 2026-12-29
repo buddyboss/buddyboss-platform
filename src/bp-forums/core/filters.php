@@ -455,19 +455,22 @@ function bb_forums_update_subscription_status( $new_status, $old_status, $post )
 add_action( 'transition_post_status', 'bb_forums_update_subscription_status', 999, 3 );
 
 /**
- * Remove forum and topic subscriptions when add forum to group.
+ * Remove the forum subscriptions of a forum and its sub-forums when the forum is attached to a
+ * group that had no forum before.
  *
- * @since BuddyBoss 2.2.8
- * @since BuddyBoss [BBVERSION] Runs after the group meta is saved and receives the meta ID first.
+ * Runs on added_group_meta because the cleanup reads the forum IDs back from the group meta, so
+ * the row has to be saved first.
+ *
+ * @since BuddyBoss [BBVERSION]
  *
  * @param int    $meta_id    The ID of group meta.
  * @param int    $group_id   The ID of group.
  * @param string $meta_key   The meta key of group.
- * @param string $meta_value The meta value of group.
+ * @param array  $meta_value The forum IDs saved for the group.
  *
  * @return void
  */
-function bb_remove_group_forum_topic_subscriptions_add_group_meta( $meta_id, $group_id, $meta_key, $meta_value ) {
+function bb_remove_group_forum_subscriptions_added_group_meta( $meta_id, $group_id, $meta_key, $meta_value ) {
 	if (
 		! empty( $group_id ) &&
 		'forum_id' === $meta_key &&
@@ -476,8 +479,34 @@ function bb_remove_group_forum_topic_subscriptions_add_group_meta( $meta_id, $gr
 		bb_delete_group_forum_topic_subscriptions( $group_id );
 	}
 }
-// The cleanup reads the forum IDs from the group meta, so it must run after the row is inserted.
-add_action( 'added_group_meta', 'bb_remove_group_forum_topic_subscriptions_add_group_meta', 10, 4 );
+add_action( 'added_group_meta', 'bb_remove_group_forum_subscriptions_added_group_meta', 10, 4 );
+
+/**
+ * Remove forum and topic subscriptions when add forum to group.
+ *
+ * No longer hooked: add_group_meta fires before the group meta is saved, so the cleanup found no
+ * forum to clean. Kept for code that calls it directly.
+ *
+ * @since BuddyBoss 2.2.8
+ * @deprecated BuddyBoss [BBVERSION] Use bb_remove_group_forum_subscriptions_added_group_meta().
+ *
+ * @param int    $group_id   The ID of group.
+ * @param string $meta_key   The meta key of group.
+ * @param string $meta_value The meta value of group.
+ *
+ * @return void
+ */
+function bb_remove_group_forum_topic_subscriptions_add_group_meta( $group_id, $meta_key, $meta_value ) {
+	_deprecated_function( __FUNCTION__, 'BuddyBoss [BBVERSION]', 'bb_remove_group_forum_subscriptions_added_group_meta()' );
+
+	if (
+		! empty( $group_id ) &&
+		'forum_id' === $meta_key &&
+		bp_is_active( 'forums' )
+	) {
+		bb_delete_group_forum_topic_subscriptions( $group_id );
+	}
+}
 
 /**
  * Remove forum and topic subscriptions when update forum to group.
