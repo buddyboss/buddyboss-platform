@@ -1357,9 +1357,7 @@ function bb_send_notifications_to_subscribers( $args ) {
  * Remove forum and topic subscriptions that assign to the group.
  *
  * @since BuddyBoss 2.2.8
- * @since BuddyBoss [BBVERSION] Deletes the subscriptions in batches by ID (500 by default, filterable), clearing each
- *                              batch's object cache entries, then the attached forums' subscriber lists, instead of one
- *                              DELETE for every row and flushing the bbpress_users and bb_subscriptions groups.
+ * @since BuddyBoss [BBVERSION] Deletes in batches and clears only the affected cache keys instead of whole groups.
  *
  * @param int $group_id The ID of group.
  *
@@ -1395,8 +1393,7 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 			/**
 			 * Filters how many subscriptions the group forum cleanup deletes per query.
 			 *
-			 * Each batch is one SELECT and one DELETE by ID, so a smaller value keeps each statement and its row
-			 * locks shorter, and a larger one needs fewer queries.
+			 * A smaller value keeps row locks shorter; a larger one needs fewer queries.
 			 *
 			 * @since BuddyBoss [BBVERSION]
 			 *
@@ -1406,10 +1403,8 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 			$batch_size = max( 1, (int) apply_filters( 'bb_delete_group_forum_subscriptions_batch_size', 500, $group_id ) );
 			$last_id    = 0;
 
-			// Delete in short batches by primary key, still limited to the attached forums, so no single statement
-			// holds row locks on the subscriptions table for long on a forum with many subscribers. The ID cursor always
-			// moves forward, so the loop ends even if a batch deletes nothing; rows inserted while it runs get higher IDs
-			// and are picked up until a short batch.
+			// Short batches keep row locks brief on a forum with many subscribers.
+			// The ID cursor ends the loop even if a batch deletes nothing.
 			do {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID, cursor and batch size are integers.
 				$subscription_ids = wp_parse_id_list( $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id} AND id > {$last_id} ORDER BY id ASC LIMIT {$batch_size}" ) );
@@ -1423,12 +1418,12 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
 				$deleted = $wpdb->query( "DELETE FROM {$subscription_tbl} WHERE id IN ({$subscription_ids_sql}) AND item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
 
-				// Stop on a failed delete; the rows of this and later batches stay, and so do their cache entries.
+				// The remaining rows stay, so their cache entries must stay too.
 				if ( false === $deleted ) {
 					break;
 				}
 
-				// Clear only the cache keys these rows fed, instead of flushing whole cache groups.
+				// A group flush would scan the whole object cache and block other requests.
 				bb_core_cache_delete_multiple( $subscription_ids, 'bb_subscriptions' );
 
 				$last_id     = max( $subscription_ids );
