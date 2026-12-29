@@ -485,7 +485,7 @@ class BB_Admin_Forums_Ajax {
 		$forum_status = isset( $_POST['forum_status'] ) ? sanitize_key( wp_unslash( $_POST['forum_status'] ) ) : 'open';
 		$forum_type   = isset( $_POST['forum_type'] ) ? sanitize_key( wp_unslash( $_POST['forum_type'] ) ) : 'forum';
 		$parent_id    = isset( $_POST['parent_id'] ) ? absint( wp_unslash( $_POST['parent_id'] ) ) : 0;
-		$order        = isset( $_POST['order'] ) ? absint( wp_unslash( $_POST['order'] ) ) : 0;
+		$order        = isset( $_POST['order'] ) ? intval( wp_unslash( $_POST['order'] ) ) : 0;
 		$image_id     = isset( $_POST['image_id'] ) ? absint( wp_unslash( $_POST['image_id'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -662,7 +662,7 @@ class BB_Admin_Forums_Ajax {
 		$forum_status = isset( $_POST['forum_status'] ) ? sanitize_key( wp_unslash( $_POST['forum_status'] ) ) : '';
 		$forum_type   = isset( $_POST['forum_type'] ) ? sanitize_key( wp_unslash( $_POST['forum_type'] ) ) : '';
 		$parent_id    = isset( $_POST['parent_id'] ) ? absint( wp_unslash( $_POST['parent_id'] ) ) : 0;
-		$order        = isset( $_POST['order'] ) ? absint( wp_unslash( $_POST['order'] ) ) : null;
+		$order        = isset( $_POST['order'] ) ? intval( wp_unslash( $_POST['order'] ) ) : null;
 		$image_id     = isset( $_POST['image_id'] ) ? absint( wp_unslash( $_POST['image_id'] ) ) : 0;
 		$remove_image = isset( $_POST['remove_image'] ) ? absint( wp_unslash( $_POST['remove_image'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing

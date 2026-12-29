@@ -266,9 +266,9 @@ function bb_forums_register_core_meta_fields( $registry, $component ) {
 				return (int) $forum->menu_order;
 			},
 			'save_value'        => function ( $forum, $value ) {
-				$forum->menu_order = absint( $value );
+				$forum->menu_order = intval( $value );
 			},
-			'sanitize_callback' => 'absint',
+			'sanitize_callback' => 'intval',
 		)
 	);
 }
