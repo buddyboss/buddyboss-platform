@@ -275,6 +275,45 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Suspending a member clears a list cached before it, and lifting the suspension clears it again.
+	 *
+	 * The cache key does not hold the suspended members, so this relies on the moderation
+	 * code clearing the cached comment queries whenever a suspension is saved or removed.
+	 *
+	 * @dataProvider data_reporting_and_blocking_settings
+	 *
+	 * @param bool $reporting Whether comment reporting is enabled.
+	 * @param int  $blocking  Whether member blocking is enabled.
+	 */
+	public function test_suspension_refreshes_a_cached_list( $reporting, $blocking ) {
+		update_option( 'bpm_blocking_member_blocking', $blocking );
+		$this->load_moderation( $reporting );
+
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( 0 ) );
+
+		// What Users > Suspend in wp-admin calls.
+		BP_Suspend_Member::suspend_user( $this->neutral );
+		$this->assertSame( $this->ids( 'blocked', 'blocker' ), $this->recent_comments( 0 ) );
+
+		BP_Suspend_Member::unsuspend_user( $this->neutral );
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( 0 ) );
+	}
+
+	/**
+	 * Comment reporting and member blocking, each on and off.
+	 *
+	 * @return array[]
+	 */
+	public function data_reporting_and_blocking_settings() {
+		return array(
+			'reporting on, blocking on'   => array( true, 1 ),
+			'reporting on, blocking off'  => array( true, 0 ),
+			'reporting off, blocking on'  => array( false, 1 ),
+			'reporting off, blocking off' => array( false, 0 ),
+		);
+	}
+
+	/**
 	 * Switching comment reporting off does not keep serving the filtered list.
 	 */
 	public function test_switching_reporting_off_changes_the_list() {
