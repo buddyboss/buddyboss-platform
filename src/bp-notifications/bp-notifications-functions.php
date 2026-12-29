@@ -2094,7 +2094,7 @@ function bb_notification_read_for_moderated_members() {
 			BuddyBoss\Performance\Cache::instance()->purge_by_user_id( $current_user_id, 'bp-notifications' );
 		}
 
-		// The App clears its own unread count only from notification hooks, which the raw UPDATE does not fire.
+		// The App clears this count from notification hooks, which the raw UPDATE does not fire.
 		wp_cache_delete( $current_user_id, 'bbapp_notifications_unread_count' );
 	}
 
