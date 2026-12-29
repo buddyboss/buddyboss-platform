@@ -539,4 +539,48 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$this->assertCount( 3, $deletes, 'Five rows with a batch size of 2 take three DELETEs.' );
 		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row is deleted.' );
 	}
+
+	/**
+	 * Values a batch size filter callback can return that are not a usable batch size.
+	 *
+	 * @return array[]
+	 */
+	public function data_unusable_batch_sizes() {
+		return array(
+			'zero'               => array( 0 ),
+			'negative'           => array( -3 ),
+			'non-numeric string' => array( 'abc' ),
+		);
+	}
+
+	/**
+	 * A batch size filter that returns less than 1 is floored at 1: the cleanup raises no error and deletes
+	 * every row, one row per DELETE.
+	 *
+	 * @dataProvider data_unusable_batch_sizes
+	 *
+	 * @param mixed $batch_size The value the filter callback returns.
+	 */
+	public function test_batch_size_filter_below_one_deletes_one_row_per_delete( $batch_size ) {
+		$forum = $this->create_forum();
+		$this->seed_subscriptions( $forum, 3 );
+		$group = $this->create_group_with_forum_meta();
+
+		$filter = function () use ( $batch_size ) {
+			return $batch_size;
+		};
+		add_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+		$deletes = $this->watch_subscription_deletes();
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		remove_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+
+		$this->assertCount( 3, $deletes, 'Three rows with a batch size floored at 1 take three DELETEs.' );
+		foreach ( $deletes as $delete ) {
+			$this->assertMatchesRegularExpression( '/WHERE id IN \([0-9]+\) AND item_id IN \(/', $delete, 'Each DELETE names one row ID.' );
+		}
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row is deleted.' );
+		$this->assertFalse( wp_cache_get( 'bbp_get_forum_subscribers_' . $forum, 'bbpress_users' ), 'The subscriber list is cleared.' );
+	}
 }
