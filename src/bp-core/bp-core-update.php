@@ -5254,20 +5254,71 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
  * Content that reached wp_kses() slashed was stored with quotes inside its attribute values, and
  * links and images lost their protocol: href="//example.com/\&quot;". See bb_kses_unslash_tag_quotes().
  *
+ * On WordPress before 7.2 nothing is queued. The site may have been on 7.2 earlier and gone back, with
+ * damaged links still stored, so the repair is remembered in the "bb_repair_kses_links_owed" option and
+ * queued by bb_queue_owed_repair_kses_links() once the site runs WordPress 7.2 or later.
+ *
  * @since BuddyBoss [BBVERSION]
  *
  * @return void
  */
 function bb_update_to_repair_kses_links() {
-	// Only the kses parser of WordPress 7.2 damaged links, so an older site has nothing to repair. "7.2-alpha"
+	// Only the kses parser of WordPress 7.2 damaged links, so an older site has nothing to repair now. "7.2-alpha"
 	// is the lowest 7.2 version string, so 7.2 beta and RC builds count as 7.2.
-	if ( version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) || get_transient( 'bb_update_to_repair_kses_links' ) ) {
+	if ( version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ) {
+		// The update step runs once and on the root blog. Not autoloaded: it is read on admin screens only.
+		update_option( 'bb_repair_kses_links_owed', 1, false );
+
+		return;
+	}
+
+	if ( get_transient( 'bb_update_to_repair_kses_links' ) ) {
 		return;
 	}
 
 	bb_queue_repair_kses_links( 'activity' );
 
 	set_transient( 'bb_update_to_repair_kses_links', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Queue the damaged link repair that the update left out because the site ran WordPress before 7.2.
+ *
+ * Runs on the admin screens of a user who can manage the site, after the updater. It does nothing
+ * on WordPress before 7.2, in AJAX requests and for other users, and those cases read no option. The
+ * option is deleted before the job is queued and only the request that deleted it goes on, so the
+ * repair is queued once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_queue_owed_repair_kses_links() {
+	global $bb_background_updater;
+
+	if (
+		version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ||
+		wp_doing_ajax() ||
+		! current_user_can( 'manage_options' ) ||
+		empty( $bb_background_updater ) ||
+		! bp_get_option( 'bb_repair_kses_links_owed' ) ||
+		! bp_delete_option( 'bb_repair_kses_links_owed' )
+	) {
+		return;
+	}
+
+	// The update step runs on the root blog, see bp_version_updater().
+	$switched = false;
+	if ( ! bp_is_root_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		$switched = true;
+	}
+
+	bb_update_to_repair_kses_links();
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
 }
 
 /**

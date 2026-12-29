@@ -66,6 +66,7 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		$bb_background_updater = $this->updater;
 		$GLOBALS['wp_version'] = $this->wp_version; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 		delete_transient( 'bb_update_to_repair_kses_links' );
+		bp_delete_option( 'bb_repair_kses_links_owed' );
 
 		parent::tear_down();
 	}
@@ -387,6 +388,9 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 
 		$this->assertCount( $expected, $GLOBALS['bb_background_updater']->jobs );
 		$this->assertSame( (bool) $expected, (bool) get_transient( 'bb_update_to_repair_kses_links' ) );
+
+		// A site that is not on WordPress 7.2 yet is remembered, any other site is not.
+		$this->assertSame( ! $expected, (bool) bp_get_option( 'bb_repair_kses_links_owed' ) );
 	}
 
 	/**
@@ -403,6 +407,179 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'7.2.1'               => array( '7.2.1', 1 ),
 			'7.3'                 => array( '7.3', 1 ),
 		);
+	}
+
+	/**
+	 * A site that was on WordPress before 7.2 when Platform was updated gets the repair once it runs WordPress 7.2:
+	 * it may have been on 7.2 earlier, with damaged links still stored.
+	 */
+	public function test_repair_left_out_before_wordpress_7_2_is_queued_once_on_wordpress_7_2() {
+		global $wpdb;
+
+		$bp  = buddypress();
+		$raw = $bp->db_version_raw;
+
+		$GLOBALS['wp_version'] = '7.1.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+
+		bp_update_option( '_bp_db_version', 23671 );
+		$bp->db_version_raw = 23671;
+		bp_version_updater();
+		$bp->db_version_raw = $raw;
+
+		$this->assertCount( 0, $this->repair_jobs() );
+		$this->assertSame( '1', (string) bp_get_option( 'bb_repair_kses_links_owed' ) );
+		$this->assertContains( $wpdb->get_var( "SELECT autoload FROM {$wpdb->options} WHERE option_name = 'bb_repair_kses_links_owed'" ), array( 'no', 'off' ) );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+		$this->set_current_user( $admin );
+
+		// Still on WordPress 7.1: nothing is queued and the repair stays remembered.
+		bb_queue_owed_repair_kses_links();
+		$this->assertCount( 0, $this->repair_jobs() );
+		$this->assertNotEmpty( bp_get_option( 'bb_repair_kses_links_owed' ) );
+
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+
+		// A member and an AJAX request do not start it.
+		$this->set_current_user( self::factory()->user->create() );
+		bb_queue_owed_repair_kses_links();
+		$this->set_current_user( $admin );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		bb_queue_owed_repair_kses_links();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$this->assertCount( 0, $this->repair_jobs() );
+		$this->assertNotEmpty( bp_get_option( 'bb_repair_kses_links_owed' ) );
+
+		// The admin screen of a user who can manage the site does, once.
+		bb_queue_owed_repair_kses_links();
+		$jobs = $this->repair_jobs();
+		$this->assertCount( 1, $jobs );
+		$this->assertSame( 'bb_repair_kses_links_batch', current( $jobs )['callback'] );
+		$this->assertSame( array( 'activity', 0 ), current( $jobs )['args'] );
+		$this->assertFalse( bp_get_option( 'bb_repair_kses_links_owed', false ) );
+		$this->assertTrue( (bool) get_transient( 'bb_update_to_repair_kses_links' ) );
+
+		bb_queue_owed_repair_kses_links();
+		delete_transient( 'bb_update_to_repair_kses_links' );
+		bb_queue_owed_repair_kses_links();
+		$this->assertCount( 1, $this->repair_jobs() );
+	}
+
+	/**
+	 * A site that was on WordPress 7.2 when Platform was updated has its one job from the update and nothing to
+	 * catch up on.
+	 */
+	public function test_site_updated_on_wordpress_7_2_has_no_repair_left_to_queue() {
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+
+		bb_update_to_repair_kses_links();
+		$this->assertCount( 1, $this->repair_jobs() );
+		$this->assertFalse( bp_get_option( 'bb_repair_kses_links_owed', false ) );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+		$this->set_current_user( $admin );
+
+		delete_transient( 'bb_update_to_repair_kses_links' );
+		bb_queue_owed_repair_kses_links();
+
+		$this->assertCount( 1, $this->repair_jobs() );
+	}
+
+	/**
+	 * The check for a remembered repair reads its option only on the admin screen of a user who can manage a site
+	 * that runs WordPress 7.2 or later.
+	 */
+	public function test_check_for_a_remembered_repair_reads_no_option_in_other_requests() {
+		$reads = 0;
+		$log   = function ( $query ) use ( &$reads ) {
+			if ( false !== strpos( $query, 'bb_repair_kses_links_owed' ) ) {
+				++$reads;
+			}
+
+			return $query;
+		};
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+		$member = self::factory()->user->create();
+
+		add_filter( 'query', $log );
+
+		$GLOBALS['wp_version'] = '7.1.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+		$this->set_current_user( $admin );
+		bb_queue_owed_repair_kses_links();
+
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+		$this->set_current_user( $member );
+		bb_queue_owed_repair_kses_links();
+
+		$this->set_current_user( $admin );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		bb_queue_owed_repair_kses_links();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+
+		$this->assertSame( 0, $reads );
+
+		wp_cache_delete( 'notoptions', 'options' );
+		bb_queue_owed_repair_kses_links();
+		remove_filter( 'query', $log );
+
+		$this->assertSame( 1, $reads, 'one read on the admin screen, and no write when nothing is remembered' );
+		$this->assertCount( 0, $this->repair_jobs() );
+	}
+
+	/**
+	 * The check runs on admin screens, after the updater.
+	 */
+	public function test_check_for_a_remembered_repair_runs_after_the_updater() {
+		if ( ! function_exists( 'bp_admin_init' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-actions.php';
+		} elseif ( ! has_action( 'bp_admin_init', 'bp_setup_updater' ) ) {
+			$this->markTestSkipped( 'The admin actions were loaded by an earlier test and their hooks reset.' );
+		}
+
+		$this->assertSame( 1000, has_action( 'bp_admin_init', 'bp_setup_updater' ) );
+		$this->assertSame( 1001, has_action( 'bp_admin_init', 'bb_queue_owed_repair_kses_links' ) );
+	}
+
+	/**
+	 * On a network the repair is remembered and queued on the root site, whatever site the admin screen belongs to.
+	 */
+	public function test_remembered_repair_is_queued_from_the_admin_screen_of_another_site() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		$GLOBALS['wp_version'] = '7.1.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+		bb_update_to_repair_kses_links();
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		grant_super_admin( $admin );
+		$this->set_current_user( $admin );
+
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
+
+		$this->setExpectedDeprecated( 'wpmu_new_blog' );
+		$blog_id = self::factory()->blog->create();
+		switch_to_blog( $blog_id );
+		bb_queue_owed_repair_kses_links();
+		$current = get_current_blog_id();
+		$here    = get_transient( 'bb_update_to_repair_kses_links' );
+		restore_current_blog();
+
+		$this->assertSame( $blog_id, $current );
+		$this->assertFalse( $here );
+		$this->assertCount( 1, $this->repair_jobs() );
+		$this->assertFalse( bp_get_option( 'bb_repair_kses_links_owed', false ) );
+		$this->assertTrue( (bool) get_transient( 'bb_update_to_repair_kses_links' ) );
 	}
 
 	/**
@@ -442,6 +619,13 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'23750' => array( 23750, 1 ),
 			'23751' => array( 23751, 0 ),
 		);
+	}
+
+	/**
+	 * The repair jobs queued so far.
+	 */
+	protected function repair_jobs() {
+		return wp_list_filter( $GLOBALS['bb_background_updater']->jobs, array( 'type' => 'repair_kses_links' ) );
 	}
 
 	/**
