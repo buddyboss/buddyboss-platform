@@ -288,9 +288,11 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
-	 * A member who already ran the migration is skipped entirely.
+	 * A member who already ran the current version of the migration is skipped entirely.
 	 */
-	public function test_member_who_already_migrated_is_skipped() {
+	public function test_member_on_the_current_version_is_skipped() {
+		global $wpdb;
+
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
@@ -300,16 +302,80 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$this->block_member( $member, $blocked );
 		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
 
-		update_user_meta( $member, 'bb_read_notification_migration', true );
+		update_user_meta( $member, 'bb_read_notification_migration', 2 );
+		get_user_meta( $member, 'bb_read_notification_migration', true );
 
+		$queries = $wpdb->num_queries;
 		bb_notification_read_for_moderated_members();
 
-		$this->assertSame( 1, $this->is_new_in_db( $notification ), 'A member who already migrated is skipped.' );
+		$this->assertSame( $queries, $wpdb->num_queries, 'A member on the current version runs no query.' );
+		$this->assertSame( 1, $this->is_new_in_db( $notification ), 'A member on the current version is skipped.' );
 
 		// The same notification is one the migration marks read when it does run.
 		$this->run_migration_for( $member );
 
 		$this->assertSame( 0, $this->is_new_in_db( $notification ) );
+	}
+
+	/**
+	 * A member who ran an earlier version of the migration (stored as true, which reads back as "1") runs it once
+	 * more, stores the current version and is skipped after that.
+	 */
+	public function test_member_who_ran_an_earlier_version_runs_it_once_more() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$request      = $this->add_connection_request( $member, $blocked );
+		$notification = $request['notification_id'];
+
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		self::set_current_user( $member );
+		update_user_meta( $member, 'bb_read_notification_migration', true );
+		$this->assertSame( '1', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+
+		bb_notification_read_for_moderated_members();
+
+		$this->assertSame( 0, $this->is_new_in_db( $notification ), 'The stale row of a member who ran an earlier version is marked read.' );
+		$this->assertSame( '2', get_user_meta( $member, 'bb_read_notification_migration', true ), 'The current version is stored.' );
+
+		// A row added after this run is not picked up again: the member already ran this version.
+		$later = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 1 );
+		bb_notification_read_for_moderated_members();
+		$this->assertSame( 1, $this->is_new_in_db( end( $later ) ), 'The migration runs once per version.' );
+	}
+
+	/**
+	 * A member without the meta runs the migration and stores the current version.
+	 */
+	public function test_member_without_the_meta_stores_the_current_version() {
+		$member = self::factory()->user->create();
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( '2', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * With no action to match, the migration marks nothing read and stays open.
+	 */
+	public function test_empty_action_list_marks_nothing_read() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$friend  = self::factory()->user->create();
+
+		$request     = $this->add_connection_request( $member, $blocked );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
+		$this->block_member( $member, $blocked );
+
+		add_filter( 'bb_notifications_moderated_connection_actions', '__return_empty_array' );
+		$this->run_migration_for( $member );
+		remove_filter( 'bb_notifications_moderated_connection_actions', '__return_empty_array' );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ) );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ) );
+		$this->assertSame( '', get_user_meta( $member, 'bb_read_notification_migration', true ) );
 	}
 
 	/**
@@ -621,6 +687,35 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		$this->assertSame( 0, $this->is_new_in_db( $request['notification_id'] ), 'The request from the suspended member is marked read.' );
 		$this->assertSame( 1, $this->is_new_in_db( $from_friend ) );
+	}
+
+	/**
+	 * A request from a member the recipient only reported (not blocked) is not part of the migration.
+	 */
+	public function test_request_from_a_member_the_recipient_only_reported_stays_unread() {
+		update_option( 'bb_blocking_member_reporting', 1 );
+
+		$member   = self::factory()->user->create();
+		$reported = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $reported );
+
+		self::set_current_user( $member );
+		$report = bp_moderation_add(
+			array(
+				'content_id'   => $reported,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'note'         => 'PROD-11181',
+				'user_report'  => 1,
+			)
+		);
+		$this->assertNotEmpty( $report->report_id );
+		$this->assertFalse( bp_moderation_is_user_blocked( $reported ) );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report is not a block.' );
+		$this->assertSame( '2', get_user_meta( $member, 'bb_read_notification_migration', true ) );
 	}
 
 	/**
