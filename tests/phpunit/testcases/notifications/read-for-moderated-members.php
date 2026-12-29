@@ -724,6 +724,70 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
+	 * Report a member (a report, not a block).
+	 *
+	 * @param int $member   The member who reports.
+	 * @param int $reported The member who is reported.
+	 */
+	protected function report_member( $member, $reported ) {
+		update_option( 'bb_blocking_member_reporting', 1 );
+
+		self::set_current_user( $member );
+		$report = bp_moderation_add(
+			array(
+				'content_id'   => $reported,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'note'         => 'PROD-11181',
+				'user_report'  => 1,
+			)
+		);
+		$this->assertNotEmpty( $report->report_id, 'The report is saved.' );
+	}
+
+	/**
+	 * The member reported the sender, and a third member blocked the sender: the sender's moderation row is
+	 * marked reported, but this member's own report row is a report, not a block. The request stays unread.
+	 */
+	public function test_request_from_a_member_the_recipient_reported_and_someone_else_blocked_stays_unread() {
+		$member   = self::factory()->user->create();
+		$reported = self::factory()->user->create();
+		$third    = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $reported );
+
+		$this->report_member( $member, $reported );
+		$this->block_member( $third, $reported );
+
+		self::set_current_user( $member );
+		$this->assertFalse( bp_moderation_is_user_blocked( $reported ), 'The member only reported the sender.' );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report is not a block, whoever else blocked the sender.' );
+		$this->assertSame( '2', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * The sender reported the member, and a third member blocked the member: the member's moderation row is marked
+	 * reported, but the sender's row is a report, not a block. The sender's request stays unread.
+	 */
+	public function test_request_from_a_member_who_only_reported_the_recipient_stays_unread() {
+		$member = self::factory()->user->create();
+		$sender = self::factory()->user->create();
+		$third  = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $sender );
+
+		$this->report_member( $sender, $member );
+		$this->block_member( $third, $member );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report of the recipient is not a block.' );
+		$this->assertSame( '2', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
 	 * The migration only marks the current member's own notifications read. Another member's request from the
 	 * same sender stays unread, and that member's cached unread count is not touched.
 	 */
