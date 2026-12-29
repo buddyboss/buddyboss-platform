@@ -1357,6 +1357,7 @@ function bb_send_notifications_to_subscribers( $args ) {
  * Remove forum and topic subscriptions that assign to the group.
  *
  * @since BuddyBoss 2.2.8
+ * @since BuddyBoss [BBVERSION] Deletes in batches and clears only the affected cache keys instead of whole groups.
  *
  * @param int $group_id The ID of group.
  *
@@ -1383,23 +1384,63 @@ function bb_delete_group_forum_topic_subscriptions( $group_id ) {
 		// Merge all forums.
 		$forum_ids = array_merge( $forum_ids, $child_forums );
 
+		$forum_ids = array_filter( wp_parse_id_list( $forum_ids ) );
+
 		// Delete the group forum subscriptions.
 		if ( ! empty( $forum_ids ) ) {
-			$forum_ids = implode( ',', array_filter( wp_parse_id_list( $forum_ids ) ) );
-			$wpdb->query( "DELETE FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids}) AND type = 'forum' AND blog_id = {$blog_id}" ); // phpcs:ignore
+			$forum_ids_sql = implode( ',', $forum_ids );
+
+			/**
+			 * Filters how many subscriptions the group forum cleanup deletes per query.
+			 *
+			 * A smaller value keeps row locks shorter; a larger one needs fewer queries.
+			 *
+			 * @since BuddyBoss [BBVERSION]
+			 *
+			 * @param int $batch_size Subscriptions per batch. Default 500.
+			 * @param int $group_id   The ID of the group the forums are attached to.
+			 */
+			$batch_size = max( 1, (int) apply_filters( 'bb_delete_group_forum_subscriptions_batch_size', 500, $group_id ) );
+			$last_id    = 0;
+
+			// Short batches keep row locks brief on a forum with many subscribers.
+			// The ID cursor ends the loop even if a batch deletes nothing.
+			do {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID, cursor and batch size are integers.
+				$subscription_ids = wp_parse_id_list( $wpdb->get_col( "SELECT id FROM {$subscription_tbl} WHERE item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id} AND id > {$last_id} ORDER BY id ASC LIMIT {$batch_size}" ) );
+
+				if ( empty( $subscription_ids ) ) {
+					break;
+				}
+
+				$subscription_ids_sql = implode( ',', $subscription_ids );
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The table name is internal, the IDs are integers from wp_parse_id_list() and the blog ID is an integer.
+				$deleted = $wpdb->query( "DELETE FROM {$subscription_tbl} WHERE id IN ({$subscription_ids_sql}) AND item_id IN ({$forum_ids_sql}) AND type = 'forum' AND blog_id = {$blog_id}" );
+
+				// The remaining rows stay, so their cache entries must stay too.
+				if ( false === $deleted ) {
+					break;
+				}
+
+				// A group flush would scan the whole object cache and block other requests.
+				bb_core_cache_delete_multiple( $subscription_ids, 'bb_subscriptions' );
+
+				$last_id     = max( $subscription_ids );
+				$batch_count = count( $subscription_ids );
+			} while ( $batch_size === $batch_count );
+
+			$subscriber_list_keys = array();
+			foreach ( $forum_ids as $forum_id ) {
+				$subscriber_list_keys[] = 'bbp_get_forum_subscribers_' . $forum_id;
+			}
+
+			foreach ( array_chunk( $subscriber_list_keys, $batch_size ) as $chunk ) {
+				bb_core_cache_delete_multiple( $chunk, 'bbpress_users' );
+			}
 		}
 
-		// Clear subscription cache.
-		if (
-			function_exists( 'wp_cache_flush_group' ) &&
-			function_exists( 'wp_cache_supports' ) &&
-			wp_cache_supports( 'flush_group' )
-		) {
-			wp_cache_flush_group( 'bbpress_users' );
-			wp_cache_flush_group( 'bb_subscriptions' );
-		} else {
-			wp_cache_flush();
-		}
+		// Subscription list queries are cached under this incrementor.
 		bp_core_reset_incrementor( 'bb_subscriptions' );
 
 		// Purge all the cache for API.
@@ -2003,10 +2044,9 @@ function bb_subscriptions_get_notification_chunk_claim_ttl( $args ) {
  * pre-existing behavior.
  *
  * Three cooperating markers, all in the dedicated `bb_subscriptions_claims`
- * cache group — deliberately NOT the `bb_subscriptions` data group, which
- * bb_delete_group_forum_topic_subscriptions() flushes with
- * wp_cache_flush_group() when a group's forum changes; a group flush
- * mid-fan-out would otherwise erase every claim and completion marker. The
+ * cache group — deliberately NOT the `bb_subscriptions` data group, so that
+ * clearing subscription data (or a group flush of that data group by other
+ * code) mid-fan-out cannot erase the claim and completion markers. The
  * dedicated group does NOT survive a full wp_cache_flush(), which the
  * subscription migrations issue, as can other plugins. (Moderation no longer
  * does: a hide, unhide, suspend or report save deletes only the cache keys it
