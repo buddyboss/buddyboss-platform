@@ -617,4 +617,54 @@ class BP_Tests_Activity_Hierarchy extends BP_UnitTestCase {
 
 		$this->assertSame( array( 'bp-activity', 'bp-media-photos', 'bp-document', 'bp-video' ), BuddyBoss\Performance\Cache::$purged_components );
 	}
+
+	/**
+	 * Run the updater as a site that stores the given DB version, and return the App API cache
+	 * components the cache reset purges, in the order they were purged.
+	 *
+	 * @param int $db_version Stored DB version.
+	 * @return string[]
+	 */
+	protected function components_purged_by_the_updater( $db_version ) {
+		require_once BP_TESTS_DIR . '/assets/bb-performance-cache-double.php';
+
+		if ( ! property_exists( 'BuddyBoss\\Performance\\Cache', 'purged_components' ) ) {
+			$this->markTestSkipped( 'The real App cache is loaded.' );
+		}
+
+		$bp     = buddypress();
+		$raw    = $bp->db_version_raw;
+		$stored = bp_get_option( '_bp_db_version' );
+
+		// The stored and the raw version are equal, so only the version gates decide what runs.
+		$bp->db_version_raw = $db_version;
+		bp_update_option( '_bp_db_version', $db_version );
+
+		BuddyBoss\Performance\Cache::$purged_components = array();
+		bp_version_updater();
+		$purged = BuddyBoss\Performance\Cache::$purged_components;
+
+		$bp->db_version_raw = $raw;
+		bp_update_option( '_bp_db_version', $stored );
+
+		return array_values( array_intersect( $purged, array( 'bp-activity', 'bp-media-photos', 'bp-document', 'bp-video' ) ) );
+	}
+
+	/**
+	 * The updater runs the cache reset for a site below the DB version of the step, and not again for a site on it.
+	 *
+	 * One version below is the case that matters: such a site has run every earlier step, so only
+	 * the gate of this step can call the reset.
+	 */
+	public function test_updater_runs_the_cache_reset_once_below_its_db_version() {
+		// The DB version of the step in bp_version_updater(). Change it here when the step is renumbered.
+		$step_db_version = 23741;
+
+		$this->assertSame(
+			array( 'bp-activity', 'bp-media-photos', 'bp-document', 'bp-video' ),
+			$this->components_purged_by_the_updater( $step_db_version - 1 )
+		);
+
+		$this->assertSame( array(), $this->components_purged_by_the_updater( $step_db_version ) );
+	}
 }
