@@ -5266,8 +5266,8 @@ function bb_update_to_repair_kses_links() {
 	// Only the kses parser of WordPress 7.2 damaged links, so an older site has nothing to repair now. "7.2-alpha"
 	// is the lowest 7.2 version string, so 7.2 beta and RC builds count as 7.2.
 	if ( version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ) {
-		// The update step runs once and on the root blog. Not autoloaded: it is read on admin screens only.
-		update_option( 'bb_repair_kses_links_owed', 1, false );
+		// The update step runs once and on the root blog. Autoloaded, so that looking for it later needs no query.
+		update_option( 'bb_repair_kses_links_owed', 1, true );
 
 		return;
 	}
@@ -5284,10 +5284,10 @@ function bb_update_to_repair_kses_links() {
 /**
  * Queue the damaged link repair that the update left out because the site ran WordPress before 7.2.
  *
- * Runs on the admin screens of a user who can manage the site, after the updater. It does nothing
- * on WordPress before 7.2, in AJAX requests and for other users, and those cases read no option. The
- * option is deleted before the job is queued and only the request that deleted it goes on, so the
- * repair is queued once.
+ * Runs on the admin screens of a user who can manage the site, after the updater. The option is
+ * autoloaded and looked up in the autoloaded options of the root blog, which every request has
+ * loaded already, so a site with nothing left out runs no query here. The option is deleted before
+ * the job is queued and only the request that deleted it goes on, so the repair is queued once.
  *
  * @since BuddyBoss [BBVERSION]
  *
@@ -5300,9 +5300,7 @@ function bb_queue_owed_repair_kses_links() {
 		version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ||
 		wp_doing_ajax() ||
 		! current_user_can( 'manage_options' ) ||
-		empty( $bb_background_updater ) ||
-		! bp_get_option( 'bb_repair_kses_links_owed' ) ||
-		! bp_delete_option( 'bb_repair_kses_links_owed' )
+		empty( $bb_background_updater )
 	) {
 		return;
 	}
@@ -5314,7 +5312,12 @@ function bb_queue_owed_repair_kses_links() {
 		$switched = true;
 	}
 
-	bb_update_to_repair_kses_links();
+	// Not get_option(): for an option that does not exist it asks the database on a site without a persistent object cache.
+	$alloptions = wp_load_alloptions();
+
+	if ( isset( $alloptions['bb_repair_kses_links_owed'] ) && delete_option( 'bb_repair_kses_links_owed' ) ) {
+		bb_update_to_repair_kses_links();
+	}
 
 	if ( $switched ) {
 		restore_current_blog();

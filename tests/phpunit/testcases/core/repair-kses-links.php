@@ -428,7 +428,8 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 
 		$this->assertCount( 0, $this->repair_jobs() );
 		$this->assertSame( '1', (string) bp_get_option( 'bb_repair_kses_links_owed' ) );
-		$this->assertContains( $wpdb->get_var( "SELECT autoload FROM {$wpdb->options} WHERE option_name = 'bb_repair_kses_links_owed'" ), array( 'no', 'off' ) );
+		$this->assertContains( $wpdb->get_var( "SELECT autoload FROM {$wpdb->options} WHERE option_name = 'bb_repair_kses_links_owed'" ), array( 'yes', 'on' ) );
+		$this->assertArrayHasKey( 'bb_repair_kses_links_owed', wp_load_alloptions() );
 
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		if ( is_multisite() ) {
@@ -492,48 +493,69 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The check for a remembered repair reads its option only on the admin screen of a user who can manage a site
-	 * that runs WordPress 7.2 or later.
+	 * A site with no remembered repair, the usual case, runs no query in the check: the autoloaded options that
+	 * every request has loaded answer it.
 	 */
-	public function test_check_for_a_remembered_repair_reads_no_option_in_other_requests() {
-		$reads = 0;
-		$log   = function ( $query ) use ( &$reads ) {
-			if ( false !== strpos( $query, 'bb_repair_kses_links_owed' ) ) {
-				++$reads;
-			}
+	public function test_check_for_a_remembered_repair_runs_no_query_when_nothing_is_remembered() {
+		global $wpdb;
 
-			return $query;
-		};
+		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+		$this->set_current_user( $admin );
+
+		$this->assertSame( 0, $this->queries_of_the_check() );
+		$this->assertCount( 0, $this->repair_jobs() );
+
+		if ( is_multisite() ) {
+			// The admin screen of another site of the network: the updater has read the root site's options just before.
+			$this->setExpectedDeprecated( 'wpmu_new_blog' );
+			switch_to_blog( self::factory()->blog->create() );
+			$this->set_current_user( $admin );
+			$queries = $this->queries_of_the_check();
+			restore_current_blog();
+
+			$this->assertSame( 0, $queries );
+		}
+
+		// A remembered repair is found the same way, and only then the database is written.
+		update_option( 'bb_repair_kses_links_owed', 1, true );
+		$this->assertGreaterThan( 0, $this->queries_of_the_check() );
+		$this->assertCount( 1, $this->repair_jobs() );
+	}
+
+	/**
+	 * Before WordPress 7.2, in an AJAX request and for a member the check does nothing, also when a repair is
+	 * remembered.
+	 */
+	public function test_check_for_a_remembered_repair_runs_no_query_in_other_requests() {
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		if ( is_multisite() ) {
 			grant_super_admin( $admin );
 		}
 		$member = self::factory()->user->create();
 
-		add_filter( 'query', $log );
+		update_option( 'bb_repair_kses_links_owed', 1, true );
 
 		$GLOBALS['wp_version'] = '7.1.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 		$this->set_current_user( $admin );
-		bb_queue_owed_repair_kses_links();
+		$this->assertSame( 0, $this->queries_of_the_check() );
 
 		$GLOBALS['wp_version'] = '7.2'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Sets the WordPress version under test.
 		$this->set_current_user( $member );
-		bb_queue_owed_repair_kses_links();
+		$this->assertSame( 0, $this->queries_of_the_check() );
 
 		$this->set_current_user( $admin );
 		add_filter( 'wp_doing_ajax', '__return_true' );
-		bb_queue_owed_repair_kses_links();
+		$queries = $this->queries_of_the_check();
 		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$this->assertSame( 0, $queries );
 
-		$this->assertSame( 0, $reads );
-
-		wp_cache_delete( 'notoptions', 'options' );
-		bb_queue_owed_repair_kses_links();
-		remove_filter( 'query', $log );
-
-		$this->assertSame( 1, $reads, 'one read on the admin screen, and no write when nothing is remembered' );
 		$this->assertCount( 0, $this->repair_jobs() );
+		$this->assertArrayHasKey( 'bb_repair_kses_links_owed', wp_load_alloptions() );
 	}
 
 	/**
@@ -619,6 +641,24 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 			'23750' => array( 23750, 1 ),
 			'23751' => array( 23751, 0 ),
 		);
+	}
+
+	/**
+	 * Queries the check runs in a request that starts with an empty object cache. Before the check runs, WordPress
+	 * has loaded the autoloaded options of the site and the updater has read the DB version of the root site.
+	 */
+	protected function queries_of_the_check() {
+		global $wpdb;
+
+		wp_cache_flush();
+		wp_load_alloptions();
+		bb_is_db_update_pending();
+		current_user_can( 'manage_options' );
+
+		$before = $wpdb->num_queries;
+		bb_queue_owed_repair_kses_links();
+
+		return $wpdb->num_queries - $before;
 	}
 
 	/**
