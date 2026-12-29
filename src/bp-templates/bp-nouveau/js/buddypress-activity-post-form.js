@@ -6372,7 +6372,9 @@ window.bp = window.bp || {};
 
 					var prev_activity_preview_url = this.$el.closest( '#whats-new' ).data( 'activity-url-preview' );
 					var link_image_index_save     = self.options.activity.get( 'link_image_index_save' );
-					if ( '' !== prev_activity_preview_url && prev_activity_preview_url !== url ) {
+					// A draft saved by an older version holds this address as HTML ("&amp;"); the requested one holds "&".
+					var same_preview_url = 'string' === typeof prev_activity_preview_url && prev_activity_preview_url.replace( /&amp;/g, '&' ) === url;
+					if ( '' !== prev_activity_preview_url && prev_activity_preview_url !== url && ! same_preview_url ) {
 
 						// Reset older preview data
 						urlImagesIndex        = 0;
