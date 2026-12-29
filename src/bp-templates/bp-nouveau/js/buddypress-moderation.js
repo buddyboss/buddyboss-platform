@@ -43,7 +43,9 @@ window.bp = window.bp || {};
 			this.current_page = 1;
 
 			// Rows unblocked since the list was loaded: the members after them move back on the server pages.
-			this.removed_count = 0;
+			// Unblocks sent and not finished yet (request pending or row fading out) are counted apart.
+			this.removed_count    = 0;
+			this.pending_unblocks = 0;
 		},
 
 		/**
@@ -65,6 +67,11 @@ window.bp = window.bp || {};
 
 				// Stop event propagation.
 				event.preventDefault();
+
+				// An unblock in progress has not removed its row yet, so the page to ask for is not known.
+				if ( 0 < this.pending_unblocks ) {
+					return;
+				}
 
 				currentTarget.find( 'a' ).first().addClass( 'loading' );
 
@@ -156,6 +163,12 @@ window.bp = window.bp || {};
 				search_terms = $( '#buddypress .dir-search input[type=search]' ).val();
 			}
 
+			// The list stays as it is: Load More can be clicked again.
+			var showError = function () {
+				moderationList.find( '.pager a' ).removeClass( 'loading' );
+				moderationList.find( '.bp-feedback' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
+			};
+
 			moderationList.find( '.pager a' ).addClass( 'loading' );
 
 			bp.Nouveau.objectRequest(
@@ -170,9 +183,12 @@ window.bp = window.bp || {};
 				}
 			).done(
 				function ( response ) {
-					if ( true === response.success ) {
+					if ( response && true === response.success ) {
 						self.current_page  = 1;
 						self.removed_count = 0;
+					} else {
+						// Refused by the server, e.g. the page was open long enough for its nonce to expire.
+						showError();
 					}
 				}
 			).fail(
@@ -182,8 +198,7 @@ window.bp = window.bp || {};
 						return;
 					}
 
-					moderationList.find( '.pager a' ).removeClass( 'loading' );
-					moderationList.find( '.bp-feedback' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
+					showError();
 				}
 			);
 		},
@@ -232,6 +247,8 @@ window.bp = window.bp || {};
 					var errors = ( response && response.data && response.data.message && response.data.message.errors ) ? response.data.message.errors : {};
 					var msg    = BP_Nouveau.moderation.unblock_error_msg;
 
+					self.pending_unblocks--;
+
 					$(event.currentTarget).find('.bb-icon-spinner').remove();
 					if (errors.bp_moderation_missing_data) {
 						msg = errors.bp_moderation_missing_data;
@@ -245,6 +262,8 @@ window.bp = window.bp || {};
 					curObj.parent().closest('.moderation').find('.bp-feedback').removeClass('is_hidden');
 					listNoticeText.html( msg );
 				};
+
+				self.pending_unblocks++;
 
 				$.post( ajaxurl, data, function ( response ) {
 					if ( response && true === response.success ) {
@@ -261,6 +280,8 @@ window.bp = window.bp || {};
 								listNotice.removeClass( 'error' ).addClass( 'info' ).removeClass( 'is_hidden' );
 								listNoticeText.html( BP_Nouveau.moderation.no_user_msg );
 							}
+
+							self.pending_unblocks--;
 						});
 					} else {
 						showError( response );
