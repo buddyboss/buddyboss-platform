@@ -125,6 +125,11 @@ window.bp = window.bp || {};
 					nonce: nonce,
 				};
 
+				// The list notice of this blocked members list; its text sits in the span next to the icon.
+				var moderationList = curObj.closest( '.moderation' );
+				var listNotice = moderationList.find( '.bp-feedback' );
+				var listNoticeText = listNotice.children( 'span' ).not( '.bp-icon' );
+
 				if (!curObj.parent().closest('.moderation').find('.bp-feedback').hasClass('is_hidden')) {
 					curObj.parent().closest('.moderation').find('.bp-feedback').addClass('is_hidden');
 				}
@@ -133,12 +138,12 @@ window.bp = window.bp || {};
 					if (true===response.success) {
 						curObj.parent().closest('.moderation-item-wrp').fadeOut('normal', function () {
 							curObj.parent().closest('.moderation-item-wrp').remove();
-							var TableRow = $('#moderation-list >tbody >tr').length;
+							var TableRow = moderationList.find( '#moderation-list >tbody >tr' ).length;
 
 							if ( 0 >= TableRow ) {
-								$ ( '#moderation-list' ).remove ();
-								$ ( '.bp-feedback' ).removeClass ( 'error' ).addClass ( 'info' ).removeClass ( 'is_hidden' );
-								$ ( '.bp-feedback p' ).html ( BP_Nouveau.moderation.no_user_msg );
+								moderationList.find( '#moderation-list' ).remove();
+								listNotice.removeClass( 'error bb-rl-notice--error' ).addClass( 'info bb-rl-notice--info' ).removeClass( 'is_hidden' );
+								listNoticeText.html( BP_Nouveau.moderation.no_user_msg );
 							}
 						});
 					} else {
@@ -154,7 +159,7 @@ window.bp = window.bp || {};
 							msg = response.data.message.errors.bp_moderation_block_error;
 						}
 						curObj.parent().closest('.moderation').find('.bp-feedback').removeClass('is_hidden');
-						curObj.parent().closest('.moderation').find('.bp-feedback p').html(msg);
+						listNoticeText.html( msg );
 					}
 				} );
 			} );
