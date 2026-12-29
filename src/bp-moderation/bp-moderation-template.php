@@ -74,11 +74,14 @@ function bp_get_moderation_root_slug() {
  * template functions to display a list of moderation items.
  *
  * Users without the `bp_moderate` capability only get the members they blocked themselves, whatever
- * arguments are passed and whichever page or AJAX request runs the loop. Logged-out visitors get nothing.
+ * arguments are passed and whichever page or AJAX request runs the loop. Users with it get the same on the
+ * Blocked Members screen and in its AJAX loop. Logged-out visitors get nothing.
  *
  * @since BuddyBoss 1.5.6
  * @since BuddyBoss [BBVERSION] The loop is limited to the current user's own member blocks unless the
  *                              user has the `bp_moderate` capability, and is empty for logged-out visitors.
+ * @since BuddyBoss [BBVERSION] Users with the `bp_moderate` capability get their own member blocks on any
+ *                              member's Blocked Members screen and in its AJAX loop, with or without a referer.
  *
  * @param array|string $args                {
  *                                          Arguments for limiting the contents of the moderation loop. Most arguments
@@ -120,10 +123,18 @@ function bp_has_moderation( $args = '' ) {
 
 	$args = bp_parse_args( $args );
 
-	// Only users who can moderate may list other members' records, and only away from their own Blocked Members screen.
+	/*
+	 * The Blocked Members screen lists the viewer's own blocks, whichever member's settings are displayed. Its AJAX
+	 * loop is told apart by the object it posts to the template loader, as a request without a referer has no page.
+	 */
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only reads the loop type; the template loader checks the nonce.
+	$is_blocked_members_ajax = wp_doing_ajax() && ! empty( $_POST['object'] ) && 'moderation' === sanitize_title( wp_unslash( $_POST['object'] ) );
+
+	// Only users who can moderate may list other members' records, and only away from the Blocked Members screen.
 	if (
 		! bp_current_user_can( 'bp_moderate' ) ||
-		( bp_is_my_profile() && 'blocked-members' === bp_current_action() )
+		$is_blocked_members_ajax ||
+		( bp_is_user() && 'blocked-members' === bp_current_action() )
 	) {
 		$args['in_types'] = array( 'user' );
 		$args['user_id']  = bp_loggedin_user_id();

@@ -109,7 +109,32 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 		remove_all_actions( 'wp_ajax_moderation_filter' );
 		remove_all_actions( 'wp_ajax_nopriv_moderation_filter' );
 
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		unset( $_POST['object'] );
+
 		parent::tear_down();
+	}
+
+	/**
+	 * Show a member's settings page, as a full page load or as the referer of an AJAX request.
+	 *
+	 * @param int    $user_id Displayed member, 0 for no member page (an AJAX request without a referer).
+	 * @param string $action  Current action.
+	 */
+	protected function go_to_page( $user_id, $action = '' ) {
+		$bp                     = buddypress();
+		$bp->displayed_user->id = $user_id;
+		$bp->current_action     = $action;
+	}
+
+	/**
+	 * Run the next loops in an AJAX request posting the given object to the template loader.
+	 *
+	 * @param string $loop_object Posted object.
+	 */
+	protected function start_ajax( $loop_object = 'moderation' ) {
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		$_POST['object'] = $loop_object;
 	}
 
 	/**
@@ -287,5 +312,98 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 		$this->assertTrue( $ran );
 		$this->assertNotFalse( has_action( 'wp_ajax_moderation_filter', 'bp_nouveau_ajax_object_template_loader' ) );
 		$this->assertFalse( has_action( 'wp_ajax_nopriv_moderation_filter' ) );
+	}
+
+	/**
+	 * AC-1: on their own Blocked Members screen, a moderator's AJAX loop sent with the referer gives their own blocks.
+	 */
+	public function test_moderator_gets_own_blocks_in_ajax_from_own_screen() {
+		self::set_current_user( $this->admin );
+		$this->go_to_page( $this->admin, 'blocked-members' );
+		$this->start_ajax();
+
+		$this->assertSame( array( 'user:' . $this->blocked_by_admin ), $this->loop_items() );
+	}
+
+	/**
+	 * AC-2: the Blocked Members AJAX loop sent without a referer gives a moderator their own blocks, whatever
+	 * `user_id` the query string carries.
+	 */
+	public function test_moderator_gets_own_blocks_in_ajax_without_referer() {
+		self::set_current_user( $this->admin );
+		$this->go_to_page( 0 );
+		$this->start_ajax();
+
+		$this->assertFalse( bp_is_my_profile() );
+		$this->assertSame( array( 'user:' . $this->blocked_by_admin ), $this->loop_items() );
+		$this->assertSame( array( 'user:' . $this->blocked_by_admin ), $this->loop_items( array( 'user_id' => $this->other ) ) );
+	}
+
+	/**
+	 * AC-3: on another member's Blocked Members screen a moderator gets their own blocks, on the full page load
+	 * and in the AJAX loop.
+	 */
+	public function test_moderator_gets_own_blocks_on_another_members_screen() {
+		self::set_current_user( $this->admin );
+		$this->go_to_page( $this->other, 'blocked-members' );
+
+		$this->assertFalse( bp_is_my_profile() );
+		$this->assertSame( array( 'user:' . $this->blocked_by_admin ), $this->loop_items() );
+
+		$this->start_ajax();
+		$this->assertSame( array( 'user:' . $this->blocked_by_admin ), $this->loop_items() );
+	}
+
+	/**
+	 * AC-4: a member gets their own blocks in the AJAX loop, with or without a referer, and on another
+	 * member's Blocked Members screen.
+	 */
+	public function test_member_gets_own_blocks_in_ajax_and_on_another_members_screen() {
+		self::set_current_user( $this->member );
+		$this->go_to_page( $this->other, 'blocked-members' );
+
+		$this->assertSame( array( 'user:' . $this->blocked_by_member ), $this->loop_items() );
+
+		$this->start_ajax();
+		$this->assertSame( array( 'user:' . $this->blocked_by_member ), $this->loop_items() );
+
+		$this->go_to_page( 0 );
+		$this->assertSame( array( 'user:' . $this->blocked_by_member ), $this->loop_items( array( 'user_id' => $this->other ) ) );
+	}
+
+	/**
+	 * AC-5: a logged-out visitor gets nothing in the AJAX loop, with or without a referer.
+	 */
+	public function test_guest_gets_nothing_in_ajax() {
+		self::set_current_user( 0 );
+		$this->start_ajax();
+
+		$this->assertSame( array(), $this->loop_items() );
+
+		$this->go_to_page( $this->other, 'blocked-members' );
+		$this->assertSame( array(), $this->loop_items( array( 'user_id' => $this->other ) ) );
+	}
+
+	/**
+	 * AC-6: away from the Blocked Members screen and its AJAX loop, a moderator still gets the full list: on another
+	 * settings screen, in an AJAX request for another object, and on a page whose action is not Blocked Members.
+	 */
+	public function test_moderator_keeps_the_full_list_away_from_blocked_members() {
+		self::set_current_user( $this->admin );
+
+		$this->go_to_page( $this->admin, 'general' );
+		$this->assertSame( $this->all_items(), $this->loop_items() );
+
+		$this->go_to_page( $this->other, 'general' );
+		$this->assertSame( $this->all_items(), $this->loop_items() );
+
+		$this->go_to_page( 0 );
+		$this->start_ajax( 'members' );
+		$this->assertSame( $this->all_items(), $this->loop_items() );
+
+		// Outside AJAX a posted object does not matter.
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$_POST['object'] = 'moderation';
+		$this->assertSame( $this->all_items(), $this->loop_items() );
 	}
 }
