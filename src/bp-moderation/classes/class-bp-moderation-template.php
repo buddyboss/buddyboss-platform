@@ -107,12 +107,23 @@ class BP_Moderation_Template {
 	public $full_name;
 
 	/**
+	 * Latest date of the listed user's own block rows, keyed by moderation ID.
+	 *
+	 * Filled only when the loop is limited by `user_id`; the loop is then ordered by this date.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 * @var array
+	 */
+	public $user_last_updated = array();
+
+	/**
 	 *
 	 * Constructor method.
 	 * The arguments passed to this class constructor are of the same
 	 * format as {@link BP_Moderation::get()}.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] A loop limited by `user_id` loads that user's latest block date for each record.
 	 *
 	 * @param array $args     {
 	 *                        Array of arguments. Supports all arguments from
@@ -199,6 +210,11 @@ class BP_Moderation_Template {
 		$this->has_more_items = $this->moderations['has_more_items'];
 
 		$this->moderations = $this->moderations['moderations'];
+
+		// A list limited to a user's own blocks is ordered by that user's block date, so show that date too.
+		if ( ! empty( $r['user_id'] ) ) {
+			$this->prime_user_last_updated( $r['user_id'] );
+		}
 
 		if ( $r['max'] ) {
 			if ( $r['max'] >= count( $this->moderations ) ) {
@@ -327,5 +343,41 @@ class BP_Moderation_Template {
 		$this->moderation = $this->moderations[ $this->current_moderation ];
 
 		return $this->moderation;
+	}
+
+	/**
+	 * Load the latest date of the user's own block rows for every moderation record in the loop, in one query.
+	 *
+	 * The loop never passes `user_report`, so it lists block rows (`user_report = 0`) only, and only those rows
+	 * are read here. The shared `last_updated` of each record is left untouched.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int|array $user_ids User ID or IDs the loop is limited by.
+	 */
+	protected function prime_user_last_updated( $user_ids ) {
+		global $wpdb;
+
+		$user_ids       = wp_parse_id_list( $user_ids );
+		$moderation_ids = array();
+
+		foreach ( (array) $this->moderations as $moderation ) {
+			if ( is_object( $moderation ) && ! empty( $moderation->id ) ) {
+				$moderation_ids[] = (int) $moderation->id;
+			}
+		}
+
+		if ( empty( $user_ids ) || empty( $moderation_ids ) ) {
+			return;
+		}
+
+		$table              = buddypress()->moderation->table_name_reports;
+		$moderation_ids_sql = implode( ',', $moderation_ids );
+		$user_ids_sql       = implode( ',', $user_ids );
+		$rows               = $wpdb->get_results( "SELECT moderation_id, MAX( date_created ) AS last_block FROM {$table} WHERE moderation_id IN ({$moderation_ids_sql}) AND user_id IN ({$user_ids_sql}) AND user_report = 0 GROUP BY moderation_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+
+		foreach ( (array) $rows as $row ) {
+			$this->user_last_updated[ (int) $row->moderation_id ] = $row->last_block;
+		}
 	}
 }
