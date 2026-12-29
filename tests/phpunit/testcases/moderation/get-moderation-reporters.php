@@ -168,11 +168,44 @@ class BB_Tests_Moderation_Get_Moderation_Reporters extends BP_UnitTestCase {
 	 */
 	public function test_filtered_read_keeps_cached_full_list() {
 		BP_Moderation::get_moderation_reporters( $this->moderation_id );
-		BP_Moderation::get_moderation_reporters( $this->moderation_id, array( 'user_repoted' => false ) );
+		$blocks = BP_Moderation::get_moderation_reporters( $this->moderation_id, array( 'user_repoted' => false ) );
 
 		$cached = wp_cache_get( $this->moderation_id, 'bp_moderation_reporters' );
 
+		$this->assertSame( $this->sorted( $this->blocker_ids ), $this->user_ids( $blocks ) );
 		$this->assertSame( $this->all_ids(), $this->user_ids( $cached ) );
+	}
+
+	/**
+	 * With the full list already cached, narrowed reads still return only the
+	 * narrowed rows (a member sees only their own row, the Flagged Members
+	 * screen only reports or only blocks).
+	 */
+	public function test_filtered_reads_ignore_a_warm_full_list() {
+		$this->assertSame( $this->all_ids(), $this->user_ids( BP_Moderation::get_moderation_reporters( $this->moderation_id ) ) );
+
+		$own     = BP_Moderation::get_moderation_reporters( $this->moderation_id, array( 'user_id' => $this->reporter_ids[1] ) );
+		$reports = BP_Moderation::get_moderation_reporters( $this->moderation_id, array( 'user_repoted' => true ) );
+		$blocks  = BP_Moderation::get_moderation_reporters( $this->moderation_id, array( 'user_repoted' => false ) );
+
+		$this->assertSame( array( (int) $this->reporter_ids[1] ), $this->user_ids( $own ) );
+		$this->assertSame( $this->sorted( $this->reporter_ids ), $this->user_ids( $reports ) );
+		$this->assertSame( $this->sorted( $this->blocker_ids ), $this->user_ids( $blocks ) );
+	}
+
+	/**
+	 * A repeated read without arguments is served from the cache.
+	 */
+	public function test_repeated_full_read_runs_no_query() {
+		global $wpdb;
+
+		BP_Moderation::get_moderation_reporters( $this->moderation_id );
+
+		$queries   = $wpdb->num_queries;
+		$reporters = BP_Moderation::get_moderation_reporters( $this->moderation_id );
+
+		$this->assertSame( $queries, $wpdb->num_queries );
+		$this->assertSame( $this->all_ids(), $this->user_ids( $reporters ) );
 	}
 
 	/**

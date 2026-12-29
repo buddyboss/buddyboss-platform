@@ -1078,12 +1078,12 @@ class BP_Moderation {
 	public static function get_moderation_reporters( $moderation_id, $args = array() ) {
 		global $wpdb;
 
-		// A user_id or user_repoted argument narrows the rows; such a list must not replace the full one in the cache.
-		$is_filtered = ! empty( $args['user_id'] ) || isset( $args['user_repoted'] );
-
 		$reporters = wp_cache_get( $moderation_id, 'bp_moderation_reporters' );
 		if ( empty( $reporters ) || ! empty( $args ) ) {
 			$bp = buddypress();
+
+			// Set when a condition below narrows the rows; such a list must not replace the full one in the cache.
+			$is_filtered = false;
 
 			$select_sql = "SELECT * FROM {$bp->moderation->table_name_reports} mr";
 
@@ -1092,10 +1092,12 @@ class BP_Moderation {
 
 			if ( ! empty( $args['user_id'] ) ) {
 				$where_conditions[] = $wpdb->prepare( 'mr.user_id = %d', $args['user_id'] ); // phpcs:ignore
+				$is_filtered        = true;
 			}
 
 			if ( isset( $args['user_repoted'] ) ) {
 				$where_conditions[] = ! empty( $args['user_repoted'] ) ? 'user_report = 1' : 'user_report = 0';
+				$is_filtered        = true;
 			}
 
 			// Join the where conditions together.
