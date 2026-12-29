@@ -28,6 +28,11 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		// Connection notifications use the bb_connections_* actions, which the migration matches.
 		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+
+		// These tests cover rows left unread by blocks and suspensions from before a block or suspension marked
+		// them read, so the fixtures block and suspend without those callbacks.
+		remove_action( 'bp_moderation_after_save', 'bb_notifications_read_connections_on_member_block' );
+		remove_action( 'bp_suspend_hide_user', 'bb_notifications_read_connections_on_member_suspend', 99 );
 	}
 
 	/**

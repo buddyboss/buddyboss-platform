@@ -1,0 +1,538 @@
+<?php
+/**
+ * Tests for marking connection notifications read when a member is blocked or suspended.
+ *
+ * @package BuddyBoss\Tests
+ */
+
+/**
+ * Connection notifications from a blocked, blocking or suspended member are marked read when the block or the
+ * suspension happens.
+ *
+ * @group notifications
+ * @group moderation
+ */
+class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestCase {
+
+	/**
+	 * Skip when the moderation component is off: blocks and suspensions do not exist then.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		if ( ! bp_is_active( 'moderation' ) ) {
+			$this->markTestSkipped( 'Moderation component is not active.' );
+		}
+
+		// Member blocking and member reporting must be on for bp_moderation_add() to block or report a member.
+		update_option( 'bpm_blocking_member_blocking', 1 );
+		update_option( 'bb_blocking_member_reporting', 1 );
+
+		// Connection notifications use the bb_connections_* actions.
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+
+		// The background updater posts a loopback request; answer it locally.
+		add_filter( 'pre_http_request', array( $this, 'short_circuit_http' ) );
+	}
+
+	/**
+	 * Remove the filters added in setUp().
+	 */
+	public function tearDown(): void {
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+		remove_filter( 'pre_http_request', array( $this, 'short_circuit_http' ) );
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Answer every HTTP request without leaving the test.
+	 *
+	 * @return array
+	 */
+	public function short_circuit_http() {
+		return array(
+			'headers'  => array(),
+			'body'     => '',
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+		);
+	}
+
+	/**
+	 * Add an unread notification in the shape the friends component stores: the other member in item_id and the
+	 * friendship ID in secondary_item_id.
+	 *
+	 * @param int    $user_id Recipient.
+	 * @param int    $item_id The other member.
+	 * @param string $action  Component action.
+	 * @param int    $is_new  1 for unread, 0 for read.
+	 *
+	 * @return int Notification ID.
+	 */
+	protected function add_notification( $user_id, $item_id, $action = 'bb_connections_new_request', $is_new = 1 ) {
+		global $wpdb;
+
+		$table = buddypress()->notifications->table_name;
+
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$table,
+			array(
+				'user_id'           => $user_id,
+				'item_id'           => $item_id,
+				'secondary_item_id' => 99999,
+				'component_name'    => 'friends',
+				'component_action'  => $action,
+				'date_notified'     => bp_core_current_time(),
+				'is_new'            => $is_new,
+			)
+		);
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Read the is_new column of a notification from the database.
+	 *
+	 * @param int $notification_id Notification ID.
+	 *
+	 * @return int
+	 */
+	protected function is_new_in_db( $notification_id ) {
+		global $wpdb;
+
+		$table = buddypress()->notifications->table_name;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT is_new FROM {$table} WHERE id = %d", $notification_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	}
+
+	/**
+	 * Make one member block another, the way the web block form and the REST endpoint do.
+	 *
+	 * @param int $member  The member who blocks.
+	 * @param int $blocked The member who is blocked.
+	 */
+	protected function block_member( $member, $blocked ) {
+		self::set_current_user( $member );
+		bp_moderation_add(
+			array(
+				'content_id'   => $blocked,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+				'note'         => 'Member block',
+			)
+		);
+		$this->assertTrue( bp_moderation_is_user_blocked( $blocked ) );
+	}
+
+	/**
+	 * Queued background jobs that mark a suspended member's notifications read.
+	 *
+	 * @param int $user_id Suspended member.
+	 *
+	 * @return int
+	 */
+	protected function queued_jobs_for( $user_id ) {
+		global $bb_background_updater;
+
+		return (int) $bb_background_updater->get_job_count_by_type_group( 'notification', 'bb_read_connections_suspended_' . $user_id );
+	}
+
+	/**
+	 * Blocking a member marks the connection notifications between the two members read, in both directions,
+	 * and refreshes both members' caches. Other members, other types and the members' other rows are untouched.
+	 */
+	public function test_block_marks_connection_notifications_read_in_both_directions() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$friend  = self::factory()->user->create();
+		$other   = self::factory()->user->create();
+
+		$to_member      = $this->add_notification( $member, $blocked );
+		$accepted       = $this->add_notification( $member, $blocked, 'bb_connections_request_accepted' );
+		$to_blocked     = $this->add_notification( $blocked, $member );
+		$from_friend    = $this->add_notification( $member, $friend );
+		$other_from     = $this->add_notification( $other, $blocked );
+		$other_type     = (int) bp_notifications_add_notification(
+			array(
+				'user_id'           => $member,
+				'item_id'           => $blocked,
+				'secondary_item_id' => $blocked,
+				'component_name'    => 'activity',
+				'component_action'  => 'bb_activity_following_post',
+				'date_notified'     => bp_core_current_time(),
+				'is_new'            => 1,
+			)
+		);
+		$legacy_request = $this->add_notification( $member, $blocked, 'friendship_request' );
+
+		$this->assertSame( 5, (int) bp_notifications_get_unread_notification_count( $member ) );
+
+		// Saving a block also flushes the whole object cache (bb_moderation_clear_delete_cache()), so the
+		// per-recipient cache handling is covered by test_helper_clears_only_the_recipients_caches().
+
+		$fired = array();
+		$watch = function ( $ids, $user_ids ) use ( &$fired ) {
+			$fired[] = array( $ids, $user_ids );
+		};
+		add_action( 'bb_notifications_moderated_connections_marked_read', $watch, 10, 2 );
+
+		$this->block_member( $member, $blocked );
+
+		remove_action( 'bb_notifications_moderated_connections_marked_read', $watch, 10 );
+
+		$this->assertSame( 0, $this->is_new_in_db( $to_member ), 'The request from the blocked member is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $accepted ), 'The accepted notification from the blocked member is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $to_blocked ), 'The blocked member\'s notification from the blocker is read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A request from another member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $other_from ), 'Another member\'s request from the blocked member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $other_type ), 'Other notification types stay unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $legacy_request ), 'Legacy connection actions are not in the default list.' );
+
+		$this->assertSame( 3, (int) bp_notifications_get_unread_notification_count( $member ), 'The member\'s cached count follows the update.' );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $blocked ), 'The blocked member\'s cached count follows the update.' );
+		$this->assertSame( 0, (int) bp_notifications_get_notification( $to_member )->is_new, 'The cached object follows the update.' );
+
+		$this->assertCount( 1, $fired, 'The action fires once.' );
+		$ids = $fired[0][0];
+		sort( $ids );
+		$this->assertSame( array( $to_member, $accepted, $to_blocked ), $ids );
+		$user_ids = $fired[0][1];
+		sort( $user_ids );
+		$this->assertSame( array( $member, $blocked ), $user_ids );
+	}
+
+	/**
+	 * The helper clears the caches of the recipients whose rows changed and leaves every other member's caches
+	 * in place; rows that were already read change nothing.
+	 */
+	public function test_helper_clears_only_the_recipients_caches() {
+		$sender = self::factory()->user->create();
+		$first  = self::factory()->user->create();
+		$second = self::factory()->user->create();
+		$other  = self::factory()->user->create();
+
+		$to_first  = $this->add_notification( $first, $sender );
+		$to_second = $this->add_notification( $second, $sender );
+		$read      = $this->add_notification( $other, $sender, 'bb_connections_new_request', 0 );
+		$for_other = $this->add_notification( $other, self::factory()->user->create() );
+
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $first ) );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $other ) );
+		bp_notifications_get_notification( $to_first );
+		bp_notifications_get_notification( $for_other );
+		wp_cache_set( $first, 1, 'bbapp_notifications_unread_count' );
+		wp_cache_set( $second, 1, 'bbapp_notifications_unread_count' );
+		wp_cache_set( $other, 1, 'bbapp_notifications_unread_count' );
+		wp_cache_set( 'all_for_user_' . $other, 'kept', 'bp_notifications' );
+
+		$marked = bb_notifications_mark_moderated_connections_read(
+			array(
+				array(
+					'id'      => $to_first,
+					'user_id' => $first,
+				),
+				(object) array(
+					'id'      => $to_second,
+					'user_id' => $second,
+				),
+			)
+		);
+
+		$this->assertSame( 2, $marked );
+		$this->assertSame( 0, $this->is_new_in_db( $to_first ) );
+		$this->assertSame( 0, $this->is_new_in_db( $to_second ) );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $first ), 'The recipient\'s cached count follows the update.' );
+		$this->assertSame( 0, (int) bp_notifications_get_notification( $to_first )->is_new, 'The cached object follows the update.' );
+		$this->assertFalse( wp_cache_get( $first, 'bbapp_notifications_unread_count' ) );
+		$this->assertFalse( wp_cache_get( $second, 'bbapp_notifications_unread_count' ) );
+		$this->assertSame( 1, wp_cache_get( $other, 'bbapp_notifications_unread_count' ), 'Other members keep their App count.' );
+		$this->assertSame( 'kept', wp_cache_get( 'all_for_user_' . $other, 'bp_notifications' ), 'Other members keep their cache.' );
+		$this->assertNotFalse( wp_cache_get( $for_other, 'bp_notifications' ), 'Other notification objects stay cached.' );
+
+		// Rows already read: nothing changes, no cache work, no action.
+		$fired = 0;
+		$watch = function () use ( &$fired ) {
+			++$fired;
+		};
+		add_action( 'bb_notifications_moderated_connections_marked_read', $watch );
+		wp_cache_set( $other, 1, 'bbapp_notifications_unread_count' );
+
+		$this->assertSame(
+			0,
+			bb_notifications_mark_moderated_connections_read(
+				array(
+					array(
+						'id'      => $read,
+						'user_id' => $other,
+					),
+				)
+			)
+		);
+
+		remove_action( 'bb_notifications_moderated_connections_marked_read', $watch );
+
+		$this->assertSame( 0, $fired );
+		$this->assertSame( 1, wp_cache_get( $other, 'bbapp_notifications_unread_count' ) );
+		$this->assertSame( 0, bb_notifications_mark_moderated_connections_read( array() ) );
+	}
+
+	/**
+	 * Reporting a member is not a block: nothing is marked read.
+	 */
+	public function test_report_does_not_mark_anything_read() {
+		$member   = self::factory()->user->create();
+		$reported = self::factory()->user->create();
+
+		$to_member   = $this->add_notification( $member, $reported );
+		$to_reported = $this->add_notification( $reported, $member );
+
+		self::set_current_user( $member );
+		$report = bp_moderation_add(
+			array(
+				'content_id'   => $reported,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'note'         => 'Member report',
+				'user_report'  => 1,
+			)
+		);
+		$this->assertNotEmpty( $report->report_id, 'The report is saved.' );
+		$this->assertFalse( bp_moderation_is_user_blocked( $reported ), 'A report is not a block.' );
+
+		$this->assertSame( 1, $this->is_new_in_db( $to_member ) );
+		$this->assertSame( 1, $this->is_new_in_db( $to_reported ) );
+	}
+
+	/**
+	 * Unblocking leaves the rows read.
+	 */
+	public function test_unblock_leaves_rows_read() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$to_member = $this->add_notification( $member, $blocked );
+		$this->block_member( $member, $blocked );
+		$this->assertSame( 0, $this->is_new_in_db( $to_member ) );
+
+		self::set_current_user( $member );
+		bp_moderation_delete(
+			array(
+				'content_id'   => $blocked,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+		$this->assertFalse( bp_moderation_is_user_blocked( $blocked ) );
+
+		$this->assertSame( 0, $this->is_new_in_db( $to_member ), 'Unblocking does not mark the row unread.' );
+	}
+
+	/**
+	 * Suspending a member marks every member's unread connection notifications from that member read and
+	 * refreshes each recipient's caches. Read rows, other types and rows from other members are untouched.
+	 */
+	public function test_suspend_marks_every_recipients_connection_notifications_read() {
+		global $wpdb;
+
+		if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			$cache_file = buddypress()->plugin_dir . 'bp-performance/classes/class-cache.php';
+			if ( ! file_exists( $cache_file ) ) {
+				$this->markTestSkipped( 'The API cache class is not available.' );
+			}
+			require_once $cache_file;
+		}
+
+		// The test suite does not install the API cache table; the test case turns this into a temporary table.
+		$table = $wpdb->prefix . 'bb_performance_cache';
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS {$table} ( id bigint(20) NOT NULL AUTO_INCREMENT, user_id bigint(20) NOT NULL DEFAULT 0, blog_id bigint(20) NOT NULL DEFAULT 0, cache_name varchar(1000) NOT NULL, cache_group varchar(200) NOT NULL, cache_value mediumtext DEFAULT NULL, cache_expire datetime DEFAULT '0000-00-00 00:00:00' NOT NULL, PRIMARY KEY (id) )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+
+		$suspended = self::factory()->user->create();
+		$first     = self::factory()->user->create();
+		$second    = self::factory()->user->create();
+		$unrelated = self::factory()->user->create();
+		$friend    = self::factory()->user->create();
+
+		$to_first      = $this->add_notification( $first, $suspended );
+		$to_second     = $this->add_notification( $second, $suspended, 'bb_connections_request_accepted' );
+		$already_read  = $this->add_notification( $unrelated, $suspended, 'bb_connections_new_request', 0 );
+		$from_friend   = $this->add_notification( $first, $friend );
+		$by_suspended  = $this->add_notification( $suspended, $first );
+		$legacy_accept = $this->add_notification( $second, $suspended, 'friendship_accepted' );
+
+		foreach ( array( $first, $second, $unrelated ) as $user_id ) {
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+				$table,
+				array(
+					'user_id'      => $user_id,
+					'cache_name'   => 'prod_11181_' . $user_id,
+					'cache_group'  => 'bp-notifications',
+					'cache_value'  => 'x',
+					'cache_expire' => gmdate( 'Y-m-d H:i:s', time() + HOUR_IN_SECONDS ),
+				)
+			);
+		}
+
+		BP_Suspend_Member::suspend_user( $suspended );
+		$this->assertTrue( bp_moderation_is_user_suspended( $suspended ) );
+
+		$this->assertSame( 0, $this->is_new_in_db( $to_first ), 'The first recipient\'s request is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $to_second ), 'The second recipient\'s accepted notification is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $already_read ) );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A request from another member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $by_suspended ), 'The suspended member\'s own notifications stay unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $legacy_accept ), 'Legacy connection actions are not in the default list.' );
+
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $first ) );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $second ) );
+
+		$api_rows = $wpdb->get_col( "SELECT user_id FROM {$table} WHERE cache_name LIKE 'prod_11181_%' ORDER BY user_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$this->assertSame( array( (string) $unrelated ), $api_rows, 'Only the API notification cache of recipients whose rows changed is purged.' );
+	}
+
+	/**
+	 * The App count of each recipient is cleared when a suspension marks rows read. Suspension flushes the object
+	 * cache before this runs, so the keys are set again from a callback that runs after the flush.
+	 */
+	public function test_suspend_clears_the_app_count_of_each_recipient() {
+		$suspended = self::factory()->user->create();
+		$first     = self::factory()->user->create();
+		$other     = self::factory()->user->create();
+
+		$this->add_notification( $first, $suspended );
+
+		$set_keys = function () use ( $first, $other ) {
+			wp_cache_set( $first, 1, 'bbapp_notifications_unread_count' );
+			wp_cache_set( $other, 3, 'bbapp_notifications_unread_count' );
+		};
+		add_action( 'bp_suspend_hide_user', $set_keys, 50 );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		remove_action( 'bp_suspend_hide_user', $set_keys, 50 );
+
+		$this->assertFalse( wp_cache_get( $first, 'bbapp_notifications_unread_count' ), 'The recipient\'s App count is cleared.' );
+		$this->assertSame( 3, wp_cache_get( $other, 'bbapp_notifications_unread_count' ), 'Other members keep their App count.' );
+	}
+
+	/**
+	 * More recipients than one batch: the first batch is marked read in the request and the rest is queued. Each
+	 * job marks one batch read and queues the next while rows remain.
+	 */
+	public function test_suspend_with_more_rows_than_one_batch_queues_the_rest() {
+		global $bb_background_updater;
+
+		if ( ! is_object( $bb_background_updater ) || ! bb_notifications_background_enabled() ) {
+			$this->markTestSkipped( 'The background updater is not available.' );
+		}
+
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 5 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		$this->assertSame( array( 0, 0, 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The first batch is read in the request.' );
+		$this->assertSame( 1, $this->queued_jobs_for( $suspended ), 'The rest is queued.' );
+
+		// A job marks the next batch read and queues the last one.
+		bb_notifications_read_connections_on_member_suspend( $suspended );
+		$this->assertSame( array( 0, 0, 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+		$this->assertSame( 2, $this->queued_jobs_for( $suspended ) );
+
+		// The last job finishes and queues nothing.
+		bb_notifications_read_connections_on_member_suspend( $suspended );
+		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+		$this->assertSame( 2, $this->queued_jobs_for( $suspended ), 'Nothing is left, so nothing more is queued.' );
+
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+	}
+
+	/**
+	 * A queued job does nothing when the member was unsuspended before it ran, and unsuspending leaves rows read.
+	 */
+	public function test_queued_job_stops_when_the_member_was_unsuspended() {
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 3 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		// Queue instead of finishing synchronously, whatever the background updater setting.
+		add_filter( 'bb_notifications_background_enabled', '__return_true' );
+		BP_Suspend_Member::suspend_user( $suspended );
+		remove_filter( 'bb_notifications_background_enabled', '__return_true' );
+
+		$this->assertSame( array( 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+
+		BP_Suspend_Member::unsuspend_user( $suspended );
+		$this->assertFalse( bp_moderation_is_user_suspended( $suspended ) );
+
+		bb_notifications_read_connections_on_member_suspend( $suspended );
+
+		$this->assertSame( array( 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'Unsuspended: the job stops and earlier rows stay read.' );
+
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+	}
+
+	/**
+	 * Without the background updater every batch runs in the request.
+	 */
+	public function test_suspend_without_background_processing_marks_every_batch_read() {
+		$suspended  = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 5 );
+		$rows       = array();
+		foreach ( $recipients as $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended );
+		}
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+		add_filter( 'bb_notifications_background_enabled', '__return_false' );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		remove_filter( 'bb_notifications_background_enabled', '__return_false' );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ) );
+	}
+
+	/**
+	 * Legacy connection actions can be added to the list with the filter.
+	 */
+	public function test_action_list_filter_adds_legacy_actions() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$legacy = $this->add_notification( $member, $blocked, 'friendship_request' );
+
+		$add_legacy = function ( $actions ) {
+			$actions[] = 'friendship_request';
+			return $actions;
+		};
+		add_filter( 'bb_notifications_moderated_connection_actions', $add_legacy );
+
+		$this->block_member( $member, $blocked );
+
+		remove_filter( 'bb_notifications_moderated_connection_actions', $add_legacy );
+
+		$this->assertSame( 0, $this->is_new_in_db( $legacy ) );
+	}
+}
