@@ -61,6 +61,13 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 	protected $blocked_by_admin = 0;
 
 	/**
+	 * Blocked-member name filter hooked by a test.
+	 *
+	 * @var callable|null
+	 */
+	protected $members_name_cb = null;
+
+	/**
 	 * Member and page context replaced by a test.
 	 *
 	 * @var array
@@ -110,6 +117,10 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 		remove_all_actions( 'wp_ajax_nopriv_moderation_filter' );
 
 		remove_filter( 'wp_doing_ajax', '__return_true' );
+		remove_filter( 'bb_moderation_has_blocked_label', array( $this, 'blocked_label' ) );
+		if ( $this->members_name_cb ) {
+			remove_filter( 'bp_core_get_user_displayname', $this->members_name_cb, 9999 );
+		}
 		unset( $_POST['object'] );
 
 		parent::tear_down();
@@ -397,6 +408,11 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 		$this->go_to_page( $this->other, 'general' );
 		$this->assertSame( $this->all_items(), $this->loop_items() );
 
+		// A Blocked Members action without a displayed member is not the Blocked Members screen.
+		$this->go_to_page( 0, 'blocked-members' );
+		$this->assertFalse( bp_is_user() );
+		$this->assertSame( $this->all_items(), $this->loop_items() );
+
 		$this->go_to_page( 0 );
 		$this->start_ajax( 'members' );
 		$this->assertSame( $this->all_items(), $this->loop_items() );
@@ -405,5 +421,159 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		$_POST['object'] = 'moderation';
 		$this->assertSame( $this->all_items(), $this->loop_items() );
+	}
+
+	/**
+	 * Load More and search post `page` and `search_terms` with the AJAX loop: every page stays limited to the
+	 * moderator's own blocks.
+	 */
+	public function test_moderator_ajax_pages_and_search_stay_limited_to_own_blocks() {
+		$second_blocked = self::factory()->user->create();
+		$this->add_record( $this->admin, $second_blocked, BP_Moderation_Members::$moderation_type );
+
+		self::set_current_user( $this->admin );
+		$this->go_to_page( 0 );
+		$this->start_ajax();
+
+		$own = array( 'user:' . $this->blocked_by_admin, 'user:' . $second_blocked );
+		sort( $own );
+
+		$page_one = $this->loop_items( 'page=1&per_page=1' );
+		$page_two = $this->loop_items( 'page=2&per_page=1' );
+		$pages    = array_merge( $page_one, $page_two );
+		sort( $pages );
+
+		$this->assertCount( 1, $page_one );
+		$this->assertCount( 1, $page_two );
+		$this->assertSame( $own, $pages );
+		$this->assertSame( array(), $this->loop_items( 'page=3&per_page=1' ) );
+
+		$this->assertSame( $own, $this->loop_items( 'search_terms=a&page=1' ) );
+		$this->assertSame( $own, $this->loop_items( 'search_terms=a&page=1&user_id=' . $this->other ) );
+	}
+
+	/**
+	 * Label used by the blocked-member name test, so the masking is visible.
+	 *
+	 * @return string
+	 */
+	public function blocked_label() {
+		return 'Blocked Member';
+	}
+
+	/**
+	 * A suspended member the viewer blocked is listed with their real name on every Blocked Members screen and in its
+	 * AJAX loop, and keeps the suspended label everywhere else.
+	 */
+	public function test_suspended_blocked_member_name_on_blocked_members_screens() {
+		self::set_current_user( $this->admin );
+
+		$this->go_to_page( $this->admin, 'blocked-members' );
+		$real_name = bp_core_get_user_displayname( $this->blocked_by_admin );
+
+		BP_Suspend_Member::suspend_user( $this->blocked_by_admin );
+		$this->assertTrue( bp_moderation_is_user_suspended( $this->blocked_by_admin ) );
+
+		$label = bb_moderation_is_suspended_label( $this->blocked_by_admin );
+		$this->assertNotSame( $label, $real_name );
+
+		// Own screen, full load (unchanged).
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+
+		// Another member's Blocked Members screen.
+		$this->go_to_page( $this->other, 'blocked-members' );
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+
+		// The AJAX loop, with and without a referer.
+		$this->start_ajax();
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+		$this->go_to_page( 0 );
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+
+		// AJAX for another object, and outside AJAX with a stray posted object.
+		$this->start_ajax( 'members' );
+		$this->assertSame( $label, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$_POST['object'] = 'moderation';
+		$this->assertSame( $label, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+		unset( $_POST['object'] );
+
+		// Other pages: another settings screen, a member page without the Blocked Members action, no member page.
+		$this->go_to_page( $this->admin, 'general' );
+		$this->assertSame( $label, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+		$this->go_to_page( $this->other, '' );
+		$this->assertSame( $label, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+		$this->go_to_page( 0, 'blocked-members' );
+		$this->assertSame( $label, bp_core_get_user_displayname( $this->blocked_by_admin ) );
+	}
+
+	/**
+	 * The blocked-member label follows the same screens: the real name on every Blocked Members screen and in its AJAX
+	 * loop, the label everywhere else.
+	 */
+	public function test_blocked_member_name_on_blocked_members_screens() {
+		add_filter( 'bb_moderation_has_blocked_label', array( $this, 'blocked_label' ) );
+
+		// Member blocking was off when the component loaded, so hook only the name filter under test.
+		$members               = ( new ReflectionClass( 'BP_Moderation_Members' ) )->newInstanceWithoutConstructor();
+		$this->members_name_cb = array( $members, 'get_the_author_name' );
+		add_filter( 'bp_core_get_user_displayname', $this->members_name_cb, 9999, 2 );
+
+		self::set_current_user( $this->member );
+		$this->assertTrue( bp_moderation_is_user_blocked( $this->blocked_by_member ) );
+
+		$this->go_to_page( $this->member, 'blocked-members' );
+		$real_name = bp_core_get_user_displayname( $this->blocked_by_member );
+		$this->assertNotSame( 'Blocked Member', $real_name );
+
+		$this->go_to_page( $this->other, 'blocked-members' );
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_member ) );
+
+		$this->go_to_page( 0 );
+		$this->start_ajax();
+		$this->assertSame( $real_name, bp_core_get_user_displayname( $this->blocked_by_member ) );
+
+		$this->start_ajax( 'members' );
+		$this->assertSame( 'Blocked Member', bp_core_get_user_displayname( $this->blocked_by_member ) );
+
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		unset( $_POST['object'] );
+		$this->go_to_page( $this->member, 'general' );
+		$this->assertSame( 'Blocked Member', bp_core_get_user_displayname( $this->blocked_by_member ) );
+	}
+
+	/**
+	 * The screen check behind the loop scope and the name gates.
+	 */
+	public function test_blocked_members_screen_check() {
+		$this->go_to_page( $this->admin, 'blocked-members' );
+		$this->assertTrue( bb_moderation_is_blocked_members_screen() );
+
+		$this->go_to_page( $this->other, 'blocked-members' );
+		$this->assertTrue( bb_moderation_is_blocked_members_screen() );
+
+		$this->go_to_page( $this->other, 'general' );
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+
+		$this->go_to_page( 0, 'blocked-members' );
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+
+		$this->go_to_page( 0 );
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+
+		$_POST['object'] = 'moderation';
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+
+		$this->start_ajax();
+		$this->assertTrue( bb_moderation_is_blocked_members_screen() );
+
+		$this->start_ajax( 'Moderation' );
+		$this->assertTrue( bb_moderation_is_blocked_members_screen() );
+
+		$this->start_ajax( 'members' );
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
+
+		$this->start_ajax( '' );
+		$this->assertFalse( bb_moderation_is_blocked_members_screen() );
 	}
 }

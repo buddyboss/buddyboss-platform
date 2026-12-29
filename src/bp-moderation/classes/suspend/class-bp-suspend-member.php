@@ -1071,6 +1071,8 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 * Restrict User meta name of suspend member.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Names are shown unmasked on any member's Blocked Members screen and in its AJAX
+	 *                              loop, not only on the viewer's own Blocked Members screen.
 	 *
 	 * @param string $value   User meta.
 	 * @param int    $user_id User id.
@@ -1079,7 +1081,7 @@ class BP_Suspend_Member extends BP_Suspend_Abstract {
 	 */
 	public function get_the_author_name( $value, $user_id ) {
 		$username_visible = isset( $_GET['username_visible'] ) ? sanitize_text_field( wp_unslash( $_GET['username_visible'] ) ) : false;
-		if ( ! empty( $username_visible ) || ( bp_is_my_profile() && 'blocked-members' === bp_current_action() ) ) {
+		if ( ! empty( $username_visible ) || bb_moderation_is_blocked_members_screen() ) {
 			return $value;
 		}
 

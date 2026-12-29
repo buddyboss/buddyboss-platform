@@ -124,18 +124,10 @@ function bp_has_moderation( $args = '' ) {
 	$args = bp_parse_args( $args );
 
 	/*
-	 * The Blocked Members screen lists the viewer's own blocks, whichever member's settings are displayed. Its AJAX
-	 * loop is told apart by the object it posts to the template loader, as a request without a referer has no page.
+	 * Only users who can moderate may list other members' records, and only away from the Blocked Members screen,
+	 * which lists the viewer's own blocks whichever member's settings are displayed.
 	 */
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only reads the loop type; the template loader checks the nonce.
-	$is_blocked_members_ajax = wp_doing_ajax() && ! empty( $_POST['object'] ) && 'moderation' === sanitize_title( wp_unslash( $_POST['object'] ) );
-
-	// Only users who can moderate may list other members' records, and only away from the Blocked Members screen.
-	if (
-		! bp_current_user_can( 'bp_moderate' ) ||
-		$is_blocked_members_ajax ||
-		( bp_is_user() && 'blocked-members' === bp_current_action() )
-	) {
+	if ( ! bp_current_user_can( 'bp_moderate' ) || bb_moderation_is_blocked_members_screen() ) {
 		$args['in_types'] = array( 'user' );
 		$args['user_id']  = bp_loggedin_user_id();
 
