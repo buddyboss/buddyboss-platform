@@ -308,6 +308,7 @@ function bp_get_moderation_hide_site_wide() {
  * Return the moderation last updated.
  *
  * @since BuddyBoss 1.5.6
+ * @since BuddyBoss [BBVERSION] In a loop limited by `user_id`, returns that user's latest block date of the record.
  *
  * @return string moderation late updated.
  *
@@ -326,6 +327,11 @@ function bp_get_moderation_last_updated() {
 
 	if ( isset( $moderation_template->moderation->last_updated ) ) {
 		$moderation_reported_date = $moderation_template->moderation->last_updated;
+	}
+
+	// A loop limited to a user's own blocks shows that user's latest block date, the date the loop is ordered by.
+	if ( isset( $moderation_template->moderation->id, $moderation_template->user_last_updated[ (int) $moderation_template->moderation->id ] ) ) {
+		$moderation_reported_date = $moderation_template->user_last_updated[ (int) $moderation_template->moderation->id ];
 	}
 
 	return apply_filters(
