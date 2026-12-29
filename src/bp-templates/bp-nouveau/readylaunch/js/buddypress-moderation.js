@@ -127,7 +127,7 @@ window.bp = window.bp || {};
 
 				// The list notice of this blocked members list; its text sits in the span next to the icon.
 				var moderationList = curObj.closest( '.moderation' );
-				var listNotice = moderationList.find( '.bp-feedback' );
+				var listNotice     = moderationList.find( '.bp-feedback' );
 				var listNoticeText = listNotice.children( 'span' ).not( '.bp-icon' );
 
 				if (!curObj.parent().closest('.moderation').find('.bp-feedback').hasClass('is_hidden')) {
