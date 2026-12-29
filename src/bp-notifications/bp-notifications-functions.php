@@ -2017,6 +2017,8 @@ add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_desc
  * Function will forcely read notification which triggered by blocked/blocked by/suspended member.
  *
  * @since BuddyBoss 2.2.7
+ * @since BuddyBoss [BBVERSION] Matches the sender (item_id) only, clears only the affected cache keys instead of a whole
+ *                              group, and runs again on a later request when a query fails.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2036,38 +2038,72 @@ function bb_notification_read_for_moderated_members() {
 	// Get the moderated user IDs using the relevant function, if available.
 	$all_users_sql = function_exists( 'bb_moderation_moderated_user_ids_sql' ) ? bb_moderation_moderated_user_ids_sql() : '';
 
-	// Start building the query with JOINs instead of nested SELECT.
-	$update_query  = "
-		UPDATE {$bp->notifications->table_name} n
-		LEFT JOIN {$wpdb->users} u
-			ON n.secondary_item_id = u.ID
-		SET n.is_new = 0
+	// Find this member's unread notifications that the migration marks read.
+	$select_query = "
+		SELECT n.id
+		FROM {$bp->notifications->table_name} n
 		WHERE n.is_new = 1
 		AND n.user_id = {$current_user_id}
 	";
 
-	// Handle conditions for moderated users IDs if the SQL is provided.
+	// Connection notifications hold the other member in item_id; secondary_item_id is the friendship ID.
 	if ( ! empty( $all_users_sql ) ) {
-		$update_query .= "
-			AND (
-				n.secondary_item_id IN ( {$all_users_sql} )
-				AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
-				AND n.item_id IN ( {$all_users_sql} )
-			)";
+		$select_query .= "
+			AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
+			AND n.item_id IN ( {$all_users_sql} )";
 	}
 
-	// Execute the optimized query.
-	$wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$notification_ids = $wpdb->get_col( $select_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-	// Clear notifications cache.
-	if (
-		function_exists( 'wp_cache_flush_group' ) &&
-		function_exists( 'wp_cache_supports' ) &&
-		wp_cache_supports( 'flush_group' )
-	) {
-		wp_cache_flush_group( 'bp-notifications' );
-	} else {
-		wp_cache_flush();
+	// The query failed: leave the migration open so it runs again on the next request.
+	if ( ! empty( $wpdb->last_error ) ) {
+		return;
+	}
+
+	$any_marked_read = false;
+	$update_failed   = false;
+
+	/**
+	 * Filters how many notifications the moderated-members migration marks read per query.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $batch_size      Notifications per UPDATE. Default 500.
+	 * @param int $current_user_id The member the migration runs for.
+	 */
+	$batch_size = max( 1, (int) apply_filters( 'bb_notification_read_for_moderated_members_batch_size', 500, $current_user_id ) );
+
+	foreach ( array_chunk( wp_parse_id_list( $notification_ids ), $batch_size ) as $chunk ) {
+		$marked_read = $wpdb->query( "UPDATE {$bp->notifications->table_name} SET is_new = 0 WHERE id IN (" . implode( ',', $chunk ) . ') AND is_new = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		if ( false === $marked_read ) {
+			$update_failed = true;
+			break;
+		}
+
+		if ( $marked_read ) {
+			$any_marked_read = true;
+
+			// The cached notification objects of these rows still say is_new = 1.
+			bb_core_cache_delete_multiple( $chunk, 'bp_notifications' );
+		}
+	}
+
+	if ( $any_marked_read ) {
+		bp_notifications_clear_all_for_user_cache( $current_user_id );
+
+		// The raw UPDATE fires no notification hooks, so purge this member's API notification cache here.
+		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			BuddyBoss\Performance\Cache::instance()->purge_by_user_id( $current_user_id, 'bp-notifications' );
+		}
+
+		// The App clears this count from notification hooks, which the raw UPDATE does not fire.
+		wp_cache_delete( $current_user_id, 'bbapp_notifications_unread_count' );
+	}
+
+	// Leave the migration open so the remaining rows are marked read on a later request.
+	if ( $update_failed ) {
+		return;
 	}
 
 	// Mark the notification migration as completed for the current user.
