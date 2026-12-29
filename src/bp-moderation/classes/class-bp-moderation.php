@@ -1066,6 +1066,9 @@ class BP_Moderation {
 	 * Get reporters that are associated with a specific moderation ID.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Only the full reporter list is stored in the `bp_moderation_reporters`
+	 *                              cache. A list narrowed by `user_id` or `user_repoted` is no longer
+	 *                              written there, so a later call without arguments gets every reporter.
 	 *
 	 * @param int   $moderation_id Moderation id.
 	 * @param array $args          Argument to filter data.
@@ -1074,6 +1077,9 @@ class BP_Moderation {
 	 */
 	public static function get_moderation_reporters( $moderation_id, $args = array() ) {
 		global $wpdb;
+
+		// A user_id or user_repoted argument narrows the rows; such a list must not replace the full one in the cache.
+		$is_filtered = ! empty( $args['user_id'] ) || isset( $args['user_repoted'] );
 
 		$reporters = wp_cache_get( $moderation_id, 'bp_moderation_reporters' );
 		if ( empty( $reporters ) || ! empty( $args ) ) {
@@ -1106,7 +1112,9 @@ class BP_Moderation {
 				$reporters[ $key ]->category_id = (int) $reporter->category_id;
 			}
 
-			wp_cache_set( $moderation_id, $reporters, 'bp_moderation_reporters' );
+			if ( ! $is_filtered ) {
+				wp_cache_set( $moderation_id, $reporters, 'bp_moderation_reporters' );
+			}
 		}
 
 		return $reporters;
