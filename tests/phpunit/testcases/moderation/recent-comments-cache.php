@@ -111,6 +111,28 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Unblock a member the way a new request does.
+	 *
+	 * @param int $by     Member who unblocks.
+	 * @param int $member Member who gets unblocked.
+	 */
+	protected function unblock( $by, $member ) {
+		self::set_current_user( $by );
+
+		// A new request reads the block records from the database, not from the memory of the request that saved them.
+		BP_Moderation::$no_cache = true;
+		$deleted                 = bp_moderation_delete(
+			array(
+				'content_id'   => $member,
+				'content_type' => BP_Moderation_Members::$moderation_type,
+			)
+		);
+		BP_Moderation::$no_cache = false;
+
+		$this->assertNotEmpty( $deleted );
+	}
+
+	/**
 	 * Start a request for a viewer: per-request block lists are read again.
 	 *
 	 * @param int $user_id Viewer.
@@ -347,6 +369,33 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		$wpdb->query( 'DELETE FROM ' . buddypress()->moderation->table_name_reports ); // phpcs:ignore WordPress.DB
 
 		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $this->blocked ) );
+	}
+
+	/**
+	 * A member's block keeps hiding the comments after another member unblocks the same person.
+	 *
+	 * All blockers of a member share one row in the suspend details table, and any unblock
+	 * deletes it, so the list cannot depend on that row.
+	 */
+	public function test_block_survives_the_unblock_of_another_member() {
+		$other = self::factory()->user->create();
+		$this->block( $other, $this->blocked );
+
+		$this->assertSame( $this->ids( 'neutral', 'blocker' ), $this->recent_comments( $this->blocker ) );
+		$this->assertSame( $this->ids( 'neutral', 'blocker' ), $this->recent_comments( $other ) );
+
+		$this->unblock( $other, $this->blocked );
+
+		// The member who still blocks, in the widget query and in the Latest Comments block.
+		$this->assertSame( $this->ids( 'neutral', 'blocker' ), $this->recent_comments( $this->blocker ) );
+		$this->visit_as( $this->blocker );
+		$html = do_blocks( '<!-- wp:latest-comments {"commentsToShow":5} /-->' );
+		$this->assertStringNotContainsString( '#comment-' . $this->comments['blocked'], $html );
+		$this->assertStringContainsString( '#comment-' . $this->comments['neutral'], $html );
+
+		// The member who unblocked gets the comment back, and the blocked member's own list is as before.
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $other ) );
+		$this->assertSame( $this->ids( 'neutral', 'blocked' ), $this->recent_comments( $this->blocked ) );
 	}
 
 	/**

@@ -587,6 +587,7 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 	 *
 	 * @since BuddyBoss 2.2.5
 	 * @since BuddyBoss [BBVERSION] Runs only for a query marked with `bb_exclude_moderated`.
+	 * @since BuddyBoss [BBVERSION] Excludes comments by their author for members the viewer blocked.
 	 *
 	 * @param string[] $comment_data An associative array of comment query clauses.
 	 * @param object   $query        Current instance of WP_Comment_Query (passed by reference).
@@ -600,6 +601,12 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 			$sql         = $this->exclude_where_query();
 			if ( ! empty( $sql ) ) {
 				$comment_data['where'] .= ' AND ' . $sql;
+			}
+			// All blockers of a member share one suspend details row, and any unblock deletes it,
+			// so the comment author is matched against the members the viewer blocked as well.
+			$blocked_members_query = $this->blocked_author_query( $wpdb->comments . '.user_id' );
+			if ( ! empty( $blocked_members_query ) ) {
+				$comment_data['where'] .= ' AND ' . $blocked_members_query;
 			}
 			// Use the list the cache key was built from, so that the key and this condition cannot differ.
 			$blocked_by_ids = $this->get_viewer_blocked_by_user_ids();
