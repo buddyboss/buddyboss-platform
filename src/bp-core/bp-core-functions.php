@@ -4511,6 +4511,86 @@ function bp_get_allowedtags() {
 }
 
 /**
+ * Whether wp_kses() itself removes the slash in front of double quotes inside HTML tags.
+ *
+ * The legacy parser does, the HTML API parser (the default since WordPress 7.2) does not. The
+ * answer comes from what wp_kses() returns for one short slashed link, not from the WordPress
+ * version or from the functions core happens to define, so it stays right when core changes
+ * its parser again. It is worked out once per request for each state of the core filter that
+ * switches parsers.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True when wp_kses() removes the slashes itself.
+ */
+function bb_kses_strips_tag_slashes() {
+	static $strips  = array();
+	static $probing = false;
+
+	// A 'pre_kses' callback that filters member content while the check below runs.
+	if ( $probing ) {
+		return true;
+	}
+
+	/** This filter is documented in wp-includes/kses.php */
+	$key = apply_filters( 'wp_kses_force_legacy_parser', true ) ? 'legacy' : 'html-api'; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter.
+
+	if ( ! isset( $strips[ $key ] ) ) {
+		$probing = true;
+		$result  = wp_kses( '<a href=\\"#\\">', array( 'a' => array( 'href' => true ) ) );
+		$probing = false;
+
+		// With the slashes removed the link comes back clean. Anything else still holds a slash.
+		$strips[ $key ] = ! is_string( $result ) || false === strpos( $result, '\\' );
+	}
+
+	return $strips[ $key ];
+}
+
+/**
+ * Removes the slash in front of double quotes inside HTML tags, before content goes to wp_kses().
+ *
+ * Member content can reach a kses filter still slashed, as it arrives in $_POST. The legacy
+ * wp_kses() parser removed those slashes itself for every tag. The HTML API parser (the default
+ * since WordPress 7.2) does not, so it reads href=\"https://example.com\" as an unquoted value:
+ * the protocol is dropped and the quotes become part of the URL, again on every save.
+ *
+ * Only tag-like spans are touched, split the way the legacy parser split them: from "<" to the
+ * next ">", or to the end of the content when no ">" follows. Slashes in the text outside those
+ * spans stay, because the 'stripslashes' calls that run later on the same content still expect
+ * them. Content without a slash directly in front of a double quote is returned as is, and so is
+ * everything on a site where wp_kses() still removes those slashes itself (the legacy parser).
+ *
+ * This is not a sanitizer. Always pass the result to wp_kses().
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param mixed $content Content to prepare for wp_kses().
+ * @return mixed The content with \" turned into " inside tag-like spans. Anything but a string is returned as is.
+ */
+function bb_kses_unslash_tag_quotes( $content ) {
+	if ( ! is_string( $content ) || false === strpos( $content, '\\"' ) ) {
+		return $content;
+	}
+
+	// Nothing to do while wp_kses() removes these slashes itself.
+	if ( bb_kses_strips_tag_slashes() ) {
+		return $content;
+	}
+
+	// The same tag-like span the legacy parser used: from "<" to the next ">" or the end of the content.
+	$unslashed = preg_replace_callback(
+		'%<[^>]*(?:>|$)%',
+		static function ( $matches ) {
+			return wp_kses_stripslashes( $matches[0] );
+		},
+		$content
+	);
+
+	return is_string( $unslashed ) ? $unslashed : $content;
+}
+
+/**
  * Remove script and style tags from a string.
  *
  * @since BuddyPress 3.0.1

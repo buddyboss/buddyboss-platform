@@ -820,6 +820,12 @@ function bp_version_updater() {
 			bb_update_to_activity_hierarchy_cache_reset();
 		}
 
+		// DB version 23751 — with the WordPress 7.2 kses parser, links saved from a form lost their
+		// https: and gained quotes. Repair the stored ones in background batches (PROD-11144).
+		if ( $raw_db_version < 23751 ) {
+			bb_update_to_repair_kses_links();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5394,6 +5400,444 @@ function bb_member_switching_session_hash_batch( $last_meta_id = 0, $limit = 100
 		$last_row = end( $rows );
 		bb_background_member_switching_session_hash( (int) $last_row->umeta_id );
 	}
+}
+
+/**
+ * Queue the repair of links that were damaged by the WordPress 7.2 kses parser.
+ *
+ * Content that reached wp_kses() slashed was stored with quotes inside its attribute values, and
+ * links and images lost their protocol: href="//example.com/\&quot;". See bb_kses_unslash_tag_quotes().
+ *
+ * On WordPress before 7.2 nothing is queued. The site may have been on 7.2 earlier and gone back, with
+ * damaged links still stored, so the repair is remembered in the "bb_repair_kses_links_owed" option and
+ * queued by bb_queue_owed_repair_kses_links() once the site runs WordPress 7.2 or later.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_repair_kses_links() {
+	// Only the kses parser of WordPress 7.2 damaged links, so an older site has nothing to repair now. "7.2-alpha"
+	// is the lowest 7.2 version string, so 7.2 beta and RC builds count as 7.2.
+	if ( version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ) {
+		// The update step runs once and on the root blog. Autoloaded, so that looking for it later needs no query.
+		update_option( 'bb_repair_kses_links_owed', 1, true );
+
+		return;
+	}
+
+	if ( get_transient( 'bb_update_to_repair_kses_links' ) ) {
+		return;
+	}
+
+	bb_queue_repair_kses_links( 'activity' );
+
+	set_transient( 'bb_update_to_repair_kses_links', true, HOUR_IN_SECONDS );
+}
+
+/**
+ * Queue the damaged link repair that the update left out because the site ran WordPress before 7.2.
+ *
+ * Runs on the admin screens of a user who can manage the site, after the updater. The option is
+ * autoloaded and looked up in the autoloaded options of the root blog, which every request has
+ * loaded already, so a site with nothing left out runs no query here. The option is deleted before
+ * the job is queued and only the request that deleted it goes on, so the repair is queued once.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_queue_owed_repair_kses_links() {
+	global $bb_background_updater;
+
+	if (
+		version_compare( get_bloginfo( 'version' ), '7.2-alpha', '<' ) ||
+		wp_doing_ajax() ||
+		! current_user_can( 'manage_options' ) ||
+		empty( $bb_background_updater )
+	) {
+		return;
+	}
+
+	// The update step runs on the root blog, see bp_version_updater().
+	$switched = false;
+	if ( ! bp_is_root_blog() ) {
+		switch_to_blog( bp_get_root_blog_id() );
+		$switched = true;
+	}
+
+	// Not get_option(): for an option that does not exist it asks the database on a site without a persistent object cache.
+	$alloptions = wp_load_alloptions();
+
+	if ( isset( $alloptions['bb_repair_kses_links_owed'] ) && delete_option( 'bb_repair_kses_links_owed' ) ) {
+		bb_update_to_repair_kses_links();
+	}
+
+	if ( $switched ) {
+		restore_current_blog();
+	}
+}
+
+/**
+ * Register one background batch of the damaged link repair.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $source  Where to look: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
+ * @param int    $last_id Optional. Highest row ID already handled. Default 0.
+ *
+ * @return void
+ */
+function bb_queue_repair_kses_links( $source, $last_id = 0 ) {
+	global $bb_background_updater;
+
+	if ( empty( $bb_background_updater ) ) {
+		return;
+	}
+
+	$bb_background_updater->data(
+		array(
+			'type'     => 'repair_kses_links',
+			'group'    => 'bb_repair_kses_links',
+			'priority' => 5,
+			'callback' => 'bb_repair_kses_links_batch',
+			'args'     => array( $source, absint( $last_id ) ),
+		)
+	);
+
+	$bb_background_updater->save()->schedule_event();
+}
+
+/**
+ * Repair the damaged links in one batch of rows, then register the next batch.
+ *
+ * A batch reads a range of at most $scan rows in primary key order and repairs at most $limit of
+ * them. A row is written only if it still holds, byte for byte, the value that was read, so an
+ * edit made by a member in between is never overwritten. Such a row is read again, up to three
+ * times. Running a batch twice changes nothing the second time. The dates of the row stay as they
+ * are, and no save hook runs, so nobody is notified.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $source  Where to look: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
+ * @param int    $last_id Optional. Highest row ID already handled. Default 0.
+ * @param int    $scan    Optional. Rows to look at per batch. Default 5000.
+ * @param int    $limit   Optional. Rows to repair per batch. Default 200.
+ *
+ * @return void Nothing, so BB_Background_Updater removes the job; the next batch is a new job.
+ */
+function bb_repair_kses_links_batch( $source, $last_id = 0, $scan = 5000, $limit = 200 ) {
+	global $wpdb;
+
+	$prefix  = bp_core_get_table_prefix();
+	$sources = array(
+		'activity' => array( $prefix . 'bp_activity', 'content', 'id, type, item_id, secondary_item_id', 'bp-activity' ),
+		'messages' => array( $prefix . 'bp_messages_messages', 'message', 'id, thread_id', 'bp-messages' ),
+		'groups'   => array( $prefix . 'bp_groups', 'description', 'id', 'bp-groups' ),
+		'xprofile' => array( $prefix . 'bp_xprofile_data', 'value', 'id, user_id, field_id', 'bp-members' ),
+		'notices'  => array( $prefix . 'bp_messages_notices', 'message', 'id', 'bp-messages' ),
+		// The Bio field is copied to the "description" user meta when it is saved, with the same damage.
+		'usermeta' => array( $wpdb->usermeta, 'meta_value', 'umeta_id AS id, user_id', 'bp-members', 'umeta_id', "meta_key = 'description'" ),
+	);
+
+	if ( ! isset( $sources[ $source ] ) ) {
+		return;
+	}
+
+	list( $table, $column, $fields ) = $sources[ $source ];
+
+	// Primary key, and a condition that keeps the scan on the rows of one meta key (indexed).
+	$key   = isset( $sources[ $source ][4] ) ? $sources[ $source ][4] : 'id';
+	$where = isset( $sources[ $source ][5] ) ? $sources[ $source ][5] . ' AND ' : '';
+
+	$last_id = absint( $last_id );
+	$max_id  = 0;
+	$rows    = array();
+
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table and column names come from the list above.
+	if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		$max_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MAX( {$key} ) FROM ( SELECT {$key} FROM {$table} WHERE {$where}{$key} > %d ORDER BY {$key} ASC LIMIT %d ) batch",
+				$last_id,
+				$scan
+			)
+		);
+	}
+
+	if ( $max_id ) {
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT {$fields}, {$column} AS html FROM {$table} WHERE {$where}{$key} > %d AND {$key} <= %d AND {$column} LIKE %s ORDER BY {$key} ASC LIMIT %d",
+				$last_id,
+				$max_id,
+				'%&quot;%',
+				$limit
+			)
+		);
+	}
+
+	// The saved link preview of a post still knows the address the member entered.
+	$previews = array();
+	if ( 'activity' === $source && $rows ) {
+		$ids      = implode( ',', wp_parse_id_list( wp_list_pluck( $rows, 'id' ) ) );
+		$previews = $wpdb->get_results( "SELECT activity_id, meta_value FROM {$table}_meta WHERE activity_id IN ({$ids}) AND meta_key = '_link_preview_data'", OBJECT_K );
+	}
+
+	// Caches are cleared after each row and not after the whole batch: when a batch dies halfway, the next
+	// run no longer finds the rows that were already repaired.
+	// The messages of one thread share their caches, so a thread is cleared once, after its last message.
+	$sets = array();
+	foreach ( (array) $rows as $row ) {
+		$sets[ 'messages' === $source ? $row->thread_id : $row->id ][] = $row;
+	}
+
+	foreach ( $sets as $set ) {
+		$repaired = array();
+
+		foreach ( $set as $row ) {
+			$html    = $row->html;
+			$preview = isset( $previews[ $row->id ] ) ? maybe_unserialize( $previews[ $row->id ]->meta_value ) : array();
+			$urls    = is_array( $preview ) && ! empty( $preview['url'] ) ? array( $preview['url'] ) : array();
+
+			for ( $attempt = 0; $attempt < 3 && null !== $html; $attempt++ ) {
+				$fixed = bb_repair_kses_links( $html, $urls );
+
+				if ( $fixed === $html ) {
+					break;
+				}
+
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET {$column} = %s WHERE {$key} = %d AND {$column} = CAST( %s AS BINARY )",
+						$fixed,
+						$row->id,
+						$html
+					)
+				);
+
+				if ( $updated ) {
+					$repaired[] = $row;
+					break;
+				}
+
+				// The row changed or is gone: read it again.
+				$html = $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE {$key} = %d", $row->id ) );
+			}
+		}
+
+		bb_repair_kses_links_clear_cache( $source, $repaired );
+	}
+	// phpcs:enable
+
+	if ( count( (array) $rows ) >= $limit ) {
+		$last_row = end( $rows );
+		bb_queue_repair_kses_links( $source, $last_row->id );
+	} elseif ( $max_id ) {
+		bb_queue_repair_kses_links( $source, $max_id );
+	} else {
+		// The BuddyBoss App API cache holds the rendered content. Clearing it reads its whole table, so
+		// that is done once per source, after the last row.
+		if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			BuddyBoss\Performance\Cache::instance()->purge_by_component( $sources[ $source ][3] );
+		}
+
+		$names = array_keys( $sources );
+		$next  = array_search( $source, $names, true ) + 1;
+		if ( isset( $names[ $next ] ) ) {
+			bb_queue_repair_kses_links( $names[ $next ] );
+		}
+	}
+}
+
+/**
+ * Clear the caches of rows whose links were repaired.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $source Where the rows are from: 'activity', 'messages', 'groups', 'xprofile', 'notices' (sitewide notices) or 'usermeta' (the "description" copy of the Bio field).
+ * @param object[] $rows   Repaired rows.
+ *
+ * @return void
+ */
+function bb_repair_kses_links_clear_cache( $source, $rows ) {
+	if ( empty( $rows ) ) {
+		return;
+	}
+
+	global $wpdb;
+
+	$roots   = array();
+	$threads = array();
+
+	// Cached message queries go first, or the thread cache could be filled from them again.
+	if ( 'messages' === $source ) {
+		bp_core_reset_incrementor( 'bp_messages' );
+	}
+
+	foreach ( $rows as $row ) {
+		if ( 'activity' === $source ) {
+			if ( function_exists( 'bp_activity_clear_cache_for_activity' ) ) {
+				bp_activity_clear_cache_for_activity( $row );
+			}
+			if ( 'activity_comment' === $row->type ) {
+				$roots[] = $row->item_id;
+			}
+		} elseif ( 'messages' === $source ) {
+			$threads[] = (int) $row->thread_id;
+		} elseif ( 'groups' === $source ) {
+			wp_cache_delete( $row->id, 'bp_groups' );
+		} elseif ( 'notices' === $source ) {
+			wp_cache_delete( 'active_notice', 'bp_messages' );
+		} elseif ( 'usermeta' === $source ) {
+			wp_cache_delete( $row->user_id, 'user_meta' );
+		} else {
+			wp_cache_delete( "{$row->user_id}:{$row->field_id}", 'bp_xprofile_data' );
+		}
+	}
+
+	if ( $roots && function_exists( 'bb_activity_clear_comment_tree_cache' ) ) {
+		bb_activity_clear_comment_tree_cache( $roots );
+	}
+
+	// Each cached page of a thread is keyed by the date of the message before it. bp_messages_delete_thread_paginated_messages_cache()
+	// finds the pages by reading them as the current user, and a background job has none.
+	$per_page = $threads ? apply_filters( 'bp_messages_default_per_page', 10 ) : 0;
+	$table    = bp_core_get_table_prefix() . 'bp_messages_messages';
+
+	foreach ( array_unique( $threads ) as $thread_id ) {
+		$keys = array( "{$thread_id}{$per_page}", "{$thread_id}99999999" );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT date_sent FROM {$table} WHERE thread_id = %d", $thread_id ) ) as $date_sent ) {
+			$keys[] = "{$thread_id}{$date_sent}{$per_page}";
+		}
+
+		foreach ( array_chunk( $keys, 500 ) as $chunk ) {
+			bb_core_cache_delete_multiple( $chunk, 'bp_messages_threads' );
+		}
+	}
+}
+
+/**
+ * Repair the attributes that the WordPress 7.2 kses parser damaged in stored content.
+ *
+ * Only a tag with a stray quote at the start or end of its href, src, class, rel, target or id is
+ * changed. An address that begins with a protocol, "/", "#" or "?" and ends in a quote is one a
+ * member typed (?q="phrase") and is kept, unless a backslash comes before that quote: the parser
+ * left one there when it dropped everything up to a colon (/b\&quot; from https://e.com/a:/b).
+ *
+ * The quotes are removed from the attributes of the tag. An address that starts with "//" gets the
+ * protocol it has in $urls or in the text of the link, or else https:. When the host is lost too (an
+ * address with a port, or a colon in its path), the address is taken from $urls or the link text if
+ * one of them ends in the part that is left. Without a match the address stays as it is. Words that
+ * were cut off at a space cannot be restored.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $html Stored content, slashed or not.
+ * @param string[] $urls Optional. Addresses the content is known to link to.
+ *
+ * @return string
+ */
+function bb_repair_kses_links( $html, $urls = array() ) {
+	if ( ! is_string( $html ) || false === strpos( $html, '&quot;' ) || is_serialized( $html ) ) {
+		return $html;
+	}
+
+	$attribute = '/(?<=\s)([a-z][\w:-]*)=(\\\\?)"([^"]*?)\2"/i';
+	$edges     = '/^(?:\\\\*&quot;)+|(?:\\\\*&quot;)+$/';
+	$is_stray  = static function ( $name, $value ) use ( $edges ) {
+		if ( ! preg_match( $edges, $value ) ) {
+			return false;
+		}
+
+		if ( ! in_array( strtolower( $name ), array( 'href', 'src' ), true ) ) {
+			return true;
+		}
+
+		// An address can not hold a backslash, so a quote with one before it was left by the parser.
+		return ! preg_match( '%^(?:https?://|/(?!/)|[#?]|\{\{)%i', $value ) || preg_match( '/\\\\&quot;$/', $value );
+	};
+
+	$result = preg_replace_callback(
+		'/<[a-z][^<>]*>(?=([^<]*))/i',
+		static function ( $tag ) use ( $attribute, $edges, $is_stray, $urls ) {
+			if ( ! preg_match_all( $attribute, $tag[0], $found, PREG_SET_ORDER ) ) {
+				return $tag[0];
+			}
+
+			$damaged = false;
+			foreach ( $found as $match ) {
+				if ( in_array( strtolower( $match[1] ), array( 'href', 'src', 'class', 'rel', 'target', 'id' ), true ) && $is_stray( $match[1], $match[3] ) ) {
+					$damaged = true;
+					break;
+				}
+			}
+
+			if ( ! $damaged ) {
+				return $tag[0];
+			}
+
+			$urls[] = trim( str_replace( '\\', '', $tag[1] ) );
+
+			return preg_replace_callback(
+				$attribute,
+				static function ( $attr ) use ( $edges, $is_stray, $urls ) {
+					if ( ! $is_stray( $attr[1], $attr[3] ) ) {
+						return $attr[0];
+					}
+
+					$value = preg_replace( $edges, '', $attr[3] );
+
+					if ( in_array( strtolower( $attr[1] ), array( 'href', 'src' ), true ) ) {
+						$value = bb_repair_kses_url( $value, $urls );
+						if ( '' === $value ) {
+							return $attr[0];
+						}
+					}
+
+					return $attr[1] . '=' . $attr[2] . '"' . $value . $attr[2] . '"';
+				},
+				$tag[0]
+			);
+		},
+		$html
+	);
+
+	return is_string( $result ) ? $result : $html;
+}
+
+/**
+ * Work out the original address from what is left of it.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string   $value Address as stored, without the stray quotes.
+ * @param string[] $urls  Addresses it may have been.
+ *
+ * @return string The address, or an empty string when it cannot be worked out.
+ */
+function bb_repair_kses_url( $value, $urls ) {
+	foreach ( $urls as $url ) {
+		$url = is_string( $url ) ? str_replace( '&', '&amp;', wp_specialchars_decode( $url, ENT_QUOTES ) ) : '';
+
+		// The parser dropped everything up to a colon.
+		if ( '' !== $value && preg_match( '%^https?://[^\s"\'<>\\\\]+$%i', $url ) && substr( $url, -strlen( ':' . $value ) ) === ':' . $value ) {
+			return $url;
+		}
+	}
+
+	if ( preg_match( '%^//[^/\s]%', $value ) ) {
+		return 'https:' . $value;
+	}
+
+	// Already complete, or relative to this site.
+	if ( preg_match( '%^(?:https?://|[/#?]|\{\{)%i', $value ) ) {
+		return $value;
+	}
+
+	return is_email( $value ) ? 'mailto:' . $value : '';
 }
 
 /**

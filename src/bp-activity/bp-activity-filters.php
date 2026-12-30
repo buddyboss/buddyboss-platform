@@ -446,6 +446,7 @@ function bp_activity_comment_privacy_update( $comment, $privacy ) {
  * Custom kses filtering for activity content.
  *
  * @since BuddyPress 1.1.0
+ * @since BuddyBoss [BBVERSION] Slashed quotes inside tags are un-slashed before wp_kses() runs.
  *
  * @param string $content The activity content.
  * @return string $content Filtered activity content.
@@ -474,7 +475,9 @@ function bp_activity_filter_kses( $content ) {
 	 * @param array $value Array of allowed HTML tags and attributes.
 	 */
 	$activity_allowedtags = apply_filters( 'bp_activity_allowed_tags', $allowed_tags );
-	return wp_kses( $content, $activity_allowedtags );
+
+	// Form data arrives slashed, and wp_kses() expects unslashed markup.
+	return wp_kses( bb_kses_unslash_tag_quotes( $content ), $activity_allowedtags );
 }
 
 /**
