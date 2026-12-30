@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since BuddyPress 3.0.0
  * @since BuddyBoss 3.7.1 Refuses a single-activity context the current user cannot view.
+ * @since BuddyBoss [BBVERSION] Answers an object that is not a string like a missing object.
  *
  * @return string Template loop for the specified object.
  */
@@ -22,11 +23,12 @@ function bp_nouveau_ajax_object_template_loader() {
 		wp_send_json_error();
 	}
 
-	if ( empty( $_POST['object'] ) ) {
+	// The object names one loop. Anything else, such as a posted list, is no object at all.
+	if ( empty( $_POST['object'] ) || ! is_string( $_POST['object'] ) ) {
 		wp_send_json_error();
 	}
 
-	$object = sanitize_title( $_POST['object'] );
+	$object = sanitize_title( wp_unslash( $_POST['object'] ) );
 
 	// Bail if object is not an active component to prevent arbitrary file inclusion.
 	if ( ! bp_is_active( $object ) ) {
