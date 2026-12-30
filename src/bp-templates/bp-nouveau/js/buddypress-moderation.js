@@ -96,6 +96,8 @@ window.bp = window.bp || {};
 					}
 				}
 
+				var moderationList = currentTarget.closest( '.moderation' );
+
 				var queryData;
 				queryData = {
 					object: 'moderation',
@@ -111,6 +113,8 @@ window.bp = window.bp || {};
 					queryData
 				).done(
 					function ( response ) {
+						self.holdUnblock( moderationList, false );
+
 						if ( true === response.success ) {
 							currentTarget.parent( '.pager' ).remove();
 
@@ -143,7 +147,15 @@ window.bp = window.bp || {};
 							jQuery( window ).scroll();
 						}
 					}
+				).fail(
+					function () {
+						self.holdUnblock( moderationList, false );
+					}
 				);
+
+				// A member unblocked now could come back with the page on its way, or shift the next one.
+				// After the request: starting it aborts the previous one, which releases the rows.
+				this.holdUnblock( moderationList, true );
 			}
 		},
 
@@ -163,16 +175,12 @@ window.bp = window.bp || {};
 				search_terms = $( '#buddypress .dir-search input[type=search]' ).val();
 			}
 
-			// Unblock is ignored on the listed rows until the reload has replaced them.
-			var holdUnblock = function ( hold ) {
-				moderationList.find( '.bp-unblock-user' ).data( 'bb-busy', hold );
-			};
-
 			// The list stays as it is: Load More and Unblock can be clicked again.
 			var showError = function () {
-				holdUnblock( false );
+				self.holdUnblock( moderationList, false );
 				moderationList.find( '.pager a' ).removeClass( 'loading' );
-				moderationList.find( '.bp-feedback' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
+				// Not any .bp-feedback: a message sent by the server (e.g. to log in) has replaced the list.
+				moderationList.find( '.moderation_notice' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
 			};
 
 			moderationList.find( '.pager a' ).addClass( 'loading' );
@@ -201,7 +209,7 @@ window.bp = window.bp || {};
 				function ( jqXHR, textStatus ) {
 					// A newer list request took its place.
 					if ( 'abort' === textStatus ) {
-						holdUnblock( false );
+						self.holdUnblock( moderationList, false );
 						return;
 					}
 
@@ -209,8 +217,21 @@ window.bp = window.bp || {};
 				}
 			);
 
+			// Unblock is ignored on the listed rows until the reload has replaced them.
 			// After the request: starting it aborts the previous one, which releases the rows.
-			holdUnblock( true );
+			this.holdUnblock( moderationList, true );
+		},
+
+		/**
+		 * Ignore Unblock on the listed members while a list request is running, or accept it again.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object}  moderationList The blocked members list container.
+		 * @param {boolean} hold           True to ignore Unblock, false to accept it again.
+		 */
+		holdUnblock: function ( moderationList, hold ) {
+			moderationList.find( '.bp-unblock-user' ).data( 'bb-busy', hold );
 		},
 
 		bp_ajax_connection_request: function (event, data) {
