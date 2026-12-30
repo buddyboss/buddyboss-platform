@@ -9705,6 +9705,47 @@ function bb_load_reaction() {
 }
 
 /**
+ * Count the reactions of items again and save their counts.
+ *
+ * Runs in the request for a few items and as a background job for many, after reactions were
+ * removed without naming an item (every reaction of a deleted member). The counts are read
+ * from the reactions left, so running it more than once for an item gives the same result.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $item_type Item type, i.e. activity or activity_comment.
+ * @param int[]  $item_ids  Item IDs.
+ *
+ * @return void
+ */
+function bb_reaction_recount_items( $item_type = '', $item_ids = array() ) {
+	$reaction = bb_load_reaction();
+	$item_ids = wp_parse_id_list( $item_ids );
+
+	if ( ! $reaction || empty( $item_type ) || empty( $item_ids ) ) {
+		return;
+	}
+
+	foreach ( $item_ids as $item_id ) {
+		$reaction->bb_prepare_reaction_summary_data(
+			array(
+				'reaction_id' => 0,
+				'item_id'     => $item_id,
+				'item_type'   => $item_type,
+			)
+		);
+	}
+
+	// The App API cache keeps the reaction counts of each activity and activity comment.
+	if (
+		in_array( $item_type, array( 'activity', 'activity_comment' ), true ) &&
+		class_exists( 'BuddyBoss\Performance\Cache' )
+	) {
+		BuddyBoss\Performance\Cache::instance()->purge_by_group_names( $item_ids, array( 'bp-activity_' ) );
+	}
+}
+
+/**
  * Wrapper function to get the redirect url as per action.
  *
  * @since BuddyBoss 2.4.70

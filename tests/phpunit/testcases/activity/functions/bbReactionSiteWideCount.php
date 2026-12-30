@@ -7,6 +7,7 @@
  *   `total_reactions_count` alone.
  * - The stored counts and the summary of the item stay correct.
  * - BB_Reaction::bb_total_reactions_count() still counts the site when it is called.
+ * - Removing every reaction of a member recounts each post and comment the member had reacted to.
  *
  * @group activity
  * @group reactions
@@ -398,5 +399,241 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		foreach ( $items as $item_id ) {
 			$this->assertSame( 0, (int) $this->reaction->bb_get_user_reactions_count( array( 'item_id' => $item_id ) ) );
 		}
+	}
+
+	/**
+	 * Delete a member the way wp-admin does.
+	 *
+	 * @param int $user_id Member ID.
+	 */
+	protected function delete_member( $user_id ) {
+		if ( is_multisite() ) {
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+			$this->assertTrue( wpmu_delete_user( $user_id ) );
+		} else {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			$this->assertTrue( wp_delete_user( $user_id ) );
+		}
+	}
+
+	/**
+	 * Queued recounts, as stored in the background job queue.
+	 *
+	 * @return array[] Callback and arguments of each queued job.
+	 */
+	protected function queued_recounts() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_col( $wpdb->prepare( 'SELECT data FROM ' . BB_Background_Updater::$table_name . ' WHERE `group` = %s ORDER BY id ASC', 'bb_reaction_recount_items' ) );
+
+		return array_map( 'maybe_unserialize', $rows );
+	}
+
+	/**
+	 * Number of reactions shown for an item by the template and the REST reader.
+	 *
+	 * @param string $item_type Item type.
+	 * @param int    $item_id   Item ID.
+	 *
+	 * @return int
+	 */
+	protected function shown_count( $item_type, $item_id ) {
+		return (int) array_sum( wp_list_pluck( bb_get_activity_most_reactions( $item_id, $item_type ), 'count' ) );
+	}
+
+	/**
+	 * Load the App API cache, which only loads with its must-use plugin, and create its table.
+	 *
+	 * @return BuddyBoss\Performance\Cache
+	 */
+	protected function api_cache() {
+		global $wpdb;
+
+		if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-performance/classes/class-cache.php';
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$wpdb->query(
+			"CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bb_performance_cache (
+				id bigint(20) NOT NULL AUTO_INCREMENT,
+				user_id bigint(20) NOT NULL DEFAULT 0,
+				blog_id bigint(20) NOT NULL DEFAULT 0,
+				cache_name varchar(1000) NOT NULL,
+				cache_group varchar(200) NOT NULL,
+				cache_value mediumtext DEFAULT NULL,
+				cache_expire datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+				PRIMARY KEY  (id)
+			)"
+		);
+
+		return BuddyBoss\Performance\Cache::instance();
+	}
+
+	/**
+	 * Deleting a member lowers the counts of the post and the comment the member had reacted to.
+	 */
+	public function test_deleting_a_member_recounts_the_reacted_post_and_comment() {
+		$post_id    = $this->create_activity();
+		$comment_id = (int) bp_activity_new_comment(
+			array(
+				'activity_id' => $post_id,
+				'user_id'     => $this->users[0],
+				'content'     => 'PROD-11122 comment',
+			)
+		);
+		$this->assertNotEmpty( $comment_id );
+
+		foreach ( $this->users as $user_id ) {
+			$this->react( $post_id, $user_id );
+			$this->react( $comment_id, $user_id, 0, 'activity_comment' );
+		}
+		$this->assert_item_counts( 'activity', $post_id, array( $this->like_id => 2 ) );
+		$this->assert_item_counts( 'activity_comment', $comment_id, array( $this->like_id => 2 ) );
+		$this->assertSame( 2, $this->shown_count( 'activity', $post_id ) );
+		$this->assertSame( 2, $this->shown_count( 'activity_comment', $comment_id ) );
+
+		// A response of the post kept by the App API cache.
+		$api_cache = $this->api_cache();
+		$api_cache->set( 'prod-11122-post', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . $post_id );
+		$api_cache->set( 'prod-11122-other', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . ( $comment_id + 1000 ) );
+		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
+
+		$this->delete_member( $this->users[1] );
+
+		// Two items are recounted in the request, nothing is left for the queue.
+		$this->assertSame( array(), $this->queued_recounts() );
+		$this->assert_item_counts( 'activity', $post_id, array( $this->like_id => 1 ) );
+		$this->assert_item_counts( 'activity_comment', $comment_id, array( $this->like_id => 1 ) );
+		$this->assertSame( 1, $this->shown_count( 'activity', $post_id ) );
+		$this->assertSame( 1, $this->shown_count( 'activity_comment', $comment_id ) );
+
+		// The cached response of the recounted post is dropped, that of another activity is kept.
+		$this->assertFalse( $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
+		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-other', 0, get_current_blog_id(), 'bp-activity_' . ( $comment_id + 1000 ) ) );
+	}
+
+	/**
+	 * A member who reacted to many items is recounted by queued jobs, in batches, and a job can run twice.
+	 */
+	public function test_deleting_a_member_with_many_reactions_queues_the_recount() {
+		$items = array();
+		for ( $i = 0; $i < 52; $i++ ) {
+			$items[ $i ] = $this->create_activity();
+			$this->react( $items[ $i ], $this->users[0] );
+			$this->react( $items[ $i ], $this->users[1] );
+		}
+		$comment_id = (int) bp_activity_new_comment(
+			array(
+				'activity_id' => $items[0],
+				'user_id'     => $this->users[0],
+				'content'     => 'PROD-11122 comment',
+			)
+		);
+		$this->react( $comment_id, $this->users[1], 0, 'activity_comment' );
+
+		// The queue is started by a request to the site: keep it inside the test.
+		$requests = 0;
+		$block    = function () use ( &$requests ) {
+			++$requests;
+
+			return new WP_Error( 'prod_11122', 'No requests in tests.' );
+		};
+		add_filter( 'pre_http_request', $block );
+		$this->delete_member( $this->users[1] );
+		remove_filter( 'pre_http_request', $block );
+
+		$this->assertSame( 0, (int) $this->reaction->bb_get_user_reactions_count( array( 'user_id' => $this->users[1] ) ) );
+		$this->assertGreaterThan( 0, $requests, 'The queue was not started.' );
+
+		// Nothing was recounted in the delete request.
+		$this->assertSame( 2, (int) $this->stored( 'total_item_reactions_count', 'activity', $items[0] ) );
+		$this->assertSame( 1, (int) $this->stored( 'total_item_reactions_count', 'activity_comment', $comment_id ) );
+
+		$jobs = $this->queued_recounts();
+		$this->assertCount( 3, $jobs );
+		$queued = array();
+		foreach ( $jobs as $job ) {
+			$this->assertSame( 'bb_reaction_recount_items', $job['callback'] );
+			$this->assertLessThanOrEqual( 50, count( $job['args'][1] ) );
+			$queued[ $job['args'][0] ] = array_merge( isset( $queued[ $job['args'][0] ] ) ? $queued[ $job['args'][0] ] : array(), $job['args'][1] );
+		}
+		sort( $queued['activity'] );
+		$this->assertSame( $items, $queued['activity'] );
+		$this->assertSame( array( $comment_id ), $queued['activity_comment'] );
+
+		// Run the jobs the way BB_Background_Updater::task() does, twice.
+		for ( $run = 0; $run < 2; $run++ ) {
+			foreach ( $jobs as $job ) {
+				$this->assertFalse( (bool) call_user_func_array( $job['callback'], $job['args'] ), 'The job asked to run again.' );
+			}
+			foreach ( array( $items[0], $items[51] ) as $item_id ) {
+				$this->assert_item_counts( 'activity', $item_id, array( $this->like_id => 1 ) );
+				$this->assertSame( 1, $this->shown_count( 'activity', $item_id ) );
+			}
+			$this->assertSame( 0, (int) $this->stored( 'total_item_reactions_count', 'activity_comment', $comment_id ) );
+			$this->assertSame( 0, $this->shown_count( 'activity_comment', $comment_id ) );
+		}
+	}
+
+	/**
+	 * Deleting a member who never reacted recounts and queues nothing.
+	 */
+	public function test_deleting_a_member_without_reactions_recounts_nothing() {
+		global $wpdb;
+
+		$post_id = $this->create_activity();
+		$this->react( $post_id, $this->users[0] );
+
+		$queries = array();
+		$capture = function ( $query ) use ( &$queries ) {
+			$queries[] = $query;
+
+			return $query;
+		};
+		add_filter( 'query', $capture );
+		$this->delete_member( $this->users[1] );
+		remove_filter( 'query', $capture );
+
+		$this->assertSame( array(), $this->queued_recounts() );
+		$this->assertSame( array(), array_values( preg_grep( '/^\s*(INSERT|UPDATE|REPLACE|DELETE)\b.*' . preg_quote( BB_Reaction::$reaction_data_table, '/' ) . '/is', $queries ) ) );
+		$this->assert_item_counts( 'activity', $post_id, array( $this->like_id => 1 ) );
+		$this->assertSame( 0, (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . BB_Reaction::$reaction_data_table . " WHERE rel2 = '0' AND name != 'total_reactions_count'" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Removing the reaction of a member from one item recounts that item only, in the request.
+	 */
+	public function test_removal_from_one_item_recounts_that_item_only() {
+		$first  = $this->create_activity();
+		$second = $this->create_activity();
+		foreach ( array( $first, $second ) as $item_id ) {
+			$this->react( $item_id, $this->users[0] );
+			$this->react( $item_id, $this->users[1] );
+		}
+
+		$queries = array();
+		$capture = function ( $query ) use ( &$queries ) {
+			$queries[] = $query;
+
+			return $query;
+		};
+		add_filter( 'query', $capture );
+		$removed = $this->reaction->bb_remove_user_item_reactions(
+			array(
+				'item_id'   => $first,
+				'item_type' => 'activity',
+				'user_id'   => $this->users[1],
+			)
+		);
+		remove_filter( 'query', $capture );
+
+		$this->assertSame( 1, $removed );
+		$this->assertSame( array(), $this->queued_recounts() );
+		$this->assertSame( array(), array_values( preg_grep( '/SELECT\s+DISTINCT\s+item_type/i', $queries ) ), 'The removal looked up the items of its rows.' );
+		$this->assertSame( array(), array_values( preg_grep( "/(INSERT|UPDATE)\b.*" . preg_quote( BB_Reaction::$reaction_data_table, '/' ) . ".*rel2['`]?\s*=\s*'?{$second}\b/is", $queries ) ), 'Another item was recounted.' );
+		$this->assert_item_counts( 'activity', $first, array( $this->like_id => 1 ) );
+		$this->assert_item_counts( 'activity', $second, array( $this->like_id => 2 ) );
 	}
 }

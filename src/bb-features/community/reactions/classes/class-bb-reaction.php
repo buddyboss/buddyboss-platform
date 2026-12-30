@@ -896,6 +896,7 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 		 * Remove user reactions based on args.
 		 *
 		 * @since BuddyBoss 2.4.30
+		 * @since BuddyBoss [BBVERSION] A removal that names no item recounts every item it removed a reaction from.
 		 *
 		 * @param array $args Args of user reactions.
 		 *
@@ -966,6 +967,14 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 			// phpcs:ignore
 			$get_reaction = $wpdb->get_col( 'SELECT id FROM ' . self::$user_reaction_table . " {$where_sql}" );
 
+			// A removal that names no item, such as every reaction of a deleted member, spans many
+			// items. Note them before the rows are gone, so the counts of each can be saved again.
+			$recount_items = array();
+			if ( empty( $r['item_id'] ) && ! empty( $get_reaction ) ) {
+				// phpcs:ignore
+				$recount_items = $wpdb->get_results( 'SELECT DISTINCT item_type, item_id FROM ' . self::$user_reaction_table . " {$where_sql}" );
+			}
+
 			// Attempt to delete reactions from the database.
 			$deleted = $wpdb->query( 'DELETE FROM ' . self::$user_reaction_table . " {$where_sql}" ); // phpcs:ignore
 
@@ -994,7 +1003,67 @@ if ( ! class_exists( 'BB_Reaction' ) ) {
 
 			$this->bb_prepare_reaction_summary_data( $r );
 
+			if ( ! empty( $recount_items ) ) {
+				$this->bb_recount_items_after_removal( $recount_items );
+			}
+
 			return $deleted;
+		}
+
+		/**
+		 * Save the counts of the items a removal without an item took reactions from.
+		 *
+		 * A few items are recounted in the request. More are handed to the background queue in
+		 * batches per item type, so deleting a member with thousands of reactions stays fast.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param object[] $items Rows with the `item_type` and `item_id` of each item.
+		 *
+		 * @return void
+		 */
+		protected function bb_recount_items_after_removal( $items ) {
+			global $bb_background_updater;
+
+			$item_ids = array();
+			$total    = 0;
+			foreach ( $items as $item ) {
+				if ( empty( $item->item_type ) || empty( $item->item_id ) ) {
+					continue;
+				}
+
+				$item_ids[ $item->item_type ][] = (int) $item->item_id;
+				++$total;
+			}
+
+			// Without the queue (it starts on bp_init) the counts are still saved, in the request.
+			$queue = (
+				$total > 20 &&
+				$bb_background_updater instanceof BB_Background_Updater
+			);
+
+			foreach ( $item_ids as $item_type => $type_item_ids ) {
+				if ( ! $queue ) {
+					bb_reaction_recount_items( $item_type, $type_item_ids );
+					continue;
+				}
+
+				foreach ( array_chunk( $type_item_ids, 50 ) as $chunk ) {
+					$bb_background_updater->push_to_queue(
+						array(
+							'type'     => 'reactions',
+							'group'    => 'bb_reaction_recount_items',
+							'priority' => 5,
+							'callback' => 'bb_reaction_recount_items',
+							'args'     => array( $item_type, $chunk ),
+						)
+					);
+				}
+			}
+
+			if ( $queue ) {
+				$bb_background_updater->save()->dispatch();
+			}
 		}
 
 		/**
