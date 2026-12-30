@@ -2011,9 +2011,141 @@ function bb_get_the_notification_description_callback( $description, $notificati
 add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_description_callback', 99, 2 );
 
 /**
+ * Notification actions that are marked read when they come from a member the recipient blocked, a member who
+ * blocked the recipient, or a suspended member.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string[] Component actions. Each one stores the other member (the sender) in item_id.
+ */
+function bb_notifications_moderated_connection_actions() {
+
+	/**
+	 * Filters the notification actions that are marked read when they come from a blocked, blocking or suspended
+	 * member. Only add actions that store the other member in item_id.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string[] $actions Component actions. Default the connection request and connection accepted actions.
+	 */
+	$actions = (array) apply_filters( 'bb_notifications_moderated_connection_actions', array( 'bb_connections_request_accepted', 'bb_connections_new_request' ) );
+
+	return array_values( array_unique( array_filter( $actions, 'is_string' ) ) );
+}
+
+/**
+ * Mark notifications read that come from a member the recipient blocked, who blocked the recipient, or who is
+ * suspended, and clear the caches of every affected recipient.
+ *
+ * The rows are updated by primary key in batches. The raw UPDATE fires no notification hooks, so this clears the
+ * cached notification objects, each recipient's notification and count caches, the App unread count and the API
+ * notification cache itself.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param array $notifications   Notifications to mark read: objects or arrays with the `id` and `user_id` keys.
+ * @param int   $context_user_id Member the notification read migration runs for, or 0 when a block or a
+ *                               suspension marks the rows read. Passed to the batch size filter.
+ *
+ * @return int|false Number of notifications marked read, or false when an UPDATE failed. Rows of earlier batches
+ *                   stay read and their caches are cleared.
+ */
+function bb_notifications_mark_moderated_connections_read( $notifications, $context_user_id = 0 ) {
+	global $bp, $wpdb;
+
+	// Recipient of each notification, keyed by notification ID.
+	$recipients = array();
+	foreach ( (array) $notifications as $notification ) {
+		$notification = (array) $notification;
+
+		if ( ! empty( $notification['id'] ) && ! empty( $notification['user_id'] ) ) {
+			$recipients[ (int) $notification['id'] ] = (int) $notification['user_id'];
+		}
+	}
+
+	if ( empty( $recipients ) ) {
+		return 0;
+	}
+
+	/**
+	 * Filters how many notifications are marked read per query when they come from a blocked, blocking or
+	 * suspended member.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param int $batch_size      Notifications per UPDATE. Default 500.
+	 * @param int $current_user_id The member the notification read migration runs for, or 0 when a block or a
+	 *                             suspension marks the rows read.
+	 */
+	$batch_size = max( 1, (int) apply_filters( 'bb_notification_read_for_moderated_members_batch_size', 500, (int) $context_user_id ) );
+
+	$marked_read_ids   = array();
+	$affected_user_ids = array();
+	$marked_read_total = 0;
+	$update_failed     = false;
+
+	foreach ( array_chunk( $recipients, $batch_size, true ) as $chunk ) {
+		$chunk_ids   = array_keys( $chunk );
+		$marked_read = $wpdb->query( "UPDATE {$bp->notifications->table_name} SET is_new = 0 WHERE id IN (" . implode( ',', $chunk_ids ) . ') AND is_new = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		if ( false === $marked_read ) {
+			$update_failed = true;
+			break;
+		}
+
+		if ( $marked_read ) {
+			$marked_read_total += (int) $marked_read;
+			$marked_read_ids    = array_merge( $marked_read_ids, $chunk_ids );
+			$affected_user_ids  = array_merge( $affected_user_ids, array_values( $chunk ) );
+
+			// The cached notification objects of these rows still say is_new = 1.
+			bb_core_cache_delete_multiple( $chunk_ids, 'bp_notifications' );
+		}
+	}
+
+	if ( ! empty( $marked_read_ids ) ) {
+		$affected_user_ids = array_values( array_unique( $affected_user_ids ) );
+
+		// The keys bp_notifications_clear_all_for_user_cache() deletes, for every recipient in one call per group.
+		bb_core_cache_delete_multiple( preg_filter( '/^/', 'all_for_user_', $affected_user_ids ), 'bp_notifications' );
+		bb_core_cache_delete_multiple( $affected_user_ids, 'bp_notifications_grouped_notifications' );
+		bb_core_cache_delete_multiple( $affected_user_ids, 'bp_notifications_count_incrementor' );
+
+		// The App clears this count from notification hooks, which the raw UPDATE does not fire.
+		bb_core_cache_delete_multiple( $affected_user_ids, 'bbapp_notifications_unread_count' );
+
+		// The raw UPDATE fires no notification hooks, so purge the recipients' API notification cache here: the rows
+		// BuddyBoss\Performance\Cache::purge_by_user_id() deletes, for up to one batch of members per query.
+		$api_cache_table = class_exists( 'BuddyBoss\Performance\Cache' ) ? BuddyBoss\Performance\Cache::instance()->cache_table : '';
+		if ( ! empty( $api_cache_table ) ) {
+			foreach ( array_chunk( $affected_user_ids, $batch_size ) as $user_ids_chunk ) {
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$api_cache_table} WHERE user_id IN (" . implode( ',', $user_ids_chunk ) . ') AND cache_group LIKE %s', '%' . $wpdb->esc_like( 'bp-notifications' ) . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			}
+		}
+
+		/**
+		 * Fires after notifications from blocked, blocking or suspended members were marked read.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param int[] $marked_read_ids   IDs of the notifications in the batches that changed.
+		 * @param int[] $affected_user_ids Recipients of those notifications.
+		 */
+		do_action( 'bb_notifications_moderated_connections_marked_read', $marked_read_ids, $affected_user_ids );
+	}
+
+	return $update_failed ? false : $marked_read_total;
+}
+
+/**
  * Function will forcely read notification which triggered by blocked/blocked by/suspended member.
  *
  * @since BuddyBoss 2.2.7
+ * @since BuddyBoss [BBVERSION] Matches the sender (item_id) only, clears only the affected cache keys instead of a whole
+ *                              group, and runs again on a later request when a query fails.
+ * @since BuddyBoss [BBVERSION] Stores a version in the user meta, so a member whose stored value is older (including
+ *                              the `1` that earlier versions stored) runs it once more, and checks each row's sender
+ *                              on the moderation indexes instead of matching it against every moderated member.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2022,56 +2154,194 @@ function bb_notification_read_for_moderated_members() {
 		return;
 	}
 
-	$read_notification_migration = bp_get_user_meta( $current_user_id, 'bb_read_notification_migration', true );
+	// Raise this when the match changes, so that members who already ran it run it once more.
+	$migration_version           = 2;
+	$read_notification_migration = (int) bp_get_user_meta( $current_user_id, 'bb_read_notification_migration', true );
 
-	if ( ! bp_is_active( 'moderation' ) || $read_notification_migration ) {
+	if ( ! bp_is_active( 'moderation' ) || $read_notification_migration >= $migration_version ) {
 		return;
 	}
 
 	global $bp, $wpdb;
 
-	// Get the moderated user IDs using the relevant function, if available.
-	$all_users_sql = function_exists( 'bb_moderation_moderated_user_ids_sql' ) ? bb_moderation_moderated_user_ids_sql() : '';
+	$actions = bb_notifications_moderated_connection_actions();
 
-	// Start building the query with JOINs instead of nested SELECT.
-	$update_query  = "
-		UPDATE {$bp->notifications->table_name} n
-		LEFT JOIN {$wpdb->users} u
-			ON n.secondary_item_id = u.ID
-		SET n.is_new = 0
-		WHERE n.is_new = 1
-		AND n.user_id = {$current_user_id}
-	";
-
-	// Handle conditions for moderated users IDs if the SQL is provided.
-	if ( ! empty( $all_users_sql ) ) {
-		$update_query .= "
-			AND (
-				n.secondary_item_id IN ( {$all_users_sql} )
-				AND n.component_action IN ( 'bb_connections_request_accepted', 'bb_connections_new_request' )
-				AND n.item_id IN ( {$all_users_sql} )
-			)";
+	if ( empty( $actions ) || ! class_exists( 'BP_Moderation_Members' ) || empty( $bp->moderation->table_name ) ) {
+		return;
 	}
 
-	// Execute the optimized query.
-	$wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$actions_sql   = "'" . implode( "','", esc_sql( $actions ) ) . "'";
+	$suspend_table = $bp->moderation->table_name;
+	$reports_table = $bp->moderation->table_name_reports;
 
-	// Clear notifications cache.
-	if (
-		function_exists( 'wp_cache_flush_group' ) &&
-		function_exists( 'wp_cache_supports' ) &&
-		wp_cache_supports( 'flush_group' )
-	) {
-		wp_cache_flush_group( 'bp-notifications' );
-	} else {
-		wp_cache_flush();
+	// Connection notifications hold the other member in item_id; secondary_item_id is the friendship ID. Each row's
+	// sender is checked on the moderation indexes (suspended, blocked by this member, or blocking this member): the
+	// members of bb_moderation_moderated_user_ids_sql(), without building that set of every suspended member.
+	$notifications = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			"SELECT n.id, n.user_id
+			FROM {$bp->notifications->table_name} n
+			WHERE n.is_new = 1
+			AND n.user_id = %d
+			AND n.component_action IN ( {$actions_sql} )
+			AND (
+				EXISTS ( SELECT 1 FROM {$suspend_table} ms WHERE ms.item_id = n.item_id AND ms.item_type = %s AND ms.user_suspended = 1 )
+				OR EXISTS ( SELECT 1 FROM {$suspend_table} ms INNER JOIN {$reports_table} m ON m.moderation_id = ms.id WHERE ms.item_id = n.item_id AND ms.item_type = %s AND ms.reported = 1 AND m.user_report = 0 AND m.user_id = %d )
+				OR EXISTS ( SELECT 1 FROM {$suspend_table} ms INNER JOIN {$reports_table} m ON m.moderation_id = ms.id WHERE ms.item_id = %d AND ms.item_type = %s AND ms.reported != 0 AND m.user_report != 1 AND m.user_id = n.item_id )
+			)",
+			$current_user_id,
+			BP_Moderation_Members::$moderation_type,
+			BP_Moderation_Members::$moderation_type,
+			$current_user_id,
+			$current_user_id,
+			BP_Moderation_Members::$moderation_type
+		)
+	);
+
+	// The query failed: leave the migration open so it runs again on the next request.
+	if ( ! empty( $wpdb->last_error ) ) {
+		return;
+	}
+
+	// Leave the migration open so the remaining rows are marked read on a later request.
+	if ( false === bb_notifications_mark_moderated_connections_read( $notifications, $current_user_id ) ) {
+		return;
 	}
 
 	// Mark the notification migration as completed for the current user.
-	bp_update_user_meta( $current_user_id, 'bb_read_notification_migration', true );
+	bp_update_user_meta( $current_user_id, 'bb_read_notification_migration', $migration_version );
 }
 
 add_action( 'bp_init', 'bb_notification_read_for_moderated_members', 9 );
+
+/**
+ * Mark connection notifications read between a member and the member they block, in both directions.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param BP_Moderation $moderation The moderation item that was saved.
+ */
+function bb_notifications_read_connections_on_member_block( $moderation ) {
+	global $bp, $wpdb;
+
+	if (
+		! is_object( $moderation ) ||
+		! class_exists( 'BP_Moderation_Members' ) ||
+		BP_Moderation_Members::$moderation_type !== $moderation->item_type ||
+		! empty( $moderation->user_report )
+	) {
+		return;
+	}
+
+	$blocker_id = (int) $moderation->user_id;
+	$blocked_id = (int) $moderation->item_id;
+	$actions    = bb_notifications_moderated_connection_actions();
+
+	if ( empty( $blocker_id ) || empty( $blocked_id ) || $blocker_id === $blocked_id || empty( $actions ) ) {
+		return;
+	}
+
+	$actions_sql = "'" . implode( "','", esc_sql( $actions ) ) . "'";
+
+	// The rows of both members, read or not: unread ones are picked below, which keeps the lookup on the indexes.
+	$notifications = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->prepare(
+			"SELECT id, user_id, is_new FROM {$bp->notifications->table_name} WHERE component_action IN ( {$actions_sql} ) AND ( ( user_id = %d AND item_id = %d ) OR ( user_id = %d AND item_id = %d ) )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$blocker_id,
+			$blocked_id,
+			$blocked_id,
+			$blocker_id
+		)
+	);
+
+	$unread = wp_list_filter( (array) $notifications, array( 'is_new' => 1 ) );
+
+	bb_notifications_mark_moderated_connections_read( $unread );
+}
+
+add_action( 'bp_moderation_after_save', 'bb_notifications_read_connections_on_member_block' );
+
+/**
+ * Mark every member's connection notifications from a suspended member read.
+ *
+ * The first batch is marked read in the request that suspends the member. The rest goes to the background updater,
+ * one batch per job; each job checks again that the member is still suspended and starts after the last notification
+ * ID the previous batch read. Without the background updater every batch runs in the request.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param int $user_id The member who was suspended.
+ * @param int $last_id Optional. Notification ID the previous batch ended at; this batch reads the rows after it.
+ *                     Default 0, from the first row. The suspend hook passes only the member.
+ */
+function bb_notifications_read_connections_on_member_suspend( $user_id, $last_id = 0 ) {
+	global $bp, $wpdb, $bb_background_updater;
+
+	$user_id = (int) $user_id;
+	$last_id = max( 0, (int) $last_id );
+	$actions = bb_notifications_moderated_connection_actions();
+
+	if (
+		empty( $user_id ) ||
+		empty( $actions ) ||
+		! function_exists( 'bp_moderation_is_user_suspended' ) ||
+		! bp_moderation_is_user_suspended( $user_id )
+	) {
+		return;
+	}
+
+	$actions_sql = "'" . implode( "','", esc_sql( $actions ) ) . "'";
+
+	/** This filter is documented in bp-notifications/bp-notifications-functions.php */
+	$batch_size = max( 1, (int) apply_filters( 'bb_notification_read_for_moderated_members_batch_size', 500, 0 ) );
+
+	do {
+		// One batch plus one row, to know whether more remain, after the rows earlier batches read. The item_id index
+		// is forced: with is_new in the WHERE, MySQL otherwise intersects the item_id and is_new indexes, which reads
+		// every row of the sender. The index holds the ID, so the cursor is a range on it.
+		$notifications = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				"SELECT id, user_id FROM {$bp->notifications->table_name} FORCE INDEX (item_id) WHERE item_id = %d AND id > %d AND is_new = 1 AND component_action IN ( {$actions_sql} ) ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$user_id,
+				$last_id,
+				$batch_size + 1
+			)
+		);
+
+		if ( empty( $notifications ) ) {
+			return;
+		}
+
+		$batch       = array_slice( $notifications, 0, $batch_size );
+		$marked_read = bb_notifications_mark_moderated_connections_read( $batch );
+
+		// Stop when an UPDATE failed, so a failing query is not retried in a loop, or when no rows remain. A batch that
+		// changed nothing (its rows were read meanwhile) goes on: the cursor moves past it either way.
+		if ( false === $marked_read || count( $notifications ) <= $batch_size ) {
+			return;
+		}
+
+		$last_id = (int) end( $batch )->id;
+
+		if ( true === bb_notifications_background_enabled() && is_object( $bb_background_updater ) ) {
+			$bb_background_updater->data(
+				array(
+					'type'     => 'notification',
+					'group'    => 'bb_read_connections_suspended_' . $user_id,
+					'data_id'  => $user_id,
+					'callback' => 'bb_notifications_read_connections_on_member_suspend',
+					'args'     => array( $user_id, $last_id ),
+				)
+			);
+			$bb_background_updater->save()->dispatch();
+
+			return;
+		}
+	} while ( true );
+}
+
+add_action( 'bp_suspend_hide_user', 'bb_notifications_read_connections_on_member_suspend', 99, 1 );
 
 /**
  * Function to allow specific notification for forum/activity/message on notification screen.
