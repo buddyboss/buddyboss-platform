@@ -163,8 +163,14 @@ window.bp = window.bp || {};
 				search_terms = $( '#buddypress .dir-search input[type=search]' ).val();
 			}
 
-			// The list stays as it is: Load More can be clicked again.
+			// Unblock is ignored on the listed rows until the reload has replaced them.
+			var holdUnblock = function ( hold ) {
+				moderationList.find( '.bp-unblock-user' ).data( 'bb-busy', hold );
+			};
+
+			// The list stays as it is: Load More and Unblock can be clicked again.
 			var showError = function () {
+				holdUnblock( false );
 				moderationList.find( '.pager a' ).removeClass( 'loading' );
 				moderationList.find( '.bp-feedback' ).removeClass( 'is_hidden' ).children( 'p' ).html( BP_Nouveau.moderation.unblock_error_msg );
 			};
@@ -195,12 +201,16 @@ window.bp = window.bp || {};
 				function ( jqXHR, textStatus ) {
 					// A newer list request took its place.
 					if ( 'abort' === textStatus ) {
+						holdUnblock( false );
 						return;
 					}
 
 					showError();
 				}
 			);
+
+			// After the request: starting it aborts the previous one, which releases the rows.
+			holdUnblock( true );
 		},
 
 		bp_ajax_connection_request: function (event, data) {
@@ -216,13 +226,18 @@ window.bp = window.bp || {};
 
 			$( document ).on( 'click', '.moderation-item-actions .bp-unblock-user', function ( event ) {
 
+				// This member is already being unblocked, or the list is being loaded again.
+				if ( $( this ).data( 'bb-busy' ) ) {
+					return false;
+				}
+
 				if ( !confirm( BP_Nouveau.moderation.unblock_user_msg ) ) {
 					return false;
 				}
 
 				$(event.currentTarget).append(' <i class="bb-icon-l bb-icon-spinner animate-spin"></i>');
 
-				var curObj = $( this );
+				var curObj = $( this ).data( 'bb-busy', true );
 				var id = curObj.attr( 'data-id' );
 				var type = curObj.attr( 'data-type' );
 				var nonce = curObj.attr( 'data-nonce' );
@@ -248,6 +263,7 @@ window.bp = window.bp || {};
 					var msg    = BP_Nouveau.moderation.unblock_error_msg;
 
 					self.pending_unblocks--;
+					curObj.data( 'bb-busy', false );
 
 					$(event.currentTarget).find('.bb-icon-spinner').remove();
 					if (errors.bp_moderation_missing_data) {
