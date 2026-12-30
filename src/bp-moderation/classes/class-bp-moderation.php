@@ -495,6 +495,8 @@ class BP_Moderation {
 	 * Get moderation items, as specified by parameters.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] A list limited by `user_id` and ordered by `last_updated` is ordered by the date of
+	 *                              that user's own block or report.
 	 *
 	 * @param array $args              {
 	 *                                 An array of arguments. All items are optional.
@@ -635,6 +637,12 @@ class BP_Moderation {
 			$where_conditions['user_id'] = "mr.user_id IN ({$user_ids})";
 			if ( ! isset( $r['user_report'] ) ) {
 				$where_conditions['user_id'] .= ' and mr.user_report = 0 ';
+			}
+
+			// Order by the user's own block or report date; last_updated moves when anyone else blocks or reports the same item.
+			if ( 'last_updated' === $r['order_by'] ) {
+				$own_user_report = isset( $r['user_report'] ) ? 1 : 0;
+				$order_by        = "( SELECT MAX( mro.date_created ) FROM {$bp->moderation->table_name_reports} mro WHERE mro.moderation_id = ms.id AND mro.user_id IN ({$user_ids}) AND mro.user_report = {$own_user_report} )";
 			}
 		}
 
