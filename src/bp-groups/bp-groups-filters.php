@@ -115,6 +115,7 @@ add_filter( 'bb_readylaunch_left_sidebar_middle_content', 'bb_readylaunch_middle
  * Filter output of Group Description through WordPress's KSES API.
  *
  * @since BuddyPress 1.1.0
+ * @since BuddyBoss [BBVERSION] Slashed quotes inside tags are un-slashed before wp_kses() runs.
  *
  * @param string $content Content to filter.
  * @return string
@@ -156,8 +157,8 @@ function bp_groups_filter_kses( $content = '' ) {
 	// Convert HTML entities to their corresponding characters.
 	$content = html_entity_decode( $content, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
 
-	// Return KSES'ed content, allowing the above tags.
-	return wp_kses( $content, $tags );
+	// Return KSES'ed content, allowing the above tags. Form data arrives slashed, and wp_kses() expects unslashed markup.
+	return wp_kses( bb_kses_unslash_tag_quotes( $content ), $tags );
 }
 
 /**

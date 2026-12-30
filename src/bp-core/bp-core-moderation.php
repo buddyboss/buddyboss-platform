@@ -43,10 +43,66 @@ function bp_core_check_for_flood( $user_id = 0 ) {
 }
 
 /**
+ * Count the addresses that are only the visible text of a link to that same address.
+ *
+ * The link limit of bp_core_check_for_moderation() counts every http://, https:// and ftp:// in the content. A link
+ * made with the link button and no selected text holds its address twice, as href and as text:
+ * <a href="https://example.com/">https://example.com/</a>. This returns how many of the counted
+ * addresses are such a repeat, so the caller can count that link once, as WordPress does for
+ * comments.
+ *
+ * The check is strict on purpose. The text must be nothing but the address (no other tag, no
+ * other word) and must equal the quoted href of its own tag, with only the surrounding white
+ * space and the "&amp;" form of "&" left out of the comparison. Anything else, such as another
+ * address, a missing or extra trailing slash or another letter case, is not a repeat and stays
+ * counted. The address in the href is always counted, and so is an address outside a link.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @param string $content The content being posted.
+ * @return int Number of http://, https:// and ftp:// occurrences that only repeat the href of their own link.
+ */
+function bb_core_count_link_addresses_repeated_as_text( $content ) {
+	if ( ! is_string( $content ) || false === stripos( $content, '</a' ) ) {
+		return 0;
+	}
+
+	// Links whose text holds no other tag.
+	if ( ! preg_match_all( '#<a(?=\s)[^>]*>([^<]*)</a\s*>#i', $content, $links, PREG_SET_ORDER ) ) {
+		return 0;
+	}
+
+	$entities = array( '&amp;', '&#038;', '&#38;' );
+	$repeated = 0;
+
+	foreach ( $links as $link ) {
+		$text = trim( $link[1] );
+
+		// How often the counter saw this text.
+		$in_text = preg_match_all( '/(http|ftp|https):\/\//i', $text );
+		if ( empty( $in_text ) ) {
+			continue;
+		}
+
+		// The first quoted href of the tag.
+		if ( ! preg_match( '#^<a(?=\s)[^>]*?\shref\s*=\s*(["\'])(.*?)\1#is', $link[0], $href ) ) {
+			continue;
+		}
+
+		if ( str_replace( $entities, '&', $text ) === str_replace( $entities, '&', trim( $href[2] ) ) ) {
+			$repeated += $in_text;
+		}
+	}
+
+	return $repeated;
+}
+
+/**
  * Check for moderation keys and too many links.
  *
  * @since BuddyPress 1.6.0
  * @since BuddyPress 2.6.0 Added $error_type parameter.
+ * @since BuddyBoss [BBVERSION] A link whose text is the same address as its href counts as one link.
  *
  * @param int    $user_id    User ID.
  * @param string $title      The title of the content.
@@ -111,6 +167,11 @@ function bp_core_check_for_moderation( $user_id = 0, $title = '', $content = '',
 
 		// How many links?
 		$num_links = preg_match_all( '/(http|ftp|https):\/\//i', $content, $match_out );
+
+		// The link button writes the address as the link text too. That is one link, not two.
+		if ( $num_links ) {
+			$num_links -= bb_core_count_link_addresses_repeated_as_text( $content );
+		}
 
 		// Allow for bumping the max to include the user's URL.
 		$url = '';
