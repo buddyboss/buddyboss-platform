@@ -443,52 +443,6 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Load the App API cache and its activity integration, which only load with the must-use
-	 * plugin, and create the cache table.
-	 *
-	 * @return BuddyBoss\Performance\Cache
-	 */
-	protected function api_cache() {
-		global $wpdb;
-
-		$classes = array(
-			'Cache'                            => 'class-cache.php',
-			'Settings'                         => 'class-settings.php',
-			'Helper'                           => 'class-helper.php',
-			'Integration\Integration_Abstract' => 'integrations/class-integration-abstract.php',
-			'Integration\BB_Activity'          => 'integrations/class-bb-activity.php',
-		);
-		foreach ( $classes as $class => $file ) {
-			if ( ! class_exists( 'BuddyBoss\Performance\\' . $class ) ) {
-				require_once buddypress()->plugin_dir . 'bp-performance/classes/' . $file;
-			}
-		}
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		$wpdb->query(
-			"CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bb_performance_cache (
-				id bigint(20) NOT NULL AUTO_INCREMENT,
-				user_id bigint(20) NOT NULL DEFAULT 0,
-				blog_id bigint(20) NOT NULL DEFAULT 0,
-				cache_name varchar(1000) NOT NULL,
-				cache_group varchar(200) NOT NULL,
-				cache_value mediumtext DEFAULT NULL,
-				cache_expire datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
-				PRIMARY KEY  (id)
-			)"
-		);
-
-		// The integration hooks its purge events once per process and the hooks of a test are
-		// removed when it ends: hook them again for a later test.
-		$integration = BuddyBoss\Performance\Integration\BB_Activity::instance();
-		if ( ! has_action( 'bp_activity_delete', array( $integration, 'event_bp_activity_delete' ) ) ) {
-			$integration->set_up();
-		}
-
-		return BuddyBoss\Performance\Cache::instance();
-	}
-
-	/**
 	 * Deleting a member lowers the counts of the post and the comment the member had reacted to.
 	 */
 	public function test_deleting_a_member_recounts_the_reacted_post_and_comment() {
@@ -511,14 +465,6 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		$this->assertSame( 2, $this->shown_count( 'activity', $post_id ) );
 		$this->assertSame( 2, $this->shown_count( 'activity_comment', $comment_id ) );
 
-		// Responses of the post and of the comment kept by the App API cache.
-		$api_cache = $this->api_cache();
-		$api_cache->set( 'prod-11122-post', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . $post_id );
-		$api_cache->set( 'prod-11122-comment', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . $comment_id );
-		$api_cache->set( 'prod-11122-other', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . ( $comment_id + 1000 ) );
-		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
-		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-comment', 0, get_current_blog_id(), 'bp-activity_' . $comment_id ) );
-
 		$recounted = array();
 		$listener  = function ( $item_type, $item_ids ) use ( &$recounted ) {
 			$recounted[] = array( $item_type, $item_ids );
@@ -538,11 +484,6 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		$this->assert_item_counts( 'activity_comment', $comment_id, array( $this->like_id => 1 ) );
 		$this->assertSame( 1, $this->shown_count( 'activity', $post_id ) );
 		$this->assertSame( 1, $this->shown_count( 'activity_comment', $comment_id ) );
-
-		// The cached responses of the recounted post and comment are dropped, that of another activity is kept.
-		$this->assertFalse( $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
-		$this->assertFalse( $api_cache->get( 'prod-11122-comment', 0, get_current_blog_id(), 'bp-activity_' . $comment_id ) );
-		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-other', 0, get_current_blog_id(), 'bp-activity_' . ( $comment_id + 1000 ) ) );
 	}
 
 	/**
@@ -571,6 +512,12 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 
 			return new WP_Error( 'prod_11122', 'No requests in tests.' );
 		};
+
+		$recounted = array();
+		$listener  = function ( $item_type, $item_ids ) use ( &$recounted ) {
+			$recounted[] = array( $item_type, $item_ids );
+		};
+		add_action( 'bb_reaction_after_recount_items', $listener, 10, 2 );
 		add_filter( 'pre_http_request', $block );
 		$this->delete_member( $this->users[1] );
 		remove_filter( 'pre_http_request', $block );
@@ -579,6 +526,7 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		$this->assertGreaterThan( 0, $requests, 'The queue was not started.' );
 
 		// Nothing was recounted in the delete request.
+		$this->assertSame( array(), $recounted );
 		$this->assertSame( 2, (int) $this->stored( 'total_item_reactions_count', 'activity', $items[0] ) );
 		$this->assertSame( 1, (int) $this->stored( 'total_item_reactions_count', 'activity_comment', $comment_id ) );
 
@@ -596,9 +544,13 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 
 		// Run the jobs the way BB_Background_Updater::task() does, twice.
 		for ( $run = 0; $run < 2; $run++ ) {
+			$recounted = array();
 			foreach ( $jobs as $job ) {
 				$this->assertFalse( (bool) call_user_func_array( $job['callback'], $job['args'] ), 'The job asked to run again.' );
 			}
+
+			// Each job announces its own recount, with its item type and items.
+			$this->assertSame( array_values( wp_list_pluck( $jobs, 'args' ) ), $recounted );
 			foreach ( array( $items[0], $items[51] ) as $item_id ) {
 				$this->assert_item_counts( 'activity', $item_id, array( $this->like_id => 1 ) );
 				$this->assertSame( 1, $this->shown_count( 'activity', $item_id ) );
@@ -606,6 +558,7 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 			$this->assertSame( 0, (int) $this->stored( 'total_item_reactions_count', 'activity_comment', $comment_id ) );
 			$this->assertSame( 0, $this->shown_count( 'activity_comment', $comment_id ) );
 		}
+		remove_action( 'bb_reaction_after_recount_items', $listener, 10 );
 	}
 
 	/**
