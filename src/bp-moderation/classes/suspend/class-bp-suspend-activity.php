@@ -274,6 +274,7 @@ class BP_Suspend_Activity extends BP_Suspend_Abstract {
 	 * Restrict Single item.
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] Group activity is restricted when its author is suspended.
 	 *
 	 * @param boolean $restrict Check the item is valid or not.
 	 * @param object  $activity Current activity object.
@@ -292,10 +293,18 @@ class BP_Suspend_Activity extends BP_Suspend_Abstract {
 			return $restrict;
 		}
 
-		if (
-			'activity_comment' !== $activity->type &&
-			BP_Core_Suspend::check_suspended_content( (int) $activity->id, self::$type )
-		) {
+		if ( 'activity_comment' === $activity->type ) {
+			return $restrict;
+		}
+
+		if ( bp_is_active( 'groups' ) && 'groups' === $activity->component ) {
+			// Check the author, as the activity's own flag can be left on an active member's group activity.
+			$is_suspended = bp_moderation_is_user_suspended( (int) $activity->user_id );
+		} else {
+			$is_suspended = BP_Core_Suspend::check_suspended_content( (int) $activity->id, self::$type );
+		}
+
+		if ( $is_suspended ) {
 			return false;
 		}
 
