@@ -149,6 +149,53 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 	}
 
 	/**
+	 * Send the posted values to the shared AJAX template loader and return what it answers.
+	 *
+	 * @param array $posted Posted values.
+	 *
+	 * @return string The JSON the loader sends.
+	 */
+	protected function loader_response( $posted ) {
+		if ( ! function_exists( 'bp_nouveau_ajax_object_template_loader' ) ) {
+			require_once buddypress()->plugin_dir . 'bp-templates/bp-nouveau/includes/ajax.php';
+		}
+
+		$_POST                     = $posted;
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		// The loader ends the request once it has answered: stop there and keep the answer.
+		$stop = static function () {
+			return static function () {
+				throw new WPAjaxDieContinueException();
+			};
+		};
+
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $stop );
+		ob_start();
+
+		try {
+			bp_nouveau_ajax_object_template_loader();
+			$answered = false;
+		} catch ( WPAjaxDieContinueException $e ) {
+			$answered = true;
+		} finally {
+			$response = ob_get_clean();
+
+			remove_filter( 'wp_die_ajax_handler', $stop );
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+
+			// Back to what the test suite starts every test with.
+			$_POST                     = array();
+			$_SERVER['REQUEST_METHOD'] = 'GET';
+		}
+
+		$this->assertTrue( $answered, 'The loader answers and ends the request.' );
+
+		return $response;
+	}
+
+	/**
 	 * Block a member or report content as a user.
 	 *
 	 * @param int    $user_id User who blocks or reports.
@@ -601,5 +648,84 @@ class BB_Tests_Moderation_Has_Moderation_Scope extends BP_UnitTestCase {
 			$this->assertSame( $author_name, get_the_author_meta( 'display_name', $this->other ) );
 			$this->assertSame( array( 'user:' . $this->blocked_by_member ), $this->loop_items() );
 		}
+	}
+
+	/**
+	 * The template loader answers a list posted as the object the way it answers a request without an object.
+	 *
+	 * Guests reach the loader through the directory actions, so they get the same answer.
+	 */
+	public function test_template_loader_answers_a_posted_list_like_a_missing_object() {
+		foreach ( array( $this->member, 0 ) as $user_id ) {
+			self::set_current_user( $user_id );
+			$this->go_to_page( 0 );
+
+			$without_object = $this->loader_response( array() );
+			$this->assertSame( array( 'success' => false ), json_decode( $without_object, true ) );
+
+			$this->assertSame( $without_object, $this->loader_response( array( 'object' => '' ) ) );
+			$this->assertSame( $without_object, $this->loader_response( array( 'object' => array( 'members' ) ) ) );
+			$this->assertSame( $without_object, $this->loader_response( array( 'object' => array( 'a' => array( 'moderation' ) ) ) ) );
+			$this->assertSame(
+				$without_object,
+				$this->loader_response(
+					array(
+						'object' => array( 'moderation' ),
+						'nonce'  => wp_create_nonce( 'bp_nouveau_moderation' ),
+					)
+				)
+			);
+		}
+	}
+
+	/**
+	 * The template loader still renders the loop a string object names, and still refuses it without its nonce.
+	 */
+	public function test_template_loader_renders_the_loop_of_a_string_object() {
+		self::set_current_user( $this->member );
+		$this->go_to_page( 0 );
+
+		$response = json_decode(
+			$this->loader_response(
+				array(
+					'object' => 'moderation',
+					'nonce'  => wp_create_nonce( 'bp_nouveau_moderation' ),
+				)
+			),
+			true
+		);
+
+		$this->assertTrue( $response['success'] );
+		$this->assertStringContainsString( bp_core_get_user_displayname( $this->blocked_by_member ), $response['data']['contents'] );
+		$this->assertStringNotContainsString( bp_core_get_user_displayname( $this->blocked_by_other ), $response['data']['contents'] );
+
+		// The object is still read as a slug, and a slashed value is the same object.
+		$slashed = json_decode(
+			$this->loader_response(
+				array(
+					'object' => 'Mod\\eration',
+					'nonce'  => wp_create_nonce( 'bp_nouveau_moderation' ),
+				)
+			),
+			true
+		);
+		$this->assertTrue( $slashed['success'] );
+
+		$this->assertSame(
+			array( 'success' => false ),
+			json_decode( $this->loader_response( array( 'object' => 'moderation' ) ), true )
+		);
+		$this->assertSame(
+			array( 'success' => false ),
+			json_decode(
+				$this->loader_response(
+					array(
+						'object' => 'no-such-component',
+						'nonce'  => wp_create_nonce( 'bp_nouveau_no-such-component' ),
+					)
+				),
+				true
+			)
+		);
 	}
 }
