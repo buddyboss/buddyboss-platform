@@ -443,15 +443,25 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 	}
 
 	/**
-	 * Load the App API cache, which only loads with its must-use plugin, and create its table.
+	 * Load the App API cache and its activity integration, which only load with the must-use
+	 * plugin, and create the cache table.
 	 *
 	 * @return BuddyBoss\Performance\Cache
 	 */
 	protected function api_cache() {
 		global $wpdb;
 
-		if ( ! class_exists( 'BuddyBoss\Performance\Cache' ) ) {
-			require_once buddypress()->plugin_dir . 'bp-performance/classes/class-cache.php';
+		$classes = array(
+			'Cache'                            => 'class-cache.php',
+			'Settings'                         => 'class-settings.php',
+			'Helper'                           => 'class-helper.php',
+			'Integration\Integration_Abstract' => 'integrations/class-integration-abstract.php',
+			'Integration\BB_Activity'          => 'integrations/class-bb-activity.php',
+		);
+		foreach ( $classes as $class => $file ) {
+			if ( ! class_exists( 'BuddyBoss\Performance\\' . $class ) ) {
+				require_once buddypress()->plugin_dir . 'bp-performance/classes/' . $file;
+			}
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
@@ -467,6 +477,13 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 				PRIMARY KEY  (id)
 			)"
 		);
+
+		// The integration hooks its purge events once per process and the hooks of a test are
+		// removed when it ends: hook them again for a later test.
+		$integration = BuddyBoss\Performance\Integration\BB_Activity::instance();
+		if ( ! has_action( 'bp_activity_delete', array( $integration, 'event_bp_activity_delete' ) ) ) {
+			$integration->set_up();
+		}
 
 		return BuddyBoss\Performance\Cache::instance();
 	}
@@ -494,13 +511,26 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		$this->assertSame( 2, $this->shown_count( 'activity', $post_id ) );
 		$this->assertSame( 2, $this->shown_count( 'activity_comment', $comment_id ) );
 
-		// A response of the post kept by the App API cache.
+		// Responses of the post and of the comment kept by the App API cache.
 		$api_cache = $this->api_cache();
 		$api_cache->set( 'prod-11122-post', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . $post_id );
+		$api_cache->set( 'prod-11122-comment', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . $comment_id );
 		$api_cache->set( 'prod-11122-other', 'cached', HOUR_IN_SECONDS, 'bp-activity_' . ( $comment_id + 1000 ) );
 		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
+		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-comment', 0, get_current_blog_id(), 'bp-activity_' . $comment_id ) );
 
+		$recounted = array();
+		$listener  = function ( $item_type, $item_ids ) use ( &$recounted ) {
+			$recounted[] = array( $item_type, $item_ids );
+		};
+		add_action( 'bb_reaction_after_recount_items', $listener, 10, 2 );
 		$this->delete_member( $this->users[1] );
+		remove_action( 'bb_reaction_after_recount_items', $listener, 10 );
+
+		// The recount is announced once per item type, with the recounted items.
+		$this->assertCount( 2, $recounted );
+		$this->assertContains( array( 'activity', array( $post_id ) ), $recounted );
+		$this->assertContains( array( 'activity_comment', array( $comment_id ) ), $recounted );
 
 		// Two items are recounted in the request, nothing is left for the queue.
 		$this->assertSame( array(), $this->queued_recounts() );
@@ -509,8 +539,9 @@ class BB_Tests_Reaction_Site_Wide_Count extends BP_UnitTestCase {
 		$this->assertSame( 1, $this->shown_count( 'activity', $post_id ) );
 		$this->assertSame( 1, $this->shown_count( 'activity_comment', $comment_id ) );
 
-		// The cached response of the recounted post is dropped, that of another activity is kept.
+		// The cached responses of the recounted post and comment are dropped, that of another activity is kept.
 		$this->assertFalse( $api_cache->get( 'prod-11122-post', 0, get_current_blog_id(), 'bp-activity_' . $post_id ) );
+		$this->assertFalse( $api_cache->get( 'prod-11122-comment', 0, get_current_blog_id(), 'bp-activity_' . $comment_id ) );
 		$this->assertSame( 'cached', $api_cache->get( 'prod-11122-other', 0, get_current_blog_id(), 'bp-activity_' . ( $comment_id + 1000 ) ) );
 	}
 

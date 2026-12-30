@@ -108,6 +108,7 @@ class BB_Activity extends Integration_Abstract {
 			// When create user reaction via reaction API.
 			'bb_reaction_after_add_user_item_reaction'    => 2, // When enabled/disabled the reactions.
 			'bb_reaction_after_remove_user_item_reaction' => 3, // When enabled/disabled the reactions.
+			'bb_reaction_after_recount_items'             => 2, // When the reactions of items were counted again.
 
 			'bb_poll_after_add_poll'            => 1, // Add/Update poll.
 			'bb_poll_after_remove_poll'         => 1, // Remove poll.
@@ -447,6 +448,23 @@ class BB_Activity extends Integration_Abstract {
 			! empty( $get->item_id )
 		) {
 			$this->purge_item_cache_by_item_id( $get->item_id );
+		}
+	}
+
+	/**
+	 * When the reactions of items were counted again.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $item_type Item type, i.e. activity or activity_comment.
+	 * @param int[]  $item_ids  IDs of the recounted items.
+	 */
+	public function event_bb_reaction_after_recount_items( $item_type, $item_ids ) {
+		if (
+			! empty( $item_ids ) &&
+			in_array( $item_type, array( 'activity', 'activity_comment' ), true )
+		) {
+			$this->purge_item_cache_by_item_ids( $item_ids );
 		}
 	}
 

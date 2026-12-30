@@ -9736,13 +9736,15 @@ function bb_reaction_recount_items( $item_type = '', $item_ids = array() ) {
 		);
 	}
 
-	// The App API cache keeps the reaction counts of each activity and activity comment.
-	if (
-		in_array( $item_type, array( 'activity', 'activity_comment' ), true ) &&
-		class_exists( 'BuddyBoss\Performance\Cache' )
-	) {
-		BuddyBoss\Performance\Cache::instance()->purge_by_group_names( $item_ids, array( 'bp-activity_' ) );
-	}
+	/**
+	 * Fires after the reactions of items were counted again and their counts saved.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param string $item_type Item type, i.e. activity or activity_comment.
+	 * @param int[]  $item_ids  IDs of the recounted items.
+	 */
+	do_action( 'bb_reaction_after_recount_items', $item_type, $item_ids );
 }
 
 /**
