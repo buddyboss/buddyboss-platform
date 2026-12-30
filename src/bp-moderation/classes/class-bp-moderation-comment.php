@@ -104,6 +104,7 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 		// Report popup content type.
 		add_filter( "bp_moderation_{$this->item_type}_report_content_type", array( $this, 'report_content_type' ), 10, 2 );
 		add_filter( 'get_comment', array( $this, 'bb_blocked_comment_author_url' ), 10, 1 );
+		add_filter( 'widget_comments_args', array( $this, 'bb_set_recent_comments_cache_domain' ), PHP_INT_MAX );
 		add_filter( 'comments_clauses', array( $this, 'bb_blocked_comments_pre_query' ), 10, 2 );
 		add_filter( 'get_comment_excerpt', array( $this, 'bb_blocked_get_comment_excerpt' ), 10, 3 );
 	}
@@ -533,9 +534,60 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 	}
 
 	/**
+	 * Give the recent comments query its own cache entry per set of excluded members.
+	 *
+	 * WordPress builds the cache key of a comment query from its default arguments and
+	 * not from the SQL, so viewers with different exclusions would share one list. The
+	 * key holds the excluded members instead of the viewer: viewers without any block
+	 * share an entry, and a block or unblock leads to another one. Suspended members
+	 * are not part of the key: a suspension has to clear the cached comment queries.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @param array|string $args Arguments used to retrieve the recent comments.
+	 *
+	 * @return array
+	 */
+	public function bb_set_recent_comments_cache_domain( $args ) {
+		$args = wp_parse_args( $args, array( 'cache_domain' => 'core' ) );
+
+		// Same members as the conditions added in bb_blocked_comments_pre_query().
+		$hidden_ids     = $this->is_member_blocking_enabled() ? wp_parse_id_list( bp_moderation_get_hidden_user_ids() ) : array();
+		$blocked_by_ids = $this->get_viewer_blocked_by_user_ids();
+
+		sort( $hidden_ids );
+		sort( $blocked_by_ids );
+
+		$args['cache_domain'] .= ':bb_blocked_' . md5( wp_json_encode( array( $hidden_ids, $blocked_by_ids ) ) );
+
+		return $args;
+	}
+
+	/**
+	 * Members who blocked the current viewer, for the recent comments cache key and query.
+	 *
+	 * A guest cannot be blocked, so no lookup runs for a logged-out viewer.
+	 *
+	 * @since BuddyBoss [BBVERSION]
+	 *
+	 * @return int[]
+	 */
+	protected function get_viewer_blocked_by_user_ids() {
+		$viewer_id = bp_loggedin_user_id();
+
+		if ( empty( $viewer_id ) ) {
+			return array();
+		}
+
+		return wp_parse_id_list( bb_moderation_get_blocked_by_user_ids( $viewer_id ) );
+	}
+
+	/**
 	 * Function to exclude is_blocked and has_blocked users comment from recent comment widget.
 	 *
 	 * @since BuddyBoss 2.2.5
+	 * @since BuddyBoss [BBVERSION] Runs only for a query marked with `bb_exclude_moderated`.
+	 * @since BuddyBoss [BBVERSION] Excludes comments by their author for members the viewer blocked.
 	 *
 	 * @param string[] $comment_data An associative array of comment query clauses.
 	 * @param object   $query        Current instance of WP_Comment_Query (passed by reference).
@@ -543,16 +595,23 @@ class BP_Moderation_Comment extends BP_Moderation_Abstract {
 	 * @return mixed
 	 */
 	public function bb_blocked_comments_pre_query( $comment_data, $query ) {
-		if ( function_exists( 'bb_did_filter' ) && bb_did_filter( 'widget_comments_args' ) ) {
+		if ( ! empty( $query->query_vars['bb_exclude_moderated'] ) ) {
 			global $wpdb;
 			$this->alias = 's';
 			$sql         = $this->exclude_where_query();
 			if ( ! empty( $sql ) ) {
 				$comment_data['where'] .= ' AND ' . $sql;
 			}
-			$blocked_by_query = bb_moderation_get_blocked_by_sql( bp_loggedin_user_id() );
-			if ( ! empty( $blocked_by_query ) ) {
-				$comment_data['where'] .= ' AND ' . $wpdb->comments . '.user_id NOT IN ( ' . $blocked_by_query . ' )';
+			// All blockers of a member share one suspend details row, and any unblock deletes it,
+			// so the comment author is matched against the members the viewer blocked as well.
+			$blocked_members_query = $this->blocked_author_query( $wpdb->comments . '.user_id' );
+			if ( ! empty( $blocked_members_query ) ) {
+				$comment_data['where'] .= ' AND ' . $blocked_members_query;
+			}
+			// Use the list the cache key was built from, so that the key and this condition cannot differ.
+			$blocked_by_ids = $this->get_viewer_blocked_by_user_ids();
+			if ( ! empty( $blocked_by_ids ) ) {
+				$comment_data['where'] .= ' AND ' . $wpdb->comments . '.user_id NOT IN ( ' . implode( ',', $blocked_by_ids ) . ' )';
 			}
 		}
 
