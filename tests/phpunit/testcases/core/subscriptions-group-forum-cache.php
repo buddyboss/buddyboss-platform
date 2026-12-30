@@ -539,4 +539,106 @@ class BB_Tests_Subscriptions_Group_Forum_Cache extends BP_UnitTestCase {
 		$this->assertCount( 3, $deletes, 'Five rows with a batch size of 2 take three DELETEs.' );
 		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row is deleted.' );
 	}
+
+	/**
+	 * Values a batch size filter callback can return that are not a usable batch size.
+	 *
+	 * @return array[]
+	 */
+	public function data_unusable_batch_sizes() {
+		return array(
+			'zero'               => array( 0 ),
+			'negative'           => array( -3 ),
+			'non-numeric string' => array( 'abc' ),
+		);
+	}
+
+	/**
+	 * A batch size filter that returns less than 1 is floored at 1: the cleanup raises no error and deletes
+	 * every row, one row per DELETE.
+	 *
+	 * @dataProvider data_unusable_batch_sizes
+	 *
+	 * @param mixed $batch_size The value the filter callback returns.
+	 */
+	public function test_batch_size_filter_below_one_deletes_one_row_per_delete( $batch_size ) {
+		$forum = $this->create_forum();
+		$this->seed_subscriptions( $forum, 3 );
+		$group = $this->create_group_with_forum_meta();
+
+		$filter = function () use ( $batch_size ) {
+			return $batch_size;
+		};
+		add_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+		$deletes = $this->watch_subscription_deletes();
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		remove_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+
+		$this->assertCount( 3, $deletes, 'Three rows with a batch size floored at 1 take three DELETEs.' );
+		foreach ( $deletes as $delete ) {
+			$this->assertMatchesRegularExpression( '/WHERE id IN \([0-9]+\) AND item_id IN \(/', $delete, 'Each DELETE names one row ID.' );
+		}
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row is deleted.' );
+		$this->assertFalse( wp_cache_get( 'bbp_get_forum_subscribers_' . $forum, 'bbpress_users' ), 'The subscriber list is cleared.' );
+	}
+
+	/**
+	 * Each batch is the lowest remaining IDs even when the server reads the rows through the item_id index,
+	 * which returns them forum by forum instead of in ID order.
+	 *
+	 * The sub-forum's rows are inserted before the forum's, so they have the lower IDs, while the forum has the
+	 * lower item_id. Which index a server picks for the batch SELECT depends on its statistics, so the test adds
+	 * an index hint to that SELECT to pin the item_id index. A batch taken in that index's order would be the
+	 * forum's rows; the cursor would then move past the sub-forum's lower IDs and leave those rows behind.
+	 */
+	public function test_batches_follow_id_order_when_rows_are_read_through_the_forum_index() {
+		$forum = $this->create_forum();
+		$child = $this->create_forum( $forum );
+		$other = $this->create_forum();
+		$table = BB_Subscriptions::get_subscription_tbl();
+		$this->assertLessThan( $child, $forum, 'The forum sorts before its sub-forum in the item_id index.' );
+
+		$child_ids = $this->seed_subscriptions( $child, 2 );
+		$forum_ids = $this->seed_subscriptions( $forum, 2 );
+		$kept_ids  = $this->seed_subscriptions( $other, 3 );
+		$this->assertLessThan( min( $forum_ids ), max( $child_ids ), 'The sub-forum rows have the lower IDs.' );
+
+		$group   = $this->create_group_with_forum_meta();
+		$selects = array();
+		$hint    = function ( $query ) use ( $table, &$selects ) {
+			if ( 0 === strpos( $query, "SELECT id FROM {$table} WHERE item_id IN" ) ) {
+				$selects[] = $query;
+				$query     = str_replace( "FROM {$table} WHERE", "FROM {$table} FORCE INDEX (item_id) WHERE", $query );
+			}
+
+			return $query;
+		};
+		$filter  = function () {
+			return 2;
+		};
+		$deletes = $this->watch_subscription_deletes();
+		add_filter( 'query', $hint );
+		add_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+
+		groups_update_groupmeta( $group, 'forum_id', array( $forum ) );
+
+		remove_filter( 'bb_delete_group_forum_subscriptions_batch_size', $filter );
+		remove_filter( 'query', $hint );
+
+		$this->assertSame( array(), $this->subscription_ids( $child ), 'Every row of the sub-forum is deleted.' );
+		$this->assertSame( array(), $this->subscription_ids( $forum ), 'Every row of the forum is deleted.' );
+		$this->assertEqualSets( $kept_ids, $this->subscription_ids( $other ), 'Another forum keeps its rows.' );
+
+		$this->assertCount( 2, $deletes, 'Four rows with a batch size of 2 take two DELETEs.' );
+		$this->assertStringContainsString( 'WHERE id IN (' . implode( ',', $child_ids ) . ') AND', $deletes[0], 'The first batch is the lowest IDs, the sub-forum rows.' );
+		$this->assertStringContainsString( 'WHERE id IN (' . implode( ',', $forum_ids ) . ') AND', $deletes[1], 'The second batch is the forum rows.' );
+
+		// The order is asked for in the query itself, not left to the index the server happens to use.
+		$this->assertCount( 3, $selects, 'Two full batches and one empty read.' );
+		foreach ( $selects as $select ) {
+			$this->assertStringContainsString( ' ORDER BY id ASC LIMIT 2', $select, 'Each batch is read in ID order.' );
+		}
+	}
 }
