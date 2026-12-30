@@ -1886,12 +1886,30 @@ function bb_notifications_on_screen_get_where_conditions( $where_sql, $tbl_alias
 }
 
 /**
+ * Connection notification actions that store the other member (the sender) in item_id and the friendship ID in
+ * secondary_item_id: the request and accepted actions of the current notification types and of the legacy ones.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return string[] Component actions.
+ */
+function bb_notifications_get_connection_sender_actions() {
+	return array(
+		'bb_connections_request_accepted',
+		'bb_connections_new_request',
+		'friendship_accepted',
+		'friendship_request',
+	);
+}
+
+/**
  * Function to check if notification triggered by blocked/blocked by/suspended/deleted member
  * then this notification will only for read purpose.
  *
  * @since BuddyBoss 2.2.7
  * @since BuddyBoss 3.8.1 Resolve the triggering user from item_id for the legacy
  *                              'friendship_request' and 'friendship_accepted' actions.
+ * @since BuddyBoss [BBVERSION] Takes the connection actions from bb_notifications_get_connection_sender_actions().
  *
  * @param object $notification Notification item.
  *
@@ -1900,12 +1918,7 @@ function bb_notifications_on_screen_get_where_conditions( $where_sql, $tbl_alias
 function bb_notification_is_read_only( $notification ) {
 	static $cache = array();
 	// item_id is the triggering user_id and secondary_item_id is the friendship_id for the below component actions.
-	$allowed_component_action = array(
-		'bb_connections_request_accepted',
-		'bb_connections_new_request',
-		'friendship_accepted',
-		'friendship_request',
-	);
+	$allowed_component_action = bb_notifications_get_connection_sender_actions();
 
 	if ( empty( $notification->id ) ) {
 		return false;
@@ -2015,6 +2028,7 @@ add_filter( 'bp_get_the_notification_description', 'bb_get_the_notification_desc
  * blocked the recipient, or a suspended member.
  *
  * @since BuddyBoss [BBVERSION]
+ * @since BuddyBoss [BBVERSION] Includes the legacy 'friendship_request' and 'friendship_accepted' actions by default.
  *
  * @return string[] Component actions. Each one stores the other member (the sender) in item_id.
  */
@@ -2025,10 +2039,13 @@ function bb_notifications_moderated_connection_actions() {
 	 * member. Only add actions that store the other member in item_id.
 	 *
 	 * @since BuddyBoss [BBVERSION]
+	 * @since BuddyBoss [BBVERSION] The default includes the legacy 'friendship_request' and 'friendship_accepted'
+	 *                              actions.
 	 *
-	 * @param string[] $actions Component actions. Default the connection request and connection accepted actions.
+	 * @param string[] $actions Component actions. Default the connection request and connection accepted actions,
+	 *                          current and legacy: bb_notifications_get_connection_sender_actions().
 	 */
-	$actions = (array) apply_filters( 'bb_notifications_moderated_connection_actions', array( 'bb_connections_request_accepted', 'bb_connections_new_request' ) );
+	$actions = (array) apply_filters( 'bb_notifications_moderated_connection_actions', bb_notifications_get_connection_sender_actions() );
 
 	return array_values( array_unique( array_filter( $actions, 'is_string' ) ) );
 }
@@ -2146,6 +2163,8 @@ function bb_notifications_mark_moderated_connections_read( $notifications, $cont
  * @since BuddyBoss [BBVERSION] Stores a version in the user meta, so a member whose stored value is older (including
  *                              the `1` that earlier versions stored) runs it once more, and checks each row's sender
  *                              on the moderation indexes instead of matching it against every moderated member.
+ * @since BuddyBoss [BBVERSION] Version 3 also matches the legacy 'friendship_request' and 'friendship_accepted'
+ *                              actions, so a member who stored version 2 runs it once more.
  */
 function bb_notification_read_for_moderated_members() {
 	$current_user_id = bp_loggedin_user_id();
@@ -2155,7 +2174,7 @@ function bb_notification_read_for_moderated_members() {
 	}
 
 	// Raise this when the match changes, so that members who already ran it run it once more.
-	$migration_version           = 2;
+	$migration_version           = 3;
 	$read_notification_migration = (int) bp_get_user_meta( $current_user_id, 'bb_read_notification_migration', true );
 
 	if ( ! bp_is_active( 'moderation' ) || $read_notification_migration >= $migration_version ) {
