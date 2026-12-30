@@ -387,6 +387,26 @@ function bp_moderation_is_user_suspended( $user_id ) {
 }
 
 /**
+ * Whether the current request renders the Blocked Members screen or its AJAX loop.
+ *
+ * The screen is any member's Blocked Members settings page. Its AJAX loop is told apart by the object it posts to the
+ * template loader, because a request sent without a referer has no page to read.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return bool True on the Blocked Members screen and in its AJAX loop, otherwise false.
+ */
+function bb_moderation_is_blocked_members_screen() {
+	if ( bp_is_user() && 'blocked-members' === bp_current_action() ) {
+		return true;
+	}
+
+	// A posted list is not a loop type, and sanitize_title() only takes a string.
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only reads the loop type; the template loader checks the nonce.
+	return wp_doing_ajax() && ! empty( $_POST['object'] ) && is_string( $_POST['object'] ) && 'moderation' === sanitize_title( wp_unslash( $_POST['object'] ) );
+}
+
+/**
  * Function to get sub items.
  *
  * @since BuddyBoss 1.5.6
