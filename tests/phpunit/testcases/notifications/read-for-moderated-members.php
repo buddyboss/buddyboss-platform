@@ -1020,4 +1020,50 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		$id = (int) $wpdb->insert_id;
 	}
+
+	/**
+	 * Values a batch size filter callback can return that are not a usable batch size.
+	 *
+	 * @return array[]
+	 */
+	public function data_unusable_batch_sizes() {
+		return array(
+			'zero'               => array( 0 ),
+			'negative'           => array( -3 ),
+			'non-numeric string' => array( 'abc' ),
+		);
+	}
+
+	/**
+	 * A batch size filter that returns less than 1 is floored at 1: the migration raises no error, marks
+	 * every matching row read one row per UPDATE, and completes.
+	 *
+	 * @dataProvider data_unusable_batch_sizes
+	 *
+	 * @param mixed $batch_size The value the filter callback returns.
+	 */
+	public function test_batch_size_filter_below_one_marks_one_row_per_update( $batch_size ) {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $blocked );
+		$this->block_member( $member, $blocked );
+		$from_blocked = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 2 );
+		$this->assertCount( 3, $from_blocked );
+
+		$filter = function () use ( $batch_size ) {
+			return $batch_size;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $filter );
+
+		$updates = array();
+		$watch   = $this->watch_migration_updates( $updates );
+		$this->run_migration_for( $member );
+		remove_filter( 'query', $watch );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $filter );
+
+		$this->assertSame( array( 1, 1, 1 ), array_map( 'count', $updates ), 'Three rows with a batch size floored at 1 take three UPDATEs.' );
+		$this->assertSame( 0, $this->unread_in_db( $member ), 'Every matching row is marked read.' );
+		$this->assertNotEmpty( get_user_meta( $member, 'bb_read_notification_migration', true ), 'The migration is completed for the member.' );
+	}
 }
