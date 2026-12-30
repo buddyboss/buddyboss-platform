@@ -895,6 +895,59 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 	}
 
 	/**
+	 * Legacy request and accepted notifications past the first batch are marked read by the queued jobs, batch by
+	 * batch after the cursor, together with the modern rows. Legacy rows from another member and the suspended
+	 * member's own rows stay unread.
+	 */
+	public function test_queued_suspend_jobs_mark_legacy_rows_after_the_first_batch_read() {
+		global $bb_background_updater;
+
+		if ( ! is_object( $bb_background_updater ) ) {
+			$this->markTestSkipped( 'The background updater is not available.' );
+		}
+
+		$suspended  = self::factory()->user->create();
+		$friend     = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 5 );
+		$actions    = array( 'friendship_request', 'friendship_accepted', 'friendship_request', 'bb_connections_new_request', 'friendship_accepted' );
+		$rows       = array();
+		foreach ( $recipients as $index => $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended, $actions[ $index ] );
+		}
+		$from_friend = $this->add_notification( $recipients[0], $friend, 'friendship_request' );
+		$own         = $this->add_notification( $suspended, $friend, 'friendship_request' );
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+		add_filter( 'bb_notifications_background_enabled', '__return_true' );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		$this->assertSame( array( 0, 0, 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The first batch is read in the request.' );
+		$this->assertSame( array( array( $suspended, $rows[1] ) ), $this->queued_job_args_for( $suspended ), 'The rest is queued after the last ID of the first batch.' );
+
+		$this->run_queued_job( array( $suspended, $rows[1] ) );
+
+		$this->assertSame( array( 0, 0, 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The second batch, a legacy and a modern row, is read by the first job.' );
+		$jobs = $this->queued_job_args_for( $suspended );
+		$this->assertSame( array( $suspended, $rows[3] ), end( $jobs ), 'The next job starts after the last ID of the second batch.' );
+
+		$this->run_queued_job( array( $suspended, $rows[3] ) );
+
+		remove_filter( 'bb_notifications_background_enabled', '__return_true' );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The last legacy row is read by the last job.' );
+		$this->assertCount( 2, $this->queued_job_args_for( $suspended ), 'Nothing is left, so nothing more is queued.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A legacy request from another member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $own ), 'The suspended member\'s own notifications stay unread.' );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $recipients[4] ), 'The last recipient\'s count drops.' );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $recipients[0] ) );
+	}
+
+	/**
 	 * The default action list is the shared list of connection actions that store the sender in item_id.
 	 */
 	public function test_default_action_list_is_the_connection_sender_actions() {
