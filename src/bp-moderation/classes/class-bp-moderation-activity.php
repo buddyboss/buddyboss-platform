@@ -126,6 +126,7 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 	 * Update where query Remove hidden/blocked user's Activities
 	 *
 	 * @since BuddyBoss 1.5.6
+	 * @since BuddyBoss [BBVERSION] The group activity exception no longer covers activity whose author is suspended.
 	 *
 	 * @param array  $where   Activity Where sql.
 	 * @param object $suspend Suspend object.
@@ -136,12 +137,14 @@ class BP_Moderation_Activity extends BP_Moderation_Abstract {
 		$this->alias = $suspend->alias;
 
 		$exclude_group_sql = '';
-		// Allow group activities from blocked/suspended users.
+		// Allow group activities from blocked users, but not from suspended users. The author's own suspension is
+		// checked, not the activity's `user_suspended` flag, as that flag can be left on an active member's activity.
 		if (
 			bp_is_active( 'groups' ) &&
 			function_exists( 'did_action' ) && ! did_action( 'get_template_part_activity/widget' )
 		) {
-			$exclude_group_sql = ' OR a.component = "groups"';
+			$bp                = buddypress();
+			$exclude_group_sql = " OR a.component = 'groups' AND a.user_id NOT IN ( SELECT item_id FROM {$bp->table_prefix}bp_suspend WHERE item_type = 'user' AND user_suspended = 1 )";
 		}
 
 		$sql = $this->exclude_where_query();
