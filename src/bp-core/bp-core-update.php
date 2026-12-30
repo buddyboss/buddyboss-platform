@@ -811,6 +811,15 @@ function bp_version_updater() {
 			bb_update_to_clear_profile_completion_data();
 		}
 
+		// DB version 23741 — earlier versions cached activity hierarchies that followed the
+		// WordPress post ID of a blog post, course, product or forum activity as if it were an
+		// activity ID, and those entries never expire (PROD-11121). Clear the activity object
+		// cache group and the App API activity and media caches once. 23681 to 23731 are taken
+		// by other upgrade steps on dev, so sites already on any of them still run this one.
+		if ( $raw_db_version < 23741 ) {
+			bb_update_to_activity_hierarchy_cache_reset();
+		}
+
 		if ( $raw_db_version !== $current_db ) {
 			// @todo - Write only data manipulate migration here. ( This is not for DB structure change ).
 
@@ -5067,6 +5076,45 @@ function bb_purge_activity_api_cache_for_comment_access() {
 function bb_purge_members_api_cache_for_edit_context() {
 	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-members' );
+	}
+}
+
+/**
+ * Clear activity hierarchies cached by earlier versions.
+ *
+ * The chains of bb_get_activity_hierarchy() are cached under `bb_activity_hierarchy_{id}` in
+ * the `bp_activity` group without an expiry, and an entry is only deleted when that activity
+ * is saved or deleted. Earlier versions walked from a blog post, course, product or forum
+ * activity on to its WordPress post ID as if it were an activity ID, so on a site with a
+ * persistent object cache a comment kept that wrong top-level activity after the update.
+ * The comment attachment access check and the group of a comment attachment in the media
+ * REST endpoints read the top-level activity, so clear the group once.
+ *
+ * Backends without group flush support get a full cache flush, as in bb_update_to_2_2_7().
+ * The App API caches of activities (comment attachments are embedded in comment responses),
+ * photos, documents and videos were built from those chains and are read before the REST
+ * permission check, so they are purged too. Albums do not read the hierarchy.
+ *
+ * @since BuddyBoss [BBVERSION]
+ *
+ * @return void
+ */
+function bb_update_to_activity_hierarchy_cache_reset() {
+	if (
+		function_exists( 'wp_cache_flush_group' ) &&
+		function_exists( 'wp_cache_supports' ) &&
+		wp_cache_supports( 'flush_group' )
+	) {
+		wp_cache_flush_group( 'bp_activity' );
+	} else {
+		wp_cache_flush();
+	}
+
+	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-activity' );
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-media-photos' );
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-document' );
+		BuddyBoss\Performance\Cache::instance()->purge_by_component( 'bp-video' );
 	}
 }
 
