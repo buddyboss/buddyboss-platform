@@ -631,6 +631,12 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 	 * moderation. It does not hold the suspended members: a suspension has to clear
 	 * the cached comment queries.
 	 *
+	 * WordPress keeps the "last changed" value of the comment queries per site, and
+	 * suspend records are network-wide. On multisite the key therefore also holds
+	 * the incrementor of the network-wide `bp_moderation` cache group, which starts
+	 * again on every moderation change, so that the lists of all sites follow a
+	 * suspension made on one of them. A single site does not read it.
+	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
 	 * @param array|string $args Arguments used to retrieve the recent comments.
@@ -642,6 +648,11 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 
 		$args['bb_exclude_moderated'] = true;
 		$args['cache_domain']        .= ':bb_suspended';
+
+		// One cache read, no query: the other sites of the network cannot be reached by clearing this site's comment queries.
+		if ( is_multisite() ) {
+			$args['cache_domain'] .= ':' . md5( bp_core_get_incrementor( 'bp_moderation' ) );
+		}
 
 		return $args;
 	}

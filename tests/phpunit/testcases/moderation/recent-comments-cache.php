@@ -47,6 +47,13 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	protected $comments = array();
 
 	/**
+	 * Site created by a test, removed again in tearDown().
+	 *
+	 * @var int
+	 */
+	protected $site_id = 0;
+
+	/**
 	 * Create three members with one comment each; the first one blocks the second one.
 	 */
 	public function setUp(): void {
@@ -73,6 +80,21 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		}
 
 		$this->block( $this->blocker, $this->blocked );
+	}
+
+	/**
+	 * Remove the site a test created.
+	 */
+	public function tearDown(): void {
+		if ( ! empty( $this->site_id ) ) {
+			while ( ms_is_switched() ) {
+				restore_current_blog();
+			}
+			wp_delete_site( $this->site_id );
+			$this->site_id = 0;
+		}
+
+		parent::tearDown();
 	}
 
 	/**
@@ -319,6 +341,75 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 
 		BP_Suspend_Member::unsuspend_user( $this->neutral );
 		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( 0 ) );
+	}
+
+	/**
+	 * On a network, a suspension made on one site refreshes the list cached on another site.
+	 *
+	 * Suspend records are network-wide, the cached comment queries of WordPress are per site.
+	 */
+	public function test_suspension_on_another_site_refreshes_the_list() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Needs a network of sites.' );
+		}
+
+		// Platform still listens to the deprecated hook when a site is created.
+		$this->setExpectedDeprecated( 'wpmu_new_blog' );
+		$this->site_id = self::factory()->blog->create();
+
+		switch_to_blog( $this->site_id );
+		$post_id  = self::factory()->post->create();
+		$comments = array();
+		foreach ( array( 'blocker', 'neutral' ) as $minute => $role ) {
+			$comments[ $role ] = (int) self::factory()->comment->create(
+				array(
+					'comment_post_ID'  => $post_id,
+					'user_id'          => $this->$role,
+					'comment_approved' => 1,
+					'comment_date'     => '2026-01-01 11:0' . $minute . ':00',
+					'comment_date_gmt' => '2026-01-01 11:0' . $minute . ':00',
+				)
+			);
+		}
+		// The list is cached here, with the first comment a new site comes with.
+		$list = $this->recent_comments( 0 );
+		$this->assertContains( $comments['neutral'], $list );
+		$this->assertContains( $comments['blocker'], $list );
+		restore_current_blog();
+
+		// Suspended from the main site.
+		BP_Suspend_Member::suspend_user( $this->neutral );
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( array_values( array_diff( $list, array( $comments['neutral'] ) ) ), $this->recent_comments( 0 ) );
+		restore_current_blog();
+
+		BP_Suspend_Member::unsuspend_user( $this->neutral );
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( $list, $this->recent_comments( 0 ) );
+		restore_current_blog();
+	}
+
+	/**
+	 * The cache key follows the network-wide moderation incrementor on a network only.
+	 *
+	 * On a single site the cached comment queries are cleared directly, and the key stays
+	 * free of a value that would cost a cache read per list.
+	 */
+	public function test_cache_key_follows_moderation_changes_of_the_network() {
+		$before = $this->visit_and_get_args( 0 )['cache_domain'];
+
+		// What a moderation change does without emptying the whole object cache.
+		bp_core_reset_incrementor( 'bp_moderation' );
+
+		$after = $this->visit_and_get_args( 0 )['cache_domain'];
+
+		if ( is_multisite() ) {
+			$this->assertNotSame( $before, $after );
+		} else {
+			$this->assertSame( $before, $after );
+		}
 	}
 
 	/**
