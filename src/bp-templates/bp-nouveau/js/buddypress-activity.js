@@ -627,7 +627,7 @@ window.bp = window.bp || {};
 				);
 			}
 
-			$( '.activity-item.bb-closed-comments' ).find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).hide();
+			$( '.activity-item.bb-closed-comments' ).find( '.acomment-edit' ).parents( '.generic-button' ).hide();
 		},
 
 		/**
@@ -2362,7 +2362,7 @@ window.bp = window.bp || {};
 									target.addClass( 'unclose-activity-comment' );
 									target.removeClass( 'close-activity-comment' );
 									target.find( 'span' ).html( BP_Nouveau.activity.strings.uncloseComments );
-									target.closest( 'li.activity-item.bb-closed-comments' ).find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).hide();
+									target.closest( 'li.activity-item.bb-closed-comments' ).find( '.acomment-edit' ).parents( '.generic-button' ).hide();
 									target.closest( '.activity-item' ).find( '.activity-comments' ).before( '<div class="bb-activity-closed-comments-notice">' + response.data.feedback + '</div>' );
 
 									// Handle event from media theatre.
@@ -2371,12 +2371,12 @@ window.bp = window.bp || {};
 											$media_parent.addClass( 'bb-closed-comments' );
 											$media_parent.find( '.bb-activity-more-options .close-activity-comment span' ).html( BP_Nouveau.activity.strings.uncloseComments );
 											$media_parent.find( '.bb-activity-more-options .close-activity-comment' ).addClass( 'unclose-activity-comment' ).removeClass( 'close-activity-comment' );
-											$media_parent.find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).hide();
+											$media_parent.find( '.acomment-edit' ).parents( '.generic-button' ).hide();
 											$media_parent.find( '.activity-comments' ).before( '<div class="bb-activity-closed-comments-notice">' + response.data.feedback + '</div>' );
 										}
 									}
 								} else if ( 'unclose_comments' === close_comments_action ) {
-									target.closest( 'li.activity-item.bb-closed-comments' ).find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).show();
+									target.closest( 'li.activity-item.bb-closed-comments' ).find( '.acomment-edit' ).parents( '.generic-button' ).show();
 									target.closest( 'li.activity-item' ).removeClass( 'bb-closed-comments' );
 									if ( target.closest( '#activity-modal' ).length > 0 ) {
 										target.closest( '#activity-modal' ).removeClass( 'bb-closed-comments' );
@@ -2388,7 +2388,7 @@ window.bp = window.bp || {};
 									// Handle event from media theatre.
 									if ( target.parents( '.bb-media-model-wrapper' ).length > 0 ) {
 										if ( $media_parent.length > 0 ) {
-											$media_parent.find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).show();
+											$media_parent.find( '.acomment-edit' ).parents( '.generic-button' ).show();
 											$media_parent.removeClass( 'bb-closed-comments' );
 											$media_parent.find( '.bb-activity-more-options .unclose-activity-comment span' ).html( BP_Nouveau.activity.strings.closeComments );
 											$media_parent.find( '.bb-activity-more-options .unclose-activity-comment' ).addClass( 'close-activity-comment' ).removeClass( 'unclose-activity-comment' );
@@ -2717,9 +2717,19 @@ window.bp = window.bp || {};
 					// init dropzone.
 					self.dropzone_obj = new Dropzone( hasParentModal +'#ac-reply-post-media-uploader-' + target.data( 'ac-id' ), dropzone_options );
 
+					// Convert HEIC/HEIF photos to JPEG before upload.
+					if ( ! _.isUndefined( bp.HeicConverter ) ) {
+						bp.HeicConverter.attach( self.dropzone_obj );
+					}
+
 					self.dropzone_obj.on(
 						'addedfile',
 						function ( file ) {
+							// Keep submit disabled while a HEIC photo converts to JPEG.
+							if ( ! _.isUndefined( bp.HeicConverter ) && bp.HeicConverter.handles( this, file ) ) {
+								target.closest( '.ac-form' ).addClass( 'media-uploading' );
+							}
+
 							// Set data from edit comment.
 							if ( file.media_edit_data ) {
 								self.dropzone_media.push( file.media_edit_data );
@@ -2878,7 +2888,7 @@ window.bp = window.bp || {};
 					self.dropzone_obj.on(
 						'complete',
 						function() {
-							if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.files.length > 0 ) {
+							if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.getFilesWithStatus( Dropzone.ADDED ).length === 0 && this.files.length > 0 ) {
 								var commentForm = target.closest( '.ac-form' );
 								commentForm.removeClass( 'media-uploading' );
 								this.element.classList.add( 'files-uploaded' );

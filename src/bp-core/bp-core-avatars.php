@@ -1288,8 +1288,10 @@ add_action( 'wp_ajax_bp_avatar_upload', 'bp_avatar_ajax_upload' );
  * Handle avatar webcam capture.
  *
  * @since BuddyPress 2.3.0
+ * @since BuddyBoss 3.8.3 The capture is validated as a PNG/JPEG image of limited dimensions and re-encoded
+ *                              as a PNG without metadata before it is stored. The item ID must be a whole number.
  *
- * @param string $data    Base64 encoded image.
+ * @param string $data    Decoded image data of the capture.
  * @param int    $item_id Item to associate.
  * @return bool True on success, false on failure.
  */
@@ -1299,6 +1301,13 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 	if ( empty( $data ) || ( empty( $item_id ) && empty( $item_type ) ) ) {
 		return false;
 	}
+
+	// The item ID names the avatar folder and file, so it has to be a whole number.
+	if ( ! empty( $item_id ) && ! is_int( $item_id ) && ! ( is_string( $item_id ) && ctype_digit( $item_id ) ) ) {
+		return false;
+	}
+
+	$item_id = absint( $item_id );
 
 	/**
 	 * Filters whether or not to handle avatar webcam capture.
@@ -1315,11 +1324,75 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 		return true;
 	}
 
+	// The capture must not be bigger than a regular avatar upload.
+	if ( ! is_string( $data ) || strlen( $data ) > bp_core_avatar_original_max_filesize() ) {
+		return false;
+	}
+
+	if ( ! function_exists( 'wp_tempnam' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
+
+	if ( ! class_exists( '\WP_Filesystem_Direct' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+	}
+
+	/*
+	 * The posted data only ever lives in a temporary file outside of the avatars
+	 * folder, readable by the server user only. It is checked there, then
+	 * re-encoded by the image editor, so only image data produced by the editor
+	 * is stored in the avatars folder.
+	 */
+	$temp_file = wp_tempnam( 'webcam-capture' );
+
+	if ( empty( $temp_file ) ) {
+		return false;
+	}
+
+	$file_system_direct = new WP_Filesystem_Direct( false );
+
+	if ( ! $file_system_direct->put_contents( $temp_file, $data, 0600 ) ) {
+		wp_delete_file( $temp_file );
+
+		return false;
+	}
+
+	// The capture must be a real image of an allowed type.
+	$image_info = wp_getimagesize( $temp_file );
+
+	if ( empty( $image_info['mime'] ) || ! in_array( $image_info['mime'], array( 'image/png', 'image/jpeg' ), true ) ) {
+		wp_delete_file( $temp_file );
+
+		return false;
+	}
+
+	/**
+	 * Filters the largest width or height, in pixels, a webcam capture can have.
+	 *
+	 * The dimensions are read from the image header before the image is decoded,
+	 * so a small file declaring huge dimensions is refused before it uses memory.
+	 *
+	 * @since BuddyBoss 3.8.3
+	 *
+	 * @param int $max_dimension Largest width or height in pixels. Default 4096.
+	 * @param int $item_id       ID of the item the capture is for.
+	 */
+	$max_dimension = (int) apply_filters( 'bb_avatar_capture_max_dimension', 4096, $item_id );
+
+	if ( empty( $image_info[0] ) || empty( $image_info[1] ) || $image_info[0] > $max_dimension || $image_info[1] > $max_dimension ) {
+		wp_delete_file( $temp_file );
+
+		return false;
+	}
+
 	$avatar_dir = bp_core_avatar_upload_path() . '/avatars';
 
 	// It's not a regular upload, we may need to create this folder.
 	if ( ! file_exists( $avatar_dir ) ) {
 		if ( ! wp_mkdir_p( $avatar_dir ) ) {
+			wp_delete_file( $temp_file );
+
 			return false;
 		}
 	}
@@ -1339,28 +1412,85 @@ function bp_avatar_handle_capture( $data = '', $item_id = 0 ) {
 	// It's not a regular upload, we may need to create this folder.
 	if ( ! is_dir( $avatar_folder_dir ) ) {
 		if ( ! wp_mkdir_p( $avatar_folder_dir ) ) {
+			wp_delete_file( $temp_file );
+
 			return false;
 		}
 	}
 
 	$original_file = $avatar_folder_dir . '/webcam-capture-' . $item_id . '.png';
+	$saved         = false;
 
-	if ( file_put_contents( $original_file, $data ) ) {
-		$avatar_to_crop = str_replace( bp_core_avatar_upload_path(), '', $original_file );
+	/*
+	 * Store the capture as a PNG even when the site maps PNG or JPEG images to
+	 * another format (eg: WebP): the avatar crop only reads JPEG, PNG and GIF files.
+	 */
+	$keep_output_format = static function ( $output_format ) {
+		unset( $output_format['image/png'], $output_format['image/jpeg'] );
 
-		// Crop to default values.
-		$crop_args = array(
-			'item_id'       => $item_id,
-			'item_type'     => $item_type,
-			'original_file' => $avatar_to_crop,
-			'crop_x'        => 0,
-			'crop_y'        => 0,
-		);
+		return $output_format;
+	};
 
-		return bp_core_avatar_handle_crop( $crop_args );
-	} else {
+	add_filter( 'image_editor_output_format', $keep_output_format, PHP_INT_MAX );
+
+	try {
+		$editor = wp_get_image_editor( $temp_file, array( 'mime_type' => $image_info['mime'] ) );
+
+		if ( ! is_wp_error( $editor ) ) {
+			$saved = $editor->save( $original_file, 'image/png' );
+		}
+	} finally {
+		remove_filter( 'image_editor_output_format', $keep_output_format, PHP_INT_MAX );
+		wp_delete_file( $temp_file );
+	}
+
+	if ( empty( $saved ) || is_wp_error( $saved ) || empty( $saved['path'] ) ) {
 		return false;
 	}
+
+	if ( empty( $saved['mime-type'] ) || 'image/png' !== $saved['mime-type'] ) {
+		wp_delete_file( $saved['path'] );
+
+		return false;
+	}
+
+	/*
+	 * GD does not write the metadata of the posted image. Imagick keeps its text
+	 * chunks, comments and profiles, which can hold any text: remove them.
+	 */
+	if ( $editor instanceof WP_Image_Editor_Imagick ) {
+		try {
+			$imagick = new Imagick( $saved['path'] );
+			$imagick->stripImage();
+			$imagick->setOption( 'png:exclude-chunk', 'all' );
+			$imagick->writeImage( $saved['path'] );
+			$imagick->clear();
+		} catch ( Exception $e ) {
+			wp_delete_file( $saved['path'] );
+
+			return false;
+		}
+	}
+
+	$avatar_to_crop = str_replace( bp_core_avatar_upload_path(), '', $saved['path'] );
+
+	// Crop to default values.
+	$crop_args = array(
+		'item_id'       => $item_id,
+		'item_type'     => $item_type,
+		'original_file' => $avatar_to_crop,
+		'crop_x'        => 0,
+		'crop_y'        => 0,
+	);
+
+	$cropped = bp_core_avatar_handle_crop( $crop_args );
+
+	// The crop removes the capture once it is done, do it when the crop fails too.
+	if ( ! $cropped && file_exists( $saved['path'] ) ) {
+		wp_delete_file( $saved['path'] );
+	}
+
+	return $cropped;
 }
 
 /**

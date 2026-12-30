@@ -218,6 +218,12 @@ function bp_has_activities( $args = '' ) {
 			: ( isset( $_REQUEST['scope'] ) ? bb_activity_get_request_scope( wp_unslash( $_REQUEST['scope'] ) ) : 'all' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only registered scope names pass.
 		);
 
+	// AJAX takes the URL from the Referer, so its segment can be anything. Outside a group,
+	// one that no scope handles would add no condition to the query (PROD-10890).
+	if ( ! bp_is_group() ) {
+		$scope = bb_activity_get_request_scope( $scope );
+	}
+
 	if ( bp_is_user_activity() || bp_is_activity_directory() ) {
 
 		// Scope from the heartbeat passed from the filter dropdown.
@@ -2029,6 +2035,17 @@ function bp_activity_get_comments( $args = '' ) {
 function bp_activity_recurse_comments( $comment, $args = array() ) {
 	global $activities_template;
 
+	/**
+	 * Filters the direction of the activity comment paging ("View more comments").
+	 *
+	 * @since BuddyBoss 2.5.80
+	 * @since BuddyBoss 3.8.3 Defaults to the direction of the comment query
+	 *                              (`bp_activity_comments_get_misc_sql`) instead of 'ASC'.
+	 *
+	 * @param string $order 'ASC' or 'DESC'.
+	 */
+	$comment_order_by = apply_filters( 'bb_activity_recurse_comments_order_by', bb_get_activity_comments_order() );
+
 	$r = bp_parse_args(
 		$args,
 		array(
@@ -2039,7 +2056,7 @@ function bp_activity_recurse_comments( $comment, $args = array() ) {
 			'is_ajax_load_more'      => false,
 			'last_comment_timestamp' => '',
 			'last_comment_id'        => 0,
-			'comment_order_by'       => apply_filters( 'bb_activity_recurse_comments_order_by', 'ASC' ),
+			'comment_order_by'       => $comment_order_by,
 		),
 		'bb_activity_recurse_comments'
 	);

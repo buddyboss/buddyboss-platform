@@ -546,6 +546,7 @@ window.bp = window.bp || {};
 							'method' : 'POST',
 							'data' : {
 								'action' : 'bp_media_import_status_request',
+								'_wpnonce' : $( '#bp-media-import-updating' ).data( 'nonce' ),
 							},
 							'success' : function( response ) {
 								if ( typeof response.success !== 'undefined' && typeof response.data !== 'undefined' ) {
@@ -582,8 +583,12 @@ window.bp = window.bp || {};
 									$( '#bp-media-import-msg' ).text( response.data.error_msg );
 								}
 							},
-							'error' : function() {
-
+							'error' : function( xhr ) {
+								// Stop polling when the request is refused, and say why.
+								$( '#bp-media-resetting' ).hide();
+								if ( xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error_msg ) {
+									$( '#bp-media-import-msg' ).text( xhr.responseJSON.data.error_msg );
+								}
 							}
 						}
 					);

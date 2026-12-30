@@ -144,11 +144,11 @@ class BP_Members_Notification extends BP_Core_Notification_Abstract {
 
 			if ( 'web_push' === $screen ) {
 				$settings_link = trailingslashit( bp_core_get_user_domain( $notification->user_id ) . bp_get_settings_slug() );
-				$settings_link = add_query_arg( 'rid', (int) $notification->id, $settings_link );
+				$settings_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification->id, $settings_link ), (int) $notification->id, $notification->user_id );
 				$text          = __( 'Your password was changed. If you didn\'t make this change, please reset your password.', 'buddyboss' );
 			} else {
 				$settings_link = trailingslashit( bp_loggedin_user_domain() . bp_get_settings_slug() );
-				$settings_link = add_query_arg( 'rid', (int) $notification_id, $settings_link );
+				$settings_link = bb_notification_add_read_token( add_query_arg( 'rid', (int) $notification_id, $settings_link ), (int) $notification_id, $notification->user_id );
 
 				// Set up the string and the filter.
 				if ( (int) $total_items > 1 ) {

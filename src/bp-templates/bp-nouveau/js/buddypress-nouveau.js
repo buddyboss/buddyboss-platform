@@ -999,10 +999,37 @@ window.bp = window.bp || {};
 						function () { // Waiting to load dummy image.
 							self.reportPopUp();
 							self.reportedPopup();
-							$( '.activity-item.bb-closed-comments' ).find( '.edit-activity, .acomment-edit' ).parents( '.generic-button' ).hide();
+							$( '.activity-item.bb-closed-comments' ).find( '.acomment-edit' ).parents( '.generic-button' ).hide();
 						},
 						1000
 					);
+				}
+			).fail(
+				function ( jqXHR, textStatus ) {
+					// A newer request replaced this one; it manages the loaders.
+					if ( 'abort' === textStatus ) {
+						return;
+					}
+
+					$( self.objectNavParent + ' [data-bp-scope="' + data.scope + '"]' ).removeClass( 'loading' );
+					$( '.bb-subnav-filters-container .subnav-filters-modal ul li' ).removeClass( 'loading' );
+					$( '.bb-subnav-filters-search.loading' ).removeClass( 'loading' );
+					$( '.groups .group-search.activity-search.loading' ).removeClass( 'loading' );
+					$( 'body.groups .activity-head-bar .bb-subnav-filters-filtering li.loading' ).removeClass( 'loading' );
+					// Only set when the loader was shown at a custom place.
+					( component_targets || [] ).forEach(
+						function ( target ) {
+							target.removeClass( 'loading' );
+						}
+					);
+
+					// Show the server's message (e.g. Private Website refusing a logged-out visitor) instead of an endless placeholder.
+					var response = jqXHR.responseJSON;
+					if ( response && response.data && response.data.message && 'append' !== data.method ) {
+						var feedback = $( '<aside class="bp-feedback bp-messages info"><span class="bp-icon" aria-hidden="true"></span><p></p></aside>' );
+						feedback.find( 'p' ).text( response.data.message );
+						$( data.target ).html( feedback );
+					}
 				}
 			);
 		},
@@ -1184,6 +1211,7 @@ window.bp = window.bp || {};
 			// Searching.
 			$( '#buddypress [data-bp-search]' ).on( 'submit', 'form', this, this.searchQuery );
 			$( '#buddypress [data-bp-search]' ).on( 'keyup', 'input[name=group_members_search]', this, _.throttle( this.searchQuery, 900 ) );
+			$( '#buddypress [data-bp-search]' ).on( 'keydown', 'input[name=group_members_search]', this.preventMembersSearchSubmit );
 			$( '#buddypress [data-bp-search] form' ).on( 'search', 'input[type=search]', this.resetSearch );
 
 			// Buttons.
@@ -2425,6 +2453,19 @@ window.bp = window.bp || {};
 		},
 
 		/**
+		 * Stop Enter in the group members search from submitting the group settings form around it.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @param {Object} event Keydown event.
+		 */
+		preventMembersSearchSubmit: function ( event ) {
+			if ( 13 === event.which ) {
+				event.preventDefault();
+			}
+		},
+
+		/**
 		 * [searchQuery description]
 		 *
 		 * @param  {[type]} event [description]
@@ -3558,9 +3599,21 @@ window.bp = window.bp || {};
 				);
 			}
 		},
+		/**
+		 * Whether bb-popup.js is loaded. It loads only on the screens that open popups, so the
+		 * popup bindings below are skipped elsewhere instead of stopping start().
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {boolean}
+		 */
+		hasPopup: function () {
+			return 'function' === typeof $.fn.bbPopup;
+		},
+
 		registerPopUp: function () {
-			if ( $( '.popup-modal-register' ).length ) {
-				$( '.popup-modal-register' ).magnificPopup(
+			if ( $( '.popup-modal-register' ).length && this.hasPopup() ) {
+				$( '.popup-modal-register' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3573,14 +3626,14 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
 		},
 		loginPopUp: function () {
-			if ( $( '.popup-modal-login' ).length ) {
-				$( '.popup-modal-login' ).magnificPopup(
+			if ( $( '.popup-modal-login' ).length && this.hasPopup() ) {
+				$( '.popup-modal-login' ).bbPopup(
 					{
 						type: 'inline',
 						preloader: false,
@@ -3593,7 +3646,7 @@ window.bp = window.bp || {};
 				$( '.popup-modal-dismiss' ).click(
 					function ( e ) {
 						e.preventDefault();
-						$.magnificPopup.close();
+						$.bbPopup.close();
 					}
 				);
 			}
@@ -3614,14 +3667,14 @@ window.bp = window.bp || {};
 				mf_content.find( '.bp-nonce' ).val( nonce );
 			}
 			if ( $( '#message-threads .block-member' ).length > 0 ) {
-				$( '#message-threads .block-member' ).magnificPopup(
+				$( '#message-threads .block-member' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -3661,20 +3714,20 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				$( '#message-threads .report-content' ).magnificPopup(
+				$( '#message-threads .report-content' ).bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
 		reportPopUp: function () {
-			if ( $( '.report-content, .block-member' ).length > 0 ) {
-				$( '.report-content, .block-member' ).magnificPopup(
+			if ( $( '.report-content, .block-member' ).length > 0 && this.hasPopup() ) {
+				$( '.report-content, .block-member' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -3856,8 +3909,8 @@ window.bp = window.bp || {};
 			);
 		},
 		reportedPopup: function () {
-			if ( $( '.reported-content' ).length > 0 ) {
-				$( '.reported-content' ).magnificPopup(
+			if ( $( '.reported-content' ).length > 0 && this.hasPopup() ) {
+				$( '.reported-content' ).bbPopup(
 					{
 						type: 'inline',
 						midClick: true,

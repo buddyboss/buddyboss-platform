@@ -1080,19 +1080,42 @@ function bb_messages_hide_archived_notifications( $where_conditions, $args ) {
 }
 
 /**
+ * Whether the current request is a save of the legacy delayed-email settings form.
+ *
+ * No settings form shipped with the plugin posts `time_delay_email_notification` with the
+ * `bp-notifications-options` nonce any more. This stays as a guarded entry point for legacy
+ * or third-party forms that still print that nonce. A POST that carries the field without a valid nonce is not a settings save,
+ * so it must not change the digest schedule.
+ *
+ * @since BuddyBoss 3.8.3
+ *
+ * @return bool True when the request posts the delay field with a valid nonce.
+ */
+function bb_messages_is_delay_settings_save_request() {
+	if ( ! isset( $_POST['time_delay_email_notification'], $_POST['_wpnonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		return false;
+	}
+
+	return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'bp-notifications-options' );
+}
+
+/**
  * Schedule an event on change notification settings.
  *
+ * Only a legacy or third-party form that posts `time_delay_email_notification` together with
+ * a valid `bp-notifications-options` nonce reaches the rescheduling; no shipped form does.
+ *
  * @since BuddyBoss 2.1.4
+ * @since BuddyBoss 3.8.3 Runs only for a request with a valid `bp-notifications-options` nonce.
  */
 function bb_schedule_event_on_update_notification_settings() {
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing
-	if ( true === bb_enabled_legacy_email_preference() || ! bp_current_user_can( 'bp_moderate' ) || ! isset( $_POST['time_delay_email_notification'] ) ) {
+	if ( true === bb_enabled_legacy_email_preference() || ! bp_current_user_can( 'bp_moderate' ) || ! bb_messages_is_delay_settings_save_request() ) {
 		return;
 	}
 
 	$old_scheduled_time                  = bb_get_delay_email_notifications_time();
-	$new_scheduled_time                  = (int) sanitize_text_field( wp_unslash( $_POST['time_delay_email_notification'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	$new_scheduled_time                  = (int) sanitize_text_field( wp_unslash( $_POST['time_delay_email_notification'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- isset and nonce checked in bb_messages_is_delay_settings_save_request().
 	$is_enabled_delay_notification_after = isset( $_POST['delay_email_notification'] ) ? sanitize_text_field( wp_unslash( $_POST['delay_email_notification'] ) ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 	if (
@@ -1138,6 +1161,7 @@ add_action( 'bp_init', 'bb_schedule_event_on_update_notification_settings', 2 );
  * built earlier than on release, which would start scheduling unrelated declared crons.
  *
  * @since BuddyBoss 3.6.2
+ * @since BuddyBoss 3.8.3 Skips only for a delay settings save that carries a valid nonce.
  */
 function bb_messages_maybe_schedule_digest_email_notifications() {
 
@@ -1150,9 +1174,9 @@ function bb_messages_maybe_schedule_digest_email_notifications() {
 
 	// A legacy settings save schedules or removes the event itself in this request
 	// (bb_schedule_event_on_update_notification_settings()), and the option still holds
-	// the old value until that save runs — so leave this request to it.
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing
-	if ( isset( $_POST['time_delay_email_notification'] ) ) {
+	// the old value until that save runs — so leave this request to it. A POST without the
+	// settings nonce is not a save and does not skip the repair.
+	if ( bb_messages_is_delay_settings_save_request() ) {
 		return;
 	}
 

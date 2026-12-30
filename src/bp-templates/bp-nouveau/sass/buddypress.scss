@@ -454,9 +454,9 @@ Hello, this is the BuddyPress Nouveau stylesheet.
 * @section 12.0 - Registration Popup
 *-------------------------------------------------------------------------------
 */
-// Import global magnific popup styles
+// Popup overlay styles (bp-core/js/bb-popup.js).
 
-@import "../common-styles/_bp_magnific";
+@import "../common-styles/_bb_popup";
 
 /**
 *-------------------------------------------------------------------------------

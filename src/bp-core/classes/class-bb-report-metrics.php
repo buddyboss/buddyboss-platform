@@ -97,22 +97,25 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 				// `learndash_settings_payments` does not exist; the currency lives
 				// in the payments defaults, with the PayPal settings as a fallback
 				// for sites still on the older gateway configuration.
+				'currency_func'      => 'learndash_get_currency_code',
 				'currency_key'       => 'learndash_settings_payments_defaults',
 				'currency_index'     => 'currency',
 				'currency_key_alt'   => 'learndash_settings_paypal',
 				'currency_index_alt' => 'paypal_currency',
 			),
 			'memberpress'         => array(
-				'name'           => 'MemberPress',
-				'file'           => 'memberpress/memberpress.php',
-				'table'          => 'mepr_transactions',
-				'amount_col'     => 'amount',
+				'name'             => 'MemberPress',
+				'file'             => 'memberpress/memberpress.php',
+				'table'            => 'mepr_transactions',
+				'amount_col'       => 'amount',
 				// Written with gmdate(), so the GMT window bound applies directly.
-				'date_col'       => 'created_at',
-				'status'         => array( 'complete' ),
+				'date_col'         => 'created_at',
+				'status'           => array( 'complete' ),
 				// Was hardcoded to USD, which mislabelled every non-US store.
-				'currency_key'   => 'mepr_options',
-				'currency_index' => 'currency_code',
+				'currency_key'     => 'mepr_options',
+				'currency_index'   => 'currency_code',
+				// MemberPress runs on USD until a currency is saved.
+				'currency_default' => 'USD',
 			),
 			'woocommerce'         => array(
 				'name'               => 'WooCommerce',
@@ -131,7 +134,9 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 				'post_type_fallback' => 'llms_order',
 				'meta_key'           => '_llms_total',
 				'status'             => array( 'llms-completed', 'llms-active' ),
+				'currency_func'      => 'get_lifterlms_currency',
 				'currency_key'       => 'lifterlms_currency',
+				'currency_default'   => 'USD',
 			),
 			'tutor_lms'           => array(
 				'name'               => 'Tutor LMS',
@@ -145,31 +150,34 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 				'currency_key'       => 'tutor_option',
 				'currency_index'     => 'currency_code',
 				'currency_key_alt'   => 'woocommerce_currency',
+				'currency_default'   => 'USD',
 				'custom_where'       => 'tutor_order',
 			),
 			'pmpro'               => array(
-				'name'         => 'Paid Memberships Pro',
-				'file'         => 'paid-memberships-pro/paid-memberships-pro.php',
-				'table'        => 'pmpro_membership_orders',
-				'amount_col'   => 'total',
+				'name'             => 'Paid Memberships Pro',
+				'file'             => 'paid-memberships-pro/paid-memberships-pro.php',
+				'table'            => 'pmpro_membership_orders',
+				'amount_col'       => 'total',
 				// Stored from time(), i.e. GMT, despite the column name.
-				'date_col'     => 'timestamp',
-				'status'       => array( 'success' ),
-				'currency_key' => 'pmpro_currency',
+				'date_col'         => 'timestamp',
+				'status'           => array( 'success' ),
+				'currency_key'     => 'pmpro_currency',
+				'currency_default' => 'USD',
 			),
 			'affiliatewp'         => array(
-				'name'          => 'AffiliateWP',
-				'file'          => 'affiliate-wp/affiliate-wp.php',
-				'table'         => 'affiliate_wp_referrals',
-				'amount_col'    => 'amount',
+				'name'             => 'AffiliateWP',
+				'file'             => 'affiliate-wp/affiliate-wp.php',
+				'table'            => 'affiliate_wp_referrals',
+				'amount_col'       => 'amount',
 				// Written with gmdate().
-				'date_col'      => 'date',
+				'date_col'         => 'date',
 				// Referrals that were actually earned. Counting only 'unpaid'
 				// excluded every commission already paid out, so the figure
 				// shrank each time a payout ran.
-				'status'        => array( 'paid', 'unpaid' ),
-				'currency_func' => 'affwp_get_currency',
-				'currency_key'  => 'affwp_settings',
+				'status'           => array( 'paid', 'unpaid' ),
+				'currency_func'    => 'affwp_get_currency',
+				'currency_key'     => 'affwp_settings',
+				'currency_default' => 'USD',
 			),
 
 			/*
@@ -196,6 +204,10 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 				// is not loaded.
 				'currency_key'       => 'tribe_events_calendar_options',
 				'currency_index'     => 'tickets-commerce-currency-code',
+				// The retired Tribe Commerce (PayPal) store kept its currency here; current versions still fall back to it.
+				'currency_key_alt'   => 'tribe_events_calendar_options',
+				'currency_index_alt' => 'ticket-commerce-currency-code',
+				'currency_default'   => 'USD',
 			),
 		);
 
@@ -604,9 +616,14 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 			// when the plugin is loaded — on a deactivated plugin it does not
 			// exist and we fall through to the stored option below.
 			if ( isset( $config['currency_func'] ) && function_exists( $config['currency_func'] ) ) {
-				$currency = isset( $config['currency_option'] )
-					? call_user_func( $config['currency_func'], $config['currency_option'], '' )
-					: call_user_func( $config['currency_func'] );
+				// Old and new versions of a plugin can differ here, so an error from its accessor only means "try the stored option".
+				try {
+					$currency = isset( $config['currency_option'] )
+						? call_user_func( $config['currency_func'], $config['currency_option'], '' )
+						: call_user_func( $config['currency_func'] );
+				} catch ( \Throwable $e ) {
+					$currency = '';
+				}
 
 				$currency = self::normalize_currency( $currency );
 				if ( '' !== $currency ) {
@@ -632,6 +649,11 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 
 			if ( '' !== $currency ) {
 				return $currency;
+			}
+
+			// Nothing saved: the currency the plugin itself runs on until one is saved.
+			if ( ! empty( $config['currency_default'] ) ) {
+				return self::normalize_currency( $config['currency_default'] );
 			}
 
 			// Nothing resolved. Reported explicitly rather than as a fabricated
@@ -964,7 +986,7 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table names from wpdb; values parameterized.
 			$refunds = self::$wpdb->get_results( self::$wpdb->prepare( $refund_sql, $refund_args ) );
 
-			return self::combine_currency_rows( $gross, $refunds );
+			return self::combine_currency_rows( $gross, $refunds, self::get_plugin_currency( self::$supported_plugins['woocommerce'] ) );
 		}
 
 		/**
@@ -1052,54 +1074,57 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table names from wpdb; values parameterized.
 			$refunds = self::$wpdb->get_results( self::$wpdb->prepare( $refund_sql, $refund_args ) );
 
-			return self::combine_currency_rows( $gross, $refunds );
+			return self::combine_currency_rows( $gross, $refunds, self::get_plugin_currency( self::$supported_plugins['woocommerce'] ) );
 		}
 
 		/**
 		 * Net gross rows against refund rows into a per-currency breakdown.
 		 *
 		 * @since BuddyBoss 3.4.3
+		 * @since BuddyBoss 3.8.2 Added the `$fallback` parameter.
 		 *
-		 * @param array $gross_rows  Rows of currency, order_count, revenue.
-		 * @param array $refund_rows Rows of currency, refunded.
+		 * @param array  $gross_rows  Rows of currency, order_count, revenue.
+		 * @param array  $refund_rows Rows of currency, refunded.
+		 * @param string $fallback    Currency for rows that carry none, normally the store's own.
 		 *
 		 * @return array|false Order count, total revenue and a by_currency map.
 		 */
-		private static function combine_currency_rows( $gross_rows, $refund_rows ) {
+		private static function combine_currency_rows( $gross_rows, $refund_rows, $fallback = '' ) {
 			if ( empty( $gross_rows ) ) {
 				return false;
 			}
 
 			$refund_by_currency = array();
 			foreach ( (array) $refund_rows as $row ) {
-				$code                        = self::currency_or_unknown( $row->currency );
+				$code                        = self::currency_or_unknown( $row->currency, $fallback );
 				$refund_by_currency[ $code ] = ( isset( $refund_by_currency[ $code ] ) ? $refund_by_currency[ $code ] : 0 ) + (float) $row->refunded;
 			}
 
-			$by_currency   = array();
-			$total_orders  = 0;
-			$total_revenue = 0;
-
+			// Add up the gross rows first: rows with no currency of their own join the store's bucket.
+			$by_currency = array();
 			foreach ( (array) $gross_rows as $row ) {
-				$code    = self::currency_or_unknown( $row->currency );
-				$orders  = (int) $row->order_count;
-				$revenue = (float) $row->revenue - ( isset( $refund_by_currency[ $code ] ) ? $refund_by_currency[ $code ] : 0 );
+				$code = self::currency_or_unknown( $row->currency, $fallback );
 
-				// A refund larger than recorded revenue would otherwise report negative.
-				$revenue = max( 0, $revenue );
-
-				if ( isset( $by_currency[ $code ] ) ) {
-					$by_currency[ $code ]['orders']  += $orders;
-					$by_currency[ $code ]['revenue'] += $revenue;
-				} else {
+				if ( ! isset( $by_currency[ $code ] ) ) {
 					$by_currency[ $code ] = array(
-						'orders'  => $orders,
-						'revenue' => $revenue,
+						'orders'  => 0,
+						'revenue' => 0,
 					);
 				}
 
-				$total_orders  += $orders;
-				$total_revenue += $revenue;
+				$by_currency[ $code ]['orders']  += (int) $row->order_count;
+				$by_currency[ $code ]['revenue'] += (float) $row->revenue;
+			}
+
+			$total_orders  = 0;
+			$total_revenue = 0;
+
+			foreach ( $by_currency as $code => $bucket ) {
+				// A refund larger than recorded revenue would otherwise report negative.
+				$by_currency[ $code ]['revenue'] = max( 0, $bucket['revenue'] - ( isset( $refund_by_currency[ $code ] ) ? $refund_by_currency[ $code ] : 0 ) );
+
+				$total_orders  += $bucket['orders'];
+				$total_revenue += $by_currency[ $code ]['revenue'];
 			}
 
 			if ( 0 === $total_orders && 0.0 === (float) $total_revenue ) {
@@ -1118,12 +1143,19 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 		 *
 		 * @since BuddyBoss 3.4.3
 		 *
-		 * @param mixed $currency Raw value.
+		 * @since BuddyBoss 3.8.2 Added the `$fallback` parameter.
+		 *
+		 * @param mixed  $currency Raw value.
+		 * @param string $fallback Currency to use when the row carries none, normally the store's own.
 		 *
 		 * @return string Currency code or the unknown marker.
 		 */
-		private static function currency_or_unknown( $currency ) {
+		private static function currency_or_unknown( $currency, $fallback = '' ) {
 			$code = self::normalize_currency( $currency );
+
+			if ( '' === $code ) {
+				$code = self::normalize_currency( $fallback );
+			}
 
 			return '' === $code ? self::UNKNOWN_CURRENCY : $code;
 		}
@@ -1326,6 +1358,8 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 			$statuses  = $config['status'];
 			$meta_keys = self::get_learndash_price_meta_keys();
 
+			$site_currency = self::get_plugin_currency( $config );
+
 			$status_placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
 			$meta_placeholders   = implode( ', ', array_fill( 0, count( $meta_keys ), '%s' ) );
 
@@ -1438,7 +1472,8 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 						continue;
 					}
 
-					$code = self::currency_or_unknown( $resolved['currency'] );
+					// A transaction with no currency of its own was charged in the site's currency.
+					$code = self::currency_or_unknown( $resolved['currency'], $site_currency );
 
 					// MySQL datetimes share one format, so the string compare
 					// buckets each transaction into every window it falls in.
@@ -1968,7 +2003,7 @@ if ( ! class_exists( 'BB_Report_Metrics' ) ) {
 					$since
 				);
 
-				return self::combine_currency_rows( array_merge( $rows, $legacy ), array() );
+				return self::combine_currency_rows( array_merge( $rows, $legacy ), array(), self::get_plugin_currency( self::$supported_plugins['the_events_calendar'] ) );
 			} catch ( Exception $e ) {
 				// Silently return false on error.
 				return false;

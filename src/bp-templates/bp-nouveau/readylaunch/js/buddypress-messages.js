@@ -655,14 +655,14 @@ window.bp = window.bp || {};
 			if ( current.length > 0 ) {
 				var currentHref = current.attr( 'href' );
 				if ( currentHref ) {
-					current.magnificPopup(
+					current.bbPopup(
 						{
 							items: {
 								src: currentHref,
 								type: 'inline'
 							},
 						}
-					).magnificPopup( 'open' );
+					).bbPopup( 'open' );
 
 					bp.Nouveau.Messages.messageMemberList( e );
 				}
@@ -871,14 +871,14 @@ window.bp = window.bp || {};
 			}
 			var blockMember = $( '#mass-user-block-list a.block-member' );
 			if ( blockMember.length ) {
-				blockMember.magnificPopup(
+				blockMember.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -921,14 +921,14 @@ window.bp = window.bp || {};
 					mf_content.find( '.bp-reported-type' ).text( reportType );
 				}
 
-				reportContent.magnificPopup(
+				reportContent.bbPopup(
 					{
 						items: {
 							src: currentHref,
 							type: 'inline'
 						},
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -937,7 +937,7 @@ window.bp = window.bp || {};
 			var contentType     = $( this ).attr( 'reported_type' ),
 			    reportedContent = $( '.reported-content' );
 			if ( reportedContent.length ) {
-				reportedContent.magnificPopup(
+				reportedContent.bbPopup(
 					{
 						type: 'inline',
 						midClick: true,
@@ -950,7 +950,7 @@ window.bp = window.bp || {};
 							}
 						}
 					}
-				).magnificPopup( 'open' );
+				).bbPopup( 'open' );
 			}
 		},
 
@@ -1009,14 +1009,14 @@ window.bp = window.bp || {};
 					},
 					beforeSend: function () {
 						if ( $( '.mass-block-member' ).length > 0 || $( '.mass-report-member' ).length > 0 ) {
-							$( '.mass-block-member, .mass-report-member' ).magnificPopup(
+							$( '.mass-block-member, .mass-report-member' ).bbPopup(
 								{
 									items: {
 										src: currentHref,
 										type: 'inline'
 									},
 								}
-							).magnificPopup( 'open' );
+							).bbPopup( 'open' );
 						}
 					},
 					success: function ( response ) {
@@ -2617,6 +2617,31 @@ window.bp = window.bp || {};
 
 				bp.Nouveau.Messages.dropzone = new window.Dropzone( '#messages-post-media-uploader', bp.Nouveau.Messages.dropzone_options );
 
+				// Convert HEIC/HEIF photos to JPEG before upload.
+				if ( ! _.isUndefined( bp.HeicConverter ) ) {
+					bp.HeicConverter.attach( bp.Nouveau.Messages.dropzone );
+
+					// Keep Send disabled while a HEIC photo converts to JPEG.
+					bp.Nouveau.Messages.dropzone.on(
+						'addedfile',
+						function ( file ) {
+							if ( bp.HeicConverter.handles( this, file ) ) {
+								Backbone.trigger( 'triggerMediaInProgress' );
+							}
+						}
+					);
+
+					// A HEIC that can't be converted is removed before 'complete'; re-enable Send if nothing is left.
+					bp.Nouveau.Messages.dropzone.on(
+						'complete',
+						function ( file ) {
+							if ( 'error' === file.status && bp.HeicConverter.isHeic( file ) && 0 === this.files.length ) {
+								Backbone.trigger( 'triggerMediaComplete' );
+							}
+						}
+					);
+				}
+
 				bp.Nouveau.Messages.dropzone.on(
 					'addedfile',
 					function () {
@@ -2769,7 +2794,7 @@ window.bp = window.bp || {};
 				bp.Nouveau.Messages.dropzone.on(
 					'complete',
 					function() {
-						if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.files.length > 0 ) {
+						if ( this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0 && this.getFilesWithStatus( window.Dropzone.ADDED ).length === 0 && this.files.length > 0 ) {
 							this.element.classList.add( 'files-uploaded' );
 							Backbone.trigger( 'triggerMediaComplete' );
 							total_uploaded_file = self.media.length;

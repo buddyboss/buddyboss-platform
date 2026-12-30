@@ -570,6 +570,20 @@ window.bp = window.bp || {};
 		 * @param {Event} event - The click event
 		 */
 		handleCloseModal: function ( event ) {
+			var $target          = $( event.target );
+			var topicsModalScope = [
+				this.config.modalSelector,
+				this.config.migrateTopicContainerModal,
+				'.bb-hello-activity-topic',
+				'.bb-hello-activity-topic-migrate'
+			].join( ', ' );
+
+			// If the click did not originate inside a Topics modal, do nothing
+			// and let the event continue to its rightful handler.
+			if ( 0 === $target.closest( topicsModalScope ).length ) {
+				return;
+			}
+
 			// Prevent default action and stop event propagation.
 			event.preventDefault();
 			event.stopPropagation();
@@ -1068,7 +1082,7 @@ window.bp = window.bp || {};
 			// Store the topic ID in BP's storage.
 			if ( ! topicId || $topicItem.hasClass( 'all' ) || 'all' === topicParam ) {
 				bp.Nouveau.setStorage( 'bp-activity', 'topic_id', '' );
-				var $allItem = topicFilterATag.first();
+				var $allItem = BBTopicsManager.getAllTopicLink();
 				if ( $allItem.length > 0 ) {
 					$allItem.addClass( 'selected active' );
 				}
@@ -1133,11 +1147,25 @@ window.bp = window.bp || {};
 			} else {
 				// No topic selected, reset to "All".
 				bp.Nouveau.setStorage( 'bp-activity', 'topic_id', '' );
-				var $allItem = $( '.activity-topic-selector li a' ).first();
+				var $allItem = BBTopicsManager.getAllTopicLink();
 				if ( $allItem.length > 0 ) {
 					$allItem.addClass( 'selected active' );
 				}
 			}
+		},
+
+		/**
+		 * Get the "All" link of the topic filter bar.
+		 *
+		 * It is the only pill without a topic ID. Do not rely on its position: the bar rebuilds
+		 * itself when a topic is picked from the More dropdown.
+		 *
+		 * @since BuddyBoss [BBVERSION]
+		 *
+		 * @return {jQuery} The "All" link, or an empty set when the bar is not on the page.
+		 */
+		getAllTopicLink : function () {
+			return $( '.activity-topic-selector li a' ).not( '[data-topic-id], .more-action-button' ).first();
 		},
 
 		moveTopicPosition : function ( args ) {
@@ -1153,17 +1181,25 @@ window.bp = window.bp || {};
 			var isDropdownItem = $topicItem.closest( '.bb_nav_more_dropdown' ).length > 0,
 			    $clickedListItem;
 
+			// The "All" pill, wherever the bar currently holds it.
+			var $allTopicItem = BBTopicsManager.getAllTopicLink().closest( 'li' );
+
 			// If not "All", and it's a dropdown item, perform reordering.
 			if ( topicId && ! $topicItem.hasClass( 'all' ) && isDropdownItem ) {
 				// Get the last visible topic (last one before More button, which will be moved to dropdown).
-				var $lastVisibleItem = $moreButton.prev( 'li' );
+				// "All" is never the one moved: it stays first in the bar.
+				var $lastVisibleItem = $moreButton.prev( 'li' ).not( $allTopicItem );
 
 				// For the clicked item in the dropdown, clone it with all data and events
 				$clickedListItem       = $topicItem.closest( 'li' );
 				var $clonedClickedItem = $clickedListItem.clone( true );
 
 				// Insert the cloned dropdown item after "All".
-				$topicList.find( 'li:first-child' ).after( $clonedClickedItem );
+				if ( $allTopicItem.parent().is( $topicList ) ) {
+					$allTopicItem.after( $clonedClickedItem );
+				} else {
+					$topicList.prepend( $clonedClickedItem );
+				}
 
 				// For the last visible item, clone it with all data and events.
 				var $clonedLastItem = $lastVisibleItem.clone( true );
@@ -1210,10 +1246,9 @@ window.bp = window.bp || {};
 			// Fallback: If not dropdown and not "All", ensure the topic is after "All"
 			if ( topicId && ! $topicItem.hasClass( 'all' ) && ! isDropdownItem ) {
 				$clickedListItem = $topicItem.closest( 'li' );
-				var $allItem     = $topicList.find( 'li:first-child' );
 				// Only move if not already after "All"
-				if ( ! $clickedListItem.is( $allItem.next() ) ) {
-					$clickedListItem.insertAfter( $allItem );
+				if ( $allTopicItem.parent().is( $topicList ) && ! $clickedListItem.is( $allTopicItem.next() ) ) {
+					$clickedListItem.insertAfter( $allTopicItem );
 				}
 			}
 		},
@@ -1400,7 +1435,7 @@ window.bp = window.bp || {};
 				// No hash means "All" topics.
 				topicFilterATag.removeClass( 'selected active' );
 				bp.Nouveau.setStorage( 'bp-activity', 'topic_id', '' );
-				var $allItem = topicFilterATag.first();
+				var $allItem = BBTopicsManager.getAllTopicLink();
 				if ( $allItem.length > 0 ) {
 					$allItem.addClass( 'selected active' );
 				}
