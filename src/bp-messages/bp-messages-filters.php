@@ -140,6 +140,7 @@ add_filter( 'bp_after_has_message_threads_parse_args', 'bp_messages_enforce_curr
  * Custom kses filtering for message content.
  *
  * @since BuddyPress 3.0.0
+ * @since BuddyBoss [BBVERSION] Slashed quotes inside tags are un-slashed before wp_kses() runs.
  *
  * @param string $content The message content.
  * @return string         The filtered message content.
@@ -156,7 +157,9 @@ function bp_messages_filter_kses( $content ) {
 	 * @param array $value Array of allowed HTML tags and attributes.
 	 */
 	$messages_allowedtags = apply_filters( 'bp_messages_allowed_tags', $messages_allowedtags );
-	return wp_kses( $content, $messages_allowedtags );
+
+	// Form data arrives slashed, and wp_kses() expects unslashed markup.
+	return wp_kses( bb_kses_unslash_tag_quotes( $content ), $messages_allowedtags );
 }
 
 /**

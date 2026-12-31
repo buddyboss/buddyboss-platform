@@ -49,6 +49,7 @@ add_action( 'wpmu_new_blog', 'bp_new_site', 10, 6 );
 
 // Hook on to admin_init.
 add_action( 'bp_admin_init', 'bp_setup_updater', 1000 );
+add_action( 'bp_admin_init', 'bb_queue_owed_repair_kses_links', 1001 );
 add_action( 'bp_admin_init', 'bp_core_activation_notice', 1010 );
 add_action( 'bp_admin_init', 'bp_register_importers' );
 add_action( 'bp_admin_init', 'bp_register_admin_style' );

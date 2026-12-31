@@ -6199,6 +6199,15 @@ window.bp = window.bp || {};
 					urlString = this.getURL( 'https://', urlText );
 				} else if ( urlText.indexOf( 'www.' ) >= 0 ) {
 					urlString = this.getURL( 'www', urlText );
+
+					// The content has no scheme here, so keep the one of the preview this post already has.
+					if (
+						'string' === typeof activity_URL_preview &&
+						'' !== urlString &&
+						activity_URL_preview.replace( /^https?:\/\//i, '' ) === urlString.replace( /^https?:\/\//i, '' )
+					) {
+						urlString = activity_URL_preview;
+					}
 				}
 
 				if ( urlString !== '' ) {
@@ -6223,15 +6232,18 @@ window.bp = window.bp || {};
 				urlText         = urlText.replace( /&nbsp;/g, '' );
 				var startIndex  = urlText.indexOf( prefix );
 				var responseUrl = '';
+				var noScheme    = 'www' === prefix;
 
 				if ( ! _.isUndefined( $( $.parseHTML( urlText ) ).attr( 'href' ) ) ) {
 					urlString = $( urlText ).attr( 'href' );
 				} else {
+					var quoted = '"' === urlText[ startIndex - 1 ] || urlText.lastIndexOf( '<', startIndex ) > urlText.lastIndexOf( '>', startIndex );
 					for ( var i = startIndex; i < urlText.length; i++ ) {
 						if (
 							urlText[ i ] === ' ' ||
 							urlText[ i ] === '\n' ||
-							( urlText[ i ] === '"' && urlText[ i + 1 ] === '>' ) ||
+							// Inside a tag, or when the address opens after a quote, a bare quote ends it. Otherwise a typed quote is part of the address (?q="foo").
+							( urlText[ i ] === '"' && ( quoted || urlText[ i + 1 ] === '>' ) ) ||
 							( urlText[ i ] === '<' && urlText[ i + 1 ] === 'b' && urlText[ i + 2 ] === 'r' )
 						) {
 							break;
@@ -6253,8 +6265,13 @@ window.bp = window.bp || {};
 					elements[ 0 ].parentNode.removeChild( elements[ 0 ] );
 				}
 
-				if ( div.innerHTML.length > 0 ) {
-					responseUrl = div.innerHTML;
+				// The address as text ("&", not "&amp;").
+				responseUrl = div.textContent;
+
+				// A link that lost its scheme on save also gained a stray quote at either end. An address
+				// with a scheme keeps a quote typed at its end (?q="phrase").
+				if ( noScheme ) {
+					responseUrl = responseUrl.replace( /^"+|"+$/g, '' );
 				}
 
 				return responseUrl;
@@ -6355,7 +6372,9 @@ window.bp = window.bp || {};
 
 					var prev_activity_preview_url = this.$el.closest( '#whats-new' ).data( 'activity-url-preview' );
 					var link_image_index_save     = self.options.activity.get( 'link_image_index_save' );
-					if ( '' !== prev_activity_preview_url && prev_activity_preview_url !== url ) {
+					// A draft saved by an older version holds this address as HTML ("&amp;"); the requested one holds "&".
+					var same_preview_url = 'string' === typeof prev_activity_preview_url && prev_activity_preview_url.replace( /&amp;/g, '&' ) === url;
+					if ( '' !== prev_activity_preview_url && prev_activity_preview_url !== url && ! same_preview_url ) {
 
 						// Reset older preview data
 						urlImagesIndex        = 0;
