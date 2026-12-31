@@ -258,16 +258,16 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A request from another member stays unread.' );
 		$this->assertSame( 1, $this->is_new_in_db( $other_from ), 'Another member\'s request from the blocked member stays unread.' );
 		$this->assertSame( 1, $this->is_new_in_db( $other_type ), 'Other notification types stay unread.' );
-		$this->assertSame( 1, $this->is_new_in_db( $legacy_request ), 'Legacy connection actions are not in the default list.' );
+		$this->assertSame( 0, $this->is_new_in_db( $legacy_request ), 'The legacy request from the blocked member is read.' );
 
-		$this->assertSame( 3, (int) bp_notifications_get_unread_notification_count( $member ), 'The member\'s cached count follows the update.' );
+		$this->assertSame( 2, (int) bp_notifications_get_unread_notification_count( $member ), 'The member\'s cached count follows the update.' );
 		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $blocked ), 'The blocked member\'s cached count follows the update.' );
 		$this->assertSame( 0, (int) bp_notifications_get_notification( $to_member )->is_new, 'The cached object follows the update.' );
 
 		$this->assertCount( 1, $fired, 'The action fires once.' );
 		$ids = $fired[0][0];
 		sort( $ids );
-		$this->assertSame( array( $to_member, $accepted, $to_blocked ), $ids );
+		$this->assertSame( array( $to_member, $accepted, $to_blocked, $legacy_request ), $ids );
 		$user_ids = $fired[0][1];
 		sort( $user_ids );
 		$this->assertSame( array( $member, $blocked ), $user_ids );
@@ -460,10 +460,10 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 		$this->assertSame( 0, $this->is_new_in_db( $already_read ) );
 		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A request from another member stays unread.' );
 		$this->assertSame( 1, $this->is_new_in_db( $by_suspended ), 'The suspended member\'s own notifications stay unread.' );
-		$this->assertSame( 1, $this->is_new_in_db( $legacy_accept ), 'Legacy connection actions are not in the default list.' );
+		$this->assertSame( 0, $this->is_new_in_db( $legacy_accept ), 'The second recipient\'s legacy accepted notification is read.' );
 
 		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $first ) );
-		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $second ) );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $second ) );
 
 		$api_rows = $wpdb->get_col( "SELECT user_id FROM {$table} WHERE cache_name LIKE 'prod_11181_%' ORDER BY user_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$this->assertSame( array( (string) $unrelated ), $api_rows, 'Only the API notification cache of recipients whose rows changed is purged.' );
@@ -799,24 +799,242 @@ class BB_Tests_Notifications_Read_Connections_On_Moderation extends BP_UnitTestC
 	}
 
 	/**
-	 * Legacy connection actions can be added to the list with the filter.
+	 * Add a notification with the legacy settings on, through the friends API: a request (friendship_request) or,
+	 * when $accept is true, the initiator's accepted notification (friendship_accepted).
+	 *
+	 * @param int  $initiator The member who sends the request.
+	 * @param int  $friend    The member who receives it.
+	 * @param bool $accept    Whether the friend accepts the request.
+	 *
+	 * @return int Notification ID: the friend's request, or the initiator's accepted notification.
 	 */
-	public function test_action_list_filter_adds_legacy_actions() {
+	protected function add_legacy_notification( $initiator, $friend, $accept = false ) {
+		global $wpdb;
+
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_true' );
+
+		$this->assertTrue( friends_add_friend( $initiator, $friend ) );
+
+		if ( $accept ) {
+			self::set_current_user( $friend );
+			$this->assertTrue( friends_accept_friendship( (int) BP_Friends_Friendship::get_friendship_id( $initiator, $friend ) ) );
+		}
+
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_true' );
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+
+		$table   = buddypress()->notifications->table_name;
+		$user_id = $accept ? $initiator : $friend;
+		$item_id = $accept ? $friend : $initiator;
+		$action  = $accept ? 'friendship_accepted' : 'friendship_request';
+		$row     = $wpdb->get_row( $wpdb->prepare( "SELECT id, is_new FROM {$table} WHERE user_id = %d AND item_id = %d AND component_action = %s", $user_id, $item_id, $action ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$this->assertNotEmpty( $row, 'The legacy settings write the ' . $action . ' action.' );
+		$this->assertSame( 1, (int) $row->is_new );
+
+		return (int) $row->id;
+	}
+
+	/**
+	 * With the legacy settings, blocking a member marks the legacy request and accepted notifications between the
+	 * two members read, in both directions. Legacy rows from a member who is not blocked stay unread.
+	 */
+	public function test_block_marks_legacy_connection_notifications_read_in_both_directions() {
+		$member    = self::factory()->user->create();
+		$blocked   = self::factory()->user->create();
+		$initiator = self::factory()->user->create();
+		$accepter  = self::factory()->user->create();
+		$friend    = self::factory()->user->create();
+
+		// The member's friendship_request from the blocked member, and the reverse row for the blocked member.
+		$request     = $this->add_legacy_notification( $blocked, $member );
+		$to_blocked  = $this->add_notification( $blocked, $member, 'friendship_accepted' );
+		$from_friend = $this->add_legacy_notification( $friend, $member );
+
+		// The initiator's friendship_accepted from the accepter, who the initiator then blocks.
+		$accepted       = $this->add_legacy_notification( $initiator, $accepter, true );
+		$friend_request = $this->add_legacy_notification( $friend, $initiator );
+
+		$this->block_member( $member, $blocked );
+		$this->block_member( $initiator, $accepter );
+
+		$this->assertSame( 0, $this->is_new_in_db( $request ), 'The legacy request from the blocked member is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $to_blocked ), 'The blocked member\'s legacy notification from the blocker is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $accepted ), 'The legacy accepted notification from the blocked member is read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A legacy request from a member who is not blocked stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $friend_request ), 'A legacy request from a member who is not blocked stays unread.' );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $member ) );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $initiator ) );
+	}
+
+	/**
+	 * With the legacy settings, suspending a member marks every recipient's legacy request and accepted
+	 * notifications from that member read. Legacy rows from other members stay unread.
+	 */
+	public function test_suspend_marks_legacy_connection_notifications_read() {
+		$suspended = self::factory()->user->create();
+		$first     = self::factory()->user->create();
+		$second    = self::factory()->user->create();
+		$friend    = self::factory()->user->create();
+
+		$request     = $this->add_legacy_notification( $suspended, $first );
+		$accepted    = $this->add_legacy_notification( $second, $suspended, true );
+		$from_friend = $this->add_legacy_notification( $friend, $first );
+		$own         = $this->add_legacy_notification( $friend, $suspended );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+		$this->assertTrue( bp_moderation_is_user_suspended( $suspended ) );
+
+		$this->assertSame( 0, $this->is_new_in_db( $request ), 'The first recipient\'s legacy request is read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $accepted ), 'The second recipient\'s legacy accepted notification is read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A legacy request from another member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $own ), 'The suspended member\'s own notifications stay unread.' );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $first ) );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $second ) );
+	}
+
+	/**
+	 * Legacy request and accepted notifications past the first batch are marked read by the queued jobs, batch by
+	 * batch after the cursor, together with the modern rows. Legacy rows from another member and the suspended
+	 * member's own rows stay unread.
+	 */
+	public function test_queued_suspend_jobs_mark_legacy_rows_after_the_first_batch_read() {
+		global $bb_background_updater;
+
+		if ( ! is_object( $bb_background_updater ) ) {
+			$this->markTestSkipped( 'The background updater is not available.' );
+		}
+
+		$suspended  = self::factory()->user->create();
+		$friend     = self::factory()->user->create();
+		$recipients = self::factory()->user->create_many( 5 );
+		$actions    = array( 'friendship_request', 'friendship_accepted', 'friendship_request', 'bb_connections_new_request', 'friendship_accepted' );
+		$rows       = array();
+		foreach ( $recipients as $index => $recipient ) {
+			$rows[] = $this->add_notification( $recipient, $suspended, $actions[ $index ] );
+		}
+		$from_friend = $this->add_notification( $recipients[0], $friend, 'friendship_request' );
+		$own         = $this->add_notification( $suspended, $friend, 'friendship_request' );
+
+		$batch = function () {
+			return 2;
+		};
+		add_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+		add_filter( 'bb_notifications_background_enabled', '__return_true' );
+
+		BP_Suspend_Member::suspend_user( $suspended );
+
+		$this->assertSame( array( 0, 0, 1, 1, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The first batch is read in the request.' );
+		$this->assertSame( array( array( $suspended, $rows[1] ) ), $this->queued_job_args_for( $suspended ), 'The rest is queued after the last ID of the first batch.' );
+
+		$this->run_queued_job( array( $suspended, $rows[1] ) );
+
+		$this->assertSame( array( 0, 0, 0, 0, 1 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The second batch, a legacy and a modern row, is read by the first job.' );
+		$jobs = $this->queued_job_args_for( $suspended );
+		$this->assertSame( array( $suspended, $rows[3] ), end( $jobs ), 'The next job starts after the last ID of the second batch.' );
+
+		$this->run_queued_job( array( $suspended, $rows[3] ) );
+
+		remove_filter( 'bb_notifications_background_enabled', '__return_true' );
+		remove_filter( 'bb_notification_read_for_moderated_members_batch_size', $batch );
+
+		$this->assertSame( array( 0, 0, 0, 0, 0 ), array_map( array( $this, 'is_new_in_db' ), $rows ), 'The last legacy row is read by the last job.' );
+		$this->assertCount( 2, $this->queued_job_args_for( $suspended ), 'Nothing is left, so nothing more is queued.' );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ), 'A legacy request from another member stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $own ), 'The suspended member\'s own notifications stay unread.' );
+		$this->assertSame( 0, (int) bp_notifications_get_unread_notification_count( $recipients[4] ), 'The last recipient\'s count drops.' );
+		$this->assertSame( 1, (int) bp_notifications_get_unread_notification_count( $recipients[0] ) );
+	}
+
+	/**
+	 * The default action list is the shared list of connection actions that store the sender in item_id.
+	 */
+	public function test_default_action_list_is_the_connection_sender_actions() {
+		$expected = array(
+			'bb_connections_request_accepted',
+			'bb_connections_new_request',
+			'friendship_accepted',
+			'friendship_request',
+		);
+
+		$this->assertSame( $expected, bb_notifications_get_connection_sender_actions() );
+		$this->assertSame( $expected, bb_notifications_moderated_connection_actions() );
+	}
+
+	/**
+	 * The filter can still take actions out of the list (here the legacy ones) and add others.
+	 */
+	public function test_action_list_filter_removes_and_adds_actions() {
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
-		$legacy = $this->add_notification( $member, $blocked, 'friendship_request' );
+		$legacy  = $this->add_notification( $member, $blocked, 'friendship_request' );
+		$modern  = $this->add_notification( $member, $blocked );
+		$custom  = $this->add_notification( $member, $blocked, 'prod_11182_custom_connection' );
+		$another = $this->add_notification( $member, $blocked, 'prod_11182_other_action' );
 
-		$add_legacy = function ( $actions ) {
-			$actions[] = 'friendship_request';
+		$change_list = function ( $actions ) {
+			$actions   = array_diff( $actions, array( 'friendship_request', 'friendship_accepted' ) );
+			$actions[] = 'prod_11182_custom_connection';
 			return $actions;
 		};
-		add_filter( 'bb_notifications_moderated_connection_actions', $add_legacy );
+		add_filter( 'bb_notifications_moderated_connection_actions', $change_list );
+
+		$this->assertSame( array( 'bb_connections_request_accepted', 'bb_connections_new_request', 'prod_11182_custom_connection' ), bb_notifications_moderated_connection_actions() );
 
 		$this->block_member( $member, $blocked );
 
-		remove_filter( 'bb_notifications_moderated_connection_actions', $add_legacy );
+		remove_filter( 'bb_notifications_moderated_connection_actions', $change_list );
 
-		$this->assertSame( 0, $this->is_new_in_db( $legacy ) );
+		$this->assertSame( 1, $this->is_new_in_db( $legacy ), 'An action the filter removed stays unread.' );
+		$this->assertSame( 0, $this->is_new_in_db( $modern ) );
+		$this->assertSame( 0, $this->is_new_in_db( $custom ), 'An action the filter added is marked read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $another ), 'An action outside the list stays unread.' );
+	}
+
+	/**
+	 * The read-only check bb_notification_is_read_only() gives the same result as before for the four connection
+	 * actions (sender from item_id) and for another type (sender from secondary_item_id). The action list it uses
+	 * has no filter.
+	 */
+	public function test_read_only_check_is_unchanged() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$friend  = self::factory()->user->create();
+
+		$this->block_member( $member, $blocked );
+
+		$change_list = function () {
+			return array();
+		};
+		add_filter( 'bb_notifications_moderated_connection_actions', $change_list );
+
+		$row = function ( $action, $item_id, $secondary_item_id ) use ( $member ) {
+			$notification = (object) array(
+				'user_id'           => $member,
+				'item_id'           => $item_id,
+				'secondary_item_id' => $secondary_item_id,
+				'component_name'    => 0 === strpos( $action, 'bb_activity' ) ? 'activity' : 'friends',
+				'component_action'  => $action,
+			);
+
+			$notification->id = $this->add_notification( $member, $item_id, $action );
+
+			return $notification;
+		};
+
+		$actions = array( 'bb_connections_request_accepted', 'bb_connections_new_request', 'friendship_accepted', 'friendship_request' );
+		foreach ( $actions as $action ) {
+			// The sender is item_id; secondary_item_id (a friendship ID there) is ignored.
+			$this->assertTrue( bb_notification_is_read_only( $row( $action, $blocked, $friend ) ), $action . ' from the blocked member is read-only.' );
+			$this->assertFalse( bb_notification_is_read_only( $row( $action, $friend, $blocked ) ), $action . ' from another member is not read-only.' );
+		}
+
+		// Other types take the sender from secondary_item_id.
+		$this->assertTrue( bb_notification_is_read_only( $row( 'bb_activity_following_post', $friend, $blocked ) ) );
+		$this->assertFalse( bb_notification_is_read_only( $row( 'bb_activity_following_post', $blocked, $friend ) ) );
+
+		remove_filter( 'bb_notifications_moderated_connection_actions', $change_list );
 	}
 }
