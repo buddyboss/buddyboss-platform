@@ -45,6 +45,8 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 		// Record the queued jobs instead of storing them.
 		$this->updater         = $bb_background_updater;
 		$bb_background_updater = new class() {
+			public static $table_name = '';
+
 			public $jobs = array();
 
 			public function data( $data ) {
@@ -58,6 +60,13 @@ class BB_Tests_Core_Repair_Kses_Links extends BP_UnitTestCase {
 
 			public function schedule_event() {}
 		};
+
+		// Later update steps read the queue table name from the updater.
+		if ( is_object( $this->updater ) && isset( $this->updater::$table_name ) ) {
+			$bb_background_updater::$table_name = $this->updater::$table_name;
+		} elseif ( class_exists( 'BB_Background_Process' ) ) {
+			$bb_background_updater::$table_name = BB_Background_Process::$table_name;
+		}
 	}
 
 	public function tear_down() {
