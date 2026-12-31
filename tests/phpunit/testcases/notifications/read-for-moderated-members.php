@@ -28,6 +28,11 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		// Connection notifications use the bb_connections_* actions, which the migration matches.
 		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+
+		// These tests cover rows left unread by blocks and suspensions from before a block or suspension marked
+		// them read, so the fixtures block and suspend without those callbacks.
+		remove_action( 'bp_moderation_after_save', 'bb_notifications_read_connections_on_member_block' );
+		remove_action( 'bp_suspend_hide_user', 'bb_notifications_read_connections_on_member_suspend', 99 );
 	}
 
 	/**
@@ -288,9 +293,11 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
-	 * A member who already ran the migration is skipped entirely.
+	 * A member who already ran the current version of the migration is skipped entirely.
 	 */
-	public function test_member_who_already_migrated_is_skipped() {
+	public function test_member_on_the_current_version_is_skipped() {
+		global $wpdb;
+
 		$member  = self::factory()->user->create();
 		$blocked = self::factory()->user->create();
 
@@ -300,16 +307,80 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 		$this->block_member( $member, $blocked );
 		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
 
-		update_user_meta( $member, 'bb_read_notification_migration', true );
+		update_user_meta( $member, 'bb_read_notification_migration', 3 );
+		get_user_meta( $member, 'bb_read_notification_migration', true );
 
+		$queries = $wpdb->num_queries;
 		bb_notification_read_for_moderated_members();
 
-		$this->assertSame( 1, $this->is_new_in_db( $notification ), 'A member who already migrated is skipped.' );
+		$this->assertSame( $queries, $wpdb->num_queries, 'A member on the current version runs no query.' );
+		$this->assertSame( 1, $this->is_new_in_db( $notification ), 'A member on the current version is skipped.' );
 
 		// The same notification is one the migration marks read when it does run.
 		$this->run_migration_for( $member );
 
 		$this->assertSame( 0, $this->is_new_in_db( $notification ) );
+	}
+
+	/**
+	 * A member who ran an earlier version of the migration (stored as true, which reads back as "1") runs it once
+	 * more, stores the current version and is skipped after that.
+	 */
+	public function test_member_who_ran_an_earlier_version_runs_it_once_more() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+
+		$request      = $this->add_connection_request( $member, $blocked );
+		$notification = $request['notification_id'];
+
+		$this->block_member( $member, $blocked );
+		$this->assert_friendship_id_is_not_a_moderated_user_id( $member, $request['friendship_id'] );
+
+		self::set_current_user( $member );
+		update_user_meta( $member, 'bb_read_notification_migration', true );
+		$this->assertSame( '1', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+
+		bb_notification_read_for_moderated_members();
+
+		$this->assertSame( 0, $this->is_new_in_db( $notification ), 'The stale row of a member who ran an earlier version is marked read.' );
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ), 'The current version is stored.' );
+
+		// A row added after this run is not picked up again: the member already ran this version.
+		$later = $this->add_notifications_in_bulk( $member, $blocked, $request['friendship_id'], 1 );
+		bb_notification_read_for_moderated_members();
+		$this->assertSame( 1, $this->is_new_in_db( end( $later ) ), 'The migration runs once per version.' );
+	}
+
+	/**
+	 * A member without the meta runs the migration and stores the current version.
+	 */
+	public function test_member_without_the_meta_stores_the_current_version() {
+		$member = self::factory()->user->create();
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * With no action to match, the migration marks nothing read and stays open.
+	 */
+	public function test_empty_action_list_marks_nothing_read() {
+		$member  = self::factory()->user->create();
+		$blocked = self::factory()->user->create();
+		$friend  = self::factory()->user->create();
+
+		$request     = $this->add_connection_request( $member, $blocked );
+		$from_friend = $this->add_connection_request( $member, $friend )['notification_id'];
+		$this->block_member( $member, $blocked );
+
+		add_filter( 'bb_notifications_moderated_connection_actions', '__return_empty_array' );
+		$this->run_migration_for( $member );
+		remove_filter( 'bb_notifications_moderated_connection_actions', '__return_empty_array' );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ) );
+		$this->assertSame( 1, $this->is_new_in_db( $from_friend ) );
+		$this->assertSame( '', get_user_meta( $member, 'bb_read_notification_migration', true ) );
 	}
 
 	/**
@@ -624,6 +695,99 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 	}
 
 	/**
+	 * A request from a member the recipient only reported (not blocked) is not part of the migration.
+	 */
+	public function test_request_from_a_member_the_recipient_only_reported_stays_unread() {
+		update_option( 'bb_blocking_member_reporting', 1 );
+
+		$member   = self::factory()->user->create();
+		$reported = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $reported );
+
+		self::set_current_user( $member );
+		$report = bp_moderation_add(
+			array(
+				'content_id'   => $reported,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'note'         => 'PROD-11181',
+				'user_report'  => 1,
+			)
+		);
+		$this->assertNotEmpty( $report->report_id );
+		$this->assertFalse( bp_moderation_is_user_blocked( $reported ) );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report is not a block.' );
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * Report a member (a report, not a block).
+	 *
+	 * @param int $member   The member who reports.
+	 * @param int $reported The member who is reported.
+	 */
+	protected function report_member( $member, $reported ) {
+		update_option( 'bb_blocking_member_reporting', 1 );
+
+		self::set_current_user( $member );
+		$report = bp_moderation_add(
+			array(
+				'content_id'   => $reported,
+				'content_type' => BP_Moderation_Members::$moderation_type_report,
+				'note'         => 'PROD-11181',
+				'user_report'  => 1,
+			)
+		);
+		$this->assertNotEmpty( $report->report_id, 'The report is saved.' );
+	}
+
+	/**
+	 * The member reported the sender, and a third member blocked the sender: the sender's moderation row is
+	 * marked reported, but this member's own report row is a report, not a block. The request stays unread.
+	 */
+	public function test_request_from_a_member_the_recipient_reported_and_someone_else_blocked_stays_unread() {
+		$member   = self::factory()->user->create();
+		$reported = self::factory()->user->create();
+		$third    = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $reported );
+
+		$this->report_member( $member, $reported );
+		$this->block_member( $third, $reported );
+
+		self::set_current_user( $member );
+		$this->assertFalse( bp_moderation_is_user_blocked( $reported ), 'The member only reported the sender.' );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report is not a block, whoever else blocked the sender.' );
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * The sender reported the member, and a third member blocked the member: the member's moderation row is marked
+	 * reported, but the sender's row is a report, not a block. The sender's request stays unread.
+	 */
+	public function test_request_from_a_member_who_only_reported_the_recipient_stays_unread() {
+		$member = self::factory()->user->create();
+		$sender = self::factory()->user->create();
+		$third  = self::factory()->user->create();
+
+		$request = $this->add_connection_request( $member, $sender );
+
+		$this->report_member( $sender, $member );
+		$this->block_member( $third, $member );
+
+		$this->run_migration_for( $member );
+
+		$this->assertSame( 1, $this->is_new_in_db( $request['notification_id'] ), 'A report of the recipient is not a block.' );
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
 	 * The migration only marks the current member's own notifications read. Another member's request from the
 	 * same sender stays unread, and that member's cached unread count is not touched.
 	 */
@@ -679,6 +843,182 @@ class BB_Tests_Notifications_Read_For_Moderated_Members extends BP_UnitTestCase 
 
 		$this->assertSame( array( 2, 2, 1 ), array_map( 'count', $updates ), 'Five rows with a batch size of 2 take three UPDATEs.' );
 		$this->assertSame( 0, $this->unread_in_db( $member ), 'Every matching row is marked read.' );
+	}
+
+	/**
+	 * Write connection notifications with the legacy actions (friendship_request, friendship_accepted), as a site
+	 * on the legacy notification settings does, until disable_legacy_notifications() is called.
+	 */
+	protected function enable_legacy_notifications() {
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_true' );
+	}
+
+	/**
+	 * Go back to the current notification actions, as setUp() set them.
+	 */
+	protected function disable_legacy_notifications() {
+		remove_filter( 'bb_enable_legacy_notification_preference', '__return_true' );
+		add_filter( 'bb_enable_legacy_notification_preference', '__return_false' );
+	}
+
+	/**
+	 * Build the legacy fixture through the friends API with legacy notifications on: a request from a member the
+	 * recipient then blocks, an accepted notification from a member who then blocks the recipient, a request from a
+	 * member who is then suspended, a request from a member who is not moderated, and a notification of another
+	 * type from the blocked member.
+	 *
+	 * @param int $member The recipient.
+	 *
+	 * @return int[] Notification IDs keyed by 'blocked', 'blocking', 'suspended', 'friend' and 'other_type'.
+	 */
+	protected function add_legacy_fixture( $member ) {
+		$blocked   = self::factory()->user->create();
+		$blocking  = self::factory()->user->create();
+		$suspended = self::factory()->user->create();
+		$friend    = self::factory()->user->create();
+
+		$this->enable_legacy_notifications();
+
+		$this->assertTrue( friends_add_friend( $blocked, $member ) );
+		$this->assertTrue( friends_add_friend( $suspended, $member ) );
+		$this->assertTrue( friends_add_friend( $friend, $member ) );
+
+		// The member asks, the blocking member accepts: the member gets a friendship_accepted notification.
+		$this->assertTrue( friends_add_friend( $member, $blocking ) );
+		self::set_current_user( $blocking );
+		$this->assertTrue( friends_accept_friendship( (int) BP_Friends_Friendship::get_friendship_id( $member, $blocking ) ) );
+
+		$this->disable_legacy_notifications();
+
+		$rows = array(
+			'blocked'   => $this->get_connection_notification( $member, $blocked, 'friendship_request' ),
+			'blocking'  => $this->get_connection_notification( $member, $blocking, 'friendship_accepted' ),
+			'suspended' => $this->get_connection_notification( $member, $suspended, 'friendship_request' ),
+			'friend'    => $this->get_connection_notification( $member, $friend, 'friendship_request' ),
+		);
+
+		foreach ( $rows as $row ) {
+			// The legacy rows have the same shape as the current ones: the sender in item_id.
+			$this->assertNotEmpty( $row );
+			$this->assertSame( 1, (int) $row->is_new );
+		}
+
+		$this->assertEmpty( $this->get_connection_notification( $member, $blocked, 'bb_connections_new_request' ) );
+
+		$ids               = array_map( 'intval', wp_list_pluck( $rows, 'id' ) );
+		$ids['other_type'] = (int) bp_notifications_add_notification(
+			array(
+				'user_id'           => $member,
+				'item_id'           => $blocked,
+				'secondary_item_id' => $blocked,
+				'component_name'    => 'activity',
+				'component_action'  => 'bb_activity_following_post',
+				'date_notified'     => bp_core_current_time(),
+				'is_new'            => 1,
+			)
+		);
+		$this->assertGreaterThan( 0, $ids['other_type'] );
+
+		$this->block_member( $member, $blocked );
+		$this->block_member( $blocking, $member );
+		BP_Suspend_Member::suspend_user( $suspended );
+		$this->assertTrue( bp_moderation_is_user_suspended( $suspended ) );
+
+		return $ids;
+	}
+
+	/**
+	 * Assert the result of the migration on the legacy fixture.
+	 *
+	 * @param int   $member The recipient.
+	 * @param int[] $ids    Notification IDs from add_legacy_fixture().
+	 */
+	protected function assert_legacy_fixture_migrated( $member, $ids ) {
+		$this->assertSame( 0, $this->is_new_in_db( $ids['blocked'] ), 'The legacy request from a member the recipient blocked is marked read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $ids['blocking'] ), 'The legacy accepted notification from a member who blocked the recipient is marked read.' );
+		$this->assertSame( 0, $this->is_new_in_db( $ids['suspended'] ), 'The legacy request from a suspended member is marked read.' );
+		$this->assertSame( 1, $this->is_new_in_db( $ids['friend'] ), 'A legacy request from a member who is not moderated stays unread.' );
+		$this->assertSame( 1, $this->is_new_in_db( $ids['other_type'] ), 'Other notification types stay unread.' );
+		$this->assertSame( 2, (int) bp_notifications_get_unread_notification_count( $member ) );
+		$this->assertSame( '3', get_user_meta( $member, 'bb_read_notification_migration', true ) );
+	}
+
+	/**
+	 * A member who never ran the migration gets their legacy connection notifications from moderated members
+	 * marked read.
+	 */
+	public function test_legacy_notifications_of_a_member_without_the_meta_are_marked_read() {
+		$member = self::factory()->user->create();
+		$ids    = $this->add_legacy_fixture( $member );
+
+		$this->run_migration_for( $member );
+
+		$this->assert_legacy_fixture_migrated( $member, $ids );
+	}
+
+	/**
+	 * A member who ran the 2.2.7 migration (stored as true, "1") gets their legacy rows marked read.
+	 */
+	public function test_legacy_notifications_of_a_member_on_the_first_version_are_marked_read() {
+		$member = self::factory()->user->create();
+		$ids    = $this->add_legacy_fixture( $member );
+
+		self::set_current_user( $member );
+		update_user_meta( $member, 'bb_read_notification_migration', true );
+		bb_notification_read_for_moderated_members();
+
+		$this->assert_legacy_fixture_migrated( $member, $ids );
+	}
+
+	/**
+	 * A member who already stored version 2, which matched only the current connection actions, runs the
+	 * migration once more: the legacy rows are marked read and version 3 is stored. It does not run again.
+	 */
+	public function test_member_on_version_2_runs_it_once_more_for_legacy_notifications() {
+		$member = self::factory()->user->create();
+		$ids    = $this->add_legacy_fixture( $member );
+
+		self::set_current_user( $member );
+		update_user_meta( $member, 'bb_read_notification_migration', 2 );
+		bb_notification_read_for_moderated_members();
+
+		$this->assert_legacy_fixture_migrated( $member, $ids );
+
+		// A legacy row added after this run is not picked up again: the member already ran this version.
+		$this->add_notification_row( $member, $ids, 'friendship_request', $later );
+		bb_notification_read_for_moderated_members();
+		$this->assertSame( 1, $this->is_new_in_db( $later ), 'The migration runs once per version.' );
+	}
+
+	/**
+	 * Add an unread notification from the member who blocked the recipient in the fixture.
+	 *
+	 * @param int    $member Recipient.
+	 * @param int[]  $ids    Notification IDs from add_legacy_fixture().
+	 * @param string $action Component action.
+	 * @param int    $id     Set to the new notification ID.
+	 */
+	protected function add_notification_row( $member, $ids, $action, &$id ) {
+		global $wpdb;
+
+		$table  = buddypress()->notifications->table_name;
+		$sender = (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM {$table} WHERE id = %d", $ids['blocking'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$table,
+			array(
+				'user_id'           => $member,
+				'item_id'           => $sender,
+				'secondary_item_id' => 99999,
+				'component_name'    => 'friends',
+				'component_action'  => $action,
+				'date_notified'     => bp_core_current_time(),
+				'is_new'            => 1,
+			)
+		);
+
+		$id = (int) $wpdb->insert_id;
 	}
 
 	/**
