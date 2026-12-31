@@ -141,9 +141,11 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 	protected function unblock( $by, $member ) {
 		self::set_current_user( $by );
 
+		$before = $this->count_reports_by( $by );
+
 		// A new request reads the block records from the database, not from the memory of the request that saved them.
 		BP_Moderation::$no_cache = true;
-		$deleted                 = bp_moderation_delete(
+		bp_moderation_delete(
 			array(
 				'content_id'   => $member,
 				'content_type' => BP_Moderation_Members::$moderation_type,
@@ -151,7 +153,22 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		);
 		BP_Moderation::$no_cache = false;
 
-		$this->assertNotEmpty( $deleted );
+		// bp_moderation_delete() returns an object whether or not a record was removed, so the table is read.
+		$this->assertSame( $before - 1, $this->count_reports_by( $by ) );
+	}
+
+	/**
+	 * Number of block and report records a member saved.
+	 *
+	 * @param int $user_id Member who blocked or reported.
+	 *
+	 * @return int
+	 */
+	protected function count_reports_by( $user_id ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . buddypress()->moderation->table_name_reports . ' WHERE user_id = %d', $user_id ) );
 	}
 
 	/**
@@ -375,6 +392,7 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		$list = $this->recent_comments( 0 );
 		$this->assertContains( $comments['neutral'], $list );
 		$this->assertContains( $comments['blocker'], $list );
+		$cached_as = $this->visit_and_get_args( 0 )['cache_domain'];
 		restore_current_blog();
 
 		// Suspended from the main site.
@@ -382,12 +400,21 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 
 		switch_to_blog( $this->site_id );
 		$this->assertSame( array_values( array_diff( $list, array( $comments['neutral'] ) ) ), $this->recent_comments( 0 ) );
+
+		/*
+		 * The object cache of the test suite is one array for all sites, so emptying it as a
+		 * whole refreshes this list too. A persistent cache may clear the current site only.
+		 * The key itself has to move with the suspension for the list of this site to follow.
+		 */
+		$suspended_as = $this->visit_and_get_args( 0 )['cache_domain'];
+		$this->assertNotSame( $cached_as, $suspended_as );
 		restore_current_blog();
 
 		BP_Suspend_Member::unsuspend_user( $this->neutral );
 
 		switch_to_blog( $this->site_id );
 		$this->assertSame( $list, $this->recent_comments( 0 ) );
+		$this->assertNotSame( $suspended_as, $this->visit_and_get_args( 0 )['cache_domain'] );
 		restore_current_blog();
 	}
 
@@ -433,6 +460,9 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		$this->assertSame( $this->ids( 'neutral', 'blocked' ), $this->recent_comments( $this->blocked ) );
 
 		$this->load_moderation( false );
+
+		// The same viewer first: only the setting changed, so the setting alone has to lead to another list.
+		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $this->blocked ) );
 		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $this->neutral ) );
 	}
 
@@ -483,6 +513,8 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 		$html = do_blocks( '<!-- wp:latest-comments {"commentsToShow":5} /-->' );
 		$this->assertStringNotContainsString( '#comment-' . $this->comments['blocked'], $html );
 		$this->assertStringContainsString( '#comment-' . $this->comments['neutral'], $html );
+		// The link of a blocked member's comment is emptied for this viewer anyway, so the items are counted.
+		$this->assertSame( 2, substr_count( $html, '<li class="wp-block-latest-comments__comment">' ) );
 
 		// The member who unblocked gets the comment back, and the blocked member's own list is as before.
 		$this->assertSame( $this->ids( 'neutral', 'blocked', 'blocker' ), $this->recent_comments( $other ) );
@@ -517,6 +549,9 @@ class BB_Tests_Moderation_Recent_Comments_Cache extends BP_UnitTestCase {
 
 	/**
 	 * Members without blocks and guests share one cached list.
+	 *
+	 * True without the per-set cache key as well: this guards against a key per viewer,
+	 * which would give every member an own copy of the same list.
 	 */
 	public function test_viewers_without_blocks_share_one_cached_list() {
 		global $wpdb;

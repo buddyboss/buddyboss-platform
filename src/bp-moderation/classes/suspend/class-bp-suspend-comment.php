@@ -633,9 +633,11 @@ class BP_Suspend_Comment extends BP_Suspend_Abstract {
 	 *
 	 * WordPress keeps the "last changed" value of the comment queries per site, and
 	 * suspend records are network-wide. On multisite the key therefore also holds
-	 * the incrementor of the network-wide `bp_moderation` cache group, which starts
-	 * again on every moderation change, so that the lists of all sites follow a
-	 * suspension made on one of them. A single site does not read it.
+	 * the incrementor of the network-wide `bp_moderation` cache group, so that the
+	 * lists of all sites follow a suspension made on one of them. This depends on
+	 * the code that saves or removes a suspension giving that incrementor a new
+	 * value, by resetting it or by emptying the object cache including its
+	 * network-wide groups. A single site does not read it.
 	 *
 	 * @since BuddyBoss [BBVERSION]
 	 *
