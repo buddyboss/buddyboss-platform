@@ -311,6 +311,7 @@ add_action( 'wp_ajax_nopriv_bp_moderation_block_member', 'bp_moderation_block_me
  * Function to handle frontend unblock user request.
  *
  * @since BuddyBoss 1.5.6
+ * @since BuddyBoss [BBVERSION] Refuses to unblock a suspended member, matching the disabled Unblock button on the Blocked Members screen.
  */
 function bp_moderation_unblock_user() {
 	$response = array(
@@ -333,7 +334,13 @@ function bp_moderation_unblock_user() {
 
 	$moderation = new BP_Moderation( $item_id, BP_Moderation_Members::$moderation_type );
 
-	if ( empty( $moderation ) || is_wp_error( $moderation ) || true === $moderation->hide_sitewide ) {
+	if ( empty( $moderation ) || is_wp_error( $moderation ) ) {
+		$response['message'] = new WP_Error( 'bp_moderation_block_error', esc_html__( 'Something went wrong. Please try again.', 'buddyboss' ) );
+		wp_send_json_error( $response );
+	}
+
+	// Same check as the Blocked Members template, which disables Unblock for a suspended member.
+	if ( 1 === (int) $moderation->hide_sitewide ) {
 		$response['message'] = new WP_Error( 'bp_rest_invalid_id', esc_html__( 'Sorry, you cannot unblock suspended member.', 'buddyboss' ) );
 		wp_send_json_error( $response );
 	}
