@@ -21,6 +21,15 @@
 				display: flex;
 				align-items: center;
 				gap: var(--bb-rl-space-100);
+
+				/* Wrap as a fallback so a long row of page numbers never
+				widens the page. */
+				flex-wrap: wrap;
+				justify-content: flex-end;
+
+				@media screen and (max-width: $sm) {
+					gap: var(--bb-rl-space-50);
+				}
 			}
 
 			span,
@@ -40,9 +49,23 @@
 				border: 1px solid var(--bb-rl-border-tertiary-color);
 				border-radius: var(--bb-rl-radius-md);
 
+				@media screen and (max-width: $sm) {
+
+					/* Arrow-only Prev/Next buttons on phones; no gap, or the
+					hidden link text pushes the arrow off centre. */
+					justify-content: center;
+					gap: 0;
+					min-width: var(--bb-rl-space-400);
+					padding: 0;
+				}
+
 				&::before {
 					font-size: var(--bb-rl-font-size-sm);
 					content: attr(data-bb-rl-label);
+
+					@media screen and (max-width: $sm) {
+						content: none;
+					}
 				}
 
 				&::after {
@@ -61,8 +84,12 @@
 				flex-direction: row-reverse;
 				margin-right: var(--bb-rl-space-500);
 
-				@media screen and (max-width: $sm) {
+				@media screen and (max-width: $md) {
 					margin-right: var(--bb-rl-space-200);
+				}
+
+				@media screen and (max-width: $sm) {
+					margin-right: 0;
 				}
 
 				&::after {
@@ -73,8 +100,12 @@
 			.next {
 				margin-left: var(--bb-rl-space-500);
 
-				@media screen and (max-width: $sm) {
+				@media screen and (max-width: $md) {
 					margin-left: var(--bb-rl-space-200);
+				}
+
+				@media screen and (max-width: $sm) {
+					margin-left: 0;
 				}
 
 				&::after {
