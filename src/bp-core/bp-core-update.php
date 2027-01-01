@@ -2751,27 +2751,20 @@ function bb_migrate_subscriptions() {
 }
 
 /**
- * Clear web and api cache on the update.
+ * Clear the API cache on the update.
+ *
+ * The object cache is not flushed here: on default configurations bp_core_install()
+ * and bb_update_to_2_3_50() flush it in the same update. On multisite with Object
+ * Cache Pro `network_flush` set to 'site', or with a `pre_objectcache_flush` filter
+ * that blocks full flushes, the global bp_activity, bp_groups and bbpress_posts
+ * groups are no longer cleared by this step.
  *
  * @since BuddyBoss 2.2.7
- * @since BuddyBoss [BBVERSION] No longer flushes the unused post_comment, bbp-forums, bbp-replies, bbp-topics, blog_post and bp-notifications cache groups.
+ * @since BuddyBoss [BBVERSION] No longer flushes the object cache; bp_core_install() and bb_update_to_2_3_50() flush it in the same update on default configurations.
  *
  * @return void
  */
 function bb_update_to_2_2_7() {
-	// Clear cache.
-	if (
-		function_exists( 'wp_cache_flush_group' ) &&
-		function_exists( 'wp_cache_supports' ) &&
-		wp_cache_supports( 'flush_group' )
-	) {
-		wp_cache_flush_group( 'bp_activity' );
-		wp_cache_flush_group( 'bp_groups' );
-		wp_cache_flush_group( 'bbpress_posts' );
-	} else {
-		wp_cache_flush();
-	}
-
 	// Purge all the cache for API.
 	if ( class_exists( 'BuddyBoss\Performance\Cache' ) ) {
 		// Clear API cache.
