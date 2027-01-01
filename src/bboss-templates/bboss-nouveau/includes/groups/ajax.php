@@ -1228,12 +1228,12 @@ function bboss_nouveau_ajax_groups_send_message() {
 
 	// @bbwt-com-start addons-media
 	// JSON strings: each is decoded and every decoded value is sanitized by the callback that reads it.
-	$gif_data = bboss_filter_input_callback( INPUT_POST, 'gif_data', 'bb_sanitize_group_message_json' );
+	$gif_data = bboss_filter_input_callback( INPUT_POST, 'gif_data', 'bboss_sanitize_group_message_json' );
 	// @bbwt-com-end addons-media
-	$media    = bboss_filter_input_callback( INPUT_POST, 'media', 'bb_sanitize_group_message_json' );
+	$media    = bboss_filter_input_callback( INPUT_POST, 'media', 'bboss_sanitize_group_message_json' );
 	// @bbwt-com-start addons-media
-	$document = bboss_filter_input_callback( INPUT_POST, 'document', 'bb_sanitize_group_message_json' );
-	$video    = bboss_filter_input_callback( INPUT_POST, 'video', 'bb_sanitize_group_message_json' );
+	$document = bboss_filter_input_callback( INPUT_POST, 'document', 'bboss_sanitize_group_message_json' );
+	$video    = bboss_filter_input_callback( INPUT_POST, 'video', 'bboss_sanitize_group_message_json' );
 	// @bbwt-com-end addons-media
 	$message  = '';
 
@@ -1258,7 +1258,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	}
 
 	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bb_sanitize_posted_content' );
+	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bboss_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
