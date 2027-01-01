@@ -1125,7 +1125,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 		wp_send_json_error( $response );
 	}
 
-	$media    = bboss_filter_input_callback( INPUT_POST, 'media', 'bb_sanitize_group_message_json' );
+	$media    = bboss_filter_input_callback( INPUT_POST, 'media', 'bboss_sanitize_group_message_json' );
 	$message  = '';
 
 	// Only a JSON string is accepted for these fields, as before: an array sent in its place is dropped.
@@ -1142,7 +1142,7 @@ function bboss_nouveau_ajax_groups_send_message() {
 	}
 
 	// Read as posted on purpose: the thread subject and the validation filter below use this text; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bb_sanitize_posted_content' );
+	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bboss_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;

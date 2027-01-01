@@ -157,7 +157,7 @@ function bboss_nouveau_ajax_messages_send_message() {
 	}
 
 	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = bboss_filter_input_callback( INPUT_POST, 'message_content', 'bb_sanitize_posted_content' );
+	$content = bboss_filter_input_callback( INPUT_POST, 'message_content', 'bboss_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
@@ -456,7 +456,7 @@ function bboss_nouveau_ajax_messages_send_reply() {
 
 	$hash    = ! empty( $_POST['hash'] ) ? sanitize_text_field( wp_unslash( $_POST['hash'] ) ) : '';
 	// Read as posted on purpose: only used for the validation filter below; the message itself is sanitised when it is saved. Only control characters are removed here.
-	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bb_sanitize_posted_content' );
+	$content = bboss_filter_input_callback( INPUT_POST, 'content', 'bboss_sanitize_posted_content' );
 	if ( is_array( $content ) ) {
 		// An array in place of the text is refused, as it was before.
 		$content = false;
