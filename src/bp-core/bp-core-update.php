@@ -2754,7 +2754,7 @@ function bb_migrate_subscriptions() {
  * Clear web and api cache on the update.
  *
  * @since BuddyBoss 2.2.7
- * @since BuddyBoss [BBVERSION] No longer flushes the bp-notifications object cache group, which stores nothing.
+ * @since BuddyBoss [BBVERSION] No longer flushes the unused post_comment, bbp-forums, bbp-replies, bbp-topics, blog_post and bp-notifications cache groups.
  *
  * @return void
  */
@@ -2768,11 +2768,6 @@ function bb_update_to_2_2_7() {
 		wp_cache_flush_group( 'bp_activity' );
 		wp_cache_flush_group( 'bp_groups' );
 		wp_cache_flush_group( 'bbpress_posts' );
-		wp_cache_flush_group( 'post_comment' );
-		wp_cache_flush_group( 'bbp-forums' );
-		wp_cache_flush_group( 'bbp-replies' );
-		wp_cache_flush_group( 'bbp-topics' );
-		wp_cache_flush_group( 'blog_post' );
 	} else {
 		wp_cache_flush();
 	}

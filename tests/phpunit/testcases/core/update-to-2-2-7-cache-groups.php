@@ -8,13 +8,16 @@
 /**
  * The 2.2.7 database update clears only cache groups that hold data.
  *
- * Covers PROD-11183: bb_update_to_2_2_7() flushed the `bp-notifications`
- * object cache group, which nothing writes to (notification caches live in
+ * Covers PROD-11183: bb_update_to_2_2_7() flushed six object cache groups
+ * that nothing writes to: `bp-notifications` (notification caches live in
  * `bp_notifications`, `bp_notifications_grouped_notifications` and
- * `bp_notifications_count_incrementor`). With a persistent object cache a
- * group flush scans the whole keyspace, so that call cost a full scan for
- * nothing. The other groups it flushes, and the full flush on backends without
- * group flush support, stay as they were.
+ * `bp_notifications_count_incrementor`) and `post_comment`, `bbp-forums`,
+ * `bbp-replies`, `bbp-topics`, `blog_post` (copied from the API cache
+ * component list, where the blog component is `blog-post`; none is an object
+ * cache group). With a persistent object cache each group flush scans the
+ * whole keyspace, so those calls cost a full scan each for nothing. The
+ * groups that hold data, and the full flush on backends without group flush
+ * support, stay as they were.
  *
  * @group core
  * @group update
@@ -30,11 +33,20 @@ class BB_Tests_Core_Update_To_2_2_7_Cache_Groups extends BP_UnitTestCase {
 		'bp_activity',
 		'bp_groups',
 		'bbpress_posts',
+	);
+
+	/**
+	 * Groups nothing stores data in, which the updater no longer flushes.
+	 *
+	 * @var string[]
+	 */
+	protected $unused_groups = array(
 		'post_comment',
 		'bbp-forums',
 		'bbp-replies',
 		'bbp-topics',
 		'blog_post',
+		'bp-notifications',
 	);
 
 	/**
@@ -77,14 +89,16 @@ class BB_Tests_Core_Update_To_2_2_7_Cache_Groups extends BP_UnitTestCase {
 	}
 
 	/**
-	 * The unused bp-notifications group is no longer flushed.
+	 * The unused groups are no longer flushed.
 	 */
-	public function test_updater_does_not_flush_the_hyphenated_notifications_group() {
-		$this->seed( array( 'bp-notifications' ) );
+	public function test_updater_does_not_flush_the_unused_groups() {
+		$this->seed( $this->unused_groups );
 
 		bb_update_to_2_2_7();
 
-		$this->assertSame( 'seeded', wp_cache_get( 'prod_11183_sentinel', 'bp-notifications' ) );
+		foreach ( $this->unused_groups as $group ) {
+			$this->assertSame( 'seeded', wp_cache_get( 'prod_11183_sentinel', $group ), "Group {$group} should not be flushed." );
+		}
 	}
 
 	/**
