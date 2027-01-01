@@ -5977,6 +5977,17 @@ body.bb-readylaunch-template .bb-rl-footer-alt .select2-container .bb-rl-select2
   display: flex;
   align-items: center;
   gap: var(--bb-rl-space-100);
+  /* Wrap as a fallback so a long row of page numbers never
+				widens the page. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media screen and (max-width: 544px) {
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .pag-data,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .pag-data {
+    gap: var(--bb-rl-space-50);
+  }
 }
 
 .bb-rl-container-inner .bp-pagination > .bp-pagination-links span,
@@ -6002,12 +6013,35 @@ body.bb-readylaunch-template .bb-rl-footer-alt .select2-container .bb-rl-select2
   border-radius: var(--bb-rl-radius-md);
 }
 
+@media screen and (max-width: 544px) {
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev,
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .next,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .prev,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .next {
+    /* Arrow-only Prev/Next buttons on phones; no gap, or the
+					hidden link text pushes the arrow off centre. */
+    justify-content: center;
+    gap: 0;
+    min-width: var(--bb-rl-space-400);
+    padding: 0;
+  }
+}
+
 .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev::before,
 .bb-rl-container-inner .bp-pagination > .bp-pagination-links .next::before,
 .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .prev::before,
 .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .next::before {
   font-size: var(--bb-rl-font-size-sm);
   content: attr(data-bb-rl-label);
+}
+
+@media screen and (max-width: 544px) {
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev::before,
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .next::before,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .prev::before,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .next::before {
+    content: none;
+  }
 }
 
 .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev::after,
@@ -6030,10 +6064,17 @@ body.bb-readylaunch-template .bb-rl-footer-alt .select2-container .bb-rl-select2
   margin-left: var(--bb-rl-space-500);
 }
 
-@media screen and (max-width: 544px) {
+@media screen and (max-width: 800px) {
   .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev,
   .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .prev {
     margin-left: var(--bb-rl-space-200);
+  }
+}
+
+@media screen and (max-width: 544px) {
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .prev,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .prev {
+    margin-left: 0;
   }
 }
 
@@ -6047,10 +6088,17 @@ body.bb-readylaunch-template .bb-rl-footer-alt .select2-container .bb-rl-select2
   margin-right: var(--bb-rl-space-500);
 }
 
-@media screen and (max-width: 544px) {
+@media screen and (max-width: 800px) {
   .bb-rl-container-inner .bp-pagination > .bp-pagination-links .next,
   .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .next {
     margin-right: var(--bb-rl-space-200);
+  }
+}
+
+@media screen and (max-width: 544px) {
+  .bb-rl-container-inner .bp-pagination > .bp-pagination-links .next,
+  .bb-rl-content-wrapper .bp-pagination > .bp-pagination-links .next {
+    margin-right: 0;
   }
 }
 
