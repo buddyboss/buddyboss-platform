@@ -567,6 +567,9 @@ h6 {
 
 .bb-rl-members ul.bp-list.grid,
 .bb-rl-groups ul.bp-list.grid {
+  /* Other plugins ship a generic ".grid" rule with a fixed min-width,
+		which pushes the sidebar off screen. */
+  min-width: 0;
   /* A sidebar-conditioned grid can be used on
 		single profile or group screens. */
 }
